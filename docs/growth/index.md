@@ -1,0 +1,19 @@
+# Growth documentation
+
+Focused development and review work. Growth owns its framework, evidence relationships, roadmaps and assessments; Personnel owns company-relationship decisions.
+
+## Reading order
+
+| Document | Read for |
+|---|---|
+| [01-overview.md](01-overview.md) | Audience, journeys and scope |
+| [01-domain.md](01-domain.md) | Skills, rubric points, evidence, mentoring, objective approvers/cancellation and performance review/closure/cancellation vocabulary |
+| [02-development.md](02-development.md) | Framework, roadmaps/coordination, assignments/approver/mentor/coordinator access, rubric coverage/revision changes, completion claims, objective cancellation/inbox handoffs, assessment reuse, experience, deferred technology-profile direction and assistance |
+| [02-first-internal-journey.md](02-first-internal-journey.md) | Initial Growth/Employee development journey, concrete AI-assisted objective/return/resubmission acceptance example, later review reuse and open behavior questions |
+| [02-first-use-scope.md](02-first-use-scope.md) | Agreed Growth goals/v1 boundary, required supporting setup, proposed simulation and shared context/navigation for DEV, REV and PRB acceptance cases |
+| [02-reviews.md](02-reviews.md) | Requests/HR initiation, full/partial scope, recurrence, stages/authorized returns, input assembly/reuse and explicit inclusion of later roadmap work, consolidation, cancellation, approval/closure, reassessment and business completion walkthrough |
+| [03-first-internal-journey.md](03-first-internal-journey.md) | Manual objective/completion dependencies, actor checks, proposed return/resubmission interfaces, agreed approver scope and pending evidence |
+
+## Ownership and dependencies
+
+The [first-journey technical map](03-first-internal-journey.md) records dependency/interface design status without selecting implementations. Shared technical dependencies: [revisions/audit/inference](../architecture/03-inference-and-data.md) and [authorization](../architecture/03-identity-and-isolation.md). [Hiring](../hiring/index.md) definitions have separate meanings; Personnel maintains [employee-specific HR responsibility](../personnel/02-people-and-relationships.md#hr-responsibility) and coordinates the explicit [probation relationship decision](../personnel/02-probation.md).

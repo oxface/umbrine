@@ -1,0 +1,75 @@
+# Hiring vocabulary
+
+Hiring language describes candidate assessment independently of Growth's internal development framework. The final name for the Opening-specific consideration record remains open.
+
+## Language
+
+**Candidate profile**:
+An organization's shared record of a person considered for hiring, independent of any one Opening and of an application user account. Opening-specific interviews, assessments and decisions belong to separate consideration records.
+
+**Assessment criterion**:
+Something evaluated when considering a candidate, such as knowledge, practical experience or professional independence. Hiring criteria need not share Growth's skill list or definitions.
+_Avoid_: Assessment point, unqualified Hiring skill
+
+**Opening requirement**:
+An Opening's expectation for a selected assessment criterion, including its applicable target, priority and assessment context.
+
+**Assessment rubric**:
+The descriptions used to interpret evidence and express a judgment against a Hiring assessment criterion.
+
+**Hiring definition maintainer**:
+A person authorized to maintain and publish an organization's reusable Hiring criteria, assessment rubrics, interview questions and practical exercises.
+
+**Opening**:
+A specific hiring need with its requirements and hiring process. It need not be tied to a particular project or a public advertisement.
+
+**Opening type**:
+A reusable assessment scope for a kind of hiring need, such as .NET Developer. Its main purpose is to identify assessment areas; specific Opening requirements determine the applicable expectations.
+
+**Interviewer pool**:
+People eligible and willing to assess particular technologies or areas. Pool membership is distinct from assignment to an Opening or participation in a particular interview.
+
+**Hiring team**:
+The people assigned responsibilities for an Opening's hiring process.
+
+**Candidate stage**:
+A phase of one candidate's consideration for an Opening, with expected activities and any configured progression decision. A stage may include several interviews or other assessment activities.
+
+**Interview**:
+A candidate conversation or assessment activity with one or more participants. Participants may retain their own preparation, focus, observations and feedback without following one mandatory script or timer.
+
+**Interview plan**:
+A reusable guide to an interviewer's intended coverage, prepared questions or exercises and available time, primarily based on an Opening's requirements and the interviewer's focus rather than a particular candidate.
+
+**Interview question**:
+A reusable prompt for gathering evidence about linked Hiring assessment criteria during an interview.
+
+**Practical exercise**:
+A reusable task for gathering evidence of a candidate's application of knowledge or skills, with instructions and assessment guidance.
+
+**Interviewer guidance**:
+Help for interpreting a candidate's answer or performance, including relevant concepts, positive signals, red flags, level-related answer cues and possible follow-up probes. It is distinct from the prompt or instructions presented to the candidate.
+
+**Intended rubric level**:
+A level in a linked assessment criterion's rubric that an interview question is intended to probe. It guides preparation and selection; it is distinct from an Opening's target and the candidate's assessed proficiency.
+
+**Candidate brief**:
+A candidate-specific preparation summary relating their background to an Opening's requirements, highlighting relevant claims, unanswered questions and areas to verify. It is distinct from an assessor's judgment of demonstrated proficiency.
+
+**Assessment contribution**:
+An independently prepared, attributable participant's observations and judgment in a Hiring assessment. It is distinct from the approver's decision comment and the decision to advance or hire the candidate.
+
+**Required assessor**:
+An assessment participant whose submitted feedback is required for the applicable progression decision.
+
+**Unassessed**:
+An assessment criterion for which a participant has not supplied a judgment, whether or not they supplied a comment. This is distinct from a low rating or negative recommendation.
+
+**Hiring recommendation**:
+An assessor's overall human judgment about hiring a candidate, separate from their individual rubric assessments. It is not a calculated score or the authorized decision to advance or hire the candidate.
+
+**Hiring approver**:
+The person authorized under an Opening's process to review individual assessment results, request clarification, add a decision comment and make the progression decision.
+
+**Progression decision**:
+A Hiring approver's decision about a candidate's next outcome in a hiring process. The approver may also be an interviewer when the Opening permits it.

@@ -1,0 +1,31 @@
+# Employee Portal behavior
+
+## Navigation and personal context
+
+The combined scope includes organization switching, an application catalogue with links, personal assigned work, permitted profile/organization/project information, personal availability and notifications. Domain-specific actions use the responsible feature's experience and business rules. Home is a simple organization-scoped landing dashboard summarizing pending work, relevant dates and updates, with links to the complete views. No configurable dashboard builder is selected.
+
+Account, invitation acceptance and organization creation must be reachable before organization selection. Invitation and membership administration are presented in [Organization](../organization/02-behavior.md#membership-administration), with links for authorized users. Independent browser tabs can use different organizations; [identity design](../architecture/03-identity-and-isolation.md#identity-and-admission) specifies how that context is carried.
+
+The [platform inbox](../platform/02-personal-work.md) owns the shared action and notification conventions. [Personal availability](../platform/02-shared-conventions.md#dates-business-time-and-calendars) combines the organization working calendar and permitted [Personnel-owned absence records](../personnel/02-absence.md); it does not create duplicate absence data. Employee Portal provides absence submission and tracking under Personnel's business rules.
+
+Personal Growth views link to [review progress and results](../growth/02-reviews.md#employee-visibility-and-progress) and [objective/claim inbox handoffs](../growth/02-development.md#inbox-handoffs). Growth owns the underlying work, progress information and feedback-release rules wherever Employee Portal presents them.
+
+Personnel owns [PIP employee participation and visibility](../personnel/02-performance-improvement.md#employee-participation-and-visibility), including the boundary between the shared plan and restricted HR preparation. Those rules apply wherever Employee Portal presents PIP information.
+
+Personnel also owns [probation participation and visibility](../personnel/02-probation.md#employee-participation-and-visibility), including employee comments/evidence, restricted HR preparation and the separate release boundaries for linked Growth assessments.
+
+Future [staffing/allocation](../projects/02-staffing-and-allocation.md) includes a [personal confirmed-staffing summary and change requests](../projects/02-staffing-and-allocation.md#employee-visibility-and-change-requests). Projects retains the staffing rules, authority and access boundaries. This view follows staffing's future-scope status.
+
+## Handbook
+
+Handbook names a page set within Employee Portal. Umbrine provides the application's overall layout/navigation and supported entry types; each customer organization supplies the content. Organizations can create sections and arrange/reorder pages within Handbook. Entries may be hosted pages, curated external links or document references. Benefits, policies and practical guidance are examples rather than a universal mandatory content set. The earlier standalone document-library deferral remains in place; this is not a general document-management system or SharePoint replacement.
+
+The [Organization application](../organization/02-behavior.md#handbook-content) provides content authoring and explicit publication. Employee Portal presents the published Handbook to all active members of that organization; narrower page/section audiences are deferred until a concrete need appears. Draft saves do not change its published content. References to other business records retain their source access rules. [Rendering constraints](03-handbook-rendering.md) own security and implementation considerations.
+
+## Possible assistant
+
+The founder's company also provides a documentation/business-data chatbot. An analogous assistant is a possible later enhancement, not an Employee application prerequisite. It must use authorized sources and business capabilities under the existing inference controls. Retrieval, MCP integration and any actionable behavior require separate design; a broad assistant is not selected merely because the application combines several views.
+
+## Open questions
+
+[Organization behavior](../organization/02-behavior.md#open-questions) tracks detailed authoring/publication permissions and underlying content-module ownership. Exact Handbook presentation, dashboard details, catalogue/personal-view editing rights and save mechanics require focused design; the initial section/page organization and readership rules are agreed.

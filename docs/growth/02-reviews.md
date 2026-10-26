@@ -1,0 +1,183 @@
+# Performance review behavior
+
+## Requests, preparation and initiation
+
+An employee may request a performance review. Record the request as a visible indication or status for HR coordination; requesting a review does not start the formal process. The actual review is initiated by a person with the relevant HR business permission who is also [assigned HR responsibility for that employee](../personnel/02-people-and-relationships.md#hr-responsibility).
+
+Reviews more frequent than the configured regular interval are exceptions for HR to consider. Reasons include the [focused-review scenarios](#review-scope-and-occasions) and unusually positive or negative events. A request or recurrence indication supplies context for HR's decision rather than starting a review automatically.
+
+Before initiation, HR coordinates the review's scope, participants, availability and expected timing, including any configured self-assessment stage. Assessors need enough time to contribute; the founder's company usually discusses availability and uses an assessment deadline of about two weeks. The two-week window is a company example; review timing is agreed during preparation. Exact preparation checks and how availability/timing are recorded require focused design.
+
+Normally, end the employee's previous performance review through approved closure or [cancellation](#review-cancellation) before starting the next one in the same organization. This applies to full, partial and early reviews. It governs separate review processes; assessors within one review still contribute in parallel according to its configured stages. Detailed handling of exceptions and preparation for a subsequent review remains focused design.
+
+## Review scope and occasions
+
+Performance reviews can cover the full relevant assessment scope or selected skills, rubric points and other career requirements. Full and partial describe coverage within the same review process, including reviews addressing a closed outcome. They follow the same independent contribution, consolidation and final approval/closure rules. Previously assessed requirements can supply inputs under the [assessment reuse rules](02-development.md#assessment-reuse); a partial review does not require repeating every earlier assessment.
+
+Authorized HR staff must be able to adjust a review's assessment scope and participant assignments manually, including selecting fewer participants for a focused review. Review administration belongs to Growth regardless of the administrator's HR responsibilities. Changes follow the [shared contribution rules](../platform/02-shared-conventions.md#independent-assessment-contributions) and preserve [closed-result finality](#closure-and-subsequent-assessments).
+
+Supported reasons for a partial or early review include:
+
+- Verify modest progress when a full reassessment would take disproportionate time.
+- Reassess the remaining gaps toward a next position, shortly after the previous review if appropriate, to inform a position decision.
+- Verify that known gaps have been closed after a position was granted in advance with those gaps acknowledged.
+- Reassess affected requirements after a rubric or skill catalogue changes, including skills being added, retired or split.
+
+Scope describes what is being assessed; an early review describes timing relative to the regular cycle. The examples above can justify an early review. Other catch-up development ordinarily continues through the [regular roadmap](02-development.md#roadmap-planning-and-agreement).
+
+Requirements outside a partial review's scope are not newly assessed by that review. The [Personnel confirmation rules](../personnel/02-people-and-relationships.md#confirmed-skill-levels) preserve existing levels for omitted or unassessed skills and distinguish selected-point findings from full-level confirmation. Position decisions remain separately authorized Personnel actions.
+
+Framework changes can prompt targeted reassessment without rewriting earlier reviews or assuming equivalence between old and new skills. The [definition history](../platform/02-data-and-content.md#historical-definitions-and-removal) and [changed-requirement reuse rules](02-development.md#assessment-reuse) continue to apply; adding, retiring or splitting a skill does not itself establish proficiency against the replacement requirements.
+
+## Regular review recurrence
+
+Support a configurable regular review interval and advance preparation reminder. For example, an annual interval with a one-month lead marks that an employee should probably start preparing one month before the one-year mark after their last performance review. This establishes a preparation indication; detailed scheduling and delivery behavior remain for focused design. [Shared notifications and reminders](../platform/02-personal-work.md#notifications-and-reminders) supply the delivery conventions.
+
+Anchor the interval to the previous review's final business approval/closure date, as confirmed on 22 October 2026. Calculate the next target from that date and the configured interval, then calculate the preparation indication backward using its configured lead. For example, closure on 15 March 2026 with an annual interval gives a 15 March 2027 target and, with a one-month lead, a 15 February 2027 preparation indication.
+
+Use the same recurrence rules for full, partial and early reviews. An approved and closed partial or early review counts as the latest performance review and starts the next interval from its own approval/closure date.
+
+A [cancelled review](#review-cancellation) does not count as an approved completion or reset that recurrence.
+
+For someone with no completed review in Umbrine yet, their responsible HR sets the first target review date, using an organization default where available. It can align with probation, joining date or an existing company review cycle. The target date drives preparation reminders; [assigned and authorized HR still initiates the review](#requests-preparation-and-initiation).
+
+Configuration ownership, policy changes, detailed calendar-edge handling and whether preparation creates an assigned action remain open. The annual interval and one-month lead are examples rather than fixed product policy. A target or preparation indication does not itself initiate a review.
+
+## Assessment stages
+
+Configure assessment contributions as ordered stages, corresponding to the founder's assessment "lines". Assessors within the same stage work in parallel. Employee self-assessment is configurable and can be the first stage. The configured stages lead into consolidation and final business approval.
+
+Authorized assessors in later stages can read and reference the submitted results of completed earlier stages, including employee self-assessment when it comes first. Assessors within the same stage prepare their contributions independently under the [shared contribution rules](../platform/02-shared-conventions.md#independent-assessment-contributions). Their current-stage results remain hidden from one another until that stage's contribution collection closes; submitting one's own contribution does not release peers' results early.
+
+Source permissions apply to earlier-stage results as well as [historical review and roadmap inputs](#review-input-assembly). Summaries and AI assistance follow the same stage boundaries.
+
+Once a stage's required contributions are submitted, it closes and activates the next configured assessment stage automatically. After the last assessment stage, the system activates work for the [configured consolidator](#contributions-consolidation-and-approval). Submitted contributions can include unassessed points under the shared rules. Missing required contributions need authorized coordinator handling under the [responsibility-readiness rules](../platform/02-personal-work.md#responsibility-readiness); expiry of a deadline does not supply feedback or fulfill a required responsibility.
+
+Completed-stage contributions are locked for editing. Changing them requires an [authorized return to the relevant stage](#returning-to-an-earlier-stage). Detailed stage configuration and return mechanics remain focused design. The employee's access to others' feedback continues to follow the [final approval/closure boundary](#employee-visibility-and-progress).
+
+### Returning to an earlier stage
+
+Returning an ongoing review to an earlier completed stage requires a separately granted, scoped Growth stage-return permission. It can be granted to a mentor, HR participant or another appropriate review coordinator; HR responsibility is not a prerequisite. A mentoring designation or permission to include roadmap findings does not itself grant stage-return authority.
+
+To change a completed self-assessment, the employee requests a return from someone holding that permission for the review. The authorized holder returns the same ongoing review to the stage that needs revision. Preserve the filled data, earlier submissions, source references and process history. Stage-return authority retains the existing source and assessment-visibility boundaries.
+
+The returned stage and every subsequent stage run through the normal process again. For example, returning to self-assessment resumes self-assessment, then mentor assessment and the remaining configured stages, consolidation and approval. Retained answers remain available for revision and submission; earlier completion does not automatically skip the stage on this pass. Use the ordinary contribution process throughout.
+
+Returns and subsequent contributions retain their attribution. A stage return does not reopen an approved and closed review; reconsidering a closed result follows the [ordinary new-assessment rules](#closure-and-subsequent-assessments).
+
+## Review input assembly
+
+Automatically assemble the review's permitted source material so participants can work with existing records directly. Ingestion must remove the need to transfer earlier work manually into self-assessment and assessor comments. Relevant sources include:
+
+- Previous review results, confirmed levels, assessed requirements, feedback and remaining gaps.
+- Registered practical experience and supporting evidence, including experience recorded since earlier assessments. [Projects](../projects/02-behavior.md#project-context-and-assignments) supplies factual participation, responsibilities and dated work context; Growth owns the [assessment of practical experience](02-development.md#practical-experience).
+- Completed Growth work, accepted completion claims, assessed rubric points and their approval outcomes. Retained partial judgments can remain useful even when the associated objective still has work outstanding.
+
+Organize the material against the review's relevant skills, rubric points and requirements. Keep its source, author, assessment date, requirement revision and approval status available. Each assessor works with the assembled material they are permitted to access under the [stage visibility rules](#assessment-stages), adding observations and judgments through the [common contribution process](#assessing-and-reusing-prior-material). Original records retain their ownership and history.
+
+For material included in the review, accepted roadmap judgments automatically satisfy matching unchanged requirements without fresh assessor sign-off. Preserve the original assessment, approval and requirement context when carrying them forward. Assessors can add observations or identify conflicting newer information; direct assessment effort to those conflicts, changed requirements, new information and remaining gaps.
+
+New full skill-level confirmations are finalized through the review's final business approval, including when carried-forward judgments establish the supporting requirements. The [completion/assessment distinction](02-development.md#completion-claims) and [Personnel confirmation rules](../personnel/02-people-and-relationships.md#confirmed-skill-levels) continue to apply: the earlier judgment is reused without repeating its approval, while the current review retains responsibility for its new full-level conclusions.
+
+### Newly completed roadmap work
+
+Including newly completed roadmap work in an ongoing review requires an explicit decision through a scoped Growth permission. This authority belongs with roadmap participants, typically the mentor and mentee; HR responsibility is not a prerequisite. Manager involvement can support project-priority alignment under the [roadmap coordination rules](02-development.md#roadmap-planning-and-agreement). Exact permission grants and any approval requirements among these participants remain focused design.
+
+Once findings are included, apply the normal evidence and assessment-reuse rules. Including material does not itself edit completed-stage contributions or grant otherwise hidden assessment access. If the new work requires revising a completed contribution, someone with the separate [stage-return permission](#returning-to-an-earlier-stage) returns the relevant stage through the ordinary process.
+
+Detailed source selection, permission grants, handling of changed inputs and presentation remain open. Assembly works with recorded sources directly; [AI-assisted drafting](#ai-and-historical-inputs) uses this material under the shared human-authority rules.
+
+## Assessing and reusing prior material
+
+Use one assessment contribution process for all assessors, including the employee when self-assessment is configured. Within the review's selected scope, each assessor assesses the points they have information to judge. Points they cannot judge can remain unassessed, with an optional comment, under the shared contribution rules.
+
+Assessors work from the [assembled review inputs](#review-input-assembly), reference existing assessments, evidence and roadmap findings, and add their own judgments or comments. Prior material should be usable directly rather than requiring the same narrative to be written again. References to previous assessment lines follow the [stage visibility rules](#assessment-stages). Prior review outcomes and ongoing development work remain attributable inputs under the [assessment reuse rules](02-development.md#assessment-reuse).
+
+Allow comments and observations even when a skill level remains unchanged. Progress may be meaningful without yet meeting the next level's requirements; retain what improved and any remaining gaps alongside the applicable assessment. A level change is not required to record useful feedback.
+
+The reuse rules preserve requirement context and distinguish unchanged from changed requirements. [Roadmap completion and assessed rubric findings](02-development.md#completion-claims) retain their original scope. AI assistance can help organize sources and draft contributions under the [human-adoption rules](../platform/02-ai-assistance.md#feature-context-and-decisions); the common contribution process also works manually. Detailed source selection and presentation remain focused design.
+
+## Contributions, consolidation and approval
+
+Assigned participants prepare their own skill assessments and general feedback in the [configured assessment stages](#assessment-stages), under the [independent contribution rules](../platform/02-shared-conventions.md#independent-assessment-contributions), including leaving a skill unassessed with an optional comment. Responsibility can vary by skill: a mentor may assess technical skills, while a team lead or project manager assesses other capabilities.
+
+An assessor may explicitly agree with an available submitted assessment within their contribution's stated scope instead of rewriting its description; agreement with the employee's self-assessment is one example. This is an attributable assessor judgment. Preserve the source content/version and scope that the agreement refers to, so later edits do not silently change what the assessor endorsed. Consolidation can adopt the endorsed description while retaining the source contribution and the assessor's agreement.
+
+Review configuration designates who performs consolidation. HR coordinates preparation and initiation; the assigned consolidator prepares the combined review result. Consolidation responsibility is configurable rather than implied by an HR role.
+
+After contribution collection across the configured assessment stages is complete, the designated consolidator brings the contributions together and prepares the review result. A sole assessor's contribution can be carried forward; compatible contributions can be combined. Conflicts require resolution with the relevant assessors, and individual contributions can be returned for improvement. Matching ratings do not necessarily establish agreement between the accompanying descriptions. Consolidation preserves the original assessor contributions rather than replacing them with the combined text.
+
+A business approver approves the consolidated result and closes the review in one [final action](#closure-and-subsequent-assessments). The official outcome contains consolidated descriptions for each assessed skill and aggregated general feedback. Original contributions remain attributable and available to authorized participants. The result may inform a position change and the next roadmap. Compensation and finance are outside the initial scope.
+
+An approved and closed review that explicitly confirms a skill level establishes the [confirmed level used in Personnel](../personnel/02-people-and-relationships.md#confirmed-skill-levels), without a second HR approval. This is distinct from maintaining rubric definitions. Current-profile selection and reassessment rules live with Personnel.
+
+### Review revisions
+
+The final business approver can return the consolidated result to its designated consolidator with comments for revision. The review remains open. The consolidator can revise the combined result and request revisions from selected assessors or all assessors. Where a completed assessment stage needs changes, the consolidator performs a [stage return](#returning-to-an-earlier-stage) if they hold the scoped permission, or requests it from an authorized holder. The review then proceeds through that stage and the later stages normally before consolidation and approval.
+
+Retain existing contributions, return comments and subsequent revisions with their attribution. Distinguish original independently prepared submissions from later revisions. Existing filled data stays available through a stage return, including contributions that need no content changes; the normal stage progression still applies. Requests and revisions follow the [source and employee visibility rules](#employee-visibility-and-progress). Final business approval closes the review under the [closure rules](#closure-and-subsequent-assessments).
+
+## Employee visibility and progress
+
+The employee can follow the review through its stages and check its current state and pending work while it is underway. Their own self-assessment remains available throughout. Process and progress views respect the separate release boundaries for assessment content.
+
+When final business approval closes the review, the employee can read the finalized consolidated result, original assessor contributions and all submitted review comments, with their attribution and process history. Other assessors' feedback and consolidation content are released to the employee at that point. Assessor access to completed stages follows the [stage visibility rules](#assessment-stages); it does not bring forward release to the employee being reviewed.
+
+## Review cancellation
+
+A person with review-cancellation permission who is also assigned HR responsibility for the employee can cancel an unfinished review with a recorded reason. Preserve its contributions and process history. Cancellation ends the process without an approved assessment result and without applying proposed skill levels to Personnel.
+
+Stop the cancelled review's pending actions and reminders under the [shared personal-work rules](../platform/02-personal-work.md#notifications-and-reminders). Existing [employee feedback-release rules](#employee-visibility-and-progress) continue to apply: cancellation is not final business approval and does not release otherwise hidden assessor feedback. A subsequent review follows the ordinary initiation and assessment process.
+
+## Closure and subsequent assessments
+
+Before business approval, authorized participants edit contributions only while the relevant stage is open for work, including after an [authorized stage return](#returning-to-an-earlier-stage). The consolidator revises the combined result under the [review-revision rules](#review-revisions). Final review closure fixes the approved assessment result. Closing contribution collection governs feedback release under the [stage rules](#assessment-stages); consolidation follows the completed assessment stages.
+
+Once a review is approved and closed, its result and submitted assessment contributions remain intact. Reconsider an earlier judgment through a normal new assessment, which can have a focused scope and reference the earlier review and the reason for reassessment. It follows the same contributions, consolidation and approval/closure process as other reviews. Prior evidence and assessments remain attributable historical inputs under the [reuse rules](02-development.md#assessment-reuse).
+
+Final business approval and review closure occur in the same business action. That action finalizes the result, releases feedback under the [employee visibility rules](#employee-visibility-and-progress) and applies explicitly confirmed skill levels under the [Personnel rules](../personnel/02-people-and-relationships.md#confirmed-skill-levels). There is no separate administrative close step or second HR approval for those levels.
+
+A new assessment uses the same [scope and participant administration](#review-scope-and-occasions) as other performance reviews and establishes its own result. Personnel applies its explicit full-level confirmations under the [confirmed-level rules](../personnel/02-people-and-relationships.md#confirmed-skill-levels). The new assessment does not change an earlier review's content or assessment date.
+
+## AI and historical inputs
+
+AI-assisted assessment contribution drafting is required for the [first deployed release](../release-scope.md#required-ai-workflows), covering employee self-assessment when configured and assessor feedback. Use permitted records, evidence and the participant's current notes to prepare an editable contribution. Each participant reviews and adopts their own draft through the ordinary contribution process, under the [stage visibility rules](#assessment-stages).
+
+AI-assisted consolidation drafting is also required. Prepare the combined review from submitted feedback, highlighting disagreements and referring to contributing sources. The designated consolidator reviews and resolves the result through the ordinary process. Changed inputs must be reflected before approval. Original evidence, model suggestions and human judgments remain distinguishable; model output requires explicit adoption.
+
+AI-assisted review preparation is also required for the first release, including preparation of probation reviews. From organization defaults and permitted records, draft the review setup with suggested scope, participants and timing. Flag missing information and items HR must verify, including participant availability and exceptional timing. Authorized assigned HR reviews and adjusts the setup, confirms the people and timing, and retains the explicit [initiation decision](#requests-preparation-and-initiation). Exact preparation checks remain focused design.
+
+Prior [accepted development assessments](02-development.md#assessment-reuse) can supply attributable inputs to the current review; the current review retains its own consolidation and business approval.
+
+[Definition history](../platform/02-data-and-content.md#historical-definitions-and-removal) pins an underway review's assigned revisions and requires explicit adoption/restart for revision changes. A closed review retains its assigned definitions; further assessment follows the [new-assessment rule](#closure-and-subsequent-assessments). The detailed restart rules for underway work belong to this workflow. Hiring warnings and recommendations do not define performance review business approval; [Hiring/Growth separation](../hiring/adr/0001-separate-hiring-and-growth-assessment.md) preserves their different meanings.
+
+## Probation and subsequent decisions
+
+A probation review can inform confirmation or ending the company relationship. Personnel records the explicit company-relationship decision; the performance review does not apply that change automatically. See [probation behavior and reusable setup](../personnel/02-probation.md).
+
+## Business completion walkthrough
+
+This business acceptance example continues the [shared Alex/Morgan scenario](02-first-use-scope.md#business-acceptance-examples) after the rollback objective is accepted. Casey prepares a review covering the sample rollback skill, with Alex's self-assessment first, Morgan and Riley in the next parallel stage, Jordan consolidating, and Casey holding the separate final business-approval permission. No earlier review is still open. Other configurations retain their own selected participants and scope; the linked rules remain authoritative.
+
+| Case | Given and action | Observable expected outcome | Owning rules |
+| --- | --- | --- | --- |
+| REV-01: prepare and initiate | Alex has requested a review or a preparation reminder is due. Casey reviews/applies an AI-prepared setup, checks availability, adjusts timing and explicitly starts the review. | The request, reminder and saved draft alone start no review. Assigned, authorized HR retains initiation after checking the people, scope and timing. | [Initiation](#requests-preparation-and-initiation), [AI preparation](#ai-and-historical-inputs) |
+| REV-02: assemble and reuse inputs | The review includes the rollback skill with matching unchanged requirements and the accepted T/P judgments. | Alex's earlier Level 1 and the T/P judgments are available with sources, rubric revision, assessor and dates. T/P satisfy the requirements without renewed sign-off or copying their narratives into contributions. | [Input assembly](#review-input-assembly) |
+| REV-03: complete self-assessment | Alex reviews/applies a contribution draft from permitted inputs, adds a confidence observation and explicitly submits. | The self-assessment stage closes and activates Morgan/Riley's stage. The observation remains available but does not itself change a confirmed level. | [Stages](#assessment-stages), [Contributions](#assessing-and-reusing-prior-material), [AI drafting](#ai-and-historical-inputs) |
+| REV-04: assess independently | Morgan submits first. Riley's required contribution is still missing when its deadline passes, then Riley submits with P unassessed. | Before Riley submits, the stage stays open and Morgan cannot read Riley's current-stage feedback directly or through AI. Completed self-assessment is available subject to permission. Riley's unassessed P is neither a negative rating nor removal of the carried-forward P judgment. | [Stages](#assessment-stages), [Contributions](#assessing-and-reusing-prior-material) |
+| REV-05: progress and consolidate | Both required assessor contributions are submitted. Jordan reviews and explicitly applies an AI consolidation proposal. | Consolidation work activates after the required submissions. The combined result cites its sources and preserves Alex's observation, individual assessor feedback and original T/P judgments. Jordan retains responsibility for resolving the result. | [Progression](#assessment-stages), [Consolidation](#contributions-consolidation-and-approval), [AI drafting](#ai-and-historical-inputs) |
+| REV-06: revise consolidation | Casey returns the combined narrative for a missing evidence reference; no completed-stage contribution needs changing. Jordan revises it and presents it for approval again. | The review stays open and the revision remains attributable. This uses consolidation revision without changing completed assessor contributions. | [Review revisions](#review-revisions) |
+| REV-07: approve and close | Casey approves a consolidated result explicitly confirming full Level 2. Another skill, Incident analysis, already has confirmed Level 2 and was omitted. | One action closes the review, releases its result/submitted feedback to Alex and applies rollback Level 2 in Personnel without another HR approval. Preserve the earlier Level 1 and history. Incident analysis remains at Level 2. | [Closure](#closure-and-subsequent-assessments), [Visibility](#employee-visibility-and-progress), [Personnel levels](../personnel/02-people-and-relationships.md#confirmed-skill-levels) |
+| REV-08: reconsider a closed result | Later evidence calls the closed result into question. Casey prepares a normal new full or partial review. | Preserve the earlier result, contributions and assessment date. Further assessment follows the ordinary new-review process; Hiring's correction-review process does not apply. | [Subsequent assessments](#closure-and-subsequent-assessments), [Hiring/Growth separation](../hiring/adr/0001-separate-hiring-and-growth-assessment.md) |
+| REV-09: return to self-assessment | Before closure, Alex needs to change a completed self-assessment. Someone holding the separate scoped return permission returns the review to that stage. | Retain filled data/history. Repeat self-assessment, subsequent assessor stages and consolidation through normal progression; earlier completion does not skip those stages. | [Stage return](#returning-to-an-earlier-stage) |
+| REV-10: include later completed work | New roadmap findings become available after the review starts. A participant with inclusion permission explicitly includes them. | Preserve source/requirement context. Inclusion alone changes no completed contribution; editing one still requires a separately authorized stage return. | [Later-work inclusion](#newly-completed-roadmap-work) |
+| REV-11: approve selected-point findings | In a separate partial review, the approved result records selected rubric-point findings but explicitly confirms no new full level for that skill. | Preserve the findings without inferring a new full skill level. Omitted or unassessed skills retain their existing confirmed levels. | [Partial scope](#review-scope-and-occasions), [Personnel confirmations](../personnel/02-people-and-relationships.md#confirmed-skill-levels) |
+| REV-12: cancel an unfinished review | In an alternative branch before approval, assigned HR holding cancellation permission cancels with a reason. | Preserve contributions and history, apply no proposed Personnel levels, release no otherwise hidden feedback and end obsolete actions/reminders. Cancellation does not reset regular-review recurrence. | [Cancellation](#review-cancellation), [recurrence](#regular-review-recurrence) |
+| REV-13: schedule the next regular cycle | A review is approved and closed on 15 March 2026. Its configured interval is annual with a one-month preparation lead. | The next target is 15 March 2027 and the preparation indication is 15 February 2027. Neither date automatically starts a review; assigned, authorized HR retains initiation. | [Recurrence anchor](#regular-review-recurrence), [initiation](#requests-preparation-and-initiation) |
+| REV-14: reset after an early partial review | Following REV-13, an authorized early partial review is approved and closed on 15 June 2026 under the same recurrence configuration. | The new target is 15 June 2027 and preparation indication 15 May 2027, using that partial review's closure date. Cancelling a later unfinished review does not replace this approved-completion anchor. | [Shared full/partial recurrence](#regular-review-recurrence), [cancellation](#review-cancellation) |
+
+[Business audit](../platform/02-shared-conventions.md#business-audit), [source/stage permissions](#assessment-stages) and [author-private AI conversations](../platform/02-ai-assistance.md#conversation-visibility) apply throughout. Detailed behavior questions below remain open.
+
+## Open questions
+
+Request handling and preparation checks, detailed coordinator/HR permissions, participant eligibility, exact review configuration, permission checks implementing participant/employee access, reassignment, detailed stage-return mechanics, exceptions to sequential reviews, definition-adoption restart behavior and stale-input checks require focused design. [Assessment stages](#assessment-stages) own detailed configuration; [review input assembly](#review-input-assembly) owns source inclusion/change handling; [recurrence](#regular-review-recurrence) owns detailed scheduling questions. Employee requests, assigned HR initiation, manual scope/participant adjustment, automatic normal stage progression, configurable consolidation responsibility, [review revisions](#review-revisions), [authorized stage returns with retained data and repeated onward progression](#returning-to-an-earlier-stage), [cancellation](#review-cancellation), the common contribution process, automatic carry-forward of accepted unchanged requirements, shared full/partial recurrence treatment and ordinary new assessments for reconsidering prior judgments are agreed. The broad sequence and required AI drafting workflows are agreed. Detailed workflow behavior and schemas remain open; [release scope](../release-scope.md) records the agreed baseline and its completion review.

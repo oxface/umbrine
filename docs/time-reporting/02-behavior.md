@@ -1,0 +1,203 @@
+# Time Reporting behavior and discussion context
+
+## Existing direction
+
+Time Reporting records project work, including work tracked outside Umbrine. It is separate from project task tracking and from operational reporting views in other applications. Reported work is not restricted to Umbrine-generated assigned actions.
+
+[Projects](../projects/02-behavior.md) owns its project/customer and participation records; [Personnel](../personnel/02-absence.md) owns absence requests and records. Their definitions and source history remain authoritative wherever Time Reporting uses them.
+
+## Purpose, coverage and users
+
+People report their work time; both the person reporting and responsible managers can view it within their permitted scope. Internal meetings and training remain examples of reportable work, using the same project/article attribution as other work.
+
+Reporting coordinators [monitor incomplete reporting and follow up with people](#reporting-deadlines) within their authorized scope. Additional coordination responsibilities and detailed visibility remain open. Viewing reported time is separate from responsibility for reviewing a submission.
+
+## Reporting coverage and completeness
+
+To regard a week or month as fully reported, account for all applicable expected capacity through work and categorized absence. Sickness, paid vacation and unpaid vacation/days off are included in reporting coverage. Clearly distinguish unpaid absence; it still accounts for the person's time even though it is unpaid.
+
+Keep work and absence distinguishable within reporting totals. Recording an absence category or paid/unpaid designation does not calculate entitlement or pay. [Personnel](../personnel/02-absence.md) remains authoritative for absence records; [corresponding reporting entries are generated automatically](#absence-derived-reporting).
+
+Holidays in the [organization's working calendar](../platform/02-shared-conventions.md#dates-business-time-and-calendars) reduce expected reporting hours when they fall on a normal working day. Sickness and paid/unpaid leave continue to account for expected capacity through categorized absence.
+
+For initial expected-total calculations, spread each person's weekly target evenly across the organization's normal working days. Use those daily shares to derive monthly expectations from the working days in that month and to deduct applicable holidays. For example, a 20-hour target across five working days gives a four-hour share per working day.
+
+Those shares are a calculation aid. Reporting coverage is checked by week and month; a person can vary the hours actually worked from day to day without a requirement to match the daily share.
+
+Partial first/last months, target changes within a period and treatment of work on holidays remain focused design. [Month closure](#closed-periods-and-later-adjustments) requires approvals and overtime decisions in addition to full reporting coverage.
+
+## Project and article attribution
+
+Every time entry must identify one specific project and one reporting article configured for that project. This applies to both regular time and overtime. Internal work uses the organization's internal projects, which are ordinary [Projects-owned records](../projects/02-behavior.md#project-context-and-assignments).
+
+Project selection follows [Projects' assigned-project visibility rule for employees](../projects/02-behavior.md#responsibilities-and-permissions). For occasional work outside existing assignments, employees use [Projects' assignment-request flow](../projects/02-behavior.md#assignment-requests-for-occasional-work). The resulting assignment makes the project available for reporting that work; ordinary time review and overtime authorization still apply separately.
+
+The project supplies the work/cost-bearing context; the article classifies the reported time. Each project defines its own articles to suit its purpose. An Internal work or Mentoring project can have a different set from a development project, where Management, Development and Testing are examples.
+
+Suggested default values or templates when creating a project are a possible setup aid. Their scope and behavior, along with article administration responsibilities, remain open.
+
+## AI-assisted time-entry drafting
+
+AI-assisted time-entry drafting from employee notes is required for the [first deployed release](../release-scope.md#required-ai-workflows). Prepare editable entries with proposed work dates, durations, projects and reporting articles. The employee verifies and edits the draft, then explicitly submits it through the [normal reporting process](#submission-and-review).
+
+Drafting follows the existing [project/article attribution and assigned-project visibility rules](#project-and-article-attribution), with each project's own articles. The [shared AI rules](../platform/02-ai-assistance.md) govern permitted context and human adoption; ordinary review, overtime and closed-period rules apply to the resulting entries.
+
+## Submission and review
+
+People explicitly submit their reported time for review by a designated responsible person. Saving a draft records work; submission declares it ready for review, following the [shared draft conventions](../platform/02-shared-conventions.md#drafts-and-validation). [Absence-derived entries](#absence-derived-reporting) are accepted automatically from their authoritative Personnel source and do not require a second employee submission or reporting approval.
+
+People can submit selected time entries as they become ready, in smaller batches or all together for the week. Reviewers can review those entries without waiting for the whole week to be submitted. Submitting additional entries does not require submitting earlier entries again or withdraw their existing approvals; corrections to approved entries follow their own rules. Reporting deadlines still require the person's complete applicable capacity to be covered by submitted entries or automatically accepted absence. Draft work alone does not meet that submission requirement.
+
+Each project has a designated time-report reviewer. When a person reports work across several projects, each project's reviewer handles the time attributed to that project. The same person can review several projects. Automatically accepted absence entries do not require another approval from the mapped internal project's reviewer.
+
+The reviewer can approve the submitted time or return it to the reporter with a reason for correction and resubmission. The reporter corrects returned work and explicitly submits it for review again. The [shared business audit rules](../platform/02-shared-conventions.md#business-audit) apply throughout.
+
+Responsibility for assigning reviewers and editing while review is pending remain open. Submission and approval of reported time are separate from overtime authorization; project review responsibility does not establish overtime approval authority.
+
+### Corrections to approved time
+
+While the reporting period remains open, use the same Return for correction flow for already approved time. Returning it requires a reason and withdraws its current approval. The reporter corrects the returned time and explicitly resubmits it through the usual review flow. Source-driven changes to [automatically accepted absence entries](#absence-derived-reporting) follow their owning automatic-update rules.
+
+The reporter can request a correction. The project's designated reviewer decides whether to return the approved time, either following that request or after spotting an issue themselves.
+
+Preserve the previously approved content and approval decision in history, along with the return reason, revisions and subsequent review decisions. A [closed period](#closed-periods-and-later-adjustments) uses the later-adjustment rule below. Effects on overtime authorization remain open.
+
+### Closed periods and later adjustments
+
+Close each person's reporting month independently, covering their work and absence across all projects. One person's unfinished reporting does not prevent closing another person's month. An authorized reporting coordinator explicitly performs closure once the required checks pass. The organization chooses who has this authority and for which people.
+
+Closure is a separate manual action that can happen after the reporting deadline. Reaching or missing the deadline does not lock the month.
+
+Closing a reporting period protects its approved reports from ordinary edits and returns. Handle corrections to a closed month through adjustments in a later open period, retaining a reference to the original work. The closed month's approved reports remain intact. Exceptional reopening is deferred beyond v1, as confirmed on 21 October 2026 under the [release boundary](../release-scope.md#deferred-from-the-first-release).
+
+Closure requires:
+
+- Full expected capacity accounted for through work and categorized absence.
+- Every included report and correction to have its required reporting approvals.
+- Each relevant overtime request to have an explicit approval or refusal.
+
+An overtime refusal remains visible with the worked hours and does not authorize them. Meeting the required checks permits the coordinator's explicit closure action; it does not close the month automatically.
+
+A month can close with approved provisional hours when its other required checks pass. Closure does not confirm that the expected work has happened; retain that distinction and reconcile with actual work afterward. Handle later differences through the agreed adjustment flow.
+
+Keep prior-period adjustments separately identifiable from current-period work and absence. They do not change whether the current week or month is fully reported: additions do not satisfy its expected capacity, and reductions do not create a current-period reporting shortfall.
+
+Distinguish the actual work date from the later open reporting period in which its adjustment is recorded. Retain the original date even when the adjustment is included in a later month. The correction's submission date remains part of its attributable history.
+
+Detailed readiness rules, administration of closure authority and adjustment review/authorization remain open. Reassessment of the original period's completeness and effects on existing overtime approvals also require decisions. Any future exceptional reopening process needs its own authority and audit design. The [shared business audit rules](../platform/02-shared-conventions.md#business-audit) apply to adjustments; invoicing and accounting remain outside the initial scope.
+
+### Reallocation corrections
+
+Support linked reductions and increases to correct the allocation of reported time between projects or articles. Each part retains its own project and applicable article. A reallocation preserves the total worked hours and does not itself create additional overtime.
+
+For example, eight hours pre-reported for Project A on the 31st may actually have been six hours for A and two for B. After the month closes, record a linked correction of minus two hours for A and plus two for B in a later open period, retaining the original work date. The closed report and current-period completeness follow the [existing adjustment rules](#closed-periods-and-later-adjustments).
+
+Every affected project's designated reviewer must approve their portion before the reallocation takes effect. Apply all linked parts together once every required approval is present; individual approvals do not apply one side on its own.
+
+If any reviewer returns a pending reallocation, send the whole correction back to the reporter for revision and resubmission. Every affected reviewer must approve the revised allocation again; earlier approvals remain in history and do not carry forward. Preserve previous decisions and return reasons.
+
+Withdrawal of a pending correction and changes to an already effective correction remain focused design. Invoicing and accounting consequences remain outside the current scope.
+
+## Weekly expectation and overtime
+
+The organization sets a default weekly reporting target, with a different target configurable for an individual, such as someone working part-time. Each person has one overall weekly expectation across all projects. Apply the [applicable holiday adjustment](#reporting-coverage-and-completeness), compare the person's reported total with their weekly expectation and show any unreported balance.
+
+These targets describe reporting expectations independently of project allocation. A different weekly total does not itself select individual working-day schedules; the [shared organization-calendar scope](../platform/02-shared-conventions.md#dates-business-time-and-calendars) still applies. Configuration authority and the timing of target changes remain open.
+
+Categorized absence, including sickness and paid/unpaid leave, counts toward the applicable weekly target when determining the remaining regular-work allowance. Worked hours beyond that allowance require explicit overtime approval. For example, a 40-hour target with eight hours of absence leaves 32 hours of regular work; working 34 hours requires approval for two hours of overtime. The absence retains its category and is not itself worked time or overtime. These cases may be straightforward to approve, but they still follow the overtime authorization process without automatic approval.
+
+Each project designates its overtime approver separately from its time-report reviewer. The same person can hold both responsibilities. The overtime approver authorizes extra work attributed to that project; ordinary time-report review does not itself grant that authority.
+
+The reporter identifies which project's worked hours are overtime; the person's weekly total across all projects determines whether overtime authorization is required. For example, against a 40-hour target, 24 hours on Project A and 20 on Project B give four hours of overtime. If those four extra hours were work for A, A's overtime approver handles them. Identifying the project does not itself authorize the extra hours or change the person-wide threshold.
+
+People can record all hours actually worked while overtime approval is pending. They can also explicitly submit the time and receive ordinary time-report approval while overtime authorization remains pending. Keep the reporting approval and overtime authorization clearly distinguishable, with the extra hours still identified as awaiting authorization. Recording, submitting or approving the report does not itself authorize the overtime.
+
+If overtime authorization is refused after the work has happened, retain the hours actually worked in the report and clearly show the refusal and its reason. Refusal does not erase or reclassify those hours as authorized work.
+
+Overtime supports advance approval for planned extra work and approval afterward for unexpected extra work. Both use the same overtime approval process. Refusing an advance request does not itself establish that the proposed work occurred. Responsibility for assigning overtime approvers, request scope, detailed use of each timing path and further handling after refusal remain open. [Period closure](#closed-periods-and-later-adjustments) requires the relevant overtime requests to have approval or refusal decisions.
+
+When a prior-period adjustment changes worked hours, determine whether overtime approval is needed using the week in which the work actually happened and that week's applicable target. Show the overtime approver the actual work date/original week, the extra hours, the correction reason and the later adjustment period. Recording the correction does not authorize the overtime or reopen the closed report.
+
+Weekly target configuration does not itself select the reporting submission schedule.
+
+## Reporting deadlines
+
+Organizations can configure a recurring weekly deadline for submitting time, plus an additional month-end deadline when needed. Deadlines use the organization's authoritative named time zone under the [shared business-time conventions](../platform/02-shared-conventions.md#dates-business-time-and-calendars).
+
+Weekly reporting primarily gives the organization a current picture; monthly reporting is the main reporting and finalization period. Weekly and month-end deadlines check the [same entries' submitted coverage](#submission-and-review); entries already submitted for one deadline do not need duplicate submission for another.
+
+Treat deadlines as visibility checkpoints. Show reporting coordinators which people within their authorized scope have not fulfilled their reporting, so they can follow up. Allow late submissions while the person's month remains open and clearly show lateness. For example, missing Friday's deadline does not prevent submitting the missing hours on Monday in an open month. A missed deadline does not automatically lock reporting or withdraw existing approvals. The ordinary review, correction and overtime rules still apply; [manual month closure](#closed-periods-and-later-adjustments) is the separate locking boundary.
+
+### Weeks spanning months
+
+A week retains its normal boundaries for reporting completeness and overtime when it crosses month-end. The month's reporting policy checks the part dated within that month; the remaining days are covered by the usual weekly reporting policy. For example, when a month ends Wednesday, 24 hours from Monday through Wednesday belong to the ending month and 16 hours from Thursday and Friday to the next month, together covering a 40-hour week. These numbers illustrate the period split; daily worked hours can still vary.
+
+Each month can close when its own required checks pass without waiting for reports dated in the next month. Closing the month does not declare the unfinished week complete or reset its overtime threshold. Known relevant overtime requests still need decisions for closure. Later discoveries follow the original-workweek and closed-period correction rules; detailed handling of later overtime decisions affecting already closed entries remains focused design.
+
+### Early submissions
+
+Early submissions can include expected remaining work hours, clearly identified as provisional. [Ongoing sickness can also supply provisional coverage through the reporting period's end](#absence-derived-reporting). Reconcile provisional hours with what actually happened afterward.
+
+After the work happens, the reporter must explicitly confirm or correct provisional work hours, even when the estimate was accurate. Support confirming unchanged hours in bulk without revisiting or re-entering each entry. For example, eight hours estimated for Friday remain provisional until the reporter confirms those hours or identifies a needed correction.
+
+Confirming unchanged work records the later actual confirmation without requiring duplicate submission or changing the previously approved content. Retain the attributable confirmation and history even when the month has already closed. Confirmation does not itself correct inaccurate hours or approve a change. Detailed reconciliation timing and reminders remain focused design; absence-derived entries continue to reconcile through their Personnel source.
+
+Changes to already approved time follow the agreed [Return for correction flow](#corrections-to-approved-time) while the period is open. After closure, use the [later-period adjustment path](#closed-periods-and-later-adjustments) for routine corrections.
+
+## Founder company examples
+
+The founder's company automatically records vacation against dedicated reporting categories and records sickness through reported time. This motivates avoiding duplicate entry when Umbrine already holds an absence record.
+
+The company expects the whole week's time report before Friday lunchtime and month-end reporting roughly three days before the month ends. These illustrate the configurable deadlines; the specific values remain employer examples rather than Umbrine-wide requirements.
+
+At the founder's company, final month-end approval locks reported hours for subsequent invoicing and accounting. Later changes are usually handled in the following month; exceptional changes require management and finance cooperation. As a workaround, the founder may report an interview held on the 31st on the 1st of the following month.
+
+These describe existing company practice; management/finance participation and recording work against a later date are not universal Umbrine requirements. The agreed [closed-period correction rule](#closed-periods-and-later-adjustments) keeps routine changes in a later open period with a reference to the original work. [Finance and accounting remain outside the initial scope](../product.md#expansion-opportunities).
+
+## Absence-derived reporting
+
+Automatically create corresponding Time Reporting entries from confirmed leave and reported sickness in Personnel, preserving the absence category and paid/unpaid status. This avoids asking people to enter the absence twice. Personnel remains authoritative for the absence record; Time Reporting owns its reporting entries.
+
+For a full day of absence, generate the person's [calculated daily share](#reporting-coverage-and-completeness) on organization working days excluding holidays. For example, a 40-hour weekly target across five working days gives 16 hours of sickness reporting for Thursday and Friday, leaving 24 hours of work to account for that week. This converts absence dates into reporting hours using the existing expectation convention; it does not impose daily work quotas.
+
+For [hour-based sickness or leave](../personnel/02-absence.md#absence-requests-and-coverage), use the explicit quantity recorded in Personnel. A two-hour absence generates two hours of reporting, preserving its category and paid/unpaid status.
+
+While sickness has no known end date, automatically extend its reporting entries through each eligible working day as that day arrives. Generate entries for the reporting periods required by organization policy, such as each weekly reporting period, without waiting for the sickness to end. A reporting cutoff does not end or restart the Personnel sickness record. The reporter or an authorized Personnel coordinator can supply the end date under the source rules; any resulting changes follow the open/closed-month rules below.
+
+When a reporting deadline falls before the reporting period ends, generate clearly provisional sickness entries through the end of that period for the remaining eligible working days. Reconcile them afterward with the Personnel absence record. Their automatic reporting acceptance follows the source rule below; keep their provisional status visible. They can be included in month closure when the other required checks pass. Any later differences follow the open/closed-month correction rules.
+
+Accept these generated entries for reporting automatically, without another employee submission or reporting approval. Keep them visible in the person's report. Their acceptance comes from the authoritative Personnel source, including reported sickness that does not require planned-leave approval. This satisfies their reporting-approval requirement for month closure; the other closure checks still apply.
+
+The organization maps each absence category to a chosen internal project and one of that project's reporting articles. An internal Absence project with Paid leave, Unpaid leave and Sickness articles is an example, rather than a mandatory set of names. Preserve the source category and paid/unpaid status regardless of the chosen reporting destination.
+
+This mapping places absence within the same project/article reporting structure as other time and supports complete reporting with distinguishable absence categories. It does not select payroll treatment, ledger accounts, customer billing or how absence costs are allocated to other projects.
+
+When Personnel permits and records an absence change or cancellation, automatically update the corresponding generated entries in open months. They remain accepted through their Personnel source, with prior states and the source change preserved in history.
+
+For closed months, preserve the closed reports and automatically create proposed adjustments in a later open period, referencing the original absence dates and the Personnel change. A reporting coordinator authorized for the person must explicitly approve the proposed reporting adjustment before it takes effect. This reviews the reporting correction; it does not approve the underlying absence again. Personnel's own change permissions and lifecycle restrictions still govern whether a source change can be made.
+
+Detailed source-change handling, reconciliation timing and mapping administration still require decisions. External synchronization and accounting mappings retain their deferred status.
+
+The [dated absence reference context](../personnel/02-absence.md#external-reference-context) includes an example of time-off-derived timesheet entries. It remains supporting evidence rather than an Umbrine requirement or a freshly verified product comparison.
+
+The [17 October 2026 research note](03-absence-reporting-research.md) compares internal-project mapping with separate absence codes and distinguishes reporting classification from financial posting and cost allocation. These version-bounded examples supply evidence, not additional Umbrine requirements.
+
+## Business acceptance cases
+
+[V1 business acceptance cases](02-v1-acceptance.md) exercise attribution, manual/AI authoring, incremental review, completeness/overtime, deadlines, provisional confirmation, monthly closure, later adjustments/reallocations and Personnel-derived absence. They specify observable expected outcomes rather than executed tests; the rules above remain authoritative.
+
+## Open product questions
+
+- [Completeness rules](#reporting-coverage-and-completeness) for partial first/last months, target changes within a period and work on holidays.
+- Authority for configuring weekly targets and when target changes take effect.
+- [Overtime](#weekly-expectation-and-overtime) approver assignment, request grouping, detailed advance/retrospective handling and follow-up after refusal; reconciliation of attributed overtime with calculated weekly excess and effects of attribution changes.
+- Detailed employee/management/coordinator views, readership and additional coordination responsibilities.
+- Timing and reminders for [provisional-work confirmation](#early-submissions) and [Personnel-derived absence reconciliation](#absence-derived-reporting).
+- [Closure and adjustments](#closed-periods-and-later-adjustments): detailed readiness rules and authority administration, adjustment review, reassessment of original-period completeness and effects on existing overtime approvals. This includes later overtime decisions affecting already closed entries in a [week spanning months](#weeks-spanning-months). Exceptional reopening is deferred beyond v1.
+- Withdrawal of pending [linked reallocations](#reallocation-corrections) and changes to already effective corrections.
+- Responsibility for assigning project reviewers and editing while review is pending.
+- Administration of project-specific articles, possible project-creation defaults/templates, and reporting eligibility after project or assignment changes and for absence-derived entries.
+- [Automatic absence reporting](#absence-derived-reporting): mapping administration and detailed source-change handling.
+- [AI-assisted drafting](#ai-assisted-time-entry-drafting): detailed context selection and handling of ambiguous or incomplete notes.
+
+The [shared draft, history and access conventions](../platform/02-shared-conventions.md) apply throughout.

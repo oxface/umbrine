@@ -1,0 +1,112 @@
+# Projects and participation behavior
+
+## Project context and assignments
+
+The Projects application's initial scope is project/customer-account context, responsible people, teams and their membership/participation, and dated individual assignments. Project managers, team leads and authorized coordinators can manage that information; source ownership and permissions remain explicit. Ordinary project descriptions, status/dates, documents and links to external work systems fit this scope. Day-to-day delivery/task tracking remains outside the initial application, and Time Reporting is separate.
+
+A customer account represents the organization's customer, distinct from an Umbrine user account or tenant organization. Each customer project belongs to exactly one customer account, and one account can have several projects. Internal projects have no customer account. Projects can involve several teams, and persistent teams may contribute to several projects.
+
+### Commercial and organizational context
+
+The founder describes customer work as usually organized through projects belonging to customer accounts, with accounts belonging to departments within the larger company structure. Projects are the basis of business-to-business cooperation and serve as cost bearers. This records business context; finance and accounting retain their [deferred scope](../product.md#expansion-opportunities).
+
+Each customer account has one owning department, while ownership can remain at organization level where departments are not used. This identifies responsibility for the customer relationship. Its projects can involve people from several departments. [Organization Structure](../organization/02-behavior.md#organization-structure) owns department definitions; Projects owns the account and its ownership relationship.
+
+A customer project's owning department can differ from its customer account's owning department. For example, Department A manages the customer relationship while Department B owns delivery of a particular project. Account ownership and project delivery ownership represent separate responsibilities.
+
+Each internal project has either one owning department or organization-level ownership. For example, company-wide Mentoring can be organization-owned while Engineering Training belongs to Engineering. People from other departments can participate; business ownership remains separate from management permissions and individual assignments.
+
+For active customer accounts and customer projects, resolve the affected ownership responsibilities before retiring their owning department under the [Organization retirement rules](../organization/02-behavior.md#retiring-departments-and-locations). Projects retains authority over those ownership changes and each record's lifecycle.
+
+Creation defaults, changes to a project's customer-account link and further ownership-change rules remain focused discussion.
+
+### Team and individual participation
+
+Projects owns team definitions and team-membership records. Teams are groups formed within the organization and can be distinct or customer-specific, while retaining an identity that can span projects. A person can belong to several teams concurrently. Team membership is separate from individual project assignments and project responsibilities; Personnel retains ownership of the person's relationship with the company.
+
+Linking a team to a project records the team's participation. Individual participation is established through explicit dated project assignments. Linking a team does not automatically assign all its members, and subsequent team-membership changes do not automatically alter individual project assignments or work history.
+
+Authorized users can assign selected team members in bulk. This creates ordinary individual project assignments under the same rules as assigning people individually.
+
+Project assignments have their own identities and calendar dates. A person's assignments are not unique per project: they may return to a project, hold overlapping responsibilities, or work on several projects at once. Responsibility changes and participation history must remain available to Growth and Hiring. The agreed [staffing/allocation direction](02-staffing-and-allocation.md) remains future scope; capacity and allocation do not establish depth of practical experience.
+
+The founder's example is an architect participating in several projects at a 0.1 allocation on each, with responsibilities depending on the particular work. Preserve this as a use case for future allocation design; recording the example does not select allocation fractions or capacity planning for the initial scope.
+
+Growth's [review input assembly](../growth/02-reviews.md#review-input-assembly) uses permitted project history as context for recorded practical experience. Projects supplies factual work context; Growth retains the assessment of what that experience demonstrates.
+
+[Time Reporting](../time-reporting/02-behavior.md#project-and-article-attribution) attributes reported time to these customer/internal projects and articles configured separately for each project. Projects retains ownership of the project definitions used by reporting.
+
+### Assignment requests for occasional work
+
+Employees can request a project assignment for work they need to report, describing the activity and its date without browsing projects outside their assigned list. For example, an employee can request an assignment for a two-hour interview they conducted.
+
+A project manager or coordinator authorized to manage project assignments identifies the appropriate project and creates an ordinary dated assignment covering that work. The project then becomes available to the employee for reporting that work against its configured articles. Reporting-coordinator responsibility alone does not grant authority to manage project assignments.
+
+Use the same assignment model for occasional and ongoing participation. During setup, authorized users can assign relevant employees in bulk to frequently used internal projects, such as Mentoring, Training or Hiring. These are ordinary assignments, not a separate reporting-only membership.
+
+Approval of the assignment does not approve reported hours or overtime. The project's designated time-report reviewer still reviews the submitted time under [Time Reporting's rules](../time-reporting/02-behavior.md#submission-and-review). An assignment to an internal Hiring project does not itself grant access to confidential candidate records; access to other business records remains governed by their owning modules.
+
+Request routing and detailed request lifecycle rules remain focused design. Product-defined request actions follow the [shared personal-work conventions](../platform/02-personal-work.md).
+
+## Customer account lifecycle
+
+Completing a customer's last active project does not end the customer relationship. Keep the customer account available for future work until a separate decision ends that relationship. For example, a project can end in June and another begin in October under the same customer account.
+
+Closing a customer account requires that it has no active projects. Authorized people resolve any remaining projects separately under their own lifecycle rules before the account can close. Account closure does not itself close projects or grant the account owner authority over each project. Detailed account-closure authority and the treatment of historical references remain focused design.
+
+## Project completion
+
+An authorized person marks a project completed with a chosen completion date. Show its remaining open individual assignments for confirmation. On confirmation, complete the project and end those assignments on that date. Assignments that already ended retain their recorded end dates and history.
+
+Preserve the project and participation history for permitted Growth, Hiring and other uses. Detailed date validation and remaining lifecycle behavior require focused design.
+
+When the future staffing capability is used, its [staffing-resolution prerequisite](02-staffing-and-allocation.md#project-completion-and-cancellation) also applies before project completion.
+
+## Project cancellation
+
+An authorized person can cancel a project that is abandoned before normal completion, recording a reason and effective date. Cancellation is a distinct outcome from completion. Use the same explicit confirmation of remaining open individual assignment endings as for project completion, ending them on the chosen date while preserving assignments that already ended and their history.
+
+Preserve work already performed, reported time and project history. Time Reporting retains ownership of its reporting records and corrections; cancellation does not erase those records. Retained participation and work provide factual context for Growth's assessments. Exact cancellation permissions, date validation, later reporting eligibility and any project reopening remain focused design.
+
+The future [staffing-resolution prerequisite](02-staffing-and-allocation.md#project-completion-and-cancellation) also applies before project cancellation when that capability is used.
+
+## Responsibilities and permissions
+
+An employee's ordinary project list shows only projects they are assigned to. Time Reporting's project selection respects that visibility boundary. Broader project-management visibility remains subject to the person's separately authorized responsibilities; ordinary employees do not browse an organization-wide project directory. Occasional work outside existing assignments uses the [assignment-request flow](#assignment-requests-for-occasional-work).
+
+Project responsibilities may imply permissions within their scope. Someone can lead Project A and be a developer on Project B, with applicable grants combined for each resource. The authoritative representation of role membership and permission derivation is part of the pending authorization research.
+
+The [authorization research](../architecture/03-research-status.md) must resolve authoritative relationship storage and permission derivation; the application's folder does not settle those module interfaces.
+
+## Later project processes
+
+Extended project processes, including project-excellence, security and working-practice checklists, remain later capabilities. When considering a particular process, research how common it is, which variations matter and whether it merits product-defined behavior, focused configuration or a separate customizable mechanism. Do not select a generic process engine before those concrete cases justify it. This is a future assessment policy, not an instruction to research or implement every candidate now.
+
+[Project-excellence research](03-project-excellence-research.md) records primary-source examples checked on 18 October 2026. The agreed initial [Project Excellence direction](02-project-excellence.md) is advisory review and improvement. Its owning document retains the remaining business questions; mandatory milestone/launch approval requires a separate scope decision. The external examples do not measure prevalence or define Umbrine's process.
+
+## Business acceptance cases
+
+These cases apply the selected v1 account, project and participation rules to observable outcomes for later human, agent or automated checks. They are not executed tests or exhaustive exception criteria. Staffing/allocation, Project Excellence and delivery task tracking retain their separate scope.
+
+Aster has Sales and Engineering departments. Casey has the relevant Projects management permissions; Riley and Alex are colleagues, and Morgan has reporting-coordination responsibility without project-assignment-management authority. Each action assumes its required membership, scoped permissions and valid dates. The names and dates are illustrative; examples do not select creation defaults or additional date-validation rules.
+
+| Case | Given and action | Observable expected outcome | Owning rules |
+| --- | --- | --- | --- |
+| PRJ-01: separate customer and delivery ownership | Casey creates customer account Northstar, owned by Sales, and customer projects Atlas and Boreal under that account. Engineering owns Atlas delivery. | Each customer project has exactly one customer account. Account relationship ownership and Atlas delivery ownership remain separate; participants can come from other departments. Ownership alone does not grant management permissions. | [Account/project context](#project-context-and-assignments), [business ownership](#commercial-and-organizational-context) |
+| PRJ-02: maintain internal work context | Casey creates organization-owned Mentoring and Engineering-owned Training as internal projects. | Neither project requires a customer account. Their business ownership remains separate from individual assignments and management authority. They can supply project attribution for internal work without selecting finance/accounting functionality. | [Internal ownership](#commercial-and-organizational-context), [reporting attribution](../time-reporting/02-behavior.md#project-and-article-attribution) |
+| PRJ-03: reuse a team without assigning everyone | A team includes Riley and Alex. Casey links it to Atlas and Boreal without making individual assignments. | The same team identity participates in both projects. Linking it creates no individual project assignments or automatic reporting-project availability for its members. | [Team/assignment distinction](#team-and-individual-participation), [ordinary visibility](#responsibilities-and-permissions) |
+| PRJ-04: assign selected members explicitly | Casey selects Riley from that team and creates a dated Atlas assignment through bulk assignment. Alex is not selected. | Create an ordinary individual assignment for Riley under the same rules as individual entry. Alex receives no assignment merely through team membership. | [Bulk assignments](#team-and-individual-participation) |
+| PRJ-05: preserve assignments when membership changes | Riley has an Atlas assignment. Casey removes Riley from the linked team and adds Alex to it. | Riley's assignment and recorded participation history remain unchanged. Adding Alex does not create an assignment. Team membership and Personnel company relationships remain distinct. | [Membership changes](#team-and-individual-participation) |
+| PRJ-06: retain overlapping and returning participation | Casey records two valid overlapping Atlas assignments for Riley with different responsibilities, a concurrent Boreal assignment and a later return to Atlas. | Retain the distinct assignment identities, responsibilities and dated periods. Permitted Growth/Hiring uses can reference the factual history; participation duration alone establishes no skill judgment or allocation fraction. | [Dated participation/history](#team-and-individual-participation), [practical-experience ownership](../growth/02-reviews.md#review-input-assembly) |
+| PRJ-07: request an occasional-work assignment | Riley needs to report a two-hour interview on 17 November and describes that work/date without browsing unassigned projects. An authorized assignment manager identifies the internal Hiring project and creates an assignment covering the work. | Hiring becomes available to Riley for reporting that work against its configured articles. Use an ordinary dated assignment, with no separate reporting-only membership. Request routing remains focused design. | [Assignment requests](#assignment-requests-for-occasional-work), [attribution](../time-reporting/02-behavior.md#project-and-article-attribution) |
+| PRJ-08: keep assignment and business approvals separate | Morgan attempts to create Riley's assignment using reporting-coordinator responsibility alone. Separately, Riley receives the authorized assignment from PRJ-07. | Morgan's responsibility alone does not authorize assignment management. Riley's assignment approves neither reported hours nor overtime and grants no confidential Hiring-record access. | [Request/authority boundaries](#assignment-requests-for-occasional-work), [time review](../time-reporting/02-behavior.md#submission-and-review) |
+| PRJ-09: complete with confirmed assignment endings | Atlas has open individual assignments and an assignment that ended on 10 November. Casey chooses 30 November as the valid completion date and confirms the shown open assignment endings. | Complete Atlas and end the remaining open assignments on 30 November. Preserve the earlier 10 November ending and all participation history. Completion does not itself end the customer relationship. | [Project completion](#project-completion), [account independence](#customer-account-lifecycle) |
+| PRJ-10: cancel an abandoned project | With cancellation authority, Casey records Boreal's abandonment reason and valid effective date, then confirms its remaining open assignment endings. | Record cancellation as distinct from completion and end open assignments on that date. Preserve earlier endings, work already performed, reported time and history. Reporting corrections remain with Time Reporting. | [Project cancellation](#project-cancellation) |
+| PRJ-11: retain the customer between projects | All Northstar projects have finished, but no separate decision has closed the account. Later, Casey prepares another project for that customer. | The account remains available for future work. Ending its last active project does not automatically close the customer relationship. | [Customer account lifecycle](#customer-account-lifecycle) |
+| PRJ-12: close an account separately | An authorized person attempts to close Northstar while one project is active. Project-authorized people later resolve the remaining projects through their own lifecycle rules, and the account-authorized person closes Northstar. | The first closure attempt waits for the active projects to be resolved. Account closure neither closes them automatically nor grants project-management authority. Closing afterward is a separate authorized decision. | [Account closure](#customer-account-lifecycle), [completion](#project-completion), [cancellation](#project-cancellation) |
+
+[Coordinated department-retirement cases](../personnel/02-people-and-relationships.md#business-acceptance-cases) exercise the separate Personnel, Projects and structure authorities; [Organization](../organization/02-behavior.md#retiring-departments-and-locations) owns the retirement prerequisites. Source permissions and [attributable business history](../platform/02-shared-conventions.md#business-audit) apply throughout. Request routing/rejection, date exceptions, reporting after assignments/projects end, account relinking, reopening and active internal-project ownership at department retirement remain focused design below.
+
+## Open questions
+
+Team definitions and team-membership records belong to Projects. Customer/internal project ownership and project completion/cancellation with confirmed assignment endings are agreed. Department retirement requires resolving its active customer-account/customer-project ownership under the [Organization rules](../organization/02-behavior.md#retiring-departments-and-locations); those rules retain the question about active internal projects. Detailed account-closure authority/historical-reference handling, cancellation permissions/date validation, later reporting eligibility and project reopening, team-membership handling, assignment-request routing/lifecycle, exact project/customer fields, operational views, changes to a project's customer-account link, creation defaults, further ownership-change rules and module contracts remain focused design. Allocation fractions, capacity planning and extended processes are later capabilities. Practical-experience assessment belongs to Growth and cannot be inferred from allocation or elapsed assignment time alone.
