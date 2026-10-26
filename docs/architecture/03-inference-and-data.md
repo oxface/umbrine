@@ -1,0 +1,43 @@
+# Inference, revisions, removal and audit
+
+## Funded inference
+
+Commercial entitlement or capability activation does not automatically fund inference. Explicit organization allowance and installation controls should prevent queued/concurrent work from spending beyond approved limits. The Operator application should expose operational state and controlled inspection. Folio's funding implementation is a reference, not an inherited SaaS billing contract.
+
+Capture the selected source revisions and effective guidance for each inference operation. [AI behavior](../platform/02-ai-assistance.md) defines model/prompt control, organization policy, presentation preferences and optional context selection; implementation must preserve those distinctions.
+
+Source selection and human authority are defined in [AI behavior](../platform/02-ai-assistance.md). The [attachment/source contract](../platform/02-data-and-content.md#inference-sources) requires original/derived attribution, inspectable extracted text and source permissions. Parser selection, supported document variants, asynchronous execution and correction workflows remain design choices.
+
+## Pseudonymization
+
+Pseudonymization is a proposed harness responsibility: minimize context, replace known people, customer and project names consistently within an operation, retain the mapping inside Umbrine and restore permitted references after inference. Probabilistic free-text detection, attachments, tool responses and operation history need evaluation. An external detector would itself receive the original data. Avoid promising complete anonymization or treating pseudonymization as authorization.
+
+Alias scope, result restoration and retained mappings need evaluation; this reduces direct identifier exposure without guaranteeing anonymity or removing every confidential fact. It is not a selected implementation or authorization mechanism.
+
+## Revision storage and removal
+
+Use stable aggregate identities with immutable child content revisions as the starting pattern for definitions. Consumers pin exact revisions; changes are adopted explicitly and restart affected work. Event sourcing could also support historical reads through projections or snapshots, but is not selected merely to retain definition versions. Other aggregate choices remain open.
+
+For permitted hard deletion, owned revision/activity records may use database cascade behavior. Other business dependencies and retained references must block deletion, using restrictive foreign keys where available and explicit module policy for dependencies not enforced by a foreign key. SQL NO ACTION still enforces referential integrity; PostgreSQL RESTRICT differs in when it permits checking. EF tracked-entity behavior also matters: optional relationships can be nulled by some non-cascade mappings. Verify loaded and unloaded references rather than relying only on the generated SQL action's name.
+
+Expected dependency blockers may lead to archival; arbitrary persistence failures must not be treated as proof that an item should be archived. Shared IDeletable or universal removal abstractions are not selected. Organization-wide business-audit retention and deletion-event history are separate open decisions from root-owned activity cleanup.
+
+Business removal eligibility and exact-revision adoption are defined in [history behavior](../platform/02-data-and-content.md#historical-definitions-and-removal). Detailed restart rules remain module-specific. Earlier content remains directly addressable. No shared revision/removal framework is selected.
+
+## Business audit
+
+The [shared business-audit requirements](../platform/02-shared-conventions.md#business-audit) apply to all business objects and processes. Reuse Gloaming.Auditing as the starting foundation for business audit. The earlier shared-project source/documentation review reported same-transaction EF staging, executing-actor and optional initiator attribution, tenant/source/action/target/outcome/reason fields, versioned JSON details, tracked-write immutability guards, PostgreSQL mapping and a subject-timeline index. Module-owned semantic wrappers, as demonstrated by the Sales sample, fit Umbrine better than treating database diffs as the business history. This was an inspection, not a fresh execution of the library's tests; recheck the adopted revision during implementation.
+
+Record the following as implementation-time feedback and consumer design work. These are not confirmed library defects, another pre-development research gate, or a request to implement additional abstractions now. Resolve concrete gaps with the Gloaming team as Umbrine starts consuming the library:
+
+- Map the cross-cutting history requirement to concrete module events, including creation, edits, approvals, assignment changes, revision switches, archival, deletion and access administration. Define draft/autosave granularity deliberately. Staging is explicit; existing guards cannot detect an omitted audit. Verify important business effects and their audit entries together.
+- Design permission-aware record timelines and organization-wide queries, including paging, search and export when needed. Audit detail visibility may be narrower than visibility of the target record. The library does not provide a complete cross-module read experience.
+- Establish action and payload conventions, historical payload rendering and selective revision references. Avoid retaining sensitive content without a defined business need.
+- Resolve retention and deletion behavior separately from root-owned revisions/activity. The working recommendation is for independent business audit to survive target deletion; current target identifiers do not require business-record foreign keys. Ordinary tracked audit deletion is rejected, so do not assume root cascades provide an audit-retention policy.
+- Decide whether rejected or failed attempts need durable records. Audit in a rolled-back business transaction cannot preserve them; a separate durability path is needed if required. Tracked-write guards also do not establish database-level tamper protection.
+
+No additional audit-writing framework is selected. The reusable transactional contract belongs to Gloaming; business meaning, disclosure and retention policy belong to Umbrine unless implementation demonstrates a useful shared mechanism.
+
+## References retained from the earlier review
+
+[PostgreSQL foreign-key actions](https://www.postgresql.org/docs/current/ddl-constraints.html#DDL-CONSTRAINTS-FK) and [EF cascade behavior](https://learn.microsoft.com/en-us/ef/core/saving/cascade-delete) distinguish database constraints from tracked-entity changes. External sources and library behavior were not freshly revalidated during cleanup.

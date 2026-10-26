@@ -1,0 +1,72 @@
+# Identity, sessions, isolation and permissions
+
+## Identity and admission
+
+Access is separate from Personnel: application users, linked external identities, memberships, invitations and technical grants have their own lifecycle. Personnel records can precede accounts and retain business history after access ends. The same user can belong to several organizations. Organization context belongs in browser/API URLs rather than a mutable global current-organization session field, allowing independent tabs.
+
+Organizations must be able to invite/pre-register people before first login and use their own IdP. Email is suitable for delivery and candidate matching, but email text alone must not silently merge identities or transfer historical access. Invitation acceptance explicitly binds an authenticated account; trusted directory pre-binding and JIT admission policies need further design. No automatic external business-data synchronization is planned for v1. JIT identity provisioning may refresh identity-sourced display fields at sign-in.
+
+Validated OIDC identity uses the trusted issuer and stable subject identity; it does not by itself establish which Personnel record belongs to that account. The [OpenID Connect claim-stability rules](https://openid.net/specs/openid-connect-core-1_0.html#ClaimStability) define issuer/subject as the stable identity pair. [Microsoft's claims guidance](https://learn.microsoft.com/en-us/entra/identity-platform/id-token-claims-reference#use-claims-to-reliably-identify-a-user) warns that email/UPN can change or be reused and must not serve as persistent user identifiers. These references were checked on 16 October 2026. Desired [onboarding linking automation](../personnel/02-onboarding-and-offboarding.md#onboarding) must establish the authorized association as well as authenticate the account; trusted pre-binding, conflict handling and federation mappings remain design/rehearsal work.
+
+The preferred identity candidate is a shared Umbrine Entra External ID tenant supporting managed accounts and federation to customer Entra directories. Federation setup, sign-in routing, account linking and provider-specific behavior require a cloud rehearsal. One external directory does not imply one Umbrine organization per identity.
+
+The [membership product rule](../platform/02-organizations-and-access.md#organizations-and-admission) withdraws protected organization access while preserving global sign-in and other memberships. The earlier Foundry inspection found active-membership checks on each admission and same-cookie revocation tests. Already admitted operations retain their context; queued work and reactivation policy require consumer decisions. The membership-suspension addendum has been [handed to the research team](03-research-status.md#membership-suspension-addendum).
+
+## Operator and support
+
+Operator is for Umbrine personnel and should use a distinct ASP.NET host, app registration, workforce Entra identity and administrative endpoints, reusing appropriate module services. Customer accounts do not acquire Operator authority. Multiple authentication schemes in one host remain technically possible, but are not the preferred starting arrangement.
+
+The [Operator support rules](../operator/02-behavior.md#customer-support) define customer approval authority and scoped, expiring, revocable sessions that default to read-only. The accepted "view as this user" mode constrains the view by both the selected customer user's permissions and the approved support scope; keep the operator's authenticated identity and audit attribution distinct from the effective user and customer authorizer. Do not assume Gloaming.ActorIdentity's optional initiator is a general impersonation subject or authority grant. Effective-user mechanics, permission implementation and any support write access remain under design.
+
+## Browser sessions and credentials
+
+Use native backend OIDC and cookie authentication. Configure local Keycloak to match the expected production claim shape; avoid provider-specific application branches and local email-verification logic. The configured managed-account registration flow owns verification. Organization permissions remain application policy; native claim mapping can expose workforce Operator app roles.
+
+Require host-only Secure/HttpOnly cookies and antiforgery protection. Server-side authentication ticket storage is a candidate; the choice between database and Redis is open. Data Protection keys are separate: use private Blob storage with managed-identity access in Azure and persistent Azurite locally. Replicas share the relevant host's key ring; customer and Operator hosts use separate key storage. Additional Key Vault wrapping of these protection keys is not an initial requirement.
+
+For OIDC client authentication, prefer supported Microsoft.Identity.Web credential sources over custom certificate or assertion code. Managed-identity federation is a candidate for the Operator registration where its same-directory requirements are met. For the customer registration, the working production baseline is a Key Vault certificate loaded through the native credential source, accepting that the private key enters backend memory. Public-certificate registration and rotation still need coordination. This is distinct from the Blob Data Protection key ring. A Key Vault-referenced client secret is a simpler alternative to evaluate, rather than a custom signing layer.
+
+Data Protection key storage and OIDC client credentials are different concerns. Their candidate mechanisms must be verified in the selected versions and production identity topology.
+
+## Tenant isolation
+
+Start with shared database tables and tenant discriminators. Database-per-customer and mixed shared/dedicated placement are deferred because migration-fleet operation would add substantial early complexity. Shared tables still require trusted tenant establishment, ownership-aware writes, same-tenant relationships and isolated worker operations.
+
+Gloaming.Tenancy establishes an immutable operation tenant; consumer policy admits the organization. Its HTTP adapter delegates membership checks to the consumer. Gloaming.Persistence.EntityFrameworkCore independently provides opt-in ownership filtering and tracked-write checks. Neither establishes fine-grained resource permissions or PostgreSQL RLS.
+
+The current Gloaming HTTP composition establishes tenancy after native authorization middleware. Tenant-aware resource checks belong after admission inside module operations; earlier native authorization handlers cannot assume established tenancy. The actor adapter's earlier actor establishment is a separate contract. The [26 October review](03-gloaming-readiness.md#boundaries-that-matter-for-the-first-slice) records the current ordering and example enforcement.
+
+Gloaming now supplies optional PostgreSQL RLS integration through `Gloaming.Persistence.EntityFrameworkCore.Postgres`, with explicit policies, restricted credentials and caller-owned transactions for reads and writes. This makes the mechanism available for adoption; it does not select RLS for every Umbrine table or certify Umbrine's policies, credentials, external poolers or worker lanes. Those remain application composition and proof work under the [current review](03-gloaming-readiness.md).
+
+## Resource authorization and queries
+
+Modules define permissions for their resources. Authorization roles, usersets and relationships determine applicable grants; project responsibilities must support permission derivation within each project's scope. Effective permissions can combine across assignments without leaking from Project A to Project B. Organizational containment and leadership only confer the permissions explicitly defined by the model.
+
+Commercial entitlements and business invariants remain separate. For example, authorization can determine who may approve a stage; Hiring validates its current state and records the decision. Organization-administration authority alone does not grant private Personnel, Growth or Hiring access.
+
+The delivered [Access/resource-authorization research](03-gloaming-readiness.md#existing-research-prerequisites) compares OpenFGA with native module-owned relational predicates and recommends beginning with the latter. This recommendation is evidence, not an accepted Umbrine engine selection. Fixed roles, editable defaults and organization-configurable roles remain alternatives to assess; a custom engine requires concrete justification. The [initial business permission grant policy](../platform/02-organizations-and-access.md#initial-business-permission-grants) is agreed; business relationship ownership, detailed grant administration and historical role information still require design without continuous business-data mirroring as the default approach.
+
+Individual permission checks do not solve filtering. The current Sales example applies permission predicates before detail/count/page selection; Umbrine must implement equivalent enforcement for its own lists, sorting, pagination, counts, exports and AI-source selection. The engine decision depends on usable query behavior as well as grant/revocation correctness.
+
+## Authorization language
+
+**Principal**:
+The application user or system identity requesting an operation.
+
+**Grant**:
+An assignment that contributes permission directly or through relationships.
+
+**Userset**:
+Principals selected through a relationship, such as the team leads on a particular project.
+
+[Permission and authorization role](../platform/01-domain.md) describe Umbrine's access vocabulary. Business responsibilities can contribute scoped grants without becoming universal administrative authority.
+
+## Evidence and open questions
+
+The [26 October Gloaming review](03-gloaming-readiness.md) supersedes the earlier absence of research results and RLS mechanisms, with an explicit source/package revision and verification limits. Identity admission/linking, cloud federation, Umbrine permission/query behavior, RLS adoption, revocation/concurrency and authoritative relationship storage remain application design and proof work. See [research status](03-research-status.md) for the distinction between delivered library research and consumer obligations.
+
+## References retained from the earlier review
+
+- [OpenFGA modular models](https://openfga.dev/docs/modeling/modular-models) and [search with permissions](https://openfga.dev/docs/interacting/search-with-permissions).
+- Gloaming.Tenancy, Gloaming.Tenancy.AspNetCore and Gloaming.Persistence.EntityFrameworkCore documentation in the shared-project checkout own their library contracts; recheck the selected revision before adoption.
+- [ASP.NET Data Protection Blob storage](https://learn.microsoft.com/en-us/aspnet/core/security/data-protection/implementation/key-storage-providers#azure-storage), [Microsoft.Identity.Web certificates](https://learn.microsoft.com/en-us/entra/msidweb/authentication/certificates) and [managed-identity trust](https://learn.microsoft.com/en-us/entra/workload-id/workload-identity-federation-config-app-trust-managed-identity).

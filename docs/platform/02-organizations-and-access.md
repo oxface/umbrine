@@ -1,0 +1,69 @@
+# Organizations, access and availability
+
+Agreed product direction unless a paragraph explicitly identifies a candidate or deferred design. [Architecture](../architecture/03-identity-and-isolation.md) owns identity and enforcement mechanisms.
+
+## Organizations and admission
+
+People can self-register without joining or creating an organization. Registration creates a global application user; an organization membership or Personnel record is not required. They can create multiple organizations, gaining an administrator membership in each organization they create. A company per organization is the normal model, but a large company may choose separate organizations for departments. Those organizations remain independent; shared policy or cross-organization reporting is not implied.
+
+Self-registration and self-service creation of regular organizations are included in the [first-release foundation scope](../release-scope.md#foundation-for-the-first-useful-workflows).
+
+Sending an organization invitation does not itself create membership. Accepting it with an authenticated application user creates membership in the inviting organization. Membership does not require a linked Personnel record: for example, an administrator can join to configure the organization before its people records are created. Creating or linking a Personnel record is explicit and is required only for workflows that need Personnel data; matching email text alone does not establish the link. [Personnel rules](../personnel/02-people-and-relationships.md#person-records-and-account-linking) govern those records and links.
+
+Organization creation may offer a demo checkbox. A demo organization contains sample data and cannot be converted into a regular organization. Demo status grants no automatic inference allowance. Customers can request a demo and the Operator can explicitly approve bounded inference access. The acquisition value of this approach still needs validation.
+
+### Invitation acceptance exceptions
+
+Invitations are personal and non-transferable, as confirmed on 22 October 2026. Forwarding a link does not authorize another person's admission. Acceptance must establish that the authenticated application user is the intended recipient; an unresolved recipient/account mismatch creates no membership and does not bind the invitation to that account.
+
+The recipient can switch accounts or request a corrected invitation. Recipient confirmation mechanisms remain identity design.
+
+Reusing an already accepted invitation preserves the existing membership, business permissions and Personnel association. It creates no duplicate membership, restores no removed grants and does not undo a later suspension. These outcomes follow the separate admission, grant and suspension boundaries. The presentation of a repeated acceptance remains focused design.
+
+Newly issued invitations involving an existing or suspended membership remain separate focused policy; replaying an accepted invitation does not select a reactivation process.
+
+### Initial business permission grants
+
+The organization creator initially receives separate, removable [business permission grant authority](01-domain.md#language). They can explicitly grant scoped business permissions to themselves or other members, including the initial Personnel, Hiring and Growth grants needed to set up the organization. This initial authority was confirmed on 22 October 2026.
+
+Other technical organization administrators receive this authority only through a separate explicit grant. Holding grant authority does not itself authorize reading or changing private business records; the corresponding business permissions must also be explicitly granted. Each business module defines its own operations and scopes. Grant authority and technical administration are managed separately, and grant changes retain their [attributable business history](02-shared-conventions.md#business-audit).
+
+Detailed delegation limits, deliberate removal of the last eligible holder, grant/revocation mechanics and recovery when no eligible grant administrator remains require focused design. The ordinary grant-removal criteria assume another eligible holder remains; they do not change the independent membership-suspension rules.
+
+### Membership suspension
+
+An authorized organization administrator can suspend a person's Umbrine organization membership. They can still authenticate, but cannot access protected business capabilities in that organization; other active organization memberships and permitted global account functions remain independent. Customer IdP identity management remains the customer's responsibility. Personnel engagement status and retained business history are separate from membership suspension.
+
+The authorized administrator can also schedule suspension for an explicit date and time in the [organization's authoritative time zone](02-shared-conventions.md#dates-business-time-and-calendars). Suspend the membership at that cutoff independently of unfinished handover or offboarding. For example, access can end Wednesday at 18:00 although the person's company relationship ends Friday. Immediate suspension remains available.
+
+HR's offboarding coordination does not itself grant authority to schedule suspension. An authorized organization administrator can review and cancel a suspension that has been scheduled but has not taken effect. Cancelling offboarding does not itself cancel that schedule or restore suspended access; the access decision remains with the authorized administrator. Rescheduling details remain focused discussion; reactivation after suspension retains its existing deferred status.
+
+[Relationship-end date changes during offboarding](../personnel/02-onboarding-and-offboarding.md#relationship-end-date-changes) flag a scheduled cutoff for administrator review without changing it automatically.
+
+Pending responsibilities can be manually reassigned; [personal-work rules](02-personal-work.md#responsibility-readiness) govern warnings and transition checks.
+
+## Independent capability controls
+
+Separate organization administration, commercial access and controlled rollout. Organization administration enables/disables capabilities and configures their use. Umbrine manages commercial entitlements through the Operator application, alongside the separate inference allowance controls. Organization administrators cannot grant themselves commercial entitlements merely by activating a capability. Entitlements describe permitted use under applicable terms and do not inherently imply a charge. Operator also manages organization-level preview/rollout eligibility; code deployment remains in the deployment workflow. Individual resource permissions and inference allowances remain separate from all three. Do not build a generalized licensing or rollout engine before concrete implementation needs establish its shape.
+
+Capability availability applies wherever the behavior appears. Planned administrative deactivation follows the [deadline-based wind-down](#capability-wind-down-and-retention), including Growth behavior exposed through Employee and other entry points. Related inbox actions, reminders and backend operations respect that lifecycle. Backend enforcement combines applicable availability controls with user permissions. Disabling a capability is not itself a data-deletion instruction or a revocation of the owning module's shared records from other permitted uses.
+
+Common business data has one authoritative owner and may be projected or presented elsewhere. Do not build separate lightweight people records inside each application or duplicate each workflow into variants depending on optional Personnel access. Shared foundational capabilities should be consistently available to applications that require them, with explicit dependencies where necessary.
+
+A consistently available Umbrine core remains a simplification candidate. Its contents and any future commercial bundles are not settled; do not infer paid add-ons merely from module or application boundaries. Advanced or less widely used capabilities can have separate administration, commercial terms or rollout restrictions where justified. These are distinct reasons for controlling availability, not one mandatory license mechanism.
+
+The [availability decision](adr/0001-independent-availability-controls.md) records this separation. Exact core contents, dependencies and commercial bundles remain open.
+
+## Capability wind-down and retention
+
+Planned capability deactivation has a deadline. During wind-down, historical data remains read-only, no new independent records/processes may be started, and existing active work can be processed until the deadline. Data and actions needed to complete an existing process, such as a remaining assessment contribution or approval, are permitted. The owning module defines which operations belong to finishing current work. Existing resource permissions and inference allowances still apply.
+
+At the deadline the capability becomes unavailable across applications and backend entry points. Hide its ordinary entry points and stop its actionable inbox/reminder experience; retain its data read-only in existing storage, including unfinished process state without pretending the work completed. Read-only retention does not grant ordinary customer access after deactivation. Deactivation does not automatically delete data. This is an orderly exit process, separate from immediate membership suspension. Re-enabling, deadline changes and administrative recovery require detailed design.
+
+Organization closure follows the same lifecycle across the organization: stop starting new work, allow existing work to finish or migrate before the deadline, then make the organization unavailable while retaining its data read-only in existing storage. Closure is not automatic permanent deletion. Detailed retention/deletion policy is deferred rather than a requirement to build a separate removal or recovery system now.
+
+Physical offloading, cold storage, archive packages and paid recovery are deferred possibilities. The initial product keeps retained data in place and requires no archive/restore implementation. Logical archival of an individual business record remains a separate domain mechanism.
+
+## Open questions
+
+Re-enabling capabilities, changing deadlines, administrative recovery and detailed retention/permanent-deletion policy require focused design. Identity admission/linking, suspended-membership reactivation and queued-operation admission remain [shared-project/consumer design work](../architecture/03-research-status.md). These do not imply an archive/restore implementation or another research gate.

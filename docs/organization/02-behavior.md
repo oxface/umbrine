@@ -1,0 +1,75 @@
+# Organization administration and structure
+
+## Capability activation and settings
+
+Organization presents capability activation/deactivation and organization-level configuration to authorized customer administrators. The [shared capability controls](../platform/02-organizations-and-access.md#independent-capability-controls) remain authoritative: customer activation/configuration, commercial entitlement, rollout eligibility, individual resource permissions and inference allowance are separate.
+
+Planned capability deactivation follows the [wind-down lifecycle](../platform/02-organizations-and-access.md#capability-wind-down-and-retention). Moving its user experience into Organization does not change that lifecycle or transfer commercial/funding authority from Operator.
+
+Business definitions remain in their relevant applications: Growth defines the [development framework](../growth/02-development.md#framework-and-roadmaps), and Hiring authors its [assessment definitions](../hiring/02-definitions.md) and [pipeline presets](../hiring/02-assessment.md#pipeline-and-decisions). Organization-level scope or ownership of data does not by itself place its editor in the Organization application. Exact company settings and the placement of individual feature-specific settings require focused design. The application boundary does not imply a general settings or workflow engine.
+
+## Organization structure
+
+Organization Structure owns organizational-unit and location definitions and their structural relationships. [Personnel owns each person's dated affiliations with those units/locations and reporting relationships](../personnel/02-people-and-relationships.md#organization-structure). [Team definitions and membership belong to Projects](../projects/02-behavior.md#team-and-individual-participation). These business ownership boundaries are agreed; exact module packaging and contracts remain focused design.
+
+Organization provides structure management. Initially, a broad admin-like structure-management permission allows its holder to apply changes directly, without a separate proposal/approval step. This authority can be granted and removed explicitly. It is separate from technical administration of memberships and capability configuration; holding those administrative permissions does not automatically grant structure-management authority. Finer-grained structure permissions and separate proposal/approval steps can be introduced when concrete change categories require them. This does not require a generic approval engine.
+
+Departments, business units, locations, teams and reporting lines need not form one universal tree. A person may belong to a department, work at a site, report to a line manager and lead a project team. Structural containment and leadership do not automatically confer every permission over related records. Organization administrators handle users, invitations and applicable policies; that authority alone does not grant private Personnel, Growth or Hiring access.
+
+### Retiring departments and locations
+
+A department or location can be retired only after its current Personnel affiliations have been ended or reassigned by people with the relevant Personnel authority. Structure-management permission does not itself grant permission to change those affiliations. Coordinate the Personnel changes before completing retirement.
+
+Before retiring a department, also resolve any active customer-account relationship ownership and active customer-project delivery ownership it holds. People with the relevant Projects authority explicitly reassign those responsibilities or close the affected records through their own lifecycle rules. Account ownership and project delivery ownership remain separate: transferring one does not automatically transfer the other. Structure-management permission does not itself grant Projects authority, and retirement does not automatically transfer ownership or close accounts/projects.
+
+Preserve affiliation and ownership history and keep its department/location references resolvable under the [shared history/removal rules](../platform/02-data-and-content.md#historical-definitions-and-removal). Referenced definitions are archived rather than deleted and are excluded from new selections.
+
+## Membership administration
+
+Organization hosts invitation management and membership administration. Employee Portal retains personal invitation acceptance and organization switching, and can link authorized administrators to Organization. [Platform membership rules](../platform/02-organizations-and-access.md#organizations-and-admission), including [intended-recipient restrictions](../platform/02-organizations-and-access.md#invitation-acceptance-exceptions), remain authoritative; reactivation policy remains deferred design.
+
+Admission does not require a linked Personnel record. The [shared admission rules](../platform/02-organizations-and-access.md#organizations-and-admission) distinguish registration, invitation acceptance and explicit Personnel linking; a member can administer the organization before a workflow requires their Personnel record.
+
+The creator's initial business permission grant authority follows the [shared grant rules](../platform/02-organizations-and-access.md#initial-business-permission-grants). Other technical administrators need that authority granted separately; neither technical administration nor grant management alone provides private business-record access.
+
+## Handbook content
+
+The customer organization supplies Handbook content through the Organization application's authoring and publication experience. Handbook itself is the named [page set in Employee Portal](../employee/02-behavior.md#handbook), rather than a separate application. This application split does not settle underlying content-module ownership.
+
+Authoring includes creating Handbook sections and arranging/reordering pages within them. [Employee Portal behavior](../employee/02-behavior.md#handbook) owns the agreed reader experience and organization-wide readership; these controls do not customize Employee Portal's overall navigation/layout.
+
+Start with Markdown authored, pasted or uploaded through an appropriate editor, plus links and supported attachments. [Rendering constraints](../employee/03-handbook-rendering.md) apply to both authoring and reader experiences.
+
+AI-assisted Handbook drafting is required for the [first deployed release](../release-scope.md#required-ai-workflows). Editors can turn supplied policy notes into editable page drafts under the [shared AI rules](../platform/02-ai-assistance.md). Authorized people review the prepared content and explicitly publish it through the normal publication process.
+
+Use drafts and explicit publication. Someone with publication permission can publish directly, without a separate approval workflow initially. Saving or autosaving a draft does not change the published Handbook. The [shared draft rules](../platform/02-shared-conventions.md#drafts-and-validation) govern incomplete content and transition-time validation.
+
+## Business completion walkthrough
+
+This working review checklist applies the agreed admission, administration, structure and Handbook rules. Different people can hold the relevant permissions; application presentation does not transfer ownership or authority.
+
+| Part of the journey | Observable business result | Owning rules |
+| --- | --- | --- |
+| Establish organization access | An organization creator gains its administrator membership. An invited user gains membership through authenticated acceptance, with a Personnel record required only when a later workflow needs it. | [Admission](../platform/02-organizations-and-access.md#organizations-and-admission) |
+| Configure available capabilities | An authorized customer administrator configures capability use within the independently controlled entitlement, rollout, resource-permission and inference-funding boundaries. | [Capability controls](#capability-activation-and-settings) |
+| Maintain structure and affiliations | The authorized structure manager maintains units/locations. Personnel-authorized people maintain dated person affiliations; Projects retains teams and membership. | [Structure ownership](#organization-structure) |
+| Resolve active links before retirement | Personnel-authorized people end or reassign current affiliations. For a department, Projects-authorized people also resolve its active account/project ownership through explicit reassignments or normal lifecycle decisions. Historical references remain resolvable. | [Retirement](#retiring-departments-and-locations) |
+| Draft and publish Handbook content | AI helps turn supplied policy notes into an editable draft. Authorized people review and publish it, and active organization members read the published content in Employee Portal. | [Handbook authoring](#handbook-content), [Readership](../employee/02-behavior.md#handbook) |
+
+### Handbook acceptance cases
+
+These expected outcomes apply the agreed authoring/readership and shared AI rules; they are not executed tests. Casey is an authorized Handbook editor, Taylor has publication permission and Riley is an active Aster member. Detailed permission design and content-module packaging remain open.
+
+| Case | Given and action | Observable expected outcome | Owning rules |
+| --- | --- | --- | --- |
+| HBK-01: prepare content manually | Casey creates a draft Markdown Handbook page in an organization-defined section, using supported links or attachments where needed. | The draft can be saved/resumed without publication. Handbook sections/page ordering remain organization content within the Employee page set, without customizing the application's overall navigation. | [Authoring](#handbook-content), [reader scope](../employee/02-behavior.md#handbook) |
+| HBK-02: refine an assisted proposal | Casey drafts from permitted policy notes, requests a revision and explicitly applies the selected AI proposal. | Proposals remain unapplied until adopted. Application changes editable content without publishing it or adding an AI-specific approval step. Complete manual authoring remains available with or without inference; the drafting dialogue retains author-private visibility. | [AI preparation](#handbook-content), [adoption/privacy](../platform/02-ai-assistance.md#one-authoring-workflow) |
+| HBK-03: publish for active members | Taylor reviews and explicitly publishes the prepared page. Riley reads it in Employee Portal. | Active Aster members can read the published Handbook without a separate Personnel-record prerequisite. A member of another organization without active Aster membership gains no Aster readership. Narrower section/page audiences remain deferred. | [Publication](#handbook-content), [organization readership](../employee/02-behavior.md#handbook) |
+| HBK-04: retain published content during revision | Casey edits and autosaves a new draft of an already published page. | Readers continue to receive its published content until an authorized publication. Saving or generating a revision does not replace it automatically or expose the author's saved AI conversation. | [Draft/publication separation](#handbook-content), [conversation visibility](../platform/02-ai-assistance.md#conversation-visibility) |
+| HBK-05: respect referenced-record access | A published page links to a Growth record that Riley lacks permission to read. Riley follows the reference. | Handbook readership does not grant access to the private record. Its owning source permissions still govern access. | [Source restrictions](../employee/02-behavior.md#handbook) |
+
+## Open questions
+
+Detailed dates and coordination for retirement, and the treatment of ownership on closed accounts/projects, remain focused design. Whether the same retirement prerequisite applies to active department-owned internal projects remains open; [Projects](../projects/02-behavior.md#commercial-and-organizational-context) owns their definitions and ownership rules. Further ownership-change questions remain with [Projects](../projects/02-behavior.md#open-questions).
+
+Exact settings, feature-specific configuration boundaries, backend module packaging, contracts and detailed affiliation/structure-change rules remain open. The initial structure-change flow is direct administration through a separate broad business permission; finer-grained permissions and any later change-specific approval flows require focused design. Membership workflows and reactivation policy also require focused design. Handbook authoring/publication permissions and underlying content-module ownership remain open; its simple direct-publication flow is agreed. The confirmed business ownership split does not settle these remaining behavior or implementation decisions.

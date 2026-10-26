@@ -1,0 +1,102 @@
+# Growth vocabulary
+
+Growth defines internal development and review language. Hiring uses a [separate assessment vocabulary](../hiring/01-domain.md).
+
+## Language
+
+**Skill**:
+A capability developed and assessed within Growth against defined criteria. It does not imply an equivalent Hiring assessment criterion.
+
+**Skill level**:
+A defined degree of proficiency in a skill, described by its skill-level rubric.
+
+**Skill-level rubric**:
+The expectations for one level of a Growth skill, usually including theoretical understanding and often practical application.
+
+**Rubric point**:
+A specific assessable expectation within a Growth skill-level rubric.
+
+**Career requirements**:
+The expected skill levels and other criteria for a job and seniority within an organization.
+
+**Framework maintainer**:
+A person authorized to maintain and publish Growth skills, skill-level rubrics and career requirements.
+
+**Roadmap**:
+A person's plan of activities and objectives for addressing selected development needs. It can include predefined skill requirements and custom objectives.
+
+**Roadmap objective**:
+A development goal within a person's roadmap, with planned activities and evidence expectations. It may target selected points from one or more skill-level rubrics or a custom development need.
+
+**Objective approver**:
+A person designated to agree a roadmap objective's planned work and evidence expectations and to accept or return its completion claims.
+
+**Completion claim**:
+An employee's submission that an agreed roadmap objective has been completed, supported by a description and evidence.
+
+**Objective cancellation**:
+Ending an agreed, unfinished roadmap objective without recording completion. Earlier work and assessment judgments remain part of its history.
+
+**Practical experience**:
+Hands-on application of a skill in a working context, described through its period, frequency of use, responsibilities and supporting evidence. It can come from company work or work elsewhere.
+_Avoid_: Experience points
+
+**Evidence**:
+Material or a described work example supporting an experience claim or assessment conclusion.
+
+**Self-assessment**:
+The reviewed person's own assessment contribution about their skills and progress, using the same contribution process as other assessors.
+
+**Review request**:
+An employee's indication that they want a performance review, awaiting coordination by their responsible HR.
+
+**Assessment stage**:
+A configured group of review contributions prepared independently in parallel within an ordered assessment sequence. Its completed results can inform later stages; employee self-assessment can form the first stage.
+
+**Stage return**:
+Moving an ongoing performance review back to an earlier assessment stage for revision, retaining existing data and history while the process proceeds through that stage and subsequent stages again.
+
+**Assessor feedback**:
+A participant's skill/rubric-point judgments and general feedback for a review, with their own attribution. It can reference permitted earlier assessments and include progress comments when the skill level remains unchanged. A participant can leave a skill unassessed, with or without a comment, when they cannot judge it.
+
+**Designated assessor**:
+A review participant assigned responsibility for assessing one or more skills.
+
+**Unassessed**:
+A skill for which a participant has not supplied an assessment, whether or not they supplied a comment. This is distinct from a low proficiency rating.
+
+**Consolidation**:
+The aggregation stage that prepares a single assessment for each skill from attributable assessor contributions, including the resolution of conflicting assessments and the aggregation of general feedback.
+
+**Consolidated assessment**:
+The review's combined outcome for one skill, with a description of the conclusion and its contributing assessments. Business approval establishes it as part of the official performance review result.
+
+**Consolidator**:
+The person designated through review configuration to prepare the consolidated review, resolve disagreements with assessors and request revisions where needed.
+
+**Business approval**:
+The designated approver's acceptance of a specific consolidated result, closing the performance review.
+
+**Review closure**:
+Finalization of a performance review and its result through business approval.
+
+**Review cancellation**:
+Ending an unfinished performance review without an approved performance review result.
+
+**Performance review**:
+A person's formal review of all relevant or selected development requirements, combining the configured assessment contributions, consolidation and business approval that closes the review.
+
+**Partial performance review**:
+A performance review with a deliberately limited assessment scope, covering selected skills, rubric points or other career requirements.
+
+**Review recurrence**:
+The configured interval for regular performance reviews, with an advance indication to prepare for the next review.
+
+**Performance review result**:
+The approved consolidated assessments for individual skills, together with aggregated general feedback, finalized by review closure. The underlying participant feedback remains separately attributable.
+
+**Mentoring relationship**:
+An assignment between a mentor and mentee for supporting development, which can continue across project assignments.
+
+**Growth coordinator**:
+A person authorized to manage mentoring assignments and designate objective approvers within Growth.

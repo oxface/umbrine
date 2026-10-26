@@ -1,0 +1,26 @@
+# Hiring documentation
+
+Company-side coordination and assessment, informed by Folio. Hiring is [prioritized for v1 after essential organization/people setup](../release-scope.md#v1-priorities-and-scope-definition). Its [bounded v1 feature selection](02-v1-scope.md) and [normal-path/selected-correction acceptance pass](02-v1-acceptance.md) are complete; focused design remains open. Hiring definitions and Opening-specific histories remain distinct from Growth and Personnel.
+
+## Reading order
+
+| Document | Read for |
+|---|---|
+| [01-overview.md](01-overview.md) | Audience, journeys and scope |
+| [01-domain.md](01-domain.md) | Candidates, Opening types, definitions/maintainers, interviews, plans/questions/exercises, intended levels/guidance, candidate briefs, approvers and decisions |
+| [02-v1-scope.md](02-v1-scope.md) | Agreed v1 authoring/library, interviewer/team loop, Opening pipeline, Personnel handoff, Folio transfer, plans/briefs, assessment, AI workflows and focused design |
+| [02-v1-acceptance.md](02-v1-acceptance.md) | Testable business cases for Folio transfer, manual/AI authoring and revisions, plans/briefs, independent feedback, clarification, decisions/material corrections, cross-Opening reuse and Personnel handoff |
+| [02-definitions.md](02-definitions.md) | Assessment scope, Opening-specific expectations, library/publication, intended levels and answer guidance, AI selection and assisted authoring |
+| [02-assessment.md](02-assessment.md) | Interviews, reusable plans versus candidate briefs, notes/transcript inputs, individual report content, independent feedback, approver decisions/material correction reviews, edit history, pipeline, candidates and handoff |
+| [03-folio-integration.md](03-folio-integration.md) | Pinned source, adoptable assets and unresolved migration boundaries |
+
+## Ownership and dependencies
+
+Dependencies: [Personnel](../personnel/index.md), [Projects](../projects/index.md), [AI rules](../platform/02-ai-assistance.md), [authorization](../architecture/03-identity-and-isolation.md) and [reuse evidence](../architecture/03-reuse-evidence.md). [Focused v1 design](02-v1-scope.md#remaining-focused-design) stays in the scope document; business and integration questions stay in their owning documents.
+
+## Decisions
+
+- [0001: Keep Hiring assessment distinct from Growth skills](adr/0001-separate-hiring-and-growth-assessment.md)
+- [0002: Share candidate profiles while scoping consideration history](adr/0002-shared-candidates-scoped-considerations.md)
+
+These are retrospective records of existing decisions. Rationale sources and later confirmations are recorded in each ADR.

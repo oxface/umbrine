@@ -1,0 +1,88 @@
+# Hiring coordination and assessment
+
+[V1 scope](02-v1-scope.md) records which parts of this behavior are selected for the first usable interviewer loop and the remaining release-depth decisions.
+
+## People and interview workspace
+
+An interviewer pool identifies people who can cover particular technologies or assessment areas. An Opening's hiring team and an individual interview's participants are separate relationships. Future assignment assistance may consider expertise, workload and calendars; this does not commit the initial release to automatic scheduling. Candidate assessment must work without a candidate user account; the eventual Personnel handoff should allow linking an existing record.
+
+Hiring provides a practical during-interview workspace with relevant Opening/candidate context, prepared questions or work samples, note-taking and evidence capture. Interviewers can use it to support the conversation without following a mandatory script or timer. Interviews natively support multiple participants. A shared interview may have individual preparation, focus, notes and attributable feedback. Interview plans are optional preparation aids; separate personal plans must not be the mechanism for representing multiple participants.
+
+### Reusable plans and candidate briefs
+
+An interview plan is reusable across candidates. Its primary basis is the Opening's requirements, the interviewer's intended focus and available time, with prepared questions or exercises. Preparing another candidate does not require generating a new plan.
+
+A candidate brief examines the particular candidate's permitted CV and selected notes against the Opening's requirements. It highlights relevant background, claims and apparent gaps or uncertainty to verify during the interview. Distinguish missing or unclear evidence in that background from an assessed lack of ability; a preparation brief does not itself establish proficiency or a hiring recommendation.
+
+Both outputs can be drafted with AI and remain subject to human review and adoption. Their selected v1 depth and the plan-context boundary for briefs live in [Hiring v1 scope](02-v1-scope.md#preparation-outputs).
+
+## Assessment drafting inputs
+
+An interviewer can supply written notes and, when available, paste or upload a text transcript for AI-assisted assessment drafting. They select the permitted material to use. Notes alone are sufficient; a transcript is optional.
+
+These inputs follow the [shared text-source rules](../platform/02-data-and-content.md#inference-sources) and [AI source/visibility boundaries](../platform/02-ai-assistance.md#feature-context-and-decisions). A transcript does not grant access to another assessor's hidden contribution. Supporting source material, generated suggestions and the interviewer's adopted judgments retain their separate meaning and attribution.
+
+## Assessment report
+
+Each interviewer's assessment contains both:
+
+- A concise overall summary of strengths, gaps or risks and the interviewer's human hiring recommendation.
+- Criterion-by-criterion findings against the Opening's assessment rubrics, with supporting evidence and clearly marked unassessed areas. A participant who cannot judge a criterion can leave it unassessed under the [shared contribution rules](../platform/02-shared-conventions.md#independent-assessment-contributions).
+
+AI drafts editable content for both parts; the interviewer reviews and adopts it through the ordinary contribution process. The report remains that interviewer's individual contribution. The configured Hiring approver's comment and progression decision remain separate under the [decision-review rules](#independent-contributions-and-decision-review).
+
+## Independent contributions and decision review
+
+Each participant prepares their own criterion assessments and overall hiring recommendation under the [independent contribution rules](../platform/02-shared-conventions.md#independent-assessment-contributions). A shared interview does not make its participants' judgments one jointly authored assessment.
+
+Contribution collection closes automatically once every currently required assessor has submitted feedback, making the assessment ready for the configured Hiring approver's comment and decision. An assessor may leave individual criteria unassessed under the shared rules. Collection closure still permits authorized [pre-decision feedback edits](#feedback-edits-and-decision-history).
+
+The approver reviews all submitted individual results for that assessment. The review retains who assessed each criterion, which criteria they left unassessed, their comments and their individual hiring recommendations. The approver can [request clarification](#feedback-edits-and-decision-history) before adding their own decision comment and making the [progression decision](#pipeline-and-decisions). Preserve the separate assessor contributions and the approver's comment and decision with their attribution.
+
+Hiring does not consolidate the contributions into a combined criterion assessment or merged assessment narrative. The approver makes a decision from the individual results; Growth's consolidation stage remains specific to its review workflow.
+
+## Pipeline and decisions
+
+An Opening can adopt an organization-owned pipeline preset and configure its stages, expected activities, responsible participants and progression decision points. Publication belongs to the Opening lifecycle; candidates progress independently. A stage can contain several interviews or other assessment activities. Template edits must not silently rewrite active candidate history; exact versioning and change rules await detailed design. A general workflow builder is not selected.
+
+Interviewers assess the candidate against individual rubrics and separately provide an overall hiring recommendation. That recommendation is their human judgment, not a mechanically calculated result of rubric scores or target thresholds. The configured Hiring approver determines progression through the [decision review](#independent-contributions-and-decision-review). The same person may perform both responsibilities when the Opening permits it; their own assessment contribution still follows the shared independent-preparation rules. Business decisions and AI suggestions remain distinct, and AI does not automatically advance or decline a candidate.
+
+Assessment-based progression requires submitted feedback from every currently required assessor. An assessor can leave individual criteria unassessed under the shared rules; failing to submit any feedback remains nonresponse. Excusing a missing contribution cannot stand in for required feedback. If a required responsibility is reassigned, the replacement must provide the feedback before progression.
+
+## Feedback edits and decision history
+
+While the progression decision is pending, the Hiring approver can return selected feedback contributions for clarification. Their authors revise and resubmit the feedback for the approver's review; the progression decision remains pending.
+
+Before a progression decision relies on feedback, its authorized author may edit it, including after submission or collection close while the decision is still pending. The [shared draft rules](../platform/02-shared-conventions.md#drafts-and-validation) apply to preparing and submitting revisions. Preserve the original independently prepared submission, attributed clarification requests and later authored revisions, including revisions made after peers' results become visible.
+
+### Post-decision corrections
+
+Once a progression decision has used feedback, preserve the contribution versions used together with the approver's comment and decision. Later corrections must be explicit and must not silently rewrite the recorded decision or its basis.
+
+A material correction to feedback used in a Hiring decision requires the configured Hiring approver to review it and explicitly record whether to keep or replace the outcome. Examples include a changed criterion rating or hiring recommendation. This review requirement was confirmed on 22 October 2026.
+
+Keeping the outcome records the review without rewriting the original decision or its evidence versions. Replacing the outcome requires a new authorized decision. Preserve the correction and review with their attribution. Neither route automatically rolls the candidate back or repeats later work.
+
+While that review is pending, further progression decisions for the same candidate's consideration in the same Opening must wait. Keep the recorded stage; permitted preparation and feedback can continue there. This hold does not extend to other considerations or other candidates. The approver's recorded keep-or-replace outcome resolves the review; any subsequent progression still requires its normal feedback and authorization checks. This pending-review rule was confirmed on 22 October 2026.
+
+Detailed materiality handling, review assignment when the original approver is unavailable and follow-up after a successful-hire handoff remain focused design.
+
+## Candidates across Openings
+
+Use an organization-owned shared candidate profile with separate consideration records for each Opening. The profile holds common candidate information; interviews, assessments and progression decisions retain their Opening-specific context. Access to one consideration does not automatically expose every other one, and reuse of prior material must respect source permissions. Candidates need no application user account. Exact names and matching/deduplication rules await focused design.
+
+Prior interviews and assessments can be used as attributed historical inputs for human candidate shortlisting/prioritization and assessment alongside CVs and screening notes. Keep the source Opening, assessment date and original requirements/rubric context visible wherever that history is used, under the source permissions. The new Opening records its own judgment of fit and progression decision against its requirements; a previous hiring recommendation does not automatically determine the new outcome. This use case does not select an automatic candidate-ranking or matching engine. Detailed history discovery, selection and adoption behavior remain for focused design.
+
+Candidate-facing applications and a cross-company marketplace are separate possible expansions. Folio's Case-per-Opening design remains reference context rather than a mandatory implementation shape.
+
+[The candidate ownership decision](adr/0002-shared-candidates-scoped-considerations.md) records the shared-profile/Opening-specific-history boundary. [Platform action rules](../platform/02-personal-work.md) allow separate individually assigned actions for several interview participants.
+
+## Successful-hire Personnel handoff
+
+For a successful hire, a person with the relevant Personnel authority explicitly creates or links the Personnel record using reviewed candidate information. The [ordinary Personnel identity/account rules](../personnel/02-people-and-relationships.md#person-records-and-account-linking) apply; creating the person record and establishing application access retain their separate lifecycles. Onboarding continues through the [existing Personnel workflow](../personnel/02-onboarding-and-offboarding.md#onboarding).
+
+Hiring retains its notes and history under appropriate permissions; employee status does not automatically expose private interview material. Selected conclusions may inform onboarding or probation without becoming approved Growth assessments. Source access and the authority to maintain the target Personnel record both apply to the handoff.
+
+## Open questions
+
+Detailed coordinator/approver permissions, clarification/resubmission mechanics, pipeline template versioning/change rules, candidate matching/deduplication, final consideration terminology and detailed history discovery/selection/adoption behavior require focused design. Access to a shared profile and access to each consideration must be resolved without exposing unrelated private material. Automatic collection closure, approver clarification requests, mandatory approver review of [material post-decision corrections](#post-decision-corrections) with further progression held in that consideration, attributed cross-Opening context reuse with a separate current-Opening judgment, and explicit successful-hire Personnel handoff are agreed. The correction section retains materiality, reassignment and post-handoff questions. Handoff field selection/linking details, interviewer eligibility, assignment assistance and exact operational views remain focused design.
