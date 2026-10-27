@@ -32,7 +32,7 @@ async function unwrap<T>(
   return data!;
 }
 
-const parameters = (organizationId: string) => ({ path: { organizationId } });
+const parameters = (organizationSlug: string) => ({ path: { organizationSlug } });
 const csrf = (token: string) => ({ 'X-CSRF-TOKEN': token });
 
 export const api = {
@@ -40,38 +40,50 @@ export const api = {
   organizations: () => unwrap(client.GET('/api/organizations')),
   createOrganization: (name: string, token: string) =>
     unwrap(client.POST('/api/organizations', { body: { name }, headers: csrf(token) })),
-  organization: (organizationId: string) =>
+  organization: (organizationSlug: string) =>
     unwrap(
-      client.GET('/api/organizations/{organizationId}', { params: parameters(organizationId) }),
+      client.GET('/api/organizations/{organizationSlug}', { params: parameters(organizationSlug) }),
     ),
-  members: (organizationId: string) =>
+  members: (organizationSlug: string) =>
     unwrap(
-      client.GET('/api/organizations/{organizationId}/members', {
-        params: parameters(organizationId),
+      client.GET('/api/organizations/{organizationSlug}/members', {
+        params: parameters(organizationSlug),
       }),
     ),
-  history: (organizationId: string) =>
+  history: (organizationSlug: string) =>
     unwrap(
-      client.GET('/api/organizations/{organizationId}/history', {
-        params: parameters(organizationId),
+      client.GET('/api/organizations/{organizationSlug}/history', {
+        params: parameters(organizationSlug),
       }),
     ),
   renameOrganization: (
-    organizationId: string,
+    organizationSlug: string,
     body: components['schemas']['RenameOrganization'],
     token: string,
   ) =>
     unwrap(
-      client.PUT('/api/organizations/{organizationId}', {
-        params: parameters(organizationId),
+      client.PUT('/api/organizations/{organizationSlug}', {
+        params: parameters(organizationSlug),
         body,
         headers: csrf(token),
       }),
     ),
-  suspendMembership: (organizationId: string, member: Membership, token: string) =>
+  changeOrganizationSlug: (
+    organizationSlug: string,
+    body: components['schemas']['ChangeOrganizationSlug'],
+    token: string,
+  ) =>
     unwrap(
-      client.POST('/api/organizations/{organizationId}/members/{userId}/suspend', {
-        params: { path: { organizationId, userId: member.userId } },
+      client.PUT('/api/organizations/{organizationSlug}/slug', {
+        params: parameters(organizationSlug),
+        body,
+        headers: csrf(token),
+      }),
+    ),
+  suspendMembership: (organizationSlug: string, member: Membership, token: string) =>
+    unwrap(
+      client.POST('/api/organizations/{organizationSlug}/members/{userId}/suspend', {
+        params: { path: { organizationSlug, userId: member.userId } },
         body: { expectedVersion: member.version },
         headers: csrf(token),
       }),

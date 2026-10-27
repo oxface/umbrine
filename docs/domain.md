@@ -17,6 +17,12 @@ A product function made available wherever appropriate in Umbrine, such as perfo
 **Organization**:
 The independently administered company or organizational space using Umbrine. A company normally uses one organization but may choose several.
 
+**Slug**:
+A readable address name used to find an organization or another addressable business object. It is separate from the object's display name and stable identity. [Organization address rules](platform/02-organizations-and-access.md#organization-addresses) define the first implemented use.
+
+**Address alias**:
+A previous slug that continues to lead to the same object after its current address changes. Knowing an address does not grant access to its object.
+
 **Application user**:
 A stable Umbrine account that can exist without any organization memberships or belong to one or several organizations. It is distinct from a Personnel record and a login identity.
 

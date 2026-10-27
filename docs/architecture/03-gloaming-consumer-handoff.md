@@ -80,7 +80,7 @@ Build-time generation must work without live PostgreSQL, cloud services or runti
 Umbrine follows native `GetDocument.Insider` detection for mock-server generation while keeping
 normal startup configuration mandatory. Generated output is reviewed; CI checks it for drift.
 See [server composition](../../src/Umbrine.Server/Program.cs),
-[endpoint metadata](../../src/Umbrine.Server/AccessEndpoints.cs) and
+[endpoint metadata](../../src/Umbrine.Server/Endpoints/Access/OrganizationEndpoints.cs) and
 [generation helper](../../eng/generate-api.mjs).
 
 ## 4. Keep orchestration and frontend serving explicit
@@ -128,6 +128,13 @@ Prefer individual `IEntityTypeConfiguration<T>` classes over a long inline `OnMo
 Keep them with their owning module. Our extraction produced no pending EF model changes;
 see [Access context](../../src/Modules/Access/Umbrine.Access/Persistence/AccessDbContext.cs).
 
+Keep migration credentials separate from restricted runtime credentials. Module setup owns its
+schema/table grants; local login/password provisioning is bootstrap infrastructure rather than
+business access administration. Avoid duplicating login provisioning across future modules;
+production infrastructure can own credentials while modules retain their grant definitions.
+Access needs a global pre-admission registry, but runtime least privilege applies to every module.
+
+
 Demonstrate persistent Data Protection with Azurite locally and a separate production storage
 configuration. Customer replicas share a keyring/application discriminator; environments and
 the future Operator host use separate rings. Ephemeral test keys should be an explicit test
@@ -165,7 +172,7 @@ defaults and concrete checks. For this stack, a clean consumer should pass:
 6. A restart preserving developer data and the signed-in cookie; an isolated fixture proving
    hooks inspect staged content even when the working tree differs.
 
-Umbrine currently passes 13 .NET checks, the isolated Playwright browser journey, format/lint,
+Umbrine currently passes 19 .NET checks, the isolated Playwright browser journey, format/lint,
 contract checks and staged-content fixtures, including a staged workspace dependency. React Compiler
 transforms were also verified for app, shell and shared UI source. Earlier execution also proved restart
 persistence and two-build archive reproducibility. The dedicated E2E AppHost has been exercised
@@ -189,9 +196,10 @@ business policy into the library.
 | Local PostgreSQL tooling | Include pgAdmin through Aspire for local development; discover its endpoint through the dashboard. Disposable browser-test stacks do not need it. | [Infrastructure wiring](../../orchestration/shared/Infrastructure.cs) |
 | Migration ownership | The finite Migrator coordinates explicit module setup entry points. Modules own their migrations and schema-specific role/grant SQL; infrastructure setup remains with hosts. Avoid a growing host switchboard of module internals. | [Thin Migrator](../../src/Umbrine.Migrator/Program.cs), [Access setup](../../src/Modules/Access/Umbrine.Access/Persistence/Setup/AccessDatabaseSetup.cs) |
 | Database readiness | Prefer the native Aspire Npgsql integration over bespoke schema-query health classes. Probe actual runtime connections/credentials; sharing a physical database does not itself require a check per schema. Migration completion and integration tests prove schema/permission setup separately. | [Server registration](../../src/Umbrine.Server/Program.cs) |
-| Shared HTTP concerns | Put generic antiforgery validation with host HTTP infrastructure rather than inside one module's endpoint class. Use native local-URL validation instead of repeated custom `IsLocal` predicates; only introduce shared wrappers when framework facilities do not suffice. | [HTTP filter](../../src/Umbrine.Server/Http/ValidateAntiforgery.cs), [return URL handling](../../src/Umbrine.Server/AccessEndpoints.cs) |
+| Endpoint organization | Put host HTTP adapters in `Endpoints/{Module}`, with one small `{Module}Endpoints` composition entry point and related account, organization and membership routes grouped into classes. Keep shared admission/filter conventions on the composed route group; do not require a file per endpoint. | [Access composition](../../src/Umbrine.Server/Endpoints/Access/AccessEndpoints.cs) |
+| Shared HTTP concerns | Put generic antiforgery validation with host HTTP infrastructure rather than inside one module's endpoint class. Use native local-URL validation instead of repeated custom `IsLocal` predicates; only introduce shared wrappers when framework facilities do not suffice. | [HTTP filter](../../src/Umbrine.Server/Http/ValidateAntiforgery.cs), [return URL handling](../../src/Umbrine.Server/Endpoints/Access/AccountEndpoints.cs) |
 | Account encapsulation | Establish the request's current account explicitly once; guard reads and prohibit arbitrary public property assignment. | [CurrentAccount](../../src/Umbrine.Server/CurrentAccount.cs) |
-| Tenant identifiers | Document that Gloaming `TenantId` is opaque. Umbrine currently requires GUIDs by application policy; a future human-readable slug can resolve to its immutable internal ID without replacing admission checks. Do not introduce a library GUID constraint. | [Admission resolver](../../src/Umbrine.Server/OrganizationTenantResolver.cs) |
+| Tenant identifiers | Document that Gloaming `TenantId` is opaque. Umbrine now resolves editable public slugs and retained aliases to immutable internal IDs after active-membership admission; the existing resolver seam is sufficient, with no library API change. Normalization, namespace claims, redirects and alias lifecycle belong to the consumer. Do not introduce a library GUID constraint or equate a mutable URL with tenant identity. | [Admission resolver](../../src/Umbrine.Server/OrganizationTenantResolver.cs), [address implementation](03-foundation-implementation.md#organization-address-resolution) |
 | Logical whitespace | CSharpier does not infer logical statement groups. Configure IDE2003 and enforce it through Roslyn style checks; add concise agent guidance for semantic grouping. Keep `else`, `catch` and `finally` attached to preceding blocks. | [Editor policy](../../.editorconfig), [agent guidance](../../AGENTS.md), [format commands](../../package.json) |
 | Engineering-script lifecycle | Remove superseded one-off scripts, retain active verification/codegen helpers, and document the package bridge's removal condition. Umbrine replaced `browser-smoke.js` with Playwright Test; the Gloaming bridge remains required by CI. | [Engineering inventory](../../eng/README.md) |
 

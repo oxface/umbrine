@@ -12,6 +12,14 @@ Sending an organization invitation does not itself create membership. Accepting 
 
 Organization creation may offer a demo checkbox. A demo organization contains sample data and cannot be converted into a regular organization. Demo status grants no automatic inference allowance. Customers can request a demo and the Operator can explicitly approve bounded inference access. The acquisition value of this approach still needs validation.
 
+### Organization addresses
+
+Organizations have readable slugs in their public addresses, separate from their display names and stable identities. Creation derives an available address from the name. An active technical organization administrator can change the address; changing the display name leaves it unchanged.
+
+Previous addresses remain aliases reserved to that organization, so existing links keep working and cannot later lead to a different organization. An organization can restore one of its own previous addresses. Case variations lead to the current canonical address. Aliases confer no membership or authority: current admission and operation permissions apply to every address.
+
+The [implementation record](../architecture/03-foundation-implementation.md#organization-address-resolution) owns normalization, collision handling, and redirects. [The architecture decision](../architecture/adr/0008-public-slugs-and-stable-identities.md) records the shared direction for other addressable objects.
+
 ### Invitation acceptance exceptions
 
 Invitations are personal and non-transferable, as confirmed on 22 October 2026. Forwarding a link does not authorize another person's admission. Acceptance must establish that the authenticated application user is the intended recipient; an unresolved recipient/account mismatch creates no membership and does not bind the invitation to that account.

@@ -9,6 +9,7 @@ public sealed class AccessDbContext(DbContextOptions<AccessDbContext> options) :
     internal DbSet<AccountRow> Accounts => Set<AccountRow>();
     internal DbSet<ExternalIdentityRow> Identities => Set<ExternalIdentityRow>();
     internal DbSet<OrganizationRow> Organizations => Set<OrganizationRow>();
+    internal DbSet<OrganizationAddressRow> OrganizationAddresses => Set<OrganizationAddressRow>();
     internal DbSet<MembershipRow> Memberships => Set<MembershipRow>();
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
@@ -37,6 +38,7 @@ public sealed class AccessDbContext(DbContextOptions<AccessDbContext> options) :
         modelBuilder.ApplyConfiguration(new ExternalIdentityConfiguration());
         modelBuilder.ApplyConfiguration(new OrganizationConfiguration());
         modelBuilder.ApplyConfiguration(new MembershipConfiguration());
+        modelBuilder.ApplyConfiguration(new OrganizationAddressConfiguration());
     }
 }
 
@@ -57,6 +59,7 @@ internal sealed class OrganizationRow
 {
     public Guid Id { get; init; }
     public required string Name { get; set; }
+    public required string Slug { get; set; }
     public long Version { get; set; } = 1;
 }
 
@@ -68,4 +71,10 @@ internal sealed class MembershipRow
     public bool CanAdminister { get; set; }
     public bool CanManageBusinessGrants { get; set; }
     public long Version { get; set; } = 1;
+}
+
+internal sealed class OrganizationAddressRow
+{
+    public required string Slug { get; init; }
+    public Guid OrganizationId { get; init; }
 }

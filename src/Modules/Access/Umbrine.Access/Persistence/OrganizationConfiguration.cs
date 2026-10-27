@@ -11,6 +11,8 @@ internal sealed class OrganizationConfiguration : IEntityTypeConfiguration<Organ
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Id).ValueGeneratedNever();
         builder.Property(x => x.Name).HasMaxLength(200);
+        builder.Property(x => x.Slug).HasMaxLength(63).UseCollation("C");
+        builder.HasIndex(x => x.Slug).IsUnique().HasDatabaseName("ux_organizations_slug");
         builder.Property(x => x.Version).IsConcurrencyToken();
     }
 }

@@ -15,11 +15,11 @@ internal sealed class OrganizationTenantResolver(IOrganizationAccess access)
     {
         if (candidate is null)
             return TenantContext.Tenantless();
-        if (
-            !Guid.TryParseExact(candidate, "D", out var id)
-            || !await access.CanEnterAsync(id, cancellationToken)
-        )
+        var admission = await access.ResolveAdmissionAsync(candidate, cancellationToken);
+        if (admission is null)
             return null;
-        return TenantContext.ForTenant(new TenantId(id.ToString("D")));
+
+        context.Features.Set(admission);
+        return TenantContext.ForTenant(new TenantId(admission.Id.ToString("D")));
     }
 }

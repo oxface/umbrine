@@ -11,7 +11,7 @@ const indexRoute = createRoute({
 });
 const organizationRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: '/organizations/$organizationId',
+  path: '/organizations/$organizationSlug',
   component: OrganizationView,
 });
 export const router = createRouter({

@@ -1,52 +1,78 @@
+import { useEffect } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { api, type Membership } from '../api';
 import { useAccount } from '../account/AccountContext';
 
-export function useOrganization(organizationId: string) {
+export function useOrganization(organizationSlug: string) {
   const account = useAccount();
   const client = useQueryClient();
   const navigate = useNavigate();
 
   const organization = useQuery({
-    queryKey: ['organization', account.user.id, organizationId],
-    queryFn: () => api.organization(organizationId),
+    queryKey: ['organization', account.user.id, organizationSlug],
+    queryFn: () => api.organization(organizationSlug),
   });
 
+  const canonicalSlug = organization.data?.slug;
+  useEffect(() => {
+    if (canonicalSlug && canonicalSlug !== organizationSlug)
+      void navigate({
+        to: '/organizations/$organizationSlug',
+        params: { organizationSlug: canonicalSlug },
+        replace: true,
+      });
+  }, [canonicalSlug, organizationSlug, navigate]);
+
   const members = useQuery({
-    queryKey: ['members', account.user.id, organizationId],
-    queryFn: () => api.members(organizationId),
+    queryKey: ['members', account.user.id, organizationSlug],
+    queryFn: () => api.members(organizationSlug),
     enabled: organization.data?.canAdminister === true,
   });
 
   const history = useQuery({
-    queryKey: ['history', account.user.id, organizationId],
-    queryFn: () => api.history(organizationId),
+    queryKey: ['history', account.user.id, organizationSlug],
+    queryFn: () => api.history(organizationSlug),
     enabled: organization.data?.canAdminister === true,
   });
 
   async function refresh() {
     await Promise.all([
-      client.invalidateQueries({ queryKey: ['organization', account.user.id, organizationId] }),
+      client.invalidateQueries({ queryKey: ['organization', account.user.id, organizationSlug] }),
       client.invalidateQueries({ queryKey: ['organizations', account.user.id] }),
-      client.invalidateQueries({ queryKey: ['history', account.user.id, organizationId] }),
-      client.invalidateQueries({ queryKey: ['members', account.user.id, organizationId] }),
+      client.invalidateQueries({ queryKey: ['history', account.user.id, organizationSlug] }),
+      client.invalidateQueries({ queryKey: ['members', account.user.id, organizationSlug] }),
     ]);
   }
 
   const rename = useMutation({
     mutationFn: (name: string) =>
       api.renameOrganization(
-        organizationId,
+        organizationSlug,
         { name, expectedVersion: organization.data!.version },
         account.csrfToken,
       ),
     onSuccess: refresh,
   });
 
+  const changeSlug = useMutation({
+    mutationFn: (slug: string) =>
+      api.changeOrganizationSlug(
+        organizationSlug,
+        { slug, expectedVersion: organization.data!.version },
+        account.csrfToken,
+      ),
+    onSuccess: async (updated) => {
+      client.setQueryData(['organization', account.user.id, updated.slug], updated);
+      client.setQueryData(['organization', account.user.id, organizationSlug], updated);
+      await client.invalidateQueries({ queryKey: ['organizations', account.user.id] });
+      // The same canonical-navigation effect handles changed slugs, aliases and legacy links.
+    },
+  });
+
   const suspend = useMutation({
     mutationFn: (member: Membership) =>
-      api.suspendMembership(organizationId, member, account.csrfToken),
+      api.suspendMembership(organizationSlug, member, account.csrfToken),
     onSuccess: async (_, member) => {
       if (member.userId === account.user.id) {
         await client.invalidateQueries({ queryKey: ['organizations', account.user.id] });
@@ -55,5 +81,5 @@ export function useOrganization(organizationId: string) {
     },
   });
 
-  return { organization, members, history, rename, suspend };
+  return { organization, members, history, rename, changeSlug, suspend };
 }

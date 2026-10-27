@@ -7,7 +7,7 @@ or the [release scope](../release-scope.md).
 ## Delivered boundary
 
 The Organization application can sign in/register through native OIDC, list admitted
-organizations, create an organization, update its name, inspect memberships/history and
+organizations, create an organization, update its name and public slug, inspect memberships/history and
 suspend a membership. A global account can exist without an organization or Personnel record.
 Suspension blocks subsequent access to that organization while preserving the global account
 and other active memberships. Local self-suspension is currently possible; last-administrator
@@ -43,13 +43,13 @@ Only the ID token is retained in the encrypted authentication ticket for native 
 logout; access and refresh tokens are not retained. The SPA receives a user summary and CSRF
 request token, and mutations require the native matching antiforgery cookie/token pair.
 
-Tenancy is selected by the `/api/organizations/{organizationId}` route, not an organization
+Tenancy is selected by the `/api/organizations/{organizationSlug}` route, not an organization
 claim from the identity token or a sticky selected-organization cookie. Gloaming reads the
 route candidate after authentication and application-user establishment. `OrganizationTenantResolver`
-requires a canonical GUID and an active membership for that application user before establishing
-a request-scoped tenant. This GUID format is an Umbrine choice: Gloaming's `TenantId` is opaque,
-not restricted to GUIDs. Human-readable organization slug aliases can be introduced later while
-retaining immutable internal IDs and the same admission checks; no alias lifecycle is implemented.
+resolves an admitted public address to its immutable internal organization ID before establishing
+a request-scoped tenant. Gloaming's `TenantId` is opaque; the resolver continues to supply the
+internal GUID, independently of the public slug. [Address resolution](#organization-address-resolution)
+owns canonical slugs and retained aliases. Internal IDs are not accepted as public addresses.
 Global account/organization-list/create operations explicitly allow a
 tenantless context. Each Access protected operation rechecks membership and any required technical
 authority; an org ID in a URL does not authorize access.
@@ -67,21 +67,31 @@ uses explicit organization/user predicates rather than a tenant filter or Postgr
 does not change the intended ownership/isolation approach for future tenant business modules.
 
 Organization creation commits the organization, creator membership and two audit entries in
-one PostgreSQL transaction. Rename/suspension persist attributable accepted-change history in
-the same transaction. Membership history includes active/admin/grant-authority state. Name and
+one PostgreSQL transaction. Name/address changes and suspension persist attributable accepted-change history in
+the same transaction. Membership history includes active/admin/grant-authority state. Organization and
 membership versions reject stale changes; rejected writes do not append accepted-change audit.
 History reads currently show the latest 100 organization entries; pagination is future work.
 
 The finite migrator coordinates explicit module-owned setup through `AccessDatabaseSetup`;
-migrations and Access role/grant SQL live with Access, not the host. Shared Azurite container
-setup remains host infrastructure. Native `Aspire.Npgsql` registers runtime database readiness,
+migrations and Access role/grant SQL live with Access, not the host. The setup entry point first
+applies migrations, then optionally provisions the local runtime login and its table grants when
+`Runtime:AccessPassword` is supplied. Without that option, credentials/grants must be provisioned
+externally. Shared Azurite container setup remains host infrastructure. Native `Aspire.Npgsql` registers runtime database readiness,
 tracing and metrics for the Access connection. Do not add a schema-specific connectivity probe
 for every module sharing a connection; distinct credentials/connections may need separate checks.
 
 The finite migrator receives the setup credential. The server receives only `umbrine_access`,
 with schema usage, the required business-table operations and append/read audit access. It cannot
-alter the schema or update/delete audit records. Production provisioning and least-privilege
+alter the schema, update/delete audit records or rewrite/delete address claims. Production provisioning and least-privilege
 cloud storage/identity configuration still need deployment work; the AppHost is local development.
+
+This is database credential provisioning, separate from organization administrators and business
+permissions. Every module needs migration ownership and appropriate runtime grants; do not copy
+local login/password setup into each module. Shared credential provisioning belongs to the
+hosting/infrastructure composition when additional modules make it necessary, with modules
+retaining ownership of their schema/table grants. Separate credentials in a shared process help
+limit accidental database access but do not create a process security boundary. Access's special
+case is its pre-admission global registry; using a restricted runtime credential is a general rule.
 
 Data Protection uses the `customer-keys/key-ring.xml` blob in persistent Azurite locally.
 The customer application's replicas must share one keyring and application discriminator.
@@ -89,6 +99,37 @@ Production uses `DataProtection:BlobUri` with managed identity, in storage isola
 test and other environments. The future Operator host must use its own keyring and application
 name. Only test hosts and native build-time OpenAPI use ephemeral keys. Production key wrapping,
 storage permissions and provisioning remain deployment work.
+
+## Organization address resolution
+
+Access owns organization slugs and their historical address claims. Slugs contain 1–63 ASCII
+lowercase letters/numbers separated by single hyphens. Input is trimmed and lowercased;
+`new`, `create` and `settings` are reserved. Creation derives a slug
+from the display name, removing accents where possible and falling back to `organization`.
+Concurrent or historical claims cause bounded retries with a random suffix. Display names
+remain unrestricted by this address vocabulary and can be changed independently.
+
+`PUT /api/organizations/{organizationSlug}/slug` requires active technical administration,
+CSRF and the current organization version. Address claims are unique across organizations,
+including historical aliases; an organization may restore its own alias. Canonical changes,
+new claims and attributable before/after history commit atomically. Database uniqueness and
+optimistic concurrency reject conflicting edits without leaving claims or accepted-change history.
+Runtime credentials can read/insert claims, but cannot rewrite/delete them.
+
+The HTTP resolver joins the candidate address to the current user's active membership before
+returning the immutable ID and canonical slug. The endpoint filter then redirects aliases and case
+variations to the current slug, preserving endpoint suffix and query.
+Redirects use temporary HTTP 307 with `Cache-Control: no-store`, preserving write methods/bodies
+and avoiding permanently cached loops when an old address becomes current again. Canonical
+mutations still enforce native antiforgery checks. Unauthorized addresses reveal no redirect.
+The frontend replaces an alias browser route with the canonical slug returned by the admitted API.
+
+The module-owned migration creates the slug column and address table without old-data backfill.
+This pre-release change assumes an empty organization registry when upgrading from the earlier
+schema; disposable pre-slug organization data must be removed or reset before applying it. There
+is no GUID-link compatibility path. [The ADR](adr/0008-public-slugs-and-stable-identities.md)
+records the durable identity/address trade-off; [platform rules](../platform/02-organizations-and-access.md#organization-addresses)
+own the user-visible behavior.
 
 ## Development
 
@@ -185,8 +226,11 @@ alongside CSharpier. `else`/`catch`/`finally` remain attached. The root [agent g
 requires logical grouping where tools cannot infer intent. Run .NET restore before formatting checks.
 The installed React declarations deprecate `FormEvent`; submit handlers use
 `SubmitEvent<HTMLFormElement>`. EF mappings use individual `IEntityTypeConfiguration` classes.
-Generic antiforgery validation lives under the HTTP host's `Http/` boundary, and local-return URL
-validation uses the native ASP.NET helper. `CurrentAccount` permits a single explicit establishment
+Host endpoints live under `Endpoints/{Module}`. Access's small `AccessEndpoints` entry point
+composes account/authentication, organization and membership endpoint classes; related endpoints
+share a file, and route-group admission/security conventions are composed once. The
+organization-address filter stays in that owning folder. Generic antiforgery validation lives
+under the HTTP host's `Http/` boundary, and local-return URL validation uses the native ASP.NET helper. `CurrentAccount` permits a single explicit establishment
 and exposes authenticated data through a guarded accessor.
 
 ```bash
@@ -250,14 +294,15 @@ Keycloak realm and key storage, while allowing the developer AppHost to stay run
 ownership lock prevents concurrent runs from stopping each other's stack; occupied E2E ports
 also cause refusal. See [orchestration](../../orchestration/README.md) for interrupted-run recovery.
 The journey checks native sign-in/sign-out and account reuse, organization creation/rename/history,
-equal-version cached navigation, responsive layout, suspension and access to the second organization.
+equal-version cached navigation, slug changes, historical links, restoring an old slug,
+method-preserving alias writes, responsive layout, suspension and access to the second organization.
 Only the development HTTPS certificate is ignored. The superseded ad hoc browser script was removed.
 
 Local verification refreshed on 27 October 2026:
 
 - Frozen pnpm/npm installs, TypeScript checking (including shared UI/shell), production web build, formatting, type-aware lint/deprecation scan and generated-client drift check. Vite transform inspection confirms React Compiler output for the application, shared shell and UI controls.
 - Locked .NET restore from an initially empty package cache and Release build with zero warnings/errors.
-- All **13 automated checks**: ten PostgreSQL/module/HTTP integration cases and three architecture checks; no skips. The disposable-container test command also completed cleanup.
+- All **19 automated checks**: sixteen PostgreSQL/module/HTTP integration cases and three architecture checks; no skips. Slug coverage includes concurrent claims, audit-failure rollback, alias admission/redirects, restricted runtime grants and GUID-address rejection. The disposable-container test command also completed cleanup.
 - Playwright Test through its isolated E2E AppHost and Vite/API proxy, including native OIDC login/logout, CSRF, generated client and suspension; desktop/mobile layouts checked. The earlier startup/restart check proved persistent cookies, accounts and organization data.
 - Two independent 24-library Gloaming builds produced identical canonical archive hashes. Fresh review findings about account caches, organization forms and package reproducibility were resolved.
 

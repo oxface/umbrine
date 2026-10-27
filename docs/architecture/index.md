@@ -33,5 +33,6 @@ This slice has no separate level-2 product specification. [Platform](../platform
 - [0005: Separate the Operator host and authentication](adr/0005-separate-operator-host.md)
 - [0006: Target Azure Container Apps through Aspire](adr/0006-aca-through-aspire.md)
 - [0007: Prefer Kafka for messaging and event streaming](adr/0007-kafka-for-messaging-and-event-streaming.md)
+- [0008: Use public slugs while retaining stable internal identities](adr/0008-public-slugs-and-stable-identities.md)
 
 Each ADR identifies when the decision was recorded and whether its rationale is retrospective or directly agreed. Accepted records describe intended design, with implementation and validation status kept explicit.
