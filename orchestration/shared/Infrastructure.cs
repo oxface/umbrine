@@ -22,12 +22,12 @@ internal static class Infrastructure
         }
 
         var database = postgres.AddDatabase("umbrine", profile.DatabaseName);
-        var runtimePassword = AddSecret(builder, "access-runtime-password", profile);
+        var runtimePassword = AddSecret(builder, "customer-runtime-password", profile);
         var endpoint = postgres.Resource.PrimaryEndpoint;
         var runtime = builder.AddConnectionString(
-            "access-runtime",
+            "customer-runtime",
             ReferenceExpression.Create(
-                $"Host={endpoint.Property(EndpointProperty.Host)};Port={endpoint.Property(EndpointProperty.Port)};Database={database.Resource.DatabaseName};Username=umbrine_access"
+                $"Host={endpoint.Property(EndpointProperty.Host)};Port={endpoint.Property(EndpointProperty.Port)};Database={database.Resource.DatabaseName};Username=umbrine_customer;Password={runtimePassword}"
             )
         );
 
@@ -35,7 +35,7 @@ internal static class Infrastructure
         var worker = builder.AddConnectionString(
             "access-worker",
             ReferenceExpression.Create(
-                $"Host={endpoint.Property(EndpointProperty.Host)};Port={endpoint.Property(EndpointProperty.Port)};Database={database.Resource.DatabaseName};Username=umbrine_access_worker"
+                $"Host={endpoint.Property(EndpointProperty.Host)};Port={endpoint.Property(EndpointProperty.Port)};Database={database.Resource.DatabaseName};Username=umbrine_access_worker;Password={workerPassword}"
             )
         );
 

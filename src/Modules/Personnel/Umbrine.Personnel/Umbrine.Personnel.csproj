@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="Gloaming.ActorIdentity" />
+    <PackageReference Include="Gloaming.Tenancy" />
+    <PackageReference Include="Gloaming.Persistence.EntityFrameworkCore" />
+    <PackageReference Include="Gloaming.Auditing.EntityFrameworkCore" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+    <ProjectReference Include="../Umbrine.Personnel.Contracts/Umbrine.Personnel.Contracts.csproj" />
+    <ProjectReference Include="../../Access/Umbrine.Access.Contracts/Umbrine.Access.Contracts.csproj" />
+  </ItemGroup>
+</Project>

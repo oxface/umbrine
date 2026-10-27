@@ -10,11 +10,16 @@ internal static class Identity
         IDistributedApplicationBuilder builder,
         IResourceBuilder<ProjectResource> server,
         IResourceBuilder<ViteAppResource> organizationPortal,
+        IResourceBuilder<ViteAppResource> personnelPortal,
         AppHostProfile profile
     )
     {
         var clientSecret = Infrastructure.AddSecret(builder, "oidc-client-secret", profile);
         var portalEndpoint = organizationPortal.GetEndpoint(
+            "https",
+            KnownNetworkIdentifiers.LocalhostNetwork
+        );
+        var personnelEndpoint = personnelPortal.GetEndpoint(
             "https",
             KnownNetworkIdentifiers.LocalhostNetwork
         );
@@ -25,6 +30,14 @@ internal static class Identity
                 adminPassword: Infrastructure.AddSecret(builder, "keycloak-password", profile)
             )
             .WithImageTag("26.8.0")
+            .WithEnvironment(
+                "UMBRINE_PERSONNEL_CALLBACK",
+                ReferenceExpression.Create($"{personnelEndpoint}/signin-oidc")
+            )
+            .WithEnvironment(
+                "UMBRINE_PERSONNEL_LOGOUT_CALLBACK",
+                ReferenceExpression.Create($"{personnelEndpoint}/signout-callback-oidc")
+            )
             .WithRealmImport(Path.Combine(builder.AppHostDirectory, "Keycloak"))
             .WithEnvironment("UMBRINE_CLIENT_SECRET", clientSecret)
             .WithEnvironment(

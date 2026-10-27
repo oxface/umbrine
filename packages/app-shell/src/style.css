@@ -1,11 +1,11 @@
 .topbar {
   height: 85px;
-  border-bottom: 1px solid #e4e9e2;
+  border-bottom: 1px solid var(--border);
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 0 5.5%;
-  background: #fff;
+  background: var(--card);
 }
 .brand {
   display: flex;
@@ -18,8 +18,8 @@
 .brand-mark {
   display: inline-grid;
   place-items: center;
-  background: #214d40;
-  color: #e7f0dc;
+  background: var(--primary);
+  color: var(--primary-foreground);
   border-radius: 11px 11px 3px 11px;
   width: 34px;
   height: 35px;
@@ -27,7 +27,7 @@
   font-family: Georgia, serif;
 }
 .app-shell .account {
-  color: #738078;
+  color: var(--muted-foreground);
   font-size: 0.83rem;
 }
 .app-shell__content {
@@ -39,9 +39,9 @@
   display: flex;
   gap: 30px;
   padding: 24px 5.5%;
-  border-top: 1px solid #e4e9e2;
+  border-top: 1px solid var(--border);
   font-size: 0.75rem;
-  color: #8a978e;
+  color: var(--muted-foreground);
 }
 .app-shell > footer span {
   margin-left: auto;
@@ -60,4 +60,40 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+}
+
+.eyebrow {
+  font-size: 0.67rem;
+  letter-spacing: 0.13em;
+  font-weight: 650;
+  color: var(--muted-foreground);
+  text-transform: uppercase;
+}
+.eyebrow {
+  margin-bottom: 1.2rem;
+}
+.text-button {
+  border: 0;
+  background: transparent;
+  color: var(--primary);
+  cursor: pointer;
+  font-size: 0.78rem;
+  padding: 5px 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.welcome {
+  padding-top: 35px;
+}
+.welcome h1 {
+  font-size: clamp(3rem, 7vw, 5.5rem);
+  max-width: 750px;
+  font-weight: 500;
+}
+.welcome > p:not(.eyebrow) {
+  max-width: 420px;
+  margin: 25px 0;
+}
+.welcome [data-slot='button'] {
+  margin-top: 15px;
 }

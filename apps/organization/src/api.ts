@@ -1,42 +1,30 @@
-import createClient from 'openapi-fetch';
-import type { components, paths } from './generated/api';
+import { client, unwrap, parameters, csrf } from '@umbrine/api-client';
+import type { components } from '@umbrine/api-client/schema';
+export { ApiError } from '@umbrine/api-client';
 
-export type Session = components['schemas']['SessionResponse'];
 export type Invitation = components['schemas']['InvitationSummary'];
 export type Membership = components['schemas']['MembershipSummary'];
 
-export class ApiError extends Error {
-  constructor(
-    public status: number,
-    message: string,
-  ) {
-    super(message);
-  }
-}
-
-const client = createClient<paths>({ credentials: 'same-origin' });
-
-async function unwrap<T>(
-  request: Promise<{
-    data?: T;
-    error?: components['schemas']['ProblemDetails'];
-    response: Response;
-  }>,
-): Promise<T> {
-  const { data, error, response } = await request;
-  if (!response.ok)
-    throw new ApiError(
-      response.status,
-      error?.title ?? 'We could not complete this request. Please try again.',
-    );
-  // The generated endpoint response determines T, including undefined for a 204 response.
-  return data!;
-}
-
-const parameters = (organizationSlug: string) => ({ path: { organizationSlug } });
-const csrf = (token: string) => ({ 'X-CSRF-TOKEN': token });
-
 export const api = {
+  businessGrants: (organizationSlug: string) =>
+    unwrap(
+      client.GET('/api/organizations/{organizationSlug}/business-grants', {
+        params: parameters(organizationSlug),
+      }),
+    ),
+  changeBusinessGrant: (
+    organizationSlug: string,
+    userId: string,
+    change: components['schemas']['ChangeBusinessGrant'],
+    token: string,
+  ) =>
+    unwrap(
+      client.PUT('/api/organizations/{organizationSlug}/business-grants/{userId}', {
+        params: { path: { organizationSlug, userId } },
+        body: change,
+        headers: csrf(token),
+      }),
+    ),
   invitations: (organizationSlug: string) =>
     unwrap(
       client.GET('/api/organizations/{organizationSlug}/invitations', {
@@ -70,7 +58,6 @@ export const api = {
         headers: csrf(token),
       }),
     ),
-  session: () => unwrap(client.GET('/api/session')),
   organizations: () => unwrap(client.GET('/api/organizations')),
   createOrganization: (name: string, token: string) =>
     unwrap(client.POST('/api/organizations', { body: { name }, headers: csrf(token) })),

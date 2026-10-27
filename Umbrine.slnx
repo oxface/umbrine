@@ -16,6 +16,10 @@
     <Project Path="src/Modules/Access/Umbrine.Access.Contracts/Umbrine.Access.Contracts.csproj" />
     <Project Path="src/Modules/Access/Umbrine.Access/Umbrine.Access.csproj" />
   </Folder>
+  <Folder Name="/src/Modules/Personnel/">
+    <Project Path="src/Modules/Personnel/Umbrine.Personnel/Umbrine.Personnel.csproj" />
+    <Project Path="src/Modules/Personnel/Umbrine.Personnel.Contracts/Umbrine.Personnel.Contracts.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Umbrine.ArchitectureTests/Umbrine.ArchitectureTests.csproj" />
     <Project Path="tests/Umbrine.IntegrationTests/Umbrine.IntegrationTests.csproj" />

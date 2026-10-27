@@ -1,68 +1,5 @@
 @import '@umbrine/ui/styles.css';
 
-@theme {
-  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
-}
-@layer base {
-  * {
-    box-sizing: border-box;
-  }
-  body {
-    margin: 0;
-    background: #f8f9f6;
-    color: #23322d;
-    font-family: var(--font-sans);
-    font-size: 15px;
-    line-height: 1.6;
-  }
-  h1,
-  h2,
-  h3,
-  p {
-    margin-top: 0;
-  }
-  h1 {
-    font-size: clamp(2rem, 4vw, 2.8rem);
-    line-height: 1.15;
-    letter-spacing: -0.045em;
-    font-weight: 580;
-    margin-bottom: 0.8rem;
-  }
-  h2 {
-    font-size: 1.15rem;
-    letter-spacing: -0.025em;
-    font-weight: 600;
-    margin-bottom: 0.8rem;
-  }
-  h3 {
-    font-weight: 600;
-    font-size: 1rem;
-  }
-  p {
-    color: #68756f;
-  }
-  button,
-  input {
-    font: inherit;
-  }
-  a {
-    color: inherit;
-    text-decoration: none;
-  }
-  button,
-  a {
-    -webkit-tap-highlight-color: transparent;
-  }
-  a:focus-visible {
-    outline: 3px solid #99c5a8;
-    outline-offset: 3px;
-  }
-  label {
-    display: block;
-    font-weight: 550;
-    font-size: 0.85rem;
-  }
-}
 .quiet-label {
   color: #738078;
   font-size: 0.83rem;
@@ -77,16 +14,12 @@
 .page-heading p:last-child {
   margin-bottom: 0;
 }
-.eyebrow,
 .panel-number {
   font-size: 0.67rem;
   letter-spacing: 0.13em;
   font-weight: 650;
   color: #6c8273;
   text-transform: uppercase;
-}
-.eyebrow {
-  margin-bottom: 1.2rem;
 }
 .workspace-grid {
   display: grid;
@@ -199,21 +132,6 @@ small {
   color: #507a54;
   font-size: 0.8rem;
 }
-.error {
-  font-size: 0.85rem;
-  color: #9a413e;
-  margin: 12px 0;
-}
-.text-button {
-  border: 0;
-  background: transparent;
-  color: #466f54;
-  cursor: pointer;
-  font-size: 0.78rem;
-  padding: 5px 0;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
 .danger {
   color: #94645b;
   margin-left: auto;
@@ -279,21 +197,6 @@ small {
 .history small {
   margin-top: 4px;
 }
-.welcome {
-  padding-top: 35px;
-}
-.welcome h1 {
-  font-size: clamp(3rem, 7vw, 5.5rem);
-  max-width: 750px;
-  font-weight: 500;
-}
-.welcome > p:not(.eyebrow) {
-  max-width: 420px;
-  margin: 25px 0;
-}
-.welcome [data-slot='button'] {
-  margin-top: 15px;
-}
 @media (max-width: 750px) {
   .workspace-grid {
     grid-template-columns: 1fr;
@@ -323,4 +226,10 @@ small {
   gap: 0.5rem;
   padding-block: 1rem;
   border-bottom: 1px solid var(--border);
+}
+
+fieldset {
+  margin-block: 1rem;
+  border: 1px solid #dce4de;
+  border-radius: 0.5rem;
 }

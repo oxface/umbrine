@@ -4,6 +4,9 @@ using ArchUnitNET.xUnitV3;
 using Umbrine.Access;
 using Umbrine.Access.Contracts;
 using Umbrine.Access.Persistence;
+using Umbrine.Personnel;
+using Umbrine.Personnel.Contracts;
+using Umbrine.Personnel.Persistence;
 using static ArchUnitNET.Fluent.ArchRuleDefinition;
 
 namespace Umbrine.ArchitectureTests;
@@ -14,6 +17,8 @@ public sealed class ModuleBoundaryTests
         .LoadAssemblies(
             typeof(Program).Assembly,
             typeof(AccessRegistration).Assembly,
+            typeof(PersonnelRegistration).Assembly,
+            typeof(IPeople).Assembly,
             typeof(IOrganizationAccess).Assembly,
             typeof(Microsoft.EntityFrameworkCore.DbContext).Assembly,
             typeof(Microsoft.AspNetCore.Http.HttpContext).Assembly
@@ -29,16 +34,21 @@ public sealed class ModuleBoundaryTests
             .Should()
             .NotDependOnAny(Types().That().ResideInAssembly(typeof(AccessRegistration).Assembly))
             .Check(Architecture);
-        var references = typeof(IOrganizationAccess)
-            .Assembly.GetReferencedAssemblies()
-            .Select(x => x.Name!);
-        Assert.DoesNotContain(
-            references,
-            x =>
-                x.StartsWith("Microsoft.EntityFrameworkCore", StringComparison.Ordinal)
-                || x.StartsWith("Microsoft.AspNetCore", StringComparison.Ordinal)
-                || x.StartsWith("Npgsql", StringComparison.Ordinal)
-        );
+        foreach (
+            var assembly in new[] { typeof(IOrganizationAccess).Assembly, typeof(IPeople).Assembly }
+        )
+        {
+            var references = assembly.GetReferencedAssemblies().Select(x => x.Name!);
+            Assert.DoesNotContain(
+                references,
+                x =>
+                    x.StartsWith("Microsoft.EntityFrameworkCore", StringComparison.Ordinal)
+                    || x.StartsWith("Microsoft.AspNetCore", StringComparison.Ordinal)
+                    || x.StartsWith("Npgsql", StringComparison.Ordinal)
+                    || x == typeof(AccessRegistration).Assembly.GetName().Name
+                    || x == typeof(PersonnelRegistration).Assembly.GetName().Name
+            );
+        }
     }
 
     [Fact]
@@ -50,18 +60,39 @@ public sealed class ModuleBoundaryTests
             .Should()
             .NotDependOnAny(Types().That().ResideInAssembly(typeof(Program).Assembly))
             .Check(Architecture);
+        foreach (
+            var assembly in new[]
+            {
+                typeof(AccessRegistration).Assembly,
+                typeof(PersonnelRegistration).Assembly,
+            }
+        )
+            Assert.DoesNotContain(
+                assembly.GetReferencedAssemblies(),
+                x =>
+                    x.Name!.StartsWith("Microsoft.AspNetCore", StringComparison.Ordinal)
+                    || x.Name == typeof(Program).Assembly.GetName().Name
+            );
+        Assert.DoesNotContain(
+            typeof(PersonnelRegistration).Assembly.GetReferencedAssemblies(),
+            x => x.Name == typeof(AccessRegistration).Assembly.GetName().Name
+        );
         Assert.DoesNotContain(
             typeof(AccessRegistration).Assembly.GetReferencedAssemblies(),
-            x => x.Name!.StartsWith("Microsoft.AspNetCore", StringComparison.Ordinal)
+            x => x.Name == typeof(PersonnelRegistration).Assembly.GetName().Name
         );
     }
 
     [Fact]
     public void PersistenceRowsAndOperationImplementationsArePrivateToTheModule()
     {
-        var types = typeof(AccessDbContext).Assembly.GetExportedTypes();
+        var types = typeof(AccessDbContext)
+            .Assembly.GetExportedTypes()
+            .Concat(typeof(PersonnelDbContext).Assembly.GetExportedTypes())
+            .ToArray();
         Assert.DoesNotContain(types, x => x.Name.EndsWith("Row", StringComparison.Ordinal));
         Assert.DoesNotContain(types, x => typeof(IOrganizationAccess).IsAssignableFrom(x));
         Assert.DoesNotContain(types, x => typeof(IAccountDirectory).IsAssignableFrom(x));
+        Assert.DoesNotContain(types, x => typeof(IPeople).IsAssignableFrom(x));
     }
 }

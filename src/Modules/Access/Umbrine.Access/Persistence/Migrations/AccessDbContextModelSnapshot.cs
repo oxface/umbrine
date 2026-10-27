@@ -260,6 +260,31 @@ namespace Umbrine.Access.Persistence.Migrations
                     b.ToTable("accounts", "access");
                 });
 
+            modelBuilder.Entity("Umbrine.Access.Persistence.BusinessGrantRow", b =>
+                {
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Permission")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .UseCollation("C");
+
+                    b.Property<bool>("IsGranted")
+                        .HasColumnType("boolean");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.HasKey("OrganizationId", "UserId", "Permission");
+
+                    b.ToTable("business_grants", "access");
+                });
+
             modelBuilder.Entity("Umbrine.Access.Persistence.ExternalIdentityRow", b =>
                 {
                     b.Property<string>("Issuer")
@@ -411,6 +436,15 @@ namespace Umbrine.Access.Persistence.Migrations
                         .HasDatabaseName("ux_organizations_slug");
 
                     b.ToTable("organizations", "access");
+                });
+
+            modelBuilder.Entity("Umbrine.Access.Persistence.BusinessGrantRow", b =>
+                {
+                    b.HasOne("Umbrine.Access.Persistence.MembershipRow", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId", "UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Umbrine.Access.Persistence.ExternalIdentityRow", b =>

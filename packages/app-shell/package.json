@@ -4,10 +4,12 @@
   "version": "0.0.0",
   "type": "module",
   "exports": {
-    ".": "./src/AppShell.tsx"
+    ".": "./src/AppShell.tsx",
+    "./customer": "./src/CustomerShell.tsx"
   },
   "peerDependencies": {
-    "react": "19.3.1"
+    "react": "19.3.1",
+    "@tanstack/react-query": "5.105.0"
   },
   "scripts": {
     "check": "tsc --noEmit"
@@ -15,5 +17,10 @@
   "devDependencies": {
     "@types/react": "19.3.0",
     "typescript": "7.0.2"
+  },
+  "dependencies": {
+    "@umbrine/auth": "workspace:*",
+    "@umbrine/api-client": "workspace:*",
+    "@umbrine/ui": "workspace:*"
   }
 }

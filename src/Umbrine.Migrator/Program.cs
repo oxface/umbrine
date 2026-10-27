@@ -1,6 +1,8 @@
 using Azure.Storage.Blobs;
 using Umbrine.Access;
 using Umbrine.Access.Persistence.Setup;
+using Umbrine.Migrator;
+using Umbrine.Personnel.Persistence.Setup;
 
 var builder = Host.CreateApplicationBuilder(args);
 var setup =
@@ -13,14 +15,28 @@ builder.Services.AddAccessPersistence(setup);
 using var host = builder.Build();
 await using var scope = host.Services.CreateAsyncScope();
 
-// Hosts choose which modules participate; modules own their migrations and grants.
-await AccessDatabaseSetup.ApplyAsync(
-    scope.ServiceProvider,
+// Hosts choose logins; modules own migrations and table grants.
+var customerRole = await DatabaseRoles.ConfigureAsync(
     setup,
-    builder.Configuration["Runtime:AccessPassword"],
+    "umbrine_customer",
+    builder.Configuration["Runtime:CustomerPassword"],
+    CancellationToken.None
+);
+var workerRole = await DatabaseRoles.ConfigureAsync(
+    setup,
+    "umbrine_access_worker",
     builder.Configuration["Runtime:AccessWorkerPassword"],
     CancellationToken.None
 );
+await AccessDatabaseSetup.ApplyAsync(
+    scope.ServiceProvider,
+    setup,
+    customerRole,
+    workerRole,
+    CancellationToken.None
+);
+
+await PersonnelDatabaseSetup.ApplyAsync(setup, customerRole, CancellationToken.None);
 
 if (builder.Configuration.GetConnectionString("DataProtection") is { Length: > 0 } storage)
 {

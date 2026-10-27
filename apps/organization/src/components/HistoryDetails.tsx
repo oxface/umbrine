@@ -1,4 +1,4 @@
-import type { components } from '../generated/api';
+import type { components } from '@umbrine/api-client/schema';
 
 export function HistoryDetails({
   details,
@@ -6,6 +6,12 @@ export function HistoryDetails({
   details: components['schemas']['AccessHistoryDetails'];
 }) {
   switch (details.kind) {
+    case 'business-permission.changed.v1':
+      return (
+        <span>
+          {details.permission}: {details.isGranted ? 'granted' : 'revoked'}
+        </span>
+      );
     case 'organization.created.v1':
     case 'organization.renamed.v1':
       return <span>{details.name}</span>;

@@ -2,7 +2,7 @@ namespace Umbrine.Server.Endpoints.Access;
 
 internal static class AccessEndpoints
 {
-    internal static void MapAccessEndpoints(this WebApplication app)
+    internal static RouteGroupBuilder MapAccessEndpoints(this WebApplication app)
     {
         var api = app.MapGroup("/api")
             .RequireAuthorization()
@@ -13,6 +13,8 @@ internal static class AccessEndpoints
         AccountEndpoints.Map(app, api);
         var organization = OrganizationEndpoints.Map(api);
         MembershipEndpoints.Map(organization);
+        BusinessGrantEndpoints.Map(organization);
         InvitationEndpoints.Map(api, organization);
+        return organization;
     }
 }

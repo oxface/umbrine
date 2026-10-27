@@ -15,7 +15,30 @@ public static class AccessRegistration
     )
     {
         services.AddAccessPersistence(connectionString);
+        services
+            .AddOptions<BusinessPermissionCatalog>()
+            .Configure<IEnumerable<BusinessPermissionDefinition>>(
+                (catalog, definitions) => catalog.Definitions = definitions.ToArray()
+            )
+            .Validate(
+                catalog =>
+                    catalog.Definitions.All(definition =>
+                        !string.IsNullOrWhiteSpace(definition.Key)
+                        && !string.IsNullOrWhiteSpace(definition.Name)
+                    ),
+                "Module permissions require a nonempty key and display name."
+            )
+            .Validate(
+                catalog =>
+                    catalog
+                        .Definitions.Select(definition => definition.Key)
+                        .Distinct(StringComparer.Ordinal)
+                        .Count() == catalog.Definitions.Length,
+                "Module permission keys must be unique across the selected modules."
+            )
+            .ValidateOnStart();
         services.AddScoped<AccessAuthorization>();
+        services.AddScoped<IBusinessPermissions, BusinessPermissions>();
         services.AddScoped<IAccountDirectory, AccountDirectory>();
         services.AddScoped<IOrganizationInvitations, OrganizationInvitations>();
         services.AddScoped<IOrganizationAccess, OrganizationAccess>();

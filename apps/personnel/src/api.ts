@@ -1,0 +1,70 @@
+import { client, unwrap, parameters, csrf } from '@umbrine/api-client';
+import type { components } from '@umbrine/api-client/schema';
+export { ApiError } from '@umbrine/api-client';
+export type Person = components['schemas']['PersonDetail'];
+export type Profile = components['schemas']['PersonProfile'];
+const path = (organizationSlug: string, personSlug: string) => ({
+  path: { organizationSlug, personSlug },
+});
+export const api = {
+  organizations: () => unwrap(client.GET('/api/organizations')),
+  permissions: (organizationSlug: string) =>
+    unwrap(
+      client.GET('/api/organizations/{organizationSlug}/permissions', {
+        params: parameters(organizationSlug),
+      }),
+    ),
+  people: (organizationSlug: string) =>
+    unwrap(
+      client.GET('/api/organizations/{organizationSlug}/personnel/people', {
+        params: parameters(organizationSlug),
+      }),
+    ),
+  create: (organizationSlug: string, token: string) =>
+    unwrap(
+      client.POST('/api/organizations/{organizationSlug}/personnel/people', {
+        params: parameters(organizationSlug),
+        body: { displayName: '', contactEmail: null },
+        headers: csrf(token),
+      }),
+    ),
+  person: (organizationSlug: string, personSlug: string) =>
+    unwrap(
+      client.GET('/api/organizations/{organizationSlug}/personnel/people/{personSlug}', {
+        params: path(organizationSlug, personSlug),
+      }),
+    ),
+  save: (
+    organizationSlug: string,
+    personSlug: string,
+    profile: Profile,
+    expectedVersion: Person['version'],
+    token: string,
+  ) =>
+    unwrap(
+      client.PUT('/api/organizations/{organizationSlug}/personnel/people/{personSlug}/draft', {
+        params: path(organizationSlug, personSlug),
+        body: { profile, expectedVersion },
+        headers: csrf(token),
+      }),
+    ),
+  apply: (
+    organizationSlug: string,
+    personSlug: string,
+    expectedVersion: Person['version'],
+    token: string,
+  ) =>
+    unwrap(
+      client.POST('/api/organizations/{organizationSlug}/personnel/people/{personSlug}/apply', {
+        params: path(organizationSlug, personSlug),
+        body: { expectedVersion },
+        headers: csrf(token),
+      }),
+    ),
+  history: (organizationSlug: string, personSlug: string) =>
+    unwrap(
+      client.GET('/api/organizations/{organizationSlug}/personnel/people/{personSlug}/history', {
+        params: path(organizationSlug, personSlug),
+      }),
+    ),
+};

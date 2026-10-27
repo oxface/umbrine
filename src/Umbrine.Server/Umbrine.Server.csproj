@@ -5,6 +5,7 @@
     <OpenApiGenerateDocumentsOptions>--document-name v1 --file-name umbrine</OpenApiGenerateDocumentsOptions>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../Modules/Personnel/Umbrine.Personnel/Umbrine.Personnel.csproj" />
     <ProjectReference Include="../Umbrine.Hosting/Umbrine.Hosting.csproj" />
     <PackageReference Include="Aspire.Npgsql" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />

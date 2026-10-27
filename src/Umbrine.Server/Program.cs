@@ -2,12 +2,13 @@ using System.Reflection;
 using Gloaming.ActorIdentity.AspNetCore;
 using Gloaming.Tenancy;
 using Gloaming.Tenancy.AspNetCore;
-using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Diagnostics;
 using Umbrine.Access;
-using Umbrine.Access.Contracts;
+using Umbrine.Personnel;
 using Umbrine.Server;
 using Umbrine.Server.Endpoints.Access;
+using Umbrine.Server.Endpoints.Personnel;
+using Umbrine.Server.Http;
 using Umbrine.ServiceDefaults;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -16,42 +17,39 @@ var builder = WebApplication.CreateBuilder(args);
 var generatingOpenApi = Assembly.GetEntryAssembly()?.GetName().Name == "GetDocument.Insider";
 builder.Services.AddOpenApi();
 builder.Services.ConfigureHttpJsonOptions(options =>
-    options.SerializerOptions.RespectRequiredConstructorParameters = true
-);
+{
+    options.SerializerOptions.RespectRequiredConstructorParameters = true;
+    options.SerializerOptions.RespectNullableAnnotations = true;
+});
 
 if (!generatingOpenApi)
     builder.AddServiceDefaults();
 
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<AccessExceptionHandler>();
+builder.Services.AddExceptionHandler<PersonnelExceptionHandler>();
+builder.Services.AddExceptionHandler<RequestExceptionHandler>();
 
-var accessConnection = new Npgsql.NpgsqlConnectionStringBuilder(
-    (
-        generatingOpenApi
-            ? string.Empty
-            : builder.Configuration.GetConnectionString("Access")
-                ?? throw new InvalidOperationException("Configure ConnectionStrings:Access.")
-    )
-);
-
-if (builder.Configuration["Runtime:AccessPassword"] is { Length: > 0 } password)
-    accessConnection.Password = password;
-
-builder.Services.AddAccessModule(accessConnection.ConnectionString);
+var customerConnection = generatingOpenApi
+    ? string.Empty
+    : builder.Configuration.GetConnectionString("Customer")
+        ?? throw new InvalidOperationException("Configure ConnectionStrings:Customer.");
+builder.Services.AddAccessModule(customerConnection);
+builder.Services.AddPersonnelModule(customerConnection);
 
 if (!generatingOpenApi)
-{
-    // One shared native readiness check for this runtime connection/credential, not a schema query per module.
-    builder.AddNpgsqlDataSource(
-        "Access",
-        settings => settings.ConnectionString = accessConnection.ConnectionString
-    );
-}
+    builder.AddNpgsqlDataSource("Customer");
 
 Authentication.AddIdentity(builder, generatingOpenApi);
 
 var app = builder.Build();
-app.UseExceptionHandler();
+app.UseExceptionHandler(
+    new ExceptionHandlerOptions
+    {
+        // Expected refusals are responses; unexpected failures must retain native diagnostics.
+        SuppressDiagnosticsCallback = context => context.HttpContext.Response.StatusCode < 500,
+    }
+);
 app.UseHttpsRedirection();
 app.UseRouting();
 app.UseAuthentication();
@@ -59,7 +57,8 @@ app.UseAuthorization();
 app.UseHttpActorContext();
 app.UseHttpTenantContext();
 
-app.MapAccessEndpoints();
+var organizationEndpoints = app.MapAccessEndpoints();
+PersonnelEndpoints.Map(organizationEndpoints);
 
 if (!generatingOpenApi)
     app.MapDefaultEndpoints();
@@ -75,54 +74,3 @@ app.Map("/api/{**path}", () => Results.NotFound())
 await app.RunAsync();
 
 public partial class Program { }
-
-internal sealed class AccessExceptionHandler(IProblemDetailsService problems) : IExceptionHandler
-{
-    public async ValueTask<bool> TryHandleAsync(
-        HttpContext context,
-        Exception exception,
-        CancellationToken cancellationToken
-    )
-    {
-        var (status, title) = exception switch
-        {
-            AccessDeniedException or HttpTenantResolutionException or TenantRequiredException => (
-                StatusCodes.Status403Forbidden,
-                "You do not have access to this organization or operation."
-            ),
-            HttpActorResolutionException => (
-                StatusCodes.Status403Forbidden,
-                "Your account could not be resolved."
-            ),
-            OrganizationSlugUnavailableException => (
-                StatusCodes.Status409Conflict,
-                "This organization address is already in use. Choose another."
-            ),
-            AccessConflictException => (
-                StatusCodes.Status409Conflict,
-                "This record changed. Refresh before trying again."
-            ),
-            AccessValidationException validation => (
-                StatusCodes.Status422UnprocessableEntity,
-                validation.Message
-            ),
-            AntiforgeryValidationException => (
-                StatusCodes.Status400BadRequest,
-                "Refresh this page before trying again."
-            ),
-            _ => (
-                StatusCodes.Status500InternalServerError,
-                "The operation could not be completed."
-            ),
-        };
-        context.Response.StatusCode = status;
-        return await problems.TryWriteAsync(
-            new ProblemDetailsContext
-            {
-                HttpContext = context,
-                Exception = exception,
-                ProblemDetails = new() { Status = status, Title = title },
-            }
-        );
-    }
-}

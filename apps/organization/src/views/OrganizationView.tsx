@@ -1,10 +1,11 @@
 import { Link, useParams } from '@tanstack/react-router';
 import { ApiError } from '../api';
-import { useAccount } from '../account/AccountContext';
+import { useAccount } from '@umbrine/auth';
 import { Button } from '@umbrine/ui/components/button';
 import { Input } from '@umbrine/ui/components/input';
 import { Badge } from '@umbrine/ui/components/badge';
-import { ErrorMessage } from '../components/ErrorMessage';
+import { ErrorMessage } from '@umbrine/ui/components/error-message';
+import { BusinessGrantsPanel } from '../components/BusinessGrantsPanel';
 import { HistoryDetails } from '../components/HistoryDetails';
 import { InvitationsPanel } from '../components/InvitationsPanel';
 import { OrganizationAddressForm } from '../components/OrganizationAddressForm';
@@ -16,6 +17,7 @@ function formName(form: HTMLFormElement) {
 }
 
 const actions: Record<string, string> = {
+  'business-permission.changed': 'Business permission changed',
   'organization.created': 'Organization created',
   'organization.renamed': 'Organization name updated',
   'organization.slug-changed': 'Organization address changed',
@@ -60,6 +62,13 @@ function OrganizationDetails({ organizationSlug }: { organizationSlug: string })
         </div>
         <Badge variant="secondary">{data.canAdminister ? 'Administrator' : 'Member'}</Badge>
       </div>
+      {import.meta.env.VITE_PERSONNEL_ORIGIN && (
+        <a
+          href={`${import.meta.env.VITE_PERSONNEL_ORIGIN}/organizations/${encodeURIComponent(data.slug)}/people`}
+        >
+          Open Personnel ↗
+        </a>
+      )}
       <div className="workspace-grid">
         <section>
           <div className="panel profile-panel">
@@ -110,6 +119,9 @@ function OrganizationDetails({ organizationSlug }: { organizationSlug: string })
               />
             )}
           </div>
+          {data.canManageBusinessGrants && (
+            <BusinessGrantsPanel organizationSlug={organizationSlug} />
+          )}
           {data.canAdminister && <InvitationsPanel organizationSlug={organizationSlug} />}
           {data.canAdminister && (
             <section className="members">

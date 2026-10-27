@@ -1,0 +1,58 @@
+import { expect, test } from '@playwright/test';
+import { register } from './identity';
+
+test('Keycloak SSO restores a customer session through each portal without another credential prompt', async ({
+  page,
+  context,
+}) => {
+  await page.goto('/');
+  await register(page, `sso-${Date.now()}`);
+  await expect(
+    page.getByRole('heading', { name: 'Your organizations', exact: true }),
+  ).toBeVisible();
+  const initial = await (await page.request.get('/api/session')).json();
+
+  for (const [origin, heading] of [
+    ['https://localhost:18445', 'Personnel'],
+    ['https://localhost:18443', 'Your organizations'],
+  ]) {
+    // Ports share host cookies. Remove only Umbrine cookies and retain the IdP session,
+    // so this proves an OIDC round trip rather than accidental application-cookie reuse.
+    await context.clearCookies({ name: /^__Host-umbrine/ });
+    expect((await context.cookies()).some((cookie) => cookie.name === 'KEYCLOAK_IDENTITY')).toBe(
+      true,
+    );
+    await page.goto(origin);
+    expect((await page.request.get('/api/session')).status()).toBe(401);
+    const challenge = page.waitForRequest((request) =>
+      request.url().includes('/protocol/openid-connect/auth?'),
+    );
+    const callback = page.waitForResponse((response) =>
+      response.url().startsWith(`${origin}/signin-oidc`),
+    );
+    await page.getByRole('link', { name: 'Sign in or create an account' }).click();
+    const authorization = new URL((await challenge).url());
+    // Native OIDC uses pushed authorization when the provider advertises PAR.
+    // In that case the browser carries an opaque request URI, not redirect/PKCE parameters.
+    if (authorization.searchParams.has('request_uri')) {
+      expect(authorization.searchParams.get('request_uri')).toMatch(
+        /^urn:ietf:params:oauth:request_uri:/,
+      );
+    } else {
+      expect(authorization.searchParams.get('redirect_uri')).toBe(`${origin}/signin-oidc`);
+      expect(authorization.searchParams.get('code_challenge_method')).toBe('S256');
+    }
+    expect((await callback).status()).toBe(302);
+    await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible();
+    const restored = await (await page.request.get('/api/session')).json();
+    expect(restored.user.id).toBe(initial.user.id);
+    expect((await context.cookies()).some((cookie) => cookie.name === '__Host-umbrine')).toBe(true);
+  }
+
+  await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+  await expect(page.getByRole('link', { name: 'Sign in or create an account' })).toBeVisible();
+  await page.goto('https://localhost:18445');
+  await page.getByRole('link', { name: 'Sign in or create an account' }).click();
+  await expect(page.locator('#username')).toBeVisible();
+  await expect(page.locator('#password')).toBeVisible();
+});

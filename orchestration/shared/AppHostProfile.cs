@@ -5,12 +5,14 @@ public sealed record AppHostProfile(
     string DatabaseName,
     int ServerHttpsPort,
     int OrganizationPortalHttpsPort,
+    int PersonnelPortalHttpsPort,
     int IdentityHttpPort,
     int MailHttpPort
 )
 {
-    public static AppHostProfile Local { get; } = new(true, "umbrine", 17444, 17443, 17081, 17025);
+    public static AppHostProfile Local { get; } =
+        new(true, "umbrine", 17444, 17443, 17445, 17081, 17025);
 
     public static AppHostProfile EndToEnd { get; } =
-        new(false, "umbrine_e2e", 18444, 18443, 18081, 18025);
+        new(false, "umbrine_e2e", 18444, 18443, 18445, 18081, 18025);
 }
