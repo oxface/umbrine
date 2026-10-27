@@ -3,6 +3,12 @@
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
   </PropertyGroup>
   <ItemGroup>
+    <!-- Aspire CLI parses this as a semantic version; dependency locks pin the resolved version. -->
+    <PackageVersion Include="Aspire.Hosting.AppHost" Version="13.6.4" />
+    <PackageVersion Include="Aspire.Hosting.PostgreSQL" Version="[13.6.4]" />
+    <PackageVersion Include="Aspire.Hosting.Keycloak" Version="[13.6.4-preview.1.26523.11]" />
+    <PackageVersion Include="Aspire.Hosting.Azure.Storage" Version="[13.6.4]" />
+    <PackageVersion Include="Aspire.Hosting.JavaScript" Version="[13.6.4]" />
     <PackageVersion Include="Aspire.Npgsql" Version="[13.6.4]" />
     <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="[10.0.13]" />
     <PackageVersion Include="Microsoft.Extensions.ApiDescription.Server" Version="[10.0.13]" />

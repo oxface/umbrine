@@ -1,0 +1,19 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "aspire",
+      "request": "launch",
+      "name": "Aspire: Launch default AppHost",
+      "program": "${workspaceFolder}",
+      "dashboardBrowser": "notification"
+    },
+    {
+      "type": "aspire",
+      "request": "launch",
+      "name": "Aspire: Launch E2E AppHost",
+      "program": "${workspaceFolder}/orchestration/e2e/Umbrine.E2E.AppHost.csproj",
+      "dashboardBrowser": "notification"
+    }
+  ]
+}

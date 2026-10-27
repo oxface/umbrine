@@ -89,6 +89,20 @@ See [server composition](../../src/Umbrine.Server/Program.cs),
   npm-locked Aspire CLI even when application packages use pnpm. Document both installation
   steps; a root pnpm install does not install this separate CLI. Install workspace dependencies
   once, then disable per-resource installation when starting the Vite resource.
+- Use SDK-style AppHost projects in the main solution when C# editor/project support is
+  required. Use standard launch profiles, explicit runnable project references and typed
+  `Projects.*` metadata. Mark shared orchestration library references with
+  `IsAspireProjectResource="false"`. Preserve secret IDs, volumes and public endpoints during
+  file-based/project conversions. With CLI 13.6.4, a central `Aspire.Hosting.AppHost` version
+  of `[13.6.4]` builds but fails startup version parsing; use `13.6.4` with dependency locks.
+- Use one rooted `aspire.config.json` for the default AppHost and a shared `.vscode/launch.json`
+  for editor selection, with explicit project paths for alternative/E2E hosts. Keep SDK runtime
+  profiles in each project's `Properties/launchSettings.json`; avoid redundant local selection
+  configs. SDK-style AppHosts still need their NuGet locks when the consumer uses locked restore.
+- Give each portal an application-specific resource name such as `organization-portal`,
+  and update readiness commands with it. Split infrastructure, backend/portal and identity
+  wiring into shared project files; put local/E2E differences in named profiles so additional
+  applications can be added explicitly.
 - Leave room for sibling Azure publishing and E2E AppHosts. E2E must isolate database,
   identity/key storage and ports from developer resources. Extract shared wiring when those
   hosts exist; avoid creating empty hosts in the initial scaffold.
@@ -105,7 +119,7 @@ See [server composition](../../src/Umbrine.Server/Program.cs),
   temporary package-bootstrap scripts, with a clear removal path for the latter.
 
 References: [orchestration](../../orchestration/README.md),
-[AppHost](../../orchestration/local/apphost.cs),
+[AppHost](../../orchestration/local/Umbrine.Local.AppHost.csproj),
 [Vite proxy](../../apps/organization/vite.config.ts), [engineering inventory](../../eng/README.md).
 
 ## 5. Use native EF configuration and explain the security seams
@@ -170,9 +184,9 @@ business policy into the library.
 | Reusable frontend shell | A private pnpm workspace package owns presentation/slots/styles. Account state, routing and business behavior remain in the application. Avoid putting the entire application in `main.tsx`; use individual views and focused data/session hooks. | [Shell](../../packages/app-shell/src/AppShell.tsx), [entrypoint](../../apps/organization/src/main.tsx), [views](../../apps/organization/src/views/OrganizationsView.tsx), [hooks](../../apps/organization/src/hooks/useOrganization.ts) |
 | React Compiler | Enable the stable compiler in development and production. Vite React plugin 6+ uses `reactCompilerPreset` with `@rolldown/plugin-babel`; the earlier inline Babel option is gone. Target the installed React major, cover linked workspace source and verify transformed output. | [Vite configuration](../../apps/organization/vite.config.ts), [React installation guide](https://react.dev/learn/react-compiler/installation) |
 | Shared controls | Provide a private pnpm `@umbrine/ui` source package based on shadcn's Base UI registry, with matching monorepo `components.json` aliases, pinned generation tooling and shared Tailwind theme tokens. Explicitly include shared component source in Tailwind scanning. Reuse it in actual application views; keep app-shell layout separate. | [Package guide](../../packages/ui/README.md), [shared configuration](../../packages/ui/components.json), [application configuration](../../apps/organization/components.json), [shadcn monorepo guide](https://ui.shadcn.com/docs/monorepo) |
-| Browser E2E | Use Playwright Test with a sibling C# E2E AppHost owning its disposable database, identity realm, key storage and bootstrap. Share resource wiring, not developer data. Retain xUnit-MTP for integration/architecture checks. | [Playwright config](../../playwright.config.ts), [lifecycle](../../tests/e2e/lifecycle.ts), [E2E AppHost](../../orchestration/e2e/apphost.cs), [shared topology](../../orchestration/shared/UmbrineTopology.cs) |
+| Browser E2E | Use Playwright Test with a sibling C# E2E AppHost owning its disposable database, identity realm, key storage and bootstrap. Share resource wiring, not developer data. Retain xUnit-MTP for integration/architecture checks. | [Playwright config](../../playwright.config.ts), [lifecycle](../../tests/e2e/lifecycle.ts), [E2E AppHost](../../orchestration/e2e/Umbrine.E2E.AppHost.csproj), [shared topology](../../orchestration/shared/UmbrineTopology.cs) |
 | Lifecycle ownership | Target the exact AppHost, hold an exclusive E2E run lock through teardown, refuse occupied ports and retain a lock if stopping fails. Preserve developer stack/data during E2E. | [Lifecycle and recovery instructions](../../orchestration/README.md) |
-| Local PostgreSQL tooling | Include pgAdmin through Aspire for local development; discover its endpoint through the dashboard. Disposable browser-test stacks do not need it. | [Shared topology](../../orchestration/shared/UmbrineTopology.cs) |
+| Local PostgreSQL tooling | Include pgAdmin through Aspire for local development; discover its endpoint through the dashboard. Disposable browser-test stacks do not need it. | [Infrastructure wiring](../../orchestration/shared/Infrastructure.cs) |
 | Migration ownership | The finite Migrator coordinates explicit module setup entry points. Modules own their migrations and schema-specific role/grant SQL; infrastructure setup remains with hosts. Avoid a growing host switchboard of module internals. | [Thin Migrator](../../src/Umbrine.Migrator/Program.cs), [Access setup](../../src/Modules/Access/Umbrine.Access/Persistence/Setup/AccessDatabaseSetup.cs) |
 | Database readiness | Prefer the native Aspire Npgsql integration over bespoke schema-query health classes. Probe actual runtime connections/credentials; sharing a physical database does not itself require a check per schema. Migration completion and integration tests prove schema/permission setup separately. | [Server registration](../../src/Umbrine.Server/Program.cs) |
 | Shared HTTP concerns | Put generic antiforgery validation with host HTTP infrastructure rather than inside one module's endpoint class. Use native local-URL validation instead of repeated custom `IsLocal` predicates; only introduce shared wrappers when framework facilities do not suffice. | [HTTP filter](../../src/Umbrine.Server/Http/ValidateAntiforgery.cs), [return URL handling](../../src/Umbrine.Server/AccessEndpoints.cs) |

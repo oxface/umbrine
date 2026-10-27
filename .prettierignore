@@ -5,6 +5,9 @@
 **/.aspire/
 **/.agents/
 **/.vscode/
+!/.vscode/
+/.vscode/*
+!/.vscode/launch.json
 **/dist/
 **/packages.lock.json
 **/package-lock.json

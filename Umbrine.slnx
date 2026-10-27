@@ -1,4 +1,9 @@
 <Solution>
+  <Folder Name="/orchestration/">
+    <Project Path="orchestration/local/Umbrine.Local.AppHost.csproj" />
+    <Project Path="orchestration/e2e/Umbrine.E2E.AppHost.csproj" />
+    <Project Path="orchestration/shared/Umbrine.Orchestration.csproj" />
+  </Folder>
   <Folder Name="/src/">
     <Project Path="src/Umbrine.Migrator/Umbrine.Migrator.csproj" />
     <Project Path="src/Umbrine.Server/Umbrine.Server.csproj" />

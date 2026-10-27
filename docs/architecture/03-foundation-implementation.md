@@ -25,7 +25,7 @@ module. No Personnel record is synthesized during sign-in.
 | `src/Umbrine.Server` | Customer HTTP/BFF composition, native cookie/OIDC, actor/tenant establishment, CSRF, native OpenAPI and health |
 | `src/Umbrine.Migrator` | Finite schema migration and explicit local/runtime-role provisioning; no HTTP service |
 | `src/Umbrine.ServiceDefaults` | Shared telemetry and health composition |
-| `orchestration/local`, `orchestration/e2e`, `orchestration/shared` | C# development and isolated browser-test AppHosts, npm-local Aspire CLI, shared resource wiring |
+| `orchestration/local`, `orchestration/e2e`, `orchestration/shared` | SDK-style development and browser-test AppHost projects in the solution, npm-local Aspire CLI, shared orchestration class library |
 | `apps/organization` | React Organization views, account/session boundary, query/mutation hooks and route composition |
 | `packages/ui` | Shared shadcn Base UI controls and Tailwind theme/source scanning, consumed through pnpm source exports |
 | `packages/app-shell` | Private pnpm presentation package, shared shell slots and layout; application state/routes remain with the application |
@@ -122,9 +122,23 @@ separate serving does not require bearer tokens or CORS. The Vite proxy is devel
 Future production ingress must independently route the same public paths to the frontend and
 backend; it must not rely on the Vite development server.
 
+Both AppHosts and the shared orchestration library are projects in `Umbrine.slnx`, with
+standard `Properties/launchSettings.json` profiles for project-aware C# editor support.
+The root `aspire.config.json` selects local development, and `.vscode/launch.json` offers
+that default plus an explicit E2E host. Project launch profiles remain in each AppHost.
+NuGet dependency locks are still required for these SDK projects and the shared library,
+under the same repository-wide locked-restore policy as other .NET projects.
+AppHosts explicitly reference the Server and Migrator projects and use SDK-generated typed
+project metadata; the shared library is marked as a non-resource project reference.
+`UmbrineTopology` composes separate infrastructure, backend/portal and identity setup.
+The frontend resource is `organization-portal`, including CLI/Playwright readiness targets;
+additional portals get their own named wiring, endpoints and identity callback configuration.
+Local/E2E database, port and persistence choices live in `AppHostProfile`.
+
 The local AppHost uses persistent PostgreSQL, Keycloak and Azurite volumes and generated secret
 parameters in its user-secret store. Explicit volume names preserve existing data across its
-move from `src/Umbrine.AppHost` to `orchestration/local`. Frontend HTTPS is 17443, backend HTTPS
+move from `src/Umbrine.AppHost` to `orchestration/local` and conversion into SDK projects.
+UserSecrets IDs remain stable too. Organization portal HTTPS is 17443, backend HTTPS
 is 17444 and local identity is 17081. Stable public issuer/callback addresses preserve account
 mappings and imported client configuration across restarts. Realm imports do not reconcile an
 already persisted realm; client/realm changes need an explicit local identity migration or
@@ -249,6 +263,7 @@ Local verification refreshed on 27 October 2026:
 
 - A separate Git fixture proved staged-blob checks reject staged formatting errors despite an unstaged fix, and accept clean staged code despite unfinished unstaged edits. A workspace-package fixture also proved staged dependency exports are checked rather than their unstaged replacements. Capitalized Dependabot-style commit subjects pass; malformed messages fail.
 - EF reports no pending model changes after moving mappings into configurations.
+- SDK-style local/E2E AppHosts and the shared orchestration library are included in the solution and compile with no warnings/errors. The converted local AppHost reaches a healthy `organization-portal` and mounts the original database with existing account, organization, membership and history records.
 
 ## Feedback for Gloaming
 
