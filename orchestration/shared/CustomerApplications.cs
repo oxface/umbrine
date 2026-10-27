@@ -17,7 +17,7 @@ internal static class CustomerApplications
         migrator
             .WithReference(infrastructure.Database, connectionName: "Setup")
             .WithReference(infrastructure.DataProtection, connectionName: "DataProtection")
-            .WithEnvironment("Runtime__AccessPassword", infrastructure.RuntimePassword)
+            .WithEnvironment("Runtime__CustomerPassword", infrastructure.RuntimePassword)
             .WithEnvironment("Runtime__AccessWorkerPassword", infrastructure.WorkerPassword)
             .WaitFor(infrastructure.Database)
             .WaitFor(infrastructure.DataProtection);
@@ -26,14 +26,12 @@ internal static class CustomerApplications
             .WithReference(infrastructure.WorkerConnection, connectionName: "Access")
             .WithReference(infrastructure.DataProtection, connectionName: "DataProtection")
             .WithEnvironment("DOTNET_ENVIRONMENT", "Development")
-            .WithEnvironment("Runtime__AccessWorkerPassword", infrastructure.WorkerPassword)
             .WaitForCompletion(migrator);
 
         server
-            .WithReference(infrastructure.RuntimeConnection, connectionName: "Access")
+            .WithReference(infrastructure.RuntimeConnection, connectionName: "Customer")
             .WithReference(infrastructure.DataProtection, connectionName: "DataProtection")
             .WithEnvironment("ASPNETCORE_ENVIRONMENT", "Development")
-            .WithEnvironment("Runtime__AccessPassword", infrastructure.RuntimePassword)
             .WithHttpEndpoint(name: "http")
             .WithHttpsEndpoint(port: profile.ServerHttpsPort, name: "https")
             .WithHttpHealthCheck("/health")
@@ -44,15 +42,42 @@ internal static class CustomerApplications
         IDistributedApplicationBuilder builder,
         IResourceBuilder<ProjectResource> server,
         AppHostProfile profile
+    ) =>
+        AddPortal(
+            builder,
+            server,
+            "organization-portal",
+            "apps/organization",
+            profile.OrganizationPortalHttpsPort
+        );
+
+    internal static IResourceBuilder<ViteAppResource> AddPersonnelPortal(
+        IDistributedApplicationBuilder builder,
+        IResourceBuilder<ProjectResource> server,
+        AppHostProfile profile
+    ) =>
+        AddPortal(
+            builder,
+            server,
+            "personnel-portal",
+            "apps/personnel",
+            profile.PersonnelPortalHttpsPort
+        );
+
+    private static IResourceBuilder<ViteAppResource> AddPortal(
+        IDistributedApplicationBuilder builder,
+        IResourceBuilder<ProjectResource> server,
+        string name,
+        string directory,
+        int port
     )
     {
         var repository = Path.GetFullPath("../..", builder.AppHostDirectory);
-
 #pragma warning disable ASPIRECERTIFICATES001 // Aspire manages the local Vite HTTPS certificate.
         return builder
-            .AddViteApp("organization-portal", Path.Combine(repository, "apps/organization"))
+            .AddViteApp(name, Path.Combine(repository, directory))
             .WithPnpm(install: false)
-            .WithHttpsEndpoint(port: profile.OrganizationPortalHttpsPort, env: "PORT")
+            .WithHttpsEndpoint(port: port, env: "PORT")
             .WithHttpsDeveloperCertificate()
             .WithEnvironment("API_HTTPS", server.GetEndpoint("https"))
             .WaitFor(server);

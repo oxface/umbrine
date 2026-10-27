@@ -2,7 +2,7 @@ import { Button } from '@umbrine/ui/components/button';
 import { Input } from '@umbrine/ui/components/input';
 import { Badge } from '@umbrine/ui/components/badge';
 import { useInvitations } from '../hooks/useInvitations';
-import { ErrorMessage } from './ErrorMessage';
+import { ErrorMessage } from '@umbrine/ui/components/error-message';
 
 export function InvitationsPanel({ organizationSlug }: { organizationSlug: string }) {
   const { invitations, create, revoke } = useInvitations(organizationSlug);

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type Invitation } from '../api';
-import { useAccount } from '../account/AccountContext';
+import { useAccount } from '@umbrine/auth';
 
 export function useInvitations(organizationSlug: string) {
   const account = useAccount();

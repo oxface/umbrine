@@ -133,6 +133,24 @@ schema/table grants; local login/password provisioning is bootstrap infrastructu
 business access administration. Avoid duplicating login provisioning across future modules;
 production infrastructure can own credentials while modules retain their grant definitions.
 Access needs a global pre-admission registry, but runtime least privilege applies to every module.
+Prefer one restricted customer login per trusted host, rather than automatically creating a login
+per module in the same process. Retain separate setup and worker credentials. Compose complete
+secret-bearing connection strings in orchestration and run one connectivity probe per distinct
+runtime connection; modules still own EF setup, migrations and table grants.
+
+Modules register stable permission definitions at composition; validate their catalog at startup
+without automatically creating user grants. Central admission/grant administration does not own
+all business resource predicates. Keep fine-grained checks and permitted queries in the owning
+module until an external relationship engine has a concrete justification.
+
+Use native ordered `IExceptionHandler` registrations for module-specific HTTP mappings,
+returning false for unowned errors, followed by a generic HTTP fallback. Keep these adapters
+beside the module's host endpoints and preserve HTTP-free business assemblies. Unexpected
+server failures must retain native diagnostics; .NET 10 suppresses handled exceptions by default.
+
+Prove provider SSO by removing application cookies and retaining the IdP session before a
+fresh challenge through each portal. Two localhost ports share cookies and do not alone prove
+SSO. Distinct-host logout/revocation and production federation need separate validation.
 
 
 Demonstrate persistent Data Protection with Azurite locally and a separate production storage
@@ -161,6 +179,8 @@ Use Gloaming's existing generic audit envelope with consumer-owned typed/version
 
 The template should demonstrate transactional outbox enqueue with business changes and audit, followed by a separately selected worker. Umbrine's Access module now uses the already pinned PostgreSQL outbox/dispatcher and optional worker hosting packages with a consumer SMTP publisher; no library blocker or new broker adapter was needed. A server and worker share native Data Protection to protect retained email tokens, while using separate producer/dispatcher database grants. Configure invitation-link origins explicitly. Queue confirmation differs from SMTP acceptance; delivery remains at least once. See [the invitation implementation](03-invitations-implementation.md) for composition, suppression, retries and limits.
 
+The first tenant-owned Personnel module also adopted the existing ownership filters/save guards and typed transactional history without a library change. Future scaffolds should prove equal-ID cross-tenant isolation and denied history reads, and keep generic login creation in host infrastructure while modules own grants. A second frontend consumes shared generated API, auth/session and customer-shell packages, with route/business state and cache instances retained by each application. See [Personnel composition](../personnel/03-people-implementation.md).
+
 ## 6. Make the initial scaffold prove its own setup
 
 Extend the existing bootstrap/structure/entity-work/verification guidance with the above
@@ -178,7 +198,7 @@ defaults and concrete checks. For this stack, a clean consumer should pass:
 6. A restart preserving developer data and the signed-in cookie; an isolated fixture proving
    hooks inspect staged content even when the working tree differs.
 
-Umbrine currently passes 37 .NET checks, the isolated Playwright browser journeys, format/lint,
+Umbrine currently passes 51 .NET checks and four isolated Playwright browser journeys, including provider SSO through both portals, plus, format/lint,
 contract checks and staged-content fixtures, including a staged workspace dependency. React Compiler
 transforms were also verified for app, shell and shared UI source. Earlier execution also proved restart
 persistence and two-build archive reproducibility. The dedicated E2E AppHost has been exercised
@@ -194,9 +214,9 @@ business policy into the library.
 
 | Concern | Requested scaffold behavior | Umbrine reference |
 | --- | --- | --- |
-| Reusable frontend shell | A private pnpm workspace package owns presentation/slots/styles. Account state, routing and business behavior remain in the application. Avoid putting the entire application in `main.tsx`; use individual views and focused data/session hooks. | [Shell](../../packages/app-shell/src/AppShell.tsx), [entrypoint](../../apps/organization/src/main.tsx), [views](../../apps/organization/src/views/OrganizationsView.tsx), [hooks](../../apps/organization/src/hooks/useOrganization.ts) |
+| Reusable frontend shell | A private pnpm workspace package owns presentation/slots/styles. Share session loading/account context in an auth-specific package and customer welcome/sign-out composition in a separate shell export; keep routing, business behavior and query-client instances with each application. Avoid putting the entire application in `main.tsx`; use individual views and focused data/session hooks. | [Shell](../../packages/app-shell/src/AppShell.tsx), [entrypoint](../../apps/organization/src/main.tsx), [views](../../apps/organization/src/views/OrganizationsView.tsx), [hooks](../../apps/organization/src/hooks/useOrganization.ts) |
 | React Compiler | Enable the stable compiler in development and production. Vite React plugin 6+ uses `reactCompilerPreset` with `@rolldown/plugin-babel`; the earlier inline Babel option is gone. Target the installed React major, cover linked workspace source and verify transformed output. | [Vite configuration](../../apps/organization/vite.config.ts), [React installation guide](https://react.dev/learn/react-compiler/installation) |
-| Shared controls | Provide a private pnpm `@umbrine/ui` source package based on shadcn's Base UI registry, with matching monorepo `components.json` aliases, pinned generation tooling and shared Tailwind theme tokens. Explicitly include shared component source in Tailwind scanning. Reuse it in actual application views; keep app-shell layout separate. | [Package guide](../../packages/ui/README.md), [shared configuration](../../packages/ui/components.json), [application configuration](../../apps/organization/components.json), [shadcn monorepo guide](https://ui.shadcn.com/docs/monorepo) |
+| Shared controls | Provide a private pnpm `@umbrine/ui` source package based on shadcn's Base UI registry, with matching monorepo `components.json` aliases, pinned generation tooling and shared Tailwind theme tokens. Explicitly include shared component source in Tailwind scanning. Prefer generated Base UI controls and Tailwind semantic utilities/variants over custom controls and component CSS; include the configured icon-library dependency. Reuse them in actual application views; keep app-shell layout separate. | [Package guide](../../packages/ui/README.md), [shared configuration](../../packages/ui/components.json), [application configuration](../../apps/organization/components.json), [shadcn monorepo guide](https://ui.shadcn.com/docs/monorepo) |
 | Browser E2E | Use Playwright Test with a sibling C# E2E AppHost owning its disposable database, identity realm, key storage and bootstrap. Share resource wiring, not developer data. Retain xUnit-MTP for integration/architecture checks. | [Playwright config](../../playwright.config.ts), [lifecycle](../../tests/e2e/lifecycle.ts), [E2E AppHost](../../orchestration/e2e/Umbrine.E2E.AppHost.csproj), [shared topology](../../orchestration/shared/UmbrineTopology.cs) |
 | Lifecycle ownership | Target the exact AppHost, hold an exclusive E2E run lock through teardown, refuse occupied ports and retain a lock if stopping fails. Preserve developer stack/data during E2E. | [Lifecycle and recovery instructions](../../orchestration/README.md) |
 | Local PostgreSQL tooling | Include pgAdmin through Aspire for local development; discover its endpoint through the dashboard. Disposable browser-test stacks do not need it. | [Infrastructure wiring](../../orchestration/shared/Infrastructure.cs) |

@@ -262,7 +262,7 @@ public sealed class OrganizationSlugTests(FoundationFixture fixture)
             (await accepted.Content.ReadFromJsonAsync<OrganizationSummary>(Token))!.Name
         );
         Assert.Equal(
-            HttpStatusCode.UnprocessableEntity,
+            HttpStatusCode.BadRequest,
             (
                 await client.PutAsJsonAsync(
                     $"/api/organizations/{slug}/slug",

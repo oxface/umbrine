@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { api } from '../api';
-import { useAccount } from '../account/AccountContext';
+import { useAccount } from '@umbrine/auth';
 
 export function useOrganizations() {
   const account = useAccount();

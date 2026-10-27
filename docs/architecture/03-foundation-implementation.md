@@ -22,6 +22,10 @@ module. No Personnel record is synthesized during sign-in or invitation acceptan
 | Project | Responsibility |
 | --- | --- |
 | `src/Modules/Access/Umbrine.Access.Contracts` | Public operation contracts and results, with no HTTP/persistence dependency |
+| `src/Modules/Personnel/Umbrine.Personnel`, `.Contracts` | Tenant-owned people/drafts/history and explicit module contracts |
+| `apps/personnel` | Separate Personnel portal with draft autosave and profile application |
+| `packages/auth` | Shared customer session loading and account context; query/cache instances belong to each portal |
+| `packages/api-client` | Shared generated OpenAPI types and transport for both customer portals |
 | `src/Modules/Access/Umbrine.Access` | Admission, account mapping, organization operations, owned `access` schema and migrations |
 | `src/Umbrine.Server` | Customer HTTP/BFF composition, native cookie/OIDC, actor/tenant establishment, CSRF, native OpenAPI and health |
 | `src/Umbrine.Worker` | Outbox dispatch and SMTP delivery under a separate restricted credential |
@@ -29,9 +33,9 @@ module. No Personnel record is synthesized during sign-in or invitation acceptan
 | `src/Umbrine.Migrator` | Finite schema migration and explicit local/runtime-role provisioning; no HTTP service |
 | `src/Umbrine.ServiceDefaults` | Shared telemetry and health composition |
 | `orchestration/local`, `orchestration/e2e`, `orchestration/shared` | SDK-style development and browser-test AppHost projects in the solution, npm-local Aspire CLI, shared orchestration class library |
-| `apps/organization` | React Organization views, account/session boundary, query/mutation hooks and route composition |
+| `apps/organization` | React Organization views, business query/mutation hooks and route composition |
 | `packages/ui` | Shared shadcn Base UI controls and Tailwind theme/source scanning, consumed through pnpm source exports |
-| `packages/app-shell` | Private pnpm presentation package, shared shell slots and layout; application state/routes remain with the application |
+| `packages/app-shell` | Private pnpm shell package: generic presentation slots plus shared customer welcome/session composition; application routes and business state remain local |
 
 Source is compiled as package consumers of Gloaming, without sibling source project references.
 Invitation delivery now uses a separate Worker and the Access transactional outbox. Kafka enters
@@ -62,8 +66,7 @@ require active membership, and Access independently checks current actor, select
 active membership and technical administrator authority on its protected operations. Organization
 selection queries the current user's active memberships before returning names or IDs. Technical
 administration and authority to manage future business grants are separate stored facts; neither
-is a grant to private Personnel/Hiring/Growth data. Grant assignment/removal workflows are not
-implemented yet.
+is a grant to private Personnel/Hiring/Growth data. Explicit organization-wide Personnel view/manage grants are now implemented, with separate grant authority. Delegation/removal of grant authority and finer resource scopes remain later work; see [Personnel](../personnel/03-people-implementation.md).
 
 Access is a global registry needed before an organization is admitted. Its context deliberately
 uses explicit organization/user predicates rather than a tenant filter or PostgreSQL RLS. This
@@ -75,28 +78,32 @@ the same transaction. Membership history includes active/admin/grant-authority s
 membership versions reject stale changes; rejected writes do not append accepted-change audit.
 History reads currently show the latest 100 organization entries; pagination is future work.
 
-The finite migrator coordinates explicit module-owned setup through `AccessDatabaseSetup`;
-migrations and Access role/grant SQL live with Access, not the host. The setup entry point first
-applies migrations, then optionally provisions the local runtime login and its table grants when
-`Runtime:AccessPassword` is supplied; `Runtime:AccessWorkerPassword` independently selects
-the delivery role. Without those options, credentials/grants must be provisioned externally. Shared Azurite container setup remains host infrastructure. Native `Aspire.Npgsql` registers runtime database readiness,
-tracing and metrics for the Access connection. Do not add a schema-specific connectivity probe
-for every module sharing a connection; distinct credentials/connections may need separate checks.
+The finite Migrator coordinates explicit module-owned setup through `AccessDatabaseSetup` and
+`PersonnelDatabaseSetup`. Its infrastructure helper creates/updates the customer and worker
+logins when `Runtime:CustomerPassword` and `Runtime:AccessWorkerPassword` are supplied;
+modules apply their own migrations and schema/table grants. Without those options,
+credentials/grants must be provisioned externally. Shared Azurite setup remains host infrastructure.
 
-The finite migrator receives the setup credential. The server receives only `umbrine_access`,
-with schema usage, the required business-table operations and append/read audit access. It cannot
-alter the schema, update/delete audit records, dispatch queued work or rewrite/delete address claims.
-The worker receives `umbrine_access_worker`, with outbox select/update and invitation read access.
-The [delivery implementation](03-invitations-implementation.md#transactional-email-delivery) owns its full boundary. Production provisioning and least-privilege
-cloud storage/identity configuration still need deployment work; the AppHost is local development.
+The Server receives one complete `ConnectionStrings:Customer` value for `umbrine_customer`.
+Both modules retain their own contexts, schema ownership and migrations; there is one native
+`Aspire.Npgsql` connectivity/readiness registration. Orchestration composes complete password-bearing
+connection expressions, so neither Server nor Worker reconstructs credentials. Native Aspire
+secret handling still applies. Module registration owns EF and migration-history configuration.
 
-This is database credential provisioning, separate from organization administrators and business
-permissions. Every module needs migration ownership and appropriate runtime grants; do not copy
-local login/password setup into each module. Shared credential provisioning belongs to the
-hosting/infrastructure composition when additional modules make it necessary, with modules
-retaining ownership of their schema/table grants. Separate credentials in a shared process help
-limit accidental database access but do not create a process security boundary. Access's special
-case is its pre-admission global registry; using a restricted runtime credential is a general rule.
+The Migrator receives the setup credential. The customer runtime can use the selected Access
+and Personnel business tables, with append/read history grants. It cannot alter schemas,
+update/delete history, dispatch queued work or rewrite/delete address claims. The Worker keeps
+its separate `umbrine_access_worker` credential, with outbox select/update and invitation read
+access and no Personnel access. The [delivery implementation](03-invitations-implementation.md#transactional-email-delivery)
+owns its full boundary. Cloud storage/identity and production provisioning remain deployment work.
+
+Using a credential per module within one trusted Server did not provide a process security
+boundary and duplicated secrets, connection reconstruction and health checks. One restricted
+credential per host keeps the meaningful setup/runtime/worker separation. Module isolation
+still relies on explicit contracts, owned persistence, tenant filters/save guards and permission
+checks; the customer login deliberately spans both selected schemas. Existing local databases
+may retain previously provisioned module logins; this composition no longer supplies them to
+Server or uses them for runtime operations.
 
 Data Protection uses the `customer-keys/key-ring.xml` blob in persistent Azurite locally.
 The customer application's replicas must share one keyring and application discriminator.
@@ -204,7 +211,7 @@ Named API operations declare their route parameters and success/problem response
 login/logout redirects are excluded from the JSON client contract.
 
 `pnpm generate:api` uses `openapi-typescript` to produce the reviewed
-`apps/organization/src/generated/api.d.ts`. The `openapi-fetch` client consumes those types;
+`packages/api-client/src/generated/api.d.ts`. The `openapi-fetch` client consumes those types;
 DTOs are not copied into handwritten TypeScript. TanStack Query keeps account-scoped caching
 and mutation ownership. `pnpm generate:api:check` checks drift without rewriting files.
 
@@ -217,7 +224,7 @@ React 19. Both development and production transforms include linked workspace so
 `@umbrine/ui` owns shadcn Base UI Button/Input/Badge source and shared Tailwind theme tokens.
 The Organization app uses these controls instead of its former local button wrapper and
 input/badge styling. Import `@umbrine/ui/styles.css` once; its explicit Tailwind source scan
-includes shared components. Application page layout and account behavior remain local.
+includes shared components. Application page layouts and business behavior remain local. `@umbrine/auth` owns the shared session hook/provider; `@umbrine/app-shell/customer` composes the customer welcome screen and sign-out, accepting brand, return URL and route content. Generic `AppShell` remains usable without auth. Error presentation belongs to `@umbrine/ui`. See the [shared package guide](../../packages/auth/README.md).
 `pnpm ui:add COMPONENT` uses the pinned shadcn CLI and monorepo aliases to add future shared
 controls. See the [package guide](../../packages/ui/README.md) for provenance, customization
 and usage; the [shadcn monorepo guide](https://ui.shadcn.com/docs/monorepo) explains routing of
@@ -231,6 +238,8 @@ alongside CSharpier. `else`/`catch`/`finally` remain attached. The root [agent g
 requires logical grouping where tools cannot infer intent. Run .NET restore before formatting checks.
 The installed React declarations deprecate `FormEvent`; submit handlers use
 `SubmitEvent<HTMLFormElement>`. EF mappings use individual `IEntityTypeConfiguration` classes.
+Host endpoints and module-specific `IExceptionHandler` adapters live under `Endpoints/{Module}`. Access and Personnel handlers decline unowned exceptions; the generic HTTP fallback runs last, sanitizes unexpected errors and retains native failure diagnostics. Business assemblies remain HTTP-free. Native [ordered handler registration](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/error-handling?view=aspnetcore-10.0#iexceptionhandler) supplies the chain.
+
 Host endpoints live under `Endpoints/{Module}`. Access's small `AccessEndpoints` entry point
 composes account/authentication, organization, membership and invitation endpoint classes; related endpoints
 share a file, and route-group admission/security conventions are composed once. The
@@ -287,7 +296,7 @@ is unavailable. Architecture checks enforce contracts/implementation/HTTP depend
 and module-private persistence/operation types. The HTTP fixture authenticates test principals;
 real OIDC registration/login/logout is a separate browser check.
 
-Playwright Test owns the organization and personal-invitation browser journeys in `tests/e2e/`:
+Playwright Test owns the organization, personal-invitation, Personnel and provider-SSO browser journeys in `tests/e2e/`:
 
 ```bash
 pnpm test:e2e:install
@@ -306,16 +315,16 @@ The invitation journey adds separate administrator, wrong-account and intended-r
 Local verification refreshed on 27 October 2026:
 
 - Frozen pnpm/npm installs, TypeScript checking (including shared UI/shell), production web build, formatting, type-aware lint/deprecation scan and generated-client drift check. Vite transform inspection confirms React Compiler output for the application, shared shell and UI controls.
-- Locked .NET restore and full solution build with zero warnings/errors. Earlier foundation verification also covered an initially empty package cache and Release build.
-- All **37 automated checks**: thirty-four PostgreSQL/module/HTTP integration cases and three architecture checks; no skips. Slug coverage includes concurrent claims, audit-failure rollback, alias admission/redirects, restricted runtime grants and GUID-address rejection. Seventeen invitation/delivery checks add recipient proof, lifecycle, authority, replay/concurrency, protected outbox enqueue, worker dispatch/retry/suppression, credential separation, SMTP error redaction and local-policy restrictions. Audit compatibility checks cover retained V1 payloads and unknown versions without rewriting history. The disposable-container test command also completed cleanup.
-- Both Playwright journeys through their isolated E2E AppHost and Vite/API proxy, including native OIDC login/logout, CSRF, generated client and suspension; desktop/mobile layouts checked. The earlier startup/restart check proved persistent cookies, accounts and organization data.
+- Locked .NET restore and full Debug/Release solution builds with zero warnings/errors. Earlier foundation verification also covered an initially empty package cache.
+- All **51 automated checks**: forty-eight PostgreSQL/module/HTTP integration cases and three architecture checks; no skips. Slug coverage includes concurrent claims, audit-failure rollback, alias admission/redirects, restricted runtime grants and GUID-address rejection. Seventeen invitation/delivery checks add recipient proof, lifecycle, authority, replay/concurrency, protected outbox enqueue, worker dispatch/retry/suppression, credential separation, SMTP error redaction and local-policy restrictions. Audit compatibility checks cover retained V1 payloads and unknown versions without rewriting history. Fourteen Personnel/grant/catalog cases add profile drafts/application, grant separation/revocation, audit rollback, both save guards, restricted host credentials, equal-ID tenant isolation, startup catalog validation and HTTP enforcement. The disposable-container test command also completed cleanup.
+- All four Playwright journeys through their isolated E2E AppHost and Vite/API proxy, including native OIDC login/logout, CSRF, generated client, suspension the Personnel grant/draft/read-only/revocation path and fresh-cookie provider SSO through both portals; desktop/mobile layouts checked. The earlier startup/restart check proved persistent cookies, accounts and organization data.
 - Two independent 24-library Gloaming builds produced identical canonical archive hashes. Fresh review findings about account caches, organization forms and package reproducibility were resolved.
 
 - A separate Git fixture proved staged-blob checks reject staged formatting errors despite an unstaged fix, and accept clean staged code despite unfinished unstaged edits. A workspace-package fixture also proved staged dependency exports are checked rather than their unstaged replacements. Capitalized Dependabot-style commit subjects pass; malformed messages fail.
 - EF reports no pending model changes after moving mappings into configurations.
 - SDK-style local/E2E AppHosts and the shared orchestration library are included in the solution and compile with no warnings/errors. The converted local AppHost reaches a healthy `organization-portal` and mounts the original database with existing account, organization, membership and history records.
 
-The local AppHost reached a healthy worker and organization portal against the existing database. Its persisted Keycloak realm now has verification disabled; all five existing accounts were preserved, with no pending verification actions to clear. Fresh imports select the same policy.
+The local AppHost reached a healthy worker and organization portal against the existing database. Its persisted Keycloak realm now has verification disabled; all five existing accounts were preserved, with no pending verification actions to clear. Fresh imports select the same policy. The Personnel portal and migration also reached healthy local status; the existing customer client now permits both portals’ exact sign-in/logout callbacks, with S256 PKCE and all five accounts verified intact.
 
 The shared topology now composes `Umbrine.Worker` alongside Server and Migrator. `Umbrine.Hosting` owns the shared Data Protection adapter and worker SMTP adapter; Access owns typed audit payloads, the protected outbox contract, migrations, grants and delivery rules. Local/E2E Keycloak verification is disabled; the explicit Development-only email trust policy leaves production Entra mapping deferred. Existing persisted realms follow the [documented setup](../../orchestration/README.md#local-email-and-existing-realms).
 
@@ -328,7 +337,7 @@ No library API blocker was found in this bounded slice. No message has been sent
 Remote CI, Azure deployment, customer federation and the broader v1 workflows have not been executed.
 
 Pending foundation work includes production email configuration and delivery retention/operations, membership reactivation and
-administration policy, removable business grants and resource permissions, trusted Personnel
+administration policy, grant-authority delegation/removal and finer resource permissions, trusted Personnel
 linking, customer federation/configuration and the separate Operator host. These remain linked
 from the existing acceptance map; this slice proves only its delivered operations. Continue with
-the supporting Organization/Personnel setup needed for the selected Hiring journey.
+trusted Personnel/account linking and responsible-HR assignments before the selected Hiring journey.

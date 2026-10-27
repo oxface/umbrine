@@ -1,0 +1,23 @@
+{
+  "name": "@umbrine/auth",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.tsx"
+  },
+  "scripts": {
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@umbrine/api-client": "workspace:*"
+  },
+  "peerDependencies": {
+    "react": "19.3.1",
+    "@tanstack/react-query": "5.105.0"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.0",
+    "typescript": "7.0.2"
+  }
+}

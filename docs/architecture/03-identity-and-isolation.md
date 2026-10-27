@@ -28,6 +28,24 @@ For OIDC client authentication, prefer supported Microsoft.Identity.Web credenti
 
 Data Protection key storage and OIDC client credentials are different concerns. Their candidate mechanisms must be verified in the selected versions and production identity topology.
 
+### Customer portal session reuse and SSO
+
+Both customer portals use the same backend OIDC client and shared customer keyring, with a
+Secure, HttpOnly, host-only `__Host-umbrine` cookie. Cookies do not isolate ports: Organization
+and Personnel on `localhost` share that cookie. This is intentional local session reuse, but
+cross-port navigation alone cannot prove provider SSO.
+
+The isolated SSO journey removes Umbrine cookies while retaining Keycloak's session, then
+performs a fresh authorization-code/PKCE challenge and callback through each portal. The same
+immutable account is restored without another credential prompt. Native RP-initiated logout
+ends that provider session; a subsequent fresh challenge asks for credentials. This proves the
+local provider flow, not Entra/federation or production ingress.
+
+Separate production hostnames would each receive their own host-only application cookie and
+use the IdP session for SSO. Signing out of one host and the IdP does not automatically revoke
+an already-issued cookie on another host. Cross-host logout/revocation needs a separate session
+strategy and rehearsal before those deployment guarantees can be made.
+
 ## Tenant isolation
 
 Start with shared database tables and tenant discriminators. Database-per-customer and mixed shared/dedicated placement are deferred because migration-fleet operation would add substantial early complexity. Shared tables still require trusted tenant establishment, ownership-aware writes, same-tenant relationships and isolated worker operations.
@@ -47,6 +65,37 @@ Gloaming now supplies optional PostgreSQL RLS integration through `Gloaming.Pers
 Modules define permissions for their resources. Authorization roles, usersets and relationships determine applicable grants; project responsibilities must support permission derivation within each project's scope. Effective permissions can combine across assignments without leaking from Project A to Project B. Organizational containment and leadership only confer the permissions explicitly defined by the model.
 
 Commercial entitlements and business invariants remain separate. For example, authorization can determine who may approve a stage; Hiring validates its current state and records the decision. Organization-administration authority alone does not grant private Personnel, Growth or Hiring access.
+
+### Current module permission strategy
+
+Authentication establishes **who** is calling through native backend OIDC and cookie handling.
+Access then admits an active organization membership and establishes immutable operation
+context. Authorization remains an application responsibility after that admission:
+
+1. Each selected module registers stable, namespaced `BusinessPermissionDefinition` values
+   during DI composition. Access validates nonempty keys/names and globally unique keys at
+   host startup. This is an in-memory catalog, not a startup write to business grants.
+2. Access owns organization membership and explicit permission-grant administration. Registering
+   a permission never grants it. Technical administration, grant authority and private business
+   access remain separate. Current grants cover an entire selected organization.
+3. The owning module checks the relevant permission and its resource/relationship predicates,
+   including on direct service calls. Current Personnel predicates cover organization-wide view
+   and manage; assigned-HR, employee/mentor and per-resource permissions remain future work.
+4. The same resource predicates must constrain lists, counts, exports and AI-source selection
+   before materialization. UI visibility and permission lists are not enforcement. Business
+   state and commercial entitlement checks remain separate from authorization.
+
+Current checks read live membership/grants, so suspension and grant revocation do not depend
+on reissuing the identity-provider token. Permission names do not become JWT claims. Renaming
+or retiring a key requires an explicit compatibility/data decision; startup does not rewrite
+retained grant/history rows, and unknown catalog keys convey no effective permission.
+
+The recommended next step is to extend module-owned relational predicates when relationships
+are implemented. OpenFGA remains an option rather than an adopted dependency. Its
+[relationship model](https://openfga.dev/docs/concepts) supports richer authorization graphs,
+but adopting it also requires a source-of-truth, tuple update/revocation and permitted-query
+strategy. Reconsider it against concrete cross-module relationships and query volume, rather
+than building a general engine or mirroring business data speculatively.
 
 The delivered [Access/resource-authorization research](03-gloaming-readiness.md#existing-research-prerequisites) compares OpenFGA with native module-owned relational predicates and recommends beginning with the latter. This recommendation is evidence, not an accepted Umbrine engine selection. Fixed roles, editable defaults and organization-configurable roles remain alternatives to assess; a custom engine requires concrete justification. The [initial business permission grant policy](../platform/02-organizations-and-access.md#initial-business-permission-grants) is agreed; business relationship ownership, detailed grant administration and historical role information still require design without continuous business-data mirroring as the default approach.
 

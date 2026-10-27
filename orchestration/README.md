@@ -66,6 +66,7 @@ pgAdmin. The development stack can remain running while tests execute.
 | --- | --- | --- |
 | Organization portal HTTPS | 17443 | 18443 |
 | Backend HTTPS | 17444 | 18444 |
+| Personnel portal HTTPS | 17445 | 18445 |
 | Keycloak HTTP | 17081 | 18081 |
 | Mailpit HTTP inbox | 17025 | 18025 |
 | Aspire dashboard HTTPS | 17208 | 18208 |
@@ -109,3 +110,9 @@ npm --prefix orchestration/local run aspire -- stop --apphost ../e2e/Umbrine.E2E
 ```
 
 A future Azure publishing AppHost belongs alongside these hosts. It is not implemented yet.
+
+## Personnel portal
+
+Open `https://localhost:17445` locally; E2E owns port 18445. The Organization portal links to the same selected organization in Personnel. Business-grant administrators assign **View people** or **Manage people** in Organization; these permissions are independent of technical administration. The Server uses one restricted `umbrine_customer` connection across its selected modules; the finite Migrator applies both schemas and module-owned grants before runtime startup. The email Worker keeps a separate restricted login. Orchestration supplies complete connection strings; runtime hosts do not merge passwords separately.
+
+Fresh Keycloak imports allow both portals. Existing local realms are not updated by import: retain the Organization callback and add `https://localhost:17445/signin-oidc` to the `umbrine-customer` client's valid redirect URIs. Under valid post-logout redirect URIs, retain `https://localhost:17443/signout-callback-oidc` and add `https://localhost:17445/signout-callback-oidc`. Keep the existing client secret and all accounts. The equivalent E2E addresses use 18443/18445 and are supplied by its disposable realm import.

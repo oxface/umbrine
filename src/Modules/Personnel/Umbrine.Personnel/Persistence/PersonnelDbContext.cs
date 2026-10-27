@@ -1,0 +1,61 @@
+using Gloaming.Auditing.EntityFrameworkCore;
+using Gloaming.Persistence.EntityFrameworkCore;
+using Gloaming.Tenancy;
+using Microsoft.EntityFrameworkCore;
+
+namespace Umbrine.Personnel.Persistence;
+
+public sealed class PersonnelDbContext(
+    DbContextOptions<PersonnelDbContext> options,
+    ITenantContextAccessor tenants
+) : DbContext(options)
+{
+    internal Guid RequiredOrganization => Guid.Parse(RequiredOrganizationKey);
+    private string RequiredOrganizationKey => tenants.Current.RequireTenant().Value;
+    internal DbSet<PersonRow> People => Set<PersonRow>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.HasDefaultSchema("personnel");
+        modelBuilder.ApplyConfiguration(new PersonConfiguration());
+        modelBuilder
+            .Entity<PersonRow>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        var history = modelBuilder.ConfigureAudit("personnel", "history");
+        history.Property(x => x.Details).HasColumnType("jsonb");
+        history.HasQueryFilter(x => x.TenantKey == RequiredOrganizationKey);
+    }
+
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        this.ValidateTenantChanges(() => RequiredOrganization);
+        this.ValidateAuditChanges();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override Task<int> SaveChangesAsync(
+        bool acceptAllChangesOnSuccess,
+        CancellationToken cancellationToken = default
+    )
+    {
+        this.ValidateTenantChanges(() => RequiredOrganization);
+        this.ValidateAuditChanges();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+}
+
+internal sealed class PersonRow
+{
+    public Guid OrganizationId { get; init; }
+    public Guid Id { get; init; }
+    public required string Slug { get; init; }
+    public required string DraftName { get; set; }
+    public string? DraftEmail { get; set; }
+    public string? RecordedName { get; set; }
+    public string? RecordedEmail { get; set; }
+    public long Version { get; set; } = 1;
+}

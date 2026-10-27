@@ -10,13 +10,10 @@ using Umbrine.ServiceDefaults;
 
 var builder = Host.CreateApplicationBuilder(args);
 builder.AddServiceDefaults();
-var connection = new Npgsql.NpgsqlConnectionStringBuilder(
+var connection =
     builder.Configuration.GetConnectionString("Access")
-        ?? throw new InvalidOperationException("Configure ConnectionStrings:Access for the worker.")
-);
-if (builder.Configuration["Runtime:AccessWorkerPassword"] is { Length: > 0 } password)
-    connection.Password = password;
-builder.Services.AddAccessDelivery(connection.ConnectionString);
+    ?? throw new InvalidOperationException("Configure ConnectionStrings:Access for the worker.");
+builder.Services.AddAccessDelivery(connection);
 CustomerDataProtection.Configure(builder);
 builder.AddInvitationEmail();
 builder.Services.AddOutboxWorker<AccessDbContext>(

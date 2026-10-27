@@ -1,0 +1,23 @@
+import { createRootRoute, createRoute, createRouter } from '@tanstack/react-router';
+import { ApplicationShell } from './layout/ApplicationShell';
+import { OrganizationsView } from './views/OrganizationsView';
+import { PeopleView } from './views/PeopleView';
+import { PersonView } from './views/PersonView';
+const root = createRootRoute({ component: ApplicationShell });
+const index = createRoute({ getParentRoute: () => root, path: '/', component: OrganizationsView });
+const people = createRoute({
+  getParentRoute: () => root,
+  path: '/organizations/$organizationSlug/people',
+  component: PeopleView,
+});
+const person = createRoute({
+  getParentRoute: () => root,
+  path: '/organizations/$organizationSlug/people/$personSlug',
+  component: PersonView,
+});
+export const router = createRouter({ routeTree: root.addChildren([index, people, person]) });
+declare module '@tanstack/react-router' {
+  interface Register {
+    router: typeof router;
+  }
+}

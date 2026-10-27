@@ -1,6 +1,6 @@
 # Umbrine documentation index
 
-Umbrine has a documented product/domain baseline and a [first foundation implementation](architecture/03-foundation-implementation.md). This is the shared navigation source for humans and agents, referenced by both READMEs and [docs/AGENTS.md](AGENTS.md). A documentation folder is a reading/ownership slice, not a declaration that its application and backend module boundaries coincide.
+Umbrine has a documented product/domain baseline and [foundation](architecture/03-foundation-implementation.md) and [basic Personnel implementations](personnel/03-people-implementation.md). This is the shared navigation source for humans and agents, referenced by both READMEs and [docs/AGENTS.md](AGENTS.md). A documentation folder is a reading/ownership slice, not a declaration that its application and backend module boundaries coincide.
 
 ## Start here
 

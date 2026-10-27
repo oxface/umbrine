@@ -780,6 +780,21 @@
           "Umbrine.Access.Contracts": "[1.0.0, )"
         }
       },
+      "umbrine.personnel": {
+        "type": "Project",
+        "dependencies": {
+          "Gloaming.ActorIdentity": "[1.0.0-umbrine.7f11c59, 1.0.0-umbrine.7f11c59]",
+          "Gloaming.Auditing.EntityFrameworkCore": "[1.0.0-umbrine.7f11c59, 1.0.0-umbrine.7f11c59]",
+          "Gloaming.Persistence.EntityFrameworkCore": "[1.0.0-umbrine.7f11c59, 1.0.0-umbrine.7f11c59]",
+          "Gloaming.Tenancy": "[1.0.0-umbrine.7f11c59, 1.0.0-umbrine.7f11c59]",
+          "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.3, 10.0.3]",
+          "Umbrine.Access.Contracts": "[1.0.0, )",
+          "Umbrine.Personnel.Contracts": "[1.0.0, )"
+        }
+      },
+      "umbrine.personnel.contracts": {
+        "type": "Project"
+      },
       "umbrine.server": {
         "type": "Project",
         "dependencies": {
@@ -791,6 +806,7 @@
           "Umbrine.Access": "[1.0.0, )",
           "Umbrine.Access.Contracts": "[1.0.0, )",
           "Umbrine.Hosting": "[1.0.0, )",
+          "Umbrine.Personnel": "[1.0.0, )",
           "Umbrine.ServiceDefaults": "[1.0.0, )"
         }
       },
@@ -893,6 +909,16 @@
           "Gloaming.Messaging.EntityFrameworkCore": "1.0.0-umbrine.7f11c59",
           "Microsoft.Extensions.Logging.Abstractions": "10.0.13",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "10.0.3"
+        }
+      },
+      "Gloaming.Persistence.EntityFrameworkCore": {
+        "type": "CentralTransitive",
+        "requested": "[1.0.0-umbrine.7f11c59, 1.0.0-umbrine.7f11c59]",
+        "resolved": "1.0.0-umbrine.7f11c59",
+        "contentHash": "yULrnsez5oNchZOSJT0n3ynsX/dGfAEEDIM/ypgM3m1DrXFRgEUpK9rnL7PVQ2tw73ubtIy4dk1h9yZHwndLqg==",
+        "dependencies": {
+          "Gloaming.EntityFrameworkCore": "1.0.0-umbrine.7f11c59",
+          "Microsoft.EntityFrameworkCore.Relational": "10.0.13"
         }
       },
       "Gloaming.Tenancy": {

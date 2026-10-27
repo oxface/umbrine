@@ -8,6 +8,7 @@ namespace Umbrine.Access.Persistence;
 // The pre-admission global registry. Every organization query is explicitly scoped by the operation.
 public sealed class AccessDbContext(DbContextOptions<AccessDbContext> options) : DbContext(options)
 {
+    internal DbSet<BusinessGrantRow> BusinessGrants => Set<BusinessGrantRow>();
     internal DbSet<AccountRow> Accounts => Set<AccountRow>();
     internal DbSet<ExternalIdentityRow> Identities => Set<ExternalIdentityRow>();
     internal DbSet<OrganizationRow> Organizations => Set<OrganizationRow>();
@@ -40,6 +41,7 @@ public sealed class AccessDbContext(DbContextOptions<AccessDbContext> options) :
             .ConfigureAudit("access", "history")
             .Property(x => x.Details)
             .HasColumnType("jsonb");
+        modelBuilder.ApplyConfiguration(new BusinessGrantConfiguration());
         modelBuilder.ApplyConfiguration(new AccountConfiguration());
         modelBuilder.ApplyConfiguration(new ExternalIdentityConfiguration());
         modelBuilder.ApplyConfiguration(new OrganizationConfiguration());

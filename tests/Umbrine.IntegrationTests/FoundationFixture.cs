@@ -2,11 +2,14 @@ using System.Diagnostics;
 using System.Net;
 using System.Security.Claims;
 using System.Text.Encodings.Web;
+using System.Xml.Linq;
 using Gloaming.ActorIdentity;
 using Gloaming.Messaging.EntityFrameworkCore;
 using Gloaming.Tenancy;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.DataProtection.KeyManagement;
+using Microsoft.AspNetCore.DataProtection.Repositories;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
@@ -19,6 +22,7 @@ using Umbrine.Access;
 using Umbrine.Access.Contracts;
 using Umbrine.Access.Persistence;
 using Umbrine.Hosting;
+using Umbrine.Personnel;
 
 namespace Umbrine.IntegrationTests;
 
@@ -72,7 +76,7 @@ public sealed class FoundationFixture : IAsyncLifetime
         };
         start.ArgumentList.Add(migrator);
         start.Environment["ConnectionStrings__Setup"] = SetupConnectionString;
-        start.Environment["Runtime__AccessPassword"] = password;
+        start.Environment["Runtime__CustomerPassword"] = password;
         start.Environment["Runtime__AccessWorkerPassword"] = workerPassword;
         start.Environment.Remove("ConnectionStrings__DataProtection");
         using var process = Process.Start(start)!;
@@ -85,7 +89,7 @@ public sealed class FoundationFixture : IAsyncLifetime
             );
         ConnectionString = new NpgsqlConnectionStringBuilder(SetupConnectionString)
         {
-            Username = "umbrine_access",
+            Username = "umbrine_customer",
             Password = password,
         }.ConnectionString;
         WorkerConnectionString = new NpgsqlConnectionStringBuilder(SetupConnectionString)
@@ -158,6 +162,7 @@ public sealed class FoundationFixture : IAsyncLifetime
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddAccessModule(ConnectionString);
+        services.AddPersonnelModule(ConnectionString);
         AddProtection(services);
         services.AddSingleton<IInvitationRecipient>(new TestRecipient(verifiedEmail));
         if (clock is not null)
@@ -225,7 +230,7 @@ public sealed class FoundationApplication(
     {
         builder.UseEnvironment(environment);
         builder.UseSetting("Oidc:TrustLocalEmail", trustLocalEmail.ToString());
-        builder.UseSetting("ConnectionStrings:Access", connectionString);
+        builder.UseSetting("ConnectionStrings:Customer", connectionString);
         builder.UseSetting("Oidc:Authority", "https://identity.test");
         builder.UseSetting("Oidc:ClientId", "test");
         // The test provider overrides storage; Development still exercises production registration guards.
@@ -233,12 +238,36 @@ public sealed class FoundationApplication(
         builder.UseSetting("Email:SmtpHost", "localhost");
         builder.UseSetting("Email:FromAddress", "invitations@example.test");
         builder.UseSetting("Email:PublicOrigin", "https://localhost");
-        builder.ConfigureServices(services => services.AddSingleton(protection));
+        builder.ConfigureServices(services =>
+        {
+            services.AddSingleton(protection);
+            // Native key-ring startup must stay isolated too, including the Development-policy test host.
+            services.Configure<KeyManagementOptions>(options =>
+                options.XmlRepository = new TestKeyRepository()
+            );
+        });
         builder.ConfigureServices(services =>
             services
                 .AddAuthentication(options => options.DefaultAuthenticateScheme = "Test")
                 .AddScheme<AuthenticationSchemeOptions, TestAuthentication>("Test", _ => { })
         );
+    }
+
+    private sealed class TestKeyRepository : IXmlRepository
+    {
+        private readonly List<XElement> elements = [];
+
+        public IReadOnlyCollection<XElement> GetAllElements()
+        {
+            lock (elements)
+                return elements.Select(x => new XElement(x)).ToArray();
+        }
+
+        public void StoreElement(XElement element, string friendlyName)
+        {
+            lock (elements)
+                elements.Add(new XElement(element));
+        }
     }
 
     private sealed class TestAuthentication(

@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { api, type Membership } from '../api';
-import { useAccount } from '../account/AccountContext';
+import { useAccount } from '@umbrine/auth';
 
 export function useOrganization(organizationSlug: string) {
   const account = useAccount();

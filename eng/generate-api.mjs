@@ -4,7 +4,7 @@ import openapiTS, { astToString, COMMENT_HEADER } from 'openapi-typescript';
 import prettier from 'prettier';
 
 const input = new URL('../.artifacts/openapi/umbrine.json', import.meta.url);
-const output = new URL('../apps/organization/src/generated/api.d.ts', import.meta.url);
+const output = new URL('../packages/api-client/src/generated/api.d.ts', import.meta.url);
 const source = COMMENT_HEADER + astToString(await openapiTS(input));
 const formatted = await prettier.format(source, {
   ...(await prettier.resolveConfig(fileURLToPath(output))),

@@ -2,8 +2,8 @@ import { Link, useParams } from '@tanstack/react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@umbrine/ui/components/button';
 import { api, ApiError } from '../api';
-import { useAccount } from '../account/AccountContext';
-import { ErrorMessage } from '../components/ErrorMessage';
+import { useAccount } from '@umbrine/auth';
+import { ErrorMessage } from '@umbrine/ui/components/error-message';
 
 export function InvitationView() {
   const { invitationToken } = useParams({ from: '/invitations/$invitationToken' });

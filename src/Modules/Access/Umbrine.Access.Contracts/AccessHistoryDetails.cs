@@ -13,6 +13,7 @@ namespace Umbrine.Access.Contracts;
 [JsonDerivedType(typeof(InvitationCreatedV1), "invitation.created.v1")]
 [JsonDerivedType(typeof(InvitationAcceptedV1), "invitation.accepted.v1")]
 [JsonDerivedType(typeof(InvitationRevokedV1), "invitation.revoked.v1")]
+[JsonDerivedType(typeof(BusinessPermissionChangedV1), "business-permission.changed.v1")]
 [JsonDerivedType(typeof(UnknownHistoryDetails), "unknown")]
 public abstract record AccessHistoryDetails(long Version);
 
@@ -57,3 +58,10 @@ public sealed record InvitationRevokedV1(long Version, Guid InvitationId, string
     : AccessHistoryDetails(Version);
 
 public sealed record UnknownHistoryDetails() : AccessHistoryDetails(0);
+
+public sealed record BusinessPermissionChangedV1(
+    long Version,
+    Guid MemberUserId,
+    string Permission,
+    bool IsGranted
+) : AccessHistoryDetails(Version);

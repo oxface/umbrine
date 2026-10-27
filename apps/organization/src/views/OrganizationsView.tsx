@@ -1,9 +1,9 @@
 import { useState, type SubmitEvent } from 'react';
 import { Link } from '@tanstack/react-router';
-import { useAccount } from '../account/AccountContext';
+import { useAccount } from '@umbrine/auth';
 import { Button } from '@umbrine/ui/components/button';
 import { Input } from '@umbrine/ui/components/input';
-import { ErrorMessage } from '../components/ErrorMessage';
+import { ErrorMessage } from '@umbrine/ui/components/error-message';
 import { useOrganizations } from '../hooks/useOrganizations';
 
 export function OrganizationsView() {

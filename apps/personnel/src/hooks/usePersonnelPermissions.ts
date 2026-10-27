@@ -1,0 +1,12 @@
+import { useQuery } from '@tanstack/react-query';
+import { useAccount } from '@umbrine/auth';
+import { api } from '../api';
+export function usePersonnelPermissions(organizationSlug: string) {
+  const account = useAccount();
+  const query = useQuery({
+    queryKey: ['permissions', account.user.id, organizationSlug],
+    queryFn: () => api.permissions(organizationSlug),
+  });
+  const canManage = query.data?.includes('personnel.people.manage') ?? false;
+  return { query, canManage };
+}

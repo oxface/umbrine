@@ -1,0 +1,25 @@
+# Shared customer portal packages
+
+`@umbrine/auth` owns customer session transport/loading (`useSession`) and the authenticated
+account context (`AccountProvider`, `useAccount`). It uses the native backend cookie and CSRF
+session result; it stores no bearer tokens. Each portal supplies its own TanStack Query client,
+so private account caches and lifecycle remain local to that portal.
+
+`@umbrine/app-shell` exports a presentation-only `AppShell` with brand, account, footer and
+content slots. Its separate `@umbrine/app-shell/customer` export composes auth with the common
+welcome screen, retry/sign-in and sign-out presentation. Applications pass their router's brand
+link, local return URL and routed content; the package has no router dependency.
+
+`@umbrine/ui` owns shared controls, `ErrorMessage` and common CSS theme variables.
+`@umbrine/api-client` owns generated contracts and transport. Business API wrappers, permissions,
+queries, drafts and views stay with their owning applications. Share additional hooks when
+behavior is actually common; do not move Personnel editing or Organization administration
+into auth or shell packages.
+
+Shell and base styles consume theme variables and the brand is a slot, so later organization
+branding can be applied consistently. Branding configuration/loading and organization-specific
+logos are not implemented; choose their ownership when that feature is introduced.
+
+The [foundation guide](../../docs/architecture/03-foundation-implementation.md) owns setup and
+verification; the [identity strategy](../../docs/architecture/03-identity-and-isolation.md)
+explains cookies, provider SSO, admission and module permissions.

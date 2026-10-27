@@ -24,6 +24,10 @@
     />
     <PackageVersion Include="Gloaming.ActorIdentity" Version="[1.0.0-umbrine.7f11c59]" />
     <PackageVersion Include="Gloaming.ActorIdentity.AspNetCore" Version="[1.0.0-umbrine.7f11c59]" />
+    <PackageVersion
+      Include="Gloaming.Persistence.EntityFrameworkCore"
+      Version="[1.0.0-umbrine.7f11c59]"
+    />
     <PackageVersion Include="Gloaming.Tenancy" Version="[1.0.0-umbrine.7f11c59]" />
     <PackageVersion Include="Gloaming.Tenancy.AspNetCore" Version="[1.0.0-umbrine.7f11c59]" />
     <PackageVersion
