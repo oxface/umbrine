@@ -1,5 +1,5 @@
 # Umbrine
 
-A planned company-operations SaaS, beginning with employee growth, mentoring and performance reviews, with people and projects management early.
+Company-operations SaaS, beginning with a shared foundation, company-side Hiring and employee growth, mentoring and performance reviews.
 
-Start with the [documentation index](docs/index.md). This repository currently contains product and domain documentation; implementation will consume Gloaming's reusable .NET libraries and modular monolith application patterns. The [26 October readiness review](docs/architecture/03-gloaming-readiness.md) records the inspected revision and package checks.
+Start with the [documentation index](docs/index.md). The first runnable foundation implements native sign-in, global accounts, organization creation/selection, name updates, membership suspension and attributable history. See [development and verification](docs/architecture/03-foundation-implementation.md) for setup, commands, package distribution and current limits. The [Gloaming readiness review](docs/architecture/03-gloaming-readiness.md) records the adopted library revision.

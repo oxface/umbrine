@@ -1,0 +1,63 @@
+.topbar {
+  height: 85px;
+  border-bottom: 1px solid #e4e9e2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 5.5%;
+  background: #fff;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 650;
+  font-size: 1.55rem;
+  letter-spacing: -0.06em;
+}
+.brand-mark {
+  display: inline-grid;
+  place-items: center;
+  background: #214d40;
+  color: #e7f0dc;
+  border-radius: 11px 11px 3px 11px;
+  width: 34px;
+  height: 35px;
+  font-size: 1.7rem;
+  font-family: Georgia, serif;
+}
+.app-shell .account {
+  color: #738078;
+  font-size: 0.83rem;
+}
+.app-shell__content {
+  width: min(1100px, 89%);
+  margin: 66px auto 100px;
+  min-height: calc(100vh - 320px);
+}
+.app-shell > footer {
+  display: flex;
+  gap: 30px;
+  padding: 24px 5.5%;
+  border-top: 1px solid #e4e9e2;
+  font-size: 0.75rem;
+  color: #8a978e;
+}
+.app-shell > footer span {
+  margin-left: auto;
+}
+
+@media (max-width: 750px) {
+  .app-shell__content {
+    margin-top: 36px;
+  }
+  .topbar {
+    height: 70px;
+  }
+  .account {
+    max-width: 45%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}

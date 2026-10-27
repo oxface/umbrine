@@ -1,0 +1,110 @@
+import { spawnSync } from 'node:child_process';
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve, relative, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import ignore from 'ignore';
+
+const toolsRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+function run(command, args, cwd) {
+  const result = spawnSync(command, args, { cwd, encoding: 'utf8' });
+  if (result.status !== 0 || result.error)
+    throw new Error(result.stdout + result.stderr, { cause: result.error });
+  return result.stdout;
+}
+const repository = run('git', ['rev-parse', '--show-toplevel'], process.cwd()).trim();
+const files = run(
+  'git',
+  ['diff', '--cached', '--name-only', '--diff-filter=ACMR', '-z'],
+  repository,
+)
+  .split('\0')
+  .filter(Boolean);
+if (!files.length) process.exit(0);
+const snapshot = mkdtempSync(join(tmpdir(), 'umbrine-staged-'));
+try {
+  // checkout-index without --index/--update only reads the real index; all writes go to scratch.
+  run('git', ['checkout-index', '--all', '--prefix', `${snapshot}/`], repository);
+  // Overlay dependency entries: external packages stay installed, workspace links target staged sources.
+  const directories = ['', 'orchestration/local'];
+  for (const parent of ['apps', 'packages']) {
+    if (!existsSync(join(toolsRoot, parent))) continue;
+    for (const entry of readdirSync(join(toolsRoot, parent), { withFileTypes: true })) {
+      if (entry.isDirectory()) directories.push(join(parent, entry.name));
+    }
+  }
+
+  function linkEntry(installed, destination) {
+    const target = realpathSync(installed);
+    const workspacePath = relative(toolsRoot, target);
+    const workspace =
+      workspacePath.startsWith(`apps${sep}`) || workspacePath.startsWith(`packages${sep}`);
+    symlinkSync(workspace ? join(snapshot, workspacePath) : target, destination, 'junction');
+  }
+
+  for (const directory of directories) {
+    const installed = join(toolsRoot, directory, 'node_modules');
+    if (!existsSync(installed)) continue;
+    const destination = join(snapshot, directory, 'node_modules');
+    mkdirSync(destination, { recursive: true });
+    for (const entry of readdirSync(installed, { withFileTypes: true })) {
+      if (entry.name.startsWith('@') && entry.isDirectory()) {
+        mkdirSync(join(destination, entry.name), { recursive: true });
+        for (const child of readdirSync(join(installed, entry.name)))
+          linkEntry(join(installed, entry.name, child), join(destination, entry.name, child));
+      } else linkEntry(join(installed, entry.name), join(destination, entry.name));
+    }
+  }
+  // A newly installed policy can check an older staged snapshot before the policy is staged.
+  for (const file of [
+    '.prettierrc.json',
+    '.prettierignore',
+    '.oxlintrc.json',
+    '.csharpierignore',
+  ]) {
+    if (!existsSync(join(snapshot, file))) cpSync(join(toolsRoot, file), join(snapshot, file));
+  }
+  const prettier = files.filter((file) => /\.(?:js|mjs|ts|tsx|json|yml|yaml|css|html)$/.test(file));
+  // CSharpier bypasses ignore rules for explicit file arguments, so filter using staged policy.
+  const csharpIgnore = ignore().add(readFileSync(join(snapshot, '.csharpierignore'), 'utf8'));
+  const csharp = files.filter(
+    (file) => /\.(?:cs|csproj|props|slnx)$/.test(file) && !csharpIgnore.ignores(file),
+  );
+  const javascript = files.filter((file) => /\.(?:js|mjs|ts|tsx)$/.test(file));
+  const binary = (name) => join(toolsRoot, 'node_modules', '.bin', name);
+  if (prettier.length) console.log(run(binary('prettier'), ['--check', ...prettier], snapshot));
+  if (csharp.length)
+    console.log(
+      run(
+        'dotnet',
+        [
+          'csharpier',
+          'check',
+          '--ignore-path',
+          join(snapshot, '.csharpierignore'),
+          ...csharp.map((file) => join(snapshot, file)),
+        ],
+        toolsRoot,
+      ),
+    );
+  if (javascript.length)
+    console.log(
+      run(
+        binary('oxlint'),
+        ['--config', '.oxlintrc.json', '--type-aware', '--deny-warnings', ...javascript],
+        snapshot,
+      ),
+    );
+} finally {
+  rmSync(snapshot, { recursive: true, force: true });
+}

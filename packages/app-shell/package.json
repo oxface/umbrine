@@ -1,0 +1,19 @@
+{
+  "name": "@umbrine/app-shell",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/AppShell.tsx"
+  },
+  "peerDependencies": {
+    "react": "19.3.1"
+  },
+  "scripts": {
+    "check": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.0",
+    "typescript": "7.0.2"
+  }
+}

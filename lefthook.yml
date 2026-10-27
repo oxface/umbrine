@@ -1,0 +1,9 @@
+# Check staged blobs in scratch storage. Never change files or the real index.
+pre-commit:
+  commands:
+    review-snapshot:
+      run: node eng/check-staged.mjs
+commit-msg:
+  commands:
+    conventional-commit:
+      run: pnpm exec commitlint --edit "{1}"

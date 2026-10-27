@@ -1,0 +1,91 @@
+using Gloaming.ActorIdentity.AspNetCore;
+using Gloaming.Tenancy.AspNetCore;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+
+namespace Umbrine.Server;
+
+internal static class Authentication
+{
+    internal const string Oidc = "oidc";
+
+    internal static void AddIdentity(WebApplicationBuilder builder, bool generatingOpenApi)
+    {
+        var configuration = builder.Configuration;
+        builder
+            .Services.AddAuthentication(options =>
+            {
+                options.DefaultScheme = CookieAuthenticationDefaults.AuthenticationScheme;
+                options.DefaultChallengeScheme = CookieAuthenticationDefaults.AuthenticationScheme;
+            })
+            .AddCookie(options =>
+            {
+                options.Cookie.Name = "__Host-umbrine";
+                options.Cookie.HttpOnly = true;
+                options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+                options.Cookie.SameSite = SameSiteMode.Lax;
+                options.LoginPath = "/auth/login";
+                options.Events.OnRedirectToLogin = context =>
+                {
+                    if (context.Request.Path.StartsWithSegments("/api"))
+                        context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                    else
+                        context.Response.Redirect(context.RedirectUri);
+                    return Task.CompletedTask;
+                };
+                options.Events.OnRedirectToAccessDenied = context =>
+                {
+                    context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                    return Task.CompletedTask;
+                };
+            })
+            .AddOpenIdConnect(
+                Oidc,
+                options =>
+                {
+                    options.Authority =
+                        configuration["Oidc:Authority"]
+                        ?? throw new InvalidOperationException("Configure Oidc:Authority.");
+                    options.ClientId =
+                        configuration["Oidc:ClientId"]
+                        ?? throw new InvalidOperationException("Configure Oidc:ClientId.");
+                    options.ClientSecret = configuration["Oidc:ClientSecret"];
+                    options.ResponseType = "code";
+                    options.UsePkce = true;
+                    options.SaveTokens = false;
+                    // Retain only the ID token in the encrypted server cookie for native RP-initiated logout.
+                    // Access and refresh tokens are neither stored nor exposed to the browser application.
+                    options.Events.OnTokenValidated = context =>
+                    {
+                        if (
+                            (
+                                context.TokenEndpointResponse?.IdToken
+                                ?? context.ProtocolMessage.IdToken
+                            ) is
+                            { Length: > 0 } idToken
+                        )
+                            context.Properties!.StoreTokens([
+                                new AuthenticationToken { Name = "id_token", Value = idToken },
+                            ]);
+                        return Task.CompletedTask;
+                    };
+                    options.MapInboundClaims = false;
+                    options.ClaimActions.Remove("iss");
+                    options.TokenValidationParameters.NameClaimType = "name";
+                    options.RequireHttpsMetadata = !builder.Environment.IsDevelopment();
+                }
+            );
+        builder.Services.AddAuthorization();
+        builder.Services.AddScoped<CurrentAccount>();
+        builder.Services.AddHttpActorContext<ApplicationActorResolver>();
+        builder.Services.AddRouteTenancy<OrganizationTenantResolver>("organizationId");
+        builder.Services.AddAntiforgery(options =>
+        {
+            options.HeaderName = "X-CSRF-TOKEN";
+            options.Cookie.Name = "__Host-umbrine-csrf";
+            options.Cookie.HttpOnly = true;
+            options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+        });
+        CustomerDataProtection.Configure(builder, generatingOpenApi);
+    }
+}

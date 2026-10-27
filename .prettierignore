@@ -1,0 +1,16 @@
+.artifacts/
+**/bin/
+**/obj/
+**/node_modules/
+**/.aspire/
+**/.agents/
+**/.vscode/
+**/dist/
+**/packages.lock.json
+**/package-lock.json
+pnpm-lock.yaml
+.playwright-cli/
+# Documentation has its own review workflow; format source/configuration in this slice.
+docs/
+README.md
+src/Umbrine.Server/wwwroot/
