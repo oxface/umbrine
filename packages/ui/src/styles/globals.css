@@ -1,0 +1,58 @@
+@import 'tailwindcss';
+
+/* Tailwind normally skips dependencies. Include the shared workspace sources explicitly. */
+@source '../';
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+:root {
+  --radius: 0.5rem;
+  --background: #f8f9f6;
+  --foreground: #23322d;
+  --card: #ffffff;
+  --card-foreground: #23322d;
+  --popover: #ffffff;
+  --popover-foreground: #23322d;
+  --primary: #214d40;
+  --primary-foreground: #ffffff;
+  --secondary: #eff4eb;
+  --secondary-foreground: #54704f;
+  --muted: #e9eee2;
+  --muted-foreground: #68756f;
+  --accent: #e9eee2;
+  --accent-foreground: #23322d;
+  --destructive: #9a413e;
+  --border: #e0e6df;
+  --input: #d4dcd6;
+  --ring: #99c5a8;
+}
+
+@layer base {
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
+}

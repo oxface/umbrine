@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <ItemGroup>
+    <PackageReference Include="Azure.Storage.Blobs" />
+    <ProjectReference Include="../Modules/Access/Umbrine.Access/Umbrine.Access.csproj" />
+  </ItemGroup>
+</Project>

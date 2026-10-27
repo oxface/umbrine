@@ -14,7 +14,9 @@ Cross-cutting technical direction. Platform owns user-visible shared behavior; a
 | [03-operations.md](03-operations.md) | Hosting, deployment, local development, email and deferred offline archival |
 | [03-research-status.md](03-research-status.md) | Shared-project handoffs, delivered suspension addendum and remaining research |
 | [03-reuse-evidence.md](03-reuse-evidence.md) | Dated Folio technical lessons and deployment proof limits |
+| [03-foundation-implementation.md](03-foundation-implementation.md) | Delivered first slice, source ownership, local setup, CI package bridge, verification and remaining foundation work |
 | [03-gloaming-readiness.md](03-gloaming-readiness.md) | 26 October source/package readiness review, delivered Access/RLS research, first-slice boundaries and CI package distribution |
+| [03-gloaming-consumer-handoff.md](03-gloaming-consumer-handoff.md) | Forwardable first-consumer feedback: package distribution, owner-requested tooling/template defaults and verification expectations |
 | [03-messaging-options-research.md](03-messaging-options-research.md) | Supporting Kafka, Service Bus and RabbitMQ comparison: hosting, local fidelity, replay/retention, Share Groups, KRaft, telemetry pipelines and remaining provider/client proof; Kafka is the accepted first choice |
 | [03-messaging-cost-research.md](03-messaging-cost-research.md) | Dated broker/streaming budget scenarios, verified Azure rates, managed Kafka/RabbitMQ reference prices, formulas and feature/region/capacity qualifications |
 

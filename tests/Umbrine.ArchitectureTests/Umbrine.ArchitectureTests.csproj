@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Security floors for transitive test-runner dependencies. -->
+    <PackageReference Include="System.Security.Cryptography.Pkcs" />
+    <PackageReference Include="System.Security.Cryptography.Xml" />
+    <PackageReference Include="xunit.v3.mtp-v2" />
+    <PackageReference Include="TngTech.ArchUnitNET.xUnitV3" />
+    <ProjectReference Include="../../src/Umbrine.Server/Umbrine.Server.csproj" />
+    <ProjectReference Include="../../src/Modules/Access/Umbrine.Access.Contracts/Umbrine.Access.Contracts.csproj" />
+    <Using Include="Xunit" />
+  </ItemGroup>
+</Project>

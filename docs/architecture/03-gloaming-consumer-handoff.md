@@ -1,0 +1,195 @@
+# Gloaming handoff: first Umbrine consumer
+
+Prepared 27 October 2026 for the Gloaming library and application-patterns team.
+Ready to forward; no message has been sent to that team.
+
+Umbrine consumed Gloaming revision `7f11c59a1e1c00ac5438e8a02c3a39116cbcf70d`
+through NuGet packages, without source ProjectReferences. The first slice exercises native
+cookie/OIDC authentication, actor/tenant establishment, organization admission, PostgreSQL
+persistence and transactional audit. No library API blocker was found in this bounded use.
+
+The request is to incorporate the following lessons into the application bootstrap guidance
+and any future generated template, so consumers start with them. Package distribution is an
+observed integration issue. The tooling/layout choices below are explicit owner preferences
+for this .NET/React/Vite stack, not claims that every application needs the same frontend.
+At the inspected revision, `modular-monolith-patterns/` is scaffolding guidance rather than
+an installable template.
+
+## 1. Make package distribution work on a clean CI runner
+
+**Observed:** the local release tooling creates unique snapshot versions. A consumer's pinned
+version cannot be recreated by simply rerunning that command. Independently packing the same
+source with a fixed version also produced different NuGet archive hashes because ZIP timestamps
+changed, although entry contents were identical. That breaks a committed lock-file hash when
+the rebuilt archives are restored from a fresh cache.
+
+**Requested:** publish immutable versioned packages to a suitable feed, or retain the exact
+archives as versioned CI artifacts. Document source revision, package versions, source mapping
+and any read credentials. Public nuget.org publication is not required. If rebuilding from
+source is supported as a distribution path, guarantee reproducible archives with a fixed
+toolchain and prove a locked restore against them on independent clean builds.
+
+**Consumer workaround:** [prepare-gloaming.mjs](../../eng/prepare-gloaming.mjs) clones the pinned
+source into scratch storage and packs consumer version `1.0.0-umbrine.7f11c59`.
+[normalize-nuget.py](../../eng/normalize-nuget.py) canonicalizes unsigned ZIP metadata, after
+which two independent builds of all 24 libraries had matching hashes. A locked restore from
+an initially empty package cache passed. This is a temporary consumer bridge, not an upstream
+published version. Never rewrite signed or already published archives.
+
+## 2. Supply the development tooling with the scaffold
+
+Include pinned tools, usable configuration, editor settings, root commands and CI checks
+together. Running the formatters over the initial scaffold should leave it unchanged.
+
+| Area | Requested starting behavior | Umbrine reference |
+| --- | --- | --- |
+| Formatting | Prettier for frontend/source configuration; CSharpier for C#/project XML; Roslyn IDE2003 for blank lines after control blocks. Give generated files an explicit policy. | [Prettier](../../.prettierrc.json), [CSharpier manifest](../../dotnet-tools.json), [root commands](../../package.json) |
+| Lint/deprecations | Oxlint with its type-aware component and `typescript/no-deprecated`; keep C# compiler/analyzer warnings enforced. | [Oxlint config](../../.oxlintrc.json) |
+| Commit messages | Lefthook plus conventional commit validation, accepting capitalized Dependabot subjects. | [Commitlint config](../../commitlint.config.mjs) |
+| Review snapshots | Validate staged blobs, including partially staged files, without formatting or re-staging the user's index. Workspace dependency links must resolve to staged package sources too. Checking working-tree files by staged filename does not validate the commit. | [Hook](../../lefthook.yml), [snapshot helper](../../eng/check-staged.mjs) |
+| Install policy | Use build-script approval settings supported by the pinned package-manager version. For this pnpm 12 setup, use `allowBuilds`; the old `onlyBuiltDependencies` setting was ignored. | [Workspace policy](../../pnpm-workspace.yaml) |
+
+Preserve this exact commitlint rule, including its disabled capitalization check:
+
+```js
+export default {
+  extends: ["@commitlint/config-conventional"],
+  rules: {
+    // Capitalization does not change the meaning of a conventional commit.
+    "subject-case": [0],
+  },
+};
+```
+
+Use current APIs in examples. The installed React declarations deprecate `FormEvent`;
+submit handlers use `SubmitEvent<HTMLFormElement>`. Type-aware lint catches deprecations
+that TypeScript's ordinary type check does not report.
+
+## 3. Generate frontend contracts from native .NET OpenAPI
+
+Start with native backend OpenAPI generation and generated frontend types/client support,
+rather than handwritten copies of response/request DTOs. Umbrine uses `openapi-typescript`
+and `openapi-fetch`, retaining its own TanStack Query cache and mutation boundaries.
+
+Declare stable operation names, route parameters and response/problem metadata. Our tenant
+middleware consumed `{organizationId}`, but handlers originally omitted that parameter;
+native OpenAPI consequently omitted it too. Generated-client compilation exposed the gap.
+Exclude browser login/logout redirects from the JSON client contract.
+
+Build-time generation must work without live PostgreSQL, cloud services or runtime secrets.
+Umbrine follows native `GetDocument.Insider` detection for mock-server generation while keeping
+normal startup configuration mandatory. Generated output is reviewed; CI checks it for drift.
+See [server composition](../../src/Umbrine.Server/Program.cs),
+[endpoint metadata](../../src/Umbrine.Server/AccessEndpoints.cs) and
+[generation helper](../../eng/generate-api.mjs).
+
+## 4. Keep orchestration and frontend serving explicit
+
+- Keep the **C# AppHost**. Put local orchestration under `/orchestration/local`, with its own
+  npm-locked Aspire CLI even when application packages use pnpm. Document both installation
+  steps; a root pnpm install does not install this separate CLI. Install workspace dependencies
+  once, then disable per-resource installation when starting the Vite resource.
+- Leave room for sibling Azure publishing and E2E AppHosts. E2E must isolate database,
+  identity/key storage and ports from developer resources. Extract shared wiring when those
+  hosts exist; avoid creating empty hosts in the initial scaffold.
+- For this frontend choice, let Vite serve the SPA and proxy API/auth/OIDC callback routes.
+  Remove backend static-file middleware and `MapFallbackToFile("index.html")`. Preserve the
+  public frontend Host when proxying so native OIDC builds the correct callbacks. Same-origin
+  proxying retains cookie/OIDC and antiforgery protection. Production needs its own serving
+  and ingress configuration; Vite development proxy settings are not a deployment model.
+- Make local identity, PostgreSQL and key storage persist across restarts. Keep issuer/callback
+  URLs stable or deliberately reconcile identity-provider configuration. A directory move
+  should not accidentally select new volumes and appear to lose data. Umbrine's existing
+  volume names are migration-specific and should not be copied into a general template.
+- Document `eng/` as repository engineering: enduring test/codegen helpers alongside any
+  temporary package-bootstrap scripts, with a clear removal path for the latter.
+
+References: [orchestration](../../orchestration/README.md),
+[AppHost](../../orchestration/local/apphost.cs),
+[Vite proxy](../../apps/organization/vite.config.ts), [engineering inventory](../../eng/README.md).
+
+## 5. Use native EF configuration and explain the security seams
+
+Prefer individual `IEntityTypeConfiguration<T>` classes over a long inline `OnModelCreating`.
+Keep them with their owning module. Our extraction produced no pending EF model changes;
+see [Access context](../../src/Modules/Access/Umbrine.Access/Persistence/AccessDbContext.cs).
+
+Demonstrate persistent Data Protection with Azurite locally and a separate production storage
+configuration. Customer replicas share a keyring/application discriminator; environments and
+the future Operator host use separate rings. Ephemeral test keys should be an explicit test
+choice. Production access permissions/key wrapping remain deployment responsibilities.
+See [customer keyring setup](../../src/Umbrine.Server/CustomerDataProtection.cs).
+
+Explain tenant candidate, admission and operation authorization separately. In Umbrine, the
+route candidate becomes request-scoped tenancy only after active membership is checked for
+the authenticated application user; protected module operations also check current authority.
+Global account operations are explicitly tenantless. The global pre-admission registry and
+future tenant-owned business contexts have different isolation needs. This is consumer policy:
+do not bake Umbrine's GUIDs, membership model or technical/business permissions into Gloaming.
+See [resolver](../../src/Umbrine.Server/OrganizationTenantResolver.cs) and
+[implementation explanation](03-foundation-implementation.md#identity-admission-and-accountable-writes).
+
+Include a real authorization-code OIDC logout example. Only retaining claims was insufficient
+for our provider's RP-initiated logout. We retain the ID token in the encrypted authentication
+ticket, reading it from the token-endpoint response for code flow; access/refresh tokens remain
+unstored. Keep this within native ASP.NET Core authentication composition.
+
+## 6. Make the initial scaffold prove its own setup
+
+Extend the existing bootstrap/structure/entity-work/verification guidance with the above
+defaults and concrete checks. For this stack, a clean consumer should pass:
+
+1. Frozen pnpm and separate npm installs, plus .NET tool restore and locked NuGet restore.
+2. Formatting and type-aware lint/deprecation checks; valid conventional commits, including
+   a capitalized Dependabot example, pass while malformed messages fail.
+3. Backend build/native schema generation, generated-client drift check and frontend build,
+   in that dependency order.
+4. PostgreSQL checks through the finite Migrator and restricted runtime role, including
+   rollback, tenancy/admission and append-only audit permissions.
+5. An actual browser login/callback/protected operation/logout flow through the chosen proxy;
+   API tests using test authentication do not establish this integration.
+6. A restart preserving developer data and the signed-in cookie; an isolated fixture proving
+   hooks inspect staged content even when the working tree differs.
+
+Umbrine currently passes 13 .NET checks, the isolated Playwright browser journey, format/lint,
+contract checks and staged-content fixtures, including a staged workspace dependency. React Compiler
+transforms were also verified for app, shell and shared UI source. Earlier execution also proved restart
+persistence and two-build archive reproducibility. The dedicated E2E AppHost has been exercised
+locally; remote CI and Azure deployment have not been executed. The [consumer CI](../../.github/workflows/ci.yml) and
+[verification record](03-foundation-implementation.md#verification-and-next-slice) give the
+current boundaries; these results do not certify every Gloaming capability.
+
+## 7. Incorporate consumer review refinements into scaffold guidance
+
+These are owner-requested refinements and patterns demonstrated by Umbrine, rather than
+additional Gloaming library defects. Keep the useful defaults without importing application
+business policy into the library.
+
+| Concern | Requested scaffold behavior | Umbrine reference |
+| --- | --- | --- |
+| Reusable frontend shell | A private pnpm workspace package owns presentation/slots/styles. Account state, routing and business behavior remain in the application. Avoid putting the entire application in `main.tsx`; use individual views and focused data/session hooks. | [Shell](../../packages/app-shell/src/AppShell.tsx), [entrypoint](../../apps/organization/src/main.tsx), [views](../../apps/organization/src/views/OrganizationsView.tsx), [hooks](../../apps/organization/src/hooks/useOrganization.ts) |
+| React Compiler | Enable the stable compiler in development and production. Vite React plugin 6+ uses `reactCompilerPreset` with `@rolldown/plugin-babel`; the earlier inline Babel option is gone. Target the installed React major, cover linked workspace source and verify transformed output. | [Vite configuration](../../apps/organization/vite.config.ts), [React installation guide](https://react.dev/learn/react-compiler/installation) |
+| Shared controls | Provide a private pnpm `@umbrine/ui` source package based on shadcn's Base UI registry, with matching monorepo `components.json` aliases, pinned generation tooling and shared Tailwind theme tokens. Explicitly include shared component source in Tailwind scanning. Reuse it in actual application views; keep app-shell layout separate. | [Package guide](../../packages/ui/README.md), [shared configuration](../../packages/ui/components.json), [application configuration](../../apps/organization/components.json), [shadcn monorepo guide](https://ui.shadcn.com/docs/monorepo) |
+| Browser E2E | Use Playwright Test with a sibling C# E2E AppHost owning its disposable database, identity realm, key storage and bootstrap. Share resource wiring, not developer data. Retain xUnit-MTP for integration/architecture checks. | [Playwright config](../../playwright.config.ts), [lifecycle](../../tests/e2e/lifecycle.ts), [E2E AppHost](../../orchestration/e2e/apphost.cs), [shared topology](../../orchestration/shared/UmbrineTopology.cs) |
+| Lifecycle ownership | Target the exact AppHost, hold an exclusive E2E run lock through teardown, refuse occupied ports and retain a lock if stopping fails. Preserve developer stack/data during E2E. | [Lifecycle and recovery instructions](../../orchestration/README.md) |
+| Local PostgreSQL tooling | Include pgAdmin through Aspire for local development; discover its endpoint through the dashboard. Disposable browser-test stacks do not need it. | [Shared topology](../../orchestration/shared/UmbrineTopology.cs) |
+| Migration ownership | The finite Migrator coordinates explicit module setup entry points. Modules own their migrations and schema-specific role/grant SQL; infrastructure setup remains with hosts. Avoid a growing host switchboard of module internals. | [Thin Migrator](../../src/Umbrine.Migrator/Program.cs), [Access setup](../../src/Modules/Access/Umbrine.Access/Persistence/Setup/AccessDatabaseSetup.cs) |
+| Database readiness | Prefer the native Aspire Npgsql integration over bespoke schema-query health classes. Probe actual runtime connections/credentials; sharing a physical database does not itself require a check per schema. Migration completion and integration tests prove schema/permission setup separately. | [Server registration](../../src/Umbrine.Server/Program.cs) |
+| Shared HTTP concerns | Put generic antiforgery validation with host HTTP infrastructure rather than inside one module's endpoint class. Use native local-URL validation instead of repeated custom `IsLocal` predicates; only introduce shared wrappers when framework facilities do not suffice. | [HTTP filter](../../src/Umbrine.Server/Http/ValidateAntiforgery.cs), [return URL handling](../../src/Umbrine.Server/AccessEndpoints.cs) |
+| Account encapsulation | Establish the request's current account explicitly once; guard reads and prohibit arbitrary public property assignment. | [CurrentAccount](../../src/Umbrine.Server/CurrentAccount.cs) |
+| Tenant identifiers | Document that Gloaming `TenantId` is opaque. Umbrine currently requires GUIDs by application policy; a future human-readable slug can resolve to its immutable internal ID without replacing admission checks. Do not introduce a library GUID constraint. | [Admission resolver](../../src/Umbrine.Server/OrganizationTenantResolver.cs) |
+| Logical whitespace | CSharpier does not infer logical statement groups. Configure IDE2003 and enforce it through Roslyn style checks; add concise agent guidance for semantic grouping. Keep `else`, `catch` and `finally` attached to preceding blocks. | [Editor policy](../../.editorconfig), [agent guidance](../../AGENTS.md), [format commands](../../package.json) |
+| Engineering-script lifecycle | Remove superseded one-off scripts, retain active verification/codegen helpers, and document the package bridge's removal condition. Umbrine replaced `browser-smoke.js` with Playwright Test; the Gloaming bridge remains required by CI. | [Engineering inventory](../../eng/README.md) |
+
+The workspace package must be visible to Git, formatting and lint without accidentally
+including its nested `node_modules`. A fresh-context review also found that a snapshot hook
+can silently read unstaged shared-package code through pnpm workspace symlinks; the helper now
+redirects those links into the exported index. CSharpier bypasses ignore rules for explicit
+file arguments, so the helper applies the staged `.csharpierignore` policy before invoking it;
+generated EF migrations keep native formatting. An isolated Git fixture checks both directions:
+a staged deprecated export fails despite an unstaged fix, and clean staged code passes despite
+an unfinished working-tree export.
+
+Requested return handoff: identify the addressed items, changed pattern/template locations,
+source revision, usable package version/feed or artifact location, and clean-consumer checks
+actually run. Separate library fixes, scaffold defaults and explicitly deferred deployment work.

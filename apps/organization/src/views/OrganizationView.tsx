@@ -1,0 +1,166 @@
+import { Link, useParams } from '@tanstack/react-router';
+import { ApiError } from '../api';
+import { useAccount } from '../account/AccountContext';
+import { Button } from '@umbrine/ui/components/button';
+import { Input } from '@umbrine/ui/components/input';
+import { Badge } from '@umbrine/ui/components/badge';
+import { ErrorMessage } from '../components/ErrorMessage';
+import { useOrganization } from '../hooks/useOrganization';
+
+function formName(form: HTMLFormElement) {
+  const name = new FormData(form).get('name');
+  return typeof name === 'string' ? name : '';
+}
+
+const actions: Record<string, string> = {
+  'organization.created': 'Organization created',
+  'organization.renamed': 'Organization name updated',
+  'membership.created': 'Membership created',
+  'membership.suspended': 'Membership suspended',
+};
+
+export function OrganizationView() {
+  const { organizationId } = useParams({ from: '/organizations/$organizationId' });
+  return <OrganizationDetails key={organizationId} organizationId={organizationId} />;
+}
+
+function OrganizationDetails({ organizationId }: { organizationId: string }) {
+  const account = useAccount();
+  const { organization, members, history, rename, suspend } = useOrganization(organizationId);
+
+  if (organization.isPending) return <p role="status">Opening organization…</p>;
+  if (organization.error)
+    return (
+      <>
+        <Link to="/" className="back-link">
+          ← Your organizations
+        </Link>
+        <ErrorMessage error={organization.error} />
+      </>
+    );
+  const data = organization.data!;
+  return (
+    <>
+      <Link to="/" className="back-link">
+        ← Your organizations
+      </Link>
+      <div className="page-heading">
+        <div>
+          <p className="eyebrow">Organization</p>
+          <h1>{data.name}</h1>
+          <p>Your organization’s home in Umbrine.</p>
+        </div>
+        <Badge variant="secondary">{data.canAdminister ? 'Administrator' : 'Member'}</Badge>
+      </div>
+      <div className="workspace-grid">
+        <section>
+          <div className="panel profile-panel">
+            <h2>Organization details</h2>
+            {data.canAdminister ? (
+              <form
+                key={`${organizationId}:${data.version}`}
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  rename.mutate(formName(event.currentTarget));
+                }}
+              >
+                <label htmlFor="name">Organization name</label>
+                <Input id="name" name="name" defaultValue={data.name} required maxLength={200} />
+                <ErrorMessage error={rename.error} />
+                <div className="form-actions">
+                  <Button type="submit" disabled={rename.isPending}>
+                    {rename.isPending ? 'Saving…' : 'Save changes'}
+                  </Button>
+                  {rename.error instanceof ApiError && rename.error.status === 409 && (
+                    <Button
+                      variant="link"
+                      className="text-button"
+                      type="button"
+                      onClick={() => organization.refetch()}
+                    >
+                      Refresh details
+                    </Button>
+                  )}
+                  {rename.isSuccess && (
+                    <span role="status" className="saved">
+                      Changes saved
+                    </span>
+                  )}
+                </div>
+              </form>
+            ) : (
+              <p>{data.name}</p>
+            )}
+          </div>
+          {data.canAdminister && (
+            <section className="members">
+              <h2>Members</h2>
+              <ErrorMessage error={members.error} />
+              <ErrorMessage error={suspend.error} />
+              {members.data?.map((member) => (
+                <div className="member" key={member.userId}>
+                  <span className="avatar">{member.displayName.slice(0, 1).toUpperCase()}</span>
+                  <div>
+                    <strong>
+                      {member.displayName}
+                      {member.userId === account.user.id && <span className="you"> (you)</span>}
+                    </strong>
+                    <small>
+                      {member.isActive
+                        ? member.canAdminister
+                          ? 'Administrator'
+                          : 'Member'
+                        : 'Suspended'}
+                      {member.canManageBusinessGrants ? ' · Business grant authority' : ''}
+                    </small>
+                  </div>
+                  {member.isActive && (
+                    <Button
+                      variant="link"
+                      className="text-button danger"
+                      disabled={suspend.isPending}
+                      onClick={() => {
+                        if (
+                          window.confirm(
+                            `Suspend ${member.displayName}’s membership? They will lose access to this organization.`,
+                          )
+                        )
+                          suspend.mutate(member);
+                      }}
+                    >
+                      Suspend
+                    </Button>
+                  )}
+                </div>
+              ))}
+            </section>
+          )}
+        </section>
+        {data.canAdminister && (
+          <aside className="panel history">
+            <span className="panel-number">ORGANIZATION HISTORY</span>
+            <h2>Recent activity</h2>
+            <p>A record of changes to this workspace.</p>
+            <ErrorMessage error={history.error} />
+            <ol>
+              {history.data?.map((entry) => (
+                <li key={entry.id}>
+                  <strong>{actions[entry.action] ?? 'Organization updated'}</strong>
+                  {entry.name && <span>{entry.name}</span>}
+                  <small>
+                    {members.data?.find((member) => member.userId === entry.actorId)?.displayName ??
+                      'Organization member'}{' '}
+                    ·{' '}
+                    <time dateTime={entry.occurredAt}>
+                      {new Date(entry.occurredAt).toLocaleString()}
+                    </time>
+                  </small>
+                </li>
+              ))}
+            </ol>
+          </aside>
+        )}
+      </div>
+    </>
+  );
+}

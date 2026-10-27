@@ -426,3 +426,18 @@ FodyWeavers.xsd
 
 # Official VS Code C# Dev Kit Extension exclusion
 #*.lscache
+
+# Umbrine local orchestration and frontend output
+.aspire/
+**/.aspire/
+**/.agents/skills/
+**/.vscode/
+**/dist/
+playwright-report/
+test-results/
+src/Umbrine.Server/wwwroot/
+.playwright-cli/
+
+# Source workspace packages are not NuGet package-cache directories.
+!/packages/
+!/packages/*/

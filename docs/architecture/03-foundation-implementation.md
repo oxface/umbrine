@@ -1,0 +1,265 @@
+# First foundation implementation
+
+Implementation record, started 26 October 2026. This is a bounded runnable foundation slice,
+not completion of the [v1 foundation acceptance map](../platform/02-foundation-acceptance.md)
+or the [release scope](../release-scope.md).
+
+## Delivered boundary
+
+The Organization application can sign in/register through native OIDC, list admitted
+organizations, create an organization, update its name, inspect memberships/history and
+suspend a membership. A global account can exist without an organization or Personnel record.
+Suspension blocks subsequent access to that organization while preserving the global account
+and other active memberships. Local self-suspension is currently possible; last-administrator
+and recovery policy remains an [open product question](../platform/02-organizations-and-access.md#open-questions).
+
+The first backend module is **Access**. It owns the pre-admission global account/external
+identity registry, organization registry and memberships. The Organization application presents
+these operations; future organization structure/configuration need not share this backend
+module. No Personnel record is synthesized during sign-in.
+
+| Project | Responsibility |
+| --- | --- |
+| `src/Modules/Access/Umbrine.Access.Contracts` | Public operation contracts and results, with no HTTP/persistence dependency |
+| `src/Modules/Access/Umbrine.Access` | Admission, account mapping, organization operations, owned `access` schema and migrations |
+| `src/Umbrine.Server` | Customer HTTP/BFF composition, native cookie/OIDC, actor/tenant establishment, CSRF, native OpenAPI and health |
+| `src/Umbrine.Migrator` | Finite schema migration and explicit local/runtime-role provisioning; no HTTP service |
+| `src/Umbrine.ServiceDefaults` | Shared telemetry and health composition |
+| `orchestration/local`, `orchestration/e2e`, `orchestration/shared` | C# development and isolated browser-test AppHosts, npm-local Aspire CLI, shared resource wiring |
+| `apps/organization` | React Organization views, account/session boundary, query/mutation hooks and route composition |
+| `packages/ui` | Shared shadcn Base UI controls and Tailwind theme/source scanning, consumed through pnpm source exports |
+| `packages/app-shell` | Private pnpm presentation package, shared shell slots and layout; application state/routes remain with the application |
+
+Source is compiled as package consumers of Gloaming, without sibling source project references.
+Kafka and a Worker host enter when an actual asynchronous handoff needs them; the initial
+operations have synchronous transaction owners. The separate Operator host remains future
+work under the accepted [host boundary](adr/0005-separate-operator-host.md).
+
+## Identity, admission and accountable writes
+
+Native ASP.NET Core validates OIDC and issues an encrypted secure HttpOnly cookie. Access
+maps the validated issuer and subject to a global user ID, without email-based identity linking.
+Only the ID token is retained in the encrypted authentication ticket for native RP-initiated
+logout; access and refresh tokens are not retained. The SPA receives a user summary and CSRF
+request token, and mutations require the native matching antiforgery cookie/token pair.
+
+Tenancy is selected by the `/api/organizations/{organizationId}` route, not an organization
+claim from the identity token or a sticky selected-organization cookie. Gloaming reads the
+route candidate after authentication and application-user establishment. `OrganizationTenantResolver`
+requires a canonical GUID and an active membership for that application user before establishing
+a request-scoped tenant. This GUID format is an Umbrine choice: Gloaming's `TenantId` is opaque,
+not restricted to GUIDs. Human-readable organization slug aliases can be introduced later while
+retaining immutable internal IDs and the same admission checks; no alias lifecycle is implemented.
+Global account/organization-list/create operations explicitly allow a
+tenantless context. Each Access protected operation rechecks membership and any required technical
+authority; an org ID in a URL does not authorize access.
+
+Gloaming's HTTP actor establishment precedes tenant admission. Selected-organization routes
+require active membership, and Access independently checks current actor, selected organization,
+active membership and technical administrator authority on its protected operations. Organization
+selection queries the current user's active memberships before returning names or IDs. Technical
+administration and authority to manage future business grants are separate stored facts; neither
+is a grant to private Personnel/Hiring/Growth data. Grant assignment/removal workflows are not
+implemented yet.
+
+Access is a global registry needed before an organization is admitted. Its context deliberately
+uses explicit organization/user predicates rather than a tenant filter or PostgreSQL RLS. This
+does not change the intended ownership/isolation approach for future tenant business modules.
+
+Organization creation commits the organization, creator membership and two audit entries in
+one PostgreSQL transaction. Rename/suspension persist attributable accepted-change history in
+the same transaction. Membership history includes active/admin/grant-authority state. Name and
+membership versions reject stale changes; rejected writes do not append accepted-change audit.
+History reads currently show the latest 100 organization entries; pagination is future work.
+
+The finite migrator coordinates explicit module-owned setup through `AccessDatabaseSetup`;
+migrations and Access role/grant SQL live with Access, not the host. Shared Azurite container
+setup remains host infrastructure. Native `Aspire.Npgsql` registers runtime database readiness,
+tracing and metrics for the Access connection. Do not add a schema-specific connectivity probe
+for every module sharing a connection; distinct credentials/connections may need separate checks.
+
+The finite migrator receives the setup credential. The server receives only `umbrine_access`,
+with schema usage, the required business-table operations and append/read audit access. It cannot
+alter the schema or update/delete audit records. Production provisioning and least-privilege
+cloud storage/identity configuration still need deployment work; the AppHost is local development.
+
+Data Protection uses the `customer-keys/key-ring.xml` blob in persistent Azurite locally.
+The customer application's replicas must share one keyring and application discriminator.
+Production uses `DataProtection:BlobUri` with managed identity, in storage isolated from local,
+test and other environments. The future Operator host must use its own keyring and application
+name. Only test hosts and native build-time OpenAPI use ephemeral keys. Production key wrapping,
+storage permissions and provisioning remain deployment work.
+
+## Development
+
+Prerequisites: .NET SDK from `global.json`, Node 24.21.0, pnpm 12.4.1, npm and Python 3,
+and a working Docker-compatible container engine. Aspire CLI 13.6.4 is pinned locally in
+`orchestration/local/package.json`; no global CLI is required. Configure Aspire to use your
+engine. Trust the local .NET/Aspire development certificate as required by your operating system.
+
+From the repository root:
+
+```bash
+node eng/prepare-gloaming.mjs
+pnpm install --frozen-lockfile
+npm ci --prefix orchestration/local
+dotnet tool restore
+pnpm hooks:install
+dotnet build Umbrine.slnx
+pnpm generate:api
+pnpm dev
+npm --prefix orchestration/local run wait
+```
+
+Open `https://localhost:17443`. Register a local user through Keycloak; there are no preset
+passwords or auto-created business organizations. Native registration creates only a global
+Umbrine account on first authenticated use. Use `pnpm dev:stop` when finished.
+
+Vite serves the frontend and handles SPA navigation; the backend serves no frontend files or
+fallback HTML. Vite proxies API, auth and OIDC callback routes to the backend HTTPS endpoint
+without rewriting the public Host. This keeps native cookie authentication/CSRF same-origin;
+separate serving does not require bearer tokens or CORS. The Vite proxy is development-only.
+Future production ingress must independently route the same public paths to the frontend and
+backend; it must not rely on the Vite development server.
+
+The local AppHost uses persistent PostgreSQL, Keycloak and Azurite volumes and generated secret
+parameters in its user-secret store. Explicit volume names preserve existing data across its
+move from `src/Umbrine.AppHost` to `orchestration/local`. Frontend HTTPS is 17443, backend HTTPS
+is 17444 and local identity is 17081. Stable public issuer/callback addresses preserve account
+mappings and imported client configuration across restarts. Realm imports do not reconcile an
+already persisted realm; client/realm changes need an explicit local identity migration or
+intentional reset. Future Azure publishing and isolated E2E AppHosts belong alongside `local/`;
+the isolated E2E host is implemented, while Azure publishing remains future work. Local pgAdmin
+is available through its Aspire dashboard resource endpoint. See [orchestration](../../orchestration/README.md)
+for shared wiring, separate E2E ports/storage/identity and lifecycle ownership.
+
+## Tooling and API contracts
+
+Native .NET OpenAPI runs during backend build and writes ignored `.artifacts/openapi/umbrine.json`.
+Its mock-server generation is identified by the native `GetDocument.Insider` entry assembly,
+so schema generation needs no runtime secrets, PostgreSQL or Azure connection, following
+[Microsoft's native build-time generation guidance](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/openapi/aspnetcore-openapi?view=aspnetcore-10.0#customize-runtime-behavior-during-build-time-document-generation). Normal startup
+still requires runtime configuration. The runtime OpenAPI endpoint is development-only.
+Named API operations declare their route parameters and success/problem responses; browser
+login/logout redirects are excluded from the JSON client contract.
+
+`pnpm generate:api` uses `openapi-typescript` to produce the reviewed
+`apps/organization/src/generated/api.d.ts`. The `openapi-fetch` client consumes those types;
+DTOs are not copied into handwritten TypeScript. TanStack Query keeps account-scoped caching
+and mutation ownership. `pnpm generate:api:check` checks drift without rewriting files.
+
+React Compiler is enabled for the Vite application with the stable `babel-plugin-react-compiler`
+and the Vite 6+ React plugin's `reactCompilerPreset` through `@rolldown/plugin-babel`, targeting
+React 19. Both development and production transforms include linked workspace source;
+`react/compiler-runtime` comes from React itself. This follows the
+[React installation guidance](https://react.dev/learn/react-compiler/installation).
+
+`@umbrine/ui` owns shadcn Base UI Button/Input/Badge source and shared Tailwind theme tokens.
+The Organization app uses these controls instead of its former local button wrapper and
+input/badge styling. Import `@umbrine/ui/styles.css` once; its explicit Tailwind source scan
+includes shared components. Application page layout and account behavior remain local.
+`pnpm ui:add COMPONENT` uses the pinned shadcn CLI and monorepo aliases to add future shared
+controls. See the [package guide](../../packages/ui/README.md) for provenance, customization
+and usage; the [shadcn monorepo guide](https://ui.shadcn.com/docs/monorepo) explains routing of
+shared controls and application blocks.
+
+Prettier formats source/configuration, CSharpier formats handwritten C#/project XML, and Oxlint
+checks JavaScript/TypeScript with type-aware deprecation detection. Generated EF migrations and
+NuGet lock files retain native formatting. Documentation prose stays in its own review workflow.
+C# IDE2003 also requires blank lines after completed control blocks; Roslyn style checking runs
+alongside CSharpier. `else`/`catch`/`finally` remain attached. The root [agent guidance](../../AGENTS.md)
+requires logical grouping where tools cannot infer intent. Run .NET restore before formatting checks.
+The installed React declarations deprecate `FormEvent`; submit handlers use
+`SubmitEvent<HTMLFormElement>`. EF mappings use individual `IEntityTypeConfiguration` classes.
+Generic antiforgery validation lives under the HTTP host's `Http/` boundary, and local-return URL
+validation uses the native ASP.NET helper. `CurrentAccount` permits a single explicit establishment
+and exposes authenticated data through a guarded accessor.
+
+```bash
+pnpm format
+pnpm format:check
+pnpm lint
+pnpm build:web
+```
+
+Lefthook validates conventional commit messages using `@commitlint/config-conventional` with
+`subject-case` disabled, including Dependabot's capitalized subjects. Its pre-commit check
+exports staged blobs to temporary storage, reuses installed external dependencies and redirects
+workspace package links to staged sources before running checks there.
+It neither formats/re-stages files nor validates unfinished working-tree edits in place of the
+reviewed snapshot. `eng/` contains enduring repository engineering/test/codegen helpers alongside
+the temporary Gloaming package bridge; see its [inventory](../../eng/README.md).
+
+## Package bridge and CI
+
+`eng/gloaming.json` pins source revision `7f11c59a1e1c00ac5438e8a02c3a39116cbcf70d`
+and package version `1.0.0-umbrine.7f11c59`. `eng/prepare-gloaming.mjs` creates an isolated
+checkout, packs its 24 libraries into ignored `.artifacts/gloaming-feed`, normalizes unsigned snapshot ZIP metadata, records archive hashes
+and verifies the feed on subsequent runs. The sibling checkout is never edited. Override the
+source with `--source PATH` or `GLOAMING_SOURCE`.
+
+`NuGet.Config` maps `Gloaming.*` to that feed and public dependencies to nuget.org. Consumer
+references are exact and dependency lock files are checked in. CI checks out the pinned Gloaming
+revision, prepares the feed and runs frozen/locked installs, formatting, type-aware lint,
+PR commit-message validation, .NET build/native schema generation, generated-client drift checks,
+frontend build, PostgreSQL integration/architecture tests and the isolated Playwright OIDC journey. A private Gloaming repository requires the repository secret
+`GLOAMING_READ_TOKEN` with read access; the current workflow falls back to `github.token` for a
+public checkout. Remote CI execution and repository secrets have not been configured or verified
+by local execution. Replace this temporary source bridge with immutable hosted packages when
+Gloaming's publication is available; public nuget.org publication is not necessary.
+
+## Verification and next slice
+
+```bash
+# Creates/removes its own disposable PostgreSQL 18.6 container; defaults to podman.
+node eng/test-integration.mjs
+# Or use an existing disposable server with CREATE DATABASE rights:
+UMBRINE_TEST_POSTGRES='Host=localhost;Database=postgres;Username=postgres;Password=...' \
+  dotnet test --solution Umbrine.slnx
+```
+
+Set `CONTAINER_ENGINE=docker` when using Docker. Tests run the actual finite migrator,
+use the restricted runtime role, exercise module and HTTP boundaries, and fail if PostgreSQL
+is unavailable. Architecture checks enforce contracts/implementation/HTTP dependency direction
+and module-private persistence/operation types. The HTTP fixture authenticates test principals;
+real OIDC registration/login/logout is a separate browser check.
+
+Playwright Test now owns the browser journey in `tests/e2e/organizations.spec.ts`:
+
+```bash
+pnpm test:e2e:install
+pnpm test:e2e
+```
+
+Its lifecycle starts/stops the separate `orchestration/e2e` AppHost with a fresh database,
+Keycloak realm and key storage, while allowing the developer AppHost to stay running. An exclusive
+ownership lock prevents concurrent runs from stopping each other's stack; occupied E2E ports
+also cause refusal. See [orchestration](../../orchestration/README.md) for interrupted-run recovery.
+The journey checks native sign-in/sign-out and account reuse, organization creation/rename/history,
+equal-version cached navigation, responsive layout, suspension and access to the second organization.
+Only the development HTTPS certificate is ignored. The superseded ad hoc browser script was removed.
+
+Local verification refreshed on 27 October 2026:
+
+- Frozen pnpm/npm installs, TypeScript checking (including shared UI/shell), production web build, formatting, type-aware lint/deprecation scan and generated-client drift check. Vite transform inspection confirms React Compiler output for the application, shared shell and UI controls.
+- Locked .NET restore from an initially empty package cache and Release build with zero warnings/errors.
+- All **13 automated checks**: ten PostgreSQL/module/HTTP integration cases and three architecture checks; no skips. The disposable-container test command also completed cleanup.
+- Playwright Test through its isolated E2E AppHost and Vite/API proxy, including native OIDC login/logout, CSRF, generated client and suspension; desktop/mobile layouts checked. The earlier startup/restart check proved persistent cookies, accounts and organization data.
+- Two independent 24-library Gloaming builds produced identical canonical archive hashes. Fresh review findings about account caches, organization forms and package reproducibility were resolved.
+
+- A separate Git fixture proved staged-blob checks reject staged formatting errors despite an unstaged fix, and accept clean staged code despite unfinished unstaged edits. A workspace-package fixture also proved staged dependency exports are checked rather than their unstaged replacements. Capitalized Dependabot-style commit subjects pass; malformed messages fail.
+- EF reports no pending model changes after moving mappings into configurations.
+
+## Feedback for Gloaming
+
+The [forwardable consumer handoff](03-gloaming-consumer-handoff.md) owns the package-distribution
+feedback, owner-requested tooling/scaffolding defaults and expected upstream verification.
+No library API blocker was found in this bounded slice. No message has been sent to the Gloaming team.
+
+Remote CI, Azure deployment, customer federation and the broader v1 workflows have not been executed.
+
+Pending foundation work includes invitations/acceptance/replay, membership reactivation and
+administration policy, removable business grants and resource permissions, trusted Personnel
+linking, customer federation/configuration and the separate Operator host. These remain linked
+from the existing acceptance map; this slice proves only its delivered operations. Continue with
+the supporting Organization/Personnel setup needed for the selected Hiring journey.

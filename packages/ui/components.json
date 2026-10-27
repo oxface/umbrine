@@ -1,0 +1,21 @@
+{
+  "$schema": "https://ui.shadcn.com/schema.json",
+  "style": "base-nova",
+  "rsc": false,
+  "tsx": true,
+  "iconLibrary": "lucide",
+  "tailwind": {
+    "config": "",
+    "css": "src/styles/globals.css",
+    "baseColor": "neutral",
+    "cssVariables": true,
+    "prefix": ""
+  },
+  "aliases": {
+    "components": "@umbrine/ui/components",
+    "ui": "@umbrine/ui/components",
+    "utils": "@umbrine/ui/lib/utils",
+    "lib": "@umbrine/ui/lib",
+    "hooks": "@umbrine/ui/hooks"
+  }
+}

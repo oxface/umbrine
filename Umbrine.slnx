@@ -1,0 +1,16 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Umbrine.Migrator/Umbrine.Migrator.csproj" />
+    <Project Path="src/Umbrine.Server/Umbrine.Server.csproj" />
+    <Project Path="src/Umbrine.ServiceDefaults/Umbrine.ServiceDefaults.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/" />
+  <Folder Name="/src/Modules/Access/">
+    <Project Path="src/Modules/Access/Umbrine.Access.Contracts/Umbrine.Access.Contracts.csproj" />
+    <Project Path="src/Modules/Access/Umbrine.Access/Umbrine.Access.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Umbrine.ArchitectureTests/Umbrine.ArchitectureTests.csproj" />
+    <Project Path="tests/Umbrine.IntegrationTests/Umbrine.IntegrationTests.csproj" />
+  </Folder>
+</Solution>
