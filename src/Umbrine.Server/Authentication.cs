@@ -2,6 +2,8 @@ using Gloaming.ActorIdentity.AspNetCore;
 using Gloaming.Tenancy.AspNetCore;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Umbrine.Access.Contracts;
+using Umbrine.Hosting;
 
 namespace Umbrine.Server;
 
@@ -12,6 +14,14 @@ internal static class Authentication
     internal static void AddIdentity(WebApplicationBuilder builder, bool generatingOpenApi)
     {
         var configuration = builder.Configuration;
+        var trustLocalEmail = configuration.GetValue<bool>("Oidc:TrustLocalEmail");
+        if (trustLocalEmail && !builder.Environment.IsDevelopment())
+            throw new InvalidOperationException(
+                "Oidc:TrustLocalEmail is allowed only in Development."
+            );
+        builder.Services.AddSingleton(
+            new InvitationRecipientPolicy(trustLocalEmail, configuration["Oidc:Authority"])
+        );
         builder
             .Services.AddAuthentication(options =>
             {
@@ -51,6 +61,7 @@ internal static class Authentication
                         ?? throw new InvalidOperationException("Configure Oidc:ClientId.");
                     options.ClientSecret = configuration["Oidc:ClientSecret"];
                     options.ResponseType = "code";
+                    options.Scope.Add("email");
                     options.UsePkce = true;
                     options.SaveTokens = false;
                     // Retain only the ID token in the encrypted server cookie for native RP-initiated logout.
@@ -77,6 +88,9 @@ internal static class Authentication
             );
         builder.Services.AddAuthorization();
         builder.Services.AddScoped<CurrentAccount>();
+        builder.Services.AddScoped<IInvitationRecipient>(services =>
+            services.GetRequiredService<CurrentAccount>()
+        );
         builder.Services.AddHttpActorContext<ApplicationActorResolver>();
         builder.Services.AddRouteTenancy<OrganizationTenantResolver>("organizationSlug");
         builder.Services.AddAntiforgery(options =>

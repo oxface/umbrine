@@ -1,0 +1,105 @@
+import { expect, test } from '@playwright/test';
+import { register } from './identity';
+import { readMail } from './mail';
+
+test('personal invitation, wrong account, acceptance, replay and suspension', async ({
+  browser,
+}) => {
+  const stamp = Date.now();
+  const adminContext = await browser.newContext({ ignoreHTTPSErrors: true });
+  const recipientContext = await browser.newContext({ ignoreHTTPSErrors: true });
+  const wrongContext = await browser.newContext({ ignoreHTTPSErrors: true });
+  try {
+    const admin = await adminContext.newPage();
+    await admin.goto('https://localhost:18443/');
+    await register(admin, `admin-${stamp}`);
+    await admin.getByRole('heading', { name: 'Your organizations', exact: true }).waitFor();
+    const name = `Invitation studio ${stamp}`;
+    await admin.getByLabel('Organization name').fill(name);
+    await admin.getByRole('button', { name: 'Create organization', exact: true }).click();
+    await admin.getByRole('heading', { name, exact: true }).waitFor();
+    const organizationUrl = admin.url();
+    const email = `recipient-${stamp}@example.test`;
+    await admin.getByLabel('Recipient email').fill(email);
+    await admin.getByRole('button', { name: 'Send invitation', exact: true }).click();
+    const invitationLink = admin.getByLabel('Invitation link', { exact: true });
+    await expect(invitationLink).toBeVisible();
+    await expect(admin.getByText('Invitation email queued.', { exact: false })).toBeVisible();
+    const emailMessage = await readMail(admin, email, /Your Umbrine organization invitation/);
+    expect(emailMessage.Text).toContain(name);
+    const link = emailMessage.Text.match(
+      /https:\/\/localhost:18443\/invitations\/[0-9a-f]{64}/u,
+    )?.[0];
+    expect(link, 'The invitation email must link to the configured portal').toBeTruthy();
+    await expect(invitationLink).toHaveValue(link!);
+    await expect(
+      admin
+        .getByRole('region', { name: 'Invitations', exact: true })
+        .getByText(email, { exact: true }),
+    ).toBeVisible();
+
+    const wrong = await wrongContext.newPage();
+    await wrong.goto(link!);
+    await register(wrong, `wrong-${stamp}`);
+    await expect(
+      wrong.getByRole('heading', { name: 'Invitation unavailable', exact: true }),
+    ).toBeVisible();
+    await expect(wrong.getByRole('button', { name: 'Accept invitation' })).toHaveCount(0);
+
+    const recipient = await recipientContext.newPage();
+    await recipient.goto(link!);
+    await register(recipient, `recipient-${stamp}`, email);
+    await expect(
+      recipient.getByRole('heading', { name: `Join ${name}`, exact: true }),
+    ).toBeVisible();
+    expect(
+      await recipient.evaluate(
+        async () => (await (await fetch('/api/organizations')).json()).length,
+      ),
+    ).toBe(0);
+    await recipient.getByRole('button', { name: 'Accept invitation', exact: true }).click();
+    await expect(
+      recipient.getByText('This invitation has already been accepted.', { exact: true }),
+    ).toBeVisible();
+    await recipient.getByRole('link', { name: 'Open organization', exact: true }).click();
+    await expect(recipient).toHaveURL(organizationUrl);
+    await expect(recipient.getByRole('heading', { name, exact: true })).toBeVisible();
+    await expect(recipient.getByRole('heading', { name: 'Invitations', exact: true })).toHaveCount(
+      0,
+    );
+    await recipient.goto(link!);
+    await expect(
+      recipient.getByRole('link', { name: 'Open organization', exact: true }),
+    ).toBeVisible();
+
+    await admin.reload();
+    await expect(admin.getByText('Invitation accepted', { exact: true })).toBeVisible();
+    const member = admin.locator('.member').filter({ hasText: `recipient-${stamp}` });
+    admin.once('dialog', (dialog) => dialog.accept());
+    await member.getByRole('button', { name: 'Suspend', exact: true }).click();
+    await expect(member.getByText('Suspended', { exact: true })).toBeVisible();
+    await recipient.goto(link!);
+    await expect(recipient.getByText(/Your membership is currently inactive/)).toBeVisible();
+    await expect(
+      recipient.getByRole('link', { name: 'Open organization', exact: true }),
+    ).toHaveCount(0);
+    const denied = await recipient.request.get(
+      organizationUrl.replace('/organizations/', '/api/organizations/'),
+    );
+    expect(denied.status()).toBe(403);
+
+    await admin.getByLabel('Recipient email').fill(`revoked-${stamp}@example.test`);
+    await admin.getByRole('button', { name: 'Send invitation', exact: true }).click();
+    const pending = admin
+      .locator('.invitation-list li')
+      .filter({ hasText: `revoked-${stamp}@example.test` });
+    await pending.getByRole('button', { name: 'Revoke invitation', exact: true }).click();
+    await expect(pending.getByText('Revoked', { exact: true })).toBeVisible();
+  } finally {
+    await Promise.allSettled([
+      adminContext.close(),
+      recipientContext.close(),
+      wrongContext.close(),
+    ]);
+  }
+});

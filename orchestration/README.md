@@ -43,6 +43,7 @@ Its wiring is split into:
 - `Infrastructure.cs`: PostgreSQL, pgAdmin, runtime credentials and Azurite.
 - `CustomerApplications.cs`: finite Migrator, customer backend and Organization portal.
 - `Identity.cs`: Keycloak and the portal's OIDC callbacks.
+- `Mail.cs`: shared Mailpit inbox, application SMTP settings and configured invitation-link origin.
 - `AppHostProfile.cs`: local/E2E ports, database name and persistence choices.
 
 The frontend resource is named **`organization-portal`**. Local commands and Playwright
@@ -66,7 +67,18 @@ pgAdmin. The development stack can remain running while tests execute.
 | Organization portal HTTPS | 17443 | 18443 |
 | Backend HTTPS | 17444 | 18444 |
 | Keycloak HTTP | 17081 | 18081 |
+| Mailpit HTTP inbox | 17025 | 18025 |
 | Aspire dashboard HTTPS | 17208 | 18208 |
+
+## Local email and existing realms
+
+Both AppHosts include a separate `worker`, using the module outbox and its restricted database role. The server and worker share the Azurite customer keyring so protected invitation payloads survive restarts. The finite migrator owns schema changes and provisions both runtime credentials before either host starts. No broker is needed for this SMTP delivery path.
+
+Mailpit receives application invitations only. Open `http://localhost:17025` locally or the `mail` resource in the dashboard; E2E uses port 18025. No external mail delivery/forwarding is configured. The worker receives `Email` settings for host/port, TLS, credentials, sender and trusted HTTPS portal origin. Queueing is confirmed immediately; SMTP failures retry without failing the already committed invitation.
+
+Keycloak registration collects profile and password without a verification email. Local/E2E explicitly select `Oidc:TrustLocalEmail`: a single email from the configured issuer is accepted as recipient proof in Development only. The application rejects this setting outside Development. Production Entra mapping remains deferred; local trust does not configure it. The `profile` and `email` scopes remain required.
+
+A persisted realm is **not** updated by a new JSON import. For a realm from the earlier verification-enabled slice, select `umbrine` in the Keycloak admin console, disable **Verify email** under Realm settings → Login, and clear its Email/SMTP settings. If an account has an explicitly retained `VERIFY_EMAIL` required action, remove that action for the local test account. Sign out and back in to refresh claims. Keep the existing accounts and business data.
 
 After the normal repository/tool installation:
 

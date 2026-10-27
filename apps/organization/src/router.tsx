@@ -2,6 +2,7 @@ import { createRootRoute, createRoute, createRouter } from '@tanstack/react-rout
 import { ApplicationShell } from './layout/ApplicationShell';
 import { OrganizationsView } from './views/OrganizationsView';
 import { OrganizationView } from './views/OrganizationView';
+import { InvitationView } from './views/InvitationView';
 
 const rootRoute = createRootRoute({ component: ApplicationShell });
 const indexRoute = createRoute({
@@ -14,8 +15,13 @@ const organizationRoute = createRoute({
   path: '/organizations/$organizationSlug',
   component: OrganizationView,
 });
+const invitationRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/invitations/$invitationToken',
+  component: InvitationView,
+});
 export const router = createRouter({
-  routeTree: rootRoute.addChildren([indexRoute, organizationRoute]),
+  routeTree: rootRoute.addChildren([indexRoute, organizationRoute, invitationRoute]),
 });
 declare module '@tanstack/react-router' {
   interface Register {

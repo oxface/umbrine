@@ -11,6 +11,7 @@ public static class AccessDatabaseSetup
         IServiceProvider services,
         string setupConnectionString,
         string? runtimePassword,
+        string? workerPassword,
         CancellationToken cancellationToken
     )
     {
@@ -18,22 +19,35 @@ public static class AccessDatabaseSetup
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         await db.Database.MigrateAsync(cancellationToken);
 
-        if (runtimePassword is not { Length: > 0 })
-            return;
-
-        await ProvisionRuntimeRoleAsync(setupConnectionString, runtimePassword, cancellationToken);
+        if (runtimePassword is { Length: > 0 })
+            await ProvisionRoleAsync(
+                setupConnectionString,
+                "umbrine_access",
+                runtimePassword,
+                false,
+                cancellationToken
+            );
+        if (workerPassword is { Length: > 0 })
+            await ProvisionRoleAsync(
+                setupConnectionString,
+                "umbrine_access_worker",
+                workerPassword,
+                true,
+                cancellationToken
+            );
     }
 
-    private static async Task ProvisionRuntimeRoleAsync(
+    private static async Task ProvisionRoleAsync(
         string setupConnectionString,
+        string role,
         string password,
+        bool worker,
         CancellationToken cancellationToken
     )
     {
         await using var connection = new NpgsqlConnection(setupConnectionString);
         await connection.OpenAsync(cancellationToken);
 
-        const string role = "umbrine_access";
         await using var format = new NpgsqlCommand(
             """
             SELECT format(
@@ -51,13 +65,19 @@ public static class AccessDatabaseSetup
         await createRole.ExecuteNonQueryAsync(cancellationToken);
 
         await using var grants = new NpgsqlCommand(
-            """
-            GRANT USAGE ON SCHEMA access TO umbrine_access;
-            GRANT SELECT, INSERT, UPDATE ON
-                access.accounts, access.external_identities, access.organizations, access.memberships
-                TO umbrine_access;
-            GRANT SELECT, INSERT ON access.organization_addresses, access.history TO umbrine_access;
-            """,
+            worker
+                ? """
+                GRANT USAGE ON SCHEMA access TO umbrine_access_worker;
+                GRANT SELECT, UPDATE ON access.outbox_messages TO umbrine_access_worker;
+                GRANT SELECT ON access.invitations TO umbrine_access_worker;
+                """
+                : """
+                GRANT USAGE ON SCHEMA access TO umbrine_access;
+                GRANT SELECT, INSERT, UPDATE ON
+                    access.accounts, access.external_identities, access.organizations, access.memberships, access.invitations
+                    TO umbrine_access;
+                GRANT SELECT, INSERT ON access.organization_addresses, access.history, access.outbox_messages TO umbrine_access;
+                """,
             connection
         );
         await grants.ExecuteNonQueryAsync(cancellationToken);

@@ -2,6 +2,7 @@ import createClient from 'openapi-fetch';
 import type { components, paths } from './generated/api';
 
 export type Session = components['schemas']['SessionResponse'];
+export type Invitation = components['schemas']['InvitationSummary'];
 export type Membership = components['schemas']['MembershipSummary'];
 
 export class ApiError extends Error {
@@ -36,6 +37,39 @@ const parameters = (organizationSlug: string) => ({ path: { organizationSlug } }
 const csrf = (token: string) => ({ 'X-CSRF-TOKEN': token });
 
 export const api = {
+  invitations: (organizationSlug: string) =>
+    unwrap(
+      client.GET('/api/organizations/{organizationSlug}/invitations', {
+        params: parameters(organizationSlug),
+      }),
+    ),
+  createInvitation: (organizationSlug: string, email: string, token: string) =>
+    unwrap(
+      client.POST('/api/organizations/{organizationSlug}/invitations', {
+        params: parameters(organizationSlug),
+        body: { email },
+        headers: csrf(token),
+      }),
+    ),
+  revokeInvitation: (organizationSlug: string, invitation: Invitation, token: string) =>
+    unwrap(
+      client.POST('/api/organizations/{organizationSlug}/invitations/{invitationId}/revoke', {
+        params: { path: { organizationSlug, invitationId: invitation.id } },
+        body: { expectedVersion: invitation.version },
+        headers: csrf(token),
+      }),
+    ),
+  invitation: (invitationToken: string) =>
+    unwrap(
+      client.GET('/api/invitations/{invitationToken}', { params: { path: { invitationToken } } }),
+    ),
+  acceptInvitation: (invitationToken: string, token: string) =>
+    unwrap(
+      client.POST('/api/invitations/{invitationToken}/accept', {
+        params: { path: { invitationToken } },
+        headers: csrf(token),
+      }),
+    ),
   session: () => unwrap(client.GET('/api/session')),
   organizations: () => unwrap(client.GET('/api/organizations')),
   createOrganization: (name: string, token: string) =>

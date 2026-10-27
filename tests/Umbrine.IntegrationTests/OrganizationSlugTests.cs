@@ -72,7 +72,13 @@ public sealed class OrganizationSlugTests(FoundationFixture fixture)
             .Where(x => x.Action == "organization.slug-changed")
             .ToArray();
         Assert.Equal(2, history.Length);
-        Assert.Contains(history, x => x.Slug == changed.Slug && x.PreviousSlug == created.Slug);
+        Assert.Contains(
+            history,
+            x =>
+                x.Details is OrganizationSlugChangedV1 details
+                && details.Slug == changed.Slug
+                && details.PreviousSlug == created.Slug
+        );
 
         var similar = await directory.CreateAsync(changed.Slug, Token);
         Assert.NotEqual(changed.Slug, similar.Slug);

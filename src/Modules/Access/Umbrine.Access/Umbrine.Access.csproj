@@ -2,6 +2,7 @@
   <ItemGroup>
     <PackageReference Include="Gloaming.ActorIdentity" />
     <PackageReference Include="Gloaming.Tenancy" />
+    <PackageReference Include="Gloaming.Messaging.EntityFrameworkCore.Postgres" />
     <PackageReference Include="Gloaming.Auditing.EntityFrameworkCore" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
     <ProjectReference Include="../Umbrine.Access.Contracts/Umbrine.Access.Contracts.csproj" />

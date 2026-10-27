@@ -3,8 +3,10 @@ using System.Net;
 using System.Security.Claims;
 using System.Text.Encodings.Web;
 using Gloaming.ActorIdentity;
+using Gloaming.Messaging.EntityFrameworkCore;
 using Gloaming.Tenancy;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
@@ -16,6 +18,7 @@ using Npgsql;
 using Umbrine.Access;
 using Umbrine.Access.Contracts;
 using Umbrine.Access.Persistence;
+using Umbrine.Hosting;
 
 namespace Umbrine.IntegrationTests;
 
@@ -23,6 +26,9 @@ public sealed class FoundationFixture : IAsyncLifetime
 {
     private readonly string databaseName = $"umbrine_test_{Guid.NewGuid():N}";
     private string administration = null!;
+    private readonly IDataProtectionProvider protection = new EphemeralDataProtectionProvider();
+    public RecordingInvitationEmailSender Emails { get; } = new();
+    public string WorkerConnectionString { get; private set; } = null!;
     public string ConnectionString { get; private set; } = null!;
     public string SetupConnectionString { get; private set; } = null!;
     public FoundationApplication Application { get; private set; } = null!;
@@ -43,6 +49,7 @@ public sealed class FoundationFixture : IAsyncLifetime
             Database = databaseName,
         }.ConnectionString;
         var password = Guid.NewGuid().ToString("N");
+        var workerPassword = Guid.NewGuid().ToString("N");
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
         while (!File.Exists(Path.Combine(directory.FullName, "Umbrine.slnx")))
             directory =
@@ -66,6 +73,7 @@ public sealed class FoundationFixture : IAsyncLifetime
         start.ArgumentList.Add(migrator);
         start.Environment["ConnectionStrings__Setup"] = SetupConnectionString;
         start.Environment["Runtime__AccessPassword"] = password;
+        start.Environment["Runtime__AccessWorkerPassword"] = workerPassword;
         start.Environment.Remove("ConnectionStrings__DataProtection");
         using var process = Process.Start(start)!;
         var output = process.StandardOutput.ReadToEndAsync();
@@ -80,7 +88,12 @@ public sealed class FoundationFixture : IAsyncLifetime
             Username = "umbrine_access",
             Password = password,
         }.ConnectionString;
-        Application = new FoundationApplication(ConnectionString);
+        WorkerConnectionString = new NpgsqlConnectionStringBuilder(SetupConnectionString)
+        {
+            Username = "umbrine_access_worker",
+            Password = workerPassword,
+        }.ConnectionString;
+        Application = new FoundationApplication(ConnectionString, protection);
     }
 
     public async ValueTask DisposeAsync()
@@ -99,7 +112,11 @@ public sealed class FoundationFixture : IAsyncLifetime
         await drop.ExecuteNonQueryAsync();
     }
 
-    public HttpClient Client(string? subject = null)
+    public HttpClient Client(
+        string? subject = null,
+        string? email = null,
+        bool emailVerified = true
+    )
     {
         var client = Application.CreateClient(
             new WebApplicationFactoryClientOptions
@@ -110,6 +127,12 @@ public sealed class FoundationFixture : IAsyncLifetime
         );
         if (subject is not null)
             client.DefaultRequestHeaders.Add("Test-Subject", subject);
+        if (email is not null)
+        {
+            client.DefaultRequestHeaders.Add("Test-Email", email);
+            client.DefaultRequestHeaders.Add("Test-Email-Verified", emailVerified.ToString());
+        }
+
         return client;
     }
 
@@ -125,15 +148,57 @@ public sealed class FoundationFixture : IAsyncLifetime
             );
     }
 
-    public ServiceProvider Services(Guid user, Guid? organization)
+    public ServiceProvider Services(
+        Guid user,
+        Guid? organization,
+        string? verifiedEmail = null,
+        TimeProvider? clock = null
+    )
     {
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddAccessModule(ConnectionString);
+        AddProtection(services);
+        services.AddSingleton<IInvitationRecipient>(new TestRecipient(verifiedEmail));
+        if (clock is not null)
+            services.AddSingleton(clock);
         services.AddSingleton<IActorContextAccessor>(new TestActor(user));
         services.AddSingleton<ITenantContextAccessor>(new TestTenant(organization));
         return services.BuildServiceProvider();
     }
+
+    private void AddProtection(IServiceCollection services)
+    {
+        services.AddInvitationEmailProtection();
+        services.AddSingleton(protection);
+    }
+
+    public ServiceProvider DeliveryServices()
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddAccessDelivery(WorkerConnectionString, TimeSpan.Zero);
+        AddProtection(services);
+        services.AddSingleton<IInvitationEmailSender>(Emails);
+        return services.BuildServiceProvider();
+    }
+
+    public async Task DrainEmails()
+    {
+        while (true)
+        {
+            await using var provider = DeliveryServices();
+            await using var scope = provider.CreateAsyncScope();
+            if (
+                await scope
+                    .ServiceProvider.GetRequiredService<IOutboxDispatcher<AccessDbContext>>()
+                    .DispatchNextAsync(CancellationToken.None) == OutboxDispatchResult.NoWork
+            )
+                return;
+        }
+    }
+
+    private sealed record TestRecipient(string? VerifiedEmail) : IInvitationRecipient;
 
     private sealed class TestActor(Guid user) : IActorContextAccessor
     {
@@ -149,14 +214,26 @@ public sealed class FoundationFixture : IAsyncLifetime
     }
 }
 
-public sealed class FoundationApplication(string connectionString) : WebApplicationFactory<Program>
+public sealed class FoundationApplication(
+    string connectionString,
+    IDataProtectionProvider protection,
+    string environment = "Testing",
+    bool trustLocalEmail = false
+) : WebApplicationFactory<Program>
 {
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        builder.UseEnvironment("Testing");
+        builder.UseEnvironment(environment);
+        builder.UseSetting("Oidc:TrustLocalEmail", trustLocalEmail.ToString());
         builder.UseSetting("ConnectionStrings:Access", connectionString);
         builder.UseSetting("Oidc:Authority", "https://identity.test");
         builder.UseSetting("Oidc:ClientId", "test");
+        // The test provider overrides storage; Development still exercises production registration guards.
+        builder.UseSetting("ConnectionStrings:DataProtection", "UseDevelopmentStorage=true");
+        builder.UseSetting("Email:SmtpHost", "localhost");
+        builder.UseSetting("Email:FromAddress", "invitations@example.test");
+        builder.UseSetting("Email:PublicOrigin", "https://localhost");
+        builder.ConfigureServices(services => services.AddSingleton(protection));
         builder.ConfigureServices(services =>
             services
                 .AddAuthentication(options => options.DefaultAuthenticateScheme = "Test")
@@ -177,18 +254,47 @@ public sealed class FoundationApplication(string connectionString) : WebApplicat
                 return Task.FromResult(AuthenticateResult.NoResult());
             var identity = new ClaimsIdentity(
                 [
-                    new Claim("iss", "https://identity.test"),
+                    new Claim(
+                        "iss",
+                        Request.Headers["Test-Issuer"].FirstOrDefault() ?? "https://identity.test"
+                    ),
                     new Claim("sub", subject),
                     new Claim(ClaimTypes.NameIdentifier, subject),
                     new Claim("name", subject),
                 ],
                 Scheme.Name
             );
+            if (Request.Headers["Test-Email"] is { Count: > 0 } emails)
+                foreach (var email in emails)
+                    identity.AddClaim(new Claim("email", email!));
+            if (Request.Headers["Test-Email-Verified"] is { Count: > 0 } verified)
+                foreach (var value in verified)
+                    identity.AddClaim(new Claim("email_verified", value!));
             return Task.FromResult(
                 AuthenticateResult.Success(
                     new AuthenticationTicket(new ClaimsPrincipal(identity), Scheme.Name)
                 )
             );
         }
+    }
+}
+
+public sealed class RecordingInvitationEmailSender : IInvitationEmailSender
+{
+    public bool IsAvailable { get; set; } = true;
+    public System.Collections.Concurrent.ConcurrentQueue<Guid> DeliveryIds { get; } = new();
+    public System.Collections.Concurrent.ConcurrentQueue<InvitationEmail> Messages { get; } = new();
+
+    public Task SendAsync(
+        Guid deliveryId,
+        InvitationEmail email,
+        CancellationToken cancellationToken
+    )
+    {
+        if (!IsAvailable)
+            throw new IOException("Simulated SMTP outage.");
+        Messages.Enqueue(email);
+        DeliveryIds.Enqueue(deliveryId);
+        return Task.CompletedTask;
     }
 }

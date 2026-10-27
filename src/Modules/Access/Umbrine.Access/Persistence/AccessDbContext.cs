@@ -1,4 +1,6 @@
 using Gloaming.Auditing.EntityFrameworkCore;
+using Gloaming.Messaging.EntityFrameworkCore;
+using Gloaming.Messaging.EntityFrameworkCore.Postgres;
 using Microsoft.EntityFrameworkCore;
 
 namespace Umbrine.Access.Persistence;
@@ -10,11 +12,13 @@ public sealed class AccessDbContext(DbContextOptions<AccessDbContext> options) :
     internal DbSet<ExternalIdentityRow> Identities => Set<ExternalIdentityRow>();
     internal DbSet<OrganizationRow> Organizations => Set<OrganizationRow>();
     internal DbSet<OrganizationAddressRow> OrganizationAddresses => Set<OrganizationAddressRow>();
+    internal DbSet<InvitationRow> Invitations => Set<InvitationRow>();
     internal DbSet<MembershipRow> Memberships => Set<MembershipRow>();
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
         this.ValidateAuditChanges();
+        this.ValidateOutboxChanges();
         return base.SaveChanges(acceptAllChangesOnSuccess);
     }
 
@@ -24,12 +28,14 @@ public sealed class AccessDbContext(DbContextOptions<AccessDbContext> options) :
     )
     {
         this.ValidateAuditChanges();
+        this.ValidateOutboxChanges();
         return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
     }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema("access");
+        modelBuilder.ConfigurePostgresOutbox("access", "outbox_messages");
         modelBuilder
             .ConfigureAudit("access", "history")
             .Property(x => x.Details)
@@ -39,6 +45,7 @@ public sealed class AccessDbContext(DbContextOptions<AccessDbContext> options) :
         modelBuilder.ApplyConfiguration(new OrganizationConfiguration());
         modelBuilder.ApplyConfiguration(new MembershipConfiguration());
         modelBuilder.ApplyConfiguration(new OrganizationAddressConfiguration());
+        modelBuilder.ApplyConfiguration(new InvitationConfiguration());
     }
 }
 
@@ -77,4 +84,18 @@ internal sealed class OrganizationAddressRow
 {
     public required string Slug { get; init; }
     public Guid OrganizationId { get; init; }
+}
+
+internal sealed class InvitationRow
+{
+    public Guid Id { get; init; }
+    public Guid OrganizationId { get; init; }
+    public required string Email { get; init; }
+    public required string NormalizedEmail { get; init; }
+    public required string TokenHash { get; init; }
+    public DateTimeOffset CreatedAt { get; init; }
+    public DateTimeOffset ExpiresAt { get; init; }
+    public Guid? AcceptedBy { get; set; }
+    public bool IsRevoked { get; set; }
+    public long Version { get; set; } = 1;
 }

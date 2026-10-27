@@ -1,0 +1,59 @@
+using System.Text.Json.Serialization;
+
+namespace Umbrine.Access.Contracts;
+
+// Stable wire discriminators, independent of CLR names. Each action owns its versioned payload.
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
+[JsonDerivedType(typeof(AccountRegisteredV1), "account.registered.v1")]
+[JsonDerivedType(typeof(OrganizationCreatedV1), "organization.created.v1")]
+[JsonDerivedType(typeof(OrganizationRenamedV1), "organization.renamed.v1")]
+[JsonDerivedType(typeof(OrganizationSlugChangedV1), "organization.slug-changed.v1")]
+[JsonDerivedType(typeof(MembershipCreatedV1), "membership.created.v1")]
+[JsonDerivedType(typeof(MembershipSuspendedV1), "membership.suspended.v1")]
+[JsonDerivedType(typeof(InvitationCreatedV1), "invitation.created.v1")]
+[JsonDerivedType(typeof(InvitationAcceptedV1), "invitation.accepted.v1")]
+[JsonDerivedType(typeof(InvitationRevokedV1), "invitation.revoked.v1")]
+[JsonDerivedType(typeof(UnknownHistoryDetails), "unknown")]
+public abstract record AccessHistoryDetails(long Version);
+
+public sealed record AccountRegisteredV1(long Version) : AccessHistoryDetails(Version);
+
+public sealed record OrganizationCreatedV1(long Version, string Name, string? Slug)
+    : AccessHistoryDetails(Version);
+
+public sealed record OrganizationRenamedV1(long Version, string Name)
+    : AccessHistoryDetails(Version);
+
+public sealed record OrganizationSlugChangedV1(long Version, string Slug, string PreviousSlug)
+    : AccessHistoryDetails(Version);
+
+public sealed record MembershipCreatedV1(
+    long Version,
+    Guid MemberUserId,
+    bool IsActive,
+    bool CanAdminister,
+    bool CanManageBusinessGrants
+) : AccessHistoryDetails(Version);
+
+public sealed record MembershipSuspendedV1(
+    long Version,
+    Guid MemberUserId,
+    bool IsActive,
+    bool CanAdminister,
+    bool CanManageBusinessGrants
+) : AccessHistoryDetails(Version);
+
+public sealed record InvitationCreatedV1(long Version, Guid InvitationId, string RecipientEmail)
+    : AccessHistoryDetails(Version);
+
+public sealed record InvitationAcceptedV1(
+    long Version,
+    Guid InvitationId,
+    string RecipientEmail,
+    Guid MemberUserId
+) : AccessHistoryDetails(Version);
+
+public sealed record InvitationRevokedV1(long Version, Guid InvitationId, string RecipientEmail)
+    : AccessHistoryDetails(Version);
+
+public sealed record UnknownHistoryDetails() : AccessHistoryDetails(0);

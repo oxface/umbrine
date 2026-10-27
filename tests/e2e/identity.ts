@@ -1,0 +1,15 @@
+import { type Page } from '@playwright/test';
+
+export const password = 'Disposable-local-browser-test-2026!';
+
+export async function register(page: Page, username: string, email = `${username}@example.test`) {
+  await page.getByRole('link', { name: 'Sign in or create an account' }).click();
+  await page.getByRole('link', { name: 'Register', exact: true }).click();
+  await page.getByLabel('Username', { exact: false }).fill(username);
+  await page.getByLabel('Email', { exact: false }).fill(email);
+  await page.getByLabel('First name', { exact: false }).fill('Foundation');
+  await page.getByLabel('Last name', { exact: false }).fill(username);
+  await page.locator('#password').fill(password);
+  await page.locator('#password-confirm').fill(password);
+  await page.getByRole('button', { name: 'Register', exact: true }).click();
+}

@@ -46,10 +46,9 @@ internal sealed class AccountDirectory(
             db,
             new ActorContext(Actor.Human(new ActorId(user.Id.ToString("D")))),
             clock,
-            "account.registered",
             user.Id,
             null,
-            1
+            new AccountRegisteredV1(1)
         );
         try
         {

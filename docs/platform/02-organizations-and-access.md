@@ -24,11 +24,13 @@ The [implementation record](../architecture/03-foundation-implementation.md#orga
 
 Invitations are personal and non-transferable, as confirmed on 22 October 2026. Forwarding a link does not authorize another person's admission. Acceptance must establish that the authenticated application user is the intended recipient; an unresolved recipient/account mismatch creates no membership and does not bind the invitation to that account.
 
-The recipient can switch accounts or request a corrected invitation. Recipient confirmation mechanisms remain identity design.
+The recipient can switch accounts or request a corrected invitation. The [first implementation](../architecture/03-invitations-implementation.md) checks recipient proof from the trusted sign-in provider, then binds the accepted invitation to the authenticated application user. Local development explicitly emulates that proof; production provider mapping remains deferred. Creation queues email delivery and provides a copyable link. Delayed or failed delivery does not undo the invitation or create membership; administrators can also share its link directly.
 
 Reusing an already accepted invitation preserves the existing membership, business permissions and Personnel association. It creates no duplicate membership, restores no removed grants and does not undo a later suspension. These outcomes follow the separate admission, grant and suspension boundaries. The presentation of a repeated acceptance remains focused design.
 
-Newly issued invitations involving an existing or suspended membership remain separate focused policy; replaying an accepted invitation does not select a reactivation process.
+In the current foundation slice, a newly issued invitation accepted by an existing active member preserves their existing membership and permissions. A new invitation for a suspended member cannot reactivate them. Accepted invitations cannot be revoked to remove membership; membership suspension remains a separate action. Broader reactivation policy remains focused design.
+
+Active technical administrators can inspect invitation status and revoke an outstanding invitation. Expired and revoked invitations cannot be accepted. Replacing a lost or expired link requires revoking the outstanding invitation and creating another; acceptance/revocation history is retained. The initial lifetime and duplicate-handling details live in the [implementation record](../architecture/03-invitations-implementation.md#lifecycle-and-transactions).
 
 ### Initial business permission grants
 

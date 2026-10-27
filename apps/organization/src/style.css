@@ -309,3 +309,18 @@ small {
     padding: 23px;
   }
 }
+
+.invitations {
+  margin-top: 1.5rem;
+}
+.invitation-list {
+  list-style: none;
+  padding: 0;
+  overflow-wrap: anywhere;
+}
+.invitation-list li {
+  display: grid;
+  gap: 0.5rem;
+  padding-block: 1rem;
+  border-bottom: 1px solid var(--border);
+}

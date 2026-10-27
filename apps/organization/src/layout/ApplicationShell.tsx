@@ -1,4 +1,4 @@
-import { Link, Outlet } from '@tanstack/react-router';
+import { Link, Outlet, useLocation } from '@tanstack/react-router';
 import { AppShell } from '@umbrine/app-shell';
 import { ApiError } from '../api';
 import { Account } from '../account/AccountContext';
@@ -8,6 +8,7 @@ import { ErrorMessage } from '../components/ErrorMessage';
 
 export function ApplicationShell() {
   const session = useSession();
+  const location = useLocation();
   const account = !session.error && session.data;
 
   return (
@@ -48,7 +49,11 @@ export function ApplicationShell() {
           </h1>
           <p>Bring your organization, its people, and their work together.</p>
           {session.error instanceof ApiError && session.error.status === 401 ? (
-            <a className={buttonVariants()} data-slot="button" href="/auth/login">
+            <a
+              className={buttonVariants()}
+              data-slot="button"
+              href={`/auth/login?returnUrl=${encodeURIComponent(location.href)}`}
+            >
               Sign in or create an account <span aria-hidden="true">↗</span>
             </a>
           ) : (

@@ -5,6 +5,8 @@ import { Button } from '@umbrine/ui/components/button';
 import { Input } from '@umbrine/ui/components/input';
 import { Badge } from '@umbrine/ui/components/badge';
 import { ErrorMessage } from '../components/ErrorMessage';
+import { HistoryDetails } from '../components/HistoryDetails';
+import { InvitationsPanel } from '../components/InvitationsPanel';
 import { OrganizationAddressForm } from '../components/OrganizationAddressForm';
 import { useOrganization } from '../hooks/useOrganization';
 
@@ -17,6 +19,9 @@ const actions: Record<string, string> = {
   'organization.created': 'Organization created',
   'organization.renamed': 'Organization name updated',
   'organization.slug-changed': 'Organization address changed',
+  'invitation.created': 'Invitation created',
+  'invitation.accepted': 'Invitation accepted',
+  'invitation.revoked': 'Invitation revoked',
   'membership.created': 'Membership created',
   'membership.suspended': 'Membership suspended',
 };
@@ -105,6 +110,7 @@ function OrganizationDetails({ organizationSlug }: { organizationSlug: string })
               />
             )}
           </div>
+          {data.canAdminister && <InvitationsPanel organizationSlug={organizationSlug} />}
           {data.canAdminister && (
             <section className="members">
               <h2>Members</h2>
@@ -159,12 +165,7 @@ function OrganizationDetails({ organizationSlug }: { organizationSlug: string })
               {history.data?.map((entry) => (
                 <li key={entry.id}>
                   <strong>{actions[entry.action] ?? 'Organization updated'}</strong>
-                  {entry.name && <span>{entry.name}</span>}
-                  {entry.previousSlug && (
-                    <span>
-                      {entry.previousSlug} → {entry.slug}
-                    </span>
-                  )}
+                  <HistoryDetails details={entry.details} />
                   <small>
                     {members.data?.find((member) => member.userId === entry.actorId)?.displayName ??
                       'Organization member'}{' '}

@@ -12,6 +12,7 @@
       IsAspireProjectResource="false"
     />
     <ProjectReference Include="../../src/Umbrine.Server/Umbrine.Server.csproj" />
+    <ProjectReference Include="../../src/Umbrine.Worker/Umbrine.Worker.csproj" />
     <ProjectReference Include="../../src/Umbrine.Migrator/Umbrine.Migrator.csproj" />
   </ItemGroup>
 </Project>

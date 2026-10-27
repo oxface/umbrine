@@ -99,7 +99,7 @@ A fresh-context review of the remaining required administration and additional w
 
 ### Business acceptance map
 
-The bounded normal-path passes below completed with fresh-context consistency checks on 22 October 2026. The remaining supporting cases followed settled rules without requiring another policy decision. These are expected outcomes for later human, agent or automated acceptance checks; none has been executed against an implementation. Each owner retains its focused exceptions.
+The bounded normal-path passes below completed with fresh-context consistency checks on 22 October 2026. The remaining supporting cases followed settled rules without requiring another policy decision. These are expected outcomes for human, agent or automated acceptance checks. Selected foundation admission/invitation paths now have [implementation checks](architecture/03-invitations-implementation.md#verification-boundary); the broader business journeys remain unexecuted. Each owner retains its focused exceptions.
 
 | Journey | Cases and authoritative navigation |
 | --- | --- |

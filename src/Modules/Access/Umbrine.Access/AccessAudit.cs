@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Gloaming.ActorIdentity;
 using Gloaming.Auditing.EntityFrameworkCore;
+using Umbrine.Access.Contracts;
 using Umbrine.Access.Persistence;
 
 namespace Umbrine.Access;
@@ -11,19 +12,24 @@ internal static class AccessAudit
         AccessDbContext db,
         ActorContext actor,
         TimeProvider clock,
-        string action,
         Guid subject,
         Guid? organizationId,
-        long version,
-        string? name = null,
-        Guid? memberUserId = null,
-        bool? isActive = null,
-        bool? canAdminister = null,
-        bool? canManageBusinessGrants = null,
-        string? slug = null,
-        string? previousSlug = null
+        AccessHistoryDetails details
     )
     {
+        var (action, subjectType) = details switch
+        {
+            AccountRegisteredV1 => ("account.registered", "account"),
+            OrganizationCreatedV1 => ("organization.created", "organization"),
+            OrganizationRenamedV1 => ("organization.renamed", "organization"),
+            OrganizationSlugChangedV1 => ("organization.slug-changed", "organization"),
+            MembershipCreatedV1 => ("membership.created", "membership"),
+            MembershipSuspendedV1 => ("membership.suspended", "membership"),
+            InvitationCreatedV1 => ("invitation.created", "invitation"),
+            InvitationAcceptedV1 => ("invitation.accepted", "invitation"),
+            InvitationRevokedV1 => ("invitation.revoked", "invitation"),
+            _ => throw new ArgumentException("Unsupported audit payload.", nameof(details)),
+        };
         var now = clock.GetUtcNow();
         new EfAudit<AccessDbContext>(db).Stage(
             new AuditEntry(
@@ -32,37 +38,30 @@ internal static class AccessAudit
                 actor,
                 "access",
                 action,
-                action.StartsWith("membership.", StringComparison.Ordinal) ? "membership"
-                    : action.StartsWith("account.", StringComparison.Ordinal) ? "account"
-                    : "organization",
+                subjectType,
                 subject.ToString("D"),
                 "accepted",
                 1,
-                JsonSerializer.SerializeToElement(
-                    new HistoryDetailsV1(
-                        version,
-                        name,
-                        memberUserId,
-                        isActive,
-                        canAdminister,
-                        canManageBusinessGrants,
-                        slug,
-                        previousSlug
-                    )
-                ),
+                JsonSerializer.SerializeToElement(details, details.GetType()),
                 tenantKey: organizationId?.ToString("D")
             )
         );
     }
 
-    internal sealed record HistoryDetailsV1(
-        long Version,
-        string? Name,
-        Guid? MemberUserId,
-        bool? IsActive,
-        bool? CanAdminister,
-        bool? CanManageBusinessGrants,
-        string? Slug = null,
-        string? PreviousSlug = null
-    );
+    // Action + schema version select a whitelist. Existing immutable V1 records remain readable.
+    internal static AccessHistoryDetails Read(AuditRecord record) =>
+        (record.Action, record.SchemaVersion) switch
+        {
+            ("account.registered", 1) => record.Details.Deserialize<AccountRegisteredV1>()!,
+            ("organization.created", 1) => record.Details.Deserialize<OrganizationCreatedV1>()!,
+            ("organization.renamed", 1) => record.Details.Deserialize<OrganizationRenamedV1>()!,
+            ("organization.slug-changed", 1) =>
+                record.Details.Deserialize<OrganizationSlugChangedV1>()!,
+            ("membership.created", 1) => record.Details.Deserialize<MembershipCreatedV1>()!,
+            ("membership.suspended", 1) => record.Details.Deserialize<MembershipSuspendedV1>()!,
+            ("invitation.created", 1) => record.Details.Deserialize<InvitationCreatedV1>()!,
+            ("invitation.accepted", 1) => record.Details.Deserialize<InvitationAcceptedV1>()!,
+            ("invitation.revoked", 1) => record.Details.Deserialize<InvitationRevokedV1>()!,
+            _ => new UnknownHistoryDetails(),
+        };
 }

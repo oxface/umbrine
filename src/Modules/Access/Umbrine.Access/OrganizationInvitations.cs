@@ -1,0 +1,343 @@
+using System.Net.Mail;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using Gloaming.ActorIdentity;
+using Gloaming.Messaging;
+using Gloaming.Messaging.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+using Umbrine.Access.Contracts;
+using Umbrine.Access.Persistence;
+
+namespace Umbrine.Access;
+
+internal sealed class OrganizationInvitations(
+    IDbContextFactory<AccessDbContext> contexts,
+    AccessAuthorization authorization,
+    IActorContextAccessor actors,
+    IInvitationRecipient recipient,
+    IInvitationEmailProtector protector,
+    TimeProvider clock
+) : IOrganizationInvitations
+{
+    public async Task<IReadOnlyList<InvitationSummary>> ListAsync(
+        CancellationToken cancellationToken
+    )
+    {
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        var member = await authorization.RequireMemberAsync(db, true, cancellationToken);
+        var rows = await db
+            .Invitations.AsNoTracking()
+            .Where(x => x.OrganizationId == member.OrganizationId)
+            .OrderByDescending(x => x.CreatedAt)
+            .ThenByDescending(x => x.Id)
+            .ToArrayAsync(cancellationToken);
+        return rows.Select(Summary).ToArray();
+    }
+
+    public async Task<CreatedInvitation> CreateAsync(
+        string email,
+        CancellationToken cancellationToken
+    )
+    {
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        var member = await authorization.RequireMemberAsync(db, true, cancellationToken);
+        var normalized =
+            NormalizeEmail(email)
+            ?? throw new AccessValidationException("Enter a valid recipient email address.");
+        if (
+            await db.Invitations.AnyAsync(
+                x =>
+                    x.OrganizationId == member.OrganizationId
+                    && x.NormalizedEmail == normalized
+                    && x.AcceptedBy == null
+                    && !x.IsRevoked,
+                cancellationToken
+            )
+        )
+            throw new AccessValidationException(
+                "An open invitation already exists for this address. Revoke it before creating another."
+            );
+
+        var token = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32));
+        var now = clock.GetUtcNow();
+        var invitation = new InvitationRow
+        {
+            Id = Guid.CreateVersion7(),
+            OrganizationId = member.OrganizationId,
+            Email = email.Trim(),
+            NormalizedEmail = normalized,
+            TokenHash = Hash(token),
+            CreatedAt = now,
+            ExpiresAt = now.AddDays(7),
+        };
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        db.Invitations.Add(invitation);
+        var organizationName = await db
+            .Organizations.Where(x => x.Id == member.OrganizationId)
+            .Select(x => x.Name)
+            .SingleAsync(cancellationToken);
+        new EfOutbox<AccessDbContext>(db).Enqueue(
+            new OutgoingMessage(
+                Guid.CreateVersion7(),
+                InvitationEmailPublisher.Route,
+                InvitationEmailPublisher.MessageName,
+                1,
+                JsonSerializer.SerializeToElement(
+                    new InvitationEmailDeliveryV1(
+                        invitation.Id,
+                        protector.Protect(
+                            new InvitationEmail(
+                                invitation.Email,
+                                organizationName,
+                                token,
+                                invitation.ExpiresAt
+                            )
+                        )
+                    )
+                ),
+                tenantKey: invitation.OrganizationId.ToString("D")
+            )
+        );
+        Stage(
+            db,
+            invitation,
+            new InvitationCreatedV1(invitation.Version, invitation.Id, invitation.Email)
+        );
+        await SaveAsync(db, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return new CreatedInvitation(Summary(invitation), token);
+    }
+
+    public async Task RevokeAsync(
+        Guid invitationId,
+        long expectedVersion,
+        CancellationToken cancellationToken
+    )
+    {
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        var member = await authorization.RequireMemberAsync(db, true, cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var rows = await db
+            .Invitations.FromSql(
+                $"SELECT * FROM access.invitations WHERE \"Id\" = {invitationId} AND \"OrganizationId\" = {member.OrganizationId} FOR UPDATE"
+            )
+            .ToArrayAsync(cancellationToken);
+        var invitation = rows.SingleOrDefault() ?? throw new AccessDeniedException();
+        if (invitation.Version != expectedVersion)
+            throw new AccessConflictException();
+        if (invitation.AcceptedBy is not null)
+            throw new AccessValidationException(
+                "An accepted invitation cannot be revoked. Manage the membership separately."
+            );
+        if (invitation.IsRevoked)
+            return;
+
+        invitation.IsRevoked = true;
+        invitation.Version++;
+        Stage(
+            db,
+            invitation,
+            new InvitationRevokedV1(invitation.Version, invitation.Id, invitation.Email)
+        );
+        await SaveAsync(db, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+    }
+
+    public async Task<InvitationPreview> PreviewAsync(
+        string token,
+        CancellationToken cancellationToken
+    )
+    {
+        var user = authorization.UserId;
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        var invitation = await FindAsync(db, token, false, cancellationToken);
+        RequireRecipient(invitation, user);
+        return await PreviewAsync(db, invitation, user, cancellationToken);
+    }
+
+    public async Task<InvitationPreview> AcceptAsync(
+        string token,
+        CancellationToken cancellationToken
+    )
+    {
+        var user = authorization.UserId;
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        // Serialize acceptance/revocation so replay cannot duplicate membership or restore access.
+        var invitation = await FindAsync(db, token, true, cancellationToken);
+        RequireRecipient(invitation, user);
+        if (invitation.AcceptedBy is not null)
+            return await PreviewAsync(db, invitation, user, cancellationToken);
+        if (Status(invitation) != "Pending")
+            throw new AccessValidationException(
+                "This invitation is no longer open. Ask an organization administrator for a new invitation."
+            );
+
+        var member = await db.Memberships.SingleOrDefaultAsync(
+            x => x.OrganizationId == invitation.OrganizationId && x.UserId == user,
+            cancellationToken
+        );
+        if (member is { IsActive: false })
+            throw new AccessValidationException(
+                "Your membership is suspended. An invitation cannot restore it; contact an organization administrator."
+            );
+        if (member is null)
+        {
+            member = new MembershipRow
+            {
+                OrganizationId = invitation.OrganizationId,
+                UserId = user,
+            };
+            db.Memberships.Add(member);
+            AccessAudit.Stage(
+                db,
+                actors.Current,
+                clock,
+                user,
+                invitation.OrganizationId,
+                new MembershipCreatedV1(member.Version, user, true, false, false)
+            );
+        }
+
+        invitation.AcceptedBy = user;
+        invitation.Version++;
+        Stage(
+            db,
+            invitation,
+            new InvitationAcceptedV1(invitation.Version, invitation.Id, invitation.Email, user)
+        );
+        await SaveAsync(db, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return await PreviewAsync(db, invitation, user, cancellationToken);
+    }
+
+    private static async Task<InvitationRow> FindAsync(
+        AccessDbContext db,
+        string token,
+        bool lockRow,
+        CancellationToken cancellationToken
+    )
+    {
+        if (token is not { Length: 64 } || token.Any(c => !char.IsAsciiHexDigit(c)))
+            throw new AccessDeniedException();
+        var hash = Hash(token);
+        if (lockRow)
+        {
+            var rows = await db
+                .Invitations.FromSql(
+                    $"SELECT * FROM access.invitations WHERE \"TokenHash\" = {hash} FOR UPDATE"
+                )
+                .ToArrayAsync(cancellationToken);
+            return rows.SingleOrDefault() ?? throw new AccessDeniedException();
+        }
+
+        return await db
+                .Invitations.AsNoTracking()
+                .SingleOrDefaultAsync(x => x.TokenHash == hash, cancellationToken)
+            ?? throw new AccessDeniedException();
+    }
+
+    private void RequireRecipient(InvitationRow invitation, Guid user)
+    {
+        if (invitation.AcceptedBy is { } accepted)
+        {
+            if (accepted != user)
+                throw new AccessDeniedException();
+            return;
+        }
+
+        if (NormalizeEmail(recipient.VerifiedEmail) != invitation.NormalizedEmail)
+            throw new AccessDeniedException();
+    }
+
+    private async Task<InvitationPreview> PreviewAsync(
+        AccessDbContext db,
+        InvitationRow invitation,
+        Guid user,
+        CancellationToken cancellationToken
+    )
+    {
+        var organization = await db
+            .Organizations.AsNoTracking()
+            .SingleAsync(x => x.Id == invitation.OrganizationId, cancellationToken);
+        var active = await db
+            .Memberships.AsNoTracking()
+            .AnyAsync(
+                x => x.OrganizationId == organization.Id && x.UserId == user && x.IsActive,
+                cancellationToken
+            );
+        return new InvitationPreview(
+            organization.Name,
+            organization.Slug,
+            Status(invitation),
+            active
+        );
+    }
+
+    private InvitationSummary Summary(InvitationRow invitation) =>
+        new(
+            invitation.Id,
+            invitation.Email,
+            Status(invitation),
+            invitation.CreatedAt,
+            invitation.ExpiresAt,
+            invitation.AcceptedBy,
+            invitation.Version
+        );
+
+    private string Status(InvitationRow invitation) =>
+        invitation.AcceptedBy is not null ? "Accepted"
+        : invitation.IsRevoked ? "Revoked"
+        : invitation.ExpiresAt <= clock.GetUtcNow() ? "Expired"
+        : "Pending";
+
+    private void Stage(
+        AccessDbContext db,
+        InvitationRow invitation,
+        AccessHistoryDetails details
+    ) =>
+        AccessAudit.Stage(
+            db,
+            actors.Current,
+            clock,
+            invitation.Id,
+            invitation.OrganizationId,
+            details
+        );
+
+    private static string Hash(string token) =>
+        Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
+
+    private static string? NormalizeEmail(string? email)
+    {
+        var text = email?.Trim();
+        return
+            text is { Length: > 0 and <= 254 }
+            && MailAddress.TryCreate(text, out var address)
+            && string.Equals(text, address.Address, StringComparison.OrdinalIgnoreCase)
+            && address.Host.Contains('.', StringComparison.Ordinal)
+            ? text.ToUpperInvariant()
+            : null;
+    }
+
+    private static async Task SaveAsync(AccessDbContext db, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new AccessConflictException();
+        }
+        catch (DbUpdateException error)
+            when (error.InnerException
+                    is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation }
+            )
+        {
+            throw new AccessConflictException();
+        }
+    }
+}

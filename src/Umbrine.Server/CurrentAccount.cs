@@ -2,9 +2,11 @@ using Umbrine.Access.Contracts;
 
 namespace Umbrine.Server;
 
-internal sealed class CurrentAccount
+internal sealed class CurrentAccount : IInvitationRecipient
 {
     private ApplicationUser? user;
+
+    public string? VerifiedEmail { get; private set; }
 
     internal ApplicationUser RequireUser() =>
         user
@@ -12,7 +14,7 @@ internal sealed class CurrentAccount
             "The authenticated account has not been established."
         );
 
-    internal void Establish(ApplicationUser account)
+    internal void Establish(ApplicationUser account, string? verifiedEmail)
     {
         ArgumentNullException.ThrowIfNull(account);
 
@@ -22,5 +24,6 @@ internal sealed class CurrentAccount
             );
 
         user = account;
+        VerifiedEmail = verifiedEmail;
     }
 }

@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Azure.Extensions.AspNetCore.DataProtection.Blobs" />
+    <PackageReference Include="Azure.Storage.Blobs" />
+    <PackageReference Include="Azure.Identity" />
+    <PackageReference Include="MailKit" />
+    <ProjectReference Include="../Modules/Access/Umbrine.Access.Contracts/Umbrine.Access.Contracts.csproj" />
+  </ItemGroup>
+</Project>
