@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Diagnostics;
 using Umbrine.Access;
 using Umbrine.Access.Contracts;
 using Umbrine.Server;
+using Umbrine.Server.Endpoints.Access;
 using Umbrine.ServiceDefaults;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -92,6 +93,10 @@ internal sealed class AccessExceptionHandler(IProblemDetailsService problems) : 
             HttpActorResolutionException => (
                 StatusCodes.Status403Forbidden,
                 "Your account could not be resolved."
+            ),
+            OrganizationSlugUnavailableException => (
+                StatusCodes.Status409Conflict,
+                "This organization address is already in use. Choose another."
             ),
             AccessConflictException => (
                 StatusCodes.Status409Conflict,

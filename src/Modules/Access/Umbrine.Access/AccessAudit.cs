@@ -19,7 +19,9 @@ internal static class AccessAudit
         Guid? memberUserId = null,
         bool? isActive = null,
         bool? canAdminister = null,
-        bool? canManageBusinessGrants = null
+        bool? canManageBusinessGrants = null,
+        string? slug = null,
+        string? previousSlug = null
     )
     {
         var now = clock.GetUtcNow();
@@ -43,7 +45,9 @@ internal static class AccessAudit
                         memberUserId,
                         isActive,
                         canAdminister,
-                        canManageBusinessGrants
+                        canManageBusinessGrants,
+                        slug,
+                        previousSlug
                     )
                 ),
                 tenantKey: organizationId?.ToString("D")
@@ -57,6 +61,8 @@ internal static class AccessAudit
         Guid? MemberUserId,
         bool? IsActive,
         bool? CanAdminister,
-        bool? CanManageBusinessGrants
+        bool? CanManageBusinessGrants,
+        string? Slug = null,
+        string? PreviousSlug = null
     );
 }

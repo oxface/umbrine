@@ -41,6 +41,40 @@ test('native sign-in, organizations, history, suspension and logout', async ({ p
   await page.reload();
   await page.getByRole('heading', { name: `${firstName} revised`, exact: true }).waitFor();
   await page.getByText('Organization name updated', { exact: true }).waitFor();
+  const originalSlug = new URL(firstUrl).pathname.split('/').at(-1)!;
+  expect(originalSlug).toContain('aster-');
+  const changedSlug = `aster-short-${user}`;
+  await page.getByLabel('Organization address', { exact: true }).fill(changedSlug);
+  await page.getByRole('button', { name: 'Update address', exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/organizations/${changedSlug}$`));
+  const aliasUrl = page.url();
+  await page.goto(firstUrl);
+  await expect(page).toHaveURL(aliasUrl);
+  await page.getByLabel('Organization address', { exact: true }).fill(originalSlug);
+  await page.getByRole('button', { name: 'Update address', exact: true }).click();
+  await expect(page).toHaveURL(firstUrl);
+  await page.goto(aliasUrl);
+  await expect(page).toHaveURL(firstUrl);
+  await page.getByText('Organization address changed', { exact: true }).first().waitFor();
+  const redirectedWrite = await page.evaluate(
+    async ({ alias, token }) => {
+      const apiPath = new URL(alias).pathname.replace('/organizations/', '/api/organizations/');
+      const current = await (await fetch(apiPath)).json();
+      const response = await fetch(apiPath, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token },
+        body: JSON.stringify({ name: current.name, expectedVersion: current.version }),
+      });
+      return {
+        status: response.status,
+        redirected: response.redirected,
+        slug: (await response.json()).slug,
+      };
+    },
+    { alias: aliasUrl, token: session.csrfToken },
+  );
+  expect(redirectedWrite).toEqual({ status: 200, redirected: true, slug: originalSlug });
+
   await page.setViewportSize({ width: 390, height: 844 });
   if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth))
     throw new Error('The mobile organization screen overflows horizontally.');

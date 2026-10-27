@@ -5,6 +5,7 @@ import { Button } from '@umbrine/ui/components/button';
 import { Input } from '@umbrine/ui/components/input';
 import { Badge } from '@umbrine/ui/components/badge';
 import { ErrorMessage } from '../components/ErrorMessage';
+import { OrganizationAddressForm } from '../components/OrganizationAddressForm';
 import { useOrganization } from '../hooks/useOrganization';
 
 function formName(form: HTMLFormElement) {
@@ -15,18 +16,20 @@ function formName(form: HTMLFormElement) {
 const actions: Record<string, string> = {
   'organization.created': 'Organization created',
   'organization.renamed': 'Organization name updated',
+  'organization.slug-changed': 'Organization address changed',
   'membership.created': 'Membership created',
   'membership.suspended': 'Membership suspended',
 };
 
 export function OrganizationView() {
-  const { organizationId } = useParams({ from: '/organizations/$organizationId' });
-  return <OrganizationDetails key={organizationId} organizationId={organizationId} />;
+  const { organizationSlug } = useParams({ from: '/organizations/$organizationSlug' });
+  return <OrganizationDetails key={organizationSlug} organizationSlug={organizationSlug} />;
 }
 
-function OrganizationDetails({ organizationId }: { organizationId: string }) {
+function OrganizationDetails({ organizationSlug }: { organizationSlug: string }) {
   const account = useAccount();
-  const { organization, members, history, rename, suspend } = useOrganization(organizationId);
+  const { organization, members, history, rename, changeSlug, suspend } =
+    useOrganization(organizationSlug);
 
   if (organization.isPending) return <p role="status">Opening organization…</p>;
   if (organization.error)
@@ -58,7 +61,7 @@ function OrganizationDetails({ organizationId }: { organizationId: string }) {
             <h2>Organization details</h2>
             {data.canAdminister ? (
               <form
-                key={`${organizationId}:${data.version}`}
+                key={`${organizationSlug}:${data.version}`}
                 onSubmit={(event) => {
                   event.preventDefault();
                   rename.mutate(formName(event.currentTarget));
@@ -90,6 +93,16 @@ function OrganizationDetails({ organizationId }: { organizationId: string }) {
               </form>
             ) : (
               <p>{data.name}</p>
+            )}
+            {data.canAdminister && (
+              <OrganizationAddressForm
+                key={`address:${data.id}:${data.version}`}
+                slug={data.slug}
+                pending={changeSlug.isPending}
+                error={changeSlug.error}
+                onSubmit={(slug) => changeSlug.mutate(slug)}
+                onRefresh={() => organization.refetch()}
+              />
             )}
           </div>
           {data.canAdminister && (
@@ -147,6 +160,11 @@ function OrganizationDetails({ organizationId }: { organizationId: string }) {
                 <li key={entry.id}>
                   <strong>{actions[entry.action] ?? 'Organization updated'}</strong>
                   {entry.name && <span>{entry.name}</span>}
+                  {entry.previousSlug && (
+                    <span>
+                      {entry.previousSlug} → {entry.slug}
+                    </span>
+                  )}
                   <small>
                     {members.data?.find((member) => member.userId === entry.actorId)?.displayName ??
                       'Organization member'}{' '}

@@ -3,6 +3,7 @@ using Gloaming.ActorIdentity;
 using Gloaming.Auditing.EntityFrameworkCore;
 using Gloaming.Tenancy;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using Umbrine.Access.Contracts;
 using Umbrine.Access.Persistence;
 
@@ -40,6 +41,7 @@ internal sealed class OrganizationAccess(
             select new OrganizationSummary(
                 organization.Id,
                 organization.Name,
+                organization.Slug,
                 organization.Version,
                 membership.CanAdminister,
                 membership.CanManageBusinessGrants
@@ -54,56 +56,147 @@ internal sealed class OrganizationAccess(
     {
         var user = UserId;
         name = ValidName(name);
-        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var organization = new OrganizationRow { Id = Guid.CreateVersion7(), Name = name };
-        var membership = new MembershipRow
+        var baseSlug = OrganizationSlug.FromName(name);
+        for (var attempt = 0; attempt < 5; attempt++)
         {
-            OrganizationId = organization.Id,
-            UserId = user,
-            CanAdminister = true,
-            CanManageBusinessGrants = true,
-        };
-        db.Organizations.Add(organization);
-        db.Memberships.Add(membership);
-        AccessAudit.Stage(
-            db,
-            actors.Current,
-            clock,
-            "organization.created",
-            organization.Id,
-            organization.Id,
-            1,
-            name
-        );
-        AccessAudit.Stage(
-            db,
-            actors.Current,
-            clock,
-            "membership.created",
-            user,
-            organization.Id,
-            1,
-            memberUserId: user,
-            isActive: membership.IsActive,
-            canAdminister: membership.CanAdminister,
-            canManageBusinessGrants: membership.CanManageBusinessGrants
-        );
-        await db.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
-        return Summary(organization, membership);
+            await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+            await using var transaction = await db.Database.BeginTransactionAsync(
+                cancellationToken
+            );
+            var organization = new OrganizationRow
+            {
+                Id = Guid.CreateVersion7(),
+                Name = name,
+                Slug = attempt == 0 ? baseSlug : OrganizationSlug.WithSuffix(baseSlug),
+            };
+            var membership = new MembershipRow
+            {
+                OrganizationId = organization.Id,
+                UserId = user,
+                CanAdminister = true,
+                CanManageBusinessGrants = true,
+            };
+            db.Organizations.Add(organization);
+            db.OrganizationAddresses.Add(
+                new OrganizationAddressRow
+                {
+                    Slug = organization.Slug,
+                    OrganizationId = organization.Id,
+                }
+            );
+            db.Memberships.Add(membership);
+            AccessAudit.Stage(
+                db,
+                actors.Current,
+                clock,
+                "organization.created",
+                organization.Id,
+                organization.Id,
+                1,
+                name,
+                slug: organization.Slug
+            );
+            AccessAudit.Stage(
+                db,
+                actors.Current,
+                clock,
+                "membership.created",
+                user,
+                organization.Id,
+                1,
+                memberUserId: user,
+                isActive: membership.IsActive,
+                canAdminister: membership.CanAdminister,
+                canManageBusinessGrants: membership.CanManageBusinessGrants
+            );
+            try
+            {
+                await db.SaveChangesAsync(cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
+                return Summary(organization, membership);
+            }
+            catch (DbUpdateException error) when (IsSlugConflict(error))
+            {
+                // A fresh context/transaction on the next attempt avoids reusing an aborted PostgreSQL transaction.
+            }
+        }
+
+        throw new OrganizationSlugUnavailableException();
     }
 
-    public async Task<bool> CanEnterAsync(Guid organizationId, CancellationToken cancellationToken)
+    public async Task<OrganizationAdmission?> ResolveAdmissionAsync(
+        string address,
+        CancellationToken cancellationToken
+    )
     {
         var user = UserId;
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        return await db
-            .Memberships.AsNoTracking()
-            .AnyAsync(
-                x => x.OrganizationId == organizationId && x.UserId == user && x.IsActive,
-                cancellationToken
+        var slug = OrganizationSlug.TryNormalize(address);
+        if (slug is null)
+            return null;
+
+        var organizations = db
+            .Organizations.AsNoTracking()
+            .Where(x =>
+                db.OrganizationAddresses.Any(a => a.Slug == slug && a.OrganizationId == x.Id)
             );
+
+        return await (
+            from organization in organizations
+            join membership in db.Memberships.AsNoTracking()
+                on organization.Id equals membership.OrganizationId
+            where membership.UserId == user && membership.IsActive
+            select new OrganizationAdmission(organization.Id, organization.Slug)
+        ).SingleOrDefaultAsync(cancellationToken);
+    }
+
+    public async Task<OrganizationSummary> ChangeSlugAsync(
+        string slug,
+        long expectedVersion,
+        CancellationToken cancellationToken
+    )
+    {
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var member = await RequireMemberAsync(db, true, cancellationToken);
+        slug = OrganizationSlug.Normalize(slug);
+        var organization = await db.Organizations.SingleAsync(
+            x => x.Id == member.OrganizationId,
+            cancellationToken
+        );
+        if (organization.Version != expectedVersion)
+            throw new AccessConflictException();
+        if (organization.Slug == slug)
+            return Summary(organization, member);
+
+        var claimed = await db.OrganizationAddresses.SingleOrDefaultAsync(
+            x => x.Slug == slug,
+            cancellationToken
+        );
+        if (claimed is not null && claimed.OrganizationId != organization.Id)
+            throw new OrganizationSlugUnavailableException();
+        if (claimed is null)
+            db.OrganizationAddresses.Add(
+                new OrganizationAddressRow { Slug = slug, OrganizationId = organization.Id }
+            );
+
+        var previous = organization.Slug;
+        organization.Slug = slug;
+        organization.Version++;
+        AccessAudit.Stage(
+            db,
+            actors.Current,
+            clock,
+            "organization.slug-changed",
+            organization.Id,
+            organization.Id,
+            organization.Version,
+            slug: slug,
+            previousSlug: previous
+        );
+        await SaveAsync(db, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return Summary(organization, member);
     }
 
     public async Task<OrganizationSummary> GetAsync(CancellationToken cancellationToken)
@@ -237,7 +330,9 @@ internal sealed class OrganizationAccess(
                     details.MemberUserId,
                     details.IsActive,
                     details.CanAdminister,
-                    details.CanManageBusinessGrants
+                    details.CanManageBusinessGrants,
+                    details.Slug,
+                    details.PreviousSlug
                 );
             })
             .ToArray();
@@ -269,6 +364,7 @@ internal sealed class OrganizationAccess(
         new(
             organization.Id,
             organization.Name,
+            organization.Slug,
             organization.Version,
             member.CanAdminister,
             member.CanManageBusinessGrants
@@ -281,11 +377,23 @@ internal sealed class OrganizationAccess(
         return name.Trim();
     }
 
+    private static bool IsSlugConflict(DbUpdateException error) =>
+        error.InnerException
+            is PostgresException
+            {
+                SqlState: PostgresErrorCodes.UniqueViolation,
+                ConstraintName: "pk_organization_addresses" or "ux_organizations_slug",
+            };
+
     private static async Task SaveAsync(AccessDbContext db, CancellationToken cancellationToken)
     {
         try
         {
             await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException error) when (IsSlugConflict(error))
+        {
+            throw new OrganizationSlugUnavailableException();
         }
         catch (DbUpdateConcurrencyException)
         {

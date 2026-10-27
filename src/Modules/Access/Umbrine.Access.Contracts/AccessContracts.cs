@@ -7,10 +7,13 @@ public sealed record ApplicationUser(Guid Id, string DisplayName);
 public sealed record OrganizationSummary(
     Guid Id,
     string Name,
+    string Slug,
     long Version,
     bool CanAdminister,
     bool CanManageBusinessGrants
 );
+
+public sealed record OrganizationAdmission(Guid Id, string Slug);
 
 public sealed record MembershipSummary(
     Guid UserId,
@@ -31,7 +34,9 @@ public sealed record OrganizationHistoryEntry(
     Guid? MemberUserId,
     bool? IsActive,
     bool? CanAdminister,
-    bool? CanManageBusinessGrants
+    bool? CanManageBusinessGrants,
+    string? Slug,
+    string? PreviousSlug
 );
 
 /// <summary>Called only after native authentication has validated the external identity.</summary>
@@ -49,7 +54,15 @@ public interface IOrganizationAccess
 {
     Task<IReadOnlyList<OrganizationSummary>> ListAsync(CancellationToken cancellationToken);
     Task<OrganizationSummary> CreateAsync(string name, CancellationToken cancellationToken);
-    Task<bool> CanEnterAsync(Guid organizationId, CancellationToken cancellationToken);
+    Task<OrganizationAdmission?> ResolveAdmissionAsync(
+        string address,
+        CancellationToken cancellationToken
+    );
+    Task<OrganizationSummary> ChangeSlugAsync(
+        string slug,
+        long expectedVersion,
+        CancellationToken cancellationToken
+    );
     Task<OrganizationSummary> GetAsync(CancellationToken cancellationToken);
     Task<OrganizationSummary> RenameAsync(
         string name,
@@ -72,3 +85,5 @@ public sealed class AccessDeniedException : Exception { }
 public sealed class AccessConflictException : Exception { }
 
 public sealed class AccessValidationException(string message) : Exception(message);
+
+public sealed class OrganizationSlugUnavailableException : Exception { }

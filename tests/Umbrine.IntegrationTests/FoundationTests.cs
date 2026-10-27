@@ -7,7 +7,8 @@ using Umbrine.Access.Contracts;
 
 namespace Umbrine.IntegrationTests;
 
-public sealed class FoundationTests(FoundationFixture fixture) : IClassFixture<FoundationFixture>
+[Collection("Foundation")]
+public sealed class FoundationTests(FoundationFixture fixture)
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -76,7 +77,7 @@ public sealed class FoundationTests(FoundationFixture fixture) : IClassFixture<F
         await using var foreign = fixture.Services(outsider.Id, organization.Id);
         var denied = foreign.GetRequiredService<IOrganizationAccess>();
         Assert.Empty(await denied.ListAsync(Token));
-        Assert.False(await denied.CanEnterAsync(organization.Id, Token));
+        Assert.Null(await denied.ResolveAdmissionAsync(organization.Slug, Token));
         await Assert.ThrowsAsync<AccessDeniedException>(() => denied.GetAsync(Token));
         await Assert.ThrowsAsync<AccessDeniedException>(() =>
             denied.RenameAsync("Intruder", 1, Token)
@@ -97,6 +98,7 @@ public sealed class FoundationTests(FoundationFixture fixture) : IClassFixture<F
         var access = selected.GetRequiredService<IOrganizationAccess>();
         var updated = await access.RenameAsync("Revised", 1, Token);
         Assert.Equal(2, updated.Version);
+        Assert.Equal(created.Slug, updated.Slug);
         await Assert.ThrowsAsync<AccessConflictException>(() =>
             access.RenameAsync("Stale", 1, Token)
         );
@@ -175,7 +177,7 @@ public sealed class FoundationTests(FoundationFixture fixture) : IClassFixture<F
             HttpStatusCode.Forbidden,
             (
                 await foreign.GetAsync(
-                    $"/api/organizations/{organization.Id}",
+                    $"/api/organizations/{organization.Slug}",
                     cancellationToken: Token
                 )
             ).StatusCode
@@ -193,7 +195,7 @@ public sealed class FoundationTests(FoundationFixture fixture) : IClassFixture<F
             HttpStatusCode.Conflict,
             (
                 await owner.PutAsJsonAsync(
-                    $"/api/organizations/{organization.Id}",
+                    $"/api/organizations/{organization.Slug}",
                     new { name = "Stale", expectedVersion = 0 },
                     cancellationToken: Token
                 )
@@ -203,7 +205,7 @@ public sealed class FoundationTests(FoundationFixture fixture) : IClassFixture<F
             HttpStatusCode.UnprocessableEntity,
             (
                 await owner.PutAsJsonAsync(
-                    $"/api/organizations/{organization.Id}",
+                    $"/api/organizations/{organization.Slug}",
                     new { name = " ", expectedVersion = 1 },
                     cancellationToken: Token
                 )
@@ -245,7 +247,7 @@ public sealed class FoundationTests(FoundationFixture fixture) : IClassFixture<F
             HttpStatusCode.NoContent,
             (
                 await client.PostAsJsonAsync(
-                    $"/api/organizations/{first.Id}/members/{session.User.Id}/suspend",
+                    $"/api/organizations/{first.Slug}/members/{session.User.Id}/suspend",
                     new { expectedVersion = 1 },
                     cancellationToken: Token
                 )
@@ -254,13 +256,13 @@ public sealed class FoundationTests(FoundationFixture fixture) : IClassFixture<F
         Assert.Equal(
             HttpStatusCode.Forbidden,
             (
-                await client.GetAsync($"/api/organizations/{first.Id}", cancellationToken: Token)
+                await client.GetAsync($"/api/organizations/{first.Slug}", cancellationToken: Token)
             ).StatusCode
         );
         Assert.Equal(
             HttpStatusCode.OK,
             (
-                await client.GetAsync($"/api/organizations/{second.Id}", cancellationToken: Token)
+                await client.GetAsync($"/api/organizations/{second.Slug}", cancellationToken: Token)
             ).StatusCode
         );
         Assert.Equal(
@@ -324,6 +326,8 @@ public sealed class FoundationTests(FoundationFixture fixture) : IClassFixture<F
                 "CREATE TABLE access.forbidden (id int)",
                 "UPDATE access.history SET action = 'forged'",
                 "DELETE FROM access.history",
+                "UPDATE access.organization_addresses SET \"Slug\" = 'forged'",
+                "DELETE FROM access.organization_addresses",
             }
         )
         {

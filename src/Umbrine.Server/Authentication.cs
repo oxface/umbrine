@@ -78,7 +78,7 @@ internal static class Authentication
         builder.Services.AddAuthorization();
         builder.Services.AddScoped<CurrentAccount>();
         builder.Services.AddHttpActorContext<ApplicationActorResolver>();
-        builder.Services.AddRouteTenancy<OrganizationTenantResolver>("organizationId");
+        builder.Services.AddRouteTenancy<OrganizationTenantResolver>("organizationSlug");
         builder.Services.AddAntiforgery(options =>
         {
             options.HeaderName = "X-CSRF-TOKEN";

@@ -34,17 +34,14 @@ public static class AccessDatabaseSetup
         await connection.OpenAsync(cancellationToken);
 
         const string role = "umbrine_access";
-        await using var exists = new NpgsqlCommand(
-            "SELECT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = @role)",
-            connection
-        );
-        exists.Parameters.AddWithValue("role", role);
-        bool found = (bool)(await exists.ExecuteScalarAsync(cancellationToken))!;
-
         await using var format = new NpgsqlCommand(
-            found
-                ? "SELECT format('ALTER ROLE %I LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD %L', @role, @password)"
-                : "SELECT format('CREATE ROLE %I LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD %L', @role, @password)",
+            """
+            SELECT format(
+                '%s ROLE %I LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD %L',
+                CASE WHEN EXISTS (SELECT 1 FROM pg_roles WHERE rolname = @role)
+                    THEN 'ALTER' ELSE 'CREATE' END,
+                @role, @password)
+            """,
             connection
         );
         format.Parameters.AddWithValue("role", role);
@@ -54,7 +51,13 @@ public static class AccessDatabaseSetup
         await createRole.ExecuteNonQueryAsync(cancellationToken);
 
         await using var grants = new NpgsqlCommand(
-            "GRANT USAGE ON SCHEMA access TO umbrine_access; GRANT SELECT, INSERT, UPDATE ON access.accounts, access.external_identities, access.organizations, access.memberships TO umbrine_access; GRANT SELECT, INSERT ON access.history TO umbrine_access;",
+            """
+            GRANT USAGE ON SCHEMA access TO umbrine_access;
+            GRANT SELECT, INSERT, UPDATE ON
+                access.accounts, access.external_identities, access.organizations, access.memberships
+                TO umbrine_access;
+            GRANT SELECT, INSERT ON access.organization_addresses, access.history TO umbrine_access;
+            """,
             connection
         );
         await grants.ExecuteNonQueryAsync(cancellationToken);

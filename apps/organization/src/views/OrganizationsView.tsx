@@ -49,8 +49,8 @@ export function OrganizationsView() {
               <Link
                 className="organization-card"
                 key={organization.id}
-                to="/organizations/$organizationId"
-                params={{ organizationId: organization.id }}
+                to="/organizations/$organizationSlug"
+                params={{ organizationSlug: organization.slug }}
               >
                 <span className="organization-icon">
                   {organization.name.slice(0, 1).toUpperCase()}

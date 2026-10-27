@@ -18,8 +18,8 @@ export function useOrganizations() {
     onSuccess: async (organization) => {
       await client.invalidateQueries({ queryKey: ['organizations', account.user.id] });
       await navigate({
-        to: '/organizations/$organizationId',
-        params: { organizationId: organization.id },
+        to: '/organizations/$organizationSlug',
+        params: { organizationSlug: organization.slug },
       });
     },
   });

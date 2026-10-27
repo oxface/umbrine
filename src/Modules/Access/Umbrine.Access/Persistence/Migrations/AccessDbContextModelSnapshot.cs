@@ -164,6 +164,27 @@ namespace Umbrine.Access.Persistence.Migrations
                     b.ToTable("memberships", "access");
                 });
 
+            modelBuilder.Entity("Umbrine.Access.Persistence.OrganizationAddressRow", b =>
+                {
+                    b.Property<string>("Slug")
+                        .HasMaxLength(63)
+                        .HasColumnType("character varying(63)")
+                        .UseCollation("C");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Slug")
+                        .HasName("pk_organization_addresses");
+
+                    b.HasIndex("OrganizationId");
+
+                    b.ToTable("organization_addresses", "access", t =>
+                        {
+                            t.HasCheckConstraint("ck_organization_addresses_slug", "\"Slug\" ~ '^[a-z0-9]+(-[a-z0-9]+)*$'");
+                        });
+                });
+
             modelBuilder.Entity("Umbrine.Access.Persistence.OrganizationRow", b =>
                 {
                     b.Property<Guid>("Id")
@@ -174,11 +195,21 @@ namespace Umbrine.Access.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasMaxLength(63)
+                        .HasColumnType("character varying(63)")
+                        .UseCollation("C");
+
                     b.Property<long>("Version")
                         .IsConcurrencyToken()
                         .HasColumnType("bigint");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Slug")
+                        .IsUnique()
+                        .HasDatabaseName("ux_organizations_slug");
 
                     b.ToTable("organizations", "access");
                 });
@@ -203,6 +234,15 @@ namespace Umbrine.Access.Persistence.Migrations
                     b.HasOne("Umbrine.Access.Persistence.AccountRow", null)
                         .WithMany()
                         .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Umbrine.Access.Persistence.OrganizationAddressRow", b =>
+                {
+                    b.HasOne("Umbrine.Access.Persistence.OrganizationRow", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
