@@ -29,14 +29,8 @@ public sealed record OrganizationHistoryEntry(
     DateTimeOffset OccurredAt,
     string ActorId,
     string Action,
-    long Version,
-    string? Name,
-    Guid? MemberUserId,
-    bool? IsActive,
-    bool? CanAdminister,
-    bool? CanManageBusinessGrants,
-    string? Slug,
-    string? PreviousSlug
+    int SchemaVersion,
+    AccessHistoryDetails Details
 );
 
 /// <summary>Called only after native authentication has validated the external identity.</summary>

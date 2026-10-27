@@ -19,6 +19,17 @@
           "Microsoft.EntityFrameworkCore.Relational": "10.0.13"
         }
       },
+      "Gloaming.Messaging.EntityFrameworkCore.Postgres": {
+        "type": "Direct",
+        "requested": "[1.0.0-umbrine.7f11c59, 1.0.0-umbrine.7f11c59]",
+        "resolved": "1.0.0-umbrine.7f11c59",
+        "contentHash": "B6YpxUNn/zIzpqotZVzCERROdr9FKYJn7lNWwOvD7uB/D9ro9Q90stZKElX3KnWXAy4I6u33NWSvVGMpVfyDbQ==",
+        "dependencies": {
+          "Gloaming.Messaging.EntityFrameworkCore": "1.0.0-umbrine.7f11c59",
+          "Microsoft.Extensions.Logging.Abstractions": "10.0.13",
+          "Npgsql.EntityFrameworkCore.PostgreSQL": "10.0.3"
+        }
+      },
       "Gloaming.Tenancy": {
         "type": "Direct",
         "requested": "[1.0.0-umbrine.7f11c59, 1.0.0-umbrine.7f11c59]",
@@ -62,6 +73,22 @@
         "contentHash": "6IZXCxeVcjMhiwRVV2hfw0S/EYMUJ7oN7wzDMRvyOP4r5tnaIbyulRTAMGLgnKJahundDVwLMF41Nfk4mVRBFg==",
         "dependencies": {
           "Microsoft.EntityFrameworkCore": "10.0.13",
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.13"
+        }
+      },
+      "Gloaming.Messaging": {
+        "type": "Transitive",
+        "resolved": "1.0.0-umbrine.7f11c59",
+        "contentHash": "8C37wHq/iFf8JaLBzc4QKTO+1qz9YyxvEmrUWbrBKJ2g7SIxRjPCJ7t3kJLjL/r2X2gl5pv1QZe/RpQWUHIEtw=="
+      },
+      "Gloaming.Messaging.EntityFrameworkCore": {
+        "type": "Transitive",
+        "resolved": "1.0.0-umbrine.7f11c59",
+        "contentHash": "vytBv7qHgc4N91XGP5spKEiPpTZRswqgjZPDIyteIVBeWbhbYywf+DX0Ye25SFLUuCm0HTfLsgRRoXDw5HTQDg==",
+        "dependencies": {
+          "Gloaming.EntityFrameworkCore": "1.0.0-umbrine.7f11c59",
+          "Gloaming.Messaging": "1.0.0-umbrine.7f11c59",
+          "Microsoft.EntityFrameworkCore.Relational": "10.0.13",
           "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.13"
         }
       },

@@ -912,7 +912,8 @@
           "Aspire.Hosting.Azure.Storage": "[13.6.4, 13.6.4]",
           "Aspire.Hosting.JavaScript": "[13.6.4, 13.6.4]",
           "Aspire.Hosting.Keycloak": "[13.6.4-preview.1.26523.11, 13.6.4-preview.1.26523.11]",
-          "Aspire.Hosting.PostgreSQL": "[13.6.4, 13.6.4]"
+          "Aspire.Hosting.PostgreSQL": "[13.6.4, 13.6.4]",
+          "CommunityToolkit.Aspire.Hosting.MailPit": "[13.6.2-beta.959, 13.6.2-beta.959]"
         }
       },
       "Aspire.Hosting.Azure.Storage": {
@@ -1103,6 +1104,15 @@
         "dependencies": {
           "Azure.Core": "1.55.0",
           "Azure.Storage.Common": "12.28.0"
+        }
+      },
+      "CommunityToolkit.Aspire.Hosting.MailPit": {
+        "type": "CentralTransitive",
+        "requested": "[13.6.2-beta.959, 13.6.2-beta.959]",
+        "resolved": "13.6.2-beta.959",
+        "contentHash": "3qApcDq4HRHHC+3SnpkpMqRJ8ocVL6isFkfi5rj65oRxYvhuV1UtXDylrt0X3QLZ6dWY2MBvfIYrV0s540gb+g==",
+        "dependencies": {
+          "Aspire.Hosting": "13.6.4"
         }
       },
       "OpenTelemetry.Exporter.OpenTelemetryProtocol": {

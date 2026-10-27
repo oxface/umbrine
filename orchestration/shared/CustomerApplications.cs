@@ -9,6 +9,7 @@ internal static class CustomerApplications
     internal static void ConfigureBackend(
         IResourceBuilder<ProjectResource> server,
         IResourceBuilder<ProjectResource> migrator,
+        IResourceBuilder<ProjectResource> worker,
         DataResources infrastructure,
         AppHostProfile profile
     )
@@ -17,8 +18,16 @@ internal static class CustomerApplications
             .WithReference(infrastructure.Database, connectionName: "Setup")
             .WithReference(infrastructure.DataProtection, connectionName: "DataProtection")
             .WithEnvironment("Runtime__AccessPassword", infrastructure.RuntimePassword)
+            .WithEnvironment("Runtime__AccessWorkerPassword", infrastructure.WorkerPassword)
             .WaitFor(infrastructure.Database)
             .WaitFor(infrastructure.DataProtection);
+
+        worker
+            .WithReference(infrastructure.WorkerConnection, connectionName: "Access")
+            .WithReference(infrastructure.DataProtection, connectionName: "DataProtection")
+            .WithEnvironment("DOTNET_ENVIRONMENT", "Development")
+            .WithEnvironment("Runtime__AccessWorkerPassword", infrastructure.WorkerPassword)
+            .WaitForCompletion(migrator);
 
         server
             .WithReference(infrastructure.RuntimeConnection, connectionName: "Access")

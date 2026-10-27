@@ -1,3 +1,5 @@
+using Gloaming.Messaging.EntityFrameworkCore;
+using Gloaming.Messaging.EntityFrameworkCore.Postgres;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Umbrine.Access.Contracts;
@@ -12,6 +14,19 @@ public static class AccessRegistration
         string connectionString
     )
     {
+        services.AddAccessPersistence(connectionString);
+        services.AddScoped<AccessAuthorization>();
+        services.AddScoped<IAccountDirectory, AccountDirectory>();
+        services.AddScoped<IOrganizationInvitations, OrganizationInvitations>();
+        services.AddScoped<IOrganizationAccess, OrganizationAccess>();
+        return services;
+    }
+
+    public static IServiceCollection AddAccessPersistence(
+        this IServiceCollection services,
+        string connectionString
+    )
+    {
         services.AddDbContextFactory<AccessDbContext>(options =>
             options.UseNpgsql(
                 connectionString,
@@ -19,8 +34,22 @@ public static class AccessRegistration
             )
         );
         services.AddSingleton(TimeProvider.System);
-        services.AddScoped<IAccountDirectory, AccountDirectory>();
-        services.AddScoped<IOrganizationAccess, OrganizationAccess>();
+        return services;
+    }
+
+    public static IServiceCollection AddAccessDelivery(
+        this IServiceCollection services,
+        string connectionString,
+        TimeSpan? retryDelay = null
+    )
+    {
+        services.AddAccessPersistence(connectionString);
+        services.AddPostgresOutboxDispatcher<AccessDbContext, InvitationEmailPublisher>(
+            new OutboxDispatchOptions(
+                TimeSpan.FromSeconds(30),
+                retryDelay ?? TimeSpan.FromSeconds(5)
+            )
+        );
         return services;
     }
 }

@@ -31,6 +31,14 @@ internal static class Infrastructure
             )
         );
 
+        var workerPassword = AddSecret(builder, "access-worker-password", profile);
+        var worker = builder.AddConnectionString(
+            "access-worker",
+            ReferenceExpression.Create(
+                $"Host={endpoint.Property(EndpointProperty.Host)};Port={endpoint.Property(EndpointProperty.Port)};Database={database.Resource.DatabaseName};Username=umbrine_access_worker"
+            )
+        );
+
         var blobs = builder
             .AddAzureStorage("storage")
             .RunAsEmulator(emulator =>
@@ -40,7 +48,7 @@ internal static class Infrastructure
             })
             .AddBlobs("data-protection");
 
-        return new(database, runtime, runtimePassword, blobs);
+        return new(database, runtime, runtimePassword, worker, workerPassword, blobs);
     }
 
     internal static IResourceBuilder<ParameterResource> AddSecret(
@@ -60,5 +68,7 @@ internal sealed record DataResources(
     IResourceBuilder<PostgresDatabaseResource> Database,
     IResourceBuilder<ConnectionStringResource> RuntimeConnection,
     IResourceBuilder<ParameterResource> RuntimePassword,
+    IResourceBuilder<ConnectionStringResource> WorkerConnection,
+    IResourceBuilder<ParameterResource> WorkerPassword,
     IResourceBuilder<AzureBlobStorageResource> DataProtection
 );

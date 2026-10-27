@@ -41,6 +41,21 @@
           "Microsoft.EntityFrameworkCore": "10.0.13"
         }
       },
+      "Gloaming.Messaging": {
+        "type": "Transitive",
+        "resolved": "1.0.0-umbrine.7f11c59",
+        "contentHash": "8C37wHq/iFf8JaLBzc4QKTO+1qz9YyxvEmrUWbrBKJ2g7SIxRjPCJ7t3kJLjL/r2X2gl5pv1QZe/RpQWUHIEtw=="
+      },
+      "Gloaming.Messaging.EntityFrameworkCore": {
+        "type": "Transitive",
+        "resolved": "1.0.0-umbrine.7f11c59",
+        "contentHash": "vytBv7qHgc4N91XGP5spKEiPpTZRswqgjZPDIyteIVBeWbhbYywf+DX0Ye25SFLUuCm0HTfLsgRRoXDw5HTQDg==",
+        "dependencies": {
+          "Gloaming.EntityFrameworkCore": "1.0.0-umbrine.7f11c59",
+          "Gloaming.Messaging": "1.0.0-umbrine.7f11c59",
+          "Microsoft.EntityFrameworkCore.Relational": "10.0.13"
+        }
+      },
       "Microsoft.Bcl.AsyncInterfaces": {
         "type": "Transitive",
         "resolved": "10.0.3",
@@ -128,6 +143,7 @@
         "dependencies": {
           "Gloaming.ActorIdentity": "[1.0.0-umbrine.7f11c59, 1.0.0-umbrine.7f11c59]",
           "Gloaming.Auditing.EntityFrameworkCore": "[1.0.0-umbrine.7f11c59, 1.0.0-umbrine.7f11c59]",
+          "Gloaming.Messaging.EntityFrameworkCore.Postgres": "[1.0.0-umbrine.7f11c59, 1.0.0-umbrine.7f11c59]",
           "Gloaming.Tenancy": "[1.0.0-umbrine.7f11c59, 1.0.0-umbrine.7f11c59]",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.3, 10.0.3]",
           "Umbrine.Access.Contracts": "[1.0.0, )"
@@ -151,6 +167,16 @@
           "Gloaming.ActorIdentity": "1.0.0-umbrine.7f11c59",
           "Gloaming.EntityFrameworkCore": "1.0.0-umbrine.7f11c59",
           "Microsoft.EntityFrameworkCore.Relational": "10.0.13"
+        }
+      },
+      "Gloaming.Messaging.EntityFrameworkCore.Postgres": {
+        "type": "CentralTransitive",
+        "requested": "[1.0.0-umbrine.7f11c59, 1.0.0-umbrine.7f11c59]",
+        "resolved": "1.0.0-umbrine.7f11c59",
+        "contentHash": "B6YpxUNn/zIzpqotZVzCERROdr9FKYJn7lNWwOvD7uB/D9ro9Q90stZKElX3KnWXAy4I6u33NWSvVGMpVfyDbQ==",
+        "dependencies": {
+          "Gloaming.Messaging.EntityFrameworkCore": "1.0.0-umbrine.7f11c59",
+          "Npgsql.EntityFrameworkCore.PostgreSQL": "10.0.3"
         }
       },
       "Gloaming.Tenancy": {

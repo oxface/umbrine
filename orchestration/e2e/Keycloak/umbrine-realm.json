@@ -17,7 +17,9 @@
       "attributes": {
         "pkce.code.challenge.method": "S256",
         "post.logout.redirect.uris": "${UMBRINE_LOGOUT_CALLBACK}"
-      }
+      },
+      "defaultClientScopes": ["profile", "email"]
     }
-  ]
+  ],
+  "verifyEmail": false
 }

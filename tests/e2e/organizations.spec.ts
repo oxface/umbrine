@@ -1,18 +1,10 @@
 import { expect, test } from '@playwright/test';
+import { password, register } from './identity';
 
 test('native sign-in, organizations, history, suspension and logout', async ({ page }) => {
   const user = `foundation-${Date.now()}`;
   await page.goto('/');
-  const password = 'Disposable-local-browser-test-2026!';
-  await page.getByRole('link', { name: 'Sign in or create an account' }).click();
-  await page.getByRole('link', { name: 'Register', exact: true }).click();
-  await page.getByLabel('Username', { exact: false }).fill(user);
-  await page.locator('#password').fill(password);
-  await page.locator('#password-confirm').fill(password);
-  await page.getByLabel('Email', { exact: false }).fill(`${user}@example.test`);
-  await page.getByLabel('First name', { exact: false }).fill('Foundation');
-  await page.getByLabel('Last name', { exact: false }).fill('Reviewer');
-  await page.getByRole('button', { name: 'Register', exact: true }).click();
+  await register(page, user);
   await page.getByRole('heading', { name: 'Your organizations', exact: true }).waitFor();
   await page.getByText('A fresh start', { exact: true }).waitFor();
   const session = await page.evaluate(async () => (await fetch('/api/session')).json());

@@ -65,7 +65,7 @@ export default async function setup() {
   try {
     await writeFile(new URL('owner.json', lock), JSON.stringify({ pid: process.pid, apphost }));
     // Refuse reuse, and hold the exclusive lock until the owned stack has stopped.
-    for (const port of [18443, 18444, 18081, 18208]) {
+    for (const port of [18443, 18444, 18081, 18025, 18208]) {
       if (await portOccupied(port))
         throw new Error(
           `E2E port ${port} is already occupied. Stop the dedicated E2E AppHost before running tests.`,
@@ -74,6 +74,7 @@ export default async function setup() {
 
     attempted = true;
     await aspire('start');
+    await aspire('wait', 'worker', '--timeout', '120');
     await aspire('wait', 'organization-portal', '--timeout', '120');
     return stop;
   } catch (error) {

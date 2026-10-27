@@ -139,7 +139,7 @@ Demonstrate persistent Data Protection with Azurite locally and a separate produ
 configuration. Customer replicas share a keyring/application discriminator; environments and
 the future Operator host use separate rings. Ephemeral test keys should be an explicit test
 choice. Production access permissions/key wrapping remain deployment responsibilities.
-See [customer keyring setup](../../src/Umbrine.Server/CustomerDataProtection.cs).
+See [customer keyring setup](../../src/Umbrine.Hosting/CustomerDataProtection.cs).
 
 Explain tenant candidate, admission and operation authorization separately. In Umbrine, the
 route candidate becomes request-scoped tenancy only after active membership is checked for
@@ -154,6 +154,12 @@ Include a real authorization-code OIDC logout example. Only retaining claims was
 for our provider's RP-initiated logout. We retain the ID token in the encrypted authentication
 ticket, reading it from the token-endpoint response for code flow; access/refresh tokens remain
 unstored. Keep this within native ASP.NET Core authentication composition.
+
+Include a native invitation-recipient proof example that separates provider claims from explicit account binding. Umbrine now deliberately emulates email proof for its configured local issuer in Development only, with Keycloak verification disabled; production Entra mapping remains deferred. Reject ambiguous claims and never link accounts/Personnel merely by email. Persisted realm imports need an explicit settings update rather than a data reset.
+
+Use Gloaming's existing generic audit envelope with consumer-owned typed/versioned JSON payloads, rather than a growing nullable history DTO. The action/version whitelist and readable history contract belong to the module. No audit-library change was required.
+
+The template should demonstrate transactional outbox enqueue with business changes and audit, followed by a separately selected worker. Umbrine's Access module now uses the already pinned PostgreSQL outbox/dispatcher and optional worker hosting packages with a consumer SMTP publisher; no library blocker or new broker adapter was needed. A server and worker share native Data Protection to protect retained email tokens, while using separate producer/dispatcher database grants. Configure invitation-link origins explicitly. Queue confirmation differs from SMTP acceptance; delivery remains at least once. See [the invitation implementation](03-invitations-implementation.md) for composition, suppression, retries and limits.
 
 ## 6. Make the initial scaffold prove its own setup
 
@@ -172,7 +178,7 @@ defaults and concrete checks. For this stack, a clean consumer should pass:
 6. A restart preserving developer data and the signed-in cookie; an isolated fixture proving
    hooks inspect staged content even when the working tree differs.
 
-Umbrine currently passes 19 .NET checks, the isolated Playwright browser journey, format/lint,
+Umbrine currently passes 37 .NET checks, the isolated Playwright browser journeys, format/lint,
 contract checks and staged-content fixtures, including a staged workspace dependency. React Compiler
 transforms were also verified for app, shell and shared UI source. Earlier execution also proved restart
 persistence and two-build archive reproducibility. The dedicated E2E AppHost has been exercised

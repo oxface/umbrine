@@ -49,6 +49,7 @@ internal static class AccountEndpoints
                     return TypedResults.Ok(
                         new SessionResponse(
                             account.RequireUser(),
+                            account.VerifiedEmail,
                             antiforgery.GetAndStoreTokens(context).RequestToken!
                         )
                     );
@@ -62,5 +63,9 @@ internal static class AccountEndpoints
     private static string NormalizeLocalPath(string path) =>
         path.StartsWith("~/", StringComparison.Ordinal) ? path[1..] : path;
 
-    internal sealed record SessionResponse(ApplicationUser User, string CsrfToken);
+    internal sealed record SessionResponse(
+        ApplicationUser User,
+        string? VerifiedEmail,
+        string CsrfToken
+    );
 }

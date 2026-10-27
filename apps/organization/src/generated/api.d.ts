@@ -116,10 +116,171 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/organizations/{organizationSlug}/invitations': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['ListInvitations'];
+    put?: never;
+    post: operations['CreateInvitation'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/invitations/{invitationId}/revoke': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['RevokeInvitation'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/invitations/{invitationToken}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['GetInvitation'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/invitations/{invitationToken}/accept': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['AcceptInvitation'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    AccessHistoryDetails:
+      | components['schemas']['AccessHistoryDetailsAccountRegisteredV1']
+      | components['schemas']['AccessHistoryDetailsOrganizationCreatedV1']
+      | components['schemas']['AccessHistoryDetailsOrganizationRenamedV1']
+      | components['schemas']['AccessHistoryDetailsOrganizationSlugChangedV1']
+      | components['schemas']['AccessHistoryDetailsMembershipCreatedV1']
+      | components['schemas']['AccessHistoryDetailsMembershipSuspendedV1']
+      | components['schemas']['AccessHistoryDetailsInvitationCreatedV1']
+      | components['schemas']['AccessHistoryDetailsInvitationAcceptedV1']
+      | components['schemas']['AccessHistoryDetailsInvitationRevokedV1']
+      | components['schemas']['AccessHistoryDetailsUnknownHistoryDetails'];
+    AccessHistoryDetailsAccountRegisteredV1: {
+      /** @enum {string} */
+      kind?: 'account.registered.v1';
+      /** Format: int64 */
+      version: number | string;
+    };
+    AccessHistoryDetailsInvitationAcceptedV1: {
+      /** @enum {string} */
+      kind?: 'invitation.accepted.v1';
+      /** Format: uuid */
+      invitationId: string;
+      recipientEmail: string;
+      /** Format: uuid */
+      memberUserId: string;
+      /** Format: int64 */
+      version: number | string;
+    };
+    AccessHistoryDetailsInvitationCreatedV1: {
+      /** @enum {string} */
+      kind?: 'invitation.created.v1';
+      /** Format: uuid */
+      invitationId: string;
+      recipientEmail: string;
+      /** Format: int64 */
+      version: number | string;
+    };
+    AccessHistoryDetailsInvitationRevokedV1: {
+      /** @enum {string} */
+      kind?: 'invitation.revoked.v1';
+      /** Format: uuid */
+      invitationId: string;
+      recipientEmail: string;
+      /** Format: int64 */
+      version: number | string;
+    };
+    AccessHistoryDetailsMembershipCreatedV1: {
+      /** @enum {string} */
+      kind?: 'membership.created.v1';
+      /** Format: uuid */
+      memberUserId: string;
+      isActive: boolean;
+      canAdminister: boolean;
+      canManageBusinessGrants: boolean;
+      /** Format: int64 */
+      version: number | string;
+    };
+    AccessHistoryDetailsMembershipSuspendedV1: {
+      /** @enum {string} */
+      kind?: 'membership.suspended.v1';
+      /** Format: uuid */
+      memberUserId: string;
+      isActive: boolean;
+      canAdminister: boolean;
+      canManageBusinessGrants: boolean;
+      /** Format: int64 */
+      version: number | string;
+    };
+    AccessHistoryDetailsOrganizationCreatedV1: {
+      /** @enum {string} */
+      kind?: 'organization.created.v1';
+      name: string;
+      slug: null | string;
+      /** Format: int64 */
+      version: number | string;
+    };
+    AccessHistoryDetailsOrganizationRenamedV1: {
+      /** @enum {string} */
+      kind?: 'organization.renamed.v1';
+      name: string;
+      /** Format: int64 */
+      version: number | string;
+    };
+    AccessHistoryDetailsOrganizationSlugChangedV1: {
+      /** @enum {string} */
+      kind?: 'organization.slug-changed.v1';
+      slug: string;
+      previousSlug: string;
+      /** Format: int64 */
+      version: number | string;
+    };
+    AccessHistoryDetailsUnknownHistoryDetails: {
+      /** @enum {string} */
+      kind?: 'unknown';
+      /** Format: int64 */
+      version?: number | string;
+    };
     ApplicationUser: {
       /** Format: uuid */
       id: string;
@@ -130,8 +291,35 @@ export interface components {
       /** Format: int64 */
       expectedVersion: number | string;
     };
+    CreatedInvitation: {
+      invitation: components['schemas']['InvitationSummary'];
+      token: string;
+    };
+    CreateInvitation: {
+      email: string;
+    };
     CreateOrganization: {
       name: string;
+    };
+    InvitationPreview: {
+      organizationName: string;
+      organizationSlug: string;
+      status: string;
+      hasActiveMembership: boolean;
+    };
+    InvitationSummary: {
+      /** Format: uuid */
+      id: string;
+      email: string;
+      status: string;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      expiresAt: string;
+      /** Format: uuid */
+      acceptedBy: null | string;
+      /** Format: int64 */
+      version: number | string;
     };
     MembershipSummary: {
       /** Format: uuid */
@@ -150,16 +338,9 @@ export interface components {
       occurredAt: string;
       actorId: string;
       action: string;
-      /** Format: int64 */
-      version: number | string;
-      name: null | string;
-      /** Format: uuid */
-      memberUserId: null | string;
-      isActive: null | boolean;
-      canAdminister: null | boolean;
-      canManageBusinessGrants: null | boolean;
-      slug: null | string;
-      previousSlug: null | string;
+      /** Format: int32 */
+      schemaVersion: number | string;
+      details: components['schemas']['AccessHistoryDetails'];
     };
     OrganizationSummary: {
       /** Format: uuid */
@@ -184,8 +365,13 @@ export interface components {
       /** Format: int64 */
       expectedVersion: number | string;
     };
+    RevokeInvitation: {
+      /** Format: int64 */
+      expectedVersion: number | string;
+    };
     SessionResponse: {
       user: components['schemas']['ApplicationUser'];
+      verifiedEmail: null | string;
       csrfToken: string;
     };
     SuspendMembership: {
@@ -765,6 +951,360 @@ export interface operations {
       };
       /** @description Conflict */
       409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ListInvitations: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['InvitationSummary'][];
+        };
+      };
+      /** @description Temporary Redirect */
+      307: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  CreateInvitation: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateInvitation'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CreatedInvitation'];
+        };
+      };
+      /** @description Temporary Redirect */
+      307: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  RevokeInvitation: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        invitationId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RevokeInvitation'];
+      };
+    };
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Temporary Redirect */
+      307: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  GetInvitation: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        invitationToken: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['InvitationPreview'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  AcceptInvitation: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        invitationToken: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['InvitationPreview'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
         headers: {
           [name: string]: unknown;
         };

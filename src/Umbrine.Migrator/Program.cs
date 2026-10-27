@@ -9,7 +9,7 @@ var setup =
         "Configure ConnectionStrings:Setup for the finite migrator."
     );
 
-builder.Services.AddAccessModule(setup);
+builder.Services.AddAccessPersistence(setup);
 using var host = builder.Build();
 await using var scope = host.Services.CreateAsyncScope();
 
@@ -18,6 +18,7 @@ await AccessDatabaseSetup.ApplyAsync(
     scope.ServiceProvider,
     setup,
     builder.Configuration["Runtime:AccessPassword"],
+    builder.Configuration["Runtime:AccessWorkerPassword"],
     CancellationToken.None
 );
 

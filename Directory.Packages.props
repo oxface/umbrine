@@ -9,9 +9,19 @@
     <PackageVersion Include="Aspire.Hosting.Keycloak" Version="[13.6.4-preview.1.26523.11]" />
     <PackageVersion Include="Aspire.Hosting.Azure.Storage" Version="[13.6.4]" />
     <PackageVersion Include="Aspire.Hosting.JavaScript" Version="[13.6.4]" />
+    <PackageVersion Include="CommunityToolkit.Aspire.Hosting.MailPit" Version="[13.6.2-beta.959]" />
+    <PackageVersion Include="MailKit" Version="[4.18.2]" />
     <PackageVersion Include="Aspire.Npgsql" Version="[13.6.4]" />
     <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="[10.0.13]" />
     <PackageVersion Include="Microsoft.Extensions.ApiDescription.Server" Version="[10.0.13]" />
+    <PackageVersion
+      Include="Gloaming.Messaging.EntityFrameworkCore.Postgres"
+      Version="[1.0.0-umbrine.7f11c59]"
+    />
+    <PackageVersion
+      Include="Gloaming.Messaging.EntityFrameworkCore.Hosting"
+      Version="[1.0.0-umbrine.7f11c59]"
+    />
     <PackageVersion Include="Gloaming.ActorIdentity" Version="[1.0.0-umbrine.7f11c59]" />
     <PackageVersion Include="Gloaming.ActorIdentity.AspNetCore" Version="[1.0.0-umbrine.7f11c59]" />
     <PackageVersion Include="Gloaming.Tenancy" Version="[1.0.0-umbrine.7f11c59]" />

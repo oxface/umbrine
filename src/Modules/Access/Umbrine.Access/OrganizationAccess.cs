@@ -1,7 +1,5 @@
-using System.Text.Json;
 using Gloaming.ActorIdentity;
 using Gloaming.Auditing.EntityFrameworkCore;
-using Gloaming.Tenancy;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Umbrine.Access.Contracts;
@@ -12,25 +10,15 @@ namespace Umbrine.Access;
 internal sealed class OrganizationAccess(
     IDbContextFactory<AccessDbContext> contexts,
     IActorContextAccessor actors,
-    ITenantContextAccessor tenants,
+    AccessAuthorization authorization,
     TimeProvider clock
 ) : IOrganizationAccess
 {
-    private Guid UserId =>
-        actors.Current.RequireIdentifiedActor() is { Kind: ActorKind.Human } actor
-        && Guid.TryParseExact(actor.Id!.Value, "D", out var id)
-            ? id
-            : throw new AccessDeniedException();
-    private Guid OrganizationId =>
-        Guid.TryParseExact(tenants.Current.RequireTenant().Value, "D", out var id)
-            ? id
-            : throw new AccessDeniedException();
-
     public async Task<IReadOnlyList<OrganizationSummary>> ListAsync(
         CancellationToken cancellationToken
     )
     {
-        var user = UserId;
+        var user = authorization.UserId;
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         return await (
             from membership in db.Memberships.AsNoTracking()
@@ -54,7 +42,7 @@ internal sealed class OrganizationAccess(
         CancellationToken cancellationToken
     )
     {
-        var user = UserId;
+        var user = authorization.UserId;
         name = ValidName(name);
         var baseSlug = OrganizationSlug.FromName(name);
         for (var attempt = 0; attempt < 5; attempt++)
@@ -89,25 +77,23 @@ internal sealed class OrganizationAccess(
                 db,
                 actors.Current,
                 clock,
-                "organization.created",
                 organization.Id,
                 organization.Id,
-                1,
-                name,
-                slug: organization.Slug
+                new OrganizationCreatedV1(1, name, organization.Slug)
             );
             AccessAudit.Stage(
                 db,
                 actors.Current,
                 clock,
-                "membership.created",
                 user,
                 organization.Id,
-                1,
-                memberUserId: user,
-                isActive: membership.IsActive,
-                canAdminister: membership.CanAdminister,
-                canManageBusinessGrants: membership.CanManageBusinessGrants
+                new MembershipCreatedV1(
+                    1,
+                    user,
+                    membership.IsActive,
+                    membership.CanAdminister,
+                    membership.CanManageBusinessGrants
+                )
             );
             try
             {
@@ -129,7 +115,7 @@ internal sealed class OrganizationAccess(
         CancellationToken cancellationToken
     )
     {
-        var user = UserId;
+        var user = authorization.UserId;
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         var slug = OrganizationSlug.TryNormalize(address);
         if (slug is null)
@@ -158,7 +144,7 @@ internal sealed class OrganizationAccess(
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var member = await RequireMemberAsync(db, true, cancellationToken);
+        var member = await authorization.RequireMemberAsync(db, true, cancellationToken);
         slug = OrganizationSlug.Normalize(slug);
         var organization = await db.Organizations.SingleAsync(
             x => x.Id == member.OrganizationId,
@@ -187,12 +173,9 @@ internal sealed class OrganizationAccess(
             db,
             actors.Current,
             clock,
-            "organization.slug-changed",
             organization.Id,
             organization.Id,
-            organization.Version,
-            slug: slug,
-            previousSlug: previous
+            new OrganizationSlugChangedV1(organization.Version, slug, previous)
         );
         await SaveAsync(db, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
@@ -202,7 +185,7 @@ internal sealed class OrganizationAccess(
     public async Task<OrganizationSummary> GetAsync(CancellationToken cancellationToken)
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        var member = await RequireMemberAsync(db, false, cancellationToken);
+        var member = await authorization.RequireMemberAsync(db, false, cancellationToken);
         var organization = await db
             .Organizations.AsNoTracking()
             .SingleAsync(x => x.Id == member.OrganizationId, cancellationToken);
@@ -217,7 +200,7 @@ internal sealed class OrganizationAccess(
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var member = await RequireMemberAsync(db, true, cancellationToken);
+        var member = await authorization.RequireMemberAsync(db, true, cancellationToken);
         name = ValidName(name);
         var organization = await db.Organizations.SingleAsync(
             x => x.Id == member.OrganizationId,
@@ -233,11 +216,9 @@ internal sealed class OrganizationAccess(
             db,
             actors.Current,
             clock,
-            "organization.renamed",
             organization.Id,
             organization.Id,
-            organization.Version,
-            name
+            new OrganizationRenamedV1(organization.Version, name)
         );
         await SaveAsync(db, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
@@ -249,7 +230,7 @@ internal sealed class OrganizationAccess(
     )
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        var member = await RequireMemberAsync(db, true, cancellationToken);
+        var member = await authorization.RequireMemberAsync(db, true, cancellationToken);
         return await (
             from membership in db.Memberships.AsNoTracking()
             join user in db.Accounts.AsNoTracking() on membership.UserId equals user.Id
@@ -274,7 +255,7 @@ internal sealed class OrganizationAccess(
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var administrator = await RequireMemberAsync(db, true, cancellationToken);
+        var administrator = await authorization.RequireMemberAsync(db, true, cancellationToken);
         var member =
             await db.Memberships.SingleOrDefaultAsync(
                 x => x.OrganizationId == administrator.OrganizationId && x.UserId == userId,
@@ -290,14 +271,15 @@ internal sealed class OrganizationAccess(
             db,
             actors.Current,
             clock,
-            "membership.suspended",
             userId,
             administrator.OrganizationId,
-            member.Version,
-            memberUserId: userId,
-            isActive: member.IsActive,
-            canAdminister: member.CanAdminister,
-            canManageBusinessGrants: member.CanManageBusinessGrants
+            new MembershipSuspendedV1(
+                member.Version,
+                userId,
+                member.IsActive,
+                member.CanAdminister,
+                member.CanManageBusinessGrants
+            )
         );
         await SaveAsync(db, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
@@ -308,7 +290,7 @@ internal sealed class OrganizationAccess(
     )
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        var member = await RequireMemberAsync(db, true, cancellationToken);
+        var member = await authorization.RequireMemberAsync(db, true, cancellationToken);
         var tenant = member.OrganizationId.ToString("D");
         var rows = await db.Set<AuditRecord>()
             .AsNoTracking()
@@ -317,44 +299,15 @@ internal sealed class OrganizationAccess(
             .ThenByDescending(x => x.Id)
             .Take(100)
             .ToArrayAsync(cancellationToken);
-        return rows.Select(x =>
-            {
-                var details = x.Details.Deserialize<AccessAudit.HistoryDetailsV1>()!;
-                return new OrganizationHistoryEntry(
-                    x.Id,
-                    x.OccurredAt,
-                    x.ActorKey!,
-                    x.Action,
-                    details.Version,
-                    details.Name,
-                    details.MemberUserId,
-                    details.IsActive,
-                    details.CanAdminister,
-                    details.CanManageBusinessGrants,
-                    details.Slug,
-                    details.PreviousSlug
-                );
-            })
+        return rows.Select(x => new OrganizationHistoryEntry(
+                x.Id,
+                x.OccurredAt,
+                x.ActorKey!,
+                x.Action,
+                x.SchemaVersion,
+                AccessAudit.Read(x)
+            ))
             .ToArray();
-    }
-
-    private async Task<MembershipRow> RequireMemberAsync(
-        AccessDbContext db,
-        bool administrator,
-        CancellationToken cancellationToken
-    )
-    {
-        var tenant = OrganizationId;
-        var user = UserId;
-        var member = await db
-            .Memberships.AsNoTracking()
-            .SingleOrDefaultAsync(
-                x => x.OrganizationId == tenant && x.UserId == user && x.IsActive,
-                cancellationToken
-            );
-        return member is not null && (!administrator || member.CanAdminister)
-            ? member
-            : throw new AccessDeniedException();
     }
 
     private static OrganizationSummary Summary(

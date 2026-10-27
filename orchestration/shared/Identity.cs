@@ -47,6 +47,7 @@ internal static class Identity
                 ReferenceExpression.Create($"{identity.GetEndpoint("http")}/realms/umbrine")
             )
             .WithEnvironment("Oidc__ClientId", "umbrine-customer")
+            .WithEnvironment("Oidc__TrustLocalEmail", "true")
             .WithEnvironment("Oidc__ClientSecret", clientSecret)
             .WaitFor(identity);
     }

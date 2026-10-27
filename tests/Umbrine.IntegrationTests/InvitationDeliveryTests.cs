@@ -1,0 +1,191 @@
+using System.Net;
+using System.Net.Http.Json;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
+using Umbrine.Access.Contracts;
+
+namespace Umbrine.IntegrationTests;
+
+[Collection("Foundation")]
+public sealed class InvitationDeliveryTests(FoundationFixture fixture)
+{
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task FailedOutboxInsertRollsBackInvitationAndAudit()
+    {
+        var (owner, organization) = await Organization();
+        await using var admin = fixture.Services(owner, organization.Id);
+        await using var connection = new NpgsqlConnection(fixture.SetupConnectionString);
+        await connection.OpenAsync(Token);
+        await using var install = new NpgsqlCommand(
+            """
+            CREATE FUNCTION access.reject_email() RETURNS trigger LANGUAGE plpgsql AS $$
+            BEGIN RAISE EXCEPTION 'test enqueue failure'; END; $$;
+            CREATE TRIGGER reject_email BEFORE INSERT ON access.outbox_messages
+            FOR EACH ROW EXECUTE FUNCTION access.reject_email();
+            """,
+            connection
+        );
+        await install.ExecuteNonQueryAsync(Token);
+        try
+        {
+            await Assert.ThrowsAnyAsync<Microsoft.EntityFrameworkCore.DbUpdateException>(() =>
+                admin
+                    .GetRequiredService<IOrganizationInvitations>()
+                    .CreateAsync("rollback@example.test", Token)
+            );
+            Assert.Empty(
+                await admin.GetRequiredService<IOrganizationInvitations>().ListAsync(Token)
+            );
+            Assert.DoesNotContain(
+                await admin.GetRequiredService<IOrganizationAccess>().GetHistoryAsync(Token),
+                entry => entry.Action == "invitation.created"
+            );
+        }
+        finally
+        {
+            await using var cleanup = new NpgsqlCommand(
+                "DROP TRIGGER reject_email ON access.outbox_messages; DROP FUNCTION access.reject_email();",
+                connection
+            );
+            await cleanup.ExecuteNonQueryAsync(CancellationToken.None);
+        }
+    }
+
+    [Fact]
+    public async Task WorkerSuppressesRevokedAcceptedAndExpiredInvitations()
+    {
+        var (owner, organization) = await Organization();
+        await using var admin = fixture.Services(owner, organization.Id);
+        var invitations = admin.GetRequiredService<IOrganizationInvitations>();
+        var revoked = await invitations.CreateAsync("revoked@example.test", Token);
+        await invitations.RevokeAsync(revoked.Invitation.Id, 1, Token);
+        var accepted = await invitations.CreateAsync("accepted@example.test", Token);
+        var user = await fixture.Account(Guid.NewGuid().ToString());
+        await using var recipient = fixture.Services(user.Id, null, "accepted@example.test");
+        await recipient
+            .GetRequiredService<IOrganizationInvitations>()
+            .AcceptAsync(accepted.Token, Token);
+        var expired = await invitations.CreateAsync("expired@example.test", Token);
+        await using (var connection = new NpgsqlConnection(fixture.SetupConnectionString))
+        {
+            await connection.OpenAsync(Token);
+            await using var expire = new NpgsqlCommand(
+                "UPDATE access.invitations SET \"ExpiresAt\" = now() - interval '1 day' WHERE \"Id\" = @id",
+                connection
+            );
+            expire.Parameters.AddWithValue("id", expired.Invitation.Id);
+            await expire.ExecuteNonQueryAsync(Token);
+        }
+
+        await fixture.DrainEmails();
+        Assert.DoesNotContain(
+            fixture.Emails.Messages,
+            email =>
+                email.Token == revoked.Token
+                || email.Token == accepted.Token
+                || email.Token == expired.Token
+        );
+    }
+
+    [Fact]
+    public async Task WorkerAndProducerHaveSeparateRestrictedDatabasePermissions()
+    {
+        foreach (
+            var (connectionString, sql) in new[]
+            {
+                (fixture.WorkerConnectionString, "SELECT * FROM access.memberships"),
+                (
+                    fixture.WorkerConnectionString,
+                    "INSERT INTO access.outbox_messages DEFAULT VALUES"
+                ),
+                (fixture.ConnectionString, "UPDATE access.outbox_messages SET attempts = attempts"),
+                (fixture.WorkerConnectionString, "DELETE FROM access.outbox_messages"),
+            }
+        )
+        {
+            await using var connection = new NpgsqlConnection(connectionString);
+            await connection.OpenAsync(Token);
+            await using var command = new NpgsqlCommand(sql, connection);
+            var error = await Assert.ThrowsAsync<PostgresException>(() =>
+                command.ExecuteNonQueryAsync(Token)
+            );
+            Assert.Equal(PostgresErrorCodes.InsufficientPrivilege, error.SqlState);
+        }
+    }
+
+    [Fact]
+    public async Task LocalTrustAllowsUnverifiedConfiguredIssuerButRejectsAmbiguousEmail()
+    {
+        var (owner, organization) = await Organization();
+        await using var admin = fixture.Services(owner, organization.Id);
+        var invitation = await admin
+            .GetRequiredService<IOrganizationInvitations>()
+            .CreateAsync("local@example.test", Token);
+        await using var application = new FoundationApplication(
+            fixture.ConnectionString,
+            new EphemeralDataProtectionProvider(),
+            "Development",
+            true
+        );
+        using var client = application.CreateClient(
+            new WebApplicationFactoryClientOptions
+            {
+                BaseAddress = new Uri("https://localhost"),
+                AllowAutoRedirect = false,
+            }
+        );
+        client.DefaultRequestHeaders.Add("Test-Subject", Guid.NewGuid().ToString());
+        client.DefaultRequestHeaders.Add("Test-Email", "local@example.test");
+        client.DefaultRequestHeaders.Add("Test-Email-Verified", "false");
+        var session = (await client.GetFromJsonAsync<Session>("/api/session", Token))!;
+        client.DefaultRequestHeaders.Add("X-CSRF-TOKEN", session.CsrfToken);
+        var path = $"/api/invitations/{invitation.Token}";
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(path, Token)).StatusCode);
+        client.DefaultRequestHeaders.Add("Test-Issuer", "https://other-identity.test");
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync(path, Token)).StatusCode);
+        client.DefaultRequestHeaders.Remove("Test-Issuer");
+        client.DefaultRequestHeaders.Add("Test-Email", "extra@example.test");
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync(path, Token)).StatusCode);
+        client.DefaultRequestHeaders.Remove("Test-Email");
+        client.DefaultRequestHeaders.Add("Test-Email", "local@example.test");
+        Assert.Equal(
+            HttpStatusCode.OK,
+            (await client.PostAsync($"{path}/accept", null, Token)).StatusCode
+        );
+    }
+
+    [Fact]
+    public async Task LocalTrustSettingIsRejectedOutsideDevelopment()
+    {
+        await using var application = new FoundationApplication(
+            fixture.ConnectionString,
+            new EphemeralDataProtectionProvider(),
+            "Production",
+            true
+        );
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
+        {
+            await Task.Yield();
+            using var client = application.CreateClient();
+        });
+        Assert.Contains("allowed only in Development", error.Message, StringComparison.Ordinal);
+    }
+
+    private async Task<(Guid Owner, OrganizationSummary Organization)> Organization()
+    {
+        var owner = (await fixture.Account(Guid.NewGuid().ToString())).Id;
+        await using var services = fixture.Services(owner, null);
+        return (
+            owner,
+            await services
+                .GetRequiredService<IOrganizationAccess>()
+                .CreateAsync("Delivery checks", Token)
+        );
+    }
+
+    private sealed record Session(string CsrfToken);
+}
