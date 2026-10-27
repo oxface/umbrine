@@ -441,3 +441,8 @@ src/Umbrine.Server/wwwroot/
 # Source workspace packages are not NuGet package-cache directories.
 !/packages/
 !/packages/*/
+
+# Share the root Aspire launch entries; keep generated/nested editor files ignored.
+!/.vscode/
+/.vscode/*
+!/.vscode/launch.json

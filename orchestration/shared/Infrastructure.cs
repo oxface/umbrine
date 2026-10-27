@@ -1,0 +1,64 @@
+using Aspire.Hosting;
+using Aspire.Hosting.ApplicationModel;
+using Aspire.Hosting.Azure;
+
+namespace Umbrine.Orchestration;
+
+internal static class Infrastructure
+{
+    internal static DataResources Add(
+        IDistributedApplicationBuilder builder,
+        AppHostProfile profile
+    )
+    {
+        var postgres = builder
+            .AddPostgres("postgres", password: AddSecret(builder, "postgres-password", profile))
+            .WithImageTag("18.6");
+
+        if (profile.PersistData)
+        {
+            // Preserve developer data across AppHost/project layout changes.
+            postgres.WithDataVolume("apphost-a4ac690c39-postgres-data").WithPgAdmin();
+        }
+
+        var database = postgres.AddDatabase("umbrine", profile.DatabaseName);
+        var runtimePassword = AddSecret(builder, "access-runtime-password", profile);
+        var endpoint = postgres.Resource.PrimaryEndpoint;
+        var runtime = builder.AddConnectionString(
+            "access-runtime",
+            ReferenceExpression.Create(
+                $"Host={endpoint.Property(EndpointProperty.Host)};Port={endpoint.Property(EndpointProperty.Port)};Database={database.Resource.DatabaseName};Username=umbrine_access"
+            )
+        );
+
+        var blobs = builder
+            .AddAzureStorage("storage")
+            .RunAsEmulator(emulator =>
+            {
+                if (profile.PersistData)
+                    emulator.WithDataVolume("apphost-a4ac690c39-storage-data");
+            })
+            .AddBlobs("data-protection");
+
+        return new(database, runtime, runtimePassword, blobs);
+    }
+
+    internal static IResourceBuilder<ParameterResource> AddSecret(
+        IDistributedApplicationBuilder builder,
+        string name,
+        AppHostProfile profile
+    ) =>
+        builder.AddParameter(
+            name,
+            new GenerateParameterDefault { MinLength = 32, Special = false },
+            secret: true,
+            persist: profile.PersistData
+        );
+}
+
+internal sealed record DataResources(
+    IResourceBuilder<PostgresDatabaseResource> Database,
+    IResourceBuilder<ConnectionStringResource> RuntimeConnection,
+    IResourceBuilder<ParameterResource> RuntimePassword,
+    IResourceBuilder<AzureBlobStorageResource> DataProtection
+);

@@ -1,0 +1,6 @@
+{
+  "$schema": "https://aspire.dev/reference/cli/configuration/schema/13.6.0.json",
+  "appHost": {
+    "path": "orchestration/local/Umbrine.Local.AppHost.csproj"
+  }
+}

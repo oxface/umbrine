@@ -6,7 +6,9 @@ import { promisify } from 'node:util';
 
 const execute = promisify(execFile);
 const repository = fileURLToPath(new URL('../../', import.meta.url));
-const apphost = fileURLToPath(new URL('../../orchestration/e2e/apphost.cs', import.meta.url));
+const apphost = fileURLToPath(
+  new URL('../../orchestration/e2e/Umbrine.E2E.AppHost.csproj', import.meta.url),
+);
 
 async function aspire(...args: string[]) {
   const result = await execute(
@@ -72,7 +74,7 @@ export default async function setup() {
 
     attempted = true;
     await aspire('start');
-    await aspire('wait', 'web', '--timeout', '120');
+    await aspire('wait', 'organization-portal', '--timeout', '120');
     return stop;
   } catch (error) {
     await stop().catch((cleanup) => console.error('E2E AppHost cleanup failed:', cleanup));
