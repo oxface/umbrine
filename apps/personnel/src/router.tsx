@@ -1,9 +1,18 @@
 import { createRootRoute, createRoute, createRouter } from '@tanstack/react-router';
+import { PortalRouteError } from '@umbrine/app-shell/route-error';
+import { PortalNavigationGuard } from '@umbrine/app-shell/navigation';
 import { ApplicationShell } from './layout/ApplicationShell';
 import { OrganizationsView } from './views/OrganizationsView';
 import { PeopleView } from './views/PeopleView';
 import { PersonView } from './views/PersonView';
-const root = createRootRoute({ component: ApplicationShell });
+const root = createRootRoute({
+  errorComponent: PortalRouteError,
+  component: () => (
+    <PortalNavigationGuard>
+      <ApplicationShell />
+    </PortalNavigationGuard>
+  ),
+});
 const index = createRoute({
   getParentRoute: () => root,
   path: '/',

@@ -75,17 +75,17 @@ context. Authorization remains an application responsibility after that admissio
 1. Each selected module registers stable, namespaced `BusinessPermissionDefinition` values
    during DI composition. Access validates nonempty, globally unique keys at
    host startup. This is an in-memory catalog, not a startup write to business grants.
-2. Access owns organization membership and explicit permission-grant administration. Registering
+2. Access owns organization membership, organization-defined roles and direct permission-grant administration. Registering
    a permission never grants it. Technical administration, grant authority and private business
    access remain separate. Current grants cover an entire selected organization.
 3. The owning module checks the relevant permission and its resource/relationship predicates,
    including on direct service calls. Current Personnel predicates cover organization-wide view
-   and manage; assigned-HR, employee/mentor and per-resource permissions remain future work.
+   and manage plus separate account-link/HR-assignment operations. Personnel records responsible-HR relationships; employee-specific process predicates and employee/mentor permissions remain future work.
 4. The same resource predicates must constrain lists, counts, exports and AI-source selection
    before materialization. UI visibility and permission lists are not enforcement. Business
    state and commercial entitlement checks remain separate from authorization.
 
-Current checks read live membership/grants, so suspension and grant revocation do not depend
+Current checks read live membership, role definitions/assignments and direct grants, so suspension and grant revocation do not depend
 on reissuing the identity-provider token. Permission names do not become JWT claims. Renaming
 or retiring a key requires an explicit compatibility/data decision; startup does not rewrite
 retained grant/history rows, and unknown catalog keys convey no effective permission.
@@ -97,9 +97,27 @@ but adopting it also requires a source-of-truth, tuple update/revocation and per
 strategy. Reconsider it against concrete cross-module relationships and query volume, rather
 than building a general engine or mirroring business data speculatively.
 
-The delivered [Access/resource-authorization research](03-gloaming-readiness.md#existing-research-prerequisites) compares OpenFGA with native module-owned relational predicates and recommends beginning with the latter. This recommendation is evidence, not an accepted Umbrine engine selection. Fixed roles, editable defaults and organization-configurable roles remain alternatives to assess; a custom engine requires concrete justification. The [initial business permission grant policy](../platform/02-organizations-and-access.md#initial-business-permission-grants) is agreed; business relationship ownership, detailed grant administration and historical role information still require design without continuous business-data mirroring as the default approach.
+The delivered [Access/resource-authorization research](03-gloaming-readiness.md#existing-research-prerequisites) compares OpenFGA with native module-owned relational predicates and recommends beginning with the latter. This recommendation is evidence, not an accepted Umbrine engine selection. Organization-defined roles are now selected and [implemented with additive direct grants](03-business-roles.md); fixed role templates, role nesting and external group synchronization are deferred. The [initial business permission grant policy](../platform/02-organizations-and-access.md#initial-business-permission-grants) remains separate from technical administration. Finer relationship scopes and delegation/recovery policy still require design without continuous business-data mirroring as the default approach.
 
 Individual permission checks do not solve filtering. The current Sales example applies permission predicates before detail/count/page selection; Umbrine must implement equivalent enforcement for its own lists, sorting, pagination, counts, exports and AI-source selection. The engine decision depends on usable query behavior as well as grant/revocation correctness.
+
+### Relationship-aware candidate queries
+
+Candidate queries belong to their consuming module and check that operation's permission
+before reading relationship context. They return only authorized candidates and permitted hints;
+role filters in the shared picker further narrow that result. The write path independently checks
+current eligibility. No client-supplied relationship or suggestion flag authorizes a change.
+
+Access's `IOrganizationMemberDirectory` provides an active-member projection with explicitly
+assigned active business role IDs/names, without exposing role permissions or administrative
+flags. Personnel composes its own HR relationships and account-link exclusions with that
+projection. Current Personnel read permissions cover the selected organization; future finer
+record scopes must constrain relationship queries as well as candidate/detail results.
+
+Stable, module-owned relationship kinds carry meaning, while display labels remain translated
+or organization-authored. Future project-manager routing should use a semantic project
+responsibility identifier, not an authorization-role name, job title or display-text comparison.
+Projects and leave approval are not implemented by the current HR candidate queries.
 
 ## Authorization language
 

@@ -55,7 +55,7 @@ export function OrganizationMembers({
                 {member.displayName.slice(0, 1).toUpperCase()}
               </span>
               <div className="min-w-0 flex-1 space-y-1">
-                <div className="break-words text-sm font-medium">
+                <div className="wrap-break-word text-sm font-medium">
                   {member.displayName}
                   {member.userId === currentUserId && (
                     <span className="font-normal text-muted-foreground">

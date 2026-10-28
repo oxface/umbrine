@@ -5,7 +5,7 @@ People/HR management, employment relationships, dated unit/location affiliations
 ## Reading order
 
 | Document | Read for |
-|---|---|
+| --- | --- |
 | [01-overview.md](01-overview.md) | Audience, journeys and scope |
 | [01-domain.md](01-domain.md) | People and company relationships, baseline working hours, position/HR assignments, confirmed skill levels, onboarding/offboarding, affiliations/reporting, probation/presets and PIP vocabulary |
 | [02-people-and-relationships.md](02-people-and-relationships.md) | Person records, restricted HR, HR responsibility, concurrent positions/history/direct management, future staffing's baseline working hours, confirmed skill levels/reassessment, dated affiliations/reporting and PER acceptance cases |
@@ -13,7 +13,7 @@ People/HR management, employment relationships, dated unit/location affiliations
 | [02-probation.md](02-probation.md) | Probation ownership, the founder's full-assessment example, reusable setup, employee participation, direct HR decision authority, extensions/cancellation and business completion walkthrough |
 | [02-performance-improvement.md](02-performance-improvement.md) | Deferred PIP journey: preparation/initiation, employee participation, acknowledgment, progress/outcomes, amendments, direct HR authority and remaining design |
 | [02-absence.md](02-absence.md) | Leave, approvals, accepted coverage, sickness, future cancellation, availability privacy and ABS acceptance cases |
-| [03-people-implementation.md](03-people-implementation.md) | Delivered profiles/drafts, explicit account linking, grants, tenant protection, hosts and checks |
+| [03-people-implementation.md](03-people-implementation.md) | Delivered profiles/drafts, explicit account linking, responsible-HR assignments, permissions, tenant protection, hosts and checks |
 | [03-probation-research.md](03-probation-research.md) | Dated employer-policy and HR-product evidence, limits and candidate design implications |
 
 ## Ownership and dependencies

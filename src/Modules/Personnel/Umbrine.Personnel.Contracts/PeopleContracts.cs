@@ -6,6 +6,7 @@ public static class PersonnelPermissions
 {
     public const string View = "personnel.people.view";
     public const string Manage = "personnel.people.manage";
+    public const string AssignHr = "personnel.people.assign-hr";
     public const string LinkAccounts = "personnel.people.link-accounts";
 }
 
@@ -26,16 +27,42 @@ public sealed record PersonDetail(
     PersonProfile Draft,
     PersonProfile? Recorded,
     PersonAccountLink? LinkedAccount,
+    IReadOnlyList<PersonResponsibleHr> ResponsibleHr,
     long Version
 );
 
 public sealed record PersonAccountLink(Guid UserId, string? DisplayName, bool IsActive);
 
-public sealed record PersonAccountCandidate(Guid UserId, string DisplayName);
+public sealed record PersonCandidateRole(Guid Id, string Name);
+
+[JsonConverter(typeof(JsonStringEnumConverter<PersonCandidateRelationship>))]
+public enum PersonCandidateRelationship
+{
+    [JsonStringEnumMemberName("your-responsible-hr")]
+    YourResponsibleHr,
+
+    [JsonStringEnumMemberName("shared-hr-responsibility")]
+    SharedHrResponsibility,
+
+    [JsonStringEnumMemberName("you-support-as-hr")]
+    YouSupportAsHr,
+}
+
+public sealed record PersonCandidate(
+    Guid UserId,
+    string DisplayName,
+    IReadOnlyList<PersonCandidateRole> Roles,
+    IReadOnlyList<PersonCandidateRelationship> Relationships,
+    bool IsSuggested
+);
 
 public sealed record LinkPersonAccount(Guid UserId, long ExpectedVersion);
 
 public sealed record UnlinkPersonAccount(string Reason, long ExpectedVersion);
+
+public sealed record PersonResponsibleHr(Guid UserId, string? DisplayName, bool IsActive);
+
+public sealed record ChangeResponsibleHr(Guid UserId, bool IsAssigned, long ExpectedVersion);
 
 public sealed record SavePersonDraft(PersonProfile Profile, long ExpectedVersion);
 
@@ -56,6 +83,7 @@ public sealed record PersonHistoryEntry(
 [JsonDerivedType(typeof(PersonProfileAppliedV1), "person.profile-applied.v1")]
 [JsonDerivedType(typeof(PersonAccountLinkedV1), "person.account-linked.v1")]
 [JsonDerivedType(typeof(PersonAccountUnlinkedV1), "person.account-unlinked.v1")]
+[JsonDerivedType(typeof(PersonResponsibleHrChangedV1), "person.responsible-hr-changed.v1")]
 [JsonDerivedType(typeof(UnknownPersonHistory), "unknown")]
 public abstract record PersonHistoryDetails;
 
@@ -76,6 +104,13 @@ public sealed record PersonAccountUnlinkedV1(
     string Reason
 ) : PersonHistoryDetails;
 
+public sealed record PersonResponsibleHrChangedV1(
+    long Version,
+    Guid UserId,
+    string? DisplayName,
+    bool IsAssigned
+) : PersonHistoryDetails;
+
 public sealed record UnknownPersonHistory : PersonHistoryDetails;
 
 public interface IPeople
@@ -93,7 +128,7 @@ public interface IPeople
         long expectedVersion,
         CancellationToken cancellationToken
     );
-    Task<IReadOnlyList<PersonAccountCandidate>> AccountCandidatesAsync(
+    Task<IReadOnlyList<PersonCandidate>> AccountCandidatesAsync(
         CancellationToken cancellationToken
     );
     Task<PersonDetail> LinkAccountAsync(
@@ -104,6 +139,14 @@ public interface IPeople
     Task<PersonDetail> UnlinkAccountAsync(
         string slug,
         UnlinkPersonAccount request,
+        CancellationToken cancellationToken
+    );
+    Task<IReadOnlyList<PersonCandidate>> ResponsibleHrCandidatesAsync(
+        CancellationToken cancellationToken
+    );
+    Task<PersonDetail> ChangeResponsibleHrAsync(
+        string slug,
+        ChangeResponsibleHr request,
         CancellationToken cancellationToken
     );
     Task<IReadOnlyList<PersonHistoryEntry>> HistoryAsync(

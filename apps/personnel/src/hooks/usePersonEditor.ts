@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useBlocker } from '@tanstack/react-router';
+import { useUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, type Person, type Profile } from '../api';
 import { useAccount } from '@umbrine/auth';
@@ -13,6 +13,7 @@ export function usePersonEditor(organizationSlug: string, initial: Person, canMa
   const [version, setVersion] = useState(initial.version);
   const [recorded, setRecorded] = useState(initial.recorded);
   const dirty = !same(draft, saved);
+  const isApplied = recorded !== null && same(draft, recorded);
   const personKey = ['person', account.user.id, organizationSlug, initial.slug];
   const invalidate = async () => {
     await client.invalidateQueries({ queryKey: ['people', account.user.id, organizationSlug] });
@@ -20,7 +21,15 @@ export function usePersonEditor(organizationSlug: string, initial: Person, canMa
       queryKey: ['person-history', account.user.id, organizationSlug, initial.slug],
     });
   };
+  const invalidateCandidates = () =>
+    Promise.all([
+      client.invalidateQueries({
+        queryKey: ['account-candidates', account.user.id, organizationSlug],
+      }),
+      client.invalidateQueries({ queryKey: ['hr-candidates', account.user.id, organizationSlug] }),
+    ]);
   const save = useMutation({
+    meta: { errorDisplay: 'inline' },
     mutationFn: (request: { profile: Profile; expectedVersion: Person['version'] }) =>
       api.save(
         organizationSlug,
@@ -38,6 +47,7 @@ export function usePersonEditor(organizationSlug: string, initial: Person, canMa
     },
   });
   const accountChange = useMutation({
+    meta: { errorDisplay: 'inline' },
     mutationFn: (
       change: ({ userId: string } | { reason: string }) & { expectedVersion: Person['version'] },
     ) =>
@@ -61,21 +71,53 @@ export function usePersonEditor(organizationSlug: string, initial: Person, canMa
       client.setQueryData(personKey, result);
       setVersion(result.version);
       await invalidate();
-      await client.invalidateQueries({
-        queryKey: ['account-candidates', account.user.id, organizationSlug],
-      });
+      await invalidateCandidates();
+    },
+  });
+  const hrChange = useMutation({
+    meta: { errorDisplay: 'inline' },
+    mutationFn: (change: {
+      userId: string;
+      isAssigned: boolean;
+      expectedVersion: Person['version'];
+    }) => api.changeResponsibleHr(organizationSlug, initial.slug, change, account.csrfToken),
+    onSuccess: async (result) => {
+      await client.cancelQueries({ queryKey: personKey });
+      client.setQueryData(personKey, result);
+      setVersion(result.version);
+      await invalidate();
+      await invalidateCandidates();
     },
   });
   const { mutate: saveDraft, isPending: saving, error: saveError } = save;
   useEffect(() => {
-    if (!dirty || !canManage || saving || saveError || accountChange.isPending) return;
+    if (
+      !dirty ||
+      !canManage ||
+      saving ||
+      saveError ||
+      accountChange.isPending ||
+      hrChange.isPending
+    )
+      return;
     const timeout = window.setTimeout(
       () => saveDraft({ profile: draft, expectedVersion: version }),
       700,
     );
     return () => window.clearTimeout(timeout);
-  }, [draft, version, dirty, canManage, saving, saveError, saveDraft, accountChange.isPending]);
+  }, [
+    draft,
+    version,
+    dirty,
+    canManage,
+    saving,
+    saveError,
+    saveDraft,
+    accountChange.isPending,
+    hrChange.isPending,
+  ]);
   const apply = useMutation({
+    meta: { errorDisplay: 'inline' },
     mutationFn: () => api.apply(organizationSlug, initial.slug, version, account.csrfToken),
     onSuccess: async (result) => {
       await client.cancelQueries({ queryKey: personKey });
@@ -88,20 +130,36 @@ export function usePersonEditor(organizationSlug: string, initial: Person, canMa
     },
   });
   // Adopt a refreshed server snapshot only while the editor has no local work to preserve.
-  if (initial.version !== version && !dirty && !saving && !saveError && !apply.isPending) {
+  if (
+    initial.version !== version &&
+    !dirty &&
+    !saving &&
+    !saveError &&
+    !apply.isPending &&
+    !accountChange.isPending &&
+    !hrChange.isPending
+  ) {
     setDraft(initial.draft);
     setSaved(initial.draft);
     setRecorded(initial.recorded);
     setVersion(initial.version);
   }
-  const blocker = useBlocker({
-    shouldBlockFn: () => dirty || saving,
-    withResolver: true,
-    enableBeforeUnload: dirty || saving,
-  });
+  const pending = saving || apply.isPending || accountChange.isPending || hrChange.isPending;
+  useUnsavedChanges(dirty || pending);
   const update = (profile: Profile) => {
     setDraft(profile);
     apply.reset();
   };
-  return { draft, update, recorded, dirty, save, apply, blocker, accountChange, version };
+  return {
+    draft,
+    update,
+    recorded,
+    dirty,
+    isApplied,
+    save,
+    apply,
+    accountChange,
+    hrChange,
+    version,
+  };
 }

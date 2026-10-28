@@ -29,6 +29,38 @@ function event(
     titles[details.kind ?? 'unknown'] ??
     t(($) => $['organizationHistory.unknown'], { action: entry.action });
   switch (details.kind) {
+    case 'business-role.created.v1':
+    case 'business-role.changed.v1':
+      return {
+        title: t(
+          ($) =>
+            $[
+              details.kind === 'business-role.created.v1'
+                ? 'roles.historyCreated'
+                : 'roles.historyChanged'
+            ],
+        ),
+        details: (
+          <div className="space-y-1">
+            <div>
+              {details.name}
+              {'isActive' in details && !details.isActive && ` · ${t(($) => $['roles.inactive'])}`}
+            </div>
+            <div className="text-sm text-muted-foreground">
+              {details.permissions.map((key) => permissionLabel(key, locale)).join(', ') ||
+                t(($) => $['roles.noPermissions'])}
+            </div>
+          </div>
+        ),
+      };
+    case 'business-role.member-changed.v1':
+      return {
+        title: t(($) => $['roles.historyMemberChanged']),
+        details: t(
+          ($) => $[details.isAssigned ? 'roles.historyAssigned' : 'roles.historyRemoved'],
+          { name: memberName(details.memberUserId), role: details.roleName },
+        ),
+      };
     case 'business-permission.changed.v1':
       return {
         title,

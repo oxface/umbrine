@@ -446,3 +446,4 @@ src/Umbrine.Server/wwwroot/
 !/.vscode/
 /.vscode/*
 !/.vscode/launch.json
+!/.vscode/settings.json

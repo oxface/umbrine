@@ -77,7 +77,7 @@ export function usePeopleList(
       accessorFn: personName,
       cell: ({ row }) => (
         <Link
-          className="inline-flex min-w-0 min-h-11 items-center break-words font-medium text-primary underline-offset-4 hover:underline sm:min-h-8"
+          className="inline-flex min-w-0 min-h-11 items-center wrap-break-word font-medium text-primary underline-offset-4 hover:underline sm:min-h-8"
           to="/organizations/$organizationSlug/people/$personSlug"
           params={{ organizationSlug, personSlug: row.original.slug }}
         >

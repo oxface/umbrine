@@ -1,6 +1,6 @@
 # First Personnel implementation
 
-Delivered increment, 27 October 2026. This implements basic person profiles and explicit organization-wide Personnel permissions. [People behavior](02-people-and-relationships.md) owns the broader business direction; Explicit manual account linking was added on 28 October 2026; company relationships, HR assignments and onboarding remain subsequent slices.
+Delivered increment, 27 October 2026. This implements basic person profiles and explicit organization-wide Personnel permissions. [People behavior](02-people-and-relationships.md) owns the broader business direction. Explicit manual account linking and responsible-HR assignments were added on 28 October 2026; company relationships and onboarding remain subsequent slices.
 
 ## Observable workflow
 
@@ -16,7 +16,7 @@ Contact email creates neither an application account nor a membership, invitatio
 `Umbrine.Personnel.Contracts` owns profile inputs/results, typed history payloads and `IPeople`. The implementation owns its private rows, native context, mappings and migrations in the `personnel` schema. It references Access Contracts, without reading Access tables or referencing its implementation.
 
 Personnel registers `personnel.people.view`, `personnel.people.manage` and the separate
-`personnel.people.link-accounts` permission. Access persists explicit grants against existing organization memberships. The initial scope is the whole selected organization; there are no roles, per-person grants, inherited HR responsibilities or grant-authority delegation screens in this increment. These narrow predicates do not select a general authorization engine for future modules.
+`personnel.people.link-accounts` and `personnel.people.assign-hr` permissions. Access supplies effective permissions through [organization-defined roles and direct grants](../architecture/03-business-roles.md). The initial permission scope is the whole selected organization; per-person access policies and grant-authority delegation screens remain future work. HR assignments are recorded separately and do not grant access. These narrow predicates do not select a general authorization engine for future modules.
 
 Every Personnel operation checks the current active membership and permission through Access Contracts. Grant changes require active membership plus `CanManageBusinessGrants`, independently of `CanAdminister`. New grants require an active target membership; existing grants can be revoked after suspension. Removed grants retain their row/version, and stale changes conflict. Grant changes and typed audit entries commit together; permission checks read current storage rather than cached identity claims.
 
@@ -43,9 +43,10 @@ after a loading failure; the ordinary flow has no reload button. Unlinking requi
 controls and frontend translations. A confirmation captures the operation, account and aggregate
 version, so later refreshes cannot silently retarget an accepted action.
 
-Access supplies `IOrganizationMemberDirectory`, an admitted-organization contract exposing only
-account IDs, display names and membership activity. It has no global account search, contact-email
-claims or technical grants. Personnel checks View/Manage plus LinkAccounts before listing candidates
+Access supplies `IOrganizationMemberDirectory`, an admitted-organization contract exposing
+account IDs, display names and membership activity. Its active-member role projection adds
+assigned active business role IDs/names, without permission sets or administrative flags.
+It has no global account search, contact-email claims or technical grants. Personnel checks View/Manage plus LinkAccounts before listing candidates
 or changing a link. The module reads no Access tables. Linking grants no self-service or other
 permissions; future person-scoped authorization must apply its own current access rules.
 
@@ -67,6 +68,50 @@ Typed V1 link/unlink payloads retain the account ID, display name at the decisio
 version, actor/time and unlink reason. They commit atomically with the person change. Earlier
 profile/history payloads remain readable. Live account names and membership activity in the
 profile are resolved through Access; they do not rewrite past audit snapshots.
+
+## Responsible-HR assignments
+
+The Responsible HR tab supports several active organization members per person, including
+pre-account drafts. The assignees do not need their own linked Personnel record, and eligibility
+does not depend on a role name. Current View/Manage plus the separate Assign HR permission
+is required to list candidates or change responsibility. Having Manage alone is insufficient.
+Readers without assignment authority can inspect existing assignments but see no edit controls
+or candidate directory. Assignment alone grants no business permission.
+
+Personnel owns the assigned account IDs on the versioned person aggregate as a PostgreSQL
+`uuid[]`; Access owns the live member names and activity. This small relationship set needs no
+cross-module foreign key, shared write transaction or copy of Access membership state. The
+`ResponsibleHr` migration initializes existing records with no assignments. Profile, account-link
+and HR changes share one optimistic aggregate version; accepted assignment/removal changes and
+their typed V1 history snapshots commit together. Current-version no-ops create no history event.
+
+The UI uses the shared shadcn Base UI people picker to search unassigned active members.
+Its role filter accepts any configured active role, and Connected to me narrows to recorded HR
+relationships. Suggestions identify the caller's own responsible HR and colleagues sharing HR
+responsibility; a separate label identifies employees the caller supports. These hints come from
+Personnel records in the current organization, without inferring connections from role names.
+Account-link candidates show the same role/relationship context but are not recommended as
+identity matches. Both entry points enforce their existing separate permissions; no new grant
+or mandatory HR role is introduced. Filter/search changes clear a pending choice, and role or
+relationship changes refresh after the next candidate read. Local mutations invalidate both
+candidate caches. There is no database migration for these derived hints.
+
+The shared picker filters the complete returned eligible set, displays role badges and factual
+relationship labels, orders HR suggestions first and permits explicit alternative selection.
+Names, role labels and relationship descriptions are searchable. Unknown or unavailable role
+filters fall back to All roles. This is local filtering over an organization-scoped response;
+server search/paging and project/mentor relationships remain future owning-module work.
+
+It waits
+for draft persistence and prevents overlapping profile/account/HR commands. Conflicts preserve
+the current view and offer an explicit refresh; they never overwrite a newer aggregate version.
+Suspension retains responsibility and history, shows the member as unavailable, and prevents a
+new assignment. A coordinator can remove a retained inactive assignment. Role or permission
+revocation is enforced on the next protected operation, without token renewal.
+
+Review/onboarding/PIP start permissions and their employee-specific HR predicates belong to
+those future process implementations. This slice does not implement process initiation or a
+substitute authorization engine.
 
 ## Hosts and frontend
 
@@ -135,5 +180,17 @@ and concurrency, stale writes, tenant isolation, inactive members, independent m
 associations, audit-failure rollback for linking/unlinking and CSRF/HTTP enforcement. Its isolated
 browser journey exercises manual confirmation/cancellation, separate grants, conflict responses,
 retained associations after suspension, required correction reasons and mobile presentation.
+
+The role/responsible-HR slice adds twelve PostgreSQL/HTTP cases for multiple permission
+sources, live revocation, role/catalog boundaries, separate grant/assignment authority,
+concurrency and tenant isolation, retained inactive relationships, audit rollback and CSRF.
+Its isolated browser journey covers role editing/member assignment, several portal transitions,
+HR assignment/removal, read-only authority and revocation, with mobile captures.
+
+The contextual-picker follow-up adds three PostgreSQL cases for actual relationship composition,
+active role labels, tenant boundaries, live removals and the distinction between suggestions,
+identity and authority. Its browser journey proves configured-role and Connected to me filtering,
+visible relationship reasons, clear selection on filter changes and mobile presentation. Existing
+account-link keyboard, clear and typed-query behavior remains covered by its original journey.
 
 PostgreSQL/HTTP tests cover explicit grants, read-only authority, revocation in an existing scope, suspension, drafts/applications, stale versions, profile/grant audit rollback, equal-ID tenant isolation, sync/async ownership guards, restricted credentials, CSRF and canonical aliases. Architecture checks include both modules and prohibit peer implementation dependencies. The isolated browser journey covers real second-portal sign-in/logout, invited membership, grant administration, delayed autosave, profile application and read-only/revoked access. The [foundation record](../architecture/03-foundation-implementation.md#verification-and-next-slice) owns current executed check counts.

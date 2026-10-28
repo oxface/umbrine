@@ -75,6 +75,8 @@ export function problemMessage(code?: string, locale = i18n.language) {
 export function permissionLabel(key: string, locale = i18n.language) {
   const translate = i18n.getFixedT(locale, 'common');
   switch (key) {
+    case 'personnel.people.assign-hr':
+      return translate(($) => $['permission.personnel.people.assign-hr']);
     case 'personnel.people.view':
       return translate(($) => $['permission.personnel.people.view']);
     case 'personnel.people.link-accounts':

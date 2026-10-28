@@ -5,7 +5,7 @@ The internal navigation and personal-work application, with Home as its landing 
 ## Reading order
 
 | Document | Read for |
-|---|---|
+| --- | --- |
 | [01-overview.md](01-overview.md) | Audience, journeys and scope |
 | [02-behavior.md](02-behavior.md) | Catalogue/dashboard, permitted context, Handbook and future personal staffing summaries |
 | [03-handbook-rendering.md](03-handbook-rendering.md) | Markdown/HTML security constraints and retained evidence |

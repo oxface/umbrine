@@ -4,8 +4,10 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from './tabs';
 export function RecordTabs({
   label,
   items,
+  keepMounted = false,
 }: {
   label: string;
+  keepMounted?: boolean;
   items: { value: string; label: string; content: ReactNode }[];
 }) {
   return (
@@ -26,7 +28,12 @@ export function RecordTabs({
         ))}
       </TabsList>
       {items.map((item) => (
-        <TabsContent key={item.value} value={item.value} className="min-w-0">
+        <TabsContent
+          keepMounted={keepMounted}
+          key={item.value}
+          value={item.value}
+          className="min-w-0"
+        >
           {item.content}
         </TabsContent>
       ))}

@@ -7,7 +7,7 @@ The administration, inference/operational oversight and read-only support baseli
 ## Reading order
 
 | Document | Read for |
-|---|---|
+| --- | --- |
 | [01-overview.md](01-overview.md) | Audience, journeys and scope |
 | [01-domain.md](01-domain.md) | Support sessions, approval authority and effective customer users |
 | [02-behavior.md](02-behavior.md) | Administration, rollout, inference oversight, scoped support/view-as-user and OPR acceptance cases |

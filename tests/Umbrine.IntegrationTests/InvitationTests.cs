@@ -232,6 +232,10 @@ public sealed class InvitationTests(FoundationFixture fixture)
         await Assert.ThrowsAsync<AccessValidationException>(() =>
             acceptance.AcceptAsync(created.Token, Token)
         );
+        // Expiry prevents use/delivery but does not release the recipient's unresolved invitation.
+        await Assert.ThrowsAsync<AccessValidationException>(() =>
+            invitations.CreateAsync("RILEY@example.test", Token)
+        );
         await invitations.RevokeAsync(created.Invitation.Id, 1, Token);
         Assert.Equal("Revoked", (await acceptance.PreviewAsync(created.Token, Token)).Status);
         await Assert.ThrowsAsync<AccessValidationException>(() =>

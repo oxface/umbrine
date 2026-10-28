@@ -40,6 +40,33 @@ Other technical organization administrators receive this authority only through 
 
 Detailed delegation limits, deliberate removal of the last eligible holder, grant/revocation mechanics and recovery when no eligible grant administrator remains require focused design. The ordinary grant-removal criteria assume another eligible holder remains; they do not change the independent membership-suspension rules.
 
+### Organization-defined business roles
+
+An organization can define named roles such as HR Coordinator or Recruiter, choose their business
+permissions and assign several roles to each member. Role names do not carry built-in authority.
+The separate business-grant authority controls both role definitions and their member assignments;
+technical administration and grant authority cannot themselves be added as business permissions.
+No default role or role assignment is created implicitly.
+
+Effective business permissions combine direct grants and all assigned active roles. Clearing a
+direct grant or removing one role leaves permissions supplied by another source in effect.
+There are no explicit deny overrides or nested roles in this increment. New assignments require
+an active organization membership and an active role. Deactivating a role withdraws its contribution
+without erasing its definition, member assignments or history; reactivation restores that contribution
+for retained active memberships. Removing an assignment remains possible after member suspension
+or role deactivation. Membership suspension continues to deny all protected organization access.
+
+Changing a role's permission set affects all its members on the next protected operation. Selecting
+permissions is explicit: newly registered module permissions do not silently enter existing roles.
+Role definition changes, deactivation/reactivation and membership changes retain attributable
+history. Existing direct grants remain explicit exceptions, with their sources visible in administration.
+
+A role bundles authority; [Personnel's HR assignment](../personnel/02-people-and-relationships.md#hr-responsibility)
+records responsibility for a particular employee. Neither supplies the other. Later review initiation
+must check both the relevant operation permission and the employee's HR assignment.
+
+The [role implementation](../architecture/03-business-roles.md) records persistence, UI and current limits.
+
 ### Membership suspension
 
 An authorized organization administrator can suspend a person's Umbrine organization membership. They can still authenticate, but cannot access protected business capabilities in that organization; other active organization memberships and permitted global account functions remain independent. Customer IdP identity management remains the customer's responsibility. Personnel engagement status and retained business history are separate from membership suspension.

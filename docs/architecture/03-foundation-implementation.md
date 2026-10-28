@@ -143,6 +143,27 @@ is no GUID-link compatibility path. [The ADR](adr/0008-public-slugs-and-stable-i
 records the durable identity/address trade-off; [platform rules](../platform/02-organizations-and-access.md#organization-addresses)
 own the user-visible behavior.
 
+## Query and filter composition
+
+Use module-local `*Queries` for read-side joins, projections and reusable query composition.
+`MembershipQueries` scopes membership/account joins to an explicit organization for member
+discovery and administration; active-only consumers add that constraint, while administrative
+and historical views retain suspended members. `BusinessRoleQueries` owns effective active
+role contributions. `PeopleQueries` owns list-summary projection and linked-account discovery,
+retaining Personnel's context-enforced tenant scope.
+
+Use `*Filters` for named, reusable business predicates, especially derived states, rather than
+creating a helper for every column equality. `InvitationFilters.Unresolved` means neither
+accepted nor revoked, including expired invitations; it preserves duplicate-email behavior and
+the matching database uniqueness constraint. `PendingAt(now)` also requires future expiry and
+is used before email delivery. Supply time explicitly rather than reading the clock inside a
+query expression. Simple local predicates can remain with their caller until they earn reuse.
+
+These helpers return SQL-composable `IQueryable` values within the owning module; they do not
+escape through module contracts. Entry points retain authorization, transactions, writes and
+concurrency checks. They are a read-side organization convention, without requiring separate
+databases, a mediator or a generic repository layer.
+
 ## Development
 
 Prerequisites: .NET SDK from `global.json`, Node 24.21.0, pnpm 12.4.1, npm and Python 3,
@@ -341,10 +362,67 @@ The [forwardable consumer handoff](03-gloaming-consumer-handoff.md) owns the pac
 feedback, owner-requested tooling/scaffolding defaults and expected upstream verification.
 No library API blocker was found in this bounded slice. No message has been sent to the Gloaming team.
 
+Role/responsible-HR verification on 28 October 2026 passed all **71 integration/architecture
+checks** (68 PostgreSQL/module/HTTP cases and three architecture checks), including twelve
+new role/responsibility/security cases. All **ten browser journeys** passed through the isolated
+E2E AppHost. The new journey exercises organization-defined role editing/member assignment,
+HR responsibility, mobile layouts, read-only authority and live revocation. Existing direct-grant
+journeys use the secondary Direct grants tab. TypeScript/E2E type checks, production portal
+builds, formatting, type-aware lint and generated-client drift checks also passed.
+
+The contextual people-picker follow-up on 28 October 2026 passed **74 integration/architecture
+checks** (71 PostgreSQL/module/HTTP cases and three architecture checks) and **eleven browser
+journeys**. Three additional backend cases cover real HR relationships, scoped/live role labels,
+relationship removal and absence of inferred authority/identity. The new browser case exercises
+role and connection filters, factual relationship reasons, explicit selection reset, revocation of
+relationship hints and the shared mobile picker. Existing account-linking and role-member flows
+also pass using the shared component. Native OpenAPI/client generation, web/E2E type checks,
+production builds, formatting and type-aware lint passed. The local backend was refreshed after
+the contract change; this follow-up adds no persistence migration.
+
+### Persistent local migration verification correction
+
+A later local-log investigation on 28 October 2026 found that the role/HR migrations had not
+actually run in the persistent developer database, despite the successful migrator rebuild.
+The old finite-process completion log and connection-health result were insufficient evidence.
+The running Server reported missing `access.business_role_memberships` and
+`personnel.people.ResponsibleHrUserIds`; both role tables and the HR column were absent in a
+read-only schema probe. Server and Migrator targeted the same database. The migrator's actual
+execution timestamp preceded the migration additions, while only its build helper had run later.
+
+Explicitly starting the completed migrator applied the migrations and exited zero. The same
+schema probe then passed, and read-only role/Personnel queries passed using the customer runtime
+login. Existing data was retained. This corrects the earlier claim of local schema readiness;
+the fresh-database integration/browser results remain valid. The [running-stack migration
+procedure](../../orchestration/README.md#applying-new-migrations-to-a-running-local-stack)
+now requires a new execution, its actual completion and schema/runtime-query verification.
+There was no application query or Gloaming library change in this correction.
+
 Remote CI, Azure deployment, customer federation and the broader v1 workflows have not been executed.
 
 Pending foundation work includes production email configuration and delivery retention/operations, membership reactivation and
 administration policy, grant-authority delegation/removal and finer resource permissions, automated Personnel
 linking, customer federation/configuration and the separate Operator host. These remain linked
 from the existing acceptance map; this slice proves only its delivered operations. Explicit [Personnel/account linking](../personnel/03-people-implementation.md#explicit-personnelaccount-linking)
-is now implemented. Continue with responsible-HR assignments before the selected Hiring journey.
+and [responsible-HR assignments](../personnel/03-people-implementation.md#responsible-hr-assignments) are now implemented alongside [organization-defined permission roles](03-business-roles.md). Continue with the selected Hiring journey; process-specific HR permissions remain part of their owning slices.
+
+### Shared UI review follow-up
+
+The subsequent review centralizes editor registration/leave confirmation, query-error fallback
+and root-route recovery. It splits picker state/option display, Personnel profile presentation
+and role-member presentation, consolidates active-role queries, renames Personnel's audit staging
+helper to `StageHistoryEntry`, and uses Tailwind's canonical `wrap-break-word` spelling. The
+[UI guide](03-ui-and-calendar.md#shared-navigation-and-error-feedback) owns the shared contracts
+and editor/Markdown verification details. The [terminology note](../organization/03-terminology-research.md)
+clarifies the already planned organization/project hierarchy without selecting blanket renames.
+
+Review verification passed all 74 PostgreSQL/module/HTTP and architecture checks, all thirteen
+browser journeys (with focused reruns after guard/feedback corrections), native and editor
+TypeScript checks, production web builds, generated-client drift, source formatting and MD060
+lint. The two new browser cases exercise organization edits/tab persistence, one leave decision,
+unowned request notifications, inline validation without duplicate toasts and render-error reload.
+
+The local backend refresh encountered an external Aspire launch-runner timeout before a Server
+process was created. A normal stop/start of only the local AppHost recovered it, reusing the
+persistent volumes. Server and both portals subsequently passed Aspire readiness checks. No
+volume deletion or database reset was used.

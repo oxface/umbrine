@@ -8,13 +8,13 @@
   "scripts": {
     "prepare:gloaming": "node eng/prepare-gloaming.mjs",
     "build:web": "pnpm --filter @umbrine/organization --filter @umbrine/personnel build",
-    "check:web": "pnpm --filter @umbrine/i18n check && pnpm --filter @umbrine/auth check && pnpm --filter @umbrine/ui check && pnpm --filter @umbrine/app-shell check && pnpm --filter @umbrine/organization check && pnpm --filter @umbrine/personnel check",
+    "check:web": "pnpm --filter @umbrine/i18n check && pnpm --filter @umbrine/auth check && pnpm --filter @umbrine/ui check && pnpm --filter @umbrine/app-shell check && pnpm --filter @umbrine/organization check && pnpm --filter @umbrine/personnel check && pnpm check:editor",
     "build": "dotnet build Umbrine.slnx && pnpm generate:api && pnpm build:web",
     "test": "dotnet test --solution Umbrine.slnx",
     "test:local": "node eng/test-integration.mjs",
     "format": "prettier --write . && dotnet format style Umbrine.slnx --diagnostics IDE2003 --no-restore && dotnet csharpier format .",
     "format:check": "prettier --check . && dotnet csharpier check . && dotnet format style Umbrine.slnx --diagnostics IDE2003 --verify-no-changes --no-restore",
-    "lint": "oxlint --type-aware --deny-warnings",
+    "lint": "oxlint --type-aware --deny-warnings && pnpm lint:docs",
     "hooks:install": "lefthook install",
     "dev": "npm --prefix orchestration/local run start",
     "dev:stop": "npm --prefix orchestration/local run stop",
@@ -23,7 +23,10 @@
     "test:e2e": "playwright test",
     "test:e2e:install": "playwright install chromium",
     "check:e2e": "tsc --project tests/e2e/tsconfig.json",
-    "ui:add": "shadcn add --cwd apps/organization"
+    "ui:add": "shadcn add --cwd apps/organization",
+    "lint:docs": "markdownlint-cli2",
+    "format:docs": "markdownlint-cli2 --fix",
+    "check:editor": "tsc -p apps/organization/tsconfig.json --noEmit && tsc -p apps/personnel/tsconfig.json --noEmit"
   },
   "type": "module",
   "devDependencies": {
@@ -38,6 +41,7 @@
     "oxlint-tsgolint": "7.0.2005",
     "prettier": "3.9.10",
     "shadcn": "4.22.1",
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "markdownlint-cli2": "0.24.0"
   }
 }

@@ -91,7 +91,7 @@ export function CustomerShell({
             </DropdownMenuTrigger>
             <DropdownMenuContent className="w-64" align="end" sideOffset={8}>
               <DropdownMenuGroup>
-                <DropdownMenuLabel className="break-words px-3 py-2">
+                <DropdownMenuLabel className="wrap-break-word px-3 py-2">
                   {account.user.displayName}
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />

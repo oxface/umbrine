@@ -76,6 +76,39 @@ pgAdmin. The development stack can remain running while tests execute.
 | Mailpit HTTP inbox | 17025 | 18025 |
 | Aspire dashboard HTTPS | 17208 | 18208 |
 
+## Applying new migrations to a running local stack
+
+The finite `migrator` runs at AppHost startup. When migration code changes while the AppHost
+stays running, build and explicitly run it again before considering the updated backend ready:
+
+```bash
+npm --prefix orchestration/local run aspire -- resource migrator rebuild --apphost orchestration/local/Umbrine.Local.AppHost.csproj --non-interactive
+npm --prefix orchestration/local run aspire -- resource migrator start --apphost orchestration/local/Umbrine.Local.AppHost.csproj --non-interactive
+npm --prefix orchestration/local run aspire -- describe --apphost orchestration/local/Umbrine.Local.AppHost.csproj --non-interactive
+npm --prefix orchestration/local run aspire -- logs migrator --apphost orchestration/local/Umbrine.Local.AppHost.csproj --non-interactive
+```
+
+In the observed Aspire 13.6.4 local run, `rebuild` compiled the completed resource but did not
+execute it again. A successful rebuild response therefore did not mean migrations had run.
+`start` also acknowledges launch before the finite process finishes. Verify a **new** migrator
+start/finish timestamp, `Finished` with exit code zero, and completion of that run. An old
+completion line or an already-finished state is insufficient. Aspire `wait` supports healthy/up/down,
+not a completed-migration target; inspect the actual finite-process result.
+
+For a schema change, confirm its migration-history entry and the expected table/column using
+pgAdmin or a read-only database check. Verify the affected queries using the customer runtime
+login so schema grants are checked as well. The backend's connection health check only proves
+database connectivity; it does not certify that all module migrations have been applied.
+Fresh-database integration/E2E success does not prove a running persistent local database was
+updated. Never delete developer volumes as a migration fix.
+
+After successful migration verification, rebuild the affected backend resource if needed:
+
+```bash
+npm --prefix orchestration/local run aspire -- resource server rebuild --apphost orchestration/local/Umbrine.Local.AppHost.csproj --non-interactive
+npm --prefix orchestration/local run aspire -- wait server --timeout 60 --apphost orchestration/local/Umbrine.Local.AppHost.csproj --non-interactive
+```
+
 ## Local email and existing realms
 
 Both AppHosts include a separate `worker`, using the module outbox and its restricted database role. The server and worker share the Azurite customer keyring so protected invitation payloads survive restarts. The finite migrator owns schema changes and provisions both runtime credentials before either host starts. No broker is needed for this SMTP delivery path.

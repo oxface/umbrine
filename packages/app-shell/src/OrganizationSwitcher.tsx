@@ -58,7 +58,7 @@ export function OrganizationSwitcher({
               onClick={() => onSelect(item.slug)}
               className="min-h-11 gap-3 px-3 py-2"
             >
-              <span className="min-w-0 flex-1 break-words">{item.name}</span>
+              <span className="min-w-0 flex-1 wrap-break-word">{item.name}</span>
               {item.slug === currentSlug && (
                 <CheckIcon
                   aria-label={t(($) => $['organizationSwitcher.selected'])}

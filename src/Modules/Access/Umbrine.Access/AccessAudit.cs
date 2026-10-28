@@ -19,6 +19,9 @@ internal static class AccessAudit
     {
         var (action, subjectType) = details switch
         {
+            BusinessRoleCreatedV1 => ("business-role.created", "business-role"),
+            BusinessRoleChangedV1 => ("business-role.changed", "business-role"),
+            BusinessRoleMemberChangedV1 => ("business-role.member-changed", "business-role"),
             BusinessPermissionChangedV1 => ("business-permission.changed", "business-grant"),
             AccountRegisteredV1 => ("account.registered", "account"),
             OrganizationCreatedV1 => ("organization.created", "organization"),
@@ -53,6 +56,10 @@ internal static class AccessAudit
     internal static AccessHistoryDetails Read(AuditRecord record) =>
         (record.Action, record.SchemaVersion) switch
         {
+            ("business-role.created", 1) => record.Details.Deserialize<BusinessRoleCreatedV1>()!,
+            ("business-role.changed", 1) => record.Details.Deserialize<BusinessRoleChangedV1>()!,
+            ("business-role.member-changed", 1) =>
+                record.Details.Deserialize<BusinessRoleMemberChangedV1>()!,
             ("business-permission.changed", 1) =>
                 record.Details.Deserialize<BusinessPermissionChangedV1>()!,
             ("account.registered", 1) => record.Details.Deserialize<AccountRegisteredV1>()!,

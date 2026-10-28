@@ -29,7 +29,7 @@ A stable Umbrine account that can exist without any organization memberships or 
 ## Context vocabulary
 
 | Context | Vocabulary |
-|---|---|
+| --- | --- |
 | [Platform](platform/01-domain.md) | Drafts, Handbook, external identities, memberships, administration, permissions and availability |
 | [Organization](organization/01-domain.md) | Organization application, organizational units and locations |
 | [Personnel](personnel/01-domain.md) | People, position/HR assignments, confirmed skill levels, onboarding/offboarding, affiliations/reporting, probation and PIPs |

@@ -61,6 +61,25 @@ export const api = {
         headers: csrf(token),
       }),
     ),
+  responsibleHrCandidates: (organizationSlug: string) =>
+    unwrap(
+      client.GET(
+        '/api/organizations/{organizationSlug}/personnel/people/responsible-hr-candidates',
+        { params: parameters(organizationSlug) },
+      ),
+    ),
+  changeResponsibleHr: (
+    organizationSlug: string,
+    personSlug: string,
+    body: components['schemas']['ChangeResponsibleHr'],
+    token: string,
+  ) =>
+    unwrap(
+      client.PUT(
+        '/api/organizations/{organizationSlug}/personnel/people/{personSlug}/responsible-hr',
+        { params: path(organizationSlug, personSlug), body, headers: csrf(token) },
+      ),
+    ),
   accountCandidates: (organizationSlug: string) =>
     unwrap(
       client.GET('/api/organizations/{organizationSlug}/personnel/people/account-link-candidates', {

@@ -196,6 +196,54 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/organizations/{organizationSlug}/business-roles': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['CreateBusinessRole'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/business-roles/{roleSlug}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations['UpdateBusinessRole'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/business-roles/{roleSlug}/members/{userId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations['ChangeBusinessRoleMember'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/organizations/{organizationSlug}/personnel/people/account-link-candidates': {
     parameters: {
       query?: never;
@@ -238,6 +286,38 @@ export interface paths {
     get?: never;
     put?: never;
     post: operations['UnlinkPersonAccount'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/personnel/people/responsible-hr-candidates': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['ListResponsibleHrCandidates'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/personnel/people/{personSlug}/responsible-hr': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations['ChangeResponsibleHr'];
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -371,6 +451,9 @@ export interface components {
       | components['schemas']['AccessHistoryDetailsInvitationAcceptedV1']
       | components['schemas']['AccessHistoryDetailsInvitationRevokedV1']
       | components['schemas']['AccessHistoryDetailsBusinessPermissionChangedV1']
+      | components['schemas']['AccessHistoryDetailsBusinessRoleCreatedV1']
+      | components['schemas']['AccessHistoryDetailsBusinessRoleChangedV1']
+      | components['schemas']['AccessHistoryDetailsBusinessRoleMemberChangedV1']
       | components['schemas']['AccessHistoryDetailsUnknownHistoryDetails'];
     AccessHistoryDetailsAccountRegisteredV1: {
       /** @enum {string} */
@@ -385,6 +468,39 @@ export interface components {
       memberUserId: string;
       permission: string;
       isGranted: boolean;
+      /** Format: int64 */
+      version: number | string;
+    };
+    AccessHistoryDetailsBusinessRoleChangedV1: {
+      /** @enum {string} */
+      kind?: 'business-role.changed.v1';
+      /** Format: uuid */
+      roleId: string;
+      name: string;
+      permissions: string[];
+      isActive: boolean;
+      /** Format: int64 */
+      version: number | string;
+    };
+    AccessHistoryDetailsBusinessRoleCreatedV1: {
+      /** @enum {string} */
+      kind?: 'business-role.created.v1';
+      /** Format: uuid */
+      roleId: string;
+      name: string;
+      permissions: string[];
+      /** Format: int64 */
+      version: number | string;
+    };
+    AccessHistoryDetailsBusinessRoleMemberChangedV1: {
+      /** @enum {string} */
+      kind?: 'business-role.member-changed.v1';
+      /** Format: uuid */
+      roleId: string;
+      roleName: string;
+      /** Format: uuid */
+      memberUserId: string;
+      isAssigned: boolean;
       /** Format: int64 */
       version: number | string;
     };
@@ -481,6 +597,8 @@ export interface components {
       permissions: components['schemas']['BusinessPermissionDefinition'][];
       members: components['schemas']['GrantMember'][];
       grants: components['schemas']['BusinessPermissionGrant'][];
+      roles: components['schemas']['BusinessRole'][];
+      roleMemberships: components['schemas']['BusinessRoleMembership'][];
     };
     BusinessPermissionDefinition: {
       key: string;
@@ -493,9 +611,33 @@ export interface components {
       /** Format: int64 */
       version: number | string;
     };
+    BusinessRole: {
+      /** Format: uuid */
+      id: string;
+      slug: string;
+      name: string;
+      permissions: string[];
+      isActive: boolean;
+      /** Format: int64 */
+      version: number | string;
+    };
+    BusinessRoleMembership: {
+      /** Format: uuid */
+      roleId: string;
+      /** Format: uuid */
+      userId: string;
+      isAssigned: boolean;
+      /** Format: int64 */
+      version: number | string;
+    };
     ChangeBusinessGrant: {
       permission: string;
       isGranted: boolean;
+      /** Format: int64 */
+      expectedVersion: number | string;
+    };
+    ChangeBusinessRoleMembership: {
+      isAssigned: boolean;
       /** Format: int64 */
       expectedVersion: number | string;
     };
@@ -503,6 +645,17 @@ export interface components {
       slug: string;
       /** Format: int64 */
       expectedVersion: number | string;
+    };
+    ChangeResponsibleHr: {
+      /** Format: uuid */
+      userId: string;
+      isAssigned: boolean;
+      /** Format: int64 */
+      expectedVersion: number | string;
+    };
+    CreateBusinessRole: {
+      name: string;
+      permissions: string[];
     };
     CreatedInvitation: {
       invitation: components['schemas']['InvitationSummary'];
@@ -577,16 +730,27 @@ export interface components {
       canAdminister: boolean;
       canManageBusinessGrants: boolean;
     };
-    PersonAccountCandidate: {
-      /** Format: uuid */
-      userId: string;
-      displayName: string;
-    };
     PersonAccountLink: {
       /** Format: uuid */
       userId: string;
       displayName: null | string;
       isActive: boolean;
+    };
+    PersonCandidate: {
+      /** Format: uuid */
+      userId: string;
+      displayName: string;
+      roles: components['schemas']['PersonCandidateRole'][];
+      relationships: components['schemas']['PersonCandidateRelationship'][];
+      isSuggested: boolean;
+    };
+    /** @enum {unknown} */
+    PersonCandidateRelationship:
+      'your-responsible-hr' | 'shared-hr-responsibility' | 'you-support-as-hr';
+    PersonCandidateRole: {
+      /** Format: uuid */
+      id: string;
+      name: string;
     };
     PersonDetail: {
       /** Format: uuid */
@@ -595,6 +759,7 @@ export interface components {
       draft: components['schemas']['PersonProfile'];
       recorded: null | components['schemas']['PersonProfile'];
       linkedAccount: null | components['schemas']['PersonAccountLink'];
+      responsibleHr: components['schemas']['PersonResponsibleHr'][];
       /** Format: int64 */
       version: number | string;
     };
@@ -604,6 +769,7 @@ export interface components {
       | components['schemas']['PersonHistoryDetailsPersonProfileAppliedV1']
       | components['schemas']['PersonHistoryDetailsPersonAccountLinkedV1']
       | components['schemas']['PersonHistoryDetailsPersonAccountUnlinkedV1']
+      | components['schemas']['PersonHistoryDetailsPersonResponsibleHrChangedV1']
       | components['schemas']['PersonHistoryDetailsUnknownPersonHistory'];
     PersonHistoryDetailsPersonAccountLinkedV1: {
       /** @enum {string} */
@@ -645,6 +811,16 @@ export interface components {
       version: number | string;
       profile: components['schemas']['PersonProfile'];
     };
+    PersonHistoryDetailsPersonResponsibleHrChangedV1: {
+      /** @enum {string} */
+      kind?: 'person.responsible-hr-changed.v1';
+      /** Format: int64 */
+      version: number | string;
+      /** Format: uuid */
+      userId: string;
+      displayName: null | string;
+      isAssigned: boolean;
+    };
     PersonHistoryDetailsUnknownPersonHistory: {
       /** @enum {string} */
       kind?: 'unknown';
@@ -663,6 +839,12 @@ export interface components {
     PersonProfile: {
       displayName: string;
       contactEmail: null | string;
+    };
+    PersonResponsibleHr: {
+      /** Format: uuid */
+      userId: string;
+      displayName: null | string;
+      isActive: boolean;
     };
     PersonSummary: {
       /** Format: uuid */
@@ -707,6 +889,13 @@ export interface components {
     };
     UnlinkPersonAccount: {
       reason: string;
+      /** Format: int64 */
+      expectedVersion: number | string;
+    };
+    UpdateBusinessRole: {
+      name: string;
+      permissions: string[];
+      isActive: boolean;
       /** Format: int64 */
       expectedVersion: number | string;
     };
@@ -1730,6 +1919,270 @@ export interface operations {
       };
     };
   };
+  CreateBusinessRole: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateBusinessRole'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['BusinessRole'];
+        };
+      };
+      /** @description Temporary Redirect */
+      307: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  UpdateBusinessRole: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        roleSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UpdateBusinessRole'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['BusinessRole'];
+        };
+      };
+      /** @description Temporary Redirect */
+      307: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ChangeBusinessRoleMember: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        roleSlug: string;
+        userId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ChangeBusinessRoleMembership'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['BusinessRoleMembership'];
+        };
+      };
+      /** @description Temporary Redirect */
+      307: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
   ListPersonAccountCandidates: {
     parameters: {
       query?: never;
@@ -1747,7 +2200,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['PersonAccountCandidate'][];
+          'application/json': components['schemas']['PersonCandidate'][];
         };
       };
       /** @description Temporary Redirect */
@@ -1905,6 +2358,168 @@ export interface operations {
     requestBody: {
       content: {
         'application/json': components['schemas']['UnlinkPersonAccount'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PersonDetail'];
+        };
+      };
+      /** @description Temporary Redirect */
+      307: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ListResponsibleHrCandidates: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PersonCandidate'][];
+        };
+      };
+      /** @description Temporary Redirect */
+      307: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ChangeResponsibleHr: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        personSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ChangeResponsibleHr'];
       };
     };
     responses: {

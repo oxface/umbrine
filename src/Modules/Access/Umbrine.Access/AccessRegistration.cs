@@ -38,6 +38,7 @@ public static class AccessRegistration
             .ValidateOnStart();
         services.AddScoped<AccessAuthorization>();
         services.AddScoped<IBusinessPermissions, BusinessPermissions>();
+        services.AddScoped<IBusinessRoles, BusinessRoles>();
         services.AddScoped<IAccountDirectory, AccountDirectory>();
         services.AddScoped<IOrganizationInvitations, OrganizationInvitations>();
         services.AddScoped<IOrganizationAccess, OrganizationAccess>();

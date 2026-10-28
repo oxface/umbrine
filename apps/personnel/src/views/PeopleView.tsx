@@ -5,6 +5,7 @@ import { Button } from '@umbrine/ui/components/button';
 import { PeopleList } from '../components/PeopleList';
 import { api } from '../api';
 import { useAccount } from '@umbrine/auth';
+import { QueryContent } from '@umbrine/ui/components/query-content';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
 import { usePersonnelPermissions } from '../hooks/usePersonnelPermissions';
 export function PeopleView() {
@@ -15,16 +16,19 @@ export function PeopleView() {
   const navigate = useNavigate();
   const { canManage } = usePersonnelPermissions(organizationSlug);
   const organizations = useQuery({
+    meta: { errorDisplay: 'inline' },
     queryKey: ['organizations', account.user.id],
     queryFn: api.organizations,
   });
   const organization = organizations.data?.find((item) => item.slug === organizationSlug);
   const storageScope = `${account.user.id}:${organization?.id ?? organizationSlug}`;
   const people = useQuery({
+    meta: { errorDisplay: 'inline' },
     queryKey: ['people', account.user.id, organizationSlug],
     queryFn: () => api.people(organizationSlug),
   });
   const create = useMutation({
+    meta: { errorDisplay: 'inline' },
     mutationFn: () => api.create(organizationSlug, account.csrfToken),
     onSuccess: (person) =>
       navigate({
@@ -51,21 +55,17 @@ export function PeopleView() {
           </Button>
         )}
       </header>
-      <ErrorMessage error={people.error ?? create.error} />
-      {people.error && (
-        <Button variant="outline" onClick={() => void people.refetch()}>
-          {t(($) => $['peopleView.tryAgain'])}
-        </Button>
-      )}
-      {people.isPending && <p role="status">{t(($) => $['peopleView.loadingPeople'])}</p>}
-      {!people.error && people.data && (
-        <PeopleList
-          key={storageScope}
-          records={people.data}
-          organizationSlug={organizationSlug}
-          storageScope={storageScope}
-        />
-      )}
+      <ErrorMessage error={create.error} />
+      <QueryContent state={people} loading={t(($) => $['peopleView.loadingPeople'])}>
+        {(records) => (
+          <PeopleList
+            key={storageScope}
+            records={records}
+            organizationSlug={organizationSlug}
+            storageScope={storageScope}
+          />
+        )}
+      </QueryContent>
     </div>
   );
 }

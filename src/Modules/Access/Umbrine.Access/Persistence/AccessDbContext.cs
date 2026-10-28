@@ -9,6 +9,9 @@ namespace Umbrine.Access.Persistence;
 public sealed class AccessDbContext(DbContextOptions<AccessDbContext> options) : DbContext(options)
 {
     internal DbSet<BusinessGrantRow> BusinessGrants => Set<BusinessGrantRow>();
+    internal DbSet<BusinessRoleRow> BusinessRoles => Set<BusinessRoleRow>();
+    internal DbSet<BusinessRoleMembershipRow> BusinessRoleMemberships =>
+        Set<BusinessRoleMembershipRow>();
     internal DbSet<AccountRow> Accounts => Set<AccountRow>();
     internal DbSet<ExternalIdentityRow> Identities => Set<ExternalIdentityRow>();
     internal DbSet<OrganizationRow> Organizations => Set<OrganizationRow>();
@@ -42,6 +45,8 @@ public sealed class AccessDbContext(DbContextOptions<AccessDbContext> options) :
             .Property(x => x.Details)
             .HasColumnType("jsonb");
         modelBuilder.ApplyConfiguration(new BusinessGrantConfiguration());
+        modelBuilder.ApplyConfiguration(new BusinessRoleConfiguration());
+        modelBuilder.ApplyConfiguration(new BusinessRoleMembershipConfiguration());
         modelBuilder.ApplyConfiguration(new AccountConfiguration());
         modelBuilder.ApplyConfiguration(new ExternalIdentityConfiguration());
         modelBuilder.ApplyConfiguration(new OrganizationConfiguration());

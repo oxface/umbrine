@@ -2,7 +2,13 @@ import { useTranslation } from '@umbrine/i18n';
 import { CheckIcon, LoaderCircleIcon, CloudOffIcon, CircleDotIcon } from 'lucide-react';
 import { cn } from 'cn';
 
-export function SaveStatus({ state }: { state: 'saved' | 'saving' | 'unsaved' | 'error' }) {
+export function SaveStatus({
+  state,
+  label,
+}: {
+  state: 'saved' | 'saving' | 'unsaved' | 'error';
+  label?: string;
+}) {
   const { t } = useTranslation('common');
   const Icon =
     state === 'saving'
@@ -32,7 +38,7 @@ export function SaveStatus({ state }: { state: 'saved' | 'saving' | 'unsaved' | 
         aria-hidden="true"
         className={cn('size-3.5', state === 'saving' && 'animate-spin motion-reduce:animate-none')}
       />
-      {text}
+      {label ?? text}
     </span>
   );
 }

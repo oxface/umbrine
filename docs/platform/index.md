@@ -5,15 +5,15 @@ Shared product behavior, admission/availability and cross-application convention
 ## Reading order
 
 | Document | Read for |
-|---|---|
+| --- | --- |
 | [01-overview.md](01-overview.md) | Purpose, audiences, journeys and boundaries |
 | [01-domain.md](01-domain.md) | Admission, permission and availability vocabulary |
 | [02-organizations-and-access.md](02-organizations-and-access.md) | Organizations, independent controls, immediate/scheduled membership suspension and wind-down |
-| [02-foundation-acceptance.md](02-foundation-acceptance.md) | Working acceptance criteria for registration, organization creation/admission, personal invitations, initial grants and separate business authority, Personnel linking and independent availability/funding |
+| [02-foundation-acceptance.md](02-foundation-acceptance.md) | Working acceptance criteria for registration, organization creation/admission, personal invitations, initial grants and separate business authority, roles, Personnel linking and independent availability/funding |
 | [02-personal-work.md](02-personal-work.md) | Inbox, responsibility readiness, notifications and reminders |
 | [02-data-and-content.md](02-data-and-content.md) | Attachments, required baseline imports/repeat corrections and IMP acceptance cases, export direction, definition history and removal |
 | [02-ai-assistance.md](02-ai-assistance.md) | Core AI direction, one workflow for manual/AI-assisted authoring, structured drafting, refinement/resumption, private dialogue, context, human authority and inference privacy/funding |
-| [02-shared-conventions.md](02-shared-conventions.md) | Interaction, independent assessments, language, calendars, views, service and audit expectations |
+| [02-shared-conventions.md](02-shared-conventions.md) | Interaction, contextual people selection, independent assessments, language, calendars, views, service and audit expectations |
 
 ## Ownership and dependencies
 

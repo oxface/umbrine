@@ -12,6 +12,7 @@ test('locale changes update mounted UI, preserve a pending draft and use English
   await page.getByRole('button', { name: 'Create organization', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Locale Studio', exact: true })).toBeVisible();
   await page.getByRole('tab', { name: 'Permissions', exact: true }).click();
+  await page.getByRole('tab', { name: 'Direct grants', exact: true }).click();
   const manage = page.getByRole('checkbox', { name: /^Manage people/ });
   await manage.check();
   await expect(manage).toBeEnabled();

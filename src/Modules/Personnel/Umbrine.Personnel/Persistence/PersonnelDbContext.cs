@@ -58,5 +58,6 @@ internal sealed class PersonRow
     public string? RecordedName { get; set; }
     public string? RecordedEmail { get; set; }
     public Guid? LinkedUserId { get; set; }
+    public Guid[] ResponsibleHrUserIds { get; set; } = [];
     public long Version { get; set; } = 1;
 }

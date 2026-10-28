@@ -39,6 +39,7 @@ test('explicit account linking, separate authority, conflict protection, suspens
     const ownerSession = await (await owner.request.get('/api/session')).json();
     await owner.reload();
     await owner.getByRole('tab', { name: 'Permissions', exact: true }).click();
+    await owner.getByRole('tab', { name: 'Direct grants', exact: true }).click();
     const manage = owner.getByRole('checkbox', {
       name: `Manage people (includes viewing) for Foundation link-owner-${stamp}`,
       exact: true,

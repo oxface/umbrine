@@ -34,13 +34,9 @@ internal sealed class InvitationEmailPublisher(
         var now = clock.GetUtcNow();
         var pending = await db
             .Invitations.AsNoTracking()
+            .PendingAt(now)
             .AnyAsync(
-                x =>
-                    x.Id == payload.InvitationId
-                    && x.OrganizationId == organizationId
-                    && x.AcceptedBy == null
-                    && !x.IsRevoked
-                    && x.ExpiresAt > now,
+                x => x.Id == payload.InvitationId && x.OrganizationId == organizationId,
                 cancellationToken
             );
         if (!pending)

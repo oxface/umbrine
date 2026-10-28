@@ -1,18 +1,12 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAccount } from '@umbrine/auth';
-import { useLocale, useTranslation } from '@umbrine/i18n';
+import { useTranslation } from '@umbrine/i18n';
 import { Card, CardHeader, CardContent, CardDescription } from '@umbrine/ui/components/card';
 import { Button } from '@umbrine/ui/components/button';
 import { Input } from '@umbrine/ui/components/input';
-import {
-  Combobox,
-  ComboboxInput,
-  ComboboxContent,
-  ComboboxList,
-  ComboboxItem,
-  ComboboxEmpty,
-} from '@umbrine/ui/components/combobox';
+import { PeoplePicker } from '@umbrine/ui/components/people-picker';
+import { personCandidateOptions } from './person-candidate-options';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
 import {
   AlertDialog,
@@ -39,10 +33,8 @@ export function PersonAccountPanel({
   editor: ReturnType<typeof usePersonEditor>;
 }) {
   const { t } = useTranslation('personnel');
-  const locale = useLocale();
   const account = useAccount();
   const client = useQueryClient();
-  const [search, setSearch] = useState('');
   const [selected, setSelected] = useState('');
   const [reason, setReason] = useState('');
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -53,13 +45,18 @@ export function PersonAccountPanel({
     expectedVersion: Person['version'];
   } | null>(null);
   const candidates = useQuery({
+    meta: { errorDisplay: 'inline' },
     queryKey: ['account-candidates', account.user.id, organizationSlug],
     queryFn: () => api.accountCandidates(organizationSlug),
     enabled: canLink && !person.linkedAccount,
   });
   const { accountChange } = editor;
   const blocked =
-    editor.dirty || editor.save.isPending || editor.apply.isPending || !!editor.save.error;
+    editor.dirty ||
+    editor.save.isPending ||
+    editor.apply.isPending ||
+    editor.hrChange.isPending ||
+    !!editor.save.error;
   const pending = accountChange.isPending;
   // Hide cached directory results when the current request loses permission or fails.
   const available = candidates.error ? [] : (candidates.data ?? []);
@@ -77,7 +74,6 @@ export function PersonAccountPanel({
         {
           onSuccess: () => {
             setSelected('');
-            setSearch('');
           },
         },
       );
@@ -92,7 +88,7 @@ export function PersonAccountPanel({
       <CardContent className="grid gap-4">
         {link ? (
           <div className="space-y-1">
-            <p className="m-0 break-words font-medium">
+            <p className="m-0 wrap-break-word font-medium">
               {link.displayName ??
                 t(($) => $['personHistory.accountReference'], { id: link.userId })}
             </p>
@@ -111,48 +107,18 @@ export function PersonAccountPanel({
             {!link && (
               <>
                 <div className="grid gap-2">
-                  <label htmlFor="account-member">{t(($) => $['accountLink.member'])}</label>
-                  <Combobox
-                    items={available}
-                    value={member ?? null}
-                    inputValue={search}
-                    locale={locale}
+                  <PeoplePicker
+                    id="account-member"
+                    label={t(($) => $['accountLink.member'])}
+                    placeholder={t(($) => $['accountLink.choose'])}
+                    emptyText={t(($) => $['accountLink.none'])}
+                    items={personCandidateOptions(available, t)}
+                    value={selected}
+                    onChange={setSelected}
+                    currentUserId={account.user.id}
+                    showConnections
                     disabled={pending || candidates.isPending || !!candidates.error}
-                    itemToStringLabel={(item) => `${item.displayName} · ${item.userId.slice(-8)}`}
-                    itemToStringValue={(item) => item.userId}
-                    isItemEqualToValue={(item, value) => item.userId === value.userId}
-                    onInputValueChange={(value, details) => {
-                      setSearch(value);
-                      if (details.reason === 'input-change') setSelected('');
-                    }}
-                    onValueChange={(value) => {
-                      setSelected(value?.userId ?? '');
-                      setSearch(value ? `${value.displayName} · ${value.userId.slice(-8)}` : '');
-                    }}
-                    autoHighlight
-                  >
-                    <ComboboxInput
-                      id="account-member"
-                      placeholder={t(($) => $['accountLink.choose'])}
-                      showClear
-                      disabled={pending || candidates.isPending || !!candidates.error}
-                    />
-                    <ComboboxContent>
-                      <ComboboxEmpty>{t(($) => $['accountLink.none'])}</ComboboxEmpty>
-                      <ComboboxList>
-                        {(item) => (
-                          <ComboboxItem key={item.userId} value={item}>
-                            <span className="flex min-w-0 flex-col gap-0.5">
-                              <span className="break-words">{item.displayName}</span>
-                              <span className="text-xs text-muted-foreground">
-                                {item.userId.slice(-8)}
-                              </span>
-                            </span>
-                          </ComboboxItem>
-                        )}
-                      </ComboboxList>
-                    </ComboboxContent>
-                  </Combobox>
+                  />
                 </div>
                 {candidates.isPending && <p role="status">{t(($) => $['accountLink.loading'])}</p>}
                 <ErrorMessage error={candidates.error} />

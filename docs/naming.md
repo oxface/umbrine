@@ -3,7 +3,7 @@
 On **14 October 2026**, the owner locked this pairing:
 
 | Name | Purpose |
-|---|---|
+| --- | --- |
 | **Umbrine** | Company operations SaaS, beginning with growth, mentoring, performance reviews and minimal people and projects management. |
 | **Gloaming** | Reusable .NET libraries, formerly Rootbolt, and the modular monolith application guidance in the former modulith-foundry repository. |
 

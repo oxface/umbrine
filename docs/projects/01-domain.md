@@ -30,7 +30,7 @@ An explicit dated record of a person's participation and responsibility in a pro
 A person's request to establish a dated project assignment for work they need to report.
 
 **Project responsibility**:
-A person's working responsibility in a project, such as developer or team lead. It is distinct from career seniority and an authorization role, although it may imply permissions within its scope.
+A person's working responsibility in a project, such as project manager, developer or team lead. Its business meaning is distinct from its display label, career seniority and an authorization role, although it may imply permissions within its scope.
 _Avoid_: Unqualified role
 
 **Allocation**:

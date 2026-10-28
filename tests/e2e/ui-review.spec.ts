@@ -45,6 +45,7 @@ test('record tabs, shared history, app discovery and compact mobile account cont
   await page.keyboard.press('ArrowRight');
   await expect(page.getByRole('tab', { name: 'Membership', exact: true })).toBeFocused();
   await page.getByRole('tab', { name: 'Permissions', exact: true }).click();
+  await page.getByRole('tab', { name: 'Direct grants', exact: true }).click();
   const manage = page.getByRole('checkbox', { name: /^Manage people/ });
   await manage.check();
   await expect(manage).toBeEnabled();
@@ -85,7 +86,11 @@ test('record tabs, shared history, app discovery and compact mobile account cont
   );
   await screenshot('person-profile-desktop');
   await page.getByRole('tab', { name: 'History', exact: true }).click();
-  await expect(page.getByText('Profile applied', { exact: true })).toBeVisible();
+  await expect(
+    page
+      .getByRole('region', { name: 'Person history', exact: true })
+      .getByRole('heading', { name: 'Profile applied', exact: true }),
+  ).toBeVisible();
   await screenshot('person-history-desktop');
   // A failed autosave must keep SPA navigation guarded by the shared alert dialog.
   await page.getByRole('tab', { name: 'Profile', exact: true }).click();
@@ -97,7 +102,7 @@ test('record tabs, shared history, app discovery and compact mobile account cont
   const editorUrl = page.url();
   const people = page.getByRole('link', { name: '← People', exact: true });
   await people.click();
-  const confirmation = page.getByRole('alertdialog', { name: 'Leave this draft?' });
+  const confirmation = page.getByRole('alertdialog', { name: 'Leave with unsaved changes?' });
   const stay = confirmation.getByRole('button', { name: 'Stay on this page', exact: true });
   await expect(stay).toBeFocused();
   await page.setViewportSize({ width: 320, height: 740 });

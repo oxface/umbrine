@@ -1,9 +1,24 @@
 export default {
+  'feedback.retry': 'Try again',
+  'feedback.requestFailed': 'Request failed',
+  'feedback.dismiss': 'Dismiss notification',
+  'feedback.unexpectedTitle': 'Something went wrong',
+  'feedback.unexpectedDescription': 'This page could not be displayed. Reload to try again.',
+  'feedback.reload': 'Reload page',
+
+  'peoplePicker.role': 'Filter by role',
+  'peoplePicker.allRoles': 'All roles',
+  'peoplePicker.connectedOnly': 'Connected to me',
+  'peoplePicker.you': 'You',
+  'peoplePicker.suggested': 'Suggested',
+
+  'permission.personnel.people.assign-hr': 'Assign responsible HR',
   'combobox.toggleOptions': 'Show options',
   'combobox.clearSelection': 'Clear selection',
   'permission.personnel.people.link-accounts': 'Link Personnel accounts',
-  'unsavedChanges.title': 'Leave this draft?',
-  'unsavedChanges.description': 'Some changes have not finished saving. Leaving now may lose them.',
+  'unsavedChanges.title': 'Leave with unsaved changes?',
+  'unsavedChanges.description':
+    'Some changes are still unsaved or being saved. Leaving now may lose your work.',
   'unsavedChanges.stay': 'Stay on this page',
   'unsavedChanges.leave': 'Leave page',
   'actions.cancel': 'Cancel',

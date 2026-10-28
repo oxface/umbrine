@@ -13,6 +13,7 @@ export function ApplicationShell() {
   const navigate = useNavigate();
   const session = useSession();
   const organizations = useQuery({
+    meta: { errorDisplay: 'inline' },
     queryKey: ['organizations', session.data?.user.id],
     queryFn: api.organizations,
     enabled: session.isSuccess,

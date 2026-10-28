@@ -70,6 +70,13 @@ These expected outcomes apply the agreed authoring/readership and shared AI rule
 
 ## Open questions
 
+When designing Organization Structure, explicitly explore both **departments** and **business
+units**: their distinct purposes, whether an organization needs both, and how their containment
+and ownership relationships work. Keep **organizational unit** as the umbrella while this is
+unresolved; do not assume either term replaces the other or impose a universal hierarchy.
+The [terminology research](03-terminology-research.md#departments-and-business-units) supplies
+evidence for that discussion.
+
 Detailed dates and coordination for retirement, and the treatment of ownership on closed accounts/projects, remain focused design. Whether the same retirement prerequisite applies to active department-owned internal projects remains open; [Projects](../projects/02-behavior.md#commercial-and-organizational-context) owns their definitions and ownership rules. Further ownership-change questions remain with [Projects](../projects/02-behavior.md#open-questions).
 
 Exact settings, feature-specific configuration boundaries, backend module packaging, contracts and detailed affiliation/structure-change rules remain open. The initial structure-change flow is direct administration through a separate broad business permission; finer-grained permissions and any later change-specific approval flows require focused design. Membership workflows and reactivation policy also require focused design. Handbook authoring/publication permissions and underlying content-module ownership remain open; its simple direct-publication flow is agreed. The confirmed business ownership split does not settle these remaining behavior or implementation decisions.

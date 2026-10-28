@@ -31,7 +31,7 @@ _Avoid_: Purchased tool, licensing entitlement
 Organization-scoped authority to explicitly grant business permissions to members. It is separate from technical organization administration and does not itself authorize access to private business records.
 
 **Authorization role**:
-A named bundle of permissions with membership at a defined scope. It is distinct from a person's business responsibilities.
+An organization-defined, named bundle of explicit business permissions. A member can hold several roles; role membership is distinct from employee-specific HR responsibility or a job title.
 
 **Commercial entitlement**:
 An organization's Operator-controlled right to use a product capability under applicable access terms, wherever presented; it need not imply payment. It is distinct from administrative activation, rollout eligibility, individual resource permissions and inference allowance.

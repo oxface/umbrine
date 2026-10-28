@@ -32,13 +32,24 @@ The module owns `access.outbox_messages`, its migration, typed `access.invitatio
 
 `Umbrine.Worker` selects Gloaming's PostgreSQL dispatcher and optional worker loop. Claims and completion use short leased transactions; no database lock remains open during SMTP. Each attempt uses a fresh scope. Ordinary failures retain delayed retries; unconfirmed completion/failure accounting faults the worker and native host supervision stops the host. The default lease is 30 seconds, retry delay five seconds, idle poll 200 milliseconds. No Kafka hop is required to deliver this email intent; Kafka remains the selected broker when broker/event-stream work is introduced.
 
+Despite its general project name, the current host composes invitation delivery only; it is
+not a universal scheduler or executor for all future background work. Additional replicas can
+compete through the same leased dispatcher. Future workloads can share a host where appropriate
+or use separate hosts when scaling, resource requirements or credentials differ. Module-owned
+handlers/outboxes remain separate from host composition; no generic job platform is required
+by the present slice.
+
 Before sending, the module checks the invitation's identity and organization and suppresses revoked, accepted or expired invitations. An already in-flight message can still arrive after a change; acceptance always rechecks current business state. Dispatch completion can therefore mean either SMTP acceptance or deliberate suppression. No delivery-status UI or completed-message pruning job is selected yet.
 
 The shared `Umbrine.Hosting` adapter uses MailKit, with required STARTTLS by default, optional SMTP credentials and a ten-second attempt timeout. Local Aspire explicitly selects plaintext SMTP to its isolated Mailpit inbox. Links use the validated HTTPS `Email:PublicOrigin`, never an incoming Host header. SMTP settings belong to the worker; the server needs protection and enqueue access only. Exceptions/logs omit credentials, recipient and usable tokens.
 
 Delivery is at least once. SMTP acceptance followed by uncertain outbox completion can produce a duplicate email; retries retain the same MIME Message-ID as a correlation aid, not an exactly-once guarantee. The acceptance action is independently replay-safe. Revoke/recreate replaces a lost link; the system never silently creates a second invitation because email is delayed.
 
-The finite migrator provisions separate roles. `umbrine_access` can select/insert outbox rows but cannot update/delete dispatch state. `umbrine_access_worker` can select/update the outbox and read invitations; it cannot read memberships/accounts/history or alter the schema. Setup credentials stay in the migrator.
+The finite migrator provisions separate host credentials. `umbrine_customer` can select/insert
+outbox rows but cannot update/delete dispatch state. `umbrine_access_worker` can select/update
+the outbox and read invitations; it cannot read memberships/accounts/history or alter the schema.
+Setup credentials stay in the migrator. The [foundation guide](03-foundation-implementation.md#identity-admission-and-accountable-writes)
+owns the current shared customer-Server credential composition.
 
 ## HTTP and presentation
 

@@ -10,6 +10,7 @@ export function useOrganization(organizationSlug: string) {
   const navigate = useNavigate();
 
   const organization = useQuery({
+    meta: { errorDisplay: 'inline' },
     queryKey: ['organization', account.user.id, organizationSlug],
     queryFn: () => api.organization(organizationSlug),
   });
@@ -25,12 +26,14 @@ export function useOrganization(organizationSlug: string) {
   }, [canonicalSlug, organizationSlug, navigate]);
 
   const members = useQuery({
+    meta: { errorDisplay: 'inline' },
     queryKey: ['members', account.user.id, organizationSlug],
     queryFn: () => api.members(organizationSlug),
     enabled: organization.data?.canAdminister === true,
   });
 
   const history = useQuery({
+    meta: { errorDisplay: 'inline' },
     queryKey: ['history', account.user.id, organizationSlug],
     queryFn: () => api.history(organizationSlug),
     enabled: organization.data?.canAdminister === true,
@@ -46,6 +49,7 @@ export function useOrganization(organizationSlug: string) {
   }
 
   const rename = useMutation({
+    meta: { errorDisplay: 'inline' },
     mutationFn: (name: string) =>
       api.renameOrganization(
         organizationSlug,
@@ -56,6 +60,7 @@ export function useOrganization(organizationSlug: string) {
   });
 
   const changeSlug = useMutation({
+    meta: { errorDisplay: 'inline' },
     mutationFn: (slug: string) =>
       api.changeOrganizationSlug(
         organizationSlug,
@@ -71,6 +76,7 @@ export function useOrganization(organizationSlug: string) {
   });
 
   const suspend = useMutation({
+    meta: { errorDisplay: 'inline' },
     mutationFn: (member: Membership) =>
       api.suspendMembership(organizationSlug, member, account.csrfToken),
     onSuccess: async (_, member) => {

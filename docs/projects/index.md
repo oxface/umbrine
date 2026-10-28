@@ -5,7 +5,7 @@ Project/customer context and dated participation. Broader allocation and deliver
 ## Reading order
 
 | Document | Read for |
-|---|---|
+| --- | --- |
 | [01-overview.md](01-overview.md) | Audience, journeys and scope |
 | [01-domain.md](01-domain.md) | Customer accounts, projects/business ownership, teams, participation, staffing and project-practice review vocabulary |
 | [02-behavior.md](02-behavior.md) | Account/project ownership and department retirement, account lifecycle, team participation, explicit/bulk assignments and requests, project completion/cancellation, scoped responsibility rules and PRJ acceptance cases |

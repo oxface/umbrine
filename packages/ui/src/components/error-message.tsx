@@ -1,13 +1,12 @@
-import { useLocale, problemMessage } from '@umbrine/i18n';
+import { useLocale } from '@umbrine/i18n';
+import { describeError } from '../lib/error-message';
+
 export function ErrorMessage({ error }: { error: Error | null }) {
   const locale = useLocale();
-  const text =
-    error && 'status' in error && 'code' in error
-      ? problemMessage(typeof error.code === 'string' ? error.code : undefined, locale)
-      : error?.message;
-  return error ? (
+  if (!error) return null;
+  return (
     <p className="my-3 text-sm text-destructive" role="alert">
-      {text}
+      {describeError(error, locale)}
     </p>
-  ) : null;
+  );
 }
