@@ -13,6 +13,7 @@ internal sealed class PersonnelExceptionHandler : IExceptionHandler
     {
         (int Status, string Code)? problem = exception switch
         {
+            PersonAccountConflictException conflict => (409, conflict.Code),
             PersonnelConflictException => (409, "record.conflict"),
             PersonnelValidationException validation => (422, validation.Code),
             PersonNotFoundException => (404, "personnel.person.not-found"),

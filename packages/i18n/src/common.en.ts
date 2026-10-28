@@ -1,4 +1,7 @@
 export default {
+  'combobox.toggleOptions': 'Show options',
+  'combobox.clearSelection': 'Clear selection',
+  'permission.personnel.people.link-accounts': 'Link Personnel accounts',
   'unsavedChanges.title': 'Leave this draft?',
   'unsavedChanges.description': 'Some changes have not finished saving. Leaving now may lose them.',
   'unsavedChanges.stay': 'Stay on this page',

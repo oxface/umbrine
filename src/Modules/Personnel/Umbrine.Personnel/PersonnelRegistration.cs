@@ -15,6 +15,7 @@ public static class PersonnelRegistration
     {
         services.AddSingleton(new BusinessPermissionDefinition(PersonnelPermissions.View));
         services.AddSingleton(new BusinessPermissionDefinition(PersonnelPermissions.Manage));
+        services.AddSingleton(new BusinessPermissionDefinition(PersonnelPermissions.LinkAccounts));
         services.AddDbContext<PersonnelDbContext>(options =>
             options.UseNpgsql(
                 connectionString,

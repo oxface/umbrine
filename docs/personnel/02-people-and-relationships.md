@@ -10,6 +10,25 @@ Successful hires can enter through [Hiring's explicit Personnel handoff](../hiri
 
 Someone returning to the same organization retains this Personnel identity under the [returning-person rules](02-onboarding-and-offboarding.md#returning-to-the-organization), with a new dated company relationship and preserved earlier history.
 
+### Explicit account association
+
+The initial manual workflow uses a separate **Link Personnel accounts** permission together
+with permission to view the person. Ordinary profile editing, technical administration and
+grant authority do not confer account-linking authority. An authorized person selects an
+active member of the same organization and explicitly confirms their identity; a matching
+name or email does not create the association.
+
+A Personnel record has at most one current account link. Within one organization an account
+can link to at most one Personnel record; the same global account can have separate records
+in different organizations. Link corrections require explicitly unlinking with a reason before
+linking another account. Keep the earlier association and correction in business history.
+
+Linking can accompany a draft or recorded profile. It does not create or change memberships,
+business permissions, employment status or profile approval. Suspending a member retains the
+association and its history; access continues to follow current membership and permission
+checks. Automated or invitation-bound linking and broader recovery remain focused design.
+See the [implementation boundary](03-people-implementation.md#explicit-personnelaccount-linking).
+
 ## Onboarding
 
 See [onboarding behavior](02-onboarding-and-offboarding.md#onboarding) for reusable presets, independent work, assigned-HR coordination and the process lifecycle.

@@ -120,6 +120,9 @@ namespace Umbrine.Personnel.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<Guid?>("LinkedUserId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("RecordedEmail")
                         .HasMaxLength(254)
                         .HasColumnType("character varying(254)");
@@ -139,6 +142,10 @@ namespace Umbrine.Personnel.Persistence.Migrations
                         .HasColumnType("bigint");
 
                     b.HasKey("OrganizationId", "Id");
+
+                    b.HasIndex("OrganizationId", "LinkedUserId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_people_linked_account");
 
                     b.HasIndex("OrganizationId", "Slug")
                         .IsUnique();

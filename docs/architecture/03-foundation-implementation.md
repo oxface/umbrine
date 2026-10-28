@@ -328,6 +328,13 @@ The local AppHost reached a healthy worker and organization portal against the e
 
 The shared topology now composes `Umbrine.Worker` alongside Server and Migrator. `Umbrine.Hosting` owns the shared Data Protection adapter and worker SMTP adapter; Access owns typed audit payloads, the protected outbox contract, migrations, grants and delivery rules. Local/E2E Keycloak verification is disabled; the explicit Development-only email trust policy leaves production Entra mapping deferred. Existing persisted realms follow the [documented setup](../../orchestration/README.md#local-email-and-existing-realms).
 
+Account-link verification on 28 October 2026 passed all **59 integration/architecture checks**
+(56 PostgreSQL/module/HTTP cases and three architecture checks) and all **nine browser journeys**,
+with the new account-link journey rerun after final UI refinements. Type checks, type-aware lint,
+formatting, web production builds, generated-client drift checks and EF model/migration comparison
+also passed. The local Migrator and Server were rebuilt through their resource commands to apply
+the additive migration and expose the feature without restarting the full AppHost.
+
 ## Feedback for Gloaming
 
 The [forwardable consumer handoff](03-gloaming-consumer-handoff.md) owns the package-distribution
@@ -337,7 +344,7 @@ No library API blocker was found in this bounded slice. No message has been sent
 Remote CI, Azure deployment, customer federation and the broader v1 workflows have not been executed.
 
 Pending foundation work includes production email configuration and delivery retention/operations, membership reactivation and
-administration policy, grant-authority delegation/removal and finer resource permissions, trusted Personnel
+administration policy, grant-authority delegation/removal and finer resource permissions, automated Personnel
 linking, customer federation/configuration and the separate Operator host. These remain linked
-from the existing acceptance map; this slice proves only its delivered operations. Continue with
-trusted Personnel/account linking and responsible-HR assignments before the selected Hiring journey.
+from the existing acceptance map; this slice proves only its delivered operations. Explicit [Personnel/account linking](../personnel/03-people-implementation.md#explicit-personnelaccount-linking)
+is now implemented. Continue with responsible-HR assignments before the selected Hiring journey.

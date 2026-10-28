@@ -8,5 +8,6 @@ export function usePersonnelPermissions(organizationSlug: string) {
     queryFn: () => api.permissions(organizationSlug),
   });
   const canManage = query.data?.includes('personnel.people.manage') ?? false;
-  return { query, canManage };
+  const canLinkAccounts = query.data?.includes('personnel.people.link-accounts') ?? false;
+  return { query, canManage, canLinkAccounts };
 }

@@ -5,6 +5,7 @@ using System.Text.RegularExpressions;
 using Gloaming.ActorIdentity;
 using Gloaming.Auditing.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using Umbrine.Access.Contracts;
 using Umbrine.Personnel.Contracts;
 using Umbrine.Personnel.Persistence;
@@ -14,6 +15,7 @@ namespace Umbrine.Personnel;
 internal sealed partial class People(
     PersonnelDbContext db,
     IBusinessPermissions permissions,
+    IOrganizationMemberDirectory members,
     IActorContextAccessor actors,
     TimeProvider clock
 ) : IPeople
@@ -41,7 +43,7 @@ internal sealed partial class People(
     {
         await Require(false, cancellationToken);
 
-        return Detail(await Find(slug, cancellationToken));
+        return await Detail(await Find(slug, cancellationToken), cancellationToken);
     }
 
     public async Task<PersonDetail> CreateAsync(
@@ -68,7 +70,7 @@ internal sealed partial class People(
         await Save(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
-        return Detail(row);
+        return await Detail(row, cancellationToken);
     }
 
     public async Task<PersonDetail> SaveDraftAsync(
@@ -84,7 +86,7 @@ internal sealed partial class People(
         var row = await Find(slug, cancellationToken);
         CheckVersion(row, draft.ExpectedVersion);
         if (row.DraftName == profile.DisplayName && row.DraftEmail == profile.ContactEmail)
-            return Detail(row);
+            return await Detail(row, cancellationToken);
 
         row.DraftName = profile.DisplayName;
         row.DraftEmail = profile.ContactEmail;
@@ -94,7 +96,7 @@ internal sealed partial class People(
         await Save(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
-        return Detail(row);
+        return await Detail(row, cancellationToken);
     }
 
     public async Task<PersonDetail> ApplyAsync(
@@ -126,7 +128,7 @@ internal sealed partial class People(
             && row.DraftName == name
             && row.DraftEmail == email
         )
-            return Detail(row);
+            return await Detail(row, cancellationToken);
 
         row.RecordedName = row.DraftName = name;
         row.RecordedEmail = row.DraftEmail = email;
@@ -139,7 +141,7 @@ internal sealed partial class People(
         await Save(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
-        return Detail(row);
+        return await Detail(row, cancellationToken);
     }
 
     public async Task<IReadOnlyList<PersonHistoryEntry>> HistoryAsync(
@@ -169,6 +171,9 @@ internal sealed partial class People(
                     ("person.draft-saved", 1) => x.Details.Deserialize<PersonDraftSavedV1>()!,
                     ("person.profile-applied", 1) =>
                         x.Details.Deserialize<PersonProfileAppliedV1>()!,
+                    ("person.account-linked", 1) => x.Details.Deserialize<PersonAccountLinkedV1>()!,
+                    ("person.account-unlinked", 1) =>
+                        x.Details.Deserialize<PersonAccountUnlinkedV1>()!,
                     _ => new UnknownPersonHistory(),
                 }
             ))
@@ -220,22 +225,43 @@ internal sealed partial class People(
         {
             await db.SaveChangesAsync(token);
         }
+        catch (DbUpdateException error)
+            when (error.InnerException
+                    is PostgresException
+                    {
+                        SqlState: PostgresErrorCodes.UniqueViolation,
+                        ConstraintName: "ux_people_linked_account"
+                    }
+            )
+        {
+            throw new PersonAccountConflictException("personnel.account.already-linked");
+        }
         catch (DbUpdateConcurrencyException)
         {
             throw new PersonnelConflictException();
         }
     }
 
-    private static PersonDetail Detail(PersonRow row) =>
-        new(
+    private async Task<PersonDetail> Detail(PersonRow row, CancellationToken token)
+    {
+        PersonAccountLink? link = null;
+        if (row.LinkedUserId is { } userId)
+        {
+            var member = await members.FindAsync(userId, token);
+            link = new PersonAccountLink(userId, member?.DisplayName, member?.IsActive ?? false);
+        }
+
+        return new(
             row.Id,
             row.Slug,
             new PersonProfile(row.DraftName, row.DraftEmail),
             row.RecordedName is null
                 ? null
                 : new PersonProfile(row.RecordedName, row.RecordedEmail),
+            link,
             row.Version
         );
+    }
 
     private static PersonProfile Bounded(PersonProfile draft)
     {

@@ -37,15 +37,44 @@ export function usePersonEditor(organizationSlug: string, initial: Person, canMa
       await invalidate();
     },
   });
+  const accountChange = useMutation({
+    mutationFn: (
+      change: ({ userId: string } | { reason: string }) & { expectedVersion: Person['version'] },
+    ) =>
+      'userId' in change
+        ? api.linkAccount(
+            organizationSlug,
+            initial.slug,
+            change.userId,
+            change.expectedVersion,
+            account.csrfToken,
+          )
+        : api.unlinkAccount(
+            organizationSlug,
+            initial.slug,
+            change.reason,
+            change.expectedVersion,
+            account.csrfToken,
+          ),
+    onSuccess: async (result) => {
+      await client.cancelQueries({ queryKey: personKey });
+      client.setQueryData(personKey, result);
+      setVersion(result.version);
+      await invalidate();
+      await client.invalidateQueries({
+        queryKey: ['account-candidates', account.user.id, organizationSlug],
+      });
+    },
+  });
   const { mutate: saveDraft, isPending: saving, error: saveError } = save;
   useEffect(() => {
-    if (!dirty || !canManage || saving || saveError) return;
+    if (!dirty || !canManage || saving || saveError || accountChange.isPending) return;
     const timeout = window.setTimeout(
       () => saveDraft({ profile: draft, expectedVersion: version }),
       700,
     );
     return () => window.clearTimeout(timeout);
-  }, [draft, version, dirty, canManage, saving, saveError, saveDraft]);
+  }, [draft, version, dirty, canManage, saving, saveError, saveDraft, accountChange.isPending]);
   const apply = useMutation({
     mutationFn: () => api.apply(organizationSlug, initial.slug, version, account.csrfToken),
     onSuccess: async (result) => {
@@ -74,5 +103,5 @@ export function usePersonEditor(organizationSlug: string, initial: Person, canMa
     setDraft(profile);
     apply.reset();
   };
-  return { draft, update, recorded, dirty, save, apply, blocker };
+  return { draft, update, recorded, dirty, save, apply, blocker, accountChange, version };
 }

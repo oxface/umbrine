@@ -61,6 +61,43 @@ export const api = {
         headers: csrf(token),
       }),
     ),
+  accountCandidates: (organizationSlug: string) =>
+    unwrap(
+      client.GET('/api/organizations/{organizationSlug}/personnel/people/account-link-candidates', {
+        params: parameters(organizationSlug),
+      }),
+    ),
+  linkAccount: (
+    organizationSlug: string,
+    personSlug: string,
+    userId: string,
+    expectedVersion: Person['version'],
+    token: string,
+  ) =>
+    unwrap(
+      client.PUT('/api/organizations/{organizationSlug}/personnel/people/{personSlug}/account', {
+        params: path(organizationSlug, personSlug),
+        body: { userId, expectedVersion },
+        headers: csrf(token),
+      }),
+    ),
+  unlinkAccount: (
+    organizationSlug: string,
+    personSlug: string,
+    reason: string,
+    expectedVersion: Person['version'],
+    token: string,
+  ) =>
+    unwrap(
+      client.POST(
+        '/api/organizations/{organizationSlug}/personnel/people/{personSlug}/account/unlink',
+        {
+          params: path(organizationSlug, personSlug),
+          body: { reason, expectedVersion },
+          headers: csrf(token),
+        },
+      ),
+    ),
   history: (organizationSlug: string, personSlug: string) =>
     unwrap(
       client.GET('/api/organizations/{organizationSlug}/personnel/people/{personSlug}/history', {

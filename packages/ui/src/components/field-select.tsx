@@ -9,6 +9,7 @@ export function FieldSelect({
   onChange,
   className,
   compact = false,
+  disabled = false,
 }: {
   label: string;
   value: string;
@@ -16,6 +17,7 @@ export function FieldSelect({
   onChange: (value: string) => void;
   className?: string;
   compact?: boolean;
+  disabled?: boolean;
 }) {
   const id = useId();
 
@@ -25,6 +27,7 @@ export function FieldSelect({
         {label}
       </label>
       <Select
+        disabled={disabled}
         value={value}
         items={options}
         onValueChange={(next) => {

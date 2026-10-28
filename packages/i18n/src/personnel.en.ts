@@ -1,4 +1,36 @@
 export default {
+  'accountLink.title': 'Application account',
+  'accountLink.description':
+    'Connect this person to their existing Umbrine organization membership.',
+  'accountLink.unlinked': 'No application account linked',
+  'accountLink.active': 'Active organization member',
+  'accountLink.inactive': 'Membership inactive or unavailable',
+  'accountLink.noAccessChange':
+    'Linking does not grant access or change membership and business permissions.',
+  'accountLink.member': 'Organization member',
+  'accountLink.choose': 'Search organization members…',
+  'accountLink.loading': 'Loading available members…',
+  'accountLink.none':
+    'No unlinked active members match. Invite the person through Organization if needed.',
+  'accountLink.retry': 'Try loading members again',
+  'accountLink.link': 'Link account',
+  'accountLink.confirmTitle': 'Confirm account link',
+  'accountLink.confirmDescription':
+    'Confirm that {{member}} is the person represented by this record. Matching names or email addresses alone do not establish identity.',
+  'accountLink.unlink': 'Unlink account',
+  'accountLink.unlinkTitle': 'Remove account link?',
+  'accountLink.unlinkDescription':
+    'Remove the association with {{member}}. Their account, membership and this person’s history remain in place.',
+  'accountLink.reason': 'Reason for unlinking',
+  'accountLink.cancel': 'Cancel',
+  'accountLink.saving': 'Saving account link…',
+  'accountLink.saveDraftFirst': 'Finish saving the profile draft before changing the account link.',
+  'accountLink.refresh': 'Refresh current record',
+  'accountLink.changed': 'Account association updated.',
+  'personHistory.accountLinked': 'Application account linked',
+  'personHistory.accountUnlinked': 'Application account unlinked',
+  'personHistory.accountReference': 'Account {{id}}',
+  'personView.linkedStatus': '{{status}} · Application account linked',
   'peopleList.profileState': 'Profile state',
   'peopleList.anyState': 'Any state',
   'peopleList.draft': 'Draft',
