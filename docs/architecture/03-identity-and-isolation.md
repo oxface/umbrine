@@ -73,7 +73,7 @@ Access then admits an active organization membership and establishes immutable o
 context. Authorization remains an application responsibility after that admission:
 
 1. Each selected module registers stable, namespaced `BusinessPermissionDefinition` values
-   during DI composition. Access validates nonempty keys/names and globally unique keys at
+   during DI composition. Access validates nonempty, globally unique keys at
    host startup. This is an in-memory catalog, not a startup write to business grants.
 2. Access owns organization membership and explicit permission-grant administration. Registering
    a permission never grants it. Technical administration, grant authority and private business

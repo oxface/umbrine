@@ -27,11 +27,51 @@ The small profile currently contains display name and optional contact email. Dr
 
 Public person addresses use a stable generated slug, with a readable name stem when available and a random suffix. Blank drafts receive a `person-` address. Changing profile text leaves that address unchanged. Internal GUIDs remain stable identities and are not accepted as person addresses. Editable person slugs/aliases are future work.
 
-Create, changed draft saves and profile applications retain attributable, typed/versioned snapshots in `personnel.history`, atomically with the profile. Repeated unchanged actions add no accepted-change event. History reads show the latest 100 entries; broader history paging and people-list paging remain future work. Organization administration sees grant history, not Personnel profile payloads.
+Create, changed draft saves and profile applications retain attributable, typed/versioned snapshots in `personnel.history`, atomically with the profile. Repeated unchanged actions add no accepted-change event. History reads show the latest 100 entries; broader history paging and server-side people-list paging remain future work. The People UI
+now paginates the complete returned list in the browser; it does not bound the API query or payload. Organization administration sees grant history, not Personnel profile payloads.
 
 ## Hosts and frontend
 
 The customer Server composes Personnel endpoints under the existing admitted, canonical organization route. The module supplies behavior; the host supplies HTTP, CSRF and error adaptation. One customer backend serves the separate Organization and Personnel portals. `@umbrine/api-client` owns the generated OpenAPI types and shared transport; application routes, business queries and query-client instances remain app-owned. `@umbrine/auth` shares session hooks/context; `@umbrine/app-shell/customer` shares the customer welcome/session shell. Shared UI owns error presentation and theme tokens.
+
+### People collection
+
+On 28 October 2026 the operations-table layout became the production People collection.
+It uses only the current summary fields: person name, profile state (Draft/Registered) and
+unapplied draft changes. Search matches the displayed name, including the untitled fallback;
+state and changes filters combine. No people-list email, employment status, department or HR
+assignment is inferred from the prototype fixtures. Create remains an explicit Manage-only
+command; there are no simulated batch/import commands or selection checkboxes in production.
+
+`PeopleList` and its hook own typed filters, column definitions, name links and deterministic
+sorting with name/ID tie-breakers. `@umbrine/ui` owns TanStack Table 9.3.1 feature composition,
+responsive table/card results, accessible settings sheets, column controls, selects and paging.
+Sortable desktop headers and the mobile Sort picker update the same state. Query/search/sort
+and size changes reset paging; changing data clamps a page that no longer exists. All filtering
+and sorting happen before pagination over the complete authorized response, not one visible page.
+The initial page sizes are 10/25/50, defaulting to 25. This does not implement backend paging.
+
+Columns/order, pinned filter controls, typed filter values, sorting and page size are stored in
+versioned localStorage per account and organization ID. An unresolved alias/directory match
+falls back to the organization address. The workspace remounts when this scope changes.
+The browser value is validated; unknown fields and invalid sizes/filters are ignored, the name
+column stays visible, and storage failures fall back to visit-only state. Free-text name search,
+record payloads, selected record IDs and edit buffers are not stored as preferences. Active
+criteria stay visible even if their controls are unpinned. Hiding the sorted field restores name
+ordering. Preferences control presentation and never grant access; a failed/revoked list request
+hides previously cached results and shows an error/retry state.
+
+The retired synthetic A/B/C lab has been removed from application code, query switches and
+launch commands. The [research note](../architecture/03-list-workspaces-research.md#comparison-verdict)
+retains the comparison/verdict. Each production row/card now has an explicit right-edge Open
+link in addition to its person name. Both are ordinary links to the same profile and preserve
+normal browser navigation. Accessible link labels include the person name.
+
+Visible copy, column/status labels, audit descriptions, save states and confirmations now use
+the typed frontend [i18n runtime](../architecture/03-ui-and-calendar.md#language-contracts).
+Preference/filter IDs and API status codes remain language-independent.
+
+Profile and History tabs reuse the common record UI; typed person-event adapters feed the shared audit timeline. A compact save-status indicator distinguishes draft persistence from profile application. The draft hook remains mounted above tab panels.
 
 The editor debounces autosave by 700 milliseconds and permits one save at a time. New typing during a request is retained for a subsequent save. Explicit application waits until the draft is saved. Failed saves preserve local input; conflicts require a deliberate refresh, with unsaved input copied first. Navigation warns while local work is unsaved. Refreshed server snapshots replace editor state only when no local work needs preservation.
 
@@ -46,5 +86,9 @@ explains this host-level credential choice.
 Both AppHosts include `personnel-portal`, with its own HTTPS endpoint. Keycloak allows the exact sign-in/logout callbacks for both portals. Multi-valued logout URIs use Keycloak's native delimiter ([configuration reader](https://github.com/keycloak/keycloak/blob/26.4.0/services/src/main/java/org/keycloak/protocol/oidc/AbstractClientConfigWrapper.java), [delimiter definition](https://github.com/keycloak/keycloak/blob/26.4.0/server-spi-private/src/main/java/org/keycloak/models/Constants.java)). Existing persisted realms need the [additional callbacks](../../orchestration/README.md#personnel-portal) without resetting accounts.
 
 ## Verification
+
+The People collection browser journey additionally covers complete-result searching/filtering,
+header/mobile sorting, pagination resets, column visibility/order, filter pinning, reloads,
+record navigation, corrupt/unavailable browser storage and mobile sheets/cards.
 
 PostgreSQL/HTTP tests cover explicit grants, read-only authority, revocation in an existing scope, suspension, drafts/applications, stale versions, profile/grant audit rollback, equal-ID tenant isolation, sync/async ownership guards, restricted credentials, CSRF and canonical aliases. Architecture checks include both modules and prohibit peer implementation dependencies. The isolated browser journey covers real second-portal sign-in/logout, invited membership, grant administration, delayed autosave, profile application and read-only/revoked access. The [foundation record](../architecture/03-foundation-implementation.md#verification-and-next-slice) owns current executed check counts.

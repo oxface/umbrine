@@ -45,7 +45,7 @@ internal sealed class OrganizationInvitations(
         var member = await authorization.RequireMemberAsync(db, true, cancellationToken);
         var normalized =
             NormalizeEmail(email)
-            ?? throw new AccessValidationException("Enter a valid recipient email address.");
+            ?? throw new AccessValidationException("invitation.email.invalid");
         if (
             await db.Invitations.AnyAsync(
                 x =>
@@ -56,9 +56,7 @@ internal sealed class OrganizationInvitations(
                 cancellationToken
             )
         )
-            throw new AccessValidationException(
-                "An open invitation already exists for this address. Revoke it before creating another."
-            );
+            throw new AccessValidationException("invitation.already-open");
 
         var token = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32));
         var now = clock.GetUtcNow();
@@ -128,9 +126,7 @@ internal sealed class OrganizationInvitations(
         if (invitation.Version != expectedVersion)
             throw new AccessConflictException();
         if (invitation.AcceptedBy is not null)
-            throw new AccessValidationException(
-                "An accepted invitation cannot be revoked. Manage the membership separately."
-            );
+            throw new AccessValidationException("invitation.accepted");
         if (invitation.IsRevoked)
             return;
 
@@ -171,18 +167,14 @@ internal sealed class OrganizationInvitations(
         if (invitation.AcceptedBy is not null)
             return await PreviewAsync(db, invitation, user, cancellationToken);
         if (Status(invitation) != "Pending")
-            throw new AccessValidationException(
-                "This invitation is no longer open. Ask an organization administrator for a new invitation."
-            );
+            throw new AccessValidationException("invitation.closed");
 
         var member = await db.Memberships.SingleOrDefaultAsync(
             x => x.OrganizationId == invitation.OrganizationId && x.UserId == user,
             cancellationToken
         );
         if (member is { IsActive: false })
-            throw new AccessValidationException(
-                "Your membership is suspended. An invitation cannot restore it; contact an organization administrator."
-            );
+            throw new AccessValidationException("invitation.member-suspended");
         if (member is null)
         {
             member = new MembershipRow

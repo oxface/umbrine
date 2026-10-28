@@ -1,13 +1,28 @@
+import { useTranslation } from '@umbrine/i18n';
 import { Link, useParams } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '@umbrine/ui/components/button';
 import { Input } from '@umbrine/ui/components/input';
+import { RecordTabs } from '@umbrine/ui/components/record-tabs';
+import { SaveStatus } from '@umbrine/ui/components/save-status';
+import {
+  Card,
+  CardHeader,
+  CardDescription,
+  CardContent,
+  CardFooter,
+} from '@umbrine/ui/components/card';
 import { useAccount } from '@umbrine/auth';
 import { api, ApiError, type Person } from '../api';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
 import { usePersonnelPermissions } from '../hooks/usePersonnelPermissions';
 import { usePersonEditor } from '../hooks/usePersonEditor';
+import { UnsavedChangesDialog } from '@umbrine/ui/components/unsaved-changes-dialog';
+import { PersonHistory } from '../components/PersonHistory';
+
 export function PersonView() {
+  const { t } = useTranslation('personnel');
+
   const { organizationSlug, personSlug } = useParams({
     from: '/organizations/$organizationSlug/people/$personSlug',
   });
@@ -18,12 +33,16 @@ export function PersonView() {
   });
   const { canManage } = usePersonnelPermissions(organizationSlug);
   return (
-    <>
-      <Link to="/organizations/$organizationSlug/people" params={{ organizationSlug }}>
-        ← People
+    <div className="space-y-6">
+      <Link
+        to="/organizations/$organizationSlug/people"
+        params={{ organizationSlug }}
+        className="inline-flex text-sm text-muted-foreground hover:text-foreground"
+      >
+        {t(($) => $['personView.people'])}
       </Link>
       {person.isPending ? (
-        <p role="status">Opening person…</p>
+        <p role="status">{t(($) => $['personView.openingPerson'])}</p>
       ) : person.error ? (
         <ErrorMessage error={person.error} />
       ) : (
@@ -34,7 +53,7 @@ export function PersonView() {
           canManage={canManage}
         />
       )}
-    </>
+    </div>
   );
 }
 function PersonEditor({
@@ -46,122 +65,190 @@ function PersonEditor({
   person: Person;
   canManage: boolean;
 }) {
+  const { t } = useTranslation('personnel');
+
   const account = useAccount();
+  // Lives above the panels so tab changes preserve the draft and in-flight autosave.
   const editor = usePersonEditor(organizationSlug, person, canManage);
   const history = useQuery({
     queryKey: ['person-history', account.user.id, organizationSlug, person.slug],
     queryFn: () => api.history(organizationSlug, person.slug),
   });
   const error = editor.save.error ?? editor.apply.error;
-  if (error instanceof ApiError && error.status === 403) return <ErrorMessage error={error} />;
-  return (
-    <div className="person-editor">
-      <h1>{editor.recorded?.displayName || 'Person draft'}</h1>
-      <p>{editor.recorded ? 'Registered' : 'Draft'} · No application account linked</p>
-      {editor.recorded && (
-        <section className="profile-snapshot" aria-label="Recorded profile">
-          <h2>Recorded profile</h2>
-          <p>{editor.recorded.displayName}</p>
-          {editor.recorded.contactEmail && <p>{editor.recorded.contactEmail}</p>}
-        </section>
-      )}
-      <h2>{canManage ? 'Profile draft' : 'Profile'}</h2>
-      <label htmlFor="person-name">Display name</label>
-      <Input
-        id="person-name"
-        maxLength={200}
-        value={editor.draft.displayName}
-        disabled={!canManage || editor.apply.isPending}
-        onChange={(event) =>
-          editor.update({ ...editor.draft, displayName: event.currentTarget.value })
-        }
-      />
-      <label htmlFor="person-email">Contact email (optional)</label>
-      <Input
-        id="person-email"
-        maxLength={254}
-        value={editor.draft.contactEmail ?? ''}
-        disabled={!canManage || editor.apply.isPending}
-        onChange={(event) =>
-          editor.update({ ...editor.draft, contactEmail: event.currentTarget.value || null })
-        }
-      />
-      <p className="note">Contact email does not link an account or send an invitation.</p>
-      <ErrorMessage error={error} />
-      {canManage && (
-        <>
-          <p role="status">
-            {editor.save.isPending
-              ? 'Saving draft…'
-              : editor.save.error
-                ? 'Draft not saved'
-                : editor.dirty
-                  ? 'Unsaved changes'
-                  : 'Draft saved'}
-          </p>
+  const navigationGuard = (
+    <UnsavedChangesDialog
+      open={editor.blocker.status === 'blocked'}
+      onStay={editor.blocker.reset}
+      onLeave={editor.blocker.proceed}
+    />
+  );
+  if (error instanceof ApiError && error.status === 403)
+    return (
+      <>
+        {navigationGuard}
+        <ErrorMessage error={error} />
+      </>
+    );
+  const status = editor.save.isPending
+    ? 'saving'
+    : editor.save.error
+      ? 'error'
+      : editor.dirty
+        ? 'unsaved'
+        : 'saved';
+  const profile = (
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+      <Card>
+        <CardHeader>
+          <h2 className="m-0 text-base font-semibold">
+            {canManage ? t(($) => $['personView.profileDraft']) : t(($) => $['personView.profile'])}
+          </h2>
+          <CardDescription>
+            {t(($) => $['personView.draftChangesSaveAutomaticallyApplyTheProfileTo'])}
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-5">
+          <div className="space-y-2">
+            <label htmlFor="person-name">{t(($) => $['personView.displayName'])}</label>
+            <Input
+              id="person-name"
+              maxLength={200}
+              value={editor.draft.displayName}
+              disabled={!canManage || editor.apply.isPending}
+              onChange={(event) =>
+                editor.update({ ...editor.draft, displayName: event.currentTarget.value })
+              }
+            />
+          </div>
+          <div className="space-y-2">
+            <label htmlFor="person-email">{t(($) => $['personView.contactEmailOptional'])}</label>
+            <Input
+              id="person-email"
+              maxLength={254}
+              value={editor.draft.contactEmail ?? ''}
+              disabled={!canManage || editor.apply.isPending}
+              onChange={(event) =>
+                editor.update({ ...editor.draft, contactEmail: event.currentTarget.value || null })
+              }
+              aria-describedby="person-email-help"
+            />
+            <p id="person-email-help" className="m-0 text-xs text-muted-foreground">
+              {t(($) => $['personView.contactEmailDoesNotLinkAnAccountOr'])}
+            </p>
+          </div>
+          <ErrorMessage error={error} />
           {editor.save.error && (
-            <>
+            <div className="space-y-3">
               <Button
+                variant="outline"
                 onClick={() => editor.save.reset()}
                 disabled={editor.save.error instanceof ApiError && editor.save.error.status === 409}
               >
-                Retry save
+                {t(($) => $['personView.retrySave'])}
               </Button>
               {editor.save.error instanceof ApiError && editor.save.error.status === 409 && (
-                <p>
-                  Another change was saved. Reload this page to review the latest profile; copy any
-                  unsaved text first.
+                <p className="m-0 text-sm">
+                  {t(($) => $['personView.anotherChangeWasSavedReloadThisPageTo'])}
                 </p>
               )}
-            </>
+            </div>
           )}
-          <Button
-            disabled={
-              editor.dirty || editor.save.isPending || editor.apply.isPending || !!editor.save.error
-            }
-            onClick={() => editor.apply.mutate()}
-          >
-            Apply profile
-          </Button>
-        </>
-      )}
-      <section>
-        <h2>Person history</h2>
-        <ErrorMessage error={history.error} />
-        {!history.error && (
-          <ol>
-            {history.data?.map((entry) => (
-              <li key={entry.id}>
-                <strong>
-                  {entry.action === 'person.created'
-                    ? 'Person draft created'
-                    : entry.action === 'person.draft-saved'
-                      ? 'Draft saved'
-                      : entry.action === 'person.profile-applied'
-                        ? 'Profile applied'
-                        : 'Person updated'}
-                </strong>
-                {('draft' in entry.details || 'profile' in entry.details) && (
-                  <span className="history-profile">
-                    {'draft' in entry.details
-                      ? entry.details.draft.displayName || 'Untitled draft'
-                      : 'profile' in entry.details
-                        ? entry.details.profile.displayName
-                        : ''}
-                  </span>
-                )}
-                <small>
-                  {' '}
-                  ·{' '}
-                  <time dateTime={entry.occurredAt}>
-                    {new Date(entry.occurredAt).toLocaleString()}
-                  </time>
-                </small>
-              </li>
-            ))}
-          </ol>
+        </CardContent>
+        {canManage && (
+          <CardFooter className="flex-wrap justify-between gap-3">
+            <span className="text-xs text-muted-foreground">
+              {t(($) => $['personView.applyingIsASeparateRecordedChange'])}
+            </span>
+            <Button
+              disabled={
+                editor.dirty ||
+                editor.save.isPending ||
+                editor.apply.isPending ||
+                !!editor.save.error
+              }
+              onClick={() => editor.apply.mutate()}
+            >
+              {editor.apply.isPending
+                ? t(($) => $['personView.applying'])
+                : t(($) => $['personView.applyProfile'])}
+            </Button>
+          </CardFooter>
         )}
-      </section>
+      </Card>
+      <Card role="region" aria-label={t(($) => $['personView.recordedProfile'])}>
+        <CardHeader>
+          <h2 className="m-0 text-base font-semibold">
+            {t(($) => $['personView.recordedProfile'])}
+          </h2>
+          <CardDescription>{t(($) => $['personView.theLatestAppliedInformation'])}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {editor.recorded ? (
+            <dl className="m-0 space-y-4">
+              <div>
+                <dt className="text-xs text-muted-foreground">
+                  {t(($) => $['personView.displayName'])}
+                </dt>
+                <dd className="m-0 break-words font-medium">{editor.recorded.displayName}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted-foreground">
+                  {t(($) => $['personView.contactEmail'])}
+                </dt>
+                <dd className="m-0 break-words">
+                  {editor.recorded.contactEmail || t(($) => $['personView.notProvided'])}
+                </dd>
+              </div>
+            </dl>
+          ) : (
+            <p className="m-0 text-sm text-muted-foreground">
+              {t(($) => $['personView.noProfileHasBeenAppliedYet'])}
+            </p>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p className="mb-2 text-xs font-medium uppercase tracking-widest text-muted-foreground">
+            {t(($) => $['personView.personnel'])}
+          </p>
+          <h1 className="mb-2 break-words">
+            {editor.recorded?.displayName || t(($) => $['personView.personDraft'])}
+          </h1>
+          <p className="mb-0 text-sm">
+            {t(($) => $['personView.unlinkedStatus'], {
+              status: editor.recorded
+                ? t(($) => $['personView.registered'])
+                : t(($) => $['personView.draft']),
+            })}
+          </p>
+        </div>
+        {canManage && <SaveStatus state={status} />}
+      </div>
+      {navigationGuard}
+      <RecordTabs
+        label={t(($) => $['personView.personSections'])}
+        items={[
+          { value: 'profile', label: t(($) => $['personView.profile']), content: profile },
+          {
+            value: 'history',
+            label: t(($) => $['personView.history']),
+            content: (
+              <PersonHistory
+                entries={history.data}
+                pending={history.isPending}
+                error={history.error}
+                currentUserId={account.user.id}
+                currentUserName={account.user.displayName}
+              />
+            ),
+          },
+        ]}
+      />
     </div>
   );
 }

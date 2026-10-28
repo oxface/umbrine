@@ -1,11 +1,19 @@
 .topbar {
-  height: 85px;
+  min-height: 76px;
   border-bottom: 1px solid var(--border);
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 1rem;
   align-items: center;
   justify-content: space-between;
-  padding: 0 5.5%;
+  padding: 12px max(1rem, calc((100vw - 1200px) / 2));
   background: var(--card);
+}
+.topbar__organization {
+  min-width: 0;
+}
+.topbar .account {
+  grid-column: 3;
 }
 .brand {
   display: flex;
@@ -20,25 +28,27 @@
   place-items: center;
   background: var(--primary);
   color: var(--primary-foreground);
-  border-radius: 11px 11px 3px 11px;
-  width: 34px;
-  height: 35px;
-  font-size: 1.7rem;
-  font-family: Georgia, serif;
+  border-radius: 10px;
+  width: 36px;
+  height: 36px;
+  font-size: 1.5rem;
+  font-weight: 650;
+  line-height: 1;
+  letter-spacing: -0.06em;
 }
 .app-shell .account {
   color: var(--muted-foreground);
   font-size: 0.83rem;
 }
 .app-shell__content {
-  width: min(1100px, 89%);
-  margin: 66px auto 100px;
+  width: min(1200px, calc(100% - 2rem));
+  margin: 36px auto 64px;
   min-height: calc(100vh - 320px);
 }
 .app-shell > footer {
   display: flex;
   gap: 30px;
-  padding: 24px 5.5%;
+  padding: 24px max(1rem, calc((100vw - 1200px) / 2));
   border-top: 1px solid var(--border);
   font-size: 0.75rem;
   color: var(--muted-foreground);
@@ -49,16 +59,23 @@
 
 @media (max-width: 750px) {
   .app-shell__content {
-    margin-top: 36px;
+    margin-top: 24px;
   }
   .topbar {
-    height: 70px;
+    min-height: 68px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.75rem;
   }
-  .account {
-    max-width: 45%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+  .topbar .account {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .topbar__organization {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .app-shell .account {
+    min-width: 0;
   }
 }
 

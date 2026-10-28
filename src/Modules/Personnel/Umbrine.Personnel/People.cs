@@ -110,9 +110,7 @@ internal sealed partial class People(
         var name = row.DraftName.Trim();
         var email = string.IsNullOrWhiteSpace(row.DraftEmail) ? null : row.DraftEmail.Trim();
         if (name.Length == 0)
-            throw new PersonnelValidationException(
-                "Enter a display name before applying the profile."
-            );
+            throw new PersonnelValidationException("personnel.profile.name-required");
         if (
             email is not null
             && (
@@ -121,9 +119,7 @@ internal sealed partial class People(
                 || !address.Host.Contains('.', StringComparison.Ordinal)
             )
         )
-            throw new PersonnelValidationException(
-                "Enter a valid contact email or leave it empty."
-            );
+            throw new PersonnelValidationException("personnel.profile.email-invalid");
         if (
             row.RecordedName == name
             && row.RecordedEmail == email
@@ -244,9 +240,7 @@ internal sealed partial class People(
     private static PersonProfile Bounded(PersonProfile draft)
     {
         if (draft.DisplayName.Length > 200 || draft.ContactEmail?.Length > 254)
-            throw new PersonnelValidationException(
-                "Keep the name within 200 characters and the email within 254 characters."
-            );
+            throw new PersonnelValidationException("personnel.profile.too-long");
         return draft with
         {
             ContactEmail = string.IsNullOrEmpty(draft.ContactEmail) ? null : draft.ContactEmail,

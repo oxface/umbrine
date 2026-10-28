@@ -1,0 +1,55 @@
+import { useTranslation, type TFunction } from '@umbrine/i18n';
+import type { components } from '@umbrine/api-client/schema';
+import { AuditHistory, type AuditEventPresentation } from '@umbrine/ui/components/audit-history';
+
+type Entry = components['schemas']['PersonHistoryEntry'];
+function event(entry: Entry, t: TFunction<'personnel'>): AuditEventPresentation {
+  const detail = entry.details;
+  const titles: Record<string, string> = {
+    'person.created.v1': t(($) => $['personHistory.person.created.v1']),
+    'person.draft-saved.v1': t(($) => $['personHistory.person.draft-saved.v1']),
+    'person.profile-applied.v1': t(($) => $['personHistory.person.profile-applied.v1']),
+  };
+  const title = titles[detail.kind ?? 'unknown'];
+  if (!title || !('draft' in detail || 'profile' in detail))
+    return {
+      title: t(($) => $['personHistory.unknown'], { action: entry.action }),
+      details: t(($) => $['personHistory.detailsUnavailable'], { version: entry.schemaVersion }),
+    };
+  const profile = 'draft' in detail ? detail.draft : detail.profile;
+  return {
+    title,
+    details: (
+      <div className="space-y-1">
+        <div>{profile.displayName || t(($) => $['personHistory.untitledDraft'])}</div>
+        {profile.contactEmail && <div>{profile.contactEmail}</div>}
+      </div>
+    ),
+  };
+}
+export function PersonHistory({
+  entries,
+  pending,
+  error,
+  currentUserId,
+  currentUserName,
+}: {
+  entries?: Entry[];
+  pending: boolean;
+  error: Error | null;
+  currentUserId: string;
+  currentUserName: string;
+}) {
+  const { t } = useTranslation('personnel');
+
+  return (
+    <AuditHistory
+      title={t(($) => $['personHistory.personHistory'])}
+      entries={entries}
+      pending={pending}
+      error={error}
+      renderEvent={(entry) => event(entry, t)}
+      actorName={(id) => (id === currentUserId ? currentUserName : undefined)}
+    />
+  );
+}

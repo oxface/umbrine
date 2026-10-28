@@ -10,6 +10,7 @@ Cross-cutting technical direction. Platform owns user-visible shared behavior; a
 | [03-structure-and-stack.md](03-structure-and-stack.md) | Monorepo, selected frontend/build baseline, modules, contracts, hosts and Kafka messaging direction |
 | [03-identity-and-isolation.md](03-identity-and-isolation.md) | Admission, identity, cookies, credentials, tenancy and resource authorization |
 | [03-inference-and-data.md](03-inference-and-data.md) | Inference spending, pseudonymization, revisions, deletion and audit |
+| [03-list-workspaces-research.md](03-list-workspaces-research.md) | Record-list evidence, comparison verdict, shared controls and pending backend query work |
 | [03-ui-and-calendar.md](03-ui-and-calendar.md) | Localization contracts, dates and draft/concurrency representation |
 | [03-operations.md](03-operations.md) | Hosting, deployment, local development, email and deferred offline archival |
 | [03-research-status.md](03-research-status.md) | Shared-project handoffs, delivered suspension addendum and remaining research |

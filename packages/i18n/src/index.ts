@@ -1,0 +1,94 @@
+import { useSyncExternalStore } from 'react';
+import { createInstance } from 'i18next';
+import { initReactI18next } from 'react-i18next';
+import common from './common.en';
+import organization from './organization.en';
+import personnel from './personnel.en';
+import errors from './errors.en';
+
+export const english = { common, organization, personnel, errors };
+export const resources = { en: english };
+
+// Each portal has its own JS realm/instance. No cookies, server locale or user preference is implied.
+export const i18n = createInstance();
+void i18n.use(initReactI18next).init({
+  resources,
+  lng: 'en',
+  fallbackLng: 'en',
+  supportedLngs: ['en'],
+  nonExplicitSupportedLngs: true,
+  defaultNS: 'common',
+  keySeparator: false,
+  nsSeparator: false,
+  initAsync: false,
+  returnNull: false,
+  interpolation: { escapeValue: false },
+});
+
+function updateDocumentLanguage() {
+  if (typeof document !== 'undefined') {
+    document.documentElement.lang = i18n.resolvedLanguage ?? 'en';
+    document.documentElement.dir = i18n.dir();
+  }
+}
+i18n.on('languageChanged', updateDocumentLanguage);
+updateDocumentLanguage();
+
+export { useTranslation, Trans, I18nextProvider } from 'react-i18next';
+export type { TFunction } from 'i18next';
+
+const subscribeLocale = (changed: () => void) => {
+  i18n.on('languageChanged', changed);
+  return () => {
+    i18n.off('languageChanged', changed);
+  };
+};
+const currentLocale = () => i18n.language;
+export function useLocale() {
+  return useSyncExternalStore(subscribeLocale, currentLocale, () => 'en');
+}
+
+export function formatNumber(value: number, locale = i18n.language) {
+  return new Intl.NumberFormat(locale).format(value);
+}
+
+export function formatDateTime(
+  value: string | Date,
+  options?: Pick<Intl.DateTimeFormatOptions, 'timeZone'>,
+  locale = i18n.language,
+) {
+  return new Intl.DateTimeFormat(locale, {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+    ...options,
+  }).format(typeof value === 'string' ? new Date(value) : value);
+}
+
+export function problemMessage(code?: string, locale = i18n.language) {
+  const translate = i18n.getFixedT(locale, 'errors');
+  if (code && Object.hasOwn(errors, code)) {
+    return translate(($) => $[code as keyof typeof errors]);
+  }
+  return translate(($) => $['request.failed']);
+}
+
+export function permissionLabel(key: string, locale = i18n.language) {
+  const translate = i18n.getFixedT(locale, 'common');
+  switch (key) {
+    case 'personnel.people.view':
+      return translate(($) => $['permission.personnel.people.view']);
+    case 'personnel.people.manage':
+      return translate(($) => $['permission.personnel.people.manage']);
+    default:
+      return key;
+  }
+}
+
+declare module 'i18next' {
+  interface CustomTypeOptions {
+    defaultNS: 'common';
+    resources: typeof english;
+    enableSelector: true;
+    returnNull: false;
+  }
+}

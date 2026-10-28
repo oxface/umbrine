@@ -24,9 +24,8 @@ public static class AccessRegistration
                 catalog =>
                     catalog.Definitions.All(definition =>
                         !string.IsNullOrWhiteSpace(definition.Key)
-                        && !string.IsNullOrWhiteSpace(definition.Name)
                     ),
-                "Module permissions require a nonempty key and display name."
+                "Module permissions require a nonempty key."
             )
             .Validate(
                 catalog =>

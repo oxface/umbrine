@@ -1,5 +1,6 @@
+import { useTranslation } from '@umbrine/i18n';
 import { useState, type SubmitEvent } from 'react';
-import { Link } from '@tanstack/react-router';
+import { Link, Navigate, useSearch } from '@tanstack/react-router';
 import { useAccount } from '@umbrine/auth';
 import { Button } from '@umbrine/ui/components/button';
 import { Input } from '@umbrine/ui/components/input';
@@ -7,7 +8,10 @@ import { ErrorMessage } from '@umbrine/ui/components/error-message';
 import { useOrganizations } from '../hooks/useOrganizations';
 
 export function OrganizationsView() {
+  const { t } = useTranslation('organization');
+
   const account = useAccount();
+  const { manage } = useSearch({ from: '/' });
   const [name, setName] = useState('');
   const { organizations, create } = useOrganizations();
 
@@ -16,31 +20,42 @@ export function OrganizationsView() {
     create.mutate(name);
   }
 
+  if (!manage && organizations.data?.length === 1)
+    return (
+      <Navigate
+        to="/organizations/$organizationSlug"
+        params={{ organizationSlug: organizations.data[0].slug }}
+        replace
+      />
+    );
+
   return (
     <>
       <div className="page-heading">
         <div>
-          <p className="eyebrow">Your workspace</p>
-          <h1>Your organizations</h1>
-          <p>Choose where you want to work, or start something new.</p>
+          <p className="eyebrow">{t(($) => $['organizationsView.yourWorkspace'])}</p>
+          <h1>{t(($) => $['organizationsView.yourOrganizations'])}</h1>
+          <p>{t(($) => $['organizationsView.chooseWhereYouWantToWorkOrStart'])}</p>
         </div>
         <span className="quiet-label">{account.user.displayName}</span>
       </div>
       <div className="workspace-grid">
         <section aria-labelledby="organizations-heading">
-          <h2 id="organizations-heading">Organizations</h2>
-          {organizations.isPending && <p role="status">Loading organizations…</p>}
+          <h2 id="organizations-heading">{t(($) => $['organizationsView.organizations'])}</h2>
+          {organizations.isPending && (
+            <p role="status">{t(($) => $['organizationsView.loadingOrganizations'])}</p>
+          )}
           <ErrorMessage error={organizations.error} />
           {organizations.data?.length === 0 && (
             <div className="empty-state">
               <div className="empty-symbol" aria-hidden="true">
                 ▧
               </div>
-              <h3>A fresh start</h3>
+              <h3>{t(($) => $['organizationsView.aFreshStart'])}</h3>
               <p>
-                You haven’t joined an organization yet.
+                {t(($) => $['organizationsView.youHavenTJoinedAnOrganizationYet'])}
                 <br />
-                Create one to set up your workspace.
+                {t(($) => $['organizationsView.createOneToSetUpYourWorkspace'])}
               </p>
             </div>
           )}
@@ -57,7 +72,11 @@ export function OrganizationsView() {
                 </span>
                 <span>
                   <strong>{organization.name}</strong>
-                  <small>{organization.canAdminister ? 'Administrator' : 'Member'}</small>
+                  <small>
+                    {organization.canAdminister
+                      ? t(($) => $['organizationsView.administrator'])
+                      : t(($) => $['organizationsView.member'])}
+                  </small>
                 </span>
                 <span className="card-arrow" aria-hidden="true">
                   ↗
@@ -67,11 +86,13 @@ export function OrganizationsView() {
           </div>
         </section>
         <aside className="panel">
-          <span className="panel-number">01 / GET STARTED</span>
-          <h2>Create an organization</h2>
-          <p>A dedicated space for your company’s operations.</p>
-          <form onSubmit={submit}>
-            <label htmlFor="organization-name">Organization name</label>
+          <span className="panel-number">{t(($) => $['organizationsView.01GETSTARTED'])}</span>
+          <h2>{t(($) => $['organizationsView.createAnOrganization'])}</h2>
+          <p>{t(($) => $['organizationsView.aDedicatedSpaceForYourCompanySOperations'])}</p>
+          <form onSubmit={submit} className="space-y-3">
+            <label htmlFor="organization-name">
+              {t(($) => $['organizationsView.organizationName'])}
+            </label>
             <Input
               id="organization-name"
               name="name"
@@ -79,17 +100,18 @@ export function OrganizationsView() {
               onChange={(event) => setName(event.target.value)}
               required
               maxLength={200}
-              placeholder="e.g. Aster Studio"
+              placeholder={t(($) => $['organizationsView.eGAsterStudio'])}
               autoComplete="organization"
             />
             <ErrorMessage error={create.error} />
             <Button type="submit" disabled={create.isPending}>
-              {create.isPending ? 'Creating…' : 'Create organization'}
+              {create.isPending
+                ? t(($) => $['organizationsView.creating'])
+                : t(($) => $['organizationsView.createOrganization'])}
             </Button>
           </form>
           <p className="note">
-            You’ll become its administrator. You can create more than one organization with the same
-            account.
+            {t(($) => $['organizationsView.youLlBecomeItsAdministratorYouCanCreate'])}
           </p>
         </aside>
       </div>

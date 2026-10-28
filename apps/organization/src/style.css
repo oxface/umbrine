@@ -117,86 +117,6 @@ small {
   font-size: 0.82rem;
   margin-bottom: 30px;
 }
-[data-slot='input'] {
-  margin: 0.45rem 0 1.1rem;
-}
-.profile-panel form {
-  margin-top: 24px;
-}
-.form-actions {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-.saved {
-  color: #507a54;
-  font-size: 0.8rem;
-}
-.danger {
-  color: #94645b;
-  margin-left: auto;
-}
-.members {
-  margin-top: 34px;
-}
-.member {
-  display: flex;
-  gap: 13px;
-  align-items: center;
-  border-bottom: 1px solid #e4e9e2;
-  padding: 18px 0;
-}
-.member strong {
-  font-size: 0.84rem;
-  font-weight: 550;
-}
-.you {
-  color: #829087;
-  font-weight: 400;
-}
-.avatar {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border: 1px solid #d8e1d5;
-  border-radius: 50%;
-  font-size: 0.8rem;
-  background: #edf1e9;
-}
-.history ol {
-  margin: 24px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.history li {
-  border-left: 1px solid #d9e3d5;
-  padding: 0 0 24px 17px;
-  position: relative;
-}
-.history li::before {
-  content: '';
-  position: absolute;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #9cb58c;
-  left: -4px;
-  top: 6px;
-}
-.history strong {
-  display: block;
-  font-weight: 550;
-  font-size: 0.82rem;
-}
-.history li > span {
-  display: block;
-  color: #66796c;
-  font-size: 0.8rem;
-}
-.history small {
-  margin-top: 4px;
-}
 @media (max-width: 750px) {
   .workspace-grid {
     grid-template-columns: 1fr;
@@ -213,9 +133,6 @@ small {
   }
 }
 
-.invitations {
-  margin-top: 1.5rem;
-}
 .invitation-list {
   list-style: none;
   padding: 0;
@@ -226,10 +143,4 @@ small {
   gap: 0.5rem;
   padding-block: 1rem;
   border-bottom: 1px solid var(--border);
-}
-
-fieldset {
-  margin-block: 1rem;
-  border: 1px solid #dce4de;
-  border-radius: 0.5rem;
 }

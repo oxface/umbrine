@@ -24,12 +24,20 @@ public static class UmbrineTopology
         );
         var personnelPortal = CustomerApplications.AddPersonnelPortal(builder, server, profile);
         organizationPortal.WithEnvironment(
+            "VITE_ORGANIZATION_ORIGIN",
+            organizationPortal.GetEndpoint("http", KnownNetworkIdentifiers.LocalhostNetwork)
+        );
+        personnelPortal.WithEnvironment(
             "VITE_PERSONNEL_ORIGIN",
-            personnelPortal.GetEndpoint("https", KnownNetworkIdentifiers.LocalhostNetwork)
+            personnelPortal.GetEndpoint("http", KnownNetworkIdentifiers.LocalhostNetwork)
+        );
+        organizationPortal.WithEnvironment(
+            "VITE_PERSONNEL_ORIGIN",
+            personnelPortal.GetEndpoint("http", KnownNetworkIdentifiers.LocalhostNetwork)
         );
         personnelPortal.WithEnvironment(
             "VITE_ORGANIZATION_ORIGIN",
-            organizationPortal.GetEndpoint("https", KnownNetworkIdentifiers.LocalhostNetwork)
+            organizationPortal.GetEndpoint("http", KnownNetworkIdentifiers.LocalhostNetwork)
         );
         Mail.Configure(builder, worker, organizationPortal, profile);
         Identity.Configure(builder, server, organizationPortal, personnelPortal, profile);

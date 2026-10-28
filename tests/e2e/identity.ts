@@ -13,3 +13,8 @@ export async function register(page: Page, username: string, email = `${username
   await page.locator('#password-confirm').fill(password);
   await page.getByRole('button', { name: 'Register', exact: true }).click();
 }
+
+export async function signOut(page: Page) {
+  await page.getByRole('button', { name: 'Account menu', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Sign out', exact: true }).click();
+}

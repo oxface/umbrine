@@ -8,10 +8,7 @@ namespace Umbrine.Access;
 internal static partial class OrganizationSlug
 {
     internal static string Normalize(string value) =>
-        TryNormalize(value)
-        ?? throw new AccessValidationException(
-            "Use 1–63 lowercase letters, numbers and single hyphens for the organization address. New, create and settings are reserved."
-        );
+        TryNormalize(value) ?? throw new AccessValidationException("organization.slug.invalid");
 
     internal static string? TryNormalize(string? value)
     {

@@ -4,11 +4,12 @@
 Tailwind theme tokens. Application routes, business rules and account state stay in
 applications; layout composition lives in `@umbrine/app-shell`.
 
-Button, Input, Badge and Checkbox come from the official shadcn **Base UI** registry
-(`base-nova`), installed with the pinned shadcn 4.22.1 CLI. These are owned source files,
+Button, Input, Badge, Checkbox, Tabs, Card, Dropdown Menu, Table, Select, Sheet and Alert Dialog come from the official shadcn **Base UI** registry
+(`base-nova`). The pinned shadcn 4.22.1 CLI installs the original controls; Table, Select and
+Sheet source was retrieved from the same official registry during the 28 October list lab. These are owned source files,
 not a dependency on a prebuilt shadcn component library. Their upstream MIT license is
 retained in [LICENSE.md](LICENSE.md). Umbrine customizes the palette and default button/input
-height to 44px.
+height to 44px, including the default Select trigger; compact Select triggers remain 36px.
 
 ```tsx
 import { Button } from '@umbrine/ui/components/button';
@@ -40,5 +41,50 @@ application blocks local. It and the package configuration use the same Base UI 
 Review generated source/dependency/theme changes and format them with repository tooling;
 regeneration can replace local customizations. Add components as they become useful.
 
+`RecordTabs` composes accessible horizontal record sections with a scrollable mobile tab strip.
+`AuditHistory` renders shared activity metadata and states; each application supplies its typed
+event adapter. `SaveStatus` presents draft persistence separately from business application.
+These helpers use Tailwind and semantic theme tokens. Import shared styles once; source scanning
+includes the app-shell package as well as UI controls.
+
+The generated Tabs source is adapted to Base UI 1.9.0's `data-orientation` attributes. Review
+registry output against installed dependency contracts when regenerating; a pinned generator
+does not freeze the remote registry. Dropdown menu labels belong inside a menu group.
+
 The consuming Vite app runs React Compiler over application and linked workspace source.
 The package exposes source exports for that build; it has no separate bundling step.
+
+`CollectionResults`, `CollectionSettings`/`CollectionColumns`, `CollectionPagination` and
+`FieldSelect` provide the production collection presentation. `collectionTableFeatures` composes
+TanStack Table 9.3.1 sorting, visibility/order and client pagination for **complete authorized
+arrays**. Server-paged/cursor collections need their own feature/query configuration rather
+than applying this pagination again. Applications own typed queries, filters, column definitions,
+commands and preference schemas. The People collection is the first consumer; it supplies only
+its actual summary fields and does not enable selection without a batch operation.
+
+`SheetContent side="responsive"` opens on the right from `sm` upward and at the bottom below
+that breakpoint, with a bounded scrolling body supplied by `CollectionSettings`. Escape and
+Done dismiss it using Base UI focus management. `CollectionResults` uses an explicit Table
+subscription around state-dependent rendering so React Compiler does not skip table updates.
+`useLocalPreferences` reads/writes UI preferences with storage-failure fallback; the application
+must validate the stored value and remount the collection when its scoped key changes. It does
+not persist records or synchronize tabs/devices.
+
+Generated Select icons use explicit children instead of a `render` replacement so Base UI
+1.9.0 does not inject its fallback arrow into the SVG. Table and Sheet borders explicitly use
+the shared border token; the unmodified registry assumes an application-wide border default.
+
+All shared user-facing labels use `@umbrine/i18n`'s typed `common` namespace, including accessible
+control names, counts, save states and history metadata. Applications supply localized column
+labels, record links and event descriptions. `CollectionResults` accepts an optional `renderOpen`
+slot for a right-edge record link on desktop and mobile; routing stays with the application.
+
+`AlertDialog` is also sourced from the official `base-nova` registry. It owns modal semantics,
+focus trapping and return, and Escape handling for membership suspension and unsaved-draft
+navigation. Applications supply the consequence text and resolve the action. Its popup is
+bounded to the viewport and its footer uses the shared border token. Full page unloads retain
+the browser's native unsaved-change prompt; browser policy does not permit replacing that UI.
+
+`UnsavedChangesDialog` composes Alert Dialog with common translated text and `open`, `onStay`
+and `onLeave` props. The consuming application owns navigation blocking, dirty/save state and
+what those callbacks do; the shared UI has no router or Personnel dependency.

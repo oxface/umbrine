@@ -65,14 +65,14 @@ export function usePersonEditor(organizationSlug: string, initial: Person, canMa
     setRecorded(initial.recorded);
     setVersion(initial.version);
   }
-  useBlocker({
-    shouldBlockFn: () =>
-      (dirty || saving) && !window.confirm('This draft has unsaved changes. Leave this page?'),
+  const blocker = useBlocker({
+    shouldBlockFn: () => dirty || saving,
+    withResolver: true,
     enableBeforeUnload: dirty || saving,
   });
   const update = (profile: Profile) => {
     setDraft(profile);
     apply.reset();
   };
-  return { draft, update, recorded, dirty, save, apply };
+  return { draft, update, recorded, dirty, save, apply, blocker };
 }

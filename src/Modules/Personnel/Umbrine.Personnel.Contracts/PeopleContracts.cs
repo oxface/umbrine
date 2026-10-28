@@ -81,4 +81,7 @@ public sealed class PersonNotFoundException : Exception;
 
 public sealed class PersonnelConflictException : Exception;
 
-public sealed class PersonnelValidationException(string message) : Exception(message);
+public sealed class PersonnelValidationException(string code) : Exception(code)
+{
+    public string Code { get; } = code;
+}

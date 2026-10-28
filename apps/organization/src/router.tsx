@@ -9,6 +9,9 @@ const indexRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/',
   component: OrganizationsView,
+  validateSearch: (search: Record<string, unknown>): { manage?: boolean } => ({
+    manage: search.manage === true || search.manage === 'true' ? true : undefined,
+  }),
 });
 const organizationRoute = createRoute({
   getParentRoute: () => rootRoute,

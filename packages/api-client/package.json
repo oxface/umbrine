@@ -8,6 +8,7 @@
     "./schema": "./src/generated/api.d.ts"
   },
   "dependencies": {
-    "openapi-fetch": "0.17.0"
+    "openapi-fetch": "0.17.0",
+    "@umbrine/i18n": "workspace:*"
   }
 }

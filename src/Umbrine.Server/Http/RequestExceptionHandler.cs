@@ -15,18 +15,17 @@ internal sealed class RequestExceptionHandler : IExceptionHandler
         CancellationToken cancellationToken
     )
     {
-        var (status, title) = exception switch
+        var (status, code) = exception switch
         {
-            HttpTenantResolutionException or TenantRequiredException => (
-                403,
-                "You do not have access to this organization or operation."
-            ),
-            HttpActorResolutionException => (403, "Your account could not be resolved."),
-            BadHttpRequestException => (400, "The request payload is invalid."),
-            AntiforgeryValidationException => (400, "Refresh this page before trying again."),
-            _ => (500, "The operation could not be completed."),
+            HttpTenantResolutionException or TenantRequiredException => (403, "access.denied"),
+            HttpActorResolutionException => (403, "identity.unresolved"),
+            BadHttpRequestException => (400, "request.invalid"),
+            AntiforgeryValidationException => (400, "request.csrf"),
+            _ => (500, "operation.failed"),
         };
-        await Results.Problem(statusCode: status, title: title).ExecuteAsync(context);
+        await Results
+            .Problem(statusCode: status, title: code, type: $"urn:umbrine:problem:{code}")
+            .ExecuteAsync(context);
         return true;
     }
 }

@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/AppShell.tsx",
-    "./customer": "./src/CustomerShell.tsx"
+    "./customer": "./src/CustomerShell.tsx",
+    "./organization-switcher": "./src/OrganizationSwitcher.tsx"
   },
   "peerDependencies": {
     "react": "19.3.1",
@@ -21,6 +22,8 @@
   "dependencies": {
     "@umbrine/auth": "workspace:*",
     "@umbrine/api-client": "workspace:*",
-    "@umbrine/ui": "workspace:*"
+    "@umbrine/ui": "workspace:*",
+    "lucide-react": "1.62.0",
+    "@umbrine/i18n": "workspace:*"
   }
 }

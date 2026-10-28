@@ -4,7 +4,14 @@ import { OrganizationsView } from './views/OrganizationsView';
 import { PeopleView } from './views/PeopleView';
 import { PersonView } from './views/PersonView';
 const root = createRootRoute({ component: ApplicationShell });
-const index = createRoute({ getParentRoute: () => root, path: '/', component: OrganizationsView });
+const index = createRoute({
+  getParentRoute: () => root,
+  path: '/',
+  component: OrganizationsView,
+  validateSearch: (search: Record<string, unknown>): { manage?: boolean } => ({
+    manage: search.manage === true || search.manage === 'true' ? true : undefined,
+  }),
+});
 const people = createRoute({
   getParentRoute: () => root,
   path: '/organizations/$organizationSlug/people',

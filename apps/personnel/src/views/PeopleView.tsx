@@ -1,16 +1,25 @@
-import { Link, useNavigate, useParams } from '@tanstack/react-router';
+import { useTranslation } from '@umbrine/i18n';
+import { useNavigate, useParams } from '@tanstack/react-router';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Button } from '@umbrine/ui/components/button';
-import { Badge } from '@umbrine/ui/components/badge';
+import { PeopleList } from '../components/PeopleList';
 import { api } from '../api';
 import { useAccount } from '@umbrine/auth';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
 import { usePersonnelPermissions } from '../hooks/usePersonnelPermissions';
 export function PeopleView() {
+  const { t } = useTranslation('personnel');
+
   const { organizationSlug } = useParams({ from: '/organizations/$organizationSlug/people' });
   const account = useAccount();
   const navigate = useNavigate();
   const { canManage } = usePersonnelPermissions(organizationSlug);
+  const organizations = useQuery({
+    queryKey: ['organizations', account.user.id],
+    queryFn: api.organizations,
+  });
+  const organization = organizations.data?.find((item) => item.slug === organizationSlug);
+  const storageScope = `${account.user.id}:${organization?.id ?? organizationSlug}`;
   const people = useQuery({
     queryKey: ['people', account.user.id, organizationSlug],
     queryFn: () => api.people(organizationSlug),
@@ -23,34 +32,40 @@ export function PeopleView() {
         params: { organizationSlug, personSlug: person.slug },
       }),
   });
+
   return (
-    <>
-      <Link to="/">← Organizations</Link>
-      <h1>People</h1>
-      <p>Prepare person records independently of accounts and organization invitations.</p>
+    <div className="space-y-6">
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <p className="mb-2 text-xs font-medium uppercase tracking-widest text-muted-foreground">
+            {t(($) => $['peopleView.personnel'])}
+          </p>
+          <h1 className="mb-2">{t(($) => $['peopleView.people'])}</h1>
+          <p className="mb-0 text-sm">
+            {t(($) => $['peopleView.preparePersonRecordsIndependentlyOfAccountsAndOrganization'])}
+          </p>
+        </div>
+        {!people.error && canManage && (
+          <Button disabled={create.isPending} onClick={() => create.mutate()}>
+            {t(($) => $['peopleView.newPersonDraft'])}
+          </Button>
+        )}
+      </header>
       <ErrorMessage error={people.error ?? create.error} />
-      {!people.error && canManage && (
-        <Button disabled={create.isPending} onClick={() => create.mutate()}>
-          New person draft
+      {people.error && (
+        <Button variant="outline" onClick={() => void people.refetch()}>
+          {t(($) => $['peopleView.tryAgain'])}
         </Button>
       )}
-      {people.isPending && <p role="status">Loading people…</p>}
-      {!people.error && people.data?.length === 0 && <p>No people recorded yet.</p>}
-      {!people.error &&
-        people.data?.map((person) => (
-          <div className="person-row" key={person.id}>
-            <Link
-              to="/organizations/$organizationSlug/people/$personSlug"
-              params={{ organizationSlug, personSlug: person.slug }}
-            >
-              {person.displayName || 'Untitled person'}
-            </Link>
-            <span>
-              <Badge variant="secondary">{person.status}</Badge>
-              {person.status !== 'Draft' && person.hasUnappliedChanges && ' · Changes pending'}
-            </span>
-          </div>
-        ))}
-    </>
+      {people.isPending && <p role="status">{t(($) => $['peopleView.loadingPeople'])}</p>}
+      {!people.error && people.data && (
+        <PeopleList
+          key={storageScope}
+          records={people.data}
+          organizationSlug={organizationSlug}
+          storageScope={storageScope}
+        />
+      )}
+    </div>
   );
 }

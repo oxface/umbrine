@@ -1,14 +1,61 @@
-import { Link, Outlet, useLocation } from '@tanstack/react-router';
+import { useTranslation } from '@umbrine/i18n';
+import { useQuery } from '@tanstack/react-query';
+import { useSession } from '@umbrine/auth';
+import { OrganizationSwitcher } from '@umbrine/app-shell/organization-switcher';
+import { api } from '../api';
+import { Link, Outlet, useLocation, useNavigate } from '@tanstack/react-router';
 import { CustomerShell } from '@umbrine/app-shell/customer';
 
 export function ApplicationShell() {
+  const { t } = useTranslation('organization');
+
   const location = useLocation();
+  const navigate = useNavigate();
+  const session = useSession();
+  const organizations = useQuery({
+    queryKey: ['organizations', session.data?.user.id],
+    queryFn: api.organizations,
+    enabled: session.isSuccess,
+  });
+  const organization = location.pathname.match(/^\/organizations\/([^/]+)/)?.[1];
+  const applications = [
+    {
+      id: 'organization',
+      name: t(($) => $['applicationShell.organization']),
+      href: `${import.meta.env.VITE_ORGANIZATION_ORIGIN ?? ''}${organization ? `/organizations/${organization}` : '/'}`,
+      current: true,
+    },
+    {
+      id: 'personnel',
+      name: t(($) => $['applicationShell.personnel']),
+      href: `${import.meta.env.VITE_PERSONNEL_ORIGIN ?? ''}${organization ? `/organizations/${organization}/people` : '/'}`,
+      current: false,
+    },
+  ];
   return (
     <CustomerShell
       returnUrl={location.href}
+      application={t(($) => $['applicationShell.organization'])}
+      applications={applications}
+      organizationNavigation={
+        <OrganizationSwitcher
+          organizations={organizations.data ?? []}
+          currentSlug={organization}
+          pending={organizations.isPending}
+          failed={organizations.isError}
+          onRetry={() => void organizations.refetch()}
+          onSelect={(organizationSlug) =>
+            void navigate({ to: '/organizations/$organizationSlug', params: { organizationSlug } })
+          }
+          onManage={() => void navigate({ to: '/', search: { manage: true } })}
+        />
+      }
       brand={
-        <Link to="/" className="brand">
-          <span className="brand-mark">u</span>umbrine
+        <Link to="/" className="brand" aria-label={t(($) => $['applicationShell.umbrineHome'])}>
+          <span className="brand-mark" aria-hidden="true">
+            u
+          </span>
+          <span className="hidden sm:inline">umbrine</span>
         </Link>
       }
     >

@@ -221,10 +221,10 @@ React 19. Both development and production transforms include linked workspace so
 `react/compiler-runtime` comes from React itself. This follows the
 [React installation guidance](https://react.dev/learn/react-compiler/installation).
 
-`@umbrine/ui` owns shadcn Base UI Button/Input/Badge source and shared Tailwind theme tokens.
+`@umbrine/ui` owns shadcn Base UI Button/Input/Badge/Checkbox/Tabs/Card/Dropdown Menu source and shared Tailwind theme tokens.
 The Organization app uses these controls instead of its former local button wrapper and
 input/badge styling. Import `@umbrine/ui/styles.css` once; its explicit Tailwind source scan
-includes shared components. Application page layouts and business behavior remain local. `@umbrine/auth` owns the shared session hook/provider; `@umbrine/app-shell/customer` composes the customer welcome screen and sign-out, accepting brand, return URL and route content. Generic `AppShell` remains usable without auth. Error presentation belongs to `@umbrine/ui`. See the [shared package guide](../../packages/auth/README.md).
+includes shared components. Application page layouts and business behavior remain local. `@umbrine/auth` owns the shared session hook/provider; `@umbrine/app-shell/customer` composes the customer welcome screen and sign-out, accepting brand, return URL and route content. Generic `AppShell` remains usable without auth. Error presentation belongs to `@umbrine/ui`. See the [shared package guide](../../packages/auth/README.md) and [record UI/language contracts](03-ui-and-calendar.md#shared-record-ui).
 `pnpm ui:add COMPONENT` uses the pinned shadcn CLI and monorepo aliases to add future shared
 controls. See the [package guide](../../packages/ui/README.md) for provenance, customization
 and usage; the [shadcn monorepo guide](https://ui.shadcn.com/docs/monorepo) explains routing of
@@ -296,7 +296,7 @@ is unavailable. Architecture checks enforce contracts/implementation/HTTP depend
 and module-private persistence/operation types. The HTTP fixture authenticates test principals;
 real OIDC registration/login/logout is a separate browser check.
 
-Playwright Test owns the organization, personal-invitation, Personnel and provider-SSO browser journeys in `tests/e2e/`:
+Playwright Test owns the organization, personal-invitation, Personnel, provider-SSO and record-UI browser journeys in `tests/e2e/`:
 
 ```bash
 pnpm test:e2e:install
@@ -317,7 +317,7 @@ Local verification refreshed on 27 October 2026:
 - Frozen pnpm/npm installs, TypeScript checking (including shared UI/shell), production web build, formatting, type-aware lint/deprecation scan and generated-client drift check. Vite transform inspection confirms React Compiler output for the application, shared shell and UI controls.
 - Locked .NET restore and full Debug/Release solution builds with zero warnings/errors. Earlier foundation verification also covered an initially empty package cache.
 - All **51 automated checks**: forty-eight PostgreSQL/module/HTTP integration cases and three architecture checks; no skips. Slug coverage includes concurrent claims, audit-failure rollback, alias admission/redirects, restricted runtime grants and GUID-address rejection. Seventeen invitation/delivery checks add recipient proof, lifecycle, authority, replay/concurrency, protected outbox enqueue, worker dispatch/retry/suppression, credential separation, SMTP error redaction and local-policy restrictions. Audit compatibility checks cover retained V1 payloads and unknown versions without rewriting history. Fourteen Personnel/grant/catalog cases add profile drafts/application, grant separation/revocation, audit rollback, both save guards, restricted host credentials, equal-ID tenant isolation, startup catalog validation and HTTP enforcement. The disposable-container test command also completed cleanup.
-- All four Playwright journeys through their isolated E2E AppHost and Vite/API proxy, including native OIDC login/logout, CSRF, generated client, suspension the Personnel grant/draft/read-only/revocation path and fresh-cookie provider SSO through both portals; desktop/mobile layouts checked. The earlier startup/restart check proved persistent cookies, accounts and organization data.
+- All five Playwright journeys through their isolated E2E AppHost and Vite/API proxy, including native OIDC login/logout, CSRF, generated client, suspension, the Personnel grant/draft/read-only/revocation path fresh-cookie provider SSO through both portals and a separate record UI review with captured desktop/mobile layouts. The record UI check covers tabs, app discovery, compact account menus, shared audit and draft preservation, including 320px/390px widths. The earlier startup/restart check proved persistent cookies, accounts and organization data.
 - Two independent 24-library Gloaming builds produced identical canonical archive hashes. Fresh review findings about account caches, organization forms and package reproducibility were resolved.
 
 - A separate Git fixture proved staged-blob checks reject staged formatting errors despite an unstaged fix, and accept clean staged code despite unfinished unstaged edits. A workspace-package fixture also proved staged dependency exports are checked rather than their unstaged replacements. Capitalized Dependabot-style commit subjects pass; malformed messages fail.
