@@ -13,7 +13,7 @@ People/HR management, employment relationships, dated unit/location affiliations
 | [02-probation.md](02-probation.md) | Probation ownership, the founder's full-assessment example, reusable setup, employee participation, direct HR decision authority, extensions/cancellation and business completion walkthrough |
 | [02-performance-improvement.md](02-performance-improvement.md) | Deferred PIP journey: preparation/initiation, employee participation, acknowledgment, progress/outcomes, amendments, direct HR authority and remaining design |
 | [02-absence.md](02-absence.md) | Leave, approvals, accepted coverage, sickness, future cancellation, availability privacy and ABS acceptance cases |
-| [03-people-implementation.md](03-people-implementation.md) | Delivered profiles/drafts, explicit grants, tenant protection, hosts and checks |
+| [03-people-implementation.md](03-people-implementation.md) | Delivered profiles/drafts, explicit account linking, grants, tenant protection, hosts and checks |
 | [03-probation-research.md](03-probation-research.md) | Dated employer-policy and HR-product evidence, limits and candidate design implications |
 
 ## Ownership and dependencies

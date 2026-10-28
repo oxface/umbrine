@@ -11,6 +11,7 @@ internal static class PersonnelEndpoints
             .MapGroup("/personnel/people")
             .WithTags("Personnel")
             .ProducesProblem(404);
+        PersonAccountEndpoints.Map(people);
         people
             .MapGet(
                 "",

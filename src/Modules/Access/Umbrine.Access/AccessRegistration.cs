@@ -41,6 +41,7 @@ public static class AccessRegistration
         services.AddScoped<IAccountDirectory, AccountDirectory>();
         services.AddScoped<IOrganizationInvitations, OrganizationInvitations>();
         services.AddScoped<IOrganizationAccess, OrganizationAccess>();
+        services.AddScoped<IOrganizationMemberDirectory, OrganizationMemberDirectory>();
         return services;
     }
 

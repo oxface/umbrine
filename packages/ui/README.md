@@ -4,7 +4,7 @@
 Tailwind theme tokens. Application routes, business rules and account state stay in
 applications; layout composition lives in `@umbrine/app-shell`.
 
-Button, Input, Badge, Checkbox, Tabs, Card, Dropdown Menu, Table, Select, Sheet and Alert Dialog come from the official shadcn **Base UI** registry
+Button, Input, Badge, Checkbox, Tabs, Card, Dropdown Menu, Table, Select, Sheet, Alert Dialog, Combobox, Input Group and Textarea come from the official shadcn **Base UI** registry
 (`base-nova`). The pinned shadcn 4.22.1 CLI installs the original controls; Table, Select and
 Sheet source was retrieved from the same official registry during the 28 October list lab. These are owned source files,
 not a dependency on a prebuilt shadcn component library. Their upstream MIT license is
@@ -88,3 +88,10 @@ the browser's native unsaved-change prompt; browser policy does not permit repla
 `UnsavedChangesDialog` composes Alert Dialog with common translated text and `open`, `onStay`
 and `onLeave` props. The consuming application owns navigation blocking, dirty/save state and
 what those callbacks do; the shared UI has no router or Personnel dependency.
+
+`Combobox` provides the shadcn Base UI autocomplete, with owned Input Group/Textarea dependencies.
+The control shares the 44px input height, translated toggle/clear labels and theme tokens. Its
+empty-results live region stays mounted instead of being hidden with `display: none`, matching
+Base UI 1.9.0's accessibility contract. Applications own candidate queries and selection; the
+member linker filters its complete loaded candidate list immediately using the active locale.
+Server-side search can later debounce requests without delaying the input or keyboard navigation.

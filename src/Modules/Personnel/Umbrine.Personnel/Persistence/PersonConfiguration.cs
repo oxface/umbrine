@@ -16,6 +16,10 @@ internal sealed class PersonConfiguration : IEntityTypeConfiguration<PersonRow>
         builder.Property(x => x.RecordedName).HasMaxLength(200);
         builder.Property(x => x.DraftEmail).HasMaxLength(254);
         builder.Property(x => x.RecordedEmail).HasMaxLength(254);
+        builder
+            .HasIndex(x => new { x.OrganizationId, x.LinkedUserId })
+            .IsUnique()
+            .HasDatabaseName("ux_people_linked_account");
         builder.Property(x => x.Version).IsConcurrencyToken();
     }
 }

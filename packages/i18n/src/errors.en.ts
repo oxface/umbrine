@@ -1,4 +1,9 @@
 export default {
+  'personnel.account.already-linked':
+    'This account is already linked to another person in this organization.',
+  'personnel.account.unlink-first': 'Unlink the current account before linking another one.',
+  'personnel.account.member-unavailable': 'Choose a current active member of this organization.',
+  'personnel.account.reason-required': 'Enter an unlink reason of 1–500 characters.',
   'access.denied': 'You do not have access to this organization or operation.',
   'identity.unresolved': 'Your account could not be resolved.',
   'organization.slug.unavailable': 'This organization address is already in use. Choose another.',

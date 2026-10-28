@@ -77,6 +77,8 @@ export function permissionLabel(key: string, locale = i18n.language) {
   switch (key) {
     case 'personnel.people.view':
       return translate(($) => $['permission.personnel.people.view']);
+    case 'personnel.people.link-accounts':
+      return translate(($) => $['permission.personnel.people.link-accounts']);
     case 'personnel.people.manage':
       return translate(($) => $['permission.personnel.people.manage']);
     default:

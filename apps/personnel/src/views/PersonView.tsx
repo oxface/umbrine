@@ -18,6 +18,7 @@ import { ErrorMessage } from '@umbrine/ui/components/error-message';
 import { usePersonnelPermissions } from '../hooks/usePersonnelPermissions';
 import { usePersonEditor } from '../hooks/usePersonEditor';
 import { UnsavedChangesDialog } from '@umbrine/ui/components/unsaved-changes-dialog';
+import { PersonAccountPanel } from '../components/PersonAccountPanel';
 import { PersonHistory } from '../components/PersonHistory';
 
 export function PersonView() {
@@ -31,7 +32,7 @@ export function PersonView() {
     queryKey: ['person', account.user.id, organizationSlug, personSlug],
     queryFn: () => api.person(organizationSlug, personSlug),
   });
-  const { canManage } = usePersonnelPermissions(organizationSlug);
+  const { canManage, canLinkAccounts } = usePersonnelPermissions(organizationSlug);
   return (
     <div className="space-y-6">
       <Link
@@ -51,6 +52,7 @@ export function PersonView() {
           organizationSlug={organizationSlug}
           person={person.data!}
           canManage={canManage}
+          canLinkAccounts={canLinkAccounts}
         />
       )}
     </div>
@@ -60,10 +62,12 @@ function PersonEditor({
   organizationSlug,
   person,
   canManage,
+  canLinkAccounts,
 }: {
   organizationSlug: string;
   person: Person;
   canManage: boolean;
+  canLinkAccounts: boolean;
 }) {
   const { t } = useTranslation('personnel');
 
@@ -74,7 +78,7 @@ function PersonEditor({
     queryKey: ['person-history', account.user.id, organizationSlug, person.slug],
     queryFn: () => api.history(organizationSlug, person.slug),
   });
-  const error = editor.save.error ?? editor.apply.error;
+  const error = editor.save.error ?? editor.apply.error ?? editor.accountChange.error;
   const navigationGuard = (
     <UnsavedChangesDialog
       open={editor.blocker.status === 'blocked'}
@@ -114,7 +118,7 @@ function PersonEditor({
               id="person-name"
               maxLength={200}
               value={editor.draft.displayName}
-              disabled={!canManage || editor.apply.isPending}
+              disabled={!canManage || editor.apply.isPending || editor.accountChange.isPending}
               onChange={(event) =>
                 editor.update({ ...editor.draft, displayName: event.currentTarget.value })
               }
@@ -126,7 +130,7 @@ function PersonEditor({
               id="person-email"
               maxLength={254}
               value={editor.draft.contactEmail ?? ''}
-              disabled={!canManage || editor.apply.isPending}
+              disabled={!canManage || editor.apply.isPending || editor.accountChange.isPending}
               onChange={(event) =>
                 editor.update({ ...editor.draft, contactEmail: event.currentTarget.value || null })
               }
@@ -164,6 +168,7 @@ function PersonEditor({
                 editor.dirty ||
                 editor.save.isPending ||
                 editor.apply.isPending ||
+                editor.accountChange.isPending ||
                 !!editor.save.error
               }
               onClick={() => editor.apply.mutate()}
@@ -220,11 +225,15 @@ function PersonEditor({
             {editor.recorded?.displayName || t(($) => $['personView.personDraft'])}
           </h1>
           <p className="mb-0 text-sm">
-            {t(($) => $['personView.unlinkedStatus'], {
-              status: editor.recorded
-                ? t(($) => $['personView.registered'])
-                : t(($) => $['personView.draft']),
-            })}
+            {t(
+              ($) =>
+                $[person.linkedAccount ? 'personView.linkedStatus' : 'personView.unlinkedStatus'],
+              {
+                status: editor.recorded
+                  ? t(($) => $['personView.registered'])
+                  : t(($) => $['personView.draft']),
+              },
+            )}
           </p>
         </div>
         {canManage && <SaveStatus state={status} />}
@@ -234,6 +243,18 @@ function PersonEditor({
         label={t(($) => $['personView.personSections'])}
         items={[
           { value: 'profile', label: t(($) => $['personView.profile']), content: profile },
+          {
+            value: 'account',
+            label: t(($) => $['accountLink.title']),
+            content: (
+              <PersonAccountPanel
+                organizationSlug={organizationSlug}
+                person={person}
+                canLink={canLinkAccounts}
+                editor={editor}
+              />
+            ),
+          },
           {
             value: 'history',
             label: t(($) => $['personView.history']),

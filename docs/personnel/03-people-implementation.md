@@ -1,6 +1,6 @@
 # First Personnel implementation
 
-Delivered increment, 27 October 2026. This implements basic person profiles and explicit organization-wide Personnel permissions. [People behavior](02-people-and-relationships.md) owns the broader business direction; account linking, company relationships, HR assignments and onboarding remain subsequent slices.
+Delivered increment, 27 October 2026. This implements basic person profiles and explicit organization-wide Personnel permissions. [People behavior](02-people-and-relationships.md) owns the broader business direction; Explicit manual account linking was added on 28 October 2026; company relationships, HR assignments and onboarding remain subsequent slices.
 
 ## Observable workflow
 
@@ -15,7 +15,8 @@ Contact email creates neither an application account nor a membership, invitatio
 
 `Umbrine.Personnel.Contracts` owns profile inputs/results, typed history payloads and `IPeople`. The implementation owns its private rows, native context, mappings and migrations in the `personnel` schema. It references Access Contracts, without reading Access tables or referencing its implementation.
 
-Personnel registers `personnel.people.view` and `personnel.people.manage`. Access persists explicit grants against existing organization memberships. The initial scope is the whole selected organization; there are no roles, per-person grants, inherited HR responsibilities or grant-authority delegation screens in this increment. These narrow predicates do not select a general authorization engine for future modules.
+Personnel registers `personnel.people.view`, `personnel.people.manage` and the separate
+`personnel.people.link-accounts` permission. Access persists explicit grants against existing organization memberships. The initial scope is the whole selected organization; there are no roles, per-person grants, inherited HR responsibilities or grant-authority delegation screens in this increment. These narrow predicates do not select a general authorization engine for future modules.
 
 Every Personnel operation checks the current active membership and permission through Access Contracts. Grant changes require active membership plus `CanManageBusinessGrants`, independently of `CanAdminister`. New grants require an active target membership; existing grants can be revoked after suspension. Removed grants retain their row/version, and stale changes conflict. Grant changes and typed audit entries commit together; permission checks read current storage rather than cached identity claims.
 
@@ -29,6 +30,43 @@ Public person addresses use a stable generated slug, with a readable name stem w
 
 Create, changed draft saves and profile applications retain attributable, typed/versioned snapshots in `personnel.history`, atomically with the profile. Repeated unchanged actions add no accepted-change event. History reads show the latest 100 entries; broader history paging and server-side people-list paging remain future work. The People UI
 now paginates the complete returned list in the browser; it does not bound the API query or payload. Organization administration sees grant history, not Personnel profile payloads.
+
+## Explicit Personnel/account linking
+
+The [business association rules](02-people-and-relationships.md#explicit-account-association)
+own authority, cardinality and lifecycle. The Application account tab shows the current link
+and current membership availability; readers without linking authority see no link commands
+or candidate directory. Link-capable readers search and select available members in one shared Base UI combobox,
+then explicitly confirm the association. Filtering is immediate over the loaded candidate list;
+there is no per-keystroke network search or artificial debounce. A retry action appears only
+after a loading failure; the ordinary flow has no reload button. Unlinking requires a 1–500 character reason. The UI uses shared shadcn Base UI
+controls and frontend translations. A confirmation captures the operation, account and aggregate
+version, so later refreshes cannot silently retarget an accepted action.
+
+Access supplies `IOrganizationMemberDirectory`, an admitted-organization contract exposing only
+account IDs, display names and membership activity. It has no global account search, contact-email
+claims or technical grants. Personnel checks View/Manage plus LinkAccounts before listing candidates
+or changing a link. The module reads no Access tables. Linking grants no self-service or other
+permissions; future person-scoped authorization must apply its own current access rules.
+
+Personnel stores a nullable `LinkedUserId` on its versioned person aggregate. The `AccountLinks`
+migration adds this column without inferring links for existing records, plus a database unique
+index on `(OrganizationId, LinkedUserId)`. PostgreSQL permits several nulls while preventing two
+records from claiming one account in the same organization, including concurrent claims. No
+cross-module foreign key or shared write transaction is introduced. Membership is checked at
+operation time; a subsequent suspension preserves the link and continues to deny admission.
+
+The host exposes a permission-checked candidate GET, an account PUT and an explicit unlink POST.
+Writes require CSRF and expected aggregate version. Already-linked candidates are excluded;
+stale writes and conflicting claims return 409, invalid/unavailable members and unlink reasons
+return 422. Replacing a current link directly is refused. Identical current-version operations
+add no history event. Draft saves and account changes share the aggregate version; the UI waits
+for draft persistence before changing the association and disables editing during that command.
+
+Typed V1 link/unlink payloads retain the account ID, display name at the decision, resulting
+version, actor/time and unlink reason. They commit atomically with the person change. Earlier
+profile/history payloads remain readable. Live account names and membership activity in the
+profile are resolved through Access; they do not rewrite past audit snapshots.
 
 ## Hosts and frontend
 
@@ -90,5 +128,12 @@ Both AppHosts include `personnel-portal`, with its own HTTPS endpoint. Keycloak 
 The People collection browser journey additionally covers complete-result searching/filtering,
 header/mobile sorting, pagination resets, column visibility/order, filter pinning, reloads,
 record navigation, corrupt/unavailable browser storage and mobile sheets/cards.
+
+The account-link slice adds eight PostgreSQL/HTTP tests for separate authority and revocation,
+non-administrator coordination, explicit association without email inference, one-to-one claims
+and concurrency, stale writes, tenant isolation, inactive members, independent multi-organization
+associations, audit-failure rollback for linking/unlinking and CSRF/HTTP enforcement. Its isolated
+browser journey exercises manual confirmation/cancellation, separate grants, conflict responses,
+retained associations after suspension, required correction reasons and mobile presentation.
 
 PostgreSQL/HTTP tests cover explicit grants, read-only authority, revocation in an existing scope, suspension, drafts/applications, stale versions, profile/grant audit rollback, equal-ID tenant isolation, sync/async ownership guards, restricted credentials, CSRF and canonical aliases. Architecture checks include both modules and prohibit peer implementation dependencies. The isolated browser journey covers real second-portal sign-in/logout, invited membership, grant administration, delayed autosave, profile application and read-only/revoked access. The [foundation record](../architecture/03-foundation-implementation.md#verification-and-next-slice) owns current executed check counts.

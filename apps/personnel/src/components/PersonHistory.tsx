@@ -5,6 +5,27 @@ import { AuditHistory, type AuditEventPresentation } from '@umbrine/ui/component
 type Entry = components['schemas']['PersonHistoryEntry'];
 function event(entry: Entry, t: TFunction<'personnel'>): AuditEventPresentation {
   const detail = entry.details;
+  if (detail.kind === 'person.account-linked.v1' || detail.kind === 'person.account-unlinked.v1')
+    return {
+      title: t(
+        ($) =>
+          $[
+            detail.kind === 'person.account-linked.v1'
+              ? 'personHistory.accountLinked'
+              : 'personHistory.accountUnlinked'
+          ],
+      ),
+      details: (
+        <div className="space-y-1">
+          <div>
+            {detail.displayName ??
+              t(($) => $['personHistory.accountReference'], { id: detail.userId })}
+          </div>
+          <div className="break-all text-xs text-muted-foreground">{detail.userId}</div>
+          {'reason' in detail && <div>{detail.reason}</div>}
+        </div>
+      ),
+    };
   const titles: Record<string, string> = {
     'person.created.v1': t(($) => $['personHistory.person.created.v1']),
     'person.draft-saved.v1': t(($) => $['personHistory.person.draft-saved.v1']),

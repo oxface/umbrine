@@ -93,6 +93,7 @@ public sealed class ModuleBoundaryTests
         Assert.DoesNotContain(types, x => x.Name.EndsWith("Row", StringComparison.Ordinal));
         Assert.DoesNotContain(types, x => typeof(IOrganizationAccess).IsAssignableFrom(x));
         Assert.DoesNotContain(types, x => typeof(IAccountDirectory).IsAssignableFrom(x));
+        Assert.DoesNotContain(types, x => typeof(IOrganizationMemberDirectory).IsAssignableFrom(x));
         Assert.DoesNotContain(types, x => typeof(IPeople).IsAssignableFrom(x));
     }
 }
