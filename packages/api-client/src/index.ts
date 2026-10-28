@@ -1,10 +1,13 @@
 import createClient from 'openapi-fetch';
+import { problemMessage } from './messages';
+export { permissionLabel } from './messages';
 import type { components, paths } from './generated/api';
 
 export class ApiError extends Error {
   constructor(
     public status: number,
     message: string,
+    public code?: string,
   ) {
     super(message);
   }
@@ -20,11 +23,11 @@ export async function unwrap<T>(
   }>,
 ): Promise<T> {
   const { data, error, response } = await request;
-  if (!response.ok)
-    throw new ApiError(
-      response.status,
-      error?.title ?? 'We could not complete this request. Please try again.',
-    );
+  if (!response.ok) {
+    const prefix = 'urn:umbrine:problem:';
+    const code = error?.type?.startsWith(prefix) ? error.type.slice(prefix.length) : undefined;
+    throw new ApiError(response.status, problemMessage(code), code);
+  }
   // The generated endpoint response determines T, including undefined for a 204 response.
   return data!;
 }

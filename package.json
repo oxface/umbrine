@@ -8,7 +8,7 @@
   "scripts": {
     "prepare:gloaming": "node eng/prepare-gloaming.mjs",
     "build:web": "pnpm --filter @umbrine/organization --filter @umbrine/personnel build",
-    "check:web": "pnpm --filter @umbrine/auth check && pnpm --filter @umbrine/ui check && pnpm --filter @umbrine/app-shell check && pnpm --filter @umbrine/organization check && pnpm --filter @umbrine/personnel check",
+    "check:web": "pnpm --filter @umbrine/i18n check && pnpm --filter @umbrine/auth check && pnpm --filter @umbrine/ui check && pnpm --filter @umbrine/app-shell check && pnpm --filter @umbrine/organization check && pnpm --filter @umbrine/personnel check",
     "build": "dotnet build Umbrine.slnx && pnpm generate:api && pnpm build:web",
     "test": "dotnet test --solution Umbrine.slnx",
     "test:local": "node eng/test-integration.mjs",

@@ -24,7 +24,7 @@ internal static class Mail
             .WithEnvironment("Email__FromAddress", "invitations@umbrine.local")
             .WithEnvironment(
                 "Email__PublicOrigin",
-                portal.GetEndpoint("https", KnownNetworkIdentifiers.LocalhostNetwork)
+                portal.GetEndpoint("http", KnownNetworkIdentifiers.LocalhostNetwork)
             )
             .WaitFor(mail);
     }

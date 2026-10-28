@@ -94,9 +94,7 @@ internal sealed class BusinessPermissions(
         var administrator = await RequireAdministrator(db, cancellationToken);
 
         if (!catalog.ContainsKey(change.Permission) || change.ExpectedVersion < 0)
-            throw new AccessValidationException(
-                "Choose an available business permission and refresh its current version."
-            );
+            throw new AccessValidationException("permission.invalid");
         var target =
             await db
                 .Memberships.AsNoTracking()
@@ -106,7 +104,7 @@ internal sealed class BusinessPermissions(
                 )
             ?? throw new AccessDeniedException();
         if (change.IsGranted && !target.IsActive)
-            throw new AccessValidationException("New permissions require an active membership.");
+            throw new AccessValidationException("permission.member-inactive");
 
         var grant = await db.BusinessGrants.SingleOrDefaultAsync(
             x =>

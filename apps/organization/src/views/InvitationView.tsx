@@ -1,3 +1,4 @@
+import { useTranslation } from '@umbrine/i18n';
 import { Link, useParams } from '@tanstack/react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@umbrine/ui/components/button';
@@ -11,6 +12,7 @@ export function InvitationView() {
 }
 
 function InvitationDetails({ token }: { token: string }) {
+  const { t } = useTranslation('organization');
   const account = useAccount();
   const client = useQueryClient();
   const key = ['invitation', account.user.id, token];
@@ -26,57 +28,65 @@ function InvitationDetails({ token }: { token: string }) {
       await client.invalidateQueries({ queryKey: ['organizations', account.user.id] });
     },
   });
-  if (invitation.isPending) return <p role="status">Opening invitation…</p>;
+  if (invitation.isPending)
+    return <p role="status">{t(($) => $['invitationView.openingInvitation'])}</p>;
   if (invitation.error)
     return (
       <section className="panel">
-        <h1>Invitation unavailable</h1>
+        <h1>{t(($) => $['invitationView.invitationUnavailable'])}</h1>
         {invitation.error instanceof ApiError && invitation.error.status === 403 ? (
-          <p>
-            Sign in with the invited email address. If this is the wrong account, sign out and try
-            again. The link may also be invalid; ask the organization administrator if you need
-            help.
-          </p>
+          <p>{t(($) => $['invitationView.signInWithTheInvitedEmailAddressIf'])}</p>
         ) : (
           <ErrorMessage error={invitation.error} />
         )}
-        <Link to="/">Your organizations</Link>
+        <Link to="/">{t(($) => $['invitationView.yourOrganizations'])}</Link>
       </section>
     );
   const data = invitation.data!;
+
   return (
     <section className="panel">
-      <p className="eyebrow">Organization invitation</p>
-      <h1>Join {data.organizationName}</h1>
+      <p className="eyebrow">{t(($) => $['invitationView.organizationInvitation'])}</p>
+      <h1>
+        {t(($) => $['invitationView.joinOrganization'], { organization: data.organizationName })}
+      </h1>
       {data.status === 'Pending' ? (
         <>
-          <p>Accept this invitation to join {data.organizationName} as a member.</p>
+          <p>
+            {t(($) => $['invitationView.acceptDescription'], {
+              organization: data.organizationName,
+            })}
+          </p>
           <ErrorMessage error={accept.error} />
           <Button type="button" disabled={accept.isPending} onClick={() => accept.mutate()}>
-            {accept.isPending ? 'Joining…' : 'Accept invitation'}
+            {accept.isPending
+              ? t(($) => $['invitationView.joining'])
+              : t(($) => $['invitationView.acceptInvitation'])}
           </Button>
         </>
       ) : data.status === 'Accepted' ? (
         <>
-          <p role="status">This invitation has already been accepted.</p>
+          <p role="status">{t(($) => $['invitationView.thisInvitationHasAlreadyBeenAccepted'])}</p>
           {data.hasActiveMembership ? (
             <Link
               to="/organizations/$organizationSlug"
               params={{ organizationSlug: data.organizationSlug }}
             >
-              Open organization
+              {t(($) => $['invitationView.openOrganization'])}
             </Link>
           ) : (
             <p>
-              Your membership is currently inactive. Contact an organization administrator;
-              accepting this link again cannot restore access.
+              {t(($) => $['invitationView.yourMembershipIsCurrentlyInactiveContactAnOrganization'])}
             </p>
           )}
         </>
       ) : (
         <p>
-          This invitation is {data.status.toLowerCase()}. Ask an organization administrator for a
-          new invitation.
+          {data.status === 'Expired'
+            ? t(($) => $['invitationView.expired'])
+            : data.status === 'Revoked'
+              ? t(($) => $['invitationView.revoked'])
+              : t(($) => $['invitationView.closedGeneric'])}
         </p>
       )}
     </section>

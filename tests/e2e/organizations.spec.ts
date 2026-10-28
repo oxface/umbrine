@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { password, register } from './identity';
+import { password, register, signOut } from './identity';
 
 test('native sign-in, organizations, history, suspension and logout', async ({ page }) => {
   const user = `foundation-${Date.now()}`;
@@ -32,7 +32,9 @@ test('native sign-in, organizations, history, suspension and logout', async ({ p
     throw new Error('Switching cached organizations preserved the wrong form value.');
   await page.reload();
   await page.getByRole('heading', { name: `${firstName} revised`, exact: true }).waitFor();
+  await page.getByRole('tab', { name: 'History', exact: true }).click();
   await page.getByText('Organization name updated', { exact: true }).waitFor();
+  await page.getByRole('tab', { name: 'General', exact: true }).click();
   const originalSlug = new URL(firstUrl).pathname.split('/').at(-1)!;
   expect(originalSlug).toContain('aster-');
   const changedSlug = `aster-short-${user}`;
@@ -47,6 +49,7 @@ test('native sign-in, organizations, history, suspension and logout', async ({ p
   await expect(page).toHaveURL(firstUrl);
   await page.goto(aliasUrl);
   await expect(page).toHaveURL(firstUrl);
+  await page.getByRole('tab', { name: 'History', exact: true }).click();
   await page.getByText('Organization address changed', { exact: true }).first().waitFor();
   const redirectedWrite = await page.evaluate(
     async ({ alias, token }) => {
@@ -71,9 +74,19 @@ test('native sign-in, organizations, history, suspension and logout', async ({ p
   if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth))
     throw new Error('The mobile organization screen overflows horizontally.');
   await page.setViewportSize({ width: 1440, height: 1000 });
-  // Exercise the same confirmation used by an interactive user.
-  page.once('dialog', (dialog) => dialog.accept());
-  await page.getByRole('button', { name: 'Suspend', exact: true }).click();
+  await page.getByRole('tab', { name: 'Membership', exact: true }).click();
+  const suspend = page.getByRole('button', { name: 'Suspend', exact: true });
+  await suspend.click();
+  const confirmation = page.getByRole('alertdialog', { name: 'Suspend membership?' });
+  await expect(confirmation).toContainText('They will lose access to this organization.');
+  await expect(confirmation.getByRole('button', { name: 'Cancel', exact: true })).toBeFocused();
+  await confirmation.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(confirmation).toHaveCount(0);
+  await expect(suspend).toBeFocused();
+  await suspend.click();
+  await confirmation.getByRole('button', { name: 'Suspend', exact: true }).click();
+  await page.getByRole('heading', { name: `${secondName} revised`, exact: true }).waitFor();
+  await page.getByRole('link', { name: 'Your organizations', exact: false }).click();
   await page.getByRole('heading', { name: 'Your organizations', exact: true }).waitFor();
   if (await page.getByRole('link', { name: new RegExp(firstName) }).count())
     throw new Error('A suspended organization remains selectable.');
@@ -82,18 +95,17 @@ test('native sign-in, organizations, history, suspension and logout', async ({ p
     throw new Error('The same signed-in session retained suspended access.');
   await page.getByRole('link', { name: new RegExp(`${secondName} revised`) }).click();
   await page.getByRole('heading', { name: `${secondName} revised`, exact: true }).waitFor();
-  await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+  await signOut(page);
   await page.getByRole('link', { name: 'Sign in or create an account' }).waitFor();
   await page.getByRole('link', { name: 'Sign in or create an account' }).click();
   await page.getByLabel('Username or email', { exact: false }).fill(user);
   await page.locator('#password').fill(password);
   await page.getByRole('button', { name: 'Sign In', exact: true }).click();
-  await page.getByRole('heading', { name: 'Your organizations', exact: true }).waitFor();
+  await page.getByRole('heading', { name: `${secondName} revised`, exact: true }).waitFor();
   const returned = await page.evaluate(async () => (await fetch('/api/session')).json());
   if (session.user.id !== returned.user.id)
     throw new Error('Signing in again created another application account.');
-  await page.getByRole('link', { name: new RegExp(`${secondName} revised`) }).waitFor();
   await expect(
-    page.getByRole('heading', { name: 'Your organizations', exact: true }),
+    page.getByRole('heading', { name: `${secondName} revised`, exact: true }),
   ).toBeVisible();
 });

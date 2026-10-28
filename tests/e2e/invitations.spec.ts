@@ -19,6 +19,7 @@ test('personal invitation, wrong account, acceptance, replay and suspension', as
     await admin.getByRole('button', { name: 'Create organization', exact: true }).click();
     await admin.getByRole('heading', { name, exact: true }).waitFor();
     const organizationUrl = admin.url();
+    await admin.getByRole('tab', { name: 'Membership', exact: true }).click();
     const email = `recipient-${stamp}@example.test`;
     await admin.getByLabel('Recipient email').fill(email);
     await admin.getByRole('button', { name: 'Send invitation', exact: true }).click();
@@ -73,10 +74,15 @@ test('personal invitation, wrong account, acceptance, replay and suspension', as
     ).toBeVisible();
 
     await admin.reload();
+    await admin.getByRole('tab', { name: 'History', exact: true }).click();
     await expect(admin.getByText('Invitation accepted', { exact: true })).toBeVisible();
+    await admin.getByRole('tab', { name: 'Membership', exact: true }).click();
     const member = admin.locator('.member').filter({ hasText: `recipient-${stamp}` });
-    admin.once('dialog', (dialog) => dialog.accept());
     await member.getByRole('button', { name: 'Suspend', exact: true }).click();
+    await admin
+      .getByRole('alertdialog', { name: 'Suspend membership?' })
+      .getByRole('button', { name: 'Suspend', exact: true })
+      .click();
     await expect(member.getByText('Suspended', { exact: true })).toBeVisible();
     await recipient.goto(link!);
     await expect(recipient.getByText(/Your membership is currently inactive/)).toBeVisible();

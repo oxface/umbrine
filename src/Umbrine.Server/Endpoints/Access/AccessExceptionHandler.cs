@@ -11,24 +11,24 @@ internal sealed class AccessExceptionHandler : IExceptionHandler
         CancellationToken cancellationToken
     )
     {
-        (int Status, string Title)? problem = exception switch
+        (int Status, string Code)? problem = exception switch
         {
-            AccessDeniedException => (
-                403,
-                "You do not have access to this organization or operation."
-            ),
-            OrganizationSlugUnavailableException => (
-                409,
-                "This organization address is already in use. Choose another."
-            ),
-            AccessConflictException => (409, "This record changed. Refresh before trying again."),
-            AccessValidationException validation => (422, validation.Message),
+            AccessDeniedException => (403, "access.denied"),
+            OrganizationSlugUnavailableException => (409, "organization.slug.unavailable"),
+            AccessConflictException => (409, "record.conflict"),
+            AccessValidationException validation => (422, validation.Code),
             _ => null,
         };
         if (problem is not { } error)
             return false;
 
-        await Results.Problem(statusCode: error.Status, title: error.Title).ExecuteAsync(context);
+        await Results
+            .Problem(
+                statusCode: error.Status,
+                title: error.Code,
+                type: $"urn:umbrine:problem:{error.Code}"
+            )
+            .ExecuteAsync(context);
         return true;
     }
 }

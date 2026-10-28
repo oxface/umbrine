@@ -21,15 +21,15 @@ public sealed class PersonnelTests(FoundationFixture fixture)
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [Theory]
-    [InlineData("personnel.people.view", "Duplicate")]
-    [InlineData("", "Empty key")]
-    [InlineData("custom.permission", "")]
-    public async Task InvalidModulePermissionDefinitionsFailAtHostStartup(string key, string name)
+    [InlineData("personnel.people.view")]
+    [InlineData("")]
+    [InlineData(" ")]
+    public async Task InvalidModulePermissionDefinitionsFailAtHostStartup(string key)
     {
         var builder = Host.CreateApplicationBuilder();
         builder.Services.AddAccessModule(fixture.ConnectionString);
         builder.Services.AddPersonnelModule(fixture.ConnectionString);
-        builder.Services.AddSingleton(new BusinessPermissionDefinition(key, name));
+        builder.Services.AddSingleton(new BusinessPermissionDefinition(key));
         using var host = builder.Build();
         await Assert.ThrowsAsync<OptionsValidationException>(() => host.StartAsync(Token));
     }
@@ -392,10 +392,13 @@ public sealed class PersonnelTests(FoundationFixture fixture)
             Token
         );
         Assert.Equal(HttpStatusCode.UnprocessableEntity, invalidApplication.StatusCode);
-        Assert.Contains(
-            "valid contact email",
-            await invalidApplication.Content.ReadAsStringAsync(Token)
-        );
+        var problem = (
+            await invalidApplication.Content.ReadFromJsonAsync<Microsoft.AspNetCore.Mvc.ProblemDetails>(
+                Token
+            )
+        )!;
+        Assert.Equal("urn:umbrine:problem:personnel.profile.email-invalid", problem.Type);
+        Assert.Equal("personnel.profile.email-invalid", problem.Title);
 
         var changed = await scope
             .GetRequiredService<IOrganizationAccess>()

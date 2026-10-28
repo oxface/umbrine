@@ -1,0 +1,23 @@
+{
+  "name": "@umbrine/i18n",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "check": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "react": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.0",
+    "typescript": "7.0.2"
+  },
+  "dependencies": {
+    "i18next": "26.5.11",
+    "react-i18next": "17.1.9"
+  }
+}

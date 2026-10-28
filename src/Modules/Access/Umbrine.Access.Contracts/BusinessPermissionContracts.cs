@@ -1,7 +1,7 @@
 namespace Umbrine.Access.Contracts;
 
 // Modules register their own vocabulary. This first grant scope covers the selected organization.
-public sealed record BusinessPermissionDefinition(string Key, string Name);
+public sealed record BusinessPermissionDefinition(string Key);
 
 public sealed record BusinessPermissionGrant(
     Guid UserId,

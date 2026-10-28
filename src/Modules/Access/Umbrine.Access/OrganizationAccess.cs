@@ -326,7 +326,7 @@ internal sealed class OrganizationAccess(
     private static string ValidName(string name)
     {
         if (string.IsNullOrWhiteSpace(name) || name.Trim().Length > 200)
-            throw new AccessValidationException("Enter an organization name of 1–200 characters.");
+            throw new AccessValidationException("organization.name.invalid");
         return name.Trim();
     }
 

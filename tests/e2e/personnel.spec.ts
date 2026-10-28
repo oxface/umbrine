@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { register } from './identity';
+import { register, signOut } from './identity';
 
 test('explicit Personnel grants, pre-account drafts, queued autosave, application and revocation', async ({
   browser,
@@ -26,6 +26,7 @@ test('explicit Personnel grants, pre-account drafts, queued autosave, applicatio
     await register(casey, `personnel-casey-${stamp}`);
     await expect(casey.getByRole('heading', { name: 'Personnel', exact: true })).toBeVisible();
     const email = `personnel-casey-${stamp}@example.test`;
+    await administrator.getByRole('tab', { name: 'Membership', exact: true }).click();
     await administrator.getByLabel('Recipient email').fill(email);
     await administrator.getByRole('button', { name: 'Send invitation', exact: true }).click();
     const invitationLink = await administrator.getByLabel('Invitation link').inputValue();
@@ -35,6 +36,7 @@ test('explicit Personnel grants, pre-account drafts, queued autosave, applicatio
       casey.getByRole('status').filter({ hasText: 'This invitation has already been accepted.' }),
     ).toBeVisible();
     await administrator.reload();
+    await administrator.getByRole('tab', { name: 'Permissions', exact: true }).click();
     const manage = administrator.getByRole('checkbox', {
       name: `Manage people (includes viewing) for Foundation personnel-casey-${stamp}`,
       exact: true,
@@ -42,8 +44,10 @@ test('explicit Personnel grants, pre-account drafts, queued autosave, applicatio
     await manage.check();
     await expect(manage).toBeChecked();
     await expect(manage).toBeEnabled();
-    const personnelLink = administrator.getByRole('link', { name: 'Open Personnel', exact: false });
+    await administrator.getByRole('button', { name: 'Apps', exact: true }).click();
+    const personnelLink = administrator.getByRole('menuitem', { name: 'Personnel', exact: true });
     await casey.goto((await personnelLink.getAttribute('href'))!);
+    await administrator.keyboard.press('Escape');
     await casey.getByRole('button', { name: 'New person draft', exact: true }).click();
     const name = casey.getByLabel('Display name', { exact: true });
     const contact = casey.getByLabel('Contact email (optional)', { exact: true });
@@ -78,6 +82,10 @@ test('explicit Personnel grants, pre-account drafts, queued autosave, applicatio
     await casey.getByRole('button', { name: 'Apply profile', exact: true }).click();
     await expect(casey.getByRole('alert')).toContainText('valid contact email');
     await contact.fill('riley@example.test');
+    await casey.getByRole('tab', { name: 'History', exact: true }).click();
+    await expect(casey.getByRole('region', { name: 'Person history', exact: true })).toBeVisible();
+    await casey.getByRole('tab', { name: 'Profile', exact: true }).click();
+    await expect(contact).toHaveValue('riley@example.test');
     await expect(casey.getByRole('status').filter({ hasText: 'Draft saved' })).toBeVisible();
     await casey.getByRole('button', { name: 'Apply profile', exact: true }).click();
     await expect(
@@ -107,7 +115,7 @@ test('explicit Personnel grants, pre-account drafts, queued autosave, applicatio
     await expect(casey.getByRole('alert')).toContainText('do not have access');
     await expect(name).toHaveCount(0);
     expect((await casey.request.get(peopleApi)).status()).toBe(403);
-    await casey.getByRole('button', { name: 'Sign out', exact: true }).click();
+    await signOut(casey);
     await expect(
       casey.getByRole('link', { name: 'Sign in or create an account', exact: false }),
     ).toBeVisible();

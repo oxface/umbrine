@@ -49,7 +49,12 @@ Its wiring is split into:
 The frontend resource is named **`organization-portal`**. Local commands and Playwright
 readiness checks use that name. To add another portal, add its application-specific wiring
 and compose it explicitly in `UmbrineTopology`, allocate local/E2E ports in the profile,
-and configure its identity client/callbacks. Add new runnable .NET projects as AppHost project
+and configure its identity client/callbacks. `AddViteApp` creates one endpoint named `http`;
+`WithHttpsDeveloperCertificate` upgrades that endpoint to HTTPS. Set its stable port with
+`WithEndpoint("http", ...)`, and reference that same endpoint for callbacks, app links and
+invitation origins. Adding a separate HTTPS endpoint advertises an unused second port: Vite
+only listens on one. Each portal should advertise exactly one HTTPS URL in the dashboard.
+Add new runnable .NET projects as AppHost project
 references; keep shared library references marked as libraries.
 
 `local/` persists PostgreSQL, Keycloak, Azurite and generated secret parameters, and includes
@@ -110,6 +115,12 @@ npm --prefix orchestration/local run aspire -- stop --apphost ../e2e/Umbrine.E2E
 ```
 
 A future Azure publishing AppHost belongs alongside these hosts. It is not implemented yet.
+
+Sign in through a portal URL, rather than the Server URL or an arbitrary Vite port. The OIDC
+client accepts the two portal callbacks above. A direct `/auth/login` request on the backend
+port constructs a backend callback and Keycloak rejects it with `Invalid parameter: redirect_uri`;
+that is separate from a failed portal sign-in. To diagnose a recurrence, correlate the Server
+error with the identity resource's `PUSHED_AUTHORIZATION_REQUEST_ERROR` and its `redirect_uri`.
 
 ## Personnel portal
 

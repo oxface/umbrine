@@ -16,11 +16,11 @@ internal static class Identity
     {
         var clientSecret = Infrastructure.AddSecret(builder, "oidc-client-secret", profile);
         var portalEndpoint = organizationPortal.GetEndpoint(
-            "https",
+            "http",
             KnownNetworkIdentifiers.LocalhostNetwork
         );
         var personnelEndpoint = personnelPortal.GetEndpoint(
-            "https",
+            "http",
             KnownNetworkIdentifiers.LocalhostNetwork
         );
         var identity = builder

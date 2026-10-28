@@ -13,15 +13,8 @@ public static class PersonnelRegistration
         string connectionString
     )
     {
-        services.AddSingleton(
-            new BusinessPermissionDefinition(PersonnelPermissions.View, "View people")
-        );
-        services.AddSingleton(
-            new BusinessPermissionDefinition(
-                PersonnelPermissions.Manage,
-                "Manage people (includes viewing)"
-            )
-        );
+        services.AddSingleton(new BusinessPermissionDefinition(PersonnelPermissions.View));
+        services.AddSingleton(new BusinessPermissionDefinition(PersonnelPermissions.Manage));
         services.AddDbContext<PersonnelDbContext>(options =>
             options.UseNpgsql(
                 connectionString,

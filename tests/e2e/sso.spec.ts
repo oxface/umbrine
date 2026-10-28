@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { register } from './identity';
+import { register, signOut } from './identity';
 
 test('Keycloak SSO restores a customer session through each portal without another credential prompt', async ({
   page,
@@ -49,7 +49,7 @@ test('Keycloak SSO restores a customer session through each portal without anoth
     expect((await context.cookies()).some((cookie) => cookie.name === '__Host-umbrine')).toBe(true);
   }
 
-  await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+  await signOut(page);
   await expect(page.getByRole('link', { name: 'Sign in or create an account' })).toBeVisible();
   await page.goto('https://localhost:18445');
   await page.getByRole('link', { name: 'Sign in or create an account' }).click();

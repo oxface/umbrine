@@ -77,7 +77,8 @@ internal static class CustomerApplications
         return builder
             .AddViteApp(name, Path.Combine(repository, directory))
             .WithPnpm(install: false)
-            .WithHttpsEndpoint(port: port, env: "PORT")
+            // AddViteApp owns one endpoint. Certificate wiring upgrades its scheme to HTTPS.
+            .WithEndpoint("http", endpoint => endpoint.Port = port)
             .WithHttpsDeveloperCertificate()
             .WithEnvironment("API_HTTPS", server.GetEndpoint("https"))
             .WaitFor(server);

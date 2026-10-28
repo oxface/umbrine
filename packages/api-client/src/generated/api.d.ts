@@ -436,7 +436,6 @@ export interface components {
     };
     BusinessPermissionDefinition: {
       key: string;
-      name: string;
     };
     BusinessPermissionGrant: {
       /** Format: uuid */

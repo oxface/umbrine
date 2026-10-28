@@ -7,8 +7,8 @@ so private account caches and lifecycle remain local to that portal.
 
 `@umbrine/app-shell` exports a presentation-only `AppShell` with brand, account, footer and
 content slots. Its separate `@umbrine/app-shell/customer` export composes auth with the common
-welcome screen, retry/sign-in and sign-out presentation. Applications pass their router's brand
-link, local return URL and routed content; the package has no router dependency.
+welcome screen, retry/sign-in, account menu and Apps menu presentation. Applications pass their router's brand
+link, application name/catalogue links, local return URL and routed content; the package has no router dependency.
 
 `@umbrine/ui` owns shared controls, `ErrorMessage` and common CSS theme variables.
 `@umbrine/api-client` owns generated contracts and transport. Business API wrappers, permissions,

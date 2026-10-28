@@ -11,20 +11,23 @@ internal sealed class PersonnelExceptionHandler : IExceptionHandler
         CancellationToken cancellationToken
     )
     {
-        (int Status, string Title)? problem = exception switch
+        (int Status, string Code)? problem = exception switch
         {
-            PersonnelConflictException => (
-                409,
-                "This record changed. Refresh before trying again."
-            ),
-            PersonnelValidationException validation => (422, validation.Message),
-            PersonNotFoundException => (404, "This person record is unavailable."),
+            PersonnelConflictException => (409, "record.conflict"),
+            PersonnelValidationException validation => (422, validation.Code),
+            PersonNotFoundException => (404, "personnel.person.not-found"),
             _ => null,
         };
         if (problem is not { } error)
             return false;
 
-        await Results.Problem(statusCode: error.Status, title: error.Title).ExecuteAsync(context);
+        await Results
+            .Problem(
+                statusCode: error.Status,
+                title: error.Code,
+                type: $"urn:umbrine:problem:{error.Code}"
+            )
+            .ExecuteAsync(context);
         return true;
     }
 }

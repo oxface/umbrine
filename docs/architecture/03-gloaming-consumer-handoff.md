@@ -103,6 +103,12 @@ See [server composition](../../src/Umbrine.Server/Program.cs),
   and update readiness commands with it. Split infrastructure, backend/portal and identity
   wiring into shared project files; put local/E2E differences in named profiles so additional
   applications can be added explicitly.
+- With Aspire 13.6.4, `AddViteApp` already owns an `http` endpoint. Its HTTPS certificate
+  integration upgrades that endpoint's scheme. Configure its port with `WithEndpoint("http", ...)`
+  and reference that endpoint for portal links, OIDC callbacks and invitation origins. Do not
+  add a second `WithHttpsEndpoint`: Vite binds only one listener, leaving the other advertised
+  URL unusable. Validate the dashboard advertises one HTTPS URL per portal and sign in through
+  each public origin. See [portal wiring](../../orchestration/shared/CustomerApplications.cs).
 - Leave room for sibling Azure publishing and E2E AppHosts. E2E must isolate database,
   identity/key storage and ports from developer resources. Extract shared wiring when those
   hosts exist; avoid creating empty hosts in the initial scaffold.
@@ -147,6 +153,17 @@ Use native ordered `IExceptionHandler` registrations for module-specific HTTP ma
 returning false for unowned errors, followed by a generic HTTP fallback. Keep these adapters
 beside the module's host endpoints and preserve HTTP-free business assemblies. Unexpected
 server failures must retain native diagnostics; .NET 10 suppresses handled exceptions by default.
+
+Keep browser localization in one frontend source: native API problem types carry stable codes,
+permission definitions carry keys, and typed audit payloads carry facts. Frontend adapters own
+error/permission/event wording. Email templates are the explicit backend localization exception.
+Shared record tabs and audit timelines should keep business payload parsing in their owning
+application, with draft state above panel mounts and compact header menus on mobile.
+
+Pinned shadcn CLI versions do not freeze remote registry output. Our generated tab styles used
+orientation flags absent from the installed Base UI 1.9.0; adapt to its `data-orientation`
+contract and prove the actual layout in a browser. Menu group labels require native group
+composition. These were consumer integration fixes, not Gloaming library defects.
 
 Prove provider SSO by removing application cookies and retaining the IdP session before a
 fresh challenge through each portal. Two localhost ports share cookies and do not alone prove
@@ -198,7 +215,7 @@ defaults and concrete checks. For this stack, a clean consumer should pass:
 6. A restart preserving developer data and the signed-in cookie; an isolated fixture proving
    hooks inspect staged content even when the working tree differs.
 
-Umbrine currently passes 51 .NET checks and four isolated Playwright browser journeys, including provider SSO through both portals, plus, format/lint,
+Umbrine currently passes 51 .NET checks and five isolated Playwright browser journeys, including provider SSO through both portals, plus format/lint,
 contract checks and staged-content fixtures, including a staged workspace dependency. React Compiler
 transforms were also verified for app, shell and shared UI source. Earlier execution also proved restart
 persistence and two-build archive reproducibility. The dedicated E2E AppHost has been exercised

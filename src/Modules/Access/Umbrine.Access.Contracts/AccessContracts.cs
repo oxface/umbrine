@@ -78,6 +78,9 @@ public sealed class AccessDeniedException : Exception { }
 
 public sealed class AccessConflictException : Exception { }
 
-public sealed class AccessValidationException(string message) : Exception(message);
+public sealed class AccessValidationException(string code) : Exception(code)
+{
+    public string Code { get; } = code;
+}
 
 public sealed class OrganizationSlugUnavailableException : Exception { }

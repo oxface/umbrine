@@ -1,0 +1,30 @@
+export default {
+  'access.denied': 'You do not have access to this organization or operation.',
+  'identity.unresolved': 'Your account could not be resolved.',
+  'organization.slug.unavailable': 'This organization address is already in use. Choose another.',
+  'record.conflict': 'This record changed. Refresh before trying again.',
+  'request.invalid': 'The request payload is invalid.',
+  'request.csrf': 'Refresh this page before trying again.',
+  'operation.failed': 'The operation could not be completed.',
+  'personnel.person.not-found': 'This person record is unavailable.',
+  'organization.name.invalid': 'Enter an organization name of 1–200 characters.',
+  'organization.slug.invalid':
+    'Use 1–63 lowercase letters, numbers and single hyphens for the organization address. New, create and settings are reserved.',
+  'identity.unsupported': 'The external identity is not supported.',
+  'permission.invalid': 'Choose an available business permission and refresh its current version.',
+  'permission.member-inactive': 'New permissions require an active membership.',
+  'invitation.email.invalid': 'Enter a valid recipient email address.',
+  'invitation.already-open':
+    'An open invitation already exists for this address. Revoke it before creating another.',
+  'invitation.accepted':
+    'An accepted invitation cannot be revoked. Manage the membership separately.',
+  'invitation.closed':
+    'This invitation is no longer open. Ask an organization administrator for a new invitation.',
+  'invitation.member-suspended':
+    'Your membership is suspended. An invitation cannot restore it; contact an organization administrator.',
+  'personnel.profile.name-required': 'Enter a display name before applying the profile.',
+  'personnel.profile.email-invalid': 'Enter a valid contact email or leave it empty.',
+  'personnel.profile.too-long':
+    'Keep the name within 200 characters and the email within 254 characters.',
+  'request.failed': 'We could not complete this request. Please try again.',
+} as const;

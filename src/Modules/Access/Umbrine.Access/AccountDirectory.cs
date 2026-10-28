@@ -20,7 +20,7 @@ internal sealed class AccountDirectory(
         ArgumentException.ThrowIfNullOrWhiteSpace(identity.Issuer);
         ArgumentException.ThrowIfNullOrWhiteSpace(identity.Subject);
         if (identity.Issuer.Length > 1024 || identity.Subject.Length > 255)
-            throw new AccessValidationException("The external identity is not supported.");
+            throw new AccessValidationException("identity.unsupported");
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         var existing = await FindAsync(db, identity, cancellationToken);
         if (existing is not null)

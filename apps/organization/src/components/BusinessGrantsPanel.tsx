@@ -1,11 +1,17 @@
+import { useLocale, useTranslation } from '@umbrine/i18n';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../api';
 import { useAccount } from '@umbrine/auth';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
+import { Card, CardHeader, CardDescription, CardContent } from '@umbrine/ui/components/card';
+import { permissionLabel } from '@umbrine/api-client';
 import { Checkbox } from '@umbrine/ui/components/checkbox';
 
 export function BusinessGrantsPanel({ organizationSlug }: { organizationSlug: string }) {
+  const { t } = useTranslation('organization');
+  const locale = useLocale();
+
   const account = useAccount();
   const client = useQueryClient();
   const key = ['business-grants', account.user.id, organizationSlug];
@@ -40,52 +46,68 @@ export function BusinessGrantsPanel({ organizationSlug }: { organizationSlug: st
     },
   });
   return (
-    <section className="panel" aria-labelledby="business-grants-heading">
-      <h2 id="business-grants-heading">Business permissions</h2>
-      <p>
-        These permissions cover this organization’s people. Grant authority and technical
-        administration are managed separately.
-      </p>
-      <ErrorMessage error={grants.error ?? change.error} />
-      {grants.isPending && <p role="status">Loading permissions…</p>}
-      {grants.data?.members.map((member) => (
-        <fieldset key={member.userId} disabled={change.isPending || pending !== null}>
-          <legend>
-            {member.displayName}
-            {!member.isActive && ' (suspended)'}
-          </legend>
-          {grants.data.permissions.map((permission) => {
-            const grant = grants.data.grants.find(
-              (item) => item.userId === member.userId && item.permission === permission.key,
-            );
-            return (
-              <label className="my-2 flex items-center gap-2.5" key={permission.key}>
-                <Checkbox
-                  aria-label={`${permission.name} for ${member.displayName}`}
-                  checked={
-                    pending?.userId === member.userId && pending.permission === permission.key
-                      ? pending.isGranted
-                      : (grant?.isGranted ?? false)
-                  }
-                  disabled={
-                    change.isPending || pending !== null || (!member.isActive && !grant?.isGranted)
-                  }
-                  onCheckedChange={(checked) => {
-                    const desired = {
-                      userId: member.userId,
-                      permission: permission.key,
-                      isGranted: checked,
-                    };
-                    setPending(desired);
-                    change.mutate({ ...desired, expectedVersion: grant?.version ?? 0 });
-                  }}
-                />
-                {permission.name}
-              </label>
-            );
-          })}
-        </fieldset>
-      ))}
-    </section>
+    <Card role="region" aria-labelledby="business-grants-heading">
+      <CardHeader>
+        <h2 id="business-grants-heading" className="m-0 text-base font-semibold">
+          {t(($) => $['businessGrantsPanel.businessPermissions'])}
+        </h2>
+        <CardDescription>
+          {t(($) => $['businessGrantsPanel.thesePermissionsCoverThisOrganizationSPeopleGrant'])}
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-5">
+        <ErrorMessage error={grants.error ?? change.error} />
+        {grants.isPending && (
+          <p role="status">{t(($) => $['businessGrantsPanel.loadingPermissions'])}</p>
+        )}
+        {grants.data?.members.map((member) => (
+          <fieldset
+            key={member.userId}
+            className="min-w-0 rounded-xl border border-border p-4 sm:p-5"
+            disabled={change.isPending || pending !== null}
+          >
+            <legend className="max-w-full break-words px-2 text-sm font-medium">
+              {member.displayName}
+              {!member.isActive && t(($) => $['businessGrantsPanel.suspended'])}
+            </legend>
+            {grants.data.permissions.map((permission) => {
+              const grant = grants.data.grants.find(
+                (item) => item.userId === member.userId && item.permission === permission.key,
+              );
+              return (
+                <label className="my-2 flex items-center gap-2.5" key={permission.key}>
+                  <Checkbox
+                    aria-label={t(($) => $['businessGrantsPanel.permissionForMember'], {
+                      permission: permissionLabel(permission.key, locale),
+                      name: member.displayName,
+                    })}
+                    checked={
+                      pending?.userId === member.userId && pending.permission === permission.key
+                        ? pending.isGranted
+                        : (grant?.isGranted ?? false)
+                    }
+                    disabled={
+                      change.isPending ||
+                      pending !== null ||
+                      (!member.isActive && !grant?.isGranted)
+                    }
+                    onCheckedChange={(checked) => {
+                      const desired = {
+                        userId: member.userId,
+                        permission: permission.key,
+                        isGranted: checked,
+                      };
+                      setPending(desired);
+                      change.mutate({ ...desired, expectedVersion: grant?.version ?? 0 });
+                    }}
+                  />
+                  {permissionLabel(permission.key, locale)}
+                </label>
+              );
+            })}
+          </fieldset>
+        ))}
+      </CardContent>
+    </Card>
   );
 }
