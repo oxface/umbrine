@@ -24,19 +24,7 @@ internal sealed partial class People(
     {
         await Require(false, cancellationToken);
 
-        return await db
-            .People.AsNoTracking()
-            .OrderBy(x => x.RecordedName ?? x.DraftName)
-            .ThenBy(x => x.Id)
-            .Select(x => new PersonSummary(
-                x.Id,
-                x.Slug,
-                x.RecordedName ?? x.DraftName,
-                x.RecordedName == null ? "Draft" : "Registered",
-                x.DraftName != x.RecordedName || x.DraftEmail != x.RecordedEmail,
-                x.Version
-            ))
-            .ToArrayAsync(cancellationToken);
+        return await PeopleQueries.Summaries(db).ToArrayAsync(cancellationToken);
     }
 
     public async Task<PersonDetail> GetAsync(string slug, CancellationToken cancellationToken)
@@ -65,7 +53,7 @@ internal sealed partial class People(
             DraftEmail = draft.ContactEmail,
         };
         db.People.Add(row);
-        Stage(row, "person.created", new PersonCreatedV1(row.Version, draft));
+        StageHistoryEntry(row, "person.created", new PersonCreatedV1(row.Version, draft));
 
         await Save(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
@@ -91,7 +79,7 @@ internal sealed partial class People(
         row.DraftName = profile.DisplayName;
         row.DraftEmail = profile.ContactEmail;
         row.Version++;
-        Stage(row, "person.draft-saved", new PersonDraftSavedV1(row.Version, profile));
+        StageHistoryEntry(row, "person.draft-saved", new PersonDraftSavedV1(row.Version, profile));
 
         await Save(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
@@ -133,7 +121,7 @@ internal sealed partial class People(
         row.RecordedName = row.DraftName = name;
         row.RecordedEmail = row.DraftEmail = email;
         row.Version++;
-        Stage(
+        StageHistoryEntry(
             row,
             "person.profile-applied",
             new PersonProfileAppliedV1(row.Version, new PersonProfile(name, email))
@@ -167,6 +155,8 @@ internal sealed partial class People(
                 x.SchemaVersion,
                 (x.Action, x.SchemaVersion) switch
                 {
+                    ("person.responsible-hr-changed", 1) =>
+                        x.Details.Deserialize<PersonResponsibleHrChangedV1>()!,
                     ("person.created", 1) => x.Details.Deserialize<PersonCreatedV1>()!,
                     ("person.draft-saved", 1) => x.Details.Deserialize<PersonDraftSavedV1>()!,
                     ("person.profile-applied", 1) =>
@@ -199,7 +189,7 @@ internal sealed partial class People(
             throw new PersonnelConflictException();
     }
 
-    private void Stage(PersonRow row, string action, PersonHistoryDetails details)
+    private void StageHistoryEntry(PersonRow row, string action, PersonHistoryDetails details)
     {
         var now = clock.GetUtcNow();
         new EfAudit<PersonnelDbContext>(db).Stage(
@@ -251,6 +241,13 @@ internal sealed partial class People(
             link = new PersonAccountLink(userId, member?.DisplayName, member?.IsActive ?? false);
         }
 
+        var responsibleHr = new List<PersonResponsibleHr>();
+        foreach (var hrUserId in row.ResponsibleHrUserIds)
+        {
+            var member = await members.FindAsync(hrUserId, token);
+            responsibleHr.Add(new(hrUserId, member?.DisplayName, member?.IsActive ?? false));
+        }
+
         return new(
             row.Id,
             row.Slug,
@@ -259,6 +256,10 @@ internal sealed partial class People(
                 ? null
                 : new PersonProfile(row.RecordedName, row.RecordedEmail),
             link,
+            responsibleHr
+                .OrderBy(x => x.DisplayName, StringComparer.Ordinal)
+                .ThenBy(x => x.UserId)
+                .ToArray(),
             row.Version
         );
     }

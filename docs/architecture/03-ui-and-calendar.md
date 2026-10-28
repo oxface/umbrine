@@ -104,3 +104,78 @@ Use debounced autosave for draft editing, grouping nearby edits into a save atte
 Debounce timing, pending-save handling at navigation/submission, retries and initial draft creation remain implementation details. Persistence/revision behavior should be designed per application rather than assuming every autosave publishes a definition revision. Preserve input on concurrent-edit conflicts; live collaborative editing is deferred. Shared UI should support keyboard navigation, clear labels, visible focus and understandable validation.
 
 The external findings above were recorded on 15 October 2026 and were not freshly verified during cleanup. [Employee Handbook rendering](../employee/03-handbook-rendering.md) owns its content-specific implementation constraints.
+
+## Shared people picker
+
+`@umbrine/ui/components/people-picker` composes existing shadcn Base UI combobox, select,
+checkbox and badge primitives. Applications supply presentation options built from their
+module-authorized candidates; the UI imports no Access/Personnel contracts. Role and connection
+filters, search, selected identity and empty state share one candidate set. Filter/search changes
+clear the parent selection, and clear controls, keyboard selection and mobile popup bounds
+retain the existing combobox behavior. Suggested candidates carry factual relationship reasons;
+there is no inferred identity, automatic selection or authorization policy in this component.
+
+Personnel maps typed relationship keys into frontend translations. Organization's role-member
+picker uses its already authorized role administration response, without reading Personnel data
+or claiming personal relationships it cannot establish. The backend returns stable relationship
+keys and authored role names rather than translated prose.
+
+## Shared navigation and error feedback
+
+`UnsavedChangesProvider` owns one registration set and one translated shadcn Alert Dialog per
+portal. Forms register their dirty/in-flight state through `useUnsavedChanges`; they do not
+create their own route blocker or dialog. `PortalNavigationGuard` adapts that state to TanStack
+Router inside the root route. Sheet close uses the same confirmation controller. Native reload,
+window close, sign-out and cross-portal document navigation use the browser's before-unload
+confirmation, whose wording and rendering the application cannot customize.
+
+The registration set is read live during a decision so completed saves/removed forms do not
+block an accepted canonical-address redirect. New navigation attempts cannot replace a pending
+confirmation. Organization name/address editing and both existing Personnel/role editors opt
+into this shared mechanism. Organization sections retain their mounted editors across tab changes;
+Personnel continues to keep its draft state above tab panels. Future editors must register their
+own state; the guard does not infer dirty business objects from arbitrary inputs.
+
+Organization's `RecordTabs keepMounted` keeps inactive panels hidden but mounted. Switching
+sections therefore preserves local name/address edits and their unsaved-change registrations.
+The trade-off is that hidden panels also retain their query subscriptions and mounted UI.
+This is local navigation state, not durable draft persistence; leaving the organization still
+uses the guard. If those sections become expensive, lift editor state and guard registrations
+above the panels before returning to unmount-on-switch behavior.
+
+Both portals create query clients through one shared factory. Requests whose owning form/view
+renders recovery UI declare `meta.errorDisplay: inline`; otherwise query/mutation failures use
+one deduplicated Base UI toast. Validation and version conflicts remain beside their action,
+without an additional toast. Permission-discovery failures receive the fallback. Stable backend
+problem codes map to the shared frontend catalog; unknown failures use generic translated text
+rather than exposing raw exception messages. Native framework diagnostics remain available to
+developers. Root route errors show a common recovery screen with reload, instead of a stack trace.
+
+`QueryContent` standardizes loading, failed-query retry and successful rendering. Errors take
+precedence over retained data, preserving authorization on failed refetch. Person profile fields,
+role membership and picker option presentation have their own files. The people-picker hook
+owns filtering and input/selection synchronization; its view composes existing Base UI controls.
+
+People-picker field layout uses grid gap rather than sibling margins: Base UI emits an
+out-of-flow hidden form input after the visible combobox, and sibling spacing otherwise adds
+an unwanted bottom margin to the visible control. Assignment actions align with the input in
+both Organization roles and Personnel responsibility panels.
+
+Personnel's save indicator distinguishes **Draft saved** from **Profile applied** by comparing
+the current draft with the recorded profile, so the applied state survives reloads. Editing
+away from the recorded values returns to the draft-saving states. The shared `SaveStatus`
+accepts an owning view's translated label while retaining shared progress/error presentation.
+
+## Editor and Markdown checks
+
+The applications use the native TypeScript 7 compiler. VS Code's JavaScript language-service
+SDK is pinned separately at the repository root to TypeScript 5.9.3 because the installed native
+package does not supply that SDK. Shared workspace settings point at the supported SDK, and
+`pnpm check:editor` type-checks both portals with it. `pnpm check:web` runs both compiler checks.
+Fresh checks resolve the current HR/role translation keys; stale editor diagnostics can require
+**TypeScript: Restart TS Server** after the dependency/source update.
+
+`pnpm lint:docs` checks MD060 compact table spacing across repository Markdown, excluding
+vendor/generated output. `pnpm format:docs` applies the rule's fixes without introducing padded
+tables. Source formatting remains owned by Prettier/CSharpier; Markdown keeps its explicit lint
+workflow. `pnpm lint` includes this documentation check.

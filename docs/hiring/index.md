@@ -5,7 +5,7 @@ Company-side coordination and assessment, informed by Folio. Hiring is [prioriti
 ## Reading order
 
 | Document | Read for |
-|---|---|
+| --- | --- |
 | [01-overview.md](01-overview.md) | Audience, journeys and scope |
 | [01-domain.md](01-domain.md) | Candidates, Opening types, definitions/maintainers, interviews, plans/questions/exercises, intended levels/guidance, candidate briefs, approvers and decisions |
 | [02-v1-scope.md](02-v1-scope.md) | Agreed v1 authoring/library, interviewer/team loop, Opening pipeline, Personnel handoff, Folio transfer, plans/briefs, assessment, AI workflows and focused design |

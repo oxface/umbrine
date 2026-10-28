@@ -1,0 +1,14 @@
+{
+  "globs": ["**/*.md"],
+  "ignores": [
+    "**/node_modules/**",
+    ".artifacts/**",
+    "**/bin/**",
+    "**/obj/**",
+    "**/.aspire/**",
+    "**/.agents/**",
+    ".playwright-cli/**",
+    "test-results/**",
+    "playwright-report/**",
+  ],
+}

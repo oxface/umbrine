@@ -18,6 +18,7 @@ test('People collection filters the full result set, persists layout, and works 
   ).toBeVisible();
   const slug = new URL(page.url()).pathname.split('/').at(-1)!;
   await page.getByRole('tab', { name: 'Permissions', exact: true }).click();
+  await page.getByRole('tab', { name: 'Direct grants', exact: true }).click();
   const manage = page.getByRole('checkbox', { name: /^Manage people/ });
   await manage.check();
   await expect(manage).toBeEnabled();

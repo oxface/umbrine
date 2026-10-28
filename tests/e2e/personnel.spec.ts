@@ -37,6 +37,7 @@ test('explicit Personnel grants, pre-account drafts, queued autosave, applicatio
     ).toBeVisible();
     await administrator.reload();
     await administrator.getByRole('tab', { name: 'Permissions', exact: true }).click();
+    await administrator.getByRole('tab', { name: 'Direct grants', exact: true }).click();
     const manage = administrator.getByRole('checkbox', {
       name: `Manage people (includes viewing) for Foundation personnel-casey-${stamp}`,
       exact: true,
@@ -94,6 +95,13 @@ test('explicit Personnel grants, pre-account drafts, queued autosave, applicatio
     await expect(
       casey.getByText('Registered · No application account linked', { exact: true }),
     ).toBeVisible();
+    await expect(casey.getByRole('status').filter({ hasText: 'Profile applied' })).toBeVisible();
+    await expect(casey.getByRole('status').filter({ hasText: 'Draft saved' })).toHaveCount(0);
+    await casey.reload();
+    await expect(casey.getByRole('status').filter({ hasText: 'Profile applied' })).toBeVisible();
+    await name.fill('Riley updated');
+    await expect(casey.getByRole('status').filter({ hasText: 'Draft saved' })).toBeVisible();
+    await expect(casey.getByRole('status').filter({ hasText: 'Profile applied' })).toHaveCount(0);
     const personUrl = casey.url();
     expect((await administrator.request.get(peopleApi)).status()).toBe(403);
 

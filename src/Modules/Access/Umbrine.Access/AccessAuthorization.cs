@@ -17,6 +17,15 @@ internal sealed class AccessAuthorization(
             ? id
             : throw new AccessDeniedException();
 
+    internal async Task<MembershipRow> RequireGrantAdministratorAsync(
+        AccessDbContext db,
+        CancellationToken token
+    )
+    {
+        var member = await RequireMemberAsync(db, false, token);
+        return member.CanManageBusinessGrants ? member : throw new AccessDeniedException();
+    }
+
     internal async Task<MembershipRow> RequireMemberAsync(
         AccessDbContext db,
         bool administrator,

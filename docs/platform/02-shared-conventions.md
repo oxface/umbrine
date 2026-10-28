@@ -4,6 +4,31 @@
 
 Start with desktop-first responsive web applications. Basic viewing, requests and approvals should remain usable on phones; a native mobile application is outside the initial scope. Shared UI should support keyboard navigation, clear labels, visible focus and understandable validation.
 
+## Contextual people selection
+
+People pickers should make relevant business connections visible, rather than require browsing
+the entire organization. The owning business flow supplies eligible candidates, relationship labels
+and contextual suggestions. Examples include an employee's assigned HR, their mentor and the
+responsible managers of projects relevant to a requested absence. Show why a person is connected;
+permission-role membership and a personal business relationship are different facts.
+
+Support searching the eligible set and optionally narrowing it by configured authorization roles
+or existing connections to the caller. Role labels are editable organization data, not hardcoded
+workflow rules. Filtering must not broaden eligibility or grant access. Changing a filter clears a
+pending selection so a hidden previous choice cannot be submitted inadvertently.
+
+Relevant suggestions appear first with their reason, while allowed alternatives remain searchable.
+Suggestions do not automatically select people or make them required approvers. The owning
+module enforces permissions, active membership, scope and its business eligibility rules again
+when accepting a save/submit command. Relationship hints and role badges never establish
+identity for Personnel/account linking.
+
+[Absence](../personnel/02-absence.md#absence-requests-and-coverage) owns leave approver/cover
+eligibility; [Projects](../projects/02-behavior.md#team-and-individual-participation) owns project
+responsibilities; [Personnel](../personnel/02-people-and-relationships.md#hr-responsibility) owns
+employee-specific HR responsibility. Future workflows reuse this presentation convention without
+moving those rules into the shared UI or a universal people-selection policy engine.
+
 ## Drafts and validation
 
 Use a draft state for most business objects, allowing incomplete business content to be saved with warnings. Apply hard business validation at explicit transitions such as submit, approve or publish, according to the owning feature's rules. Authorization, organization boundaries and permission to edit the current record still apply to draft saves.

@@ -23,46 +23,65 @@ internal sealed class BusinessPermissions(
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         var member = await authorization.RequireMemberAsync(db, false, cancellationToken);
         return catalog.ContainsKey(permission)
-            && await db
-                .BusinessGrants.AsNoTracking()
-                .AnyAsync(
-                    x =>
-                        x.OrganizationId == member.OrganizationId
-                        && x.UserId == member.UserId
-                        && x.Permission == permission
-                        && x.IsGranted,
-                    cancellationToken
-                );
+            && (
+                await Direct(db, member).ContainsAsync(permission, cancellationToken)
+                || await AssignedRoles(db, member)
+                    .AnyAsync(x => x.Permissions.Contains(permission), cancellationToken)
+            );
     }
 
     public async Task<IReadOnlyList<string>> ListMineAsync(CancellationToken cancellationToken)
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         var member = await authorization.RequireMemberAsync(db, false, cancellationToken);
-        var grants = await db
+        var direct = await Direct(db, member).ToArrayAsync(cancellationToken);
+        var roles = await AssignedRoles(db, member)
+            .SelectMany(x => x.Permissions)
+            .ToArrayAsync(cancellationToken);
+        return direct
+            .Concat(roles)
+            .Where(catalog.ContainsKey)
+            .Distinct(StringComparer.Ordinal)
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+    }
+
+    private static IQueryable<string> Direct(AccessDbContext db, MembershipRow member) =>
+        db
             .BusinessGrants.AsNoTracking()
             .Where(x =>
                 x.OrganizationId == member.OrganizationId
                 && x.UserId == member.UserId
                 && x.IsGranted
             )
-            .Select(x => x.Permission)
-            .ToArrayAsync(cancellationToken);
-        return grants.Where(catalog.ContainsKey).Order(StringComparer.Ordinal).ToArray();
-    }
+            .Select(x => x.Permission);
+
+    private static IQueryable<BusinessRoleRow> AssignedRoles(
+        AccessDbContext db,
+        MembershipRow member
+    ) =>
+        BusinessRoleQueries
+            .ActiveAssignments(db, member.OrganizationId)
+            .Where(x => x.UserId == member.UserId)
+            .Select(x => x.Role);
 
     public async Task<BusinessGrantAdministration> GetAdministrationAsync(
         CancellationToken cancellationToken
     )
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        var administrator = await RequireAdministrator(db, cancellationToken);
+        var administrator = await authorization.RequireGrantAdministratorAsync(
+            db,
+            cancellationToken
+        );
         var members = await (
-            from member in db.Memberships.AsNoTracking()
-            join account in db.Accounts.AsNoTracking() on member.UserId equals account.Id
-            where member.OrganizationId == administrator.OrganizationId
-            orderby account.DisplayName, account.Id
-            select new GrantMember(member.UserId, account.DisplayName, member.IsActive)
+            from member in MembershipQueries.InOrganization(db, administrator.OrganizationId)
+            orderby member.DisplayName, member.Membership.UserId
+            select new GrantMember(
+                member.Membership.UserId,
+                member.DisplayName,
+                member.Membership.IsActive
+            )
         ).ToArrayAsync(cancellationToken);
         var grants = await db
             .BusinessGrants.AsNoTracking()
@@ -76,10 +95,25 @@ internal sealed class BusinessPermissions(
                 x.Version
             ))
             .ToArrayAsync(cancellationToken);
+        var roles = await db
+            .BusinessRoles.AsNoTracking()
+            .Where(x => x.OrganizationId == administrator.OrganizationId)
+            .OrderBy(x => x.Name)
+            .ThenBy(x => x.Id)
+            .ToArrayAsync(cancellationToken);
+        var assignments = await db
+            .BusinessRoleMemberships.AsNoTracking()
+            .Where(x => x.OrganizationId == administrator.OrganizationId)
+            .OrderBy(x => x.RoleId)
+            .ThenBy(x => x.UserId)
+            .Select(x => new BusinessRoleMembership(x.RoleId, x.UserId, x.IsAssigned, x.Version))
+            .ToArrayAsync(cancellationToken);
         return new BusinessGrantAdministration(
             catalog.Values.OrderBy(x => x.Key, StringComparer.Ordinal).ToArray(),
             members,
-            grants
+            grants,
+            roles.Select(BusinessRoles.Summary).ToArray(),
+            assignments
         );
     }
 
@@ -91,7 +125,10 @@ internal sealed class BusinessPermissions(
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var administrator = await RequireAdministrator(db, cancellationToken);
+        var administrator = await authorization.RequireGrantAdministratorAsync(
+            db,
+            cancellationToken
+        );
 
         if (!catalog.ContainsKey(change.Permission) || change.ExpectedVersion < 0)
             throw new AccessValidationException("permission.invalid");
@@ -166,15 +203,6 @@ internal sealed class BusinessPermissions(
         }
 
         return Summary(grant);
-    }
-
-    private async Task<MembershipRow> RequireAdministrator(
-        AccessDbContext db,
-        CancellationToken cancellationToken
-    )
-    {
-        var member = await authorization.RequireMemberAsync(db, false, cancellationToken);
-        return member.CanManageBusinessGrants ? member : throw new AccessDeniedException();
     }
 
     private static BusinessPermissionGrant Summary(BusinessGrantRow grant) =>

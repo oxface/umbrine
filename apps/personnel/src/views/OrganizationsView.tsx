@@ -10,6 +10,7 @@ export function OrganizationsView() {
   const account = useAccount();
   const { manage } = useSearch({ from: '/' });
   const organizations = useQuery({
+    meta: { errorDisplay: 'inline' },
     queryKey: ['organizations', account.user.id],
     queryFn: api.organizations,
   });

@@ -232,17 +232,15 @@ internal sealed class OrganizationAccess(
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         var member = await authorization.RequireMemberAsync(db, true, cancellationToken);
         return await (
-            from membership in db.Memberships.AsNoTracking()
-            join user in db.Accounts.AsNoTracking() on membership.UserId equals user.Id
-            where membership.OrganizationId == member.OrganizationId
-            orderby user.DisplayName, user.Id
+            from entry in MembershipQueries.InOrganization(db, member.OrganizationId)
+            orderby entry.DisplayName, entry.Membership.UserId
             select new MembershipSummary(
-                user.Id,
-                user.DisplayName,
-                membership.IsActive,
-                membership.CanAdminister,
-                membership.CanManageBusinessGrants,
-                membership.Version
+                entry.Membership.UserId,
+                entry.DisplayName,
+                entry.Membership.IsActive,
+                entry.Membership.CanAdminister,
+                entry.Membership.CanManageBusinessGrants,
+                entry.Membership.Version
             )
         ).ToArrayAsync(cancellationToken);
     }

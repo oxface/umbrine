@@ -27,7 +27,7 @@ Customers can adopt selected capabilities alongside existing systems without mig
 ## Product areas
 
 | Area | Purpose |
-|---|---|
+| --- | --- |
 | [Platform](platform/01-overview.md) | Shared organization, access, availability and interaction behavior |
 | [Employee Portal](employee/01-overview.md) | Organization/application navigation and personal work |
 | [Organization](organization/01-overview.md) | Customer organization administration, capability settings and structure management |

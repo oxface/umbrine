@@ -20,6 +20,7 @@ internal sealed class PersonConfiguration : IEntityTypeConfiguration<PersonRow>
             .HasIndex(x => new { x.OrganizationId, x.LinkedUserId })
             .IsUnique()
             .HasDatabaseName("ux_people_linked_account");
+        builder.Property(x => x.ResponsibleHrUserIds).HasColumnType("uuid[]");
         builder.Property(x => x.Version).IsConcurrencyToken();
     }
 }

@@ -9,6 +9,7 @@ const Account = createContext<Session | null>(null);
 // Query state belongs to the consuming portal's QueryClient, never a package singleton.
 export function useSession() {
   return useQuery({
+    meta: { errorDisplay: 'inline' },
     queryKey: ['session'],
     queryFn: () => unwrap(client.GET('/api/session')),
     staleTime: 60_000,

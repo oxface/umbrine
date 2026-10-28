@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { useUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
 import { useTranslation } from '@umbrine/i18n';
 import { Button } from '@umbrine/ui/components/button';
 import { Input } from '@umbrine/ui/components/input';
@@ -17,6 +19,8 @@ export function OrganizationAddressForm({
   onRefresh: () => void;
 }) {
   const { t } = useTranslation('organization');
+  const [value, setValue] = useState(slug);
+  useUnsavedChanges(value !== slug);
 
   return (
     <form
@@ -34,7 +38,9 @@ export function OrganizationAddressForm({
         <Input
           id="organization-slug"
           name="slug"
-          defaultValue={slug}
+          value={value}
+          onChange={(event) => setValue(event.currentTarget.value)}
+          disabled={pending}
           required
           maxLength={63}
           pattern="[a-zA-Z0-9]+(-[a-zA-Z0-9]+)*"

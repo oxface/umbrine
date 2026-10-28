@@ -15,7 +15,9 @@ public sealed record GrantMember(Guid UserId, string DisplayName, bool IsActive)
 public sealed record BusinessGrantAdministration(
     IReadOnlyList<BusinessPermissionDefinition> Permissions,
     IReadOnlyList<GrantMember> Members,
-    IReadOnlyList<BusinessPermissionGrant> Grants
+    IReadOnlyList<BusinessPermissionGrant> Grants,
+    IReadOnlyList<BusinessRole> Roles,
+    IReadOnlyList<BusinessRoleMembership> RoleMemberships
 );
 
 public sealed record ChangeBusinessGrant(string Permission, bool IsGranted, long ExpectedVersion);

@@ -14,6 +14,7 @@ internal static class AccessEndpoints
         var organization = OrganizationEndpoints.Map(api);
         MembershipEndpoints.Map(organization);
         BusinessGrantEndpoints.Map(organization);
+        BusinessRoleEndpoints.Map(organization);
         InvitationEndpoints.Map(api, organization);
         return organization;
     }

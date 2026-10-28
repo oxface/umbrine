@@ -17,11 +17,13 @@ function InvitationDetails({ token }: { token: string }) {
   const client = useQueryClient();
   const key = ['invitation', account.user.id, token];
   const invitation = useQuery({
+    meta: { errorDisplay: 'inline' },
     queryKey: key,
     queryFn: () => api.invitation(token),
     retry: false,
   });
   const accept = useMutation({
+    meta: { errorDisplay: 'inline' },
     mutationFn: () => api.acceptInvitation(token, account.csrfToken),
     onSuccess: async (result) => {
       client.setQueryData(key, result);

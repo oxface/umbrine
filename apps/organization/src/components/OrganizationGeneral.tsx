@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { useUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
 import { useTranslation } from '@umbrine/i18n';
 import { ApiError } from '../api';
 import { Button } from '@umbrine/ui/components/button';
@@ -18,6 +20,8 @@ export function OrganizationGeneral({
 
   const { organization, rename, changeSlug } = state;
   const data = organization.data!;
+  const [name, setName] = useState(data.name);
+  useUnsavedChanges(data.canAdminister && (name !== data.name || rename.isPending));
   return (
     <Card>
       <CardHeader>
@@ -42,7 +46,15 @@ export function OrganizationGeneral({
             >
               <div className="space-y-2">
                 <label htmlFor="name">{t(($) => $['organizationGeneral.organizationName'])}</label>
-                <Input id="name" name="name" defaultValue={data.name} required maxLength={200} />
+                <Input
+                  id="name"
+                  name="name"
+                  value={name}
+                  onChange={(event) => setName(event.currentTarget.value)}
+                  disabled={rename.isPending}
+                  required
+                  maxLength={200}
+                />
               </div>
               <ErrorMessage error={rename.error} />
               <div className="flex flex-wrap items-center gap-3">

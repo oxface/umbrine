@@ -1,4 +1,9 @@
 export default {
+  'role.invalid':
+    'Enter a role name of up to 100 characters and select known business permissions.',
+  'role.assignment-unavailable': 'Only active members can be assigned to an active role.',
+  'personnel.hr.member-unavailable': 'Choose an active member of this organization.',
+
   'personnel.account.already-linked':
     'This account is already linked to another person in this organization.',
   'personnel.account.unlink-first': 'Unlink the current account before linking another one.',

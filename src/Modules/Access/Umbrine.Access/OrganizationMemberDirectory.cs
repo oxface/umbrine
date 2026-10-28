@@ -16,12 +16,48 @@ internal sealed class OrganizationMemberDirectory(
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         var caller = await authorization.RequireMemberAsync(db, false, cancellationToken);
         return await (
-            from membership in db.Memberships.AsNoTracking()
-            join account in db.Accounts.AsNoTracking() on membership.UserId equals account.Id
-            where membership.OrganizationId == caller.OrganizationId && membership.IsActive
-            orderby account.DisplayName, account.Id
-            select new OrganizationMember(account.Id, account.DisplayName, membership.IsActive)
+            from member in MembershipQueries.InOrganization(db, caller.OrganizationId)
+            where member.Membership.IsActive
+            orderby member.DisplayName, member.Membership.UserId
+            select new OrganizationMember(
+                member.Membership.UserId,
+                member.DisplayName,
+                member.Membership.IsActive
+            )
         ).ToArrayAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<OrganizationMemberWithRoles>> ListActiveWithRolesAsync(
+        CancellationToken cancellationToken
+    )
+    {
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        var caller = await authorization.RequireMemberAsync(db, false, cancellationToken);
+        var active = await (
+            from member in MembershipQueries.InOrganization(db, caller.OrganizationId)
+            where member.Membership.IsActive
+            orderby member.DisplayName, member.Membership.UserId
+            select new { member.Membership.UserId, member.DisplayName }
+        ).ToArrayAsync(cancellationToken);
+        var roles = await BusinessRoleQueries
+            .ActiveAssignments(db, caller.OrganizationId)
+            .OrderBy(x => x.Role.Name)
+            .ThenBy(x => x.Role.Id)
+            .Select(x => new
+            {
+                x.UserId,
+                x.Role.Id,
+                x.Role.Name,
+            })
+            .ToArrayAsync(cancellationToken);
+        var byMember = roles.ToLookup(x => x.UserId);
+        return active
+            .Select(member => new OrganizationMemberWithRoles(
+                member.UserId,
+                member.DisplayName,
+                byMember[member.UserId].Select(role => new MemberRole(role.Id, role.Name)).ToArray()
+            ))
+            .ToArray();
     }
 
     public async Task<OrganizationMember?> FindAsync(
@@ -32,10 +68,13 @@ internal sealed class OrganizationMemberDirectory(
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         var caller = await authorization.RequireMemberAsync(db, false, cancellationToken);
         return await (
-            from membership in db.Memberships.AsNoTracking()
-            join account in db.Accounts.AsNoTracking() on membership.UserId equals account.Id
-            where membership.OrganizationId == caller.OrganizationId && membership.UserId == userId
-            select new OrganizationMember(account.Id, account.DisplayName, membership.IsActive)
+            from member in MembershipQueries.InOrganization(db, caller.OrganizationId)
+            where member.Membership.UserId == userId
+            select new OrganizationMember(
+                member.Membership.UserId,
+                member.DisplayName,
+                member.Membership.IsActive
+            )
         ).SingleOrDefaultAsync(cancellationToken);
     }
 }

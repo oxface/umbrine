@@ -131,6 +131,10 @@ namespace Umbrine.Personnel.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.PrimitiveCollection<Guid[]>("ResponsibleHrUserIds")
+                        .IsRequired()
+                        .HasColumnType("uuid[]");
+
                     b.Property<string>("Slug")
                         .IsRequired()
                         .HasMaxLength(110)

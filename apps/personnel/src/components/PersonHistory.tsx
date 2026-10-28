@@ -5,6 +5,14 @@ import { AuditHistory, type AuditEventPresentation } from '@umbrine/ui/component
 type Entry = components['schemas']['PersonHistoryEntry'];
 function event(entry: Entry, t: TFunction<'personnel'>): AuditEventPresentation {
   const detail = entry.details;
+  if (detail.kind === 'person.responsible-hr-changed.v1')
+    return {
+      title: t(
+        ($) => $[detail.isAssigned ? 'personHistory.hrAssigned' : 'personHistory.hrRemoved'],
+      ),
+      details:
+        detail.displayName ?? t(($) => $['personHistory.accountReference'], { id: detail.userId }),
+    };
   if (detail.kind === 'person.account-linked.v1' || detail.kind === 'person.account-unlinked.v1')
     return {
       title: t(

@@ -3,7 +3,7 @@
 Umbrine's shared product behavior and cross-cutting technical architecture are documented separately. This orientation is not a second specification.
 
 | Need | Read |
-|---|---|
+| --- | --- |
 | Shared product purpose and boundaries | [Platform overview](platform/01-overview.md) |
 | Organizations, availability and membership lifecycle | [Organizations and access](platform/02-organizations-and-access.md) |
 | Customer administration and structure-management experience | [Organization application](organization/index.md) |

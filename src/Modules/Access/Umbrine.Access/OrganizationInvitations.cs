@@ -47,14 +47,14 @@ internal sealed class OrganizationInvitations(
             NormalizeEmail(email)
             ?? throw new AccessValidationException("invitation.email.invalid");
         if (
-            await db.Invitations.AnyAsync(
-                x =>
-                    x.OrganizationId == member.OrganizationId
-                    && x.NormalizedEmail == normalized
-                    && x.AcceptedBy == null
-                    && !x.IsRevoked,
-                cancellationToken
-            )
+            await db
+                .Invitations.Unresolved()
+                .AnyAsync(
+                    x =>
+                        x.OrganizationId == member.OrganizationId
+                        && x.NormalizedEmail == normalized,
+                    cancellationToken
+                )
         )
             throw new AccessValidationException("invitation.already-open");
 

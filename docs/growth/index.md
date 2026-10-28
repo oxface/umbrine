@@ -5,7 +5,7 @@ Focused development and review work. Growth owns its framework, evidence relatio
 ## Reading order
 
 | Document | Read for |
-|---|---|
+| --- | --- |
 | [01-overview.md](01-overview.md) | Audience, journeys and scope |
 | [01-domain.md](01-domain.md) | Skills, rubric points, evidence, mentoring, objective approvers/cancellation and performance review/closure/cancellation vocabulary |
 | [02-development.md](02-development.md) | Framework, roadmaps/coordination, assignments/approver/mentor/coordinator access, rubric coverage/revision changes, completion claims, objective cancellation/inbox handoffs, assessment reuse, experience, deferred technology-profile direction and assistance |

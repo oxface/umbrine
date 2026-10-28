@@ -27,7 +27,7 @@ public static class AccessDatabaseSetup
                 """
                 GRANT USAGE ON SCHEMA access TO umbrine_customer;
                 GRANT SELECT, INSERT, UPDATE ON
-                    access.accounts, access.external_identities, access.organizations, access.memberships, access.invitations, access.business_grants
+                    access.accounts, access.external_identities, access.organizations, access.memberships, access.invitations, access.business_grants, access.business_roles, access.business_role_memberships
                     TO umbrine_customer;
                 GRANT SELECT, INSERT ON access.organization_addresses, access.history, access.outbox_messages TO umbrine_customer;
                 """,

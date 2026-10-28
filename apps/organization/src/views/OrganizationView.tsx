@@ -5,7 +5,7 @@ import { useAccount } from '@umbrine/auth';
 import { Badge } from '@umbrine/ui/components/badge';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
 import { RecordTabs } from '@umbrine/ui/components/record-tabs';
-import { BusinessGrantsPanel } from '../components/BusinessGrantsPanel';
+import { BusinessPermissionsPanel } from '../components/BusinessPermissionsPanel';
 import { InvitationsPanel } from '../components/InvitationsPanel';
 import { OrganizationGeneral } from '../components/OrganizationGeneral';
 import { OrganizationMembers } from '../components/OrganizationMembers';
@@ -56,7 +56,7 @@ function OrganizationDetails({ organizationSlug }: { organizationSlug: string })
     items.push({
       value: 'permissions',
       label: t(($) => $['organizationView.permissions']),
-      content: <BusinessGrantsPanel organizationSlug={organizationSlug} />,
+      content: <BusinessPermissionsPanel organizationSlug={organizationSlug} />,
     });
   if (data.canAdminister)
     items.push({
@@ -78,7 +78,7 @@ function OrganizationDetails({ organizationSlug }: { organizationSlug: string })
           <p className="mb-2 text-xs font-medium uppercase tracking-widest text-muted-foreground">
             {t(($) => $['organizationView.organization'])}
           </p>
-          <h1 className="mb-2 break-words">{data.name}</h1>
+          <h1 className="mb-2 wrap-break-word">{data.name}</h1>
           <p className="mb-0 text-sm">
             {t(($) => $['organizationView.manageYourOrganizationSSettingsAndAccess'])}
           </p>
@@ -89,7 +89,11 @@ function OrganizationDetails({ organizationSlug }: { organizationSlug: string })
             : t(($) => $['organizationView.member'])}
         </Badge>
       </div>
-      <RecordTabs label={t(($) => $['organizationView.organizationSections'])} items={items} />
+      <RecordTabs
+        keepMounted
+        label={t(($) => $['organizationView.organizationSections'])}
+        items={items}
+      />
     </div>
   );
 }

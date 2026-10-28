@@ -3,9 +3,49 @@ import type { components } from '@umbrine/api-client/schema';
 export { ApiError } from '@umbrine/api-client';
 
 export type Invitation = components['schemas']['InvitationSummary'];
+export type Role = components['schemas']['BusinessRole'];
+export type GrantAdministration = components['schemas']['BusinessGrantAdministration'];
 export type Membership = components['schemas']['MembershipSummary'];
 
 export const api = {
+  createRole: (
+    organizationSlug: string,
+    body: components['schemas']['CreateBusinessRole'],
+    token: string,
+  ) =>
+    unwrap(
+      client.POST('/api/organizations/{organizationSlug}/business-roles', {
+        params: parameters(organizationSlug),
+        body,
+        headers: csrf(token),
+      }),
+    ),
+  updateRole: (
+    organizationSlug: string,
+    roleSlug: string,
+    body: components['schemas']['UpdateBusinessRole'],
+    token: string,
+  ) =>
+    unwrap(
+      client.PUT('/api/organizations/{organizationSlug}/business-roles/{roleSlug}', {
+        params: { path: { organizationSlug, roleSlug } },
+        body,
+        headers: csrf(token),
+      }),
+    ),
+  changeRoleMember: (
+    organizationSlug: string,
+    roleSlug: string,
+    userId: string,
+    body: components['schemas']['ChangeBusinessRoleMembership'],
+    token: string,
+  ) =>
+    unwrap(
+      client.PUT(
+        '/api/organizations/{organizationSlug}/business-roles/{roleSlug}/members/{userId}',
+        { params: { path: { organizationSlug, roleSlug, userId } }, body, headers: csrf(token) },
+      ),
+    ),
   businessGrants: (organizationSlug: string) =>
     unwrap(
       client.GET('/api/organizations/{organizationSlug}/business-grants', {

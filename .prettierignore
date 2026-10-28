@@ -8,6 +8,7 @@
 !/.vscode/
 /.vscode/*
 !/.vscode/launch.json
+!/.vscode/settings.json
 **/dist/
 **/packages.lock.json
 **/package-lock.json

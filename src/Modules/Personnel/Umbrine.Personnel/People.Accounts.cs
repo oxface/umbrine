@@ -6,20 +6,15 @@ namespace Umbrine.Personnel;
 
 internal sealed partial class People
 {
-    public async Task<IReadOnlyList<PersonAccountCandidate>> AccountCandidatesAsync(
+    public async Task<IReadOnlyList<PersonCandidate>> AccountCandidatesAsync(
         CancellationToken cancellationToken
     )
     {
         await RequireLinkAccounts(cancellationToken);
-        var linked = await db
-            .People.AsNoTracking()
-            .Where(x => x.LinkedUserId != null)
-            .Select(x => x.LinkedUserId!.Value)
-            .ToArrayAsync(cancellationToken);
+        var linked = await PeopleQueries.LinkedUserIds(db).ToArrayAsync(cancellationToken);
         var assigned = linked.ToHashSet();
-        return (await members.ListActiveAsync(cancellationToken))
+        return (await Candidates(false, cancellationToken))
             .Where(x => !assigned.Contains(x.UserId))
-            .Select(x => new PersonAccountCandidate(x.UserId, x.DisplayName))
             .ToArray();
     }
 
@@ -41,12 +36,12 @@ internal sealed partial class People
         var member = await members.FindAsync(request.UserId, cancellationToken);
         if (member is not { IsActive: true })
             throw new PersonnelValidationException("personnel.account.member-unavailable");
-        if (await db.People.AnyAsync(x => x.LinkedUserId == request.UserId, cancellationToken))
+        if (await PeopleQueries.LinkedUserIds(db).ContainsAsync(request.UserId, cancellationToken))
             throw new PersonAccountConflictException("personnel.account.already-linked");
 
         row.LinkedUserId = member.UserId;
         row.Version++;
-        Stage(
+        StageHistoryEntry(
             row,
             "person.account-linked",
             new PersonAccountLinkedV1(row.Version, member.UserId, member.DisplayName)
@@ -75,7 +70,7 @@ internal sealed partial class People
         var member = await members.FindAsync(userId, cancellationToken);
         row.LinkedUserId = null;
         row.Version++;
-        Stage(
+        StageHistoryEntry(
             row,
             "person.account-unlinked",
             new PersonAccountUnlinkedV1(

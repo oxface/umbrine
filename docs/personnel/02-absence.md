@@ -8,7 +8,15 @@ The initial scope is recording absence dates and hour quantities and coordinatin
 
 Support full-day and hour-based sickness and leave where the organization allows them. Retain the date and explicit hour quantity for an hour-based absence. A two-hour dentist visit can use the organization's applicable absence category without a dedicated appointment process or special rules. The ordinary planned-leave or sickness lifecycle still applies; specifying hours does not introduce another approval flow. These source quantities supply the corresponding [Time Reporting entries](../time-reporting/02-behavior.md#absence-derived-reporting).
 
-The requester selects eligible approvers and one covering colleague; authorized coordinators can adjust those selections. Planned time off may require several named approvers, and every selected approver must approve. In the founder's company these are commonly project managers from active assignments, but selection is not necessarily restricted to them. Each approver receives an individual inbox action, preserving the single-assignee rule. Approvers and the covering colleague can respond in parallel, without a required response order. Exact eligibility rules and the effect of changes after responses have been received require focused design.
+The requester selects eligible approvers and one covering colleague; authorized coordinators can adjust those selections. Planned time off may require several named approvers, and every selected approver must approve. In the founder's company these are commonly project managers from active assignments, but selection is not necessarily restricted to them. Suggest responsible project managers from the requester's assignments relevant to the absence
+dates, deduplicating people and showing the relevant project names. Where policy permits other
+approvers, keep those eligible alternatives searchable. Suggestions do not automatically select
+all managers or make them required approvers. Configured role filters can narrow the eligible
+set, but editable role names do not determine who is a project manager or authorize approval.
+The owning module validates current eligibility when accepting the selection or submission.
+This follows the [shared people-selection convention](../platform/02-shared-conventions.md#contextual-people-selection).
+
+Each approver receives an individual inbox action, preserving the single-assignee rule. Approvers and the covering colleague can respond in parallel, without a required response order. Exact eligibility rules and the effect of changes after responses have been received require focused design.
 
 Responsibility coverage is distinct from approval. The founder's current process selects one person to cover responsibilities during the absence. Retain one covering colleague initially; separate coverage per project or responsibility is a possible later refinement, not an initial requirement. The covering colleague must explicitly accept and receives a separate inbox action. Planned leave requires both all selected approvals and accepted coverage. Final terminology remains open. This designation should not silently grant technical access or approval authority.
 

@@ -12,6 +12,7 @@ internal static class PersonnelEndpoints
             .WithTags("Personnel")
             .ProducesProblem(404);
         PersonAccountEndpoints.Map(people);
+        ResponsibleHrEndpoints.Map(people);
         people
             .MapGet(
                 "",

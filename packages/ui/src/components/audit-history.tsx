@@ -61,7 +61,7 @@ export function AuditHistory<T extends AuditEntry>({
                     <div className="space-y-1">
                       <h3 className="m-0 text-sm font-medium">{event.title}</h3>
                       {event.details && (
-                        <div className="break-words text-sm text-muted-foreground">
+                        <div className="wrap-break-word text-sm text-muted-foreground">
                           {event.details}
                         </div>
                       )}

@@ -5,9 +5,10 @@ Cross-cutting technical direction. Platform owns user-visible shared behavior; a
 ## Reading order
 
 | Document | Read for |
-|---|---|
+| --- | --- |
 | [01-overview.md](01-overview.md) | Architectural goals, boundaries and evidence limits |
 | [03-structure-and-stack.md](03-structure-and-stack.md) | Monorepo, selected frontend/build baseline, modules, contracts, hosts and Kafka messaging direction |
+| [03-business-roles.md](03-business-roles.md) | Delivered organization-defined roles, additive grants, membership, history and UI |
 | [03-identity-and-isolation.md](03-identity-and-isolation.md) | Admission, identity, cookies, credentials, tenancy and resource authorization |
 | [03-inference-and-data.md](03-inference-and-data.md) | Inference spending, pseudonymization, revisions, deletion and audit |
 | [03-list-workspaces-research.md](03-list-workspaces-research.md) | Record-list evidence, comparison verdict, shared controls and pending backend query work |

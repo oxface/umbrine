@@ -95,3 +95,16 @@ empty-results live region stays mounted instead of being hidden with `display: n
 Base UI 1.9.0's accessibility contract. Applications own candidate queries and selection; the
 member linker filters its complete loaded candidate list immediately using the active locale.
 Server-side search can later debounce requests without delaying the input or keyboard navigation.
+
+## Navigation guards and feedback
+
+Mount `UnsavedChangesProvider` once beneath the portal router (the shared app-shell adapter
+handles this). Editors call `useUnsavedChanges(dirtyOrPending)`; modal close calls the shared
+controller's `confirm()` and closes only on acceptance. The provider owns the sole dialog, while
+the router adapter owns route and native before-unload integration.
+
+`NotificationsProvider` renders Base UI Toast primitives. The shared portal query client reports
+unowned failures there; forms with inline validation/recovery mark their requests accordingly.
+`QueryContent` owns loading/error/retry presentation, and root render failures use the shared
+portal recovery screen. `PeoplePicker` now delegates selection/filter state to its hook and
+option presentation to a separate component, keeping the public view focused on composition.

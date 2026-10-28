@@ -1,4 +1,28 @@
 export default {
+  'personView.profileApplied': 'Profile applied',
+  'candidate.yourHr': 'Your responsible HR',
+  'candidate.sharedHr': 'Shares HR responsibility with you',
+  'candidate.supportedPerson': 'You support this person as HR',
+
+  'hr.title': 'Responsible HR',
+  'hr.description':
+    'Assign the organization members responsible for supporting this employee. Several people can share responsibility.',
+  'hr.empty': 'No responsible HR assigned.',
+  'hr.noGrant':
+    'Responsibility does not grant permissions or depend on a role name. Business permissions are managed in Organization.',
+  'hr.removePerson': 'Remove {{name}} as responsible HR',
+  'hr.remove': 'Remove',
+  'hr.member': 'Responsible HR member',
+  'hr.choose': 'Search active organization members…',
+  'hr.none': 'No unassigned active members match.',
+  'hr.assign': 'Assign responsible HR',
+  'hr.loading': 'Loading available members…',
+  'hr.saveDraftFirst': 'Finish saving the profile draft before changing HR responsibility.',
+  'hr.saving': 'Saving HR responsibility…',
+  'hr.updated': 'HR responsibility updated.',
+  'personHistory.hrAssigned': 'Responsible HR assigned',
+  'personHistory.hrRemoved': 'Responsible HR removed',
+
   'accountLink.title': 'Application account',
   'accountLink.description':
     'Connect this person to their existing Umbrine organization membership.',

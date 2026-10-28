@@ -1,3 +1,4 @@
+import { activeMemberRoles } from '../lib/business-role-selectors';
 import { useLocale, useTranslation } from '@umbrine/i18n';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -6,6 +7,7 @@ import { useAccount } from '@umbrine/auth';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
 import { Card, CardHeader, CardDescription, CardContent } from '@umbrine/ui/components/card';
 import { permissionLabel } from '@umbrine/api-client';
+import { Badge } from '@umbrine/ui/components/badge';
 import { Checkbox } from '@umbrine/ui/components/checkbox';
 
 export function BusinessGrantsPanel({ organizationSlug }: { organizationSlug: string }) {
@@ -20,8 +22,13 @@ export function BusinessGrantsPanel({ organizationSlug }: { organizationSlug: st
     permission: string;
     isGranted: boolean;
   } | null>(null);
-  const grants = useQuery({ queryKey: key, queryFn: () => api.businessGrants(organizationSlug) });
+  const grants = useQuery({
+    meta: { errorDisplay: 'inline' },
+    queryKey: key,
+    queryFn: () => api.businessGrants(organizationSlug),
+  });
   const change = useMutation({
+    meta: { errorDisplay: 'inline' },
     mutationFn: ({
       userId,
       permission,
@@ -66,10 +73,17 @@ export function BusinessGrantsPanel({ organizationSlug }: { organizationSlug: st
             className="min-w-0 rounded-xl border border-border p-4 sm:p-5"
             disabled={change.isPending || pending !== null}
           >
-            <legend className="max-w-full break-words px-2 text-sm font-medium">
+            <legend className="max-w-full wrap-break-word px-2 text-sm font-medium">
               {member.displayName}
               {!member.isActive && t(($) => $['businessGrantsPanel.suspended'])}
             </legend>
+            <div className="mb-3 flex flex-wrap gap-2">
+              {activeMemberRoles(grants.data, member.userId).map((role) => (
+                <Badge key={role.id} variant="secondary">
+                  {t(($) => $['roles.sources'], { names: role.name })}
+                </Badge>
+              ))}
+            </div>
             {grants.data.permissions.map((permission) => {
               const grant = grants.data.grants.find(
                 (item) => item.userId === member.userId && item.permission === permission.key,

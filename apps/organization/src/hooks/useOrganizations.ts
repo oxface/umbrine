@@ -9,11 +9,13 @@ export function useOrganizations() {
   const navigate = useNavigate();
 
   const organizations = useQuery({
+    meta: { errorDisplay: 'inline' },
     queryKey: ['organizations', account.user.id],
     queryFn: api.organizations,
   });
 
   const create = useMutation({
+    meta: { errorDisplay: 'inline' },
     mutationFn: (name: string) => api.createOrganization(name, account.csrfToken),
     onSuccess: async (organization) => {
       await client.invalidateQueries({ queryKey: ['organizations', account.user.id] });

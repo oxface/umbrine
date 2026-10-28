@@ -119,7 +119,7 @@ export function CollectionResults<T extends RowData>({
                             ? cell.column.columnDef.header
                             : cell.column.id}
                         </dt>
-                        <dd className="m-0 min-w-0 break-words">
+                        <dd className="m-0 min-w-0 wrap-break-word">
                           <table.FlexRender cell={cell} />
                         </dd>
                       </div>
