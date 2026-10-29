@@ -66,8 +66,8 @@ public sealed class HiringCriteriaTests(FoundationFixture fixture)
         var second = await criteria.PublishAsync(revised.Slug, revised.Version, Token);
         Assert.Collection(
             second.PublishedRevisions,
-            number => Assert.Equal(2, number),
-            number => Assert.Equal(1, number)
+            revision => Assert.Equal(2, revision.Number),
+            revision => Assert.Equal(1, revision.Number)
         );
         var first = await criteria.RevisionAsync(created.Slug, 1, Token);
         Assert.Equal("HTTP APIs", first.Content.Name);
@@ -75,6 +75,19 @@ public sealed class HiringCriteriaTests(FoundationFixture fixture)
         var history = await criteria.HistoryAsync(created.Slug, new(0, 100), Token);
         Assert.Equal(6, history.TotalCount);
         Assert.Equal(2, history.Items.Count(x => x.Action == "criterion.published"));
+        Assert.Equal("Revised APIs", second.PublishedRevisions[0].Name);
+        Assert.Equal("HTTP APIs", second.PublishedRevisions[1].Name);
+        foreach (var revision in second.PublishedRevisions)
+        {
+            var publication = Assert.Single(
+                history.Items,
+                item =>
+                    item.Action == "criterion.published"
+                    && item.Details.GetProperty("Revision").GetProperty("Number").GetInt32()
+                        == revision.Number
+            );
+            Assert.Equal(publication.OccurredAt, revision.PublishedAt);
+        }
     }
 
     [Fact]

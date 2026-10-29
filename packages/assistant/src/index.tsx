@@ -10,6 +10,7 @@ import { Card, CardHeader, CardContent } from '@umbrine/ui/components/card';
 
 import { AssistantTimeline, type AssistantMessage } from './AssistantTimeline';
 export type { AssistantMessage } from './AssistantTimeline';
+export { AssistantWorkspace } from './AssistantWorkspace';
 export type AssistantScope = { value: string; label: string };
 
 // Presentation only: the feature owns queries, provider execution, proposal shape and adoption.

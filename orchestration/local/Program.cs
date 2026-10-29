@@ -1,6 +1,8 @@
 using Umbrine.Orchestration;
 
 var builder = DistributedApplication.CreateBuilder(args);
+builder.Configuration["ASPIRE_PROXYLESS_ENDPOINT_PORT_RANGE"] ??= "24000-24999";
+
 var server = builder.AddProject<Projects.Umbrine_Server>("server", launchProfileName: null);
 var worker = builder.AddProject<Projects.Umbrine_Worker>("worker", launchProfileName: null);
 var migrator = builder.AddProject<Projects.Umbrine_Migrator>("migrator", launchProfileName: null);

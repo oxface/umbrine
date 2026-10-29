@@ -9,6 +9,7 @@ using Umbrine.Server.Endpoints.Hiring;
 using Umbrine.Server.Endpoints.Personnel;
 using Umbrine.Server.Http;
 using Umbrine.Server.Inference;
+using Umbrine.Server.Testing;
 using Umbrine.ServiceDefaults;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -60,6 +61,7 @@ app.UseHttpTenantContext();
 var organizationEndpoints = app.MapAccessEndpoints();
 PersonnelEndpoints.Map(organizationEndpoints);
 HiringEndpoints.Map(organizationEndpoints);
+app.MapBrowserReviewEnvironment();
 
 if (!generatingOpenApi)
     app.MapDefaultEndpoints();

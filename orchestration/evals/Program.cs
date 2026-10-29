@@ -2,6 +2,8 @@ using Microsoft.Extensions.Configuration;
 using Umbrine.Orchestration;
 
 var builder = DistributedApplication.CreateBuilder(args);
+builder.Configuration["ASPIRE_PROXYLESS_ENDPOINT_PORT_RANGE"] ??= "27000-27999";
+
 var live = builder.Configuration.GetValue<bool>("Evaluation:Live");
 var evaluator = builder
     .AddProject<Projects.Umbrine_InferenceEvals>("inference-evals", launchProfileName: null)

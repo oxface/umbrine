@@ -35,6 +35,7 @@ internal static class Identity
                 adminPassword: Infrastructure.AddSecret(builder, "keycloak-password", profile)
             )
             .WithImageTag("26.8.0")
+            .WithEndpoint("management", endpoint => endpoint.Port = profile.IdentityManagementPort)
             .WithEnvironment(
                 "UMBRINE_HIRING_CALLBACK",
                 ReferenceExpression.Create($"{hiringEndpoint}/signin-oidc")

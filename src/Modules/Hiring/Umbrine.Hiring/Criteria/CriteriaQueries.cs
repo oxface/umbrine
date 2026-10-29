@@ -1,3 +1,4 @@
+using Gloaming.Auditing.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Umbrine.Hiring.Persistence;
 
@@ -14,6 +15,27 @@ internal sealed class CriterionListItem
 
 internal static class CriteriaQueries
 {
+    // Publication time comes from the existing transactional audit, not a draft save timestamp.
+    internal static async Task<IReadOnlyDictionary<int, DateTimeOffset>> PublicationTimesAsync(
+        HiringDbContext db,
+        Guid criterionId,
+        CancellationToken token
+    )
+    {
+        var key = criterionId.ToString("D");
+        var events = await db.Set<AuditRecord>()
+            .AsNoTracking()
+            .Where(x =>
+                x.SubjectKey == key && x.Action == "criterion.published" && x.SchemaVersion == 1
+            )
+            .Select(x => new { x.OccurredAt, x.Details })
+            .ToArrayAsync(token);
+        return events.ToDictionary(
+            x => x.Details.GetProperty("Revision").GetProperty("Number").GetInt32(),
+            x => x.OccurredAt
+        );
+    }
+
     internal static IQueryable<CriterionListItem> Current(HiringDbContext db) =>
         from criterion in db.Criteria.AsNoTracking()
         join revision in db.Revisions.AsNoTracking()

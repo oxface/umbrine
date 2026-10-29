@@ -12,13 +12,19 @@ internal static class Infrastructure
     )
     {
         var postgres = builder
-            .AddPostgres("postgres", password: AddSecret(builder, "postgres-password", profile))
+            .AddPostgres(
+                "postgres",
+                password: AddSecret(builder, "postgres-password", profile),
+                port: profile.PostgresPort
+            )
             .WithImageTag("18.6");
 
         if (profile.PersistData)
         {
             // Preserve developer data across AppHost/project layout changes.
-            postgres.WithDataVolume("apphost-a4ac690c39-postgres-data").WithPgAdmin();
+            postgres
+                .WithDataVolume("apphost-a4ac690c39-postgres-data")
+                .WithPgAdmin(admin => admin.WithHostPort(profile.PgAdminPort));
         }
 
         var database = postgres.AddDatabase("umbrine", profile.DatabaseName);
@@ -45,6 +51,15 @@ internal static class Infrastructure
             {
                 if (profile.PersistData)
                     emulator.WithDataVolume("apphost-a4ac690c39-storage-data");
+
+                if (profile.StorageBlobPort is { } blobPort)
+                    emulator.WithBlobPort(blobPort);
+
+                if (profile.StorageQueuePort is { } queuePort)
+                    emulator.WithQueuePort(queuePort);
+
+                if (profile.StorageTablePort is { } tablePort)
+                    emulator.WithTablePort(tablePort);
             })
             .AddBlobs("data-protection");
 

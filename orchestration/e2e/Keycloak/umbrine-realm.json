@@ -25,5 +25,67 @@
       "defaultClientScopes": ["profile", "email"]
     }
   ],
-  "verifyEmail": false
+  "verifyEmail": false,
+  "users": [
+    {
+      "username": "review-owner",
+      "enabled": true,
+      "email": "review-owner@example.test",
+      "emailVerified": true,
+      "firstName": "Browser",
+      "lastName": "Owner",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Disposable-local-browser-test-2026!",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "review-maintainer",
+      "enabled": true,
+      "email": "review-maintainer@example.test",
+      "emailVerified": true,
+      "firstName": "Browser",
+      "lastName": "Maintainer",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Disposable-local-browser-test-2026!",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "review-reader",
+      "enabled": true,
+      "email": "review-reader@example.test",
+      "emailVerified": true,
+      "firstName": "Browser",
+      "lastName": "Reader",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Disposable-local-browser-test-2026!",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "review-outsider",
+      "enabled": true,
+      "email": "review-outsider@example.test",
+      "emailVerified": true,
+      "firstName": "Browser",
+      "lastName": "Outsider",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Disposable-local-browser-test-2026!",
+          "temporary": false
+        }
+      ]
+    }
+  ]
 }

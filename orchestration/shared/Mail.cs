@@ -14,7 +14,7 @@ internal static class Mail
     )
     {
         var mail = builder
-            .AddMailPit("mail", httpPort: profile.MailHttpPort)
+            .AddMailPit("mail", httpPort: profile.MailHttpPort, smtpPort: profile.MailSmtpPort)
             .WithImageTag("v1.27.4");
         var smtp = mail.GetEndpoint("smtp");
         worker

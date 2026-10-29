@@ -43,7 +43,7 @@ test('Hiring criterion authoring, private checkpoint resumption, explicit applic
   const definition = hiring.getByRole('region', { name: 'Definition', exact: true });
   await definition.getByLabel('Criterion name', { exact: true }).fill('Human HTTP APIs');
   await definition
-    .getByLabel('Context', { exact: true })
+    .getByLabel('Background notes', { exact: true })
     .fill('Use .NET 8. Assess observable HTTP API behavior.');
   await expect(definition.getByRole('status').filter({ hasText: 'Draft saved' })).toBeVisible();
   await hiring.getByRole('button', { name: 'Publish revision', exact: true }).click();
@@ -52,11 +52,28 @@ test('Hiring criterion authoring, private checkpoint resumption, explicit applic
   const assistant = hiring.getByRole('region', { name: 'Drafting assistant', exact: true });
   await assistant
     .getByLabel('Instructions', { exact: true })
-    .fill('Draft a complete HTTP API rubric from my Context.');
+    .fill('Draft a complete HTTP API rubric from my background notes.');
+  // The mobile switch preserves the single mounted composer, including across a resize.
+  const workspace = hiring.getByRole('group', { name: 'Authoring workspace', exact: true });
+  await hiring.setViewportSize({ width: 390, height: 844 });
+  await expect(assistant).toBeHidden();
+  await expect(workspace.getByRole('button', { name: 'Assistant', exact: true })).toBeInViewport();
+  await workspace.getByRole('button', { name: 'Assistant', exact: true }).click();
+  await expect(assistant).toBeVisible();
+  await expect(definition).toBeHidden();
+  await expect(assistant.getByLabel('Instructions', { exact: true })).toHaveValue(
+    'Draft a complete HTTP API rubric from my background notes.',
+  );
+  await workspace.getByRole('button', { name: 'Definition', exact: true }).click();
+  await expect(definition).toBeVisible();
+  await expect(assistant).toBeHidden();
+  await hiring.setViewportSize({ width: 1280, height: 900 });
+  await expect(definition).toBeVisible();
+  await expect(assistant).toBeVisible();
   await hiring.getByRole('tab', { name: 'History', exact: true }).click();
   await hiring.getByRole('tab', { name: 'Definition', exact: true }).click();
   await expect(assistant.getByLabel('Instructions', { exact: true })).toHaveValue(
-    'Draft a complete HTTP API rubric from my Context.',
+    'Draft a complete HTTP API rubric from my background notes.',
   );
   let releaseResponse: () => void = () => {};
   const responseGate = new Promise<void>((resolve) => {
@@ -119,7 +136,7 @@ test('Hiring criterion authoring, private checkpoint resumption, explicit applic
   await expect(definition.getByLabel('Criterion name', { exact: true })).toHaveValue(
     'Human HTTP APIs',
   );
-  await expect(definition.getByLabel('Context', { exact: true })).toHaveValue(
+  await expect(definition.getByLabel('Background notes', { exact: true })).toHaveValue(
     'Use .NET 8. Assess observable HTTP API behavior.',
   );
   const sessionResponse = await hiring.request.get(`${hiringOrigin}/api/session`);
@@ -159,10 +176,10 @@ test('Hiring criterion authoring, private checkpoint resumption, explicit applic
   await expect(
     assistant.getByRole('button', { name: 'Apply proposal', exact: true }),
   ).toBeDisabled();
-  await expect(assistant.getByRole('status')).toContainText('Context has changed');
+  await expect(assistant.getByRole('status')).toContainText('background notes have changed');
   await assistant
     .getByLabel('Instructions', { exact: true })
-    .fill('Reconcile the complete rubric with the latest saved Context.');
+    .fill('Reconcile the complete rubric with the latest saved background notes.');
   await assistant.getByRole('button', { name: 'Refine proposal', exact: true }).click();
   await assistant.getByRole('button', { name: 'Apply proposal', exact: true }).click();
   await expect(definition.getByLabel('None description', { exact: true })).not.toHaveValue('');
@@ -172,6 +189,20 @@ test('Hiring criterion authoring, private checkpoint resumption, explicit applic
   await expect(definition.getByRole('status').filter({ hasText: 'Draft saved' })).toHaveCount(0);
   const criterionUrl = hiring.url();
   await hiring.getByRole('tab', { name: 'Published revisions', exact: true }).click();
+  const revisions = hiring.getByRole('table', { name: 'Published revisions', exact: true });
+  await expect(revisions.getByRole('columnheader', { name: 'Published on' })).toBeVisible();
+  await expect(revisions.getByRole('row').nth(1)).toContainText('Human HTTP APIs');
+  const publishedResponse = await hiring.request.get(
+    `${hiringOrigin}/api${new URL(criterionUrl).pathname.replace('/criteria/', '/hiring/criteria/')}`,
+  );
+  const published = (await publishedResponse.json()) as {
+    publishedRevisions: { number: number; publishedAt: string }[];
+  };
+  await expect(revisions.locator('time')).toHaveAttribute(
+    'datetime',
+    published.publishedRevisions[0]!.publishedAt,
+  );
+  await hiring.screenshot({ path: '.artifacts/hiring/revisions-desktop.png', fullPage: true });
   await hiring.getByRole('link', { name: 'Revision 1', exact: true }).click();
   await expect(
     hiring.getByRole('heading', { name: 'Published revision 1', exact: true }),
@@ -222,6 +253,9 @@ test('Hiring criterion authoring, private checkpoint resumption, explicit applic
   ).toContainText('Pagination 25');
   await hiring.setViewportSize({ width: 390, height: 844 });
   await expect(hiring.getByRole('article', { name: 'Pagination 25', exact: true })).toBeVisible();
+  expect(
+    (await hiring.getByLabel('Search criteria', { exact: true }).boundingBox())!.width,
+  ).toBeGreaterThan(200);
   expect(await hiring.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
     true,
   );
@@ -231,6 +265,35 @@ test('Hiring criterion authoring, private checkpoint resumption, explicit applic
     true,
   );
   await hiring.screenshot({ path: '.artifacts/hiring/criterion-mobile.png', fullPage: true });
+  await expect(assistant).toBeHidden();
+  await workspace.getByRole('button', { name: 'Assistant', exact: true }).click();
+  await expect(definition).toBeHidden();
+  await expect(assistant).toBeVisible();
+  await assistant.getByLabel('Instructions', { exact: true }).fill('Keep this unsent instruction.');
+  await hiring.getByRole('tab', { name: 'Published revisions', exact: true }).click();
+  const revisionCard = hiring.getByRole('article', { name: 'Revision 1', exact: true });
+  await expect(revisionCard).toContainText('Human HTTP APIs');
+  await expect(revisionCard.locator('time')).toHaveAttribute(
+    'datetime',
+    published.publishedRevisions[0]!.publishedAt,
+  );
+  await hiring.screenshot({ path: '.artifacts/hiring/revisions-mobile.png', fullPage: true });
+  await hiring.getByRole('tab', { name: 'Definition', exact: true }).click();
+  await expect(assistant.getByLabel('Instructions', { exact: true })).toHaveValue(
+    'Keep this unsent instruction.',
+  );
+  await hiring.setViewportSize({ width: 1280, height: 900 });
+  await expect(definition).toBeVisible();
+  await expect(assistant.getByLabel('Instructions', { exact: true })).toHaveValue(
+    'Keep this unsent instruction.',
+  );
+  await hiring.setViewportSize({ width: 390, height: 844 });
+  await expect(assistant).toBeVisible();
+  expect(await hiring.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+    true,
+  );
+  await hiring.screenshot({ path: '.artifacts/hiring/assistant-mobile.png', fullPage: true });
+  await assistant.getByLabel('Instructions', { exact: true }).fill('');
 
   // Defaults are organization-owned and apply only to newly created criteria.
   await hiring.getByRole('button', { name: 'Open navigation', exact: true }).click();

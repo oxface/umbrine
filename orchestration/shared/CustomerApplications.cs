@@ -32,7 +32,11 @@ internal static class CustomerApplications
             .WithReference(infrastructure.RuntimeConnection, connectionName: "Customer")
             .WithReference(infrastructure.DataProtection, connectionName: "DataProtection")
             .WithEnvironment("ASPNETCORE_ENVIRONMENT", "Development")
-            .WithHttpEndpoint(name: "http")
+            .WithEnvironment(
+                "BrowserReview__Environment",
+                profile == AppHostProfile.EndToEnd ? "e2e" : "local"
+            )
+            .WithHttpEndpoint(port: profile.ServerHttpPort, name: "http")
             .WithHttpsEndpoint(port: profile.ServerHttpsPort, name: "https")
             .WithHttpHealthCheck("/health")
             .WaitForCompletion(migrator);
@@ -75,7 +79,7 @@ internal static class CustomerApplications
         IResourceBuilder<ProjectResource> server,
         string name,
         string directory,
-        int port
+        int? port
     )
     {
         var repository = Path.GetFullPath("../..", builder.AppHostDirectory);

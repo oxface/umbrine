@@ -4,15 +4,15 @@
     {
       "type": "aspire",
       "request": "launch",
-      "name": "Aspire: Launch evals AppHost (explicit start)",
-      "program": "${workspaceFolder}/orchestration/evals/Umbrine.Evals.AppHost.csproj",
+      "name": "Aspire: Launch local AppHost",
+      "program": "${workspaceFolder}/orchestration/local/Umbrine.Local.AppHost.csproj",
       "dashboardBrowser": "notification"
     },
     {
       "type": "aspire",
       "request": "launch",
-      "name": "Aspire: Launch default AppHost",
-      "program": "${workspaceFolder}",
+      "name": "Aspire: Launch evals AppHost (explicit start)",
+      "program": "${workspaceFolder}/orchestration/evals/Umbrine.Evals.AppHost.csproj",
       "dashboardBrowser": "notification"
     },
     {

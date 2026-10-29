@@ -39,6 +39,8 @@ data during routine work unless its deletion is authorized.
 Name new C# tests `Unit_Behavior_ExpectedResult`. Give new C# enums explicit values starting at 1.
 
 Preserve the existing Git index; edits remain in the working tree unless staging is requested.
-Run `pnpm format:check`, `pnpm lint` and relevant build/test checks. Browser journeys use
-Playwright Test with the isolated E2E AppHost; never point them at developer data. Use the
-pinned npm Aspire CLI and target the intended AppHost explicitly when more than one exists.
+Run `pnpm format:check`, `pnpm lint` and relevant build/test checks. Automated browser journeys
+use Playwright Test with the isolated E2E AppHost. For interactive verification, prepared test
+accounts or requested local review with manual sign-in, read the
+[browser skill](.agents/skills/umbrine-browser/SKILL.md). Use the pinned npm Aspire CLI and
+target the intended AppHost explicitly when more than one exists.

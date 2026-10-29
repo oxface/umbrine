@@ -46,8 +46,8 @@ function CriteriaCollection({ organizationSlug }: { organizationSlug: string }) 
         )}
       </div>
       <ErrorMessage error={permissions.error ?? create.error ?? query.error} />
-      <div className="flex flex-wrap items-end gap-3">
-        <label className="grid min-w-0 flex-1 gap-2 text-xs font-medium text-muted-foreground">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3 sm:flex sm:flex-wrap">
+        <label className="col-span-2 grid min-w-0 gap-2 text-xs font-medium text-muted-foreground sm:flex-1">
           {t(($) => $['search'])}
           <Input
             value={list.search}
@@ -84,6 +84,7 @@ function CriteriaCollection({ organizationSlug }: { organizationSlug: string }) 
                 recordLabel={name}
                 renderOpen={(record) => (
                   <Button
+                    nativeButton={false}
                     variant="ghost"
                     size="icon"
                     aria-label={t(($) => $['open'], { name: name(record) })}

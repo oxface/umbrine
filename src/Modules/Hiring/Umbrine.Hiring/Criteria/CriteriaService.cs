@@ -236,13 +236,21 @@ internal sealed class CriteriaService(
             .Where(x => x.CriterionId == criterion.Id)
             .OrderByDescending(x => x.Number)
             .ToArrayAsync(token);
+        var publicationTimes = await CriteriaQueries.PublicationTimesAsync(db, criterion.Id, token);
         return new(
             criterion.Id,
             criterion.Slug,
             criterion.Version,
             revisions.SingleOrDefault(x => x.Number == criterion.DraftNumber)?.Detail(),
             revisions.SingleOrDefault(x => x.Number == criterion.PublishedNumber)?.Detail(),
-            revisions.Where(x => x.IsPublished).Select(x => x.Number).ToArray()
+            revisions
+                .Where(x => x.IsPublished)
+                .Select(x => new PublishedCriterionRevision(
+                    x.Number,
+                    x.Name,
+                    publicationTimes.TryGetValue(x.Number, out var publishedAt) ? publishedAt : null
+                ))
+                .ToArray()
         );
     }
 
