@@ -126,6 +126,12 @@
         "contentHash": "wLBKzFnDCxP12VL9ANydSYhk59fC4cvOr9ypYQLPnAj48NQIhqnjdD2yhP8yEKyBJEjERWS9DisKL7rX5eU25Q=="
       },
       "umbrine.access.contracts": {
+        "type": "Project",
+        "dependencies": {
+          "Umbrine.Contracts": "[1.0.0, )"
+        }
+      },
+      "umbrine.contracts": {
         "type": "Project"
       },
       "System.Security.Cryptography.Pkcs": {

@@ -7,8 +7,9 @@ import personnel from './personnel.en';
 import errors from './errors.en';
 import hiring from './hiring.en';
 import assistant from './assistant.en';
+import operator from './operator.en';
 
-export const english = { common, organization, personnel, hiring, assistant, errors };
+export const english = { common, organization, personnel, hiring, assistant, operator, errors };
 export const resources = { en: english };
 
 // Each portal has its own JS realm/instance. No cookies, server locale or user preference is implied.

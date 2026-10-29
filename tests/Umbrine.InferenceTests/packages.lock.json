@@ -1099,7 +1099,10 @@
         "contentHash": "5K+9KFg2TdTl7VXv88Qzi/0lqK6JFoNP3lRuImPYGRV7K/QYklDyTrj4+A+KAki1JsQi6qKY+hDyY7d6WRqjrw=="
       },
       "umbrine.access.contracts": {
-        "type": "Project"
+        "type": "Project",
+        "dependencies": {
+          "Umbrine.Contracts": "[1.0.0, )"
+        }
       },
       "umbrine.contracts": {
         "type": "Project"
@@ -1131,9 +1134,11 @@
       "umbrine.inference": {
         "type": "Project",
         "dependencies": {
+          "Gloaming.Auditing.EntityFrameworkCore": "[1.0.0-local.1793290091091.g33d5e5a9, 1.0.0-local.1793290091091.g33d5e5a9]",
           "Microsoft.Agents.AI.OpenAI": "[1.26.0, 1.26.0]",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.3, 10.0.3]",
-          "OpenAI": "[2.14.0, 2.14.0]"
+          "OpenAI": "[2.14.0, 2.14.0]",
+          "Umbrine.Contracts": "[1.0.0, )"
         }
       },
       "umbrine.inferenceevals": {

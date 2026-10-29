@@ -1,3 +1,4 @@
+using Gloaming.Auditing.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -14,10 +15,29 @@ public sealed class InferenceUsageDbContext(DbContextOptions<InferenceUsageDbCon
 
     internal DbSet<InferenceLimitRow> Limits => Set<InferenceLimitRow>();
 
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        this.ValidateAuditChanges();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override Task<int> SaveChangesAsync(
+        bool acceptAllChangesOnSuccess,
+        CancellationToken cancellationToken = default
+    )
+    {
+        this.ValidateAuditChanges();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfiguration(new InferenceUsageConfiguration());
         modelBuilder.ApplyConfiguration(new InferenceLimitConfiguration());
+        modelBuilder
+            .ConfigureAudit("inference", "history")
+            .Property(x => x.Details)
+            .HasColumnType("jsonb");
     }
 }
 
@@ -73,6 +93,20 @@ public static class InferenceDatabaseSetup
         await connection.OpenAsync(token);
         await using var grants = new NpgsqlCommand(
             "GRANT USAGE ON SCHEMA inference TO umbrine_customer; GRANT SELECT, INSERT, UPDATE ON inference.usage TO umbrine_customer; GRANT SELECT ON inference.limits TO umbrine_customer;",
+            connection
+        );
+        await grants.ExecuteNonQueryAsync(token);
+    }
+
+    public static async Task ProvisionOperatorAsync(
+        string setupConnectionString,
+        CancellationToken token
+    )
+    {
+        await using var connection = new NpgsqlConnection(setupConnectionString);
+        await connection.OpenAsync(token);
+        await using var grants = new NpgsqlCommand(
+            "GRANT USAGE ON SCHEMA inference TO umbrine_operator; GRANT SELECT, INSERT, UPDATE ON inference.limits TO umbrine_operator; GRANT SELECT ON inference.usage TO umbrine_operator; GRANT SELECT, INSERT ON inference.history TO umbrine_operator;",
             connection
         );
         await grants.ExecuteNonQueryAsync(token);

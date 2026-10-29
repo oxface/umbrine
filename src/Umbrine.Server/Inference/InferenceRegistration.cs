@@ -31,7 +31,6 @@ internal static class InferenceRegistration
                 ICriterionChatClientFactory,
                 DeterministicCriterionClient
             >();
-            builder.Services.AddSingleton<IInferenceAllowance, DeterministicInferenceAllowance>();
         }
         else
         {

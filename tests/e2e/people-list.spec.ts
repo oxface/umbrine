@@ -79,11 +79,7 @@ test('People collection filters the full result set, persists layout, and works 
     'ascending',
   );
   await page.reload();
-  await expect(table.getByRole('columnheader')).toHaveText([
-    'Profile state',
-    'Person',
-    'Record actions',
-  ]);
+  await expect(table.getByRole('columnheader')).toHaveText(['Profile state', 'Person']);
   await expect(collection.getByRole('combobox', { name: 'Rows per page', exact: true })).toHaveText(
     '10',
   );
@@ -149,7 +145,12 @@ test('People collection filters the full result set, persists layout, and works 
   await expect(collection.getByRole('button', { name: 'Columns', exact: true })).toBeFocused();
   await page.setViewportSize({ width: 320, height: 740 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await collection.getByRole('link', { name: 'Open Person 12', exact: true }).click();
+  // Mobile cards open from their background as well as their native name link.
+  await collection
+    .getByRole('article', { name: 'Person 12', exact: true })
+    .locator('dd')
+    .last()
+    .click();
   await expect(page.getByLabel('Display name', { exact: true })).toHaveValue('Person 12');
   await page.goBack();
   await expect(collection.getByRole('article').first()).toContainText('Person 12');

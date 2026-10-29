@@ -17,6 +17,7 @@ internal static class CustomerApplications
         migrator
             .WithReference(infrastructure.Database, connectionName: "Setup")
             .WithReference(infrastructure.DataProtection, connectionName: "DataProtection")
+            .WithEnvironment("Runtime__OperatorPassword", infrastructure.OperatorPassword)
             .WithEnvironment("Runtime__CustomerPassword", infrastructure.RuntimePassword)
             .WithEnvironment("Runtime__AccessWorkerPassword", infrastructure.WorkerPassword)
             .WaitFor(infrastructure.Database)
@@ -74,7 +75,7 @@ internal static class CustomerApplications
         AppHostProfile profile
     ) => AddPortal(builder, server, "hiring-portal", "apps/hiring", profile.HiringPortalHttpsPort);
 
-    private static IResourceBuilder<ViteAppResource> AddPortal(
+    internal static IResourceBuilder<ViteAppResource> AddPortal(
         IDistributedApplicationBuilder builder,
         IResourceBuilder<ProjectResource> server,
         string name,

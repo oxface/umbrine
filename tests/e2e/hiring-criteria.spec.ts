@@ -2,10 +2,12 @@ import { hiringOrigin } from './environment';
 import { expect, test } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 import { register } from './identity';
+import { fundOrganization } from './workforce';
 
 test('Hiring criterion authoring, private checkpoint resumption, explicit application and published revisions', async ({
   page,
   context,
+  browser,
 }) => {
   test.setTimeout(180_000);
   await mkdir('.artifacts/hiring', { recursive: true });
@@ -31,6 +33,7 @@ test('Hiring criterion authoring, private checkpoint resumption, explicit applic
   await details.getByRole('button', { name: 'Assign role', exact: true }).click();
   await expect(details.getByRole('status')).toContainText('Role membership updated.');
 
+  await fundOrganization(browser, slug);
   const hiring = await context.newPage();
   await hiring.goto(hiringOrigin);
   await expect(hiring).toHaveURL(`${hiringOrigin}/organizations/${slug}/criteria`);
@@ -203,7 +206,12 @@ test('Hiring criterion authoring, private checkpoint resumption, explicit applic
     published.publishedRevisions[0]!.publishedAt,
   );
   await hiring.screenshot({ path: '.artifacts/hiring/revisions-desktop.png', fullPage: true });
-  await hiring.getByRole('link', { name: 'Revision 1', exact: true }).click();
+  await hiring
+    .getByRole('row')
+    .filter({ has: hiring.getByRole('link', { name: 'Revision 1', exact: true }) })
+    .getByRole('cell')
+    .nth(1)
+    .click();
   await expect(
     hiring.getByRole('heading', { name: 'Published revision 1', exact: true }),
   ).toBeVisible();

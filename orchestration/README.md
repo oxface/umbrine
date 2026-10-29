@@ -278,10 +278,41 @@ The shared topology now composes `hiring-portal` beside Organization and Personn
 all three public origins to their application menus. E2E readiness includes the Hiring portal.
 The finite Playwright resource receives its native endpoint reference.
 
-E2E explicitly selects a deterministic inference client/allowance double, restricted to
+E2E explicitly selects a deterministic inference transport with real persisted allowance enforcement, restricted to
 Development. It receives no Foundry credentials and makes no paid calls. Local does not select
 this mode. Real manual assistance needs `Foundry:Enabled=true`, the existing local Aspire
 Foundry parameters and an explicit Server organization allowance, as described in
 [criterion authoring](../docs/hiring/03-criterion-authoring-implementation.md#inference-configuration-and-allowances).
 Use the documented finite-migrator execution when updating an existing developer database;
 building the migrator alone does not apply the new Hiring/inference schemas.
+
+## Workforce allowance administration
+
+Local orchestration includes the separate [Umbral workforce portal](../docs/operator/03-first-administration-slice.md)
+at <https://localhost:17447> and Operator host (HTTPS 17448 / HTTP 17090). The customer Apps menu
+omits this portal. The separate `umbrine-workforce` realm disables public registration; the finite
+local bootstrap user is `workforce-admin`, with its generated/persisted `workforce-admin-password`
+Aspire parameter. Realm import does not rotate existing credentials.
+
+The separate `operator-runtime-password` provisions `umbrine_operator` with only safe organization
+lookup, policy administration and append-only policy history grants. The workforce key ring uses
+its own `operator-keys` container and application name. Provider secrets are not forwarded to it.
+E2E adds disposable staff admin/reader/outsider accounts and dynamically allocated endpoints;
+the workforce browser tests and Hiring funding helper use the real staff host, not SQL grants.
+
+### Realm imports with persisted Keycloak data
+
+Local Keycloak mounts the current realm JSON directory read-only at `/opt/keycloak/data/import`,
+separately from its persisted `/opt/keycloak/data` volume. Aspire's copy-based `WithRealmImport`
+can leave new files hidden behind an already populated data volume. This caused workforce
+OIDC discovery to return 404 and `/auth/login` to return 500 even though Keycloak was healthy.
+The independent bind mount makes new realm definitions visible on restart; Keycloak skips
+existing realms and imports missing ones without resetting customer identities. Disposable
+E2E retains the native copy-based import. A model-only regression check inspects the local
+composition without starting containers or opening the developer database.
+
+Realm discovery for both customer and workforce is part of the identity resource's native HTTP
+health checks. Dependent APIs/portals must wait for those checks rather than treating Keycloak's
+process readiness as proof of imported realms. CI checks import filenames against declared realm
+names and verifies the persistent local import mount without starting developer containers.
+Fresh E2E browser checks remain separate from that persisted-local composition check.

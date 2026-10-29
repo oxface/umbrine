@@ -14,21 +14,24 @@ The [platform controls](../platform/02-organizations-and-access.md) define the i
 
 Before any production release, the separate Umbrine staff application must manage organization
 activation/suspension and persisted inference allowance policies. Installation ceilings and
-per-organization grants are operational data, not deployment configuration. Staff can review
-customer allowance requests, grant bounded trials, adjust or revoke allowance, and inspect
+per-organization grants are operational data, not deployment configuration. Staff can
+grant bounded trials, adjust or revoke allowance, and inspect
 usage with an audit trail. Organization membership/capability administration does not grant
 staff authority over these platform controls. Pricing and subscriptions remain future options;
 a free product still needs explicit inference funding controls.
 
 The current [criterion implementation](../hiring/03-criterion-authoring-implementation.md#inference-configuration-and-allowances)
 persists policy ceilings and usage reservations separately. The customer Server can read ceilings
-and reserve usage but cannot change policy. Local grants currently use privileged maintenance
-access; that does not satisfy the staff application/review/audit requirement. Changes are read
-without a deployment, preserving global and organization limits together. Request lifecycle and
-staff administration remain a focused Operator slice.
+and reserve usage but cannot change policy. The [workforce portal](03-first-administration-slice.md) now manages explicit grants and their audit history. Changes are read
+without a deployment, preserving global and organization limits together. The remaining organization/support controls are later Operator work.
 
-The [first workforce administration slice](03-first-administration-slice.md) is scheduled ahead
-of further AI feature expansion, following review of the current criterion-authoring increment.
+Allowance is granted directly by staff for now. A customer allowance-request/review workflow is
+optional future scope, not a production prerequisite. Subscription tiers may later supply
+organization limits, with possible extra credits or pay-as-you-go funding; no tier, pricing,
+credit ledger or charging model is selected. The installation ceiling remains a shared system
+safety cap, not a default organization plan or an inherited grant.
+
+The [first workforce administration slice](03-first-administration-slice.md) now supplies the enabling allowance administration increment ahead of further AI feature expansion.
 It includes separate staff identity and ordinary allowance administration; the later required
 support baseline remains distinct.
 

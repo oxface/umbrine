@@ -12,9 +12,21 @@ internal static class Identity
         IResourceBuilder<ViteAppResource> organizationPortal,
         IResourceBuilder<ViteAppResource> personnelPortal,
         IResourceBuilder<ViteAppResource> hiringPortal,
+        IResourceBuilder<ProjectResource> operations,
+        IResourceBuilder<ViteAppResource> operatorPortal,
         AppHostProfile profile
     )
     {
+        var workforceSecret = Infrastructure.AddSecret(builder, "workforce-client-secret", profile);
+        var workforcePassword = Infrastructure.AddSecret(
+            builder,
+            "workforce-admin-password",
+            profile
+        );
+        var workforceEndpoint = operatorPortal.GetEndpoint(
+            "http",
+            KnownNetworkIdentifiers.LocalhostNetwork
+        );
         var clientSecret = Infrastructure.AddSecret(builder, "oidc-client-secret", profile);
         var portalEndpoint = organizationPortal.GetEndpoint(
             "http",
@@ -35,6 +47,25 @@ internal static class Identity
                 adminPassword: Infrastructure.AddSecret(builder, "keycloak-password", profile)
             )
             .WithImageTag("26.8.0")
+            // A healthy process alone does not prove the required realms were imported.
+            .WithHttpHealthCheck(
+                "/realms/umbrine/.well-known/openid-configuration",
+                endpointName: "http"
+            )
+            .WithHttpHealthCheck(
+                "/realms/umbrine-workforce/.well-known/openid-configuration",
+                endpointName: "http"
+            )
+            .WithEnvironment("UMBRINE_WORKFORCE_SECRET", workforceSecret)
+            .WithEnvironment("UMBRINE_WORKFORCE_PASSWORD", workforcePassword)
+            .WithEnvironment(
+                "UMBRINE_WORKFORCE_CALLBACK",
+                ReferenceExpression.Create($"{workforceEndpoint}/signin-oidc")
+            )
+            .WithEnvironment(
+                "UMBRINE_WORKFORCE_LOGOUT",
+                ReferenceExpression.Create($"{workforceEndpoint}/signout-callback-oidc")
+            )
             .WithEndpoint("management", endpoint => endpoint.Port = profile.IdentityManagementPort)
             .WithEnvironment(
                 "UMBRINE_HIRING_CALLBACK",
@@ -52,7 +83,6 @@ internal static class Identity
                 "UMBRINE_PERSONNEL_LOGOUT_CALLBACK",
                 ReferenceExpression.Create($"{personnelEndpoint}/signout-callback-oidc")
             )
-            .WithRealmImport(Path.Combine(builder.AppHostDirectory, "Keycloak"))
             .WithEnvironment("UMBRINE_CLIENT_SECRET", clientSecret)
             .WithEnvironment(
                 "UMBRINE_CALLBACK",
@@ -65,8 +95,31 @@ internal static class Identity
 
         if (profile.PersistData)
         {
-            identity.WithDataVolume("apphost-a4ac690c39-identity-data");
+            // The persisted /data volume shadows image-layer copies from WithRealmImport.
+            // Mount imports independently so newly added realms are visible on every restart.
+            identity
+                .WithDataVolume("apphost-a4ac690c39-identity-data")
+                .WithBindMount(
+                    Path.Combine(builder.AppHostDirectory, "Keycloak"),
+                    "/opt/keycloak/data/import",
+                    isReadOnly: true
+                );
         }
+        else
+        {
+            identity.WithRealmImport(Path.Combine(builder.AppHostDirectory, "Keycloak"));
+        }
+
+        operations
+            .WithEnvironment(
+                "Oidc__Authority",
+                ReferenceExpression.Create(
+                    $"{identity.GetEndpoint("http")}/realms/umbrine-workforce"
+                )
+            )
+            .WithEnvironment("Oidc__ClientId", "umbrine-workforce")
+            .WithEnvironment("Oidc__ClientSecret", workforceSecret)
+            .WaitFor(identity);
 
         server
             .WithEnvironment(

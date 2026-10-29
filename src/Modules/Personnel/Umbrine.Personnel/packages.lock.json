@@ -340,6 +340,12 @@
         }
       },
       "umbrine.access.contracts": {
+        "type": "Project",
+        "dependencies": {
+          "Umbrine.Contracts": "[1.0.0, )"
+        }
+      },
+      "umbrine.contracts": {
         "type": "Project"
       },
       "umbrine.personnel.contracts": {

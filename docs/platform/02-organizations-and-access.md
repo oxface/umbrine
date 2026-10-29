@@ -83,10 +83,11 @@ Pending responsibilities can be manually reassigned; [personal-work rules](02-pe
 
 Separate organization administration, commercial access and controlled rollout. Organization administration enables/disables capabilities and configures their use. Umbrine manages commercial entitlements through the Operator application, alongside the separate inference allowance controls. Organization administrators cannot grant themselves commercial entitlements merely by activating a capability. Entitlements describe permitted use under applicable terms and do not inherently imply a charge. Operator also manages organization-level preview/rollout eligibility; code deployment remains in the deployment workflow. Individual resource permissions and inference allowances remain separate from all three. Do not build a generalized licensing or rollout engine before concrete implementation needs establish its shape.
 
-The Operator staff portal should let authorized staff grant or adjust an organization's monthly
-token and spending limits, including requests for additional allowance. Initially this funds
-demos from the operator's budget. Subscription-based funding and organization-supplied provider
-credentials are future options; neither is implemented or selected as the v1 billing model.
+The Operator staff portal lets authorized staff grant or adjust an organization's monthly
+allowance. Initial grants fund development/demos from the operator's budget. A customer request
+flow is optional future scope. Subscription tiers, extra credits, pay-as-you-go funding and
+organization-supplied provider credentials remain future options; none is selected as the v1
+billing model. The installation ceiling is a shared system safety cap, not an organization default.
 [Technical controls](../architecture/03-inference-and-data.md#funded-inference) own admission and
 concurrent spending enforcement.
 

@@ -127,22 +127,9 @@ Allowance ceilings are persisted in `inference.limits`, independently of provide
 organization grant. The customer Server has SELECT access to policies and can reserve usage;
 it cannot INSERT, UPDATE or DELETE allowance policy. No migration seeds a funded grant.
 
-Until the staff portal exists, use the setup/maintenance connection in local pgAdmin to create
-explicit development grants. This is local administration, not a customer-facing grant API:
-
-```sql
-BEGIN;
-SELECT pg_advisory_xact_lock(882417905);
-INSERT INTO inference.limits ("Scope", "MonthlyCalls", "MonthlyTokens")
-VALUES ('installation', 100, 2000000), ('<organization-guid>', 20, 500000)
-ON CONFLICT ("Scope") DO UPDATE
-SET "MonthlyCalls" = EXCLUDED."MonthlyCalls", "MonthlyTokens" = EXCLUDED."MonthlyTokens";
-COMMIT;
-```
-
-The [Operator production prerequisite](../operator/02-behavior.md#production-prerequisite-organization-and-inference-administration)
-requires staff administration, allowance requests and audited policy changes before release.
-The table is the storage boundary for that later application, not completion of its workflow.
+Use the separate [Umbral workforce portal](../operator/03-first-administration-slice.md) for
+explicit installation/organization grants, adjustments and revocation with reasons and audit.
+The customer portal cannot approve its own funding. Broader organization administration remains a production prerequisite; allowance requests are optional future scope; ordinary local grants no longer require SQL.
 
 No organization has an allowance by default. Limits use internal organization IDs rather than
 public aliases. Both installation and organization monthly call/token ceilings must permit the
@@ -155,16 +142,16 @@ UTC month rollover selects a new period.
 input bytes plus bounded instruction/schema overhead and maximum output tokens. They are
 conservative capacity reservations, not actual token billing, and are not refunded after uncertain
 failure. Initial/refinement input is bounded to 24,000 serialized characters, native history to 120,000 serialized UTF-8 bytes, and conversation presentation to forty messages. Actual-usage settlement,
-monetary pricing, organization-managed provider keys and Operator allowance UI remain later work.
+monetary pricing, organization-managed provider keys remain later work.
 SDK retries stay disabled; an exhausted or missing allowance refuses the call. Policy is read
 fresh at each reservation, so edits apply without a Server restart. They do not cancel previously
 admitted work. Administrative policy writes use the same short advisory lock as reservations to
 serialize a change with admissions. Failed reservations clear tracked accounting state as well
 as rolling back their transaction.
 
-The isolated E2E AppHost explicitly selects a deterministic provider and allowance double. This
+The isolated E2E AppHost explicitly selects a deterministic provider transport. This
 mode is rejected outside Development, receives no Foundry secrets and is never selected by the
-local AppHost. Integration tests exercise the actual PostgreSQL allowance implementation.
+local AppHost. Both E2E and integration tests exercise actual PostgreSQL allowance enforcement; the Hiring journey explicitly funds its disposable organization through the workforce API.
 
 ## Verification
 

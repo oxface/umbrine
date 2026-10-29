@@ -1,0 +1,59 @@
+using Microsoft.EntityFrameworkCore;
+using Umbrine.Access.Contracts;
+using Umbrine.Access.Persistence;
+using Umbrine.Contracts;
+
+namespace Umbrine.Access;
+
+internal sealed class OrganizationOperationsDirectory(IDbContextFactory<AccessDbContext> contexts)
+    : IOrganizationOperationsDirectory
+{
+    public async Task<PagedResult<OperationsOrganization>> ListAsync(
+        string? search,
+        PageRequest page,
+        CancellationToken token
+    )
+    {
+        var offset = page.Offset;
+        search = search?.Trim() ?? "";
+        if (search.Length > 200)
+            throw new AccessValidationException("collection.search.too-long");
+
+        await using var db = await contexts.CreateDbContextAsync(token);
+        var query = db.Organizations.AsNoTracking();
+        if (search.Length > 0)
+        {
+            var pattern =
+                "%"
+                + search
+                    .Replace("\\", "\\\\", StringComparison.Ordinal)
+                    .Replace("%", "\\%", StringComparison.Ordinal)
+                    .Replace("_", "\\_", StringComparison.Ordinal)
+                + "%";
+            query = query.Where(x =>
+                EF.Functions.ILike(x.Name, pattern, "\\")
+                || EF.Functions.ILike(x.Slug, pattern, "\\")
+            );
+        }
+
+        var count = await query.CountAsync(token);
+        var items = await query
+            .OrderBy(x => x.Name)
+            .ThenBy(x => x.Id)
+            .Skip(offset)
+            .Take(page.PageSize)
+            .Select(x => new OperationsOrganization(x.Id, x.Name, x.Slug))
+            .ToArrayAsync(token);
+        return new(items, page.PageIndex, page.PageSize, count);
+    }
+
+    public async Task<OperationsOrganization?> FindAsync(string slug, CancellationToken token)
+    {
+        await using var db = await contexts.CreateDbContextAsync(token);
+        return await db
+            .Organizations.AsNoTracking()
+            .Where(x => x.Slug == slug)
+            .Select(x => new OperationsOrganization(x.Id, x.Name, x.Slug))
+            .SingleOrDefaultAsync(token);
+    }
+}

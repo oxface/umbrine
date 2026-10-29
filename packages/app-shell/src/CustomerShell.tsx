@@ -1,3 +1,4 @@
+import { PortalAccountMenu } from './PortalAccountMenu';
 import { useTranslation } from '@umbrine/i18n';
 import type { ReactNode } from 'react';
 import type { ApplicationMenuItem } from './useCustomerApplications';
@@ -11,11 +12,10 @@ import {
   DropdownMenuTrigger,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuLabel,
   DropdownMenuGroup,
 } from '@umbrine/ui/components/dropdown-menu';
-import { Grid2X2Icon, ChevronDownIcon, LogOutIcon, UserRoundIcon } from 'lucide-react';
+import { Grid2X2Icon, ChevronDownIcon } from 'lucide-react';
 
 export function CustomerShell({
   brand,
@@ -83,44 +83,7 @@ export function CustomerShell({
       }
       account={
         account ? (
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={<Button variant="ghost" className="max-w-full gap-2 rounded-full" />}
-              aria-label={t(($) => $['customerShell.accountMenu'])}
-            >
-              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-secondary text-secondary-foreground">
-                <UserRoundIcon aria-hidden="true" className="size-4" />
-              </span>
-              <span className="hidden max-w-44 truncate text-sm lg:inline">
-                {account.user.displayName}
-              </span>
-              <ChevronDownIcon aria-hidden="true" className="size-3" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent className="w-64" align="end" sideOffset={8}>
-              <DropdownMenuGroup>
-                <DropdownMenuLabel className="wrap-break-word px-3 py-2">
-                  {account.user.displayName}
-                </DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <form method="post" action="/auth/logout">
-                  <input
-                    type="hidden"
-                    name="__RequestVerificationToken"
-                    value={account.csrfToken}
-                  />
-                  <DropdownMenuItem
-                    nativeButton
-                    closeOnClick={false}
-                    render={<button type="submit" />}
-                    className="min-h-11 w-full"
-                  >
-                    <LogOutIcon aria-hidden="true" />
-                    {t(($) => $['customerShell.signOut'])}
-                  </DropdownMenuItem>
-                </form>
-              </DropdownMenuGroup>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <PortalAccountMenu name={account.user.displayName} csrfToken={account.csrfToken} />
         ) : (
           <span className="hidden text-sm text-muted-foreground sm:inline">
             {t(($) => $['customerShell.yourCompanyConnected'])}

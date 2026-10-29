@@ -14,4 +14,5 @@ export const organizationOrigin = origin('UMBRINE_E2E_ORGANIZATION_ORIGIN');
 export const personnelOrigin = origin('UMBRINE_E2E_PERSONNEL_ORIGIN');
 export const mailOrigin = origin('UMBRINE_E2E_MAIL_ORIGIN');
 
+export const operatorOrigin = origin('UMBRINE_E2E_OPERATOR_ORIGIN');
 export const hiringOrigin = origin('UMBRINE_E2E_HIRING_ORIGIN');

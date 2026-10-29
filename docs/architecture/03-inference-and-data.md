@@ -16,7 +16,7 @@ includes monthly token and spending limits administered through Operator. The fi
 flow now reserves conservative call/token allowance against persisted installation and organization
 limits before each physical provider call. Actual-usage settlement and monetary billing remain
 future work; the [first workforce administration slice](../operator/03-first-administration-slice.md)
-will replace privileged SQL grants. The eval harness's separate finite call budget is a developer
+now replaces privileged SQL grants with audited staff administration. The eval harness's separate finite call budget is a developer
 safeguard. Future subscription or customer-key
 funding must preserve the separate authorization, provider selection and usage attribution.
 

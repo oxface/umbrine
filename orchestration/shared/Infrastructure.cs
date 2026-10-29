@@ -45,6 +45,14 @@ internal static class Infrastructure
             )
         );
 
+        var operatorPassword = AddSecret(builder, "operator-runtime-password", profile);
+        var operations = builder.AddConnectionString(
+            "operator-runtime",
+            ReferenceExpression.Create(
+                $"Host={endpoint.Property(EndpointProperty.Host)};Port={endpoint.Property(EndpointProperty.Port)};Database={database.Resource.DatabaseName};Username=umbrine_operator;Password={operatorPassword}"
+            )
+        );
+
         var blobs = builder
             .AddAzureStorage("storage")
             .RunAsEmulator(emulator =>
@@ -63,7 +71,16 @@ internal static class Infrastructure
             })
             .AddBlobs("data-protection");
 
-        return new(database, runtime, runtimePassword, worker, workerPassword, blobs);
+        return new(
+            database,
+            runtime,
+            runtimePassword,
+            worker,
+            workerPassword,
+            operations,
+            operatorPassword,
+            blobs
+        );
     }
 
     internal static IResourceBuilder<ParameterResource> AddSecret(
@@ -85,5 +102,7 @@ internal sealed record DataResources(
     IResourceBuilder<ParameterResource> RuntimePassword,
     IResourceBuilder<ConnectionStringResource> WorkerConnection,
     IResourceBuilder<ParameterResource> WorkerPassword,
+    IResourceBuilder<ConnectionStringResource> OperatorConnection,
+    IResourceBuilder<ParameterResource> OperatorPassword,
     IResourceBuilder<AzureBlobStorageResource> DataProtection
 );

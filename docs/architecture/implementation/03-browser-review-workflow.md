@@ -9,16 +9,19 @@ instructions; this guide owns setup and implementation details.
 
 | Mode | Data and accounts | Inference | Lifecycle |
 | --- | --- | --- | --- |
-| Automated regression | Disposable E2E database/realm; individual journeys create their own data | Deterministic client and allowance double | `pnpm test:e2e`; native Aspire test hosting owns cleanup |
+| Automated regression | Disposable E2E database/realm; individual journeys create their own data | Deterministic transport; real allowance | `pnpm test:e2e`; native Aspire test hosting owns cleanup |
 | Interactive E2E | Same E2E topology with prepared review accounts and sample workspace | Deterministic | Manually started E2E AppHost; retained until explicitly stopped |
 | Requested local review | Existing local data; founder enters credentials in the review browser | Existing configured Foundry provider and allowance | Normal local AppHost; no login/bootstrap resource |
 
 All three use real browser sign-in, application cookies, CSRF, authorization, module persistence
-and business operations. E2E's deterministic client replaces inference transport/allowance, not
-the native MAF graph, checkpointing or human proposal-adoption flow. It does not assess model
+and business operations. E2E's deterministic client replaces inference transport while retaining
+actual allowance enforcement, the native MAF graph, checkpointing and human proposal adoption. It does not assess model
 quality. Use the [eval profiles](03-inference-evals-implementation.md#evaluation-runners-and-commands)
 for bounded live generation and judge checks. Local inference remains subject to the actual
 installation/organization allowance; browser preparation itself makes no provider calls.
+The [workforce portal](../../operator/03-first-administration-slice.md) can fund disposable
+organizations through its real staff boundary. Automated Hiring journeys do this explicitly;
+interactive review requires a staff grant before generation.
 
 ## Interactive E2E
 
@@ -142,3 +145,19 @@ interactive dashboard reaches the same named browser controlled by automation.
 The earlier concurrent-stack attempt failed during portal process startup due to the VM thread
 limit and is not counted as a test pass. Local application volumes and unrelated projects were
 preserved during verification.
+
+## Readiness after identity or orchestration changes
+
+Fresh E2E success does not prove that an existing local identity volume has adopted a new realm
+or client configuration. Before declaring local sign-in ready, use Aspire to confirm health,
+then check discovery for the required realms and the actual public portal's `/auth/login`
+response. It must redirect to the intended provider/realm rather than return 500. This check
+needs no account credentials or customer-data writes. Full local sign-in still follows the
+manual-credential boundary above.
+
+Native identity health checks require both current realm discovery endpoints. The local model
+regression verifies the import bind mount independently of the persisted data volume, and CI
+checks each import filename against its declared realm. Existing Keycloak realms are skipped
+on import: changing their clients/callbacks requires an explicit configuration update, not an
+assumption that restarting has overwritten them. Do not reset local volumes to make a readiness
+check pass.

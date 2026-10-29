@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useCriteriaList } from '../hooks/useCriteriaList';
 import { Link, useParams } from '@tanstack/react-router';
-import { ArrowUpRightIcon, SlidersHorizontalIcon, PlusIcon } from 'lucide-react';
+import { SlidersHorizontalIcon, PlusIcon } from 'lucide-react';
 import { useTranslation } from '@umbrine/i18n';
 import { Button } from '@umbrine/ui/components/button';
 import { Input } from '@umbrine/ui/components/input';
@@ -82,21 +82,11 @@ function CriteriaCollection({ organizationSlug }: { organizationSlug: string }) 
                 label={t(($) => $['criteria'])}
                 identityColumn="name"
                 recordLabel={name}
-                renderOpen={(record) => (
-                  <Button
-                    nativeButton={false}
-                    variant="ghost"
-                    size="icon"
-                    aria-label={t(($) => $['open'], { name: name(record) })}
-                    render={
-                      <Link
-                        to="/organizations/$organizationSlug/criteria/$criterionSlug"
-                        params={{ organizationSlug, criterionSlug: record.slug }}
-                      />
-                    }
-                  >
-                    <ArrowUpRightIcon aria-hidden="true" />
-                  </Button>
+                recordLink={(record) => (
+                  <Link
+                    to="/organizations/$organizationSlug/criteria/$criterionSlug"
+                    params={{ organizationSlug, criterionSlug: record.slug }}
+                  />
                 )}
               />
             ) : (

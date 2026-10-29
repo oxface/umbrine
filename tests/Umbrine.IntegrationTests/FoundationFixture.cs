@@ -36,6 +36,7 @@ public sealed class FoundationFixture : IAsyncLifetime
     private readonly IDataProtectionProvider protection = new EphemeralDataProtectionProvider();
     public CriterionTestClients InferenceClients { get; } = new();
     public RecordingInvitationEmailSender Emails { get; } = new();
+    public string OperatorConnectionString { get; private set; } = null!;
     public string WorkerConnectionString { get; private set; } = null!;
     public string ConnectionString { get; private set; } = null!;
     public string SetupConnectionString { get; private set; } = null!;
@@ -57,6 +58,7 @@ public sealed class FoundationFixture : IAsyncLifetime
             Database = databaseName,
         }.ConnectionString;
         var password = Guid.NewGuid().ToString("N");
+        var operatorPassword = Guid.NewGuid().ToString("N");
         var workerPassword = Guid.NewGuid().ToString("N");
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
         while (!File.Exists(Path.Combine(directory.FullName, "Umbrine.slnx")))
@@ -80,6 +82,7 @@ public sealed class FoundationFixture : IAsyncLifetime
         };
         start.ArgumentList.Add(migrator);
         start.Environment["ConnectionStrings__Setup"] = SetupConnectionString;
+        start.Environment["Runtime__OperatorPassword"] = operatorPassword;
         start.Environment["Runtime__CustomerPassword"] = password;
         start.Environment["Runtime__AccessWorkerPassword"] = workerPassword;
         start.Environment.Remove("ConnectionStrings__DataProtection");
@@ -95,6 +98,11 @@ public sealed class FoundationFixture : IAsyncLifetime
         {
             Username = "umbrine_customer",
             Password = password,
+        }.ConnectionString;
+        OperatorConnectionString = new NpgsqlConnectionStringBuilder(SetupConnectionString)
+        {
+            Username = "umbrine_operator",
+            Password = operatorPassword,
         }.ConnectionString;
         WorkerConnectionString = new NpgsqlConnectionStringBuilder(SetupConnectionString)
         {

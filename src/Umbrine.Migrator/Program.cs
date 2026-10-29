@@ -30,6 +30,12 @@ var workerRole = await DatabaseRoles.ConfigureAsync(
     builder.Configuration["Runtime:AccessWorkerPassword"],
     CancellationToken.None
 );
+var operatorRole = await DatabaseRoles.ConfigureAsync(
+    setup,
+    "umbrine_operator",
+    builder.Configuration["Runtime:OperatorPassword"],
+    CancellationToken.None
+);
 await AccessDatabaseSetup.ApplyAsync(
     scope.ServiceProvider,
     setup,
@@ -42,8 +48,17 @@ await PersonnelDatabaseSetup.ApplyAsync(setup, customerRole, CancellationToken.N
 await HiringDatabaseSetup.ApplyAsync(setup, customerRole, CancellationToken.None);
 await InferenceDatabaseSetup.ApplyAsync(setup, customerRole, CancellationToken.None);
 
+if (operatorRole)
+{
+    await AccessDatabaseSetup.ProvisionOperatorAsync(setup, CancellationToken.None);
+    await InferenceDatabaseSetup.ProvisionOperatorAsync(setup, CancellationToken.None);
+}
+
 if (builder.Configuration.GetConnectionString("DataProtection") is { Length: > 0 } storage)
 {
+    await new BlobServiceClient(storage)
+        .GetBlobContainerClient("operator-keys")
+        .CreateIfNotExistsAsync();
     await new BlobServiceClient(storage)
         .GetBlobContainerClient("customer-keys")
         .CreateIfNotExistsAsync();

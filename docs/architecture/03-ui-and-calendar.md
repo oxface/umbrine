@@ -179,3 +179,11 @@ Fresh checks resolve the current HR/role translation keys; stale editor diagnost
 vendor/generated output. `pnpm format:docs` applies the rule's fixes without introducing padded
 tables. Source formatting remains owned by Prettier/CSharpier; Markdown keeps its explicit lint
 workflow. `pnpm lint` includes this documentation check.
+
+### Record collection navigation
+
+Shared `CollectionResults` opens a record when the user clicks a desktop row or mobile card
+background. The identity column remains a real application link for keyboard access, modified
+clicks and native new-tab behavior. Inline links/controls retain their own actions and text
+selection does not activate the row. There is no separate trailing open-button column. People,
+Hiring criteria, published revisions and workforce organizations share this behavior.

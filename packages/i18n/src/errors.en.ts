@@ -1,4 +1,6 @@
 export default {
+  'allowance-conflict': 'This allowance changed since you opened it. Reload before trying again.',
+  'invalid-allowance': 'Check the allowance values and provide a reason.',
   'hiring.scale.invalid': 'Use 2–10 levels with distinct keys and nonempty labels.',
   'hiring.criterion.too-long': 'Some criterion content exceeds the supported length.',
   'hiring.criterion.incomplete':

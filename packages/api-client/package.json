@@ -5,7 +5,9 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./schema": "./src/generated/api.d.ts"
+    "./schema": "./src/generated/api.d.ts",
+    "./operator": "./src/operator.ts",
+    "./operator-schema": "./src/generated/operator.d.ts"
   },
   "dependencies": {
     "openapi-fetch": "0.17.0",

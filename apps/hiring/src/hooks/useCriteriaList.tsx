@@ -1,4 +1,4 @@
-import { Link, useNavigate } from '@tanstack/react-router';
+import { useNavigate } from '@tanstack/react-router';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { useTable, type ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from '@umbrine/i18n';
@@ -72,15 +72,6 @@ export function useCriteriaList(organizationSlug: string) {
       header: labels.name,
       accessorFn: name,
       enableHiding: false,
-      cell: ({ row }) => (
-        <Link
-          to="/organizations/$organizationSlug/criteria/$criterionSlug"
-          params={{ organizationSlug, criterionSlug: row.original.slug }}
-          className="font-medium text-primary hover:underline"
-        >
-          {name(row.original)}
-        </Link>
-      ),
     },
     {
       id: 'state',
