@@ -2,18 +2,22 @@
 
 [The first Hiring authoring proposal](../hiring/03-first-authoring-design.md) records the
 28 October implementation discussion, requested models, immediate evals, editor-local
-assistance and development runtime composition. The [MAF implementation guide](03-inference-evals-implementation.md)
-owns the delivered agent/workflow/evaluation foundation; customer authoring remains future work.
+assistance and development runtime composition. The [MAF implementation guide](implementation/03-inference-evals-implementation.md)
+owns the delivered agent/workflow/evaluation foundation. The
+[criterion implementation](../hiring/03-criterion-authoring-implementation.md) records the first
+customer authoring flow and its current limitations.
 
 ## Funded inference
 
 Commercial entitlement or capability activation does not automatically fund inference. Explicit organization allowance and installation controls should prevent queued/concurrent work from spending beyond approved limits. The Operator application should expose operational state and controlled inspection. Folio's funding implementation is a reference, not an inherited SaaS billing contract.
 
 The [organization allowance policy](../platform/02-organizations-and-access.md#independent-capability-controls)
-includes monthly token and spending limits administered through Operator. Implement admission
-and settlement against shared durable allowance state when customer inference is introduced,
-including pending/concurrent work. The eval harness's finite call budget is a developer safeguard,
-not an implementation of those organization allowances. Future subscription or customer-key
+includes monthly token and spending limits administered through Operator. The first customer
+flow now reserves conservative call/token allowance against persisted installation and organization
+limits before each physical provider call. Actual-usage settlement and monetary billing remain
+future work; the [first workforce administration slice](../operator/03-first-administration-slice.md)
+will replace privileged SQL grants. The eval harness's separate finite call budget is a developer
+safeguard. Future subscription or customer-key
 funding must preserve the separate authorization, provider selection and usage attribution.
 
 Capture the selected source revisions and effective guidance for each inference operation. [AI behavior](../platform/02-ai-assistance.md) defines model/prompt control, organization policy, presentation preferences and optional context selection; implementation must preserve those distinctions.

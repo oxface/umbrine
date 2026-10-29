@@ -1,3 +1,5 @@
+import './query-meta';
+import { clearPortalSaved, reportPortalSaved } from './portal-activity';
 import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query';
 import { notifyRequestError } from '@umbrine/ui/components/notifications';
 
@@ -12,7 +14,12 @@ export function createPortalQueryClient() {
       },
     }),
     mutationCache: new MutationCache({
+      onMutate: () => clearPortalSaved(),
+      onSuccess: (_data, _variables, _context, mutation) => {
+        if (mutation.meta?.activity !== 'work') reportPortalSaved();
+      },
       onError: (error, _variables, _context, mutation) => {
+        clearPortalSaved();
         if (mutation.meta?.errorDisplay !== 'inline') notifyRequestError(error);
       },
     }),

@@ -6,6 +6,7 @@
     <Project Path="orchestration/shared/Umbrine.Orchestration.csproj" />
   </Folder>
   <Folder Name="/src/">
+    <Project Path="src/Umbrine.Contracts/Umbrine.Contracts.csproj" />
     <Project Path="src/Umbrine.Inference/Umbrine.Inference.csproj" />
     <Project Path="src/Umbrine.Migrator/Umbrine.Migrator.csproj" />
     <Project Path="src/Umbrine.Hosting/Umbrine.Hosting.csproj" />

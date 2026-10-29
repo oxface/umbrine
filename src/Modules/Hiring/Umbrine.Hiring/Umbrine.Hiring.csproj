@@ -1,5 +1,17 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <PackageReference Include="Gloaming.Agents.EntityFrameworkCore" />
+    <PackageReference Include="Gloaming.Agents.Workflows" />
+    <PackageReference Include="Gloaming.Agents.Workflows.EntityFrameworkCore" />
+    <PackageReference Include="Gloaming.Conversations.EntityFrameworkCore" />
+
+    <PackageReference Include="Gloaming.ActorIdentity" />
+    <PackageReference Include="Gloaming.Tenancy" />
+    <PackageReference Include="Gloaming.Persistence.EntityFrameworkCore" />
+    <PackageReference Include="Gloaming.Auditing.EntityFrameworkCore" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+    <ProjectReference Include="../../Access/Umbrine.Access.Contracts/Umbrine.Access.Contracts.csproj" />
     <PackageReference Include="Microsoft.Agents.AI.Workflows" />
     <ProjectReference Include="../Umbrine.Hiring.Contracts/Umbrine.Hiring.Contracts.csproj" />
     <ProjectReference Include="../../../Umbrine.Inference/Umbrine.Inference.csproj" />

@@ -13,11 +13,12 @@ Company-side coordination and assessment, informed by Folio. Hiring is [prioriti
 | [02-definitions.md](02-definitions.md) | Assessment scope, Opening-specific expectations, library/publication, intended levels and answer guidance, AI selection and assisted authoring |
 | [02-assessment.md](02-assessment.md) | Interviews, reusable plans versus candidate briefs, notes/transcript inputs, individual report content, independent feedback, approver decisions/material correction reviews, edit history, pipeline, candidates and handoff |
 | [03-folio-integration.md](03-folio-integration.md) | Pinned source, adoptable assets and unresolved migration boundaries |
+| [03-criterion-authoring-implementation.md](03-criterion-authoring-implementation.md) | Delivered criterion library/editor, shared assistant, native private checkpoint storage, publication, pagination and allowance configuration |
 | [03-first-authoring-design.md](03-first-authoring-design.md) | Working first-increment proposal: criterion/rubric authoring, editor-local assistance, model evals and native Aspire secret configuration |
 
 ## Ownership and dependencies
 
-Dependencies: [Personnel](../personnel/index.md), [Projects](../projects/index.md), [AI rules](../platform/02-ai-assistance.md), [authorization](../architecture/03-identity-and-isolation.md) and [reuse evidence](../architecture/03-reuse-evidence.md). [Focused v1 design](02-v1-scope.md#remaining-focused-design) stays in the scope document; business and integration questions stay in their owning documents.
+Dependencies: [Personnel](../personnel/index.md), [Projects](../projects/index.md), [AI rules](../platform/02-ai-assistance.md), [authorization](../architecture/03-identity-and-isolation.md) and [reuse evidence](../architecture/research/03-reuse-evidence.md). [Focused v1 design](02-v1-scope.md#remaining-focused-design) stays in the scope document; business and integration questions stay in their owning documents.
 
 ## Decisions
 

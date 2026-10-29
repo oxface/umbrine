@@ -28,6 +28,8 @@ internal static class EvaluationProfiles
     [
         "Agent",
         "Case",
+        "Tags",
+        "BaselineModel",
         "Models",
         "Repetitions",
         "MaxCalls",
@@ -59,10 +61,10 @@ internal static class EvaluationProfiles
         settings["MaxCalls"] = name switch
         {
             "offline" => "1",
-            "generate" => "7",
+            "generate" => "11",
             "smoke" => "4",
-            "regression" => "28",
-            "compare" => "56",
+            "regression" => "44",
+            "compare" => "88",
             "calibration" => "8",
             "calibration-development" or "calibration-validation" => "4",
             _ => throw new ArgumentException(
@@ -80,7 +82,10 @@ internal static class EvaluationProfiles
             settings["Case"] = "sparse-notes";
 
         if (name == "compare")
+        {
             settings["Models"] = "gpt-6.1-terra,gpt-6.1-sol";
+            settings["BaselineModel"] = "gpt-6.1-terra";
+        }
 
         if (name.StartsWith("calibration", StringComparison.Ordinal))
         {

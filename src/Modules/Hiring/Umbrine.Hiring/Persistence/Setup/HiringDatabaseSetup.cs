@@ -1,0 +1,31 @@
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+
+namespace Umbrine.Hiring.Persistence.Setup;
+
+public static class HiringDatabaseSetup
+{
+    public static async Task ApplyAsync(
+        string setupConnectionString,
+        bool provisionRuntime,
+        CancellationToken token
+    )
+    {
+        await using var db = HiringDesignTimeFactory.Create(setupConnectionString);
+        await db.Database.MigrateAsync(token);
+        if (!provisionRuntime)
+            return;
+
+        await using var connection = new NpgsqlConnection(setupConnectionString);
+        await connection.OpenAsync(token);
+        await using var grants = new NpgsqlCommand(
+            """
+            GRANT USAGE ON SCHEMA hiring TO umbrine_customer;
+            GRANT SELECT, INSERT, UPDATE ON hiring.criteria, hiring.criterion_revisions, hiring.criterion_conversations, hiring.criterion_defaults TO umbrine_customer;
+            GRANT SELECT, INSERT ON hiring.history, hiring.agent_checkpoints, hiring.agent_history, hiring.conversation_entries TO umbrine_customer;
+            """,
+            connection
+        );
+        await grants.ExecuteNonQueryAsync(token);
+    }
+}

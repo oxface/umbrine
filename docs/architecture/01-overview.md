@@ -12,6 +12,6 @@ Umbrine's starting direction is a SaaS modular monolith consuming selected Gloam
 
 ## Evidence and limits
 
-The [first foundation implementation](03-foundation-implementation.md) records the delivered operations, setup and verification limits. Technical documents otherwise distinguish agreed starting arrangements, working proposals, candidates and pending research. The [26 October Gloaming readiness review](03-gloaming-readiness.md) records source/package checks and their limits. Earlier Foundry/Gloaming/Folio observations retain their own dates and proof boundaries; library checks do not establish Umbrine application guarantees.
+The [first foundation implementation](implementation/03-foundation-implementation.md) records the delivered operations, setup and verification limits. Technical documents otherwise distinguish agreed starting arrangements, working proposals, candidates and pending research. The [26 October Gloaming readiness review](research/03-gloaming-readiness.md) records source/package checks and their limits. Earlier Foundry/Gloaming/Folio observations retain their own dates and proof boundaries; library checks do not establish Umbrine application guarantees.
 
 The [architecture index](index.md) routes to technical topics and ADRs. ADRs explain consequential decisions; current technical documents describe the intended arrangement and its unresolved details. [Platform](../platform/01-overview.md) owns shared product behavior.

@@ -64,6 +64,12 @@ internal static class CustomerApplications
             profile.PersonnelPortalHttpsPort
         );
 
+    internal static IResourceBuilder<ViteAppResource> AddHiringPortal(
+        IDistributedApplicationBuilder builder,
+        IResourceBuilder<ProjectResource> server,
+        AppHostProfile profile
+    ) => AddPortal(builder, server, "hiring-portal", "apps/hiring", profile.HiringPortalHttpsPort);
+
     private static IResourceBuilder<ViteAppResource> AddPortal(
         IDistributedApplicationBuilder builder,
         IResourceBuilder<ProjectResource> server,

@@ -1,7 +1,18 @@
+using Umbrine.Access;
+
 namespace Umbrine.Server.Endpoints.Access;
 
 internal static class AccessEndpoints
 {
+    internal static IServiceCollection AddAccessHttp(
+        this IServiceCollection services,
+        string connectionString
+    )
+    {
+        services.AddExceptionHandler<AccessExceptionHandler>();
+        return services.AddAccessModule(connectionString);
+    }
+
     internal static RouteGroupBuilder MapAccessEndpoints(this WebApplication app)
     {
         var api = app.MapGroup("/api")

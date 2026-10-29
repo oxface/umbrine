@@ -3,6 +3,7 @@
 /* Tailwind normally skips dependencies. Include the shared workspace sources explicitly. */
 @source '../';
 @source '../../../app-shell/src';
+@source '../../../assistant/src';
 
 @theme inline {
   --color-background: var(--background);

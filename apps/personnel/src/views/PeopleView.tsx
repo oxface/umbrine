@@ -1,3 +1,4 @@
+import { PlusIcon } from 'lucide-react';
 import { useTranslation } from '@umbrine/i18n';
 import { useNavigate, useParams } from '@tanstack/react-router';
 import { useMutation, useQuery } from '@tanstack/react-query';
@@ -51,6 +52,7 @@ export function PeopleView() {
         </div>
         {!people.error && canManage && (
           <Button disabled={create.isPending} onClick={() => create.mutate()}>
+            <PlusIcon aria-hidden="true" />
             {t(($) => $['peopleView.newPersonDraft'])}
           </Button>
         )}

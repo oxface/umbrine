@@ -6,11 +6,11 @@ increment should introduce inference and evals immediately, using `gpt-6.1-terra
 its AI Runs/history experience should be redesigned. This document records the proposed
 implementation approach, not delivered behavior or approval of every mechanism below.
 
-The [Foundry/eval bootstrap](../architecture/03-inference-evals-implementation.md) now implements
+The [Foundry/eval bootstrap](../architecture/implementation/03-inference-evals-implementation.md) now implements
 the native MAF criterion agent and review/refinement graph, Foundry provider and native
 deterministic/judge evaluation. The founder selected Microsoft Foundry and required MAF on
 28 October. That report owns checkpoint and live evaluation evidence;
-editor and persistence/publication remain subsequent work.
+the [criterion implementation](03-criterion-authoring-implementation.md) now supplies the first editor, persistence/publication and private conversation host. Remaining proposals below are identified by that implementation boundary.
 
 [Hiring scope](02-v1-scope.md) owns feature inclusion. [Definition behavior](02-definitions.md)
 owns publication and revision adoption; [shared AI behavior](../platform/02-ai-assistance.md)
@@ -28,8 +28,9 @@ The editor supports complete manual entry and assistance from supplied notes/cur
 Persist those notes as editable [authoring context](../platform/02-ai-assistance.md#saved-authoring-context)
 for resumed authoring and later question/plan generation. The first user journey starts with
 creating/selecting a criterion and pasted notes; AI can propose context cleanup and rubric
-changes for review. The current `CriterionDraftInput.Notes` transport and native session history
-do not yet implement this record-owned context field or its revision history.
+changes for review. The first implementation persists Context and its accepted edit history;
+AI cleanup of Context itself remains subsequent work. `CriterionDraftInput.Notes` now receives
+the latest saved Context when generating or refining.
 
 Generation proposes editable criteria/rubric content; refinement accepts further instructions
 and the latest draft. Applying a proposal changes the editable draft, while publication stays
@@ -56,17 +57,17 @@ Keep this snapshot separate from the MAF session/checkpoint identifier. A new co
 use the same business snapshot without copying the old private chat. Adoption uses optimistic
 concurrency against the captured versions and applies only the reviewed scope.
 
-The current `CriterionReviewResponse` carries feedback and a current draft; refinement retains
-the original input `Notes`. It does not yet implement Context updates, business version checks
-or stale-proposal reconciliation. Extend that application contract with the editor/persistence
-slice; native chat history alone does not solve those requirements.
+The implemented `CriterionReviewResponse` carries feedback, the current draft and current
+saved notes. The conversation host captures a business version covering draft and Context,
+checks stale adoption and enforces the requested replacement scope. Native chat history
+supplies continuity; it does not replace those business-version checks.
 
 ## Validation ownership
 
-Working proposal after the 29 October review. `CriterionDraftRules` currently mixes shared
-definition constraints, complete generated-proposal checks and inference failure classification.
-It is not yet an aggregate model. Separate these responsibilities when implementing criterion
-persistence rather than copying the same predicates into the aggregate and AI path:
+The 29 October criterion implementation separates these responsibilities. `AssessmentCriterion`
+and its revisions enforce mutation/publication through `CriterionContentPolicy`;
+`CriterionDraftRules` adds complete-proposal and selected-scale output checks and maps domain
+failures at the inference boundary. The rules remain:
 
 - Criterion/revision aggregates enforce their mutations and publication transitions, delegating
   reusable checks to domain value objects or a pure domain policy. Manual edits, imports and
@@ -112,7 +113,7 @@ Prefer Responses API structured outputs and short task-specific instructions. Sc
 does not establish grounding, correct references or publishable business content.
 
 Use MAF's native agent/session, context/history providers, tool handling, graph/input-port
-runtime and checkpoints. [The research](../architecture/03-agent-framework-research.md)
+runtime and checkpoints. [The research](../architecture/research/03-agent-framework-research.md)
 records the exact recovery protocol and distinguishes core checkpointing from distributed
 Durable Task hosting. Business conversation ownership, permission checks and accepted draft
 writes remain Umbrine responsibilities; the delivered graph currently prepares proposals only.
@@ -132,7 +133,8 @@ Live eval execution requires the key. Ordinary local startup should remain usabl
 with inference unavailable and manual editing intact. Forward the key only to the process
 executing provider requests, never to portals or unrelated workers. If a dedicated inference
 worker executes requests, Server orchestrates requests without needing the provider credential.
-The exact Server/worker execution composition remains an implementation decision.
+The first authoring host executes bounded turns in Server; a dedicated inference worker or
+native distributed workflow host remains subsequent work.
 
 The bootstrap forwards native Foundry parameters to local Server when explicitly enabled and
 to the explicitly selected live evaluator. E2E and the invitation-email Worker receive no
@@ -149,8 +151,7 @@ Start with a small versioned synthetic dataset covering sparse notes, full suppl
 ambiguous levels, irrelevant material, embedded instruction attempts and iterative refinement
 that must preserve unrelated human edits. Regression evaluations use the agent's configured
 model and generation settings. Explicit comparison runs can select both requested models with
-recorded settings and concise prompts. Terra is the initial configurable default; production
-inference is not yet connected to a customer workflow.
+recorded settings and concise prompts. Terra is the initial configurable default; the criterion editor now connects that implementation to a customer workflow.
 Do not assume that a newer model removes the need for permissions or semantic validation.
 
 Use deterministic checks for schema/domain validity, level-key uniqueness/order, valid source
@@ -185,5 +186,5 @@ supports schema-led output rather than lengthy formatting instructions;
 [evaluation guidance](https://developers.openai.com/api/docs/guides/evaluation-best-practices)
 supports early task-specific tests and human calibration. These capability descriptions alone
 do not prove access with the founder's key or comparative quality on Umbrine's cases; the
-[bootstrap report](../architecture/03-inference-evals-implementation.md#evidence-and-limits)
+[bootstrap report](../architecture/implementation/03-inference-evals-implementation.md#evidence-and-limits)
 records the subsequent live checks and their limits.

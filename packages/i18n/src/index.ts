@@ -5,8 +5,10 @@ import common from './common.en';
 import organization from './organization.en';
 import personnel from './personnel.en';
 import errors from './errors.en';
+import hiring from './hiring.en';
+import assistant from './assistant.en';
 
-export const english = { common, organization, personnel, errors };
+export const english = { common, organization, personnel, hiring, assistant, errors };
 export const resources = { en: english };
 
 // Each portal has its own JS realm/instance. No cookies, server locale or user preference is implied.
@@ -75,6 +77,10 @@ export function problemMessage(code?: string, locale = i18n.language) {
 export function permissionLabel(key: string, locale = i18n.language) {
   const translate = i18n.getFixedT(locale, 'common');
   switch (key) {
+    case 'hiring.criteria.view':
+      return translate(($) => $['permission.hiring.criteria.view']);
+    case 'hiring.criteria.maintain':
+      return translate(($) => $['permission.hiring.criteria.maintain']);
     case 'personnel.people.assign-hr':
       return translate(($) => $['permission.personnel.people.assign-hr']);
     case 'personnel.people.view':

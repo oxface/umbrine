@@ -1,5 +1,7 @@
 {
   "repository": "https://github.com/oxface/modulith-foundry.git",
-  "revision": "7f11c59a1e1c00ac5438e8a02c3a39116cbcf70d",
-  "version": "1.0.0-umbrine.7f11c59"
+  "revision": "fd32a65e11bc1f4190d6f54d2102a78916ac515d",
+  "version": "1.0.0-local.1793290091091.g33d5e5a9",
+  "bundle": "vendor/gloaming/1.0.0-local.1793290091091.g33d5e5a9",
+  "manifestSha256": "1b9990b4589e0803a672488d3c40b464fd72d8e7320a2876c7690e7acb82f1c0"
 }

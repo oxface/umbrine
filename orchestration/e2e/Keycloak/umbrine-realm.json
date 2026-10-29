@@ -13,10 +13,14 @@
       "standardFlowEnabled": true,
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": false,
-      "redirectUris": ["${UMBRINE_CALLBACK}", "${UMBRINE_PERSONNEL_CALLBACK}"],
+      "redirectUris": [
+        "${UMBRINE_CALLBACK}",
+        "${UMBRINE_PERSONNEL_CALLBACK}",
+        "${UMBRINE_HIRING_CALLBACK}"
+      ],
       "attributes": {
         "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "${UMBRINE_LOGOUT_CALLBACK}##${UMBRINE_PERSONNEL_LOGOUT_CALLBACK}"
+        "post.logout.redirect.uris": "${UMBRINE_LOGOUT_CALLBACK}##${UMBRINE_PERSONNEL_LOGOUT_CALLBACK}##${UMBRINE_HIRING_LOGOUT_CALLBACK}"
       },
       "defaultClientScopes": ["profile", "email"]
     }

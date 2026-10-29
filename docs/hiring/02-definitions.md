@@ -11,6 +11,12 @@ or interchangeable proficiency across criteria. This initial scale was selected 
 2026. Other criteria can select a different rating scale, such as the English-language scale in
 the source checklists. The scale is business configuration; agent instructions do not own it.
 
+Organization maintainers can configure the initial scale for new criteria: ordered level labels
+with stable keys and 2–10 levels. A criterion copies those defaults when created. Changing the
+organization default leaves existing drafts and immutable published revisions unchanged; authors
+can still customize a criterion's own scale. Default changes require Hiring definition-maintenance
+authority and retain audit history. With no organization override, use the initial proficiency scale.
+
 ## Reusable definitions
 
 Reusable Opening types, role profiles/checklists and a questions library support definition authoring. An Opening type primarily describes assessment scope: for example, .NET Developer identifies the assessment areas normally relevant to that kind of hiring need. Hiring role/seniority expectations can suggest different target levels for different criteria.
@@ -119,9 +125,7 @@ authoritative. Keep source provenance and the text used for reconciliation, but 
 interviewing does not depend on reading the original PDF. Replacing a source file alone does not
 change those definitions; another reconciliation/adoption is explicit.
 
-Saved record context, its editor and the matching/reconciliation UI are not delivered by the
-current single-criterion agent foundation. File ingestion and bulk matching remain optional
-later increments. The first reusable business flow does not require either.
+The [first criterion implementation](03-criterion-authoring-implementation.md) now saves record Context and supports manual/AI-assisted rubric authoring. File ingestion, bulk matching and cross-criterion reconciliation remain optional later increments. The first reusable business flow does not require them.
 
 ## Open questions
 

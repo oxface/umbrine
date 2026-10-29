@@ -23,6 +23,10 @@ test('global unsaved-change decisions protect organization edits and persist the
   await organization(page, 'guard');
   const name = page.getByLabel('Organization name', { exact: true });
   await name.fill('Unfinished organization edit');
+  await expect(page.getByRole('status', { name: 'Activity', exact: true })).toHaveAttribute(
+    'data-state',
+    'unsaved',
+  );
   await page.getByRole('tab', { name: 'Membership', exact: true }).click();
   await page.getByRole('tab', { name: 'General', exact: true }).click();
   await expect(name).toHaveValue('Unfinished organization edit');
@@ -108,4 +112,22 @@ test('shared error fallback handles unowned request failures and render failures
   await personnel.unroute(`**${root}/personnel/people`);
   await personnel.getByRole('button', { name: 'Reload page', exact: true }).click();
   await expect(personnel.getByRole('heading', { name: 'People', exact: true })).toBeVisible();
+});
+
+test('direct grants display shell saving and saved feedback', async ({ page }) => {
+  await organization(page, 'saving');
+  await page.getByRole('tab', { name: 'Permissions', exact: true }).click();
+  await page.getByRole('tab', { name: 'Direct grants', exact: true }).click();
+  await page.route('**/business-grants/*', async (route) => {
+    if (route.request().method() === 'PUT')
+      await new Promise((resolve) => setTimeout(resolve, 700));
+    await route.continue();
+  });
+  const grant = page.getByRole('checkbox', { name: /^View people for/ });
+  await grant.check();
+  const activity = page.getByRole('status', { name: 'Activity', exact: true });
+  await expect(activity).toHaveAttribute('data-state', 'saving');
+  await expect(activity).toContainText('Saving…');
+  await expect(activity).toContainText('Changes saved');
+  await expect(grant).toBeChecked();
 });

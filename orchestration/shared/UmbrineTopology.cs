@@ -23,23 +23,31 @@ public static class UmbrineTopology
             profile
         );
         var personnelPortal = CustomerApplications.AddPersonnelPortal(builder, server, profile);
-        organizationPortal.WithEnvironment(
-            "VITE_ORGANIZATION_ORIGIN",
-            organizationPortal.GetEndpoint("http", KnownNetworkIdentifiers.LocalhostNetwork)
-        );
-        personnelPortal.WithEnvironment(
-            "VITE_PERSONNEL_ORIGIN",
-            personnelPortal.GetEndpoint("http", KnownNetworkIdentifiers.LocalhostNetwork)
-        );
-        organizationPortal.WithEnvironment(
-            "VITE_PERSONNEL_ORIGIN",
-            personnelPortal.GetEndpoint("http", KnownNetworkIdentifiers.LocalhostNetwork)
-        );
-        personnelPortal.WithEnvironment(
-            "VITE_ORGANIZATION_ORIGIN",
-            organizationPortal.GetEndpoint("http", KnownNetworkIdentifiers.LocalhostNetwork)
-        );
+        var hiringPortal = CustomerApplications.AddHiringPortal(builder, server, profile);
+        foreach (var portal in new[] { organizationPortal, personnelPortal, hiringPortal })
+        {
+            portal.WithEnvironment(
+                "VITE_ORGANIZATION_ORIGIN",
+                organizationPortal.GetEndpoint("http", KnownNetworkIdentifiers.LocalhostNetwork)
+            );
+            portal.WithEnvironment(
+                "VITE_PERSONNEL_ORIGIN",
+                personnelPortal.GetEndpoint("http", KnownNetworkIdentifiers.LocalhostNetwork)
+            );
+            portal.WithEnvironment(
+                "VITE_HIRING_ORIGIN",
+                hiringPortal.GetEndpoint("http", KnownNetworkIdentifiers.LocalhostNetwork)
+            );
+        }
+
         Mail.Configure(builder, worker, organizationPortal, profile);
-        Identity.Configure(builder, server, organizationPortal, personnelPortal, profile);
+        Identity.Configure(
+            builder,
+            server,
+            organizationPortal,
+            personnelPortal,
+            hiringPortal,
+            profile
+        );
     }
 }

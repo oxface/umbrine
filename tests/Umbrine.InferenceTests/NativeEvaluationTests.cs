@@ -30,7 +30,7 @@ public sealed class NativeEvaluationTests
             Interpretation = new(EvaluationRating.Unacceptable, true),
         };
         Assert.True(
-            EvaluationGate.MatchesExpectedFailures(
+            CalibrationExpectations.MatchesExpectedFailures(
                 result,
                 [.. evaluator.EvaluationMetricNames, "CriterionQuality"],
                 evaluator.EvaluationMetricNames,
@@ -38,7 +38,7 @@ public sealed class NativeEvaluationTests
             )
         );
         Assert.False(
-            EvaluationGate.MatchesExpectedFailures(
+            CalibrationExpectations.MatchesExpectedFailures(
                 result,
                 [.. evaluator.EvaluationMetricNames, "CriterionQuality", "Coherence"],
                 evaluator.EvaluationMetricNames,
@@ -54,14 +54,14 @@ public sealed class NativeEvaluationTests
                 )
             );
         Assert.False(
-            EvaluationGate.MatchesExpectedFailures(
+            CalibrationExpectations.MatchesExpectedFailures(
                 result,
                 [.. evaluator.EvaluationMetricNames, "CriterionQuality"],
                 evaluator.EvaluationMetricNames,
                 ["CriterionQuality"]
             )
         );
-        Assert.False(EvaluationGate.Passed(new EvaluationResult(), []));
+        Assert.False(Gloaming.Evaluations.EvaluationGate.Passed(new EvaluationResult(), []));
     }
 
     [Theory]
@@ -102,40 +102,32 @@ public sealed class NativeEvaluationTests
             response,
             cancellationToken: TestContext.Current.CancellationToken
         );
-        Assert.Equal(expected, EvaluationGate.Passed(result, evaluator.EvaluationMetricNames));
+        Assert.Equal(
+            expected,
+            Gloaming.Evaluations.EvaluationGate.Passed(result, evaluator.EvaluationMetricNames)
+        );
     }
 
     [Fact]
     public void EvaluationGate_MissingUnknownOrErroredMetric_FailsScenario()
     {
-        Assert.False(EvaluationGate.Passed(new EvaluationResult(), ["Relevance"]));
+        Assert.False(
+            Gloaming.Evaluations.EvaluationGate.Passed(new EvaluationResult(), ["Relevance"])
+        );
         var metric = new NumericMetric("Relevance", 5)
         {
             Interpretation = new(EvaluationRating.Unknown, false),
         };
-        Assert.False(EvaluationGate.Passed(new EvaluationResult(metric), ["Relevance"]));
+        Assert.False(
+            Gloaming.Evaluations.EvaluationGate.Passed(new EvaluationResult(metric), ["Relevance"])
+        );
         metric.Interpretation = new(EvaluationRating.Good, false);
         metric.AddDiagnostics(
             new EvaluationDiagnostic(EvaluationDiagnosticSeverity.Error, "Synthetic judge failure")
         );
-        Assert.False(EvaluationGate.Passed(new EvaluationResult(metric), ["Relevance"]));
-    }
-
-    [Fact]
-    public async Task CallBudget_CombinedGenerationAndJudgeCalls_RejectsOverLimitBeforeTransport()
-    {
-        var budget = new CallBudget(1);
-        using var primary = budget.Wrap(FixtureChatClient.From(CriterionExamples.Draft));
-        using var judge = budget.Wrap(FixtureChatClient.From(CriterionExamples.Draft));
-        await primary.GetResponseAsync(
-            [],
-            cancellationToken: TestContext.Current.CancellationToken
+        Assert.False(
+            Gloaming.Evaluations.EvaluationGate.Passed(new EvaluationResult(metric), ["Relevance"])
         );
-        var error = await Assert.ThrowsAsync<InferenceException>(() =>
-            judge.GetResponseAsync([], cancellationToken: TestContext.Current.CancellationToken)
-        );
-        Assert.Equal(InferenceFailure.CallLimit, error.Failure);
-        Assert.Equal(1, budget.Calls);
     }
 
     [Fact]

@@ -9,9 +9,11 @@ var worker = builder.AddProject<Projects.Umbrine_Worker>("worker", launchProfile
 var migrator = builder.AddProject<Projects.Umbrine_Migrator>("migrator", launchProfileName: null);
 
 UmbrineTopology.Configure(builder, AppHostProfile.EndToEnd, server, migrator, worker);
+server.WithEnvironment("Inference__DeterministicTestClient", "true");
 
 var organization = builder.CreateResourceBuilder<ViteAppResource>("organization-portal");
 var personnel = builder.CreateResourceBuilder<ViteAppResource>("personnel-portal");
+var hiring = builder.CreateResourceBuilder<ViteAppResource>("hiring-portal");
 var mail = builder.CreateResourceBuilder<ContainerResource>("mail");
 var repository = Path.GetFullPath("../..", builder.AppHostDirectory);
 var playwright = builder
@@ -29,6 +31,11 @@ var playwright = builder
         "UMBRINE_E2E_MAIL_ORIGIN",
         mail.GetEndpoint("http", KnownNetworkIdentifiers.LocalhostNetwork)
     )
+    .WithEnvironment(
+        "UMBRINE_E2E_HIRING_ORIGIN",
+        hiring.GetEndpoint("http", KnownNetworkIdentifiers.LocalhostNetwork)
+    )
+    .WaitFor(hiring)
     .WaitFor(organization)
     .WaitFor(personnel)
     .WaitFor(worker)

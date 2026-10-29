@@ -2,12 +2,12 @@
 
 For product behavior, ownership or documentation edits, start at [docs/index.md](docs/index.md)
 and read the owning slice. For implementation/setup commands, use
-[the foundation guide](docs/architecture/03-foundation-implementation.md).
+[the foundation guide](docs/architecture/implementation/03-foundation-implementation.md).
 
 For AI agents, tools, context/history, workflow graphs, human input, checkpoints or evaluations,
 use Microsoft Agent Framework and Microsoft's evaluation libraries. Read
-[the inference guide](docs/architecture/03-inference-evals-implementation.md) and its linked
-[API research](docs/architecture/03-agent-framework-research.md) before changing those paths.
+[the inference guide](docs/architecture/implementation/03-inference-evals-implementation.md) and its linked
+[API research](docs/architecture/research/03-agent-framework-research.md) before changing those paths.
 
 ## Readability and ownership
 
@@ -21,6 +21,18 @@ use Microsoft Agent Framework and Microsoft's evaluation libraries. Read
 - Modules own migrations and module-specific provisioning. Hosts explicitly compose selected
   setup operations and own infrastructure configuration. Prefer framework facilities for
   generic HTTP/security utilities before adding project utility wrappers.
+
+## Frontend conventions
+
+Prefer shared shadcn Base UI components and Tailwind utilities. Extract repeated UI/behavior
+into components. Global CSS is appropriate for theme tokens, base styles, shared layout,
+custom utilities and third-party integration; use cascade layers to preserve utility overrides.
+Use the semantic color tokens in `packages/ui/src/styles/globals.css` so theme changes apply
+across portals.
+
+Before v1, local and test data is disposable. Design for the current model; omit legacy data
+compatibility, backfills and migration bridges unless explicitly requested. Preserve developer
+data during routine work unless its deletion is authorized.
 
 ## Verification and review
 

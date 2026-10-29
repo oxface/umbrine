@@ -1,3 +1,4 @@
+import { PlusIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useLocale, useTranslation } from '@umbrine/i18n';
 import { permissionLabel } from '@umbrine/api-client';
@@ -31,6 +32,7 @@ export function BusinessRolesPanel({ organizationSlug }: { organizationSlug: str
           {t(($) => $['roles.description'])}
         </p>
         <Button onClick={() => setEditing({ role: null })} disabled={!data}>
+          <PlusIcon aria-hidden="true" />
           {t(($) => $['roles.new'])}
         </Button>
       </div>

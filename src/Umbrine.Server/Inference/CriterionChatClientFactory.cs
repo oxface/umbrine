@@ -1,0 +1,41 @@
+using System.Runtime.CompilerServices;
+using Microsoft.Extensions.AI;
+using Microsoft.Extensions.Options;
+using Umbrine.Hiring.Criteria.Authoring;
+using Umbrine.Inference.Foundry;
+
+namespace Umbrine.Server.Inference;
+
+internal sealed class CriterionChatClientFactory(IOptions<FoundryOptions> options)
+    : ICriterionChatClientFactory
+{
+    public bool IsAvailable => !string.IsNullOrWhiteSpace(options.Value.ApiKey);
+
+    public IChatClient Create(string model) =>
+        IsAvailable
+            ? FoundryChatClientFactory.Create(options.Value, model)
+            : new UnavailableChatClient();
+
+    private sealed class UnavailableChatClient : IChatClient
+    {
+        public Task<ChatResponse> GetResponseAsync(
+            IEnumerable<ChatMessage> messages,
+            ChatOptions? options = null,
+            CancellationToken cancellationToken = default
+        ) => throw new InvalidOperationException("Inference is not configured.");
+
+        public async IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(
+            IEnumerable<ChatMessage> messages,
+            ChatOptions? options = null,
+            [EnumeratorCancellation] CancellationToken cancellationToken = default
+        )
+        {
+            await GetResponseAsync(messages, options, cancellationToken);
+            yield break;
+        }
+
+        public object? GetService(Type serviceType, object? serviceKey = null) => null;
+
+        public void Dispose() { }
+    }
+}

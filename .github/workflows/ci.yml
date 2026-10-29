@@ -31,16 +31,7 @@ jobs:
         with:
           node-version: 24.21.0
       - uses: pnpm/action-setup@v4
-      # The pinned-source bridge is temporary until Gloaming publishes immutable packages.
-      # A private Gloaming repository needs a fine-grained read-only repository token.
-      - uses: actions/checkout@v4
-        with:
-          repository: oxface/modulith-foundry
-          ref: 7f11c59a1e1c00ac5438e8a02c3a39116cbcf70d
-          path: .artifacts/gloaming-checkout
-          token: ${{ secrets.GLOAMING_READ_TOKEN || github.token }}
-          persist-credentials: false
-      - run: node eng/prepare-gloaming.mjs --source .artifacts/gloaming-checkout
+      - run: node eng/prepare-gloaming.mjs
       - run: pnpm install --frozen-lockfile
       - run: npm ci --prefix orchestration/local
       - run: dotnet tool restore

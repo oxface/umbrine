@@ -15,7 +15,7 @@ export function RecordTabs({
       <TabsList
         aria-label={label}
         variant="line"
-        className="w-full max-w-full justify-start overflow-x-auto border-b border-border pb-2 group-data-[orientation=horizontal]/tabs:h-12"
+        className="w-full max-w-full justify-start overflow-x-auto overflow-y-hidden border-b border-border pb-2 group-data-[orientation=horizontal]/tabs:h-12"
       >
         {items.map((item) => (
           <TabsTrigger

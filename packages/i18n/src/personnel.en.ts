@@ -1,4 +1,5 @@
 export default {
+  'applicationShell.hiring': 'Hiring',
   'personView.profileApplied': 'Profile applied',
   'candidate.yourHr': 'Your responsible HR',
   'candidate.sharedHr': 'Shares HR responsibility with you',

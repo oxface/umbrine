@@ -20,6 +20,6 @@ Shell and base styles consume theme variables and the brand is a slot, so later 
 branding can be applied consistently. Branding configuration/loading and organization-specific
 logos are not implemented; choose their ownership when that feature is introduced.
 
-The [foundation guide](../../docs/architecture/03-foundation-implementation.md) owns setup and
+The [foundation guide](../../docs/architecture/implementation/03-foundation-implementation.md) owns setup and
 verification; the [identity strategy](../../docs/architecture/03-identity-and-isolation.md)
 explains cookies, provider SSO, admission and module permissions.

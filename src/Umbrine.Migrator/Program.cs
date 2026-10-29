@@ -1,6 +1,8 @@
 using Azure.Storage.Blobs;
 using Umbrine.Access;
 using Umbrine.Access.Persistence.Setup;
+using Umbrine.Hiring.Persistence.Setup;
+using Umbrine.Inference.Allowance;
 using Umbrine.Migrator;
 using Umbrine.Personnel.Persistence.Setup;
 
@@ -37,6 +39,8 @@ await AccessDatabaseSetup.ApplyAsync(
 );
 
 await PersonnelDatabaseSetup.ApplyAsync(setup, customerRole, CancellationToken.None);
+await HiringDatabaseSetup.ApplyAsync(setup, customerRole, CancellationToken.None);
+await InferenceDatabaseSetup.ApplyAsync(setup, customerRole, CancellationToken.None);
 
 if (builder.Configuration.GetConnectionString("DataProtection") is { Length: > 0 } storage)
 {

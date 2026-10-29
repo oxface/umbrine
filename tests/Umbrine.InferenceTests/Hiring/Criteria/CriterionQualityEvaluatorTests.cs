@@ -34,7 +34,10 @@ public sealed class CriterionQualityEvaluatorTests
             cancellationToken: TestContext.Current.CancellationToken
         );
 
-        Assert.Equal(acceptable, EvaluationGate.Passed(result, evaluator.EvaluationMetricNames));
+        Assert.Equal(
+            acceptable,
+            Gloaming.Evaluations.EvaluationGate.Passed(result, evaluator.EvaluationMetricNames)
+        );
         Assert.Single(client.Requests);
         Assert.Contains("thresholds", Assert.Single(client.Options)!.Instructions);
         Assert.Contains(

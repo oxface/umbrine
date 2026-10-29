@@ -1,3 +1,4 @@
+using Umbrine.Personnel;
 using Umbrine.Personnel.Contracts;
 using Umbrine.Server.Http;
 
@@ -5,6 +6,15 @@ namespace Umbrine.Server.Endpoints.Personnel;
 
 internal static class PersonnelEndpoints
 {
+    internal static IServiceCollection AddPersonnelHttp(
+        this IServiceCollection services,
+        string connectionString
+    )
+    {
+        services.AddExceptionHandler<PersonnelExceptionHandler>();
+        return services.AddPersonnelModule(connectionString);
+    }
+
     internal static void Map(RouteGroupBuilder organization)
     {
         var people = organization

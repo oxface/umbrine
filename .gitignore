@@ -447,3 +447,6 @@ src/Umbrine.Server/wwwroot/
 /.vscode/*
 !/.vscode/launch.json
 !/.vscode/settings.json
+
+# Retained immutable Gloaming delivery for locked local and CI restores.
+!/vendor/gloaming/1.0.0-local.1793290091091.g33d5e5a9/feed/*.nupkg

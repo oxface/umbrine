@@ -12,14 +12,16 @@ public sealed record AgentEvaluationSuite(
     Func<IChatClient, string, ChatOptions, AIAgent> CreateAgent,
     IReadOnlyList<AgentEvaluationScenario> Scenarios,
     IReadOnlyList<string> VersionTags,
-    int JudgeCallsPerScenario
+    int JudgeCallsPerScenario,
+    string DatasetVersion
 );
 
 public sealed record AgentEvaluationScenario(
     string Id,
     EvalItem Item,
-    Func<string?, IReadOnlyList<IEvaluator>> CreateChecks,
+    Func<IReadOnlyList<IEvaluator>> CreateChecks,
     Func<IReadOnlyList<IEvaluator>> CreateJudges,
     IReadOnlyList<string> ExpectedFailedMetrics,
-    string Split = "regression"
+    string Split = "regression",
+    IReadOnlyList<string>? Tags = null
 );
