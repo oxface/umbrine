@@ -4,6 +4,13 @@
     {
       "type": "aspire",
       "request": "launch",
+      "name": "Aspire: Launch evals AppHost (explicit start)",
+      "program": "${workspaceFolder}/orchestration/evals/Umbrine.Evals.AppHost.csproj",
+      "dashboardBrowser": "notification"
+    },
+    {
+      "type": "aspire",
+      "request": "launch",
       "name": "Aspire: Launch default AppHost",
       "program": "${workspaceFolder}",
       "dashboardBrowser": "notification"

@@ -11,6 +11,8 @@ Cross-cutting technical direction. Platform owns user-visible shared behavior; a
 | [03-business-roles.md](03-business-roles.md) | Delivered organization-defined roles, additive grants, membership, history and UI |
 | [03-identity-and-isolation.md](03-identity-and-isolation.md) | Admission, identity, cookies, credentials, tenancy and resource authorization |
 | [03-inference-and-data.md](03-inference-and-data.md) | Inference spending, pseudonymization, revisions, deletion and audit |
+| [03-inference-evals-implementation.md](03-inference-evals-implementation.md) | Native MAF criterion agent/review graph, checkpoint recovery proof, Foundry parameters and deterministic/judge eval reports |
+| [03-agent-framework-research.md](03-agent-framework-research.md) | Pinned Microsoft API/source evidence for agents, tools, context/history, checkpoints, typed human input, Durable Task hosting and evaluation |
 | [03-list-workspaces-research.md](03-list-workspaces-research.md) | Record-list evidence, comparison verdict, shared controls and pending backend query work |
 | [03-ui-and-calendar.md](03-ui-and-calendar.md) | Localization contracts, dates and draft/concurrency representation |
 | [03-operations.md](03-operations.md) | Hosting, deployment, local development, email and deferred offline archival |
@@ -38,5 +40,6 @@ This slice has no separate level-2 product specification. [Platform](../platform
 - [0006: Target Azure Container Apps through Aspire](adr/0006-aca-through-aspire.md)
 - [0007: Prefer Kafka for messaging and event streaming](adr/0007-kafka-for-messaging-and-event-streaming.md)
 - [0008: Use public slugs while retaining stable internal identities](adr/0008-public-slugs-and-stable-identities.md)
+- [0009: Use Microsoft Agent Framework for AI execution and workflows](adr/0009-use-microsoft-agent-framework.md)
 
 Each ADR identifies when the decision was recorded and whether its rationale is retrospective or directly agreed. Accepted records describe intended design, with implementation and validation status kept explicit.

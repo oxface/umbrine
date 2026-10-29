@@ -7,6 +7,11 @@ Shared admission, availability and draft concepts. [Root vocabulary](../domain.m
 **Draft**:
 An in-progress business record whose content has not yet been submitted or otherwise finalized.
 
+**Authoring context**:
+Saved background, intent and constraints used to prepare a business record or related content.
+It is editable business content, distinct from the resulting structured definition and a private
+drafting conversation.
+
 **Handbook**:
 An organization's set of information pages and related references presented within Employee Portal.
 

@@ -83,6 +83,13 @@ Pending responsibilities can be manually reassigned; [personal-work rules](02-pe
 
 Separate organization administration, commercial access and controlled rollout. Organization administration enables/disables capabilities and configures their use. Umbrine manages commercial entitlements through the Operator application, alongside the separate inference allowance controls. Organization administrators cannot grant themselves commercial entitlements merely by activating a capability. Entitlements describe permitted use under applicable terms and do not inherently imply a charge. Operator also manages organization-level preview/rollout eligibility; code deployment remains in the deployment workflow. Individual resource permissions and inference allowances remain separate from all three. Do not build a generalized licensing or rollout engine before concrete implementation needs establish its shape.
 
+The Operator staff portal should let authorized staff grant or adjust an organization's monthly
+token and spending limits, including requests for additional allowance. Initially this funds
+demos from the operator's budget. Subscription-based funding and organization-supplied provider
+credentials are future options; neither is implemented or selected as the v1 billing model.
+[Technical controls](../architecture/03-inference-and-data.md#funded-inference) own admission and
+concurrent spending enforcement.
+
 Capability availability applies wherever the behavior appears. Planned administrative deactivation follows the [deadline-based wind-down](#capability-wind-down-and-retention), including Growth behavior exposed through Employee and other entry points. Related inbox actions, reminders and backend operations respect that lifecycle. Backend enforcement combines applicable availability controls with user permissions. Disabling a capability is not itself a data-deletion instruction or a revocation of the owning module's shared records from other permitted uses.
 
 Common business data has one authoritative owner and may be projected or presented elsewhere. Do not build separate lightweight people records inside each application or duplicate each workflow into variants depending on optional Personnel access. Shared foundational capabilities should be consistently available to applications that require them, with explicit dependencies where necessary.

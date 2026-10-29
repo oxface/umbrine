@@ -3,6 +3,13 @@
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
   </PropertyGroup>
   <ItemGroup>
+    <PackageVersion Include="OpenAI" Version="[2.14.0]" />
+    <PackageVersion Include="Microsoft.Agents.AI" Version="[1.26.0]" />
+    <PackageVersion Include="Microsoft.Agents.AI.OpenAI" Version="[1.26.0]" />
+    <PackageVersion Include="Microsoft.Agents.AI.Workflows" Version="[1.26.0]" />
+    <PackageVersion Include="Microsoft.Extensions.AI.Evaluation" Version="[10.11.0]" />
+    <PackageVersion Include="Microsoft.Extensions.AI.Evaluation.Quality" Version="[10.11.0]" />
+    <PackageVersion Include="Microsoft.Extensions.AI.Evaluation.Reporting" Version="[10.11.0]" />
     <!-- Aspire CLI parses this as a semantic version; dependency locks pin the resolved version. -->
     <PackageVersion Include="Aspire.Hosting.AppHost" Version="13.6.4" />
     <PackageVersion Include="Aspire.Hosting.PostgreSQL" Version="[13.6.4]" />

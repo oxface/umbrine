@@ -16,3 +16,7 @@ dotnet_diagnostic.IDE2003.severity = warning
 
 [**/Persistence/Migrations/*.cs]
 generated_code = true
+
+[tests/**/*.cs]
+# Test names use Unit_Behavior_ExpectedResult.
+dotnet_diagnostic.CA1707.severity = none

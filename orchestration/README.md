@@ -1,5 +1,9 @@
 # Orchestration
 
+The [Foundry/eval guide](../docs/architecture/03-inference-evals-implementation.md) covers the
+separate `evals` AppHost, native per-AppHost parameters and explicitly started offline/live
+runs with optional model judges and Microsoft HTML/JSON reports.
+
 `local/` owns the C# development AppHost and an independent npm-locked Aspire CLI.
 Install it with `npm ci --prefix orchestration/local`, then use `pnpm dev` from the
 repository root. Application dependencies remain in the pnpm workspace; the AppHost

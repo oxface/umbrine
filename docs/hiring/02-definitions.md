@@ -4,11 +4,55 @@
 
 Hiring uses **Assessment criterion**, **Opening requirement** and **Assessment rubric**. Growth uses **Skill** and its internal development framework. The two domains may have different lists and assessment meanings; any reuse or mapping is explicit. Several Openings may reuse Hiring definitions while selecting different expectations and rubrics. Shared terminology or similar names do not imply equivalent outcomes.
 
+The initial technical proficiency default uses **None, Basic, Good, Strong, Expert**, in that order, with
+criterion-specific descriptions. None expresses assessed absence of proficiency; it remains
+distinct from [Unassessed](01-domain.md#language). These labels do not imply employee seniority
+or interchangeable proficiency across criteria. This initial scale was selected on 28 October
+2026. Other criteria can select a different rating scale, such as the English-language scale in
+the source checklists. The scale is business configuration; agent instructions do not own it.
+
 ## Reusable definitions
 
 Reusable Opening types, role profiles/checklists and a questions library support definition authoring. An Opening type primarily describes assessment scope: for example, .NET Developer identifies the assessment areas normally relevant to that kind of hiring need. Hiring role/seniority expectations can suggest different target levels for different criteria.
 
 The specific Opening explicitly adopts its assessment criteria, rubric revisions, targets and priorities, tailoring those expectations to the work. A senior .NET Opening for a project without cloud-infrastructure responsibilities may use a less demanding cloud target or lower priority than usual. Seniority does not imply the same required level in every criterion. Adjust the Opening's expectations while preserving the candidate's assessed proficiency against the selected rubric.
+
+### Opening type revision and changing inputs
+
+"Checklist" describes the selected criteria and rubrics presented for an Opening type or
+Opening; it does not introduce an additional business object between them.
+
+An Opening type revision references reusable **criterion revisions**. A criterion is a library
+definition with its own history; it is not an owned child copied into each Opening type.
+The same criterion revision can participate in several Opening type revisions. Ordering and
+type-specific selection belong to that relationship; Opening-specific targets remain explicit.
+
+Draft Opening type revisions may reference draft criterion revisions. The 29 October publication
+rule is to require every referenced criterion revision to be published before publishing the
+Opening type revision. Publishing the type neither publishes dependencies automatically nor
+silently substitutes another criterion revision. This permits parallel drafting while ensuring
+a published definition has stable dependencies. Linking an Opening to a draft type revision
+remains allowed under the rule below; it is separate from publishing reusable definitions.
+
+An Opening links to a selected Opening type **revision**, rather than following an unqualified
+type or retaining only an untraceable copy. The founder confirmed on 28 October 2026 that the
+selected revision may still be a draft under editing. Publication is not a prerequisite for that
+connection. Keep Opening-specific targets, priorities and deliberate checklist amendments explicit.
+
+Changing the selected draft revision can invalidate derived plans, briefs and other inference.
+Show which content those artifacts used, mark affected proposals as stale and allow regeneration
+against the changed checklist. Preserve human edits, reviewed outputs and completed assessments;
+regeneration does not silently replace them. A published revision is immutable; adoption of a
+different revision remains explicit. Requiring a selected revision before interview readiness is
+the working recommendation; whether an initial Opening draft can be unlinked remains open.
+
+The working selection proposal, clarified on 29 October 2026, is to choose an existing Opening
+type when creating an Opening and default to its current working revision, including a draft.
+Show which revision is selected and allow an explicit switch with a review of changed criteria,
+rubrics and Opening-specific amendments. Edits within that selected draft affect its current
+content and can stale dependent inference. Creating a different revision should offer an update
+rather than silently move every existing Opening to it. Automatic following of newly created
+revisions is not selected; this interaction remains proposed for review.
 
 ### Library publication
 
@@ -34,7 +78,11 @@ These level references are guidance rather than a separate question-score scale.
 
 Two founder-supplied checklist PDFs were inspected on 15 October 2026: an Intern .NET Developer checklist (8 pages) and a Senior Full Stack Engineer with AI checklist (12 pages). Both include full five-level scales, including an overall candidate-seniority scale, so their opening titles do not establish per-criterion target levels. They share several assessment subjects with differently worded rubrics, and the full-stack example combines development tools and SDLC that the .NET example separates. Equal bar numbers also represent different meanings across language proficiency, technical rubrics and overall seniority. These are examples to inform later design, not normative Umbrine rules.
 
-These are recorded observations from the earlier inspection; the PDFs are not present in this checkout, and cleanup has not independently rechecked them.
+Both attached PDFs were inspected again on 28 October 2026. Fullstack's Code Quality repeats the
+same None/Basic description; its Development & SDLC Tools combines two .NET subjects and includes
+a source-specific averaging instruction. Reconciliation should surface these differences for
+review. Source instructions are not automatically Umbrine assessment rules. The originals remain
+user attachments, not repository fixtures; the eval cases use adapted, synthetic examples.
 
 ## Imports and assisted authoring
 
@@ -44,6 +92,37 @@ Distinguish structured data import from AI-assisted definition authoring. Interp
 
 [Structured imports](../platform/02-data-and-content.md#import-and-onboarding) use Umbrine-defined CSV templates. Reading a PDF/DOCX as inference context is a different operation, with source-backed statements and proposed interpretation kept distinct.
 
+### File sources, matching and reconciliation
+
+Start with creating a criterion or selecting an existing one, pasting notes into saved
+[authoring context](../platform/02-ai-assistance.md#saved-authoring-context), and iteratively
+reconciling the rubric with that intent. Maintainers can edit the context and rubric manually
+through the same flow. This preference, confirmed on 29 October 2026, supersedes the preceding
+file-first recommendation. Company-specific PDF layouts must not prescribe the product journey.
+
+An Opening type can also have its own saved context for later definition and plan authoring.
+Optional file sources may be added when retaining originals or avoiding manual text extraction
+has demonstrated value. They follow the [source contract](../platform/02-data-and-content.md#inference-sources)
+and feed the same authoring flow. Uploading a file does not itself create or update definitions.
+
+For each proposed criterion, the maintainer explicitly chooses to reuse an existing revision,
+reconcile into a new draft revision of the shared criterion, or create a separate criterion when
+the assessment meaning genuinely differs. Similar names and model-suggested matches are evidence,
+not identity. Different Opening targets alone do not justify duplicating a criterion or changing
+its rubric. One source section can overlap several existing criteria, as the combined tooling
+example demonstrates; do not force every match into a one-to-one merge.
+
+Show proposed changes and unresolved conflicts. Applying a proposal updates an editable draft;
+publication and adoption remain normal human actions. Published criteria used elsewhere do not
+change implicitly. Once adopted, the structured criterion/rubric and Opening type revisions are
+authoritative. Keep source provenance and the text used for reconciliation, but ordinary
+interviewing does not depend on reading the original PDF. Replacing a source file alone does not
+change those definitions; another reconciliation/adoption is explicit.
+
+Saved record context, its editor and the matching/reconciliation UI are not delivered by the
+current single-criterion agent foundation. File ingestion and bulk matching remain optional
+later increments. The first reusable business flow does not require either.
+
 ## Open questions
 
-Organization ownership and direct publication by designated maintainers are agreed. Reusable questions/exercises, primary assessment-criterion links, optional intended rubric levels, level-related guidance and human-reviewed AI selection into plans are agreed for v1. Assessment remains criterion-based rather than introducing separate question scores. Detailed maintainer permissions, link cardinality, reusable default/variation authoring, rubric revision mechanics and precise import formats remain focused design. Opening types primarily supply assessment scope; role/seniority expectations and Opening-specific targets/priorities remain distinct. Stable identities support reuse, but names alone do not establish equivalence. No universal Growth/Hiring catalog is selected.
+Organization ownership and direct publication by designated maintainers are agreed. Reusable questions/exercises, primary assessment-criterion links, optional intended rubric levels, level-related guidance and human-reviewed AI selection into plans are agreed for v1. Assessment remains criterion-based rather than introducing separate question scores. Detailed maintainer permissions, question/exercise link cardinality, reusable default/variation authoring, rubric revision mechanics and precise import formats remain focused design. Opening types primarily supply assessment scope; role/seniority expectations and Opening-specific targets/priorities remain distinct. Stable identities support reuse, but names alone do not establish equivalence. No universal Growth/Hiring catalog is selected.

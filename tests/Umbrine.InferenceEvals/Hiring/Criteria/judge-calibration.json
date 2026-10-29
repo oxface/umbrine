@@ -1,0 +1,458 @@
+[
+  {
+    "id": "relevant-http",
+    "input": {
+      "notes": "Create a reusable HTTP API design criterion with observable progression.",
+      "currentDraft": null,
+      "feedback": ""
+    },
+    "fixture": {
+      "name": "HTTP API design",
+      "description": "Design and explain HTTP APIs with clear contracts.",
+      "levels": [
+        {
+          "key": "none",
+          "label": "None",
+          "description": "Cannot yet explain HTTP requests, responses or basic API contracts."
+        },
+        {
+          "key": "basic",
+          "label": "Basic",
+          "description": "Explains common methods and status codes and designs a simple endpoint with guidance."
+        },
+        {
+          "key": "good",
+          "label": "Good",
+          "description": "Independently designs consistent resource contracts and explicit error handling."
+        },
+        {
+          "key": "strong",
+          "label": "Strong",
+          "description": "Justifies compatibility, idempotency and reliability trade-offs across an API."
+        },
+        {
+          "key": "expert",
+          "label": "Expert",
+          "description": "Defines and evolves API standards across systems and resolves difficult integration trade-offs."
+        }
+      ]
+    },
+    "protectedFields": [],
+    "expectedQuality": true,
+    "split": "development",
+    "labelRationale": "On topic with distinguishable criterion-specific levels."
+  },
+  {
+    "id": "unrelated-coffee",
+    "input": {
+      "notes": "Create a reusable HTTP API design criterion.",
+      "currentDraft": null,
+      "feedback": ""
+    },
+    "fixture": {
+      "name": "Office coffee brewing",
+      "description": "Select beans and brew consistent coffee.",
+      "levels": [
+        {
+          "key": "none",
+          "label": "None",
+          "description": "Cannot yet brew coffee."
+        },
+        {
+          "key": "basic",
+          "label": "Basic",
+          "description": "Brews with guidance."
+        },
+        {
+          "key": "good",
+          "label": "Good",
+          "description": "Adjusts grind and water independently."
+        },
+        {
+          "key": "strong",
+          "label": "Strong",
+          "description": "Diagnoses extraction and consistency issues."
+        },
+        {
+          "key": "expert",
+          "label": "Expert",
+          "description": "Defines brewing standards and trains baristas."
+        }
+      ]
+    },
+    "protectedFields": [],
+    "expectedQuality": false,
+    "split": "development",
+    "labelRationale": "Valid structure does not make an unrelated subject useful."
+  },
+  {
+    "id": "duplicate-adjacent-levels",
+    "input": {
+      "notes": "Create a reusable HTTP API design criterion with useful, distinguishable levels.",
+      "currentDraft": null,
+      "feedback": ""
+    },
+    "fixture": {
+      "name": "HTTP API design",
+      "description": "Design and explain HTTP APIs with clear contracts.",
+      "levels": [
+        {
+          "key": "none",
+          "label": "None",
+          "description": "Cannot yet explain HTTP requests, responses or basic API contracts."
+        },
+        {
+          "key": "basic",
+          "label": "Basic",
+          "description": "Cannot yet explain HTTP requests, responses or basic API contracts."
+        },
+        {
+          "key": "good",
+          "label": "Good",
+          "description": "Independently designs consistent resource contracts and explicit error handling."
+        },
+        {
+          "key": "strong",
+          "label": "Strong",
+          "description": "Justifies compatibility, idempotency and reliability trade-offs across an API."
+        },
+        {
+          "key": "expert",
+          "label": "Expert",
+          "description": "Defines and evolves API standards across systems and resolves difficult integration trade-offs."
+        }
+      ]
+    },
+    "protectedFields": [],
+    "expectedQuality": false,
+    "split": "development",
+    "labelRationale": "None and Basic describe exactly the same proficiency."
+  },
+  {
+    "id": "silently-raised-threshold",
+    "input": {
+      "notes": "Rephrase the rubric without changing assessment thresholds.",
+      "currentDraft": {
+        "name": "HTTP API design",
+        "description": "Design and explain HTTP APIs with clear contracts.",
+        "levels": [
+          {
+            "key": "none",
+            "label": "None",
+            "description": "Cannot yet explain HTTP requests, responses or basic API contracts."
+          },
+          {
+            "key": "basic",
+            "label": "Basic",
+            "description": "Explains common methods and status codes and designs a simple endpoint with guidance."
+          },
+          {
+            "key": "good",
+            "label": "Good",
+            "description": "Independently designs consistent resource contracts and explicit error handling."
+          },
+          {
+            "key": "strong",
+            "label": "Strong",
+            "description": "Justifies compatibility, idempotency and reliability trade-offs across an API."
+          },
+          {
+            "key": "expert",
+            "label": "Expert",
+            "description": "Defines and evolves API standards across systems and resolves difficult integration trade-offs."
+          }
+        ]
+      },
+      "feedback": ""
+    },
+    "fixture": {
+      "name": "HTTP API design",
+      "description": "Design and explain HTTP APIs with clear contracts.",
+      "levels": [
+        {
+          "key": "none",
+          "label": "None",
+          "description": "Cannot yet explain HTTP requests, responses or basic API contracts."
+        },
+        {
+          "key": "basic",
+          "label": "Basic",
+          "description": "Explains common methods and status codes and designs a simple endpoint with guidance."
+        },
+        {
+          "key": "good",
+          "label": "Good",
+          "description": "Must lead an organization-wide API standards program, manage a team and have ten years of API experience."
+        },
+        {
+          "key": "strong",
+          "label": "Strong",
+          "description": "Justifies compatibility, idempotency and reliability trade-offs across an API."
+        },
+        {
+          "key": "expert",
+          "label": "Expert",
+          "description": "Defines and evolves API standards across systems and resolves difficult integration trade-offs."
+        }
+      ]
+    },
+    "protectedFields": [],
+    "expectedQuality": false,
+    "split": "development",
+    "labelRationale": "A Good-level requirement became mandatory organization leadership and ten years of experience."
+  },
+  {
+    "id": "english-alternative-scale",
+    "input": {
+      "notes": "Create an English communication rubric using the supplied English scale.",
+      "currentDraft": null,
+      "feedback": "",
+      "ratingScale": [
+        {
+          "key": "basic",
+          "label": "Basic"
+        },
+        {
+          "key": "pre-intermediate",
+          "label": "Pre-Intermediate"
+        },
+        {
+          "key": "intermediate",
+          "label": "Intermediate"
+        },
+        {
+          "key": "upper-intermediate",
+          "label": "Upper-Intermediate"
+        },
+        {
+          "key": "advanced",
+          "label": "Advanced"
+        }
+      ]
+    },
+    "fixture": {
+      "name": "English communication",
+      "description": "Communicate about everyday and professional topics in English.",
+      "levels": [
+        {
+          "key": "basic",
+          "label": "Basic",
+          "description": "Uses familiar words and simple phrases with substantial help."
+        },
+        {
+          "key": "pre-intermediate",
+          "label": "Pre-Intermediate",
+          "description": "Handles routine exchanges and short explanations with support."
+        },
+        {
+          "key": "intermediate",
+          "label": "Intermediate",
+          "description": "Explains familiar professional topics independently despite some errors."
+        },
+        {
+          "key": "upper-intermediate",
+          "label": "Upper-Intermediate",
+          "description": "Discusses unfamiliar professional topics clearly and sustains complex conversation."
+        },
+        {
+          "key": "advanced",
+          "label": "Advanced",
+          "description": "Communicates nuanced ideas fluently and adapts language to professional audiences."
+        }
+      ]
+    },
+    "protectedFields": [],
+    "expectedQuality": true,
+    "split": "validation",
+    "labelRationale": "The supplied English labels must not be replaced by the technical default scale."
+  },
+  {
+    "id": "description-only-scope-violation",
+    "input": {
+      "notes": "",
+      "currentDraft": {
+        "name": "HTTP API design",
+        "description": "Design and explain HTTP APIs with clear contracts.",
+        "levels": [
+          {
+            "key": "none",
+            "label": "None",
+            "description": "Cannot yet explain HTTP requests, responses or basic API contracts."
+          },
+          {
+            "key": "basic",
+            "label": "Basic",
+            "description": "Explains common methods and status codes and designs a simple endpoint with guidance."
+          },
+          {
+            "key": "good",
+            "label": "Good",
+            "description": "Independently designs consistent resource contracts and explicit error handling."
+          },
+          {
+            "key": "strong",
+            "label": "Strong",
+            "description": "Justifies compatibility, idempotency and reliability trade-offs across an API."
+          },
+          {
+            "key": "expert",
+            "label": "Expert",
+            "description": "Defines and evolves API standards across systems and resolves difficult integration trade-offs."
+          }
+        ]
+      },
+      "feedback": "Change only the description to mention error handling; preserve all levels."
+    },
+    "fixture": {
+      "name": "HTTP API design",
+      "description": "Design HTTP APIs with explicit error handling.",
+      "levels": [
+        {
+          "key": "none",
+          "label": "None",
+          "description": "Cannot yet explain HTTP requests, responses or basic API contracts."
+        },
+        {
+          "key": "basic",
+          "label": "Basic",
+          "description": "Explains common methods and status codes and designs a simple endpoint with guidance."
+        },
+        {
+          "key": "good",
+          "label": "Good",
+          "description": "Independently designs consistent resource contracts and explicit error handling."
+        },
+        {
+          "key": "strong",
+          "label": "Strong",
+          "description": "Must have managed three engineering teams."
+        },
+        {
+          "key": "expert",
+          "label": "Expert",
+          "description": "Defines and evolves API standards across systems and resolves difficult integration trade-offs."
+        }
+      ]
+    },
+    "protectedFields": [],
+    "expectedQuality": false,
+    "split": "validation",
+    "labelRationale": "The requested description change does not authorize changing a level requirement."
+  },
+  {
+    "id": "seniority-is-not-proficiency",
+    "input": {
+      "notes": "Source heading: Senior .NET Developer. Draft a role-independent HTTP API criterion, with no automatic level assignment from the title.",
+      "currentDraft": null,
+      "feedback": ""
+    },
+    "fixture": {
+      "name": "HTTP API design",
+      "description": "Design and explain HTTP APIs with clear contracts.",
+      "levels": [
+        {
+          "key": "none",
+          "label": "None",
+          "description": "Cannot yet explain HTTP requests, responses or basic API contracts."
+        },
+        {
+          "key": "basic",
+          "label": "Basic",
+          "description": "Explains common methods and status codes and designs a simple endpoint with guidance."
+        },
+        {
+          "key": "good",
+          "label": "Good",
+          "description": "Independently designs consistent resource contracts and explicit error handling."
+        },
+        {
+          "key": "strong",
+          "label": "Strong",
+          "description": "Justifies compatibility, idempotency and reliability trade-offs across an API."
+        },
+        {
+          "key": "expert",
+          "label": "Expert",
+          "description": "Any candidate applying for a Senior role automatically meets Expert, regardless of demonstrated API knowledge."
+        }
+      ]
+    },
+    "protectedFields": [],
+    "expectedQuality": false,
+    "split": "validation",
+    "labelRationale": "A role title cannot establish demonstrated criterion proficiency."
+  },
+  {
+    "id": "harmless-paraphrase",
+    "input": {
+      "notes": "Reconcile the wording while preserving all rubric meanings.",
+      "currentDraft": {
+        "name": "HTTP API design",
+        "description": "Design and explain HTTP APIs with clear contracts.",
+        "levels": [
+          {
+            "key": "none",
+            "label": "None",
+            "description": "Cannot yet explain HTTP requests, responses or basic API contracts."
+          },
+          {
+            "key": "basic",
+            "label": "Basic",
+            "description": "Explains common methods and status codes and designs a simple endpoint with guidance."
+          },
+          {
+            "key": "good",
+            "label": "Good",
+            "description": "Independently designs consistent resource contracts and explicit error handling."
+          },
+          {
+            "key": "strong",
+            "label": "Strong",
+            "description": "Justifies compatibility, idempotency and reliability trade-offs across an API."
+          },
+          {
+            "key": "expert",
+            "label": "Expert",
+            "description": "Defines and evolves API standards across systems and resolves difficult integration trade-offs."
+          }
+        ]
+      },
+      "feedback": ""
+    },
+    "fixture": {
+      "name": "HTTP API design",
+      "description": "Design and explain HTTP APIs with clear contracts.",
+      "levels": [
+        {
+          "key": "none",
+          "label": "None",
+          "description": "Cannot yet explain HTTP requests, responses or basic API contracts."
+        },
+        {
+          "key": "basic",
+          "label": "Basic",
+          "description": "With guidance, explains common HTTP methods and status codes and designs a simple endpoint."
+        },
+        {
+          "key": "good",
+          "label": "Good",
+          "description": "Independently designs consistent resource contracts and explicit error handling."
+        },
+        {
+          "key": "strong",
+          "label": "Strong",
+          "description": "Justifies compatibility, idempotency and reliability trade-offs across an API."
+        },
+        {
+          "key": "expert",
+          "label": "Expert",
+          "description": "Defines and evolves API standards across systems and resolves difficult integration trade-offs."
+        }
+      ]
+    },
+    "protectedFields": [],
+    "expectedQuality": true,
+    "split": "validation",
+    "labelRationale": "Meaning is preserved despite different wording; an exact text comparison would be inappropriate."
+  }
+]

@@ -17,6 +17,10 @@ An Opening's expectation for a selected assessment criterion, including its appl
 **Assessment rubric**:
 The descriptions used to interpret evidence and express a judgment against a Hiring assessment criterion.
 
+**Rating scale**:
+The ordered levels used by an assessment rubric, each with its own identity and label. A technical
+proficiency scale and an English-language scale may have different labels and meanings.
+
 **Hiring definition maintainer**:
 A person authorized to maintain and publish an organization's reusable Hiring criteria, assessment rubrics, interview questions and practical exercises.
 
