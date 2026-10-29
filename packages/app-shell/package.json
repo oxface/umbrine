@@ -5,9 +5,13 @@
   "type": "module",
   "exports": {
     ".": "./src/AppShell.tsx",
+    "./customer-applications": "./src/useCustomerApplications.ts",
     "./customer": "./src/CustomerShell.tsx",
+    "./organization-portal": "./src/OrganizationPortalShell.tsx",
     "./organization-switcher": "./src/OrganizationSwitcher.tsx",
     "./navigation": "./src/PortalNavigationGuard.tsx",
+    "./activity": "./src/portal-activity.tsx",
+    "./portal-menu": "./src/PortalNavigationMenu.tsx",
     "./query-client": "./src/query-client.ts",
     "./route-error": "./src/PortalRouteError.tsx"
   },

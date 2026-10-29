@@ -108,3 +108,26 @@ unowned failures there; forms with inline validation/recovery mark their request
 `QueryContent` owns loading/error/retry presentation, and root render failures use the shared
 portal recovery screen. `PeoplePicker` now delegates selection/filter state to its hook and
 option presentation to a separate component, keeping the public view focused on composition.
+
+## Server-paged collections and fields
+
+`useServerCollection` supplies shared page/search/sort state and debounced search, resetting the
+page after query changes. Use TanStack's `manualPagination` and `manualSorting` with the returned
+server rows/total count. `CollectionResults`, `CollectionPagination` and `CollectionSettings`
+remain shared presentation. See [Hiring's implementation](../../docs/hiring/03-criterion-authoring-implementation.md#pagination)
+for the matching backend contract and its offset/snapshot limits.
+
+`TextField` composes native Base UI Field label/control/description with the shadcn Input/Textarea.
+It keeps textarea content out of its accessible label and supplies generated control association.
+
+Select popups use content width bounded by the available viewport and allow long option labels
+to wrap. Field-level triggers can still choose a compact width. Record tabs allow horizontal
+scrolling while suppressing accidental vertical scrollbars. Prefer grid gaps for form layouts
+when individual children also reset their own margins.
+
+Prefer components for repeated markup and behavior; global CSS remains appropriate for tokens,
+base defaults, shared layout, custom utilities and third-party integration. Use cascade layers
+where utilities should override shared CSS. Icon-and-text actions already compose `Button` with
+a decorative Lucide child; a new visual variant is not needed merely to add an icon. Icon-only
+actions use an icon size and an accessible label. Add a semantic command wrapper when it owns
+shared behavior, rather than making one wrapper per icon.

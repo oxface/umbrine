@@ -31,6 +31,7 @@ public sealed class HostedBrowserTests(ITestOutputHelper output)
                 "personnel-portal",
                 startup.Token
             ),
+            app.ResourceNotifications.WaitForResourceHealthyAsync("hiring-portal", startup.Token),
             app.ResourceNotifications.WaitForResourceHealthyAsync("worker", startup.Token)
         );
 

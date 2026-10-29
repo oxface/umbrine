@@ -1,3 +1,4 @@
+import { PortalActivityIndicator } from './portal-activity';
 import { useTranslation } from '@umbrine/i18n';
 import type { ReactNode } from 'react';
 import './style.css';
@@ -7,6 +8,7 @@ export function AppShell({
   account,
   navigation,
   organizationNavigation,
+  portalNavigation,
   footer,
   children,
 }: {
@@ -14,6 +16,7 @@ export function AppShell({
   account?: ReactNode;
   navigation?: ReactNode;
   organizationNavigation?: ReactNode;
+  portalNavigation?: ReactNode;
   footer?: ReactNode;
   children: ReactNode;
 }) {
@@ -23,6 +26,7 @@ export function AppShell({
     <div className="app-shell">
       <header className="topbar">
         <div className="topbar__primary flex min-w-0 items-center gap-2 sm:gap-5">
+          {portalNavigation}
           {brand}
           {navigation && <nav aria-label={t(($) => $['appShell.applications'])}>{navigation}</nav>}
         </div>
@@ -31,7 +35,10 @@ export function AppShell({
             {organizationNavigation}
           </nav>
         )}
-        <div className="account">{account}</div>
+        <div className="account flex items-center gap-3">
+          <PortalActivityIndicator />
+          {account}
+        </div>
       </header>
       <main className="app-shell__content">{children}</main>
       {footer && <footer>{footer}</footer>}

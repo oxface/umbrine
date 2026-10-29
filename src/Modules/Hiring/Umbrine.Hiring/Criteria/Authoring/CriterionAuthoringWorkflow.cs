@@ -7,14 +7,19 @@ namespace Umbrine.Hiring.Criteria.Authoring;
 
 public static class CriterionAuthoringWorkflow
 {
-    public const string DefinitionVersion = "criterion-authoring-v3";
+    public const string DefinitionVersion = "criterion-authoring-v7";
     private const string StateScope = DefinitionVersion;
 
-    public static Workflow Build(IChatClient client, string model, ChatOptions? options = null)
+    public static Workflow Build(
+        IChatClient client,
+        string model,
+        ChatOptions? options = null,
+        ChatHistoryProvider? history = null
+    )
     {
         var prepare = new PrepareInput();
         var agent = new AIAgentBinding(
-            CriterionDraftAgent.Create(client, model, options),
+            CriterionDraftAgent.Create(client, model, options, history),
             new AIAgentHostOptions
             {
                 ForwardIncomingMessages = false,
@@ -83,7 +88,8 @@ public static class CriterionAuthoringWorkflow
                 ) ?? throw new InvalidOperationException("No criterion input is available.");
             var proposal = CriterionDraftAgent.ReadProposal(
                 new AgentResponse(messages),
-                input.RatingScale
+                input.RatingScale,
+                input.Scope
             );
             await context.QueueStateUpdateAsync(
                 "proposal",
@@ -143,6 +149,16 @@ public static class CriterionAuthoringWorkflow
                         input with
                         {
                             CurrentDraft = response.CurrentDraft ?? proposal,
+                            Notes = response.CurrentNotes ?? input.Notes,
+                            Scope = response.Scope ?? input.Scope,
+                            RatingScale =
+                                response
+                                    .CurrentDraft?.Levels.Select(x => new RatingScaleLevel(
+                                        x.Key,
+                                        x.Label
+                                    ))
+                                    .ToArray()
+                                ?? input.RatingScale,
                             Feedback = response.Feedback,
                         },
                         cancellationToken: cancellationToken

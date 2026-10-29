@@ -13,4 +13,4 @@ The names reflect the preference for familiar words or recognizable roots. The o
 
 The preliminary public screen found no GitHub repository-name or exact account match for Umbrine. Gloaming has unrelated software uses. These findings were considered before choosing the names; a comprehensive domain or trademark check was not part of the decision.
 
-Gloaming continues the existing Rootbolt library work. On 26 October 2026 the owner confirmed that the former modulith-foundry repository is now Gloaming; its sibling checkout still uses the path `../modulith-foundry`. The [readiness review](architecture/03-gloaming-readiness.md) records the current repository/package evidence. Historical references retain the names used when their evidence was collected.
+Gloaming continues the existing Rootbolt library work. On 26 October 2026 the owner confirmed that the former modulith-foundry repository is now Gloaming; its sibling checkout still uses the path `../modulith-foundry`. The [readiness review](architecture/research/03-gloaming-readiness.md) records the current repository/package evidence. Historical references retain the names used when their evidence was collected.

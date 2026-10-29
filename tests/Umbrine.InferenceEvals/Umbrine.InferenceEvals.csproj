@@ -3,6 +3,8 @@
     <OutputType>Exe</OutputType>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="Umbrine.InferenceTests" />
+    <PackageReference Include="Gloaming.Evaluations" />
     <PackageReference Include="Microsoft.Extensions.AI.Evaluation.Quality" />
     <PackageReference Include="Microsoft.Extensions.AI.Evaluation.Reporting" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />

@@ -1,0 +1,145 @@
+import { useId, useState, type ReactNode } from 'react';
+import { useTranslation } from '@umbrine/i18n';
+import { SparklesIcon, SendIcon } from 'lucide-react';
+import { Button } from '@umbrine/ui/components/button';
+import { Textarea } from '@umbrine/ui/components/textarea';
+import { FieldSelect } from '@umbrine/ui/components/field-select';
+import { useUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
+import { ErrorMessage } from '@umbrine/ui/components/error-message';
+import { Card, CardHeader, CardContent } from '@umbrine/ui/components/card';
+
+import { AssistantTimeline, type AssistantMessage } from './AssistantTimeline';
+export type { AssistantMessage } from './AssistantTimeline';
+export type AssistantScope = { value: string; label: string };
+
+// Presentation only: the feature owns queries, provider execution, proposal shape and adoption.
+export function AssistantPanel({
+  messages,
+  proposal,
+  pending,
+  error,
+  available,
+  reviewing,
+  stale,
+  blocked,
+  scope,
+  scopes,
+  onScopeChange,
+  onSend,
+  onApply,
+  onDiscard,
+  onStartFresh,
+}: {
+  messages: readonly AssistantMessage[];
+  proposal?: ReactNode;
+  pending: boolean;
+  error: Error | null;
+  available: boolean;
+  reviewing: boolean;
+  stale: boolean;
+  blocked: boolean;
+  scope: string;
+  scopes: AssistantScope[];
+  onScopeChange: (value: string) => void;
+  onSend: (instruction: string) => Promise<unknown>;
+  onApply: () => void;
+  onDiscard: () => void;
+  onStartFresh: () => void;
+}) {
+  const { t } = useTranslation('assistant');
+  const inputId = useId();
+  const [instruction, setInstruction] = useState('');
+  useUnsavedChanges(instruction.trim().length > 0);
+
+  return (
+    <Card role="region" aria-label={t(($) => $['title'])} className="min-w-0">
+      <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
+        <div className="space-y-1">
+          <h2 className="m-0 flex items-center gap-2 text-base font-semibold">
+            <SparklesIcon className="size-4" aria-hidden="true" />
+            {t(($) => $['title'])}
+          </h2>
+          <p className="m-0 text-xs text-muted-foreground">{t(($) => $['private'])}</p>
+        </div>
+        {messages.length > 0 && (
+          <Button variant="ghost" size="sm" disabled={pending} onClick={onStartFresh}>
+            {t(($) => $['fresh'])}
+          </Button>
+        )}
+      </CardHeader>
+      <CardContent className="grid gap-5">
+        {!available && (
+          <p className="text-sm text-muted-foreground">{t(($) => $['unavailable'])}</p>
+        )}
+        <AssistantTimeline messages={messages} pending={pending} failed={!!error} />
+        <ErrorMessage error={error} />
+        {stale && (
+          <p role="status" className="rounded-md bg-muted p-3 text-sm">
+            {t(($) => $['stale'])}
+          </p>
+        )}
+        {proposal && (
+          <div
+            className="space-y-3 rounded-lg border border-border p-4"
+            aria-label={t(($) => $['proposal'])}
+          >
+            {proposal}
+          </div>
+        )}
+        {reviewing && (
+          <div className="flex flex-wrap gap-2">
+            <Button disabled={pending || blocked || stale} onClick={onApply}>
+              {t(($) => $['apply'])}
+            </Button>
+            <Button variant="outline" disabled={pending} onClick={onDiscard}>
+              {t(($) => $['discard'])}
+            </Button>
+          </div>
+        )}
+        <form
+          className="grid gap-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!instruction.trim() || pending || blocked || !available) return;
+            const submitted = instruction;
+            void onSend(submitted)
+              .then(() => setInstruction((current) => (current === submitted ? '' : current)))
+              .catch(() => {});
+          }}
+        >
+          <FieldSelect
+            label={t(($) => $['scope'])}
+            value={scope}
+            options={scopes}
+            onChange={onScopeChange}
+            disabled={pending || !available}
+          />
+          <label htmlFor={inputId} className="block text-sm font-medium">
+            {t(($) => $['instruction'])}
+          </label>
+          <Textarea
+            id={inputId}
+            value={instruction}
+            maxLength={4000}
+            rows={4}
+            onChange={(event) => setInstruction(event.target.value)}
+            disabled={pending || !available}
+            placeholder={t(($) => $['placeholder'])}
+          />
+          <p className="m-0 text-xs text-muted-foreground">{t(($) => $['contextUnchanged'])}</p>
+          <Button type="submit" disabled={pending || blocked || !available || !instruction.trim()}>
+            <SendIcon aria-hidden="true" className="size-4" />
+            {pending
+              ? t(($) => $['working'])
+              : reviewing
+                ? t(($) => $['refine'])
+                : t(($) => $['generate'])}
+          </Button>
+          {blocked && (
+            <p className="m-0 text-xs text-muted-foreground">{t(($) => $['saveFirst'])}</p>
+          )}
+        </form>
+      </CardContent>
+    </Card>
+  );
+}

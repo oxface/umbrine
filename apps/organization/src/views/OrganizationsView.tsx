@@ -1,3 +1,4 @@
+import { PlusIcon } from 'lucide-react';
 import { useTranslation } from '@umbrine/i18n';
 import { useState, type SubmitEvent } from 'react';
 import { Link, Navigate, useSearch } from '@tanstack/react-router';
@@ -105,6 +106,7 @@ export function OrganizationsView() {
             />
             <ErrorMessage error={create.error} />
             <Button type="submit" disabled={create.isPending}>
+              <PlusIcon aria-hidden="true" />
               {create.isPending
                 ? t(($) => $['organizationsView.creating'])
                 : t(($) => $['organizationsView.createOrganization'])}

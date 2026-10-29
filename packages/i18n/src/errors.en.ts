@@ -1,4 +1,24 @@
 export default {
+  'hiring.scale.invalid': 'Use 2–10 levels with distinct keys and nonempty labels.',
+  'hiring.criterion.too-long': 'Some criterion content exceeds the supported length.',
+  'hiring.criterion.incomplete':
+    'Add a name, description and a description for every level before publishing.',
+  'hiring.criterion.not-found': 'This criterion or conversation is unavailable.',
+  'hiring.assistance.instruction-invalid':
+    'Enter instructions up to 4,000 characters and select a valid change scope.',
+  'hiring.assistance.input-too-long':
+    'The combined draft, Context and instructions exceed the assistant input limit.',
+  'hiring.assistance.conversation-full':
+    'Start a new conversation to continue drafting with the current saved content.',
+  'collection.page.invalid': 'Choose a valid page and a page size between 1 and 100.',
+  'collection.sort.invalid': 'This sort is not supported.',
+  'collection.filter.invalid': 'This filter is not supported.',
+  'collection.search.too-long': 'Search text must be 200 characters or fewer.',
+  'inference.unavailable': 'AI assistance is not configured. Manual editing remains available.',
+  'inference.failed':
+    'The assistant could not complete this request. Your saved draft is unchanged.',
+  'inference.allowance': 'Inference is unavailable or its configured allowance has been exhausted.',
+
   'role.invalid':
     'Enter a role name of up to 100 characters and select known business permissions.',
   'role.assignment-unavailable': 'Only active members can be assigned to an active role.',

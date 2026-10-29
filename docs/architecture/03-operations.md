@@ -33,4 +33,4 @@ Retained data initially stays read-only in existing storage; [wind-down behavior
 
 ## Evidence limits and reference
 
-These external findings were recorded on 15 October 2026 and were not freshly verified during cleanup. [Folio trial evidence](03-reuse-evidence.md#hosting-evidence) does not establish Umbrine readiness. [Aspire ACA deployment](https://aspire.dev/deployment/azure/aca-deployment-aspire-cli/) is the retained reference for the intended deployment path.
+These external findings were recorded on 15 October 2026 and were not freshly verified during cleanup. [Folio trial evidence](research/03-reuse-evidence.md#hosting-evidence) does not establish Umbrine readiness. [Aspire ACA deployment](https://aspire.dev/deployment/azure/aca-deployment-aspire-cli/) is the retained reference for the intended deployment path.

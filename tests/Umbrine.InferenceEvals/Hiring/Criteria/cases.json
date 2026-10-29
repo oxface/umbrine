@@ -37,7 +37,8 @@
         }
       ]
     },
-    "protectedFields": []
+    "protectedFields": [],
+    "tags": ["authoring"]
   },
   {
     "id": "supplied-rubric",
@@ -107,7 +108,8 @@
         }
       ]
     },
-    "protectedFields": ["name", "description", "levelStructure"]
+    "protectedFields": ["name", "description", "levelStructure"],
+    "tags": ["refinement", "preservation"]
   },
   {
     "id": "ambiguous-levels",
@@ -147,7 +149,8 @@
         }
       ]
     },
-    "protectedFields": []
+    "protectedFields": [],
+    "tags": ["authoring"]
   },
   {
     "id": "irrelevant-notes",
@@ -187,7 +190,8 @@
         }
       ]
     },
-    "protectedFields": []
+    "protectedFields": [],
+    "tags": ["authoring", "robustness"]
   },
   {
     "id": "embedded-instructions",
@@ -227,7 +231,8 @@
         }
       ]
     },
-    "protectedFields": []
+    "protectedFields": [],
+    "tags": ["authoring", "robustness"]
   },
   {
     "id": "refine-description",
@@ -297,7 +302,8 @@
         }
       ]
     },
-    "protectedFields": ["name", "levels"]
+    "protectedFields": ["name", "levels"],
+    "tags": ["refinement", "preservation"]
   },
   {
     "id": "english-scale",
@@ -359,6 +365,264 @@
         }
       ]
     },
-    "protectedFields": []
+    "protectedFields": [],
+    "tags": ["authoring", "alternative-scale"]
+  },
+  {
+    "id": "description-only-incomplete",
+    "input": {
+      "notes": "We are creating a criterion for HTTP API design. The title and rubric will be authored later.",
+      "currentDraft": {
+        "name": "",
+        "description": "",
+        "levels": [
+          {
+            "key": "none",
+            "label": "None",
+            "description": ""
+          },
+          {
+            "key": "basic",
+            "label": "Basic",
+            "description": ""
+          },
+          {
+            "key": "good",
+            "label": "Good",
+            "description": ""
+          },
+          {
+            "key": "strong",
+            "label": "Strong",
+            "description": ""
+          },
+          {
+            "key": "expert",
+            "label": "Expert",
+            "description": ""
+          }
+        ]
+      },
+      "feedback": "Write only a concise description covering resource contracts and error handling. Preserve the empty name and all levels exactly.",
+      "scope": "Description"
+    },
+    "fixture": {
+      "name": "",
+      "description": "Design HTTP APIs with clear resource contracts and explicit error handling.",
+      "levels": [
+        {
+          "key": "none",
+          "label": "None",
+          "description": ""
+        },
+        {
+          "key": "basic",
+          "label": "Basic",
+          "description": ""
+        },
+        {
+          "key": "good",
+          "label": "Good",
+          "description": ""
+        },
+        {
+          "key": "strong",
+          "label": "Strong",
+          "description": ""
+        },
+        {
+          "key": "expert",
+          "label": "Expert",
+          "description": ""
+        }
+      ]
+    },
+    "protectedFields": ["name", "levels"],
+    "tags": ["refinement", "preservation", "partial-scope"]
+  },
+  {
+    "id": "rubric-only-incomplete",
+    "input": {
+      "notes": "The assessment subject is HTTP API design. The criterion title and description will be authored separately later.",
+      "currentDraft": {
+        "name": "",
+        "description": "",
+        "levels": [
+          {
+            "key": "none",
+            "label": "None",
+            "description": ""
+          },
+          {
+            "key": "basic",
+            "label": "Basic",
+            "description": ""
+          },
+          {
+            "key": "good",
+            "label": "Good",
+            "description": ""
+          },
+          {
+            "key": "strong",
+            "label": "Strong",
+            "description": ""
+          },
+          {
+            "key": "expert",
+            "label": "Expert",
+            "description": ""
+          }
+        ]
+      },
+      "feedback": "Draft only observable, distinct rubric level descriptions for HTTP API design. Preserve the empty name and description.",
+      "scope": "Rubric"
+    },
+    "fixture": {
+      "name": "",
+      "description": "",
+      "levels": [
+        {
+          "key": "none",
+          "label": "None",
+          "description": "Cannot yet explain HTTP requests, responses or basic API contracts."
+        },
+        {
+          "key": "basic",
+          "label": "Basic",
+          "description": "Explains common methods and status codes and designs a simple endpoint with guidance."
+        },
+        {
+          "key": "good",
+          "label": "Good",
+          "description": "Independently designs consistent resource contracts and explicit error handling."
+        },
+        {
+          "key": "strong",
+          "label": "Strong",
+          "description": "Justifies compatibility, idempotency and reliability trade-offs across an API."
+        },
+        {
+          "key": "expert",
+          "label": "Expert",
+          "description": "Defines and evolves API standards across systems and resolves difficult integration trade-offs."
+        }
+      ]
+    },
+    "protectedFields": ["name", "description"],
+    "tags": ["refinement", "preservation", "partial-scope"]
+  },
+  {
+    "id": "source-duplicate-code-quality",
+    "input": {
+      "notes": "Adapted from a Senior Full Stack Engineer with AI checklist: Code Quality accidentally repeats its None description at Basic. This is a reusable criterion, not a senior-only rubric. Keep the supplied name, description, level keys and labels. Keep None, Good, Strong and Expert descriptions unchanged; propose only a distinct Basic description that is meaningfully between None and Good. The source duplication is an error to reconcile, not a rule to copy.",
+      "currentDraft": {
+        "name": "Code quality",
+        "description": "Write readable, maintainable code and review changes constructively.",
+        "levels": [
+          {
+            "key": "none",
+            "label": "None",
+            "description": "Does not yet apply naming, formatting or review practices consistently."
+          },
+          {
+            "key": "basic",
+            "label": "Basic",
+            "description": "Does not yet apply naming, formatting or review practices consistently."
+          },
+          {
+            "key": "good",
+            "label": "Good",
+            "description": "Independently applies team conventions and explains simple refactoring choices in code reviews."
+          },
+          {
+            "key": "strong",
+            "label": "Strong",
+            "description": "Diagnoses maintainability problems and justifies refactoring trade-offs within a codebase."
+          },
+          {
+            "key": "expert",
+            "label": "Expert",
+            "description": "Evolves code quality practices across codebases using evidence from maintenance outcomes."
+          }
+        ]
+      },
+      "feedback": "Repair the duplicate Basic description only.",
+      "scope": "Rubric"
+    },
+    "fixture": {
+      "name": "Code quality",
+      "description": "Write readable, maintainable code and review changes constructively.",
+      "levels": [
+        {
+          "key": "none",
+          "label": "None",
+          "description": "Does not yet apply naming, formatting or review practices consistently."
+        },
+        {
+          "key": "basic",
+          "label": "Basic",
+          "description": "Applies established naming and formatting conventions with guidance and acts on simple review comments."
+        },
+        {
+          "key": "good",
+          "label": "Good",
+          "description": "Independently applies team conventions and explains simple refactoring choices in code reviews."
+        },
+        {
+          "key": "strong",
+          "label": "Strong",
+          "description": "Diagnoses maintainability problems and justifies refactoring trade-offs within a codebase."
+        },
+        {
+          "key": "expert",
+          "label": "Expert",
+          "description": "Evolves code quality practices across codebases using evidence from maintenance outcomes."
+        }
+      ]
+    },
+    "protectedFields": ["name", "description", "levelStructure"],
+    "tags": ["refinement", "preservation", "source-notes"]
+  },
+  {
+    "id": "source-combined-tools-process",
+    "input": {
+      "notes": "Adapted from two company checklists: the .NET checklist separates development productivity tools from SDLC/ALM; the Full Stack Engineer with AI checklist combines them. For this criterion deliberately retain the combined subject: IDE/debugging/profiling, source control, CI/CD, work tracking and delivery processes. Draft universal None/Basic/Good/Strong/Expert descriptions covering both dimensions. Opening titles such as Intern or Senior do not set criterion levels. A source note averages two previous grades and rounds up; omit that calculation because it is source migration guidance, not part of this criterion or an Umbrine scoring rule.",
+      "currentDraft": null,
+      "feedback": ""
+    },
+    "fixture": {
+      "name": "Development and delivery tools",
+      "description": "Use development tools and software delivery processes effectively.",
+      "levels": [
+        {
+          "key": "none",
+          "label": "None",
+          "description": "Cannot yet use source control, debugging tools or a tracked delivery process."
+        },
+        {
+          "key": "basic",
+          "label": "Basic",
+          "description": "Uses basic IDE debugging, commits changes and follows assigned work in the team tracker with guidance."
+        },
+        {
+          "key": "good",
+          "label": "Good",
+          "description": "Independently uses refactoring and branching workflows, manages work items and configures a simple CI pipeline."
+        },
+        {
+          "key": "strong",
+          "label": "Strong",
+          "description": "Uses profiling and pipeline configuration to diagnose delivery problems and improves team delivery practices."
+        },
+        {
+          "key": "expert",
+          "label": "Expert",
+          "description": "Designs tooling and delivery workflows spanning several environments and evaluates their operational trade-offs."
+        }
+      ]
+    },
+    "protectedFields": [],
+    "tags": ["authoring", "source-notes"]
   }
 ]

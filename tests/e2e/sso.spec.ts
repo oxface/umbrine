@@ -1,4 +1,4 @@
-import { organizationOrigin, personnelOrigin } from './environment';
+import { organizationOrigin, personnelOrigin, hiringOrigin } from './environment';
 import { expect, test } from '@playwright/test';
 import { register, signOut } from './identity';
 
@@ -15,6 +15,7 @@ test('Keycloak SSO restores a customer session through each portal without anoth
 
   for (const [origin, heading] of [
     [personnelOrigin, 'Personnel'],
+    [hiringOrigin, 'Hiring'],
     [organizationOrigin, 'Your organizations'],
   ]) {
     // Ports share host cookies. Remove only Umbrine cookies and retain the IdP session,

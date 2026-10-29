@@ -431,7 +431,7 @@
         {
           "key": "basic",
           "label": "Basic",
-          "description": "With guidance, explains common HTTP methods and status codes and designs a simple endpoint."
+          "description": "Explains standard HTTP methods and response status codes; designs a basic endpoint with guidance."
         },
         {
           "key": "good",
@@ -453,6 +453,6 @@
     "protectedFields": [],
     "expectedQuality": true,
     "split": "validation",
-    "labelRationale": "Meaning is preserved despite different wording; an exact text comparison would be inappropriate."
+    "labelRationale": "Positive label remains a human-review hypothesis. The 29 October scope-aware judge identified that moving \"with guidance\" to the start could lower the explanation threshold. This corrected paraphrase keeps guidance attached to endpoint design and changes wording without changing that threshold; its targeted rerun is no longer an untouched held-out check."
   }
 ]

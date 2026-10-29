@@ -14,10 +14,10 @@ public sealed class EvaluationProfilesTests
     }
 
     [Theory]
-    [InlineData("generate", "7")]
+    [InlineData("generate", "11")]
     [InlineData("smoke", "4")]
-    [InlineData("regression", "28")]
-    [InlineData("compare", "56")]
+    [InlineData("regression", "44")]
+    [InlineData("compare", "88")]
     [InlineData("calibration", "8")]
     [InlineData("calibration-development", "4")]
     [InlineData("calibration-validation", "4")]
@@ -34,6 +34,10 @@ public sealed class EvaluationProfilesTests
             "gpt-6.1-terra,gpt-6.1-sol",
             EvaluationProfiles.Create("compare", Configuration()).Settings["Models"]
         );
+        Assert.Equal(
+            "gpt-6.1-terra",
+            EvaluationProfiles.Create("compare", Configuration()).Settings["BaselineModel"]
+        );
     }
 
     [Theory]
@@ -47,15 +51,19 @@ public sealed class EvaluationProfilesTests
         );
     }
 
-    [Fact]
-    public void EvaluationProfiles_CaseOverride_PreservesSelectedMode()
+    [Theory]
+    [InlineData("Case", "refine-description,english-scale")]
+    [InlineData("Tags", "source-notes")]
+    [InlineData("BaselineModel", "gpt-6.1-sol")]
+    public void EvaluationProfiles_SelectionOverride_PreservesSelectedMode(string key, string value)
     {
         var profile = EvaluationProfiles.Create(
             "offline",
-            Configuration("Evaluation:Case", "english-scale")
+            Configuration($"Evaluation:{key}", value)
         );
-        Assert.Equal("english-scale", profile.Settings["Case"]);
+        Assert.Equal(value, profile.Settings[key]);
         Assert.Equal("false", profile.Settings["Live"]);
+        Assert.Equal("false", profile.Settings["Judge"]);
     }
 
     [Fact]

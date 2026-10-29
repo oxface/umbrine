@@ -2,12 +2,20 @@
 
 **Status: v1 feature selection completed on 21 October 2026; bounded normal-path acceptance passes completed on 22 October.** The release-inclusion baseline was agreed on 18 October and priorities revised on 20 October. The selected foundation, Hiring, Growth and supporting operations are recorded below. Focused business design, exhaustive exception criteria and implementation validation remain outstanding. The owning application documents define behavior; this page tracks release coverage and links the [acceptance map](#business-acceptance-map).
 
+Operator-managed organization activation/suspension and **persisted inference allowance policy**
+are prerequisites before production deployment. Persisted limits exist, but local SQL grants do not replace staff administration; see [the Operator release prerequisite](operator/02-behavior.md#production-prerequisite-organization-and-inference-administration).
+
+The [first workforce administration increment](operator/03-first-administration-slice.md) follows
+the current criterion-authoring review and precedes further AI feature expansion. It supplies
+separate staff identity, organization controls and ordinary allowance administration. Current
+criterion UI acceptance by the founder remains pending; automated checks are not manual sign-off.
+
 ## Existing decisions
 
 - Deployment waits for most real-life administration flows and at least a couple of other useful business flows, under the [product delivery boundary](product.md#delivery-context).
 - The [selected Growth immediate-use goals](growth/02-first-use-scope.md) are the employee–mentor loop, an end-to-end performance review and probation. Their required supporting setup and proposed simulation are recorded separately from the full release scope. The current priority sequence below also includes Hiring.
 - [Minimal people and projects capabilities](product.md#purpose-and-priorities) should come early; broader staffing and personnel allocation can follow later.
-- Shared-template/library work and the [existing research prerequisites](architecture/03-research-status.md) continue separately from this functional discussion.
+- Shared-template/library work and the [existing research prerequisites](architecture/research/03-research-status.md) continue separately from this functional discussion.
 
 ## V1 priorities and scope definition
 
@@ -99,7 +107,7 @@ A fresh-context review of the remaining required administration and additional w
 
 ### Business acceptance map
 
-The bounded normal-path passes below completed with fresh-context consistency checks on 22 October 2026. The remaining supporting cases followed settled rules without requiring another policy decision. These are expected outcomes for human, agent or automated acceptance checks. Selected foundation admission/invitation paths now have [implementation checks](architecture/03-invitations-implementation.md#verification-boundary); the broader business journeys remain unexecuted. Each owner retains its focused exceptions.
+The bounded normal-path passes below completed with fresh-context consistency checks on 22 October 2026. The remaining supporting cases followed settled rules without requiring another policy decision. These are expected outcomes for human, agent or automated acceptance checks. Selected foundation admission/invitation paths now have [implementation checks](architecture/implementation/03-invitations-implementation.md#verification-boundary); the broader business journeys remain unexecuted. Each owner retains its focused exceptions.
 
 | Journey | Cases and authoritative navigation |
 | --- | --- |

@@ -49,8 +49,8 @@ stale and support regeneration without replacing human edits or historical resul
 
 Attachments and extracted text remain optional sources under the [source contract](02-data-and-content.md#inference-sources).
 They can later feed the same context/authoring flow; they do not require a separate file-first
-business process. Record context storage and its UI remain implementation work, distinct from
-the delivered agent/session foundation.
+business process. The first [Hiring criterion implementation](../hiring/03-criterion-authoring-implementation.md)
+now persists editable Context and its history; broader authoring operations remain subsequent work.
 
 ### Context edits, feedback and restarts
 
@@ -89,9 +89,11 @@ regeneration before application. Applying a proposal never silently overwrites i
 human edits. A full regeneration may propose broader changes, but still requires explicit
 adoption. Saving a draft or Context does not publish either one.
 
-This lifecycle is proposed product behavior, not delivered persistence. The native session and
-checkpoint foundation remains responsible for conversation/workflow continuity; business
-content versions and explicit application remain the owning feature's responsibility.
+The first [Hiring implementation](../hiring/03-criterion-authoring-implementation.md) delivers
+saved Context, private conversation resumption, scoped proposals and stale-application checks.
+AI Context reconciliation and broader source selection remain subsequent work. The native
+session/checkpoint foundation owns continuity; business versions and explicit application
+remain the owning feature's responsibility.
 
 ## Conversation visibility
 

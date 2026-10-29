@@ -18,19 +18,19 @@ Organizations have readable slugs in their public addresses, separate from their
 
 Previous addresses remain aliases reserved to that organization, so existing links keep working and cannot later lead to a different organization. An organization can restore one of its own previous addresses. Case variations lead to the current canonical address. Aliases confer no membership or authority: current admission and operation permissions apply to every address.
 
-The [implementation record](../architecture/03-foundation-implementation.md#organization-address-resolution) owns normalization, collision handling, and redirects. [The architecture decision](../architecture/adr/0008-public-slugs-and-stable-identities.md) records the shared direction for other addressable objects.
+The [implementation record](../architecture/implementation/03-foundation-implementation.md#organization-address-resolution) owns normalization, collision handling, and redirects. [The architecture decision](../architecture/adr/0008-public-slugs-and-stable-identities.md) records the shared direction for other addressable objects.
 
 ### Invitation acceptance exceptions
 
 Invitations are personal and non-transferable, as confirmed on 22 October 2026. Forwarding a link does not authorize another person's admission. Acceptance must establish that the authenticated application user is the intended recipient; an unresolved recipient/account mismatch creates no membership and does not bind the invitation to that account.
 
-The recipient can switch accounts or request a corrected invitation. The [first implementation](../architecture/03-invitations-implementation.md) checks recipient proof from the trusted sign-in provider, then binds the accepted invitation to the authenticated application user. Local development explicitly emulates that proof; production provider mapping remains deferred. Creation queues email delivery and provides a copyable link. Delayed or failed delivery does not undo the invitation or create membership; administrators can also share its link directly.
+The recipient can switch accounts or request a corrected invitation. The [first implementation](../architecture/implementation/03-invitations-implementation.md) checks recipient proof from the trusted sign-in provider, then binds the accepted invitation to the authenticated application user. Local development explicitly emulates that proof; production provider mapping remains deferred. Creation queues email delivery and provides a copyable link. Delayed or failed delivery does not undo the invitation or create membership; administrators can also share its link directly.
 
 Reusing an already accepted invitation preserves the existing membership, business permissions and Personnel association. It creates no duplicate membership, restores no removed grants and does not undo a later suspension. These outcomes follow the separate admission, grant and suspension boundaries. The presentation of a repeated acceptance remains focused design.
 
 In the current foundation slice, a newly issued invitation accepted by an existing active member preserves their existing membership and permissions. A new invitation for a suspended member cannot reactivate them. Accepted invitations cannot be revoked to remove membership; membership suspension remains a separate action. Broader reactivation policy remains focused design.
 
-Active technical administrators can inspect invitation status and revoke an outstanding invitation. Expired and revoked invitations cannot be accepted. Replacing a lost or expired link requires revoking the outstanding invitation and creating another; acceptance/revocation history is retained. The initial lifetime and duplicate-handling details live in the [implementation record](../architecture/03-invitations-implementation.md#lifecycle-and-transactions).
+Active technical administrators can inspect invitation status and revoke an outstanding invitation. Expired and revoked invitations cannot be accepted. Replacing a lost or expired link requires revoking the outstanding invitation and creating another; acceptance/revocation history is retained. The initial lifetime and duplicate-handling details live in the [implementation record](../architecture/implementation/03-invitations-implementation.md#lifecycle-and-transactions).
 
 ### Initial business permission grants
 
@@ -65,7 +65,7 @@ A role bundles authority; [Personnel's HR assignment](../personnel/02-people-and
 records responsibility for a particular employee. Neither supplies the other. Later review initiation
 must check both the relevant operation permission and the employee's HR assignment.
 
-The [role implementation](../architecture/03-business-roles.md) records persistence, UI and current limits.
+The [role implementation](../architecture/implementation/03-business-roles.md) records persistence, UI and current limits.
 
 ### Membership suspension
 
@@ -110,4 +110,4 @@ Physical offloading, cold storage, archive packages and paid recovery are deferr
 
 ## Open questions
 
-Re-enabling capabilities, changing deadlines, administrative recovery and detailed retention/permanent-deletion policy require focused design. Identity admission/linking, suspended-membership reactivation and queued-operation admission remain [shared-project/consumer design work](../architecture/03-research-status.md). These do not imply an archive/restore implementation or another research gate.
+Re-enabling capabilities, changing deadlines, administrative recovery and detailed retention/permanent-deletion policy require focused design. Identity admission/linking, suspended-membership reactivation and queued-operation admission remain [shared-project/consumer design work](../architecture/research/03-research-status.md). These do not imply an archive/restore implementation or another research gate.

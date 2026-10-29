@@ -1,0 +1,80 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Design;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Npgsql;
+
+namespace Umbrine.Inference.Allowance;
+
+// Internal installation accounting has explicit scope keys, independent of business tenancy.
+// No customer endpoint reads another organization's usage.
+public sealed class InferenceUsageDbContext(DbContextOptions<InferenceUsageDbContext> options)
+    : DbContext(options)
+{
+    internal DbSet<InferenceUsageRow> Usage => Set<InferenceUsageRow>();
+
+    internal DbSet<InferenceLimitRow> Limits => Set<InferenceLimitRow>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.ApplyConfiguration(new InferenceUsageConfiguration());
+        modelBuilder.ApplyConfiguration(new InferenceLimitConfiguration());
+    }
+}
+
+internal sealed class InferenceUsageRow
+{
+    public string Scope { get; set; } = "";
+    public string Month { get; set; } = "";
+    public int Calls { get; set; }
+    public long Tokens { get; set; }
+}
+
+internal sealed class InferenceUsageConfiguration : IEntityTypeConfiguration<InferenceUsageRow>
+{
+    public void Configure(EntityTypeBuilder<InferenceUsageRow> builder)
+    {
+        builder.ToTable("usage", "inference");
+        builder.HasKey(x => new { x.Scope, x.Month });
+        builder.Property(x => x.Scope).HasMaxLength(50);
+        builder.Property(x => x.Month).HasMaxLength(7);
+    }
+}
+
+public sealed class InferenceUsageDesignTimeFactory
+    : IDesignTimeDbContextFactory<InferenceUsageDbContext>
+{
+    public InferenceUsageDbContext CreateDbContext(string[] args) =>
+        Create(
+            Environment.GetEnvironmentVariable("UMBRINE_MIGRATION_CONNECTION")
+                ?? "Host=localhost;Database=umbrine;Username=design-time"
+        );
+
+    internal static InferenceUsageDbContext Create(string connection) =>
+        new(
+            new DbContextOptionsBuilder<InferenceUsageDbContext>()
+                .UseNpgsql(connection, pg => pg.MigrationsHistoryTable("__migrations", "inference"))
+                .Options
+        );
+}
+
+public static class InferenceDatabaseSetup
+{
+    public static async Task ApplyAsync(
+        string setupConnectionString,
+        bool provisionRuntime,
+        CancellationToken token
+    )
+    {
+        await using var db = InferenceUsageDesignTimeFactory.Create(setupConnectionString);
+        await db.Database.MigrateAsync(token);
+        if (!provisionRuntime)
+            return;
+        await using var connection = new NpgsqlConnection(setupConnectionString);
+        await connection.OpenAsync(token);
+        await using var grants = new NpgsqlCommand(
+            "GRANT USAGE ON SCHEMA inference TO umbrine_customer; GRANT SELECT, INSERT, UPDATE ON inference.usage TO umbrine_customer; GRANT SELECT ON inference.limits TO umbrine_customer;",
+            connection
+        );
+        await grants.ExecuteNonQueryAsync(token);
+    }
+}

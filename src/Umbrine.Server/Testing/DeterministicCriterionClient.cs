@@ -1,0 +1,98 @@
+using System.Runtime.CompilerServices;
+using System.Text.Json;
+using Microsoft.Extensions.AI;
+using Umbrine.Hiring.Contracts.Criteria;
+using Umbrine.Hiring.Criteria.Authoring;
+using Umbrine.Inference.Allowance;
+
+namespace Umbrine.Server.Testing;
+
+// Only selected explicitly in Development by the disposable E2E AppHost. No credentials.
+internal sealed class DeterministicCriterionClient : ICriterionChatClientFactory
+{
+    public bool IsAvailable => true;
+
+    public IChatClient Create(string model) => new Client();
+
+    private sealed class Client : IChatClient
+    {
+        public Task<ChatResponse> GetResponseAsync(
+            IEnumerable<ChatMessage> messages,
+            ChatOptions? options = null,
+            CancellationToken cancellationToken = default
+        )
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var input = JsonSerializer.Deserialize<CriterionDraftInput>(
+                messages.Last(x => x.Role == ChatRole.User).Text,
+                JsonSerializerOptions.Web
+            )!;
+            var draft = new CriterionDraft(
+                input.CurrentDraft?.Name is { Length: > 0 } name ? name : "HTTP APIs",
+                input.Feedback.Contains("error", StringComparison.OrdinalIgnoreCase)
+                    ? "Design HTTP APIs with explicit error handling."
+                    : "Design and maintain HTTP APIs.",
+                input
+                    .RatingScale!.Select(x => new RubricLevelDraft(
+                        x.Key,
+                        x.Label,
+                        $"Observable HTTP API behavior at {x.Label} proficiency."
+                    ))
+                    .ToArray()
+            );
+            if (input.CurrentDraft is { } current)
+                draft = input.Scope switch
+                {
+                    CriterionProposalScope.Description => current with
+                    {
+                        Description = draft.Description,
+                    },
+                    CriterionProposalScope.Rubric => current with { Levels = draft.Levels },
+                    _ => draft,
+                };
+            return Task.FromResult(
+                new ChatResponse(
+                    new ChatMessage(
+                        ChatRole.Assistant,
+                        JsonSerializer.Serialize(draft, JsonSerializerOptions.Web)
+                    )
+                )
+                {
+                    ModelId = "e2e-fixture",
+                    ResponseId = Guid.NewGuid().ToString("N"),
+                    FinishReason = ChatFinishReason.Stop,
+                }
+            );
+        }
+
+        public async IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(
+            IEnumerable<ChatMessage> messages,
+            ChatOptions? options = null,
+            [EnumeratorCancellation] CancellationToken cancellationToken = default
+        )
+        {
+            var response = await GetResponseAsync(messages, options, cancellationToken);
+            foreach (var update in response.ToChatResponseUpdates())
+                yield return update;
+        }
+
+        public object? GetService(Type serviceType, object? serviceKey = null) => null;
+
+        public void Dispose() { }
+    }
+}
+
+internal sealed class DeterministicInferenceAllowance : IInferenceAllowance
+{
+    public Task<bool> IsConfiguredAsync(Guid organization, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        return Task.FromResult(true);
+    }
+
+    public Task ReserveAsync(Guid organization, long tokens, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        return Task.CompletedTask;
+    }
+}

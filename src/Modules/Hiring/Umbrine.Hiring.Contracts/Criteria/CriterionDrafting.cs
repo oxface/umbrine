@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Umbrine.Hiring.Contracts.Criteria;
 
 public sealed record RatingScaleLevel(string Key, string Label);
@@ -14,7 +16,9 @@ public sealed record CriterionDraftInput(
     string Notes,
     CriterionDraft? CurrentDraft,
     string Feedback,
-    IReadOnlyList<RatingScaleLevel>? RatingScale = null
+    IReadOnlyList<RatingScaleLevel>? RatingScale = null,
+    [property: JsonConverter(typeof(JsonStringEnumConverter<CriterionProposalScope>))]
+        CriterionProposalScope Scope = CriterionProposalScope.WholeCriterion
 );
 
 public enum CriterionReviewDecision
@@ -29,7 +33,9 @@ public sealed record CriterionReviewRequest(CriterionDraft Proposal);
 public sealed record CriterionReviewResponse(
     CriterionReviewDecision Decision,
     string Feedback = "",
-    CriterionDraft? CurrentDraft = null
+    CriterionDraft? CurrentDraft = null,
+    string? CurrentNotes = null,
+    CriterionProposalScope? Scope = null
 );
 
 // An accepted proposal still requires the caller's concurrency, permission and save checks.

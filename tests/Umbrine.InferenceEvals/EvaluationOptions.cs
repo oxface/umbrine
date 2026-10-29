@@ -12,6 +12,8 @@ public sealed class EvaluationOptions
     // Empty selects the agent's configured model; a matrix is an explicit development comparison.
     public string Models { get; set; } = "";
     public string Case { get; set; } = "";
+    public string Tags { get; set; } = "";
+    public string BaselineModel { get; set; } = "";
     public int Repetitions { get; set; } = 1;
     public int MaxCalls { get; set; } = 12;
     public int? MaxOutputTokens { get; set; }

@@ -3,12 +3,12 @@ using Gloaming.ActorIdentity.AspNetCore;
 using Gloaming.Tenancy;
 using Gloaming.Tenancy.AspNetCore;
 using Microsoft.AspNetCore.Diagnostics;
-using Umbrine.Access;
-using Umbrine.Personnel;
 using Umbrine.Server;
 using Umbrine.Server.Endpoints.Access;
+using Umbrine.Server.Endpoints.Hiring;
 using Umbrine.Server.Endpoints.Personnel;
 using Umbrine.Server.Http;
+using Umbrine.Server.Inference;
 using Umbrine.ServiceDefaults;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -26,16 +26,16 @@ if (!generatingOpenApi)
     builder.AddServiceDefaults();
 
 builder.Services.AddProblemDetails();
-builder.Services.AddExceptionHandler<AccessExceptionHandler>();
-builder.Services.AddExceptionHandler<PersonnelExceptionHandler>();
-builder.Services.AddExceptionHandler<RequestExceptionHandler>();
 
 var customerConnection = generatingOpenApi
     ? string.Empty
     : builder.Configuration.GetConnectionString("Customer")
         ?? throw new InvalidOperationException("Configure ConnectionStrings:Customer.");
-builder.Services.AddAccessModule(customerConnection);
-builder.Services.AddPersonnelModule(customerConnection);
+builder.Services.AddAccessHttp(customerConnection);
+builder.Services.AddPersonnelHttp(customerConnection);
+builder.Services.AddHiringHttp(customerConnection);
+builder.Services.AddExceptionHandler<RequestExceptionHandler>();
+builder.AddCustomerInference(customerConnection);
 
 if (!generatingOpenApi)
     builder.AddNpgsqlDataSource("Customer");
@@ -59,6 +59,7 @@ app.UseHttpTenantContext();
 
 var organizationEndpoints = app.MapAccessEndpoints();
 PersonnelEndpoints.Map(organizationEndpoints);
+HiringEndpoints.Map(organizationEndpoints);
 
 if (!generatingOpenApi)
     app.MapDefaultEndpoints();

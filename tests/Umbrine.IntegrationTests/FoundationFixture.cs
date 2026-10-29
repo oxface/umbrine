@@ -21,7 +21,10 @@ using Npgsql;
 using Umbrine.Access;
 using Umbrine.Access.Contracts;
 using Umbrine.Access.Persistence;
+using Umbrine.Hiring;
+using Umbrine.Hiring.Criteria.Authoring;
 using Umbrine.Hosting;
+using Umbrine.Inference.Allowance;
 using Umbrine.Personnel;
 
 namespace Umbrine.IntegrationTests;
@@ -31,6 +34,7 @@ public sealed class FoundationFixture : IAsyncLifetime
     private readonly string databaseName = $"umbrine_test_{Guid.NewGuid():N}";
     private string administration = null!;
     private readonly IDataProtectionProvider protection = new EphemeralDataProtectionProvider();
+    public CriterionTestClients InferenceClients { get; } = new();
     public RecordingInvitationEmailSender Emails { get; } = new();
     public string WorkerConnectionString { get; private set; } = null!;
     public string ConnectionString { get; private set; } = null!;
@@ -97,6 +101,7 @@ public sealed class FoundationFixture : IAsyncLifetime
             Username = "umbrine_access_worker",
             Password = workerPassword,
         }.ConnectionString;
+        await SetInferenceLimit("installation", 100000, 10000000000);
         Application = new FoundationApplication(ConnectionString, protection);
     }
 
@@ -152,6 +157,25 @@ public sealed class FoundationFixture : IAsyncLifetime
             );
     }
 
+    public async Task SetInferenceLimit(string scope, int calls, long tokens)
+    {
+        await using var connection = new NpgsqlConnection(SetupConnectionString);
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand(
+            """
+            INSERT INTO inference.limits ("Scope", "MonthlyCalls", "MonthlyTokens")
+            VALUES (@scope, @calls, @tokens)
+            ON CONFLICT ("Scope") DO UPDATE
+            SET "MonthlyCalls" = EXCLUDED."MonthlyCalls", "MonthlyTokens" = EXCLUDED."MonthlyTokens"
+            """,
+            connection
+        );
+        command.Parameters.AddWithValue("scope", scope);
+        command.Parameters.AddWithValue("calls", calls);
+        command.Parameters.AddWithValue("tokens", tokens);
+        await command.ExecuteNonQueryAsync();
+    }
+
     public ServiceProvider Services(
         Guid user,
         Guid? organization,
@@ -163,6 +187,15 @@ public sealed class FoundationFixture : IAsyncLifetime
         services.AddLogging();
         services.AddAccessModule(ConnectionString);
         services.AddPersonnelModule(ConnectionString);
+        services.AddHiringModule(ConnectionString);
+        services.AddDbContext<InferenceUsageDbContext>(options =>
+            options.UseNpgsql(
+                ConnectionString,
+                pg => pg.MigrationsHistoryTable("__migrations", "inference")
+            )
+        );
+        services.AddScoped<IInferenceAllowance, InferenceAllowance>();
+        services.AddSingleton<ICriterionChatClientFactory>(InferenceClients);
         AddProtection(services);
         services.AddSingleton<IInvitationRecipient>(new TestRecipient(verifiedEmail));
         if (clock is not null)

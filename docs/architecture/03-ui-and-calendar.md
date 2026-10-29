@@ -67,7 +67,7 @@ root, and browser checks verify the tab strip stays above its panel on desktop a
 
 ### Collection workspaces
 
-[Record-list research](03-list-workspaces-research.md) compared operations tables, filter-led
+[Record-list research](research/03-list-workspaces-research.md) compared operations tables, filter-led
 explorers and a review desk. The operations-table layout was selected for the first
 [production People collection](../personnel/03-people-implementation.md#people-collection).
 The synthetic comparison, fixtures, query switches, entry links and launcher have been removed

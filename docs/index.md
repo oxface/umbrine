@@ -1,6 +1,6 @@
 # Umbrine documentation index
 
-Umbrine has a documented product/domain baseline and [foundation](architecture/03-foundation-implementation.md) and [basic Personnel implementations](personnel/03-people-implementation.md). This is the shared navigation source for humans and agents, referenced by both READMEs and [docs/AGENTS.md](AGENTS.md). A documentation folder is a reading/ownership slice, not a declaration that its application and backend module boundaries coincide.
+Umbrine has a documented product/domain baseline and [foundation](architecture/implementation/03-foundation-implementation.md), [basic Personnel](personnel/03-people-implementation.md) and [criterion authoring implementations](hiring/03-criterion-authoring-implementation.md). This is the shared navigation source for humans and agents, referenced by both READMEs and [docs/AGENTS.md](AGENTS.md). A documentation folder is a reading/ownership slice, not a declaration that its application and backend module boundaries coincide.
 
 ## Start here
 
@@ -19,6 +19,11 @@ Umbrine has a documented product/domain baseline and [foundation](architecture/0
 | `03-` | How might we implement or validate it? | Contracts, technologies, storage, integration, operations and technical evidence |
 
 Indexes, root orientation documents and ADRs have their own roles and do not use these prefixes. Create levels only when there is material for them. Within a slice, its index supplies the reading order; same-level documents are separate subjects.
+
+Within [architecture](architecture/index.md), durable guidance stays at the top level,
+[implementation records](architecture/implementation/index.md) describe delivered mechanisms and
+[research](architecture/research/index.md) holds dated evidence. [Handoffs](handoffs/index.md)
+are dated coordination requests, separate from the durable documentation and level prefixes.
 
 Treat explicit agreed direction as the starting product/design baseline. Working proposals/candidates remain undecided; deferred scope is not an implementation commitment. Dated external findings and other-project inspections are evidence with stated limits, not requirements or proof of current Umbrine behavior. The docs do not imply implemented capabilities.
 
@@ -47,6 +52,13 @@ ADRs record consequential choices and their context and rationale; each record i
 
 ## Evidence and research
 
-[Research status](architecture/03-research-status.md) owns delivered-request status and pending work. The [26 October Gloaming readiness review](architecture/03-gloaming-readiness.md) records current source/package verification and CI distribution needs. [Folio integration](hiring/03-folio-integration.md) and [technical reuse evidence](architecture/03-reuse-evidence.md) preserve revision-pinned sources and proof limits. External workflow findings now sit beside [personal-work behavior](platform/02-personal-work.md#external-reference-context) and [absence behavior](personnel/02-absence.md#external-reference-context).
+[Research status](architecture/research/03-research-status.md) owns delivered-request status and pending work. The [26 October Gloaming readiness review](architecture/research/03-gloaming-readiness.md) records the initial source/package review; the [package distribution guide](architecture/implementation/03-foundation-implementation.md#package-distribution-and-ci) owns current adoption and CI setup. [Folio integration](hiring/03-folio-integration.md) and [technical reuse evidence](architecture/research/03-reuse-evidence.md) preserve revision-pinned sources and proof limits. External workflow findings now sit beside [personal-work behavior](platform/02-personal-work.md#external-reference-context) and [absence behavior](personnel/02-absence.md#external-reference-context).
 
 The former appendix documents have been reconciled into these owning subjects. Membership-suspension handoff references were removed after the founder confirmed delivery; no local copy is required. [Coverage](coverage.md#evidence-limitations) records remaining evidence limits.
+
+The 29 October [public web/PWA assessment](architecture/research/03-public-web-and-pwa-research.md)
+records deferred rendering and future update/offline options. The active
+[Gloaming library implementation request](handoffs/2026-10-29-gloaming-agent-persistence.md)
+records the delivered packages and adoption status; it supersedes the historical first-consumer handoff.
+The [native agent persistence increment](architecture/implementation/03-agent-persistence-implementation.md)
+records the Gloaming-backed consumer composition and package-adoption evidence.

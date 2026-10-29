@@ -1,5 +1,6 @@
 import { useTranslation } from '@umbrine/i18n';
 import type { ReactNode } from 'react';
+import type { ApplicationMenuItem } from './useCustomerApplications';
 import { AppShell } from './AppShell';
 import { ApiError } from '@umbrine/api-client';
 import { AccountProvider, useSession } from '@umbrine/auth';
@@ -23,13 +24,15 @@ export function CustomerShell({
   application,
   applications,
   organizationNavigation,
+  portalNavigation,
 }: {
   application: string;
-  applications: { id: string; name: string; href: string; current?: boolean }[];
+  applications: ApplicationMenuItem[];
   brand: ReactNode;
   returnUrl: string;
   children: ReactNode;
   organizationNavigation?: ReactNode;
+  portalNavigation?: ReactNode;
 }) {
   const { t } = useTranslation('common');
 
@@ -39,6 +42,7 @@ export function CustomerShell({
   return (
     <AppShell
       brand={brand}
+      portalNavigation={account && portalNavigation}
       organizationNavigation={account && organizationNavigation}
       navigation={
         account && (
@@ -61,7 +65,10 @@ export function CustomerShell({
                     render={<a href={item.href} aria-current={item.current ? 'page' : undefined} />}
                     className="min-h-11 justify-between"
                   >
-                    {item.name}
+                    <span className="flex items-center gap-3">
+                      <item.icon aria-hidden="true" />
+                      {item.name}
+                    </span>
                     {item.current && (
                       <span className="text-xs text-muted-foreground">
                         {t(($) => $['customerShell.current'])}
@@ -84,7 +91,7 @@ export function CustomerShell({
               <span className="grid size-8 shrink-0 place-items-center rounded-full bg-secondary text-secondary-foreground">
                 <UserRoundIcon aria-hidden="true" className="size-4" />
               </span>
-              <span className="hidden max-w-44 truncate text-sm sm:inline">
+              <span className="hidden max-w-44 truncate text-sm lg:inline">
                 {account.user.displayName}
               </span>
               <ChevronDownIcon aria-hidden="true" className="size-3" />

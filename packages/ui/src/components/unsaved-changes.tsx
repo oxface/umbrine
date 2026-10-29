@@ -51,6 +51,10 @@ export function UnsavedChangesProvider({ children }: { children: ReactNode }) {
   );
 }
 
+export function useHasUnsavedChanges() {
+  return useContext(UnsavedChangesContext)?.blocked ?? false;
+}
+
 export function useUnsavedChangesController() {
   const context = useContext(UnsavedChangesContext);
   if (!context) throw new Error('UnsavedChangesProvider is required.');

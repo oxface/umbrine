@@ -11,6 +11,7 @@ internal static class Identity
         IResourceBuilder<ProjectResource> server,
         IResourceBuilder<ViteAppResource> organizationPortal,
         IResourceBuilder<ViteAppResource> personnelPortal,
+        IResourceBuilder<ViteAppResource> hiringPortal,
         AppHostProfile profile
     )
     {
@@ -23,6 +24,10 @@ internal static class Identity
             "http",
             KnownNetworkIdentifiers.LocalhostNetwork
         );
+        var hiringEndpoint = hiringPortal.GetEndpoint(
+            "http",
+            KnownNetworkIdentifiers.LocalhostNetwork
+        );
         var identity = builder
             .AddKeycloak(
                 "identity",
@@ -30,6 +35,14 @@ internal static class Identity
                 adminPassword: Infrastructure.AddSecret(builder, "keycloak-password", profile)
             )
             .WithImageTag("26.8.0")
+            .WithEnvironment(
+                "UMBRINE_HIRING_CALLBACK",
+                ReferenceExpression.Create($"{hiringEndpoint}/signin-oidc")
+            )
+            .WithEnvironment(
+                "UMBRINE_HIRING_LOGOUT_CALLBACK",
+                ReferenceExpression.Create($"{hiringEndpoint}/signout-callback-oidc")
+            )
             .WithEnvironment(
                 "UMBRINE_PERSONNEL_CALLBACK",
                 ReferenceExpression.Create($"{personnelEndpoint}/signin-oidc")

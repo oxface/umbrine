@@ -20,6 +20,7 @@ public sealed class FoundryChatClientTests
             timeoutSeconds: 1800,
             transport: http
         );
+        Assert.Equal("terra-deployment", client.GetService<ChatClientMetadata>()?.DefaultModelId);
         await client.GetResponseAsync(
             "Test",
             new ChatOptions

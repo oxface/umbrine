@@ -11,12 +11,10 @@ namespace Umbrine.InferenceEvals.Hiring.Criteria;
 // Bridges MAF local checks into Microsoft's native reporting contract.
 public sealed class CriterionEvaluator(
     CriterionDraftInput input,
-    IReadOnlyList<string> protectedFields,
-    string? executionFailure = null
+    IReadOnlyList<string> protectedFields
 ) : IEvaluator
 {
-    public IReadOnlyCollection<string> EvaluationMetricNames =>
-        ["Execution", "DomainValidity", "Preservation"];
+    public IReadOnlyCollection<string> EvaluationMetricNames => ["DomainValidity", "Preservation"];
 
     public async ValueTask<EvaluationResult> EvaluateAsync(
         IEnumerable<ChatMessage> messages,
@@ -27,15 +25,6 @@ public sealed class CriterionEvaluator(
     )
     {
         var local = new LocalEvaluator(
-            FunctionEvaluator.Create(
-                "Execution",
-                (EvalItem _) =>
-                    new EvalCheckResult(
-                        executionFailure is null,
-                        executionFailure ?? "Completed",
-                        "Execution"
-                    )
-            ),
             FunctionEvaluator.Create("DomainValidity", (string text) => TryRead(text) is not null),
             FunctionEvaluator.Create("Preservation", (string text) => Preserved(TryRead(text)))
         );
@@ -71,7 +60,8 @@ public sealed class CriterionEvaluator(
         {
             return CriterionDraftAgent.ReadProposal(
                 new AgentResponse(new ChatMessage(ChatRole.Assistant, text)),
-                input.RatingScale
+                input.RatingScale,
+                input.Scope
             );
         }
         catch (InferenceException)

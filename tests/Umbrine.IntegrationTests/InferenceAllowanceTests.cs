@@ -1,0 +1,144 @@
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+using Umbrine.Inference.Allowance;
+
+namespace Umbrine.IntegrationTests;
+
+[Collection("Foundation")]
+public sealed class InferenceAllowanceTests(FoundationFixture fixture)
+{
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    private InferenceUsageDbContext Context() =>
+        new(
+            new DbContextOptionsBuilder<InferenceUsageDbContext>()
+                .UseNpgsql(fixture.ConnectionString)
+                .Options
+        );
+
+    [Fact]
+    public async Task InferenceAllowance_UnlistedOrganization_IsDeniedWithoutUsage()
+    {
+        await using var db = Context();
+        var allowance = new InferenceAllowance(db, TimeProvider.System);
+        var organization = Guid.NewGuid();
+        Assert.False(await allowance.IsConfiguredAsync(organization, Token));
+        await Assert.ThrowsAsync<InferenceAllowanceException>(() =>
+            allowance.ReserveAsync(organization, 100, Token)
+        );
+    }
+
+    [Fact]
+    public async Task InferenceAllowance_ConcurrentReservations_EnforcesOrganizationLimit()
+    {
+        var organization = Guid.NewGuid();
+        await fixture.SetInferenceLimit(organization.ToString("D"), 1, 1000);
+        var results = await Task.WhenAll(
+            Enumerable
+                .Range(0, 4)
+                .Select(async _ =>
+                {
+                    await using var db = Context();
+                    try
+                    {
+                        await new InferenceAllowance(db, TimeProvider.System).ReserveAsync(
+                            organization,
+                            100,
+                            Token
+                        );
+                        return true;
+                    }
+                    catch (InferenceAllowanceException)
+                    {
+                        return false;
+                    }
+                })
+        );
+        Assert.Single(results, x => x);
+    }
+
+    [Fact]
+    public async Task InferenceAllowance_TokenCeiling_RejectsReservationBeforeProvider()
+    {
+        var organization = Guid.NewGuid();
+        await fixture.SetInferenceLimit(organization.ToString("D"), 10, 100);
+        await using var db = Context();
+        var allowance = new InferenceAllowance(db, TimeProvider.System);
+        await allowance.ReserveAsync(organization, 80, Token);
+        await Assert.ThrowsAsync<InferenceAllowanceException>(() =>
+            allowance.ReserveAsync(organization, 21, Token)
+        );
+        // A rejected transaction must not leave a phantom reservation in the same context.
+        await allowance.ReserveAsync(organization, 20, Token);
+        await Assert.ThrowsAsync<InferenceAllowanceException>(() =>
+            allowance.ReserveAsync(organization, 1, Token)
+        );
+    }
+
+    [Fact]
+    public async Task InferenceAllowance_PolicyRevokedAfterUse_DeniesNextReservationWithoutRestart()
+    {
+        var organization = Guid.NewGuid();
+        await fixture.SetInferenceLimit(organization.ToString("D"), 10, 1000);
+        await using var db = Context();
+        var allowance = new InferenceAllowance(db, TimeProvider.System);
+        Assert.True(await allowance.IsConfiguredAsync(organization, Token));
+        await allowance.ReserveAsync(organization, 100, Token);
+
+        await fixture.SetInferenceLimit(organization.ToString("D"), 0, 0);
+        Assert.False(await allowance.IsConfiguredAsync(organization, Token));
+        await Assert.ThrowsAsync<InferenceAllowanceException>(() =>
+            allowance.ReserveAsync(organization, 100, Token)
+        );
+
+        await fixture.SetInferenceLimit(organization.ToString("D"), 2, 1000);
+        await allowance.ReserveAsync(organization, 100, Token);
+        await Assert.ThrowsAsync<InferenceAllowanceException>(() =>
+            allowance.ReserveAsync(organization, 100, Token)
+        );
+    }
+
+    [Fact]
+    public async Task InferenceAllowance_DisabledInstallation_DeniesFundedOrganization()
+    {
+        var organization = Guid.NewGuid();
+        await fixture.SetInferenceLimit(organization.ToString("D"), 10, 1000);
+        await fixture.SetInferenceLimit("installation", 0, 0);
+        try
+        {
+            await using var db = Context();
+            var allowance = new InferenceAllowance(db, TimeProvider.System);
+            Assert.False(await allowance.IsConfiguredAsync(organization, Token));
+            await Assert.ThrowsAsync<InferenceAllowanceException>(() =>
+                allowance.ReserveAsync(organization, 100, Token)
+            );
+        }
+        finally
+        {
+            await fixture.SetInferenceLimit("installation", 100000, 10000000000);
+        }
+    }
+
+    [Fact]
+    public async Task InferenceAllowance_CustomerLogin_CannotGrantItsOwnLimits()
+    {
+        await using var connection = new NpgsqlConnection(fixture.ConnectionString);
+        await connection.OpenAsync(Token);
+        foreach (
+            var sql in new[]
+            {
+                "INSERT INTO inference.limits (\"Scope\", \"MonthlyCalls\", \"MonthlyTokens\") VALUES ('forbidden', 1, 1)",
+                "UPDATE inference.limits SET \"MonthlyCalls\" = 1000000",
+                "DELETE FROM inference.limits",
+            }
+        )
+        {
+            var error = await Assert.ThrowsAsync<PostgresException>(async () =>
+            {
+                await using var command = new NpgsqlCommand(sql, connection);
+                await command.ExecuteNonQueryAsync(Token);
+            });
+            Assert.Equal(PostgresErrorCodes.InsufficientPrivilege, error.SqlState);
+        }
+    }
+}

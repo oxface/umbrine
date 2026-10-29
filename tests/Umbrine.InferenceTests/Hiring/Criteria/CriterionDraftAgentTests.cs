@@ -113,4 +113,48 @@ public sealed class CriterionDraftAgentTests
             )
         );
     }
+
+    [Theory]
+    [InlineData(CriterionProposalScope.Description)]
+    [InlineData(CriterionProposalScope.Rubric)]
+    public async Task CriterionDraftAgent_PartialScope_AllowsUnfinishedUnrelatedFields(
+        CriterionProposalScope scope
+    )
+    {
+        var blank = CriterionExamples.Draft with
+        {
+            Name = "",
+            Description = "",
+            Levels = CriterionExamples
+                .Draft.Levels.Select(x => x with { Description = "" })
+                .ToArray(),
+        };
+        var proposal =
+            scope == CriterionProposalScope.Description
+                ? blank with
+                {
+                    Description = "Design HTTP APIs.",
+                }
+                : blank with
+                {
+                    Levels = CriterionExamples.Draft.Levels,
+                };
+        using var client = FixtureChatClient.From(proposal);
+        var agent = CriterionDraftAgent.Create(client, "fixture");
+        var response = await agent.RunAsync<CriterionDraft>(
+            CriterionDraftAgent.CreateMessage(
+                new(
+                    "Assess HTTP API design.",
+                    blank,
+                    "Complete only the requested scope.",
+                    Scope: scope
+                )
+            ),
+            cancellationToken: TestContext.Current.CancellationToken
+        );
+        CriterionDraftRules.Validate(response.Result, scope: scope);
+        Assert.Throws<InferenceException>(() => CriterionDraftRules.Validate(response.Result));
+        Assert.Equal("", response.Result.Name);
+        Assert.Contains($"\"scope\":\"{scope}\"", Assert.Single(client.Requests).Last().Text);
+    }
 }

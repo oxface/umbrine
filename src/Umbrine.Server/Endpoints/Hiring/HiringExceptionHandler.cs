@@ -1,0 +1,35 @@
+using Microsoft.AspNetCore.Diagnostics;
+using Umbrine.Hiring.Contracts.Criteria;
+using Umbrine.Inference.Allowance;
+
+namespace Umbrine.Server.Endpoints.Hiring;
+
+internal sealed class HiringExceptionHandler : IExceptionHandler
+{
+    public async ValueTask<bool> TryHandleAsync(
+        HttpContext context,
+        Exception exception,
+        CancellationToken cancellationToken
+    )
+    {
+        (int Status, string Code)? problem = exception switch
+        {
+            HiringConflictException => (409, "record.conflict"),
+            HiringValidationException validation => (422, validation.Code),
+            CriterionNotFoundException => (404, "hiring.criterion.not-found"),
+            AuthoringUnavailableException failure => (503, failure.Code),
+            InferenceAllowanceException => (429, "inference.allowance"),
+            _ => null,
+        };
+        if (problem is not { } error)
+            return false;
+        await Results
+            .Problem(
+                statusCode: error.Status,
+                title: error.Code,
+                type: $"urn:umbrine:problem:{error.Code}"
+            )
+            .ExecuteAsync(context);
+        return true;
+    }
+}

@@ -10,6 +10,28 @@ Operator also controls organization-level eligibility for previews and gradual c
 
 The [platform controls](../platform/02-organizations-and-access.md) define the independent activation, entitlement, rollout, permission and funding concepts. Demo organizations cannot become regular organizations and receive no automatic inference allowance. Customer trials use explicit founder/Operator grants.
 
+## Production prerequisite: organization and inference administration
+
+Before any production release, the separate Umbrine staff application must manage organization
+activation/suspension and persisted inference allowance policies. Installation ceilings and
+per-organization grants are operational data, not deployment configuration. Staff can review
+customer allowance requests, grant bounded trials, adjust or revoke allowance, and inspect
+usage with an audit trail. Organization membership/capability administration does not grant
+staff authority over these platform controls. Pricing and subscriptions remain future options;
+a free product still needs explicit inference funding controls.
+
+The current [criterion implementation](../hiring/03-criterion-authoring-implementation.md#inference-configuration-and-allowances)
+persists policy ceilings and usage reservations separately. The customer Server can read ceilings
+and reserve usage but cannot change policy. Local grants currently use privileged maintenance
+access; that does not satisfy the staff application/review/audit requirement. Changes are read
+without a deployment, preserving global and organization limits together. Request lifecycle and
+staff administration remain a focused Operator slice.
+
+The [first workforce administration slice](03-first-administration-slice.md) is scheduled ahead
+of further AI feature expansion, following review of the current criterion-authoring increment.
+It includes separate staff identity and ordinary allowance administration; the later required
+support baseline remains distinct.
+
 ## Customer support
 
 Routine Operator access is for operational metadata. Private customer business content requires explicit customer authorization. The customer designates who may approve support access and the business-data scope each approver can authorize. This authority is separate from technical membership and capability administration.

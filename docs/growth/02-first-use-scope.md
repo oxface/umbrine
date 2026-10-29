@@ -63,7 +63,7 @@ Combined responsibilities do not create automatic authority. Configure their ass
 4. Assigned, authorized HR explicitly initiates the review at the appropriate point. Run the configured assessment stages, consolidation and business approval. The approved review releases feedback under its normal rules and applies explicitly confirmed full skill levels in Personnel.
 5. Record the separate, authorized Personnel probation outcome, using the assessment. Preserve the case, supporting review and attributable history.
 
-Exact configuration, participant eligibility/permissions, source interfaces and detailed business completion checks remain focused design. Release inclusion is agreed in the [release baseline](../release-scope.md). [Existing research prerequisites](../architecture/03-research-status.md) continue to apply before active development.
+Exact configuration, participant eligibility/permissions, source interfaces and detailed business completion checks remain focused design. Release inclusion is agreed in the [release baseline](../release-scope.md). [Existing research prerequisites](../architecture/research/03-research-status.md) continue to apply before active development.
 
 ## Remaining focused design
 

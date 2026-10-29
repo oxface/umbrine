@@ -16,7 +16,7 @@ Contact email creates neither an application account nor a membership, invitatio
 `Umbrine.Personnel.Contracts` owns profile inputs/results, typed history payloads and `IPeople`. The implementation owns its private rows, native context, mappings and migrations in the `personnel` schema. It references Access Contracts, without reading Access tables or referencing its implementation.
 
 Personnel registers `personnel.people.view`, `personnel.people.manage` and the separate
-`personnel.people.link-accounts` and `personnel.people.assign-hr` permissions. Access supplies effective permissions through [organization-defined roles and direct grants](../architecture/03-business-roles.md). The initial permission scope is the whole selected organization; per-person access policies and grant-authority delegation screens remain future work. HR assignments are recorded separately and do not grant access. These narrow predicates do not select a general authorization engine for future modules.
+`personnel.people.link-accounts` and `personnel.people.assign-hr` permissions. Access supplies effective permissions through [organization-defined roles and direct grants](../architecture/implementation/03-business-roles.md). The initial permission scope is the whole selected organization; per-person access policies and grant-authority delegation screens remain future work. HR assignments are recorded separately and do not grant access. These narrow predicates do not select a general authorization engine for future modules.
 
 Every Personnel operation checks the current active membership and permission through Access Contracts. Grant changes require active membership plus `CanManageBusinessGrants`, independently of `CanAdminister`. New grants require an active target membership; existing grants can be revoked after suspension. Removed grants retain their row/version, and stale changes conflict. Grant changes and typed audit entries commit together; permission checks read current storage rather than cached identity claims.
 
@@ -145,7 +145,7 @@ ordering. Preferences control presentation and never grant access; a failed/revo
 hides previously cached results and shows an error/retry state.
 
 The retired synthetic A/B/C lab has been removed from application code, query switches and
-launch commands. The [research note](../architecture/03-list-workspaces-research.md#comparison-verdict)
+launch commands. The [research note](../architecture/research/03-list-workspaces-research.md#comparison-verdict)
 retains the comparison/verdict. Each production row/card now has an explicit right-edge Open
 link in addition to its person name. Both are ordinary links to the same profile and preserve
 normal browser navigation. Accessible link labels include the person name.
@@ -163,7 +163,7 @@ infrastructure; modules own schema/table grants. Both contexts use the customer 
 `umbrine_customer` credential. It can read/insert/update people and read/append Personnel history;
 it also serves the selected Access module, without schema alteration or history rewrite/delete
 privileges. The invitation Worker retains its own restricted credential and no Personnel access.
-The [foundation guide](../architecture/03-foundation-implementation.md#identity-admission-and-accountable-writes)
+The [foundation guide](../architecture/implementation/03-foundation-implementation.md#identity-admission-and-accountable-writes)
 explains this host-level credential choice.
 
 Both AppHosts include `personnel-portal`, with its own HTTPS endpoint. Keycloak allows the exact sign-in/logout callbacks for both portals. Multi-valued logout URIs use Keycloak's native delimiter ([configuration reader](https://github.com/keycloak/keycloak/blob/26.4.0/services/src/main/java/org/keycloak/protocol/oidc/AbstractClientConfigWrapper.java), [delimiter definition](https://github.com/keycloak/keycloak/blob/26.4.0/server-spi-private/src/main/java/org/keycloak/models/Constants.java)). Existing persisted realms need the [additional callbacks](../../orchestration/README.md#personnel-portal) without resetting accounts.
@@ -193,4 +193,4 @@ identity and authority. Its browser journey proves configured-role and Connected
 visible relationship reasons, clear selection on filter changes and mobile presentation. Existing
 account-link keyboard, clear and typed-query behavior remains covered by its original journey.
 
-PostgreSQL/HTTP tests cover explicit grants, read-only authority, revocation in an existing scope, suspension, drafts/applications, stale versions, profile/grant audit rollback, equal-ID tenant isolation, sync/async ownership guards, restricted credentials, CSRF and canonical aliases. Architecture checks include both modules and prohibit peer implementation dependencies. The isolated browser journey covers real second-portal sign-in/logout, invited membership, grant administration, delayed autosave, profile application and read-only/revoked access. The [foundation record](../architecture/03-foundation-implementation.md#verification-and-next-slice) owns current executed check counts.
+PostgreSQL/HTTP tests cover explicit grants, read-only authority, revocation in an existing scope, suspension, drafts/applications, stale versions, profile/grant audit rollback, equal-ID tenant isolation, sync/async ownership guards, restricted credentials, CSRF and canonical aliases. Architecture checks include both modules and prohibit peer implementation dependencies. The isolated browser journey covers real second-portal sign-in/logout, invited membership, grant administration, delayed autosave, profile application and read-only/revoked access. The [foundation record](../architecture/implementation/03-foundation-implementation.md#verification-and-next-slice) owns current executed check counts.

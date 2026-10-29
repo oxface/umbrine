@@ -1,6 +1,6 @@
 # Orchestration
 
-The [Foundry/eval guide](../docs/architecture/03-inference-evals-implementation.md) covers the
+The [Foundry/eval guide](../docs/architecture/implementation/03-inference-evals-implementation.md) covers the
 separate `evals` AppHost, native per-AppHost parameters and explicitly started offline/live
 runs with optional model judges and Microsoft HTML/JSON reports.
 
@@ -47,8 +47,8 @@ Its wiring is split into:
 
 - `UmbrineTopology.cs`: explicit composition of the current application graph.
 - `Infrastructure.cs`: PostgreSQL, pgAdmin, runtime credentials and Azurite.
-- `CustomerApplications.cs`: finite Migrator, customer backend and Organization portal.
-- `Identity.cs`: Keycloak and the portal's OIDC callbacks.
+- `CustomerApplications.cs`: finite Migrator, customer backend and Organization/Personnel/Hiring portals.
+- `Identity.cs`: Keycloak and each portal's exact OIDC callbacks.
 - `Mail.cs`: shared Mailpit inbox, application SMTP settings and configured invitation-link origin.
 - `AppHostProfile.cs`: local/E2E ports, database name and persistence choices.
 
@@ -82,6 +82,7 @@ and injects the resulting portal/mail origins into Playwright; the test dashboar
 | Organization portal HTTPS | 17443 | 18443 |
 | Backend HTTPS | 17444 | 18444 |
 | Personnel portal HTTPS | 17445 | 18445 |
+| Hiring portal HTTPS | 17446 | 18446 |
 | Keycloak HTTP | 17081 | 18081 |
 | Mailpit HTTP inbox | 17025 | 18025 |
 | Aspire dashboard HTTPS | 17208 | 18208 |
@@ -176,7 +177,7 @@ npm --prefix orchestration/local run aspire -- stop --apphost ../e2e/Umbrine.E2E
 A future Azure publishing AppHost belongs alongside these hosts. It is not implemented yet.
 
 Sign in through a portal URL, rather than the Server URL or an arbitrary Vite port. The OIDC
-client accepts the two portal callbacks above. A direct `/auth/login` request on the backend
+client accepts the exact portal callbacks above. A direct `/auth/login` request on the backend
 port constructs a backend callback and Keycloak rejects it with `Invalid parameter: redirect_uri`;
 that is separate from a failed portal sign-in. To diagnose a recurrence, correlate the Server
 error with the identity resource's `PUSHED_AUTHORIZATION_REQUEST_ERROR` and its `redirect_uri`.
@@ -185,4 +186,18 @@ error with the identity resource's `PUSHED_AUTHORIZATION_REQUEST_ERROR` and its 
 
 Open `https://localhost:17445` locally; E2E owns port 18445. The Organization portal links to the same selected organization in Personnel. Business-grant administrators assign **View people** or **Manage people** in Organization; these permissions are independent of technical administration. The Server uses one restricted `umbrine_customer` connection across its selected modules; the finite Migrator applies both schemas and module-owned grants before runtime startup. The email Worker keeps a separate restricted login. Orchestration supplies complete connection strings; runtime hosts do not merge passwords separately.
 
-Fresh Keycloak imports allow both portals. Existing local realms are not updated by import: retain the Organization callback and add `https://localhost:17445/signin-oidc` to the `umbrine-customer` client's valid redirect URIs. Under valid post-logout redirect URIs, retain `https://localhost:17443/signout-callback-oidc` and add `https://localhost:17445/signout-callback-oidc`. Keep the existing client secret and all accounts. The equivalent E2E addresses use 18443/18445 and are supplied by its disposable realm import.
+Fresh Keycloak imports allow Organization, Personnel and Hiring portals. Existing local realms are not updated by import: retain the Organization callback and add `https://localhost:17445/signin-oidc` to the `umbrine-customer` client's valid redirect URIs. Under valid post-logout redirect URIs, retain `https://localhost:17443/signout-callback-oidc` and add `https://localhost:17445/signout-callback-oidc`. Keep the existing client secret and all accounts. Also add `https://localhost:17446/signin-oidc` and `https://localhost:17446/signout-callback-oidc` for Hiring. The equivalent manual E2E addresses use 18443/18445/18446; native hosted tests inject randomized endpoints into their disposable realm import.
+
+## Hiring and inference
+
+The shared topology now composes `hiring-portal` beside Organization and Personnel, and passes
+all three public origins to their application menus. E2E readiness includes the Hiring portal.
+The finite Playwright resource receives its native endpoint reference.
+
+E2E explicitly selects a deterministic inference client/allowance double, restricted to
+Development. It receives no Foundry credentials and makes no paid calls. Local does not select
+this mode. Real manual assistance needs `Foundry:Enabled=true`, the existing local Aspire
+Foundry parameters and an explicit Server organization allowance, as described in
+[criterion authoring](../docs/hiring/03-criterion-authoring-implementation.md#inference-configuration-and-allowances).
+Use the documented finite-migrator execution when updating an existing developer database;
+building the migrator alone does not apply the new Hiring/inference schemas.

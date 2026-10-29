@@ -24,6 +24,7 @@ public static class CriterionEvaluationSuite
         using var data = new MemoryStream();
         await stream.CopyToAsync(data, token);
         var bytes = data.ToArray();
+        var datasetVersion = Convert.ToHexStringLower(SHA256.HashData(bytes));
         var cases = JsonSerializer.Deserialize<CriterionCase[]>(bytes, JsonSerializerOptions.Web)!;
         return new(
             "Hiring.Criterion",
@@ -38,7 +39,7 @@ public static class CriterionEvaluationSuite
                         CriterionDraftAgent.CreateMessage(item.Input).Text!,
                         JsonSerializer.Serialize(item.Fixture, JsonSerializerOptions.Web)
                     ),
-                    failure => [new CriterionEvaluator(item.Input, item.ProtectedFields, failure)],
+                    () => [new CriterionEvaluator(item.Input, item.ProtectedFields)],
                     () =>
                         calibration
                             ? [new CriterionQualityEvaluator(item.Input)]
@@ -49,17 +50,18 @@ public static class CriterionEvaluationSuite
                                 new CriterionQualityEvaluator(item.Input),
                             ],
                     item.ExpectedQuality == false ? [CriterionQualityEvaluator.MetricName] : [],
-                    item.Split
+                    item.Split,
+                    item.Tags
                 ))
                 .ToArray(),
             [
                 $"prompt:{CriterionDraftAgent.PromptVersion}",
                 $"schema:{CriterionDraftAgent.SchemaVersion}",
                 $"quality-rubric:{CriterionQualityEvaluator.RubricVersion}",
-                $"dataset:{Convert.ToHexStringLower(SHA256.HashData(bytes))}",
-                "scorer:criterion-native-v3",
+                "scorer:criterion-native-v4",
             ],
-            calibration ? 1 : 3
+            calibration ? 1 : 3,
+            datasetVersion
         );
     }
 
@@ -70,6 +72,7 @@ public static class CriterionEvaluationSuite
         string[] ProtectedFields,
         bool? ExpectedQuality = null,
         string Split = "regression",
-        string? LabelRationale = null
+        string? LabelRationale = null,
+        string[]? Tags = null
     );
 }

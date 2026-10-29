@@ -1,0 +1,33 @@
+export default {
+  title: 'Drafting assistant',
+  private: 'This conversation is private to you. Applied content follows the record’s permissions.',
+  fresh: 'New conversation',
+  unavailable:
+    'AI assistance is not enabled for this organization. You can still edit and publish manually.',
+  conversation: 'Drafting conversation',
+  you: 'You',
+  assistant: 'Assistant',
+  proposalReady: 'Generated proposal',
+  viewProposal: 'View this proposal',
+  'activity.preparing': 'Input prepared',
+  'activity.drafting': 'Drafting requested',
+  'activity.review': 'Awaiting your review',
+  'activity.applied': 'Proposal applied to the draft',
+  'activity.discarded': 'Proposal discarded',
+  'activity.failed': 'The request failed. You can try again.',
+  'activity.updated': 'Conversation updated',
+  stale:
+    'The draft or Context has changed. Refine this proposal using the latest saved content before applying it.',
+  proposal: 'Proposed changes',
+  apply: 'Apply proposal',
+  discard: 'Discard proposal',
+  scope: 'Change scope',
+  instruction: 'Instructions',
+  placeholder: 'Describe what you want to draft or change…',
+  contextUnchanged:
+    'These instructions apply to this generation. Saved Context changes only when you edit it explicitly.',
+  working: 'Preparing proposal…',
+  refine: 'Refine proposal',
+  generate: 'Draft with AI',
+  saveFirst: 'Finish saving the draft before requesting or applying a proposal.',
+} as const;
