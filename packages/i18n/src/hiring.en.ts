@@ -38,9 +38,9 @@ export default {
   hasPublished: 'Has published revision',
   open: 'Open {{name}}',
   description: 'Description',
-  context: 'Context',
+  context: 'Background notes',
   contextHelp:
-    'Saved background notes for this definition and future authoring. Private chat is kept separately.',
+    'Optional notes and constraints reused across drafting conversations. Chat instructions do not update this field.',
   rubric: 'Assessment rubric',
   levelKey: 'Level key',
   levelLabel: 'Level label',
@@ -53,6 +53,11 @@ export default {
   publishedStatus: 'Revision {{number}} published',
   editingRevision: 'Editing revision {{number}}',
   revisions: 'Published revisions',
+  revisionColumn: 'Revision',
+  publishedAt: 'Published on',
+  publicationDateUnavailable: 'Not recorded',
+  noPublishedRevisions: 'No revisions have been published yet.',
+  openRevision: 'Open revision {{number}}',
   revision: 'Revision {{number}}',
   viewRevision: 'View revision',
   publishedImmutable:
@@ -76,5 +81,5 @@ export default {
   historicalRevision: 'Published revision {{number}}',
   backToCurrent: 'Back to current criterion',
   loadingHistory: 'Loading history…',
-  latestInputs: 'Proposals use the latest saved draft and Context.',
+  latestInputs: 'Proposals use the latest saved draft and background notes.',
 } as const;

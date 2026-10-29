@@ -7,7 +7,7 @@ export default {
   'hiring.assistance.instruction-invalid':
     'Enter instructions up to 4,000 characters and select a valid change scope.',
   'hiring.assistance.input-too-long':
-    'The combined draft, Context and instructions exceed the assistant input limit.',
+    'The combined draft, background notes and instructions exceed the assistant input limit.',
   'hiring.assistance.conversation-full':
     'Start a new conversation to continue drafting with the current saved content.',
   'collection.page.invalid': 'Choose a valid page and a page size between 1 and 100.',

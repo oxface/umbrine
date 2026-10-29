@@ -2,6 +2,7 @@ import { Link, useParams } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useAccount } from '@umbrine/auth';
 import { useTranslation } from '@umbrine/i18n';
+import { AssistantWorkspace } from '@umbrine/assistant';
 import { QueryContent } from '@umbrine/ui/components/query-content';
 import { RecordTabs } from '@umbrine/ui/components/record-tabs';
 import { Button } from '@umbrine/ui/components/button';
@@ -11,6 +12,7 @@ import { useCriterionEditor } from '../hooks/useCriterionEditor';
 import { CriterionDefinition } from '../components/CriterionDefinition';
 import { CriterionAssistant } from '../components/CriterionAssistant';
 import { CriterionHistory } from '../components/CriterionHistory';
+import { CriterionRevisions } from '../components/CriterionRevisions';
 
 export function CriterionView() {
   const { organizationSlug, criterionSlug } = useParams({
@@ -94,20 +96,18 @@ function CriterionRecord({
           {
             value: 'definition',
             label: t(($) => $['editor']),
-            content: (
-              <div
-                className={
-                  canMaintain && record.draft
-                    ? 'grid items-start gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(20rem,1fr)]'
-                    : ''
-                }
-              >
+            content:
+              canMaintain && record.draft ? (
+                <AssistantWorkspace
+                  definitionLabel={t(($) => $['editor'])}
+                  definition={<CriterionDefinition editor={editor} />}
+                  assistant={
+                    <CriterionAssistant organizationSlug={organizationSlug} editor={editor} />
+                  }
+                />
+              ) : (
                 <CriterionDefinition editor={editor} />
-                {canMaintain && record.draft && (
-                  <CriterionAssistant organizationSlug={organizationSlug} editor={editor} />
-                )}
-              </div>
-            ),
+              ),
           },
           {
             value: 'history',
@@ -119,25 +119,7 @@ function CriterionRecord({
           {
             value: 'revisions',
             label: t(($) => $['revisions']),
-            content: (
-              <ul className="space-y-3">
-                {record.publishedRevisions.map((number) => (
-                  <li key={number}>
-                    <Link
-                      to="/organizations/$organizationSlug/criteria/$criterionSlug/revisions/$revisionNumber"
-                      params={{
-                        organizationSlug,
-                        criterionSlug: record.slug,
-                        revisionNumber: String(number),
-                      }}
-                      className="text-primary hover:underline"
-                    >
-                      {t(($) => $['revision'], { number })}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            ),
+            content: <CriterionRevisions organizationSlug={organizationSlug} record={record} />,
           },
         ]}
       />

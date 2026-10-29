@@ -29,7 +29,13 @@ public sealed record CriterionDetail(
     long Version,
     CriterionRevision? Draft,
     CriterionRevision? Published,
-    IReadOnlyList<int> PublishedRevisions
+    IReadOnlyList<PublishedCriterionRevision> PublishedRevisions
+);
+
+public sealed record PublishedCriterionRevision(
+    int Number,
+    string Name,
+    DateTimeOffset? PublishedAt
 );
 
 public sealed record SaveCriterionDraft(

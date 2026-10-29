@@ -9,7 +9,7 @@ questions, Openings and candidates remain subsequent slices.
 `apps/hiring` is a separate portal, composed with the other customer applications in Aspire,
 application discovery and the organization switcher. An account's sole organization is selected
 by default. Native cookie/OIDC and the server's admitted organization route remain the same.
-The local portal uses HTTPS 17446; manual E2E uses 18446 and native hosted tests randomize it.
+The local portal uses HTTPS 17446; both manual E2E and native hosted tests use dynamic portal ports.
 Fresh Keycloak imports include all three exact callback/logout pairs. Existing realms need the
 additive callback update in [orchestration](../../orchestration/README.md).
 
@@ -20,14 +20,16 @@ Private assistance additionally requires maintain authority and conversation own
 
 The module owns its `hiring` schema, migrations, runtime grants, tenant filters and synchronous/
 asynchronous save guards. Stable criterion identities have public slugs and a version. Separate
-revision records store structured content, saved Context and publication state. Draft changes
-allow incomplete name/description/rubric descriptions; structural scale keys and field bounds
-are enforced. Publication requires a name, description and every level description/label.
+revision records store structured content, saved background notes and publication state. The UI
+labels these notes **Background notes**; the existing API/persistence field remains `Context`.
+They retain optional authoring constraints across conversations, independently of private chat.
+Draft changes allow incomplete name/description/rubric descriptions; structural scale keys and
+field bounds are enforced. Publication requires a name, description and every level description/label.
 The initial ordered scale is None/Basic/Good/Strong/Expert. Authors can change draft scale labels
 and add/remove levels; stable keys are retained internally.
 
 Publishing closes the current draft as an immutable revision. Starting the next revision copies
-the last published content and Context into a new draft. Earlier published revisions remain
+the last published content and background notes into a new draft. Earlier published revisions remain
 addressable. Aggregate operations own transitions; EF's save guard also rejects modification
 or deletion of a revision that was already published. Optimistic concurrency protects the
 criterion and its draft writes. Accepted business changes and their versioned semantic audit
@@ -67,16 +69,16 @@ provider credentials; assistant availability requires provider configuration and
 organization allowance. UI text and permission/event labels are translated on the frontend.
 Server responses carry stable codes, actions and structured values.
 
-Each generation captures the criterion version covering both draft and Context. Whole-criterion,
+Each generation captures the criterion version covering both draft and background notes. Whole-criterion,
 description-only and rubric-only scopes are supported. Scope is explicit in the native graph input and review response. Proposal validation requires completeness only within that scope, allowing unrelated unfinished draft fields. Scope merging is enforced on the server,
 including fields outside the requested scope; a model suggestion cannot overwrite them. New
-instructions affect the generation rather than silently editing saved Context. Authors edit that
-Context explicitly. AI cleanup/adoption of Context itself remains a later authoring operation.
+instructions affect the generation rather than silently editing saved background notes. Authors
+edit those notes explicitly. AI cleanup/adoption of background notes remains a later authoring operation.
 
 A conversation belongs to one author, organization and criterion. Permission to read the criterion
 or its business history exposes no private chat/checkpoint. The latest private conversation can
 be resumed; a fresh conversation uses current saved content. Restoring/refining supplies the
-latest authorized draft, Context and rating scale rather than treating old chat as authoritative.
+latest authorized draft, background notes and rating scale rather than treating old chat as authoritative.
 The UI shows the active conversation, its earlier proposals and the current pending proposal.
 Browsing older conversations and retention policies remain later work.
 
@@ -170,7 +172,7 @@ Verification on 29 October 2026 passed 140 ordinary .NET checks, including 21 ne
 allowance integration cases; three explicitly selected hosted tests remained unselected by the
 ordinary suite. All fourteen browser journeys passed, followed by a focused final Hiring rerun
 covering native checkpoint resumption, input preservation across tabs, stale proposals after an
-intervening Context edit, private adoption provenance, immutable revision reads, audit snapshots,
+intervening edit to background notes, private adoption provenance, immutable revision reads, audit snapshots,
 server search/sort/pagination and mobile cards. Desktop/mobile screenshots were inspected.
 
 The focused live `refine-description` case passed deterministic execution/domain/preservation
@@ -296,10 +298,25 @@ owns storage contracts, failure handling, library candidates and remaining limit
 
 ## Manual acceptance status
 
-The founder confirmed that no new manual acceptance pass has taken place for this criterion/UI
-increment. The automated suites and agent-inspected screenshots above are technical verification,
-not founder sign-off or confirmation of usefulness on real Foundry output. Manual review should
-cover direct-grant save feedback, navigation/defaults on the founder's devices and real assisted
-authoring/refinement with their own criterion notes. The upcoming
+The 29 October mobile-review follow-up adds a shared editor/assistant workspace: small screens
+switch between Definition and Assistant near the top of the editor, while desktop retains both
+columns. Both views remain mounted to preserve local instructions across switching and resizing.
+Published revisions use the shared TanStack table/mobile cards with sortable revision, name and
+publication date columns and explicit open actions. The date is projected from the existing
+transactional `criterion.published` audit entry, not inferred from later edits. This requires no
+schema migration, backfill or change to retained definitions. A missing publication event is
+displayed as an unavailable date rather than an invented timestamp.
+
+Verification passed all 109 integration checks and 15 isolated Playwright journeys, including
+publication-date equality with audit, mobile/desktop resizing and retention of unsent instructions
+across workspace/record switches. Desktop table and mobile assistant/revision-card screenshots
+were inspected. Backend and Hiring builds, frontend/browser type checks, OpenAPI/client drift,
+formatting and lint passed. No paid model calls or developer-data changes were required.
+
+The founder's manual pass reached assisted criterion authoring and a published revision, with
+positive initial feedback and requests for improved mobile assistant access and revision metadata.
+Manual acceptance of this follow-up remains pending. Automated suites and agent-inspected
+screenshots are technical verification, not a replacement for founder review of the interactions
+and real Foundry output. The upcoming
 [workforce administration slice](../operator/03-first-administration-slice.md) will replace routine
 local SQL allowance grants with staff-controlled administration.

@@ -1,5 +1,9 @@
 # Orchestration
 
+For prepared interactive E2E Playwright accounts and requested local review with manual sign-in, see
+the [browser review workflow](../docs/architecture/implementation/03-browser-review-workflow.md).
+Automated regression journeys continue to use only the disposable E2E AppHost.
+
 The [Foundry/eval guide](../docs/architecture/implementation/03-inference-evals-implementation.md) covers the
 separate `evals` AppHost, native per-AppHost parameters and explicitly started offline/live
 runs with optional model judges and Microsoft HTML/JSON reports.
@@ -17,8 +21,14 @@ the CLI selection file or attach to a running developer host.
 
 The shared [.vscode/launch.json](../.vscode/launch.json) uses the Aspire extension's debugger:
 
-- **Aspire: Launch default AppHost** starts from the workspace root and follows the root config.
+- **Aspire: Launch local AppHost** is listed first and explicitly selects the local project.
 - **Aspire: Launch E2E AppHost** selects the E2E project explicitly for manual debugging.
+- **Aspire: Launch evals AppHost (explicit start)** selects the separate evaluation dashboard.
+
+Choose **local** for product/manual testing. Evals only hosts explicitly started evaluators;
+its fixed resource-service endpoint is port 19018, whereas local uses 22018. A second instance
+of the same AppHost cannot bind its fixed dashboard/resource-service ports. Reuse the running
+instance or stop that exact host before starting it from another launcher.
 
 Install the Microsoft Aspire extension to use these F5 entries. The extension discovers its
 CLI installation; the repository's npm scripts use the separately pinned npm CLI. Project
@@ -50,11 +60,14 @@ Its wiring is split into:
 - `CustomerApplications.cs`: finite Migrator, customer backend and Organization/Personnel/Hiring portals.
 - `Identity.cs`: Keycloak and each portal's exact OIDC callbacks.
 - `Mail.cs`: shared Mailpit inbox, application SMTP settings and configured invitation-link origin.
-- `AppHostProfile.cs`: local/E2E ports, database name and persistence choices.
+- `AppHostProfile.cs`: stable local ports, dynamic E2E endpoints, database name and persistence choices.
+
+`e2e/BrowserReview.cs` owns prepared review accounts and fixtures. The local AppHost has no
+browser-review resource or user-credential parameters.
 
 The frontend resource is named **`organization-portal`**. Local commands and Playwright
 readiness checks use that name. To add another portal, add its application-specific wiring
-and compose it explicitly in `UmbrineTopology`, allocate local/E2E ports in the profile,
+and compose it explicitly in `UmbrineTopology`, allocate stable local ports in the profile,
 and configure its identity client/callbacks. `AddViteApp` creates one endpoint named `http`;
 `WithHttpsDeveloperCertificate` upgrades that endpoint to HTTPS. Set its stable port with
 `WithEndpoint("http", ...)`, and reference that same endpoint for callbacks, app links and
@@ -64,7 +77,7 @@ Add new runnable .NET projects as AppHost project
 references; keep shared library references marked as libraries.
 
 `local/` persists PostgreSQL, Keycloak, Azurite and generated secret parameters, and includes
-pgAdmin; open its dynamically assigned endpoint from the Aspire dashboard. Existing explicit
+pgAdmin at `http://localhost:17033`. Existing explicit
 volume names and UserSecrets IDs preserve development state across project/layout changes.
 They are development identities, not deployment names.
 
@@ -74,18 +87,84 @@ It uses the same finite migrator and application wiring without persistent volum
 pgAdmin. It also declares an explicitly started Playwright executable resource. The development
 stack can remain running while tests execute.
 
-The following ports apply to manual CLI/editor launches. Native test hosting randomizes ports
-and injects the resulting portal/mail origins into Playwright; the test dashboard is disabled.
+Local application and infrastructure ports are stable, independently of Full Party’s 6100 range.
+Manual and native-hosted E2E resources receive dynamic ports and pass native endpoint references
+to proxies, portal links, identity imports, email and browser fixtures. Discover manual E2E URLs
+through its dashboard or `aspire describe`; never assume local addresses. Its manual dashboard
+retains a separate launch-profile port, while native test hosting disables the dashboard.
 
-| Endpoint | Local | Manual E2E |
+| Endpoint | Local | E2E application resources |
 | --- | --- | --- |
-| Organization portal HTTPS | 17443 | 18443 |
-| Backend HTTPS | 17444 | 18444 |
-| Personnel portal HTTPS | 17445 | 18445 |
-| Hiring portal HTTPS | 17446 | 18446 |
-| Keycloak HTTP | 17081 | 18081 |
-| Mailpit HTTP inbox | 17025 | 18025 |
-| Aspire dashboard HTTPS | 17208 | 18208 |
+| Organization portal HTTPS | 17443 | Dynamic |
+| Backend HTTPS / HTTP | 17444 / 17080 | Dynamic |
+| Personnel portal HTTPS | 17445 | Dynamic |
+| Hiring portal HTTPS | 17446 | Dynamic |
+| Keycloak (HTTPS with Aspire developer certificate) | 17081 | Dynamic |
+| Keycloak management | 17082 | Dynamic |
+| PostgreSQL | 17032 | Dynamic |
+| pgAdmin HTTP | 17033 | Omitted |
+| Mailpit HTTP inbox / SMTP | 17025 / 17026 | Dynamic |
+| Azurite blob / queue / table | 17010 / 17011 / 17012 | Dynamic |
+| Aspire dashboard HTTPS | 17208 | 18208 for manual CLI/editor; disabled in native tests |
+
+Only public resource ports are pinned locally. Aspire owns proxy target/process ports and
+container networking; consumers always use endpoint references. The retained volume names and
+secret stores are unchanged, so applying this port setup does not require a data reset.
+
+## Shared-VM control-port audit
+
+Checked 29 October 2026 against Umbrine’s AppHosts and Full Party’s checked-in local/E2E
+AppHosts, run profiles and browser graph. Their fixed listeners do not overlap. Full Party
+owns `6100–6199` locally, `6200–6299` for E2E and reserves `6300–6399` for future evaluations;
+optional OTLP HTTP uses `6113`/`6213`. Its public service ports are `6101–6104` and `6201–6204`;
+dashboard/control ports are `6110–6114` and `6210–6214`.
+
+Umbrine’s resource ports are listed above; all AppHost control listeners are included here.
+The HTTP/HTTPS profiles of one AppHost are alternatives, not simultaneous instances.
+
+| AppHost profile | Dashboard HTTPS / HTTP | OTLP gRPC | Resource service |
+| --- | --- | --- | --- |
+| Local HTTPS | 17208 / 15080 | 21190 | 22018 |
+| Local HTTP | — / 15080 | 19021 | 20020 |
+| Manual E2E HTTPS | 18208 / 16080 | 22190 | 23018 |
+| Manual E2E HTTP | — / 16080 | 20021 | 21020 |
+| Manual evals HTTPS | 19208 / 26080 | 32190 | 19018 |
+
+The eval resource-service port moved from `33018` to `19018`: the former was inside this VM’s
+outbound ephemeral range (`32768–60999`). This removes an avoidable overlap with transient
+outbound sockets; it does not establish the cause of the earlier bind failure. Public portal,
+identity, database and dashboard HTTPS addresses are unchanged.
+
+The owner also approved disjoint automatic process/proxyless ranges across both repositories:
+
+| AppHost | Automatic process / proxyless ports |
+| --- | --- |
+| Full Party local | 10000–10999 |
+| Full Party E2E | 11000–11999 |
+| Full Party future evals | 12000–12999 reserved |
+| Umbrine local | 24000–24999 |
+| Umbrine E2E | 25000–25999 |
+| Umbrine evals | 27000–27999 |
+
+`ASPIRE_PROXYLESS_ENDPOINT_PORT_RANGE` is a default in each Umbrine C# entrypoint, so native
+hosted tests use it too. Full Party configures the native guest host through its run-profile
+environment. None of these ranges includes either repository’s fixed listeners or this VM’s
+outbound ephemeral range. Public E2E proxy ports remain dynamically allocated. Native Aspire
+[port allocation](https://github.com/microsoft/aspire/blob/v13.6.4/src/Aspire.Hosting/Dcp/DcpOptions.cs#L64-L82)
+keeps container-internal and automatically allocated executable ports separate from public URLs.
+Explicit environment/CLI overrides should retain this disjoint allocation.
+
+The running Full Party local host was preserved; its next normal restart activates its new
+range. Container-internal ports may repeat in separate networks, and dynamic OS-assigned proxy
+ports still use availability checks. Per-AppHost allocation is not an OS-wide lease. Run one
+manual fixed-port instance of each AppHost; parallel native E2E runs obtain free ports.
+
+Verification: all 46 configured fixed listeners are distinct across both repositories and all
+six automatic/reserved ranges are disjoint. Umbrine local/evals started alongside the existing
+Full Party local host with observed process ports in their assigned ranges; all three portal
+login challenges succeeded. The complete isolated browser suite, native offline evals, solution
+build, formatting and lint passed. Temporary Umbrine hosts were stopped afterward; Full Party
+remained healthy and its staged review snapshot was preserved.
 
 ## Applying new migrations to a running local stack
 
@@ -124,7 +203,7 @@ npm --prefix orchestration/local run aspire -- wait server --timeout 60 --apphos
 
 Both AppHosts include a separate `worker`, using the module outbox and its restricted database role. The server and worker share the Azurite customer keyring so protected invitation payloads survive restarts. The finite migrator owns schema changes and provisions both runtime credentials before either host starts. No broker is needed for this SMTP delivery path.
 
-Mailpit receives application invitations only. Open `http://localhost:17025` locally or the `mail` resource in the dashboard; E2E uses port 18025. No external mail delivery/forwarding is configured. The worker receives `Email` settings for host/port, TLS, credentials, sender and trusted HTTPS portal origin. Queueing is confirmed immediately; SMTP failures retry without failing the already committed invitation.
+Mailpit receives application invitations only. Open `http://localhost:17025` locally or the `mail` resource in the dashboard; E2E receives a dynamic inbox URL through its endpoint reference. No external mail delivery/forwarding is configured. The worker receives `Email` settings for host/port, TLS, credentials, sender and trusted HTTPS portal origin. Queueing is confirmed immediately; SMTP failures retry without failing the already committed invitation.
 
 Keycloak registration collects profile and password without a verification email. Local/E2E explicitly select `Oidc:TrustLocalEmail`: a single email from the configured issuer is accepted as recipient proof in Development only. The application rejects this setting outside Development. Production Entra mapping remains deferred; local trust does not configure it. The `profile` and `email` scopes remain required.
 
@@ -179,14 +258,19 @@ A future Azure publishing AppHost belongs alongside these hosts. It is not imple
 Sign in through a portal URL, rather than the Server URL or an arbitrary Vite port. The OIDC
 client accepts the exact portal callbacks above. A direct `/auth/login` request on the backend
 port constructs a backend callback and Keycloak rejects it with `Invalid parameter: redirect_uri`;
-that is separate from a failed portal sign-in. To diagnose a recurrence, correlate the Server
-error with the identity resource's `PUSHED_AUTHORIZATION_REQUEST_ERROR` and its `redirect_uri`.
+that is separate from a failed portal sign-in. If only one portal fails, inspect the persisted
+client’s exact redirect and post-logout URLs against that portal’s public endpoint. A JSON realm
+import does not update an existing realm; add the missing exact callbacks without replacing the
+client, changing its secret or deleting accounts/volumes. The 29 October local repair added the
+missing Hiring callbacks while preserving the Organization/Personnel callbacks and all data.
+Browser preparation now clears only application cookies between portals to verify each real OIDC
+round trip; sharing an existing application cookie would hide this configuration error.
 
 ## Personnel portal
 
-Open `https://localhost:17445` locally; E2E owns port 18445. The Organization portal links to the same selected organization in Personnel. Business-grant administrators assign **View people** or **Manage people** in Organization; these permissions are independent of technical administration. The Server uses one restricted `umbrine_customer` connection across its selected modules; the finite Migrator applies both schemas and module-owned grants before runtime startup. The email Worker keeps a separate restricted login. Orchestration supplies complete connection strings; runtime hosts do not merge passwords separately.
+Open `https://localhost:17445` locally; E2E receives a dynamic portal URL. The Organization portal links to the same selected organization in Personnel. Business-grant administrators assign **View people** or **Manage people** in Organization; these permissions are independent of technical administration. The Server uses one restricted `umbrine_customer` connection across its selected modules; the finite Migrator applies both schemas and module-owned grants before runtime startup. The email Worker keeps a separate restricted login. Orchestration supplies complete connection strings; runtime hosts do not merge passwords separately.
 
-Fresh Keycloak imports allow Organization, Personnel and Hiring portals. Existing local realms are not updated by import: retain the Organization callback and add `https://localhost:17445/signin-oidc` to the `umbrine-customer` client's valid redirect URIs. Under valid post-logout redirect URIs, retain `https://localhost:17443/signout-callback-oidc` and add `https://localhost:17445/signout-callback-oidc`. Keep the existing client secret and all accounts. Also add `https://localhost:17446/signin-oidc` and `https://localhost:17446/signout-callback-oidc` for Hiring. The equivalent manual E2E addresses use 18443/18445/18446; native hosted tests inject randomized endpoints into their disposable realm import.
+Fresh Keycloak imports allow Organization, Personnel and Hiring portals. Existing local realms are not updated by import: retain the Organization callback and add `https://localhost:17445/signin-oidc` to the `umbrine-customer` client's valid redirect URIs. Under valid post-logout redirect URIs, retain `https://localhost:17443/signout-callback-oidc` and add `https://localhost:17445/signout-callback-oidc`. Keep the existing client secret and all accounts. Also add `https://localhost:17446/signin-oidc` and `https://localhost:17446/signout-callback-oidc` for Hiring. Both manual and native-hosted E2E inject their allocated endpoint URLs into the disposable realm import.
 
 ## Hiring and inference
 

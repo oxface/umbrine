@@ -934,7 +934,7 @@ export interface components {
       version: number | string;
       draft: null | components['schemas']['CriterionRevision'];
       published: null | components['schemas']['CriterionRevision'];
-      publishedRevisions: (number | string)[];
+      publishedRevisions: components['schemas']['PublishedCriterionRevision'][];
     };
     CriterionDraft: {
       name: string;
@@ -1197,6 +1197,13 @@ export interface components {
       status?: null | number | string;
       detail?: null | string;
       instance?: null | string;
+    };
+    PublishedCriterionRevision: {
+      /** Format: int32 */
+      number: number | string;
+      name: string;
+      /** Format: date-time */
+      publishedAt: null | string;
     };
     RatingScaleLevel: {
       key: string;

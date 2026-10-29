@@ -1,24 +1,33 @@
 using Aspire.Hosting.ApplicationModel;
 using Aspire.Hosting.JavaScript;
 using Microsoft.Extensions.Configuration;
+using Umbrine.E2E;
 using Umbrine.Orchestration;
 
 var builder = DistributedApplication.CreateBuilder(args);
+builder.Configuration["ASPIRE_PROXYLESS_ENDPOINT_PORT_RANGE"] ??= "25000-25999";
+
 var server = builder.AddProject<Projects.Umbrine_Server>("server", launchProfileName: null);
 var worker = builder.AddProject<Projects.Umbrine_Worker>("worker", launchProfileName: null);
 var migrator = builder.AddProject<Projects.Umbrine_Migrator>("migrator", launchProfileName: null);
 
 UmbrineTopology.Configure(builder, AppHostProfile.EndToEnd, server, migrator, worker);
 server.WithEnvironment("Inference__DeterministicTestClient", "true");
+BrowserReview.Configure(builder);
 
 var organization = builder.CreateResourceBuilder<ViteAppResource>("organization-portal");
 var personnel = builder.CreateResourceBuilder<ViteAppResource>("personnel-portal");
 var hiring = builder.CreateResourceBuilder<ViteAppResource>("hiring-portal");
 var mail = builder.CreateResourceBuilder<ContainerResource>("mail");
+var identity = builder.CreateResourceBuilder<ContainerResource>("identity");
 var repository = Path.GetFullPath("../..", builder.AppHostDirectory);
 var playwright = builder
     .AddExecutable("playwright", "pnpm", repository, "exec", "playwright", "test")
     .WithExplicitStart()
+    .WithEnvironment(
+        "UMBRINE_E2E_IDENTITY_ORIGIN",
+        identity.GetEndpoint("http", KnownNetworkIdentifiers.LocalhostNetwork)
+    )
     .WithEnvironment(
         "UMBRINE_E2E_ORGANIZATION_ORIGIN",
         organization.GetEndpoint("http", KnownNetworkIdentifiers.LocalhostNetwork)

@@ -6,6 +6,10 @@
     "node": ">=24.21.0 <25"
   },
   "scripts": {
+    "browser:e2e:start": "npm --prefix orchestration/local run aspire -- start --apphost ../e2e/Umbrine.E2E.AppHost.csproj --non-interactive -- --BrowserReview:Seed=true",
+    "browser:e2e:seed": "npm --prefix orchestration/local run aspire -- resource browser-review start --apphost ../e2e/Umbrine.E2E.AppHost.csproj --non-interactive",
+    "browser:e2e:stop": "npm --prefix orchestration/local run aspire -- stop --apphost ../e2e/Umbrine.E2E.AppHost.csproj --non-interactive",
+    "browser:open": "node eng/browser-review/open.mjs",
     "prepare:gloaming": "node eng/prepare-gloaming.mjs",
     "build:web": "pnpm --filter @umbrine/organization --filter @umbrine/personnel --filter @umbrine/hiring build",
     "check:web": "pnpm --filter @umbrine/i18n check && pnpm --filter @umbrine/auth check && pnpm --filter @umbrine/ui check && pnpm --filter @umbrine/app-shell check && pnpm --filter @umbrine/organization check && pnpm --filter @umbrine/personnel check && pnpm --filter @umbrine/assistant check && pnpm --filter @umbrine/hiring check && pnpm check:editor",

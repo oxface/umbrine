@@ -3,6 +3,7 @@ import { organizationOrigin } from './tests/e2e/environment';
 
 export default defineConfig({
   testDir: './tests/e2e',
+  globalSetup: './tests/e2e/verify-environment.ts',
   fullyParallel: false,
   workers: 1,
   forbidOnly: !!process.env.CI,

@@ -431,6 +431,9 @@ FodyWeavers.xsd
 .aspire/
 **/.aspire/
 **/.agents/skills/
+!/.agents/skills/
+/.agents/skills/*
+!/.agents/skills/umbrine-browser/
 **/.vscode/
 **/dist/
 playwright-report/

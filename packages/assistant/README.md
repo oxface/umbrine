@@ -6,7 +6,7 @@ proposal application/discard/new-conversation controls. It composes `@umbrine/ui
 Base UI controls and shares the customer theme, including the explicit Tailwind source scan.
 
 Applications supply stable message IDs, optional historical artifact content, availability, pending/error state, scope options, proposal content
-and callbacks. They own transport/query keys, permissions, saved Context, workflow sessions and
+and callbacks. They own transport/query keys, permissions, saved background notes, workflow sessions and
 the business effect of adoption. The package has no provider SDK, Hiring DTO or application
 account dependency. Instructions are protected by the shared unsaved-changes registry.
 
@@ -15,3 +15,10 @@ Generation/refinement creates a proposal; applying it and publishing the record 
 actions. Failed requests leave instructions available for another explicit attempt.
 Earlier proposal content uses shared Base UI collapsibles; the application supplies the typed
 content renderer. This package never parses native model context or technical executor traces.
+
+`AssistantWorkspace` places an editor and assistant side by side from the `lg` breakpoint.
+Smaller screens use a sticky Definition/Assistant view switch instead of putting the assistant
+after a long form. Controlled Base UI collapsibles keep both views mounted, so switching,
+record tabs and resizing preserve unsent instructions and the application-owned conversation.
+The switch uses pressed buttons with explicit controlled-panel IDs, without overriding native
+tab-panel visibility or mounting duplicate composers.
