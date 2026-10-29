@@ -842,7 +842,10 @@
         }
       },
       "umbrine.access.contracts": {
-        "type": "Project"
+        "type": "Project",
+        "dependencies": {
+          "Umbrine.Contracts": "[1.0.0, )"
+        }
       },
       "umbrine.contracts": {
         "type": "Project"
@@ -884,9 +887,23 @@
       "umbrine.inference": {
         "type": "Project",
         "dependencies": {
+          "Gloaming.Auditing.EntityFrameworkCore": "[1.0.0-local.1793290091091.g33d5e5a9, 1.0.0-local.1793290091091.g33d5e5a9]",
           "Microsoft.Agents.AI.OpenAI": "[1.26.0, 1.26.0]",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.3, 10.0.3]",
-          "OpenAI": "[2.14.0, 2.14.0]"
+          "OpenAI": "[2.14.0, 2.14.0]",
+          "Umbrine.Contracts": "[1.0.0, )"
+        }
+      },
+      "umbrine.operator": {
+        "type": "Project",
+        "dependencies": {
+          "Aspire.Npgsql": "[13.6.4, 13.6.4]",
+          "Microsoft.AspNetCore.Authentication.OpenIdConnect": "[10.0.13, 10.0.13]",
+          "Microsoft.AspNetCore.OpenApi": "[10.0.13, 10.0.13]",
+          "Umbrine.Access": "[1.0.0, )",
+          "Umbrine.Hosting": "[1.0.0, )",
+          "Umbrine.Inference": "[1.0.0, )",
+          "Umbrine.ServiceDefaults": "[1.0.0, )"
         }
       },
       "umbrine.personnel": {

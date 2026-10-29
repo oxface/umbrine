@@ -7,6 +7,7 @@
     <PackageReference Include="xunit.v3.mtp-v2" />
     <ProjectReference Include="../../orchestration/evals/Umbrine.Evals.AppHost.csproj" />
     <ProjectReference Include="../../orchestration/e2e/Umbrine.E2E.AppHost.csproj" />
+    <ProjectReference Include="../../orchestration/local/Umbrine.Local.AppHost.csproj" />
     <Using Include="Xunit" />
   </ItemGroup>
 </Project>

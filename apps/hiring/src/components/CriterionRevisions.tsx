@@ -1,8 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { useTable, type ColumnDef } from '@tanstack/react-table';
-import { ArrowUpRightIcon } from 'lucide-react';
 import { formatDateTime, useLocale, useTranslation } from '@umbrine/i18n';
-import { Button } from '@umbrine/ui/components/button';
 import { CollectionResults } from '@umbrine/ui/components/collection-results';
 import { collectionTableFeatures } from '@umbrine/ui/lib/collection-table';
 import type { Criterion } from '../api';
@@ -30,15 +28,7 @@ export function CriterionRevisions({
       id: 'revision',
       header: t(($) => $['revisionColumn']),
       accessorFn: (revision) => Number(revision.number),
-      cell: ({ row }) => (
-        <Link
-          to="/organizations/$organizationSlug/criteria/$criterionSlug/revisions/$revisionNumber"
-          params={params(row.original)}
-          className="font-medium text-primary hover:underline"
-        >
-          {title(row.original)}
-        </Link>
-      ),
+      cell: ({ row }) => title(row.original),
     },
     {
       id: 'name',
@@ -81,21 +71,11 @@ export function CriterionRevisions({
           label={t(($) => $['revisions'])}
           identityColumn="revision"
           recordLabel={title}
-          renderOpen={(revision) => (
-            <Button
-              nativeButton={false}
-              variant="ghost"
-              size="icon"
-              aria-label={t(($) => $['openRevision'], { number: revision.number })}
-              render={
-                <Link
-                  to="/organizations/$organizationSlug/criteria/$criterionSlug/revisions/$revisionNumber"
-                  params={params(revision)}
-                />
-              }
-            >
-              <ArrowUpRightIcon aria-hidden="true" />
-            </Button>
+          recordLink={(revision) => (
+            <Link
+              to="/organizations/$organizationSlug/criteria/$criterionSlug/revisions/$revisionNumber"
+              params={params(revision)}
+            />
           )}
         />
       ) : (

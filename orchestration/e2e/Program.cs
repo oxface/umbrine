@@ -8,16 +8,18 @@ var builder = DistributedApplication.CreateBuilder(args);
 builder.Configuration["ASPIRE_PROXYLESS_ENDPOINT_PORT_RANGE"] ??= "25000-25999";
 
 var server = builder.AddProject<Projects.Umbrine_Server>("server", launchProfileName: null);
+var operations = builder.AddProject<Projects.Umbrine_Operator>("operator", launchProfileName: null);
 var worker = builder.AddProject<Projects.Umbrine_Worker>("worker", launchProfileName: null);
 var migrator = builder.AddProject<Projects.Umbrine_Migrator>("migrator", launchProfileName: null);
 
-UmbrineTopology.Configure(builder, AppHostProfile.EndToEnd, server, migrator, worker);
+UmbrineTopology.Configure(builder, AppHostProfile.EndToEnd, server, migrator, worker, operations);
 server.WithEnvironment("Inference__DeterministicTestClient", "true");
 BrowserReview.Configure(builder);
 
 var organization = builder.CreateResourceBuilder<ViteAppResource>("organization-portal");
 var personnel = builder.CreateResourceBuilder<ViteAppResource>("personnel-portal");
 var hiring = builder.CreateResourceBuilder<ViteAppResource>("hiring-portal");
+var operatorPortal = builder.CreateResourceBuilder<ViteAppResource>("operator-portal");
 var mail = builder.CreateResourceBuilder<ContainerResource>("mail");
 var identity = builder.CreateResourceBuilder<ContainerResource>("identity");
 var repository = Path.GetFullPath("../..", builder.AppHostDirectory);
@@ -44,6 +46,11 @@ var playwright = builder
         "UMBRINE_E2E_HIRING_ORIGIN",
         hiring.GetEndpoint("http", KnownNetworkIdentifiers.LocalhostNetwork)
     )
+    .WithEnvironment(
+        "UMBRINE_E2E_OPERATOR_ORIGIN",
+        operatorPortal.GetEndpoint("http", KnownNetworkIdentifiers.LocalhostNetwork)
+    )
+    .WaitFor(operatorPortal)
     .WaitFor(hiring)
     .WaitFor(organization)
     .WaitFor(personnel)

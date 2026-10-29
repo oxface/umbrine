@@ -1,6 +1,5 @@
 import { useLocale, useTranslation } from '@umbrine/i18n';
 import { useState } from 'react';
-import { Link } from '@tanstack/react-router';
 import { useTable, type ColumnDef, type SortingState } from '@tanstack/react-table';
 import { Badge } from '@umbrine/ui/components/badge';
 import { collectionTableFeatures } from '@umbrine/ui/lib/collection-table';
@@ -16,11 +15,7 @@ import {
 } from './people-list-preferences';
 
 export type PersonSummary = components['schemas']['PersonSummary'];
-export function usePeopleList(
-  records: PersonSummary[],
-  organizationSlug: string,
-  storageScope: string,
-) {
+export function usePeopleList(records: PersonSummary[], storageScope: string) {
   const { t } = useTranslation('personnel');
   const locale = useLocale();
   const peopleColumnLabels = {
@@ -75,15 +70,7 @@ export function usePeopleList(
       id: 'name',
       header: peopleColumnLabels.name,
       accessorFn: personName,
-      cell: ({ row }) => (
-        <Link
-          className="inline-flex min-w-0 min-h-11 items-center wrap-break-word font-medium text-primary underline-offset-4 hover:underline sm:min-h-8"
-          to="/organizations/$organizationSlug/people/$personSlug"
-          params={{ organizationSlug, personSlug: row.original.slug }}
-        >
-          {personName(row.original)}
-        </Link>
-      ),
+
       enableHiding: false,
     },
     {

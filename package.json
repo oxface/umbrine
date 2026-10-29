@@ -11,8 +11,8 @@
     "browser:e2e:stop": "npm --prefix orchestration/local run aspire -- stop --apphost ../e2e/Umbrine.E2E.AppHost.csproj --non-interactive",
     "browser:open": "node eng/browser-review/open.mjs",
     "prepare:gloaming": "node eng/prepare-gloaming.mjs",
-    "build:web": "pnpm --filter @umbrine/organization --filter @umbrine/personnel --filter @umbrine/hiring build",
-    "check:web": "pnpm --filter @umbrine/i18n check && pnpm --filter @umbrine/auth check && pnpm --filter @umbrine/ui check && pnpm --filter @umbrine/app-shell check && pnpm --filter @umbrine/organization check && pnpm --filter @umbrine/personnel check && pnpm --filter @umbrine/assistant check && pnpm --filter @umbrine/hiring check && pnpm check:editor",
+    "build:web": "pnpm --filter @umbrine/organization --filter @umbrine/personnel --filter @umbrine/hiring --filter @umbrine/operator build",
+    "check:web": "pnpm --filter @umbrine/i18n check && pnpm --filter @umbrine/auth check && pnpm --filter @umbrine/ui check && pnpm --filter @umbrine/app-shell check && pnpm --filter @umbrine/organization check && pnpm --filter @umbrine/personnel check && pnpm --filter @umbrine/assistant check && pnpm --filter @umbrine/hiring check && pnpm --filter @umbrine/operator check && pnpm check:editor",
     "build": "dotnet build Umbrine.slnx && pnpm generate:api && pnpm build:web",
     "test": "dotnet test --solution Umbrine.slnx",
     "test:unit": "dotnet test --project tests/Umbrine.InferenceTests/Umbrine.InferenceTests.csproj",
@@ -48,7 +48,7 @@
     "ui:add": "shadcn add --cwd apps/organization",
     "lint:docs": "markdownlint-cli2",
     "format:docs": "markdownlint-cli2 --fix",
-    "check:editor": "tsc -p apps/organization/tsconfig.json --noEmit && tsc -p apps/personnel/tsconfig.json --noEmit && tsc -p apps/hiring/tsconfig.json --noEmit"
+    "check:editor": "tsc -p apps/organization/tsconfig.json --noEmit && tsc -p apps/personnel/tsconfig.json --noEmit && tsc -p apps/hiring/tsconfig.json --noEmit && tsc -p apps/operator/tsconfig.json --noEmit"
   },
   "type": "module",
   "devDependencies": {

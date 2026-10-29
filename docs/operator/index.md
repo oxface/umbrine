@@ -4,8 +4,7 @@ Internal Umbrine administration and explicitly authorized customer support. Oper
 
 The administration, inference/operational oversight and read-only support baseline is [required for the first release](../release-scope.md#agreed-additional-workflows).
 
-The [first workforce administration slice](03-first-administration-slice.md) is the next enabling
-platform increment after the current criterion-authoring review, before further AI expansion.
+The [first workforce administration slice](03-first-administration-slice.md) delivers the separate host/portal and audited allowance controls before further Hiring expansion.
 
 ## Reading order
 
@@ -14,7 +13,7 @@ platform increment after the current criterion-authoring review, before further 
 | [01-overview.md](01-overview.md) | Audience, journeys and scope |
 | [01-domain.md](01-domain.md) | Support sessions, approval authority and effective customer users |
 | [02-behavior.md](02-behavior.md) | Administration, rollout, inference oversight, scoped support/view-as-user and OPR acceptance cases |
-| [03-first-administration-slice.md](03-first-administration-slice.md) | Near-term separate workforce identity/portal, organization controls and allowance administration |
+| [03-first-administration-slice.md](03-first-administration-slice.md) | Near-term separate workforce identity/portal, organization lookup and allowance administration |
 
 ## Ownership and dependencies
 

@@ -1157,6 +1157,13 @@
           "Umbrine.Orchestration": "[1.0.0, )"
         }
       },
+      "umbrine.local.apphost": {
+        "type": "Project",
+        "dependencies": {
+          "Aspire.Hosting.AppHost": "[13.6.4, )",
+          "Umbrine.Orchestration": "[1.0.0, )"
+        }
+      },
       "umbrine.orchestration": {
         "type": "Project",
         "dependencies": {

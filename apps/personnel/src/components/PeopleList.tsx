@@ -1,8 +1,8 @@
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from '@umbrine/i18n';
 import { useState } from 'react';
-import { Columns3Icon, SlidersHorizontalIcon, XIcon, ChevronRightIcon } from 'lucide-react';
-import { Button, buttonVariants } from '@umbrine/ui/components/button';
+import { Columns3Icon, SlidersHorizontalIcon, XIcon } from 'lucide-react';
+import { Button } from '@umbrine/ui/components/button';
 import { Input } from '@umbrine/ui/components/input';
 import { Checkbox } from '@umbrine/ui/components/checkbox';
 import { FieldSelect } from '@umbrine/ui/components/field-select';
@@ -26,9 +26,8 @@ export function PeopleList({
   storageScope: string;
 }) {
   const { t } = useTranslation('personnel');
-  const { t: commonT } = useTranslation('common');
 
-  const list = usePeopleList(records, organizationSlug, storageScope);
+  const list = usePeopleList(records, storageScope);
   const [panel, setPanel] = useState<'columns' | 'filters' | null>(null);
   const { preferences, labels: peopleColumnLabels } = list;
   const filterLabels: Record<PeopleFilterId, string> = {
@@ -174,16 +173,11 @@ export function PeopleList({
           label={t(($) => $['peopleList.people'])}
           identityColumn="name"
           recordLabel={list.personName}
-          renderOpen={(person) => (
+          recordLink={(person) => (
             <Link
               to="/organizations/$organizationSlug/people/$personSlug"
               params={{ organizationSlug, personSlug: person.slug }}
-              className={buttonVariants({ variant: 'ghost', size: 'icon', className: 'shrink-0' })}
-              aria-label={commonT(($) => $['collection.open'], { name: list.personName(person) })}
-              title={commonT(($) => $['collection.open'], { name: list.personName(person) })}
-            >
-              <ChevronRightIcon aria-hidden="true" />
-            </Link>
+            />
           )}
         />
       ) : (

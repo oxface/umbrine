@@ -10,7 +10,8 @@ public static class UmbrineTopology
         AppHostProfile profile,
         IResourceBuilder<ProjectResource> server,
         IResourceBuilder<ProjectResource> migrator,
-        IResourceBuilder<ProjectResource> worker
+        IResourceBuilder<ProjectResource> worker,
+        IResourceBuilder<ProjectResource> operations
     )
     {
         var infrastructure = Infrastructure.Add(builder, profile);
@@ -40,6 +41,26 @@ public static class UmbrineTopology
             );
         }
 
+        operations
+            .WithReference(infrastructure.OperatorConnection, connectionName: "Operator")
+            .WithReference(infrastructure.DataProtection, connectionName: "DataProtection")
+            .WithEnvironment("ASPNETCORE_ENVIRONMENT", "Development")
+            .WithEnvironment(
+                "BrowserReview__Environment",
+                profile == AppHostProfile.EndToEnd ? "e2e" : "local"
+            )
+            .WithHttpEndpoint(port: profile.OperatorHttpPort, name: "http")
+            .WithHttpsEndpoint(port: profile.OperatorHttpsPort, name: "https")
+            .WithHttpHealthCheck("/health")
+            .WaitForCompletion(migrator);
+        var operatorPortal = CustomerApplications.AddPortal(
+            builder,
+            operations,
+            "operator-portal",
+            "apps/operator",
+            profile.OperatorPortalHttpsPort
+        );
+
         Mail.Configure(builder, worker, organizationPortal, profile);
         Identity.Configure(
             builder,
@@ -47,6 +68,8 @@ public static class UmbrineTopology
             organizationPortal,
             personnelPortal,
             hiringPortal,
+            operations,
+            operatorPortal,
             profile
         );
     }

@@ -3,7 +3,6 @@ using System.Text.Json;
 using Microsoft.Extensions.AI;
 using Umbrine.Hiring.Contracts.Criteria;
 using Umbrine.Hiring.Criteria.Authoring;
-using Umbrine.Inference.Allowance;
 
 namespace Umbrine.Server.Testing;
 
@@ -79,20 +78,5 @@ internal sealed class DeterministicCriterionClient : ICriterionChatClientFactory
         public object? GetService(Type serviceType, object? serviceKey = null) => null;
 
         public void Dispose() { }
-    }
-}
-
-internal sealed class DeterministicInferenceAllowance : IInferenceAllowance
-{
-    public Task<bool> IsConfiguredAsync(Guid organization, CancellationToken token)
-    {
-        token.ThrowIfCancellationRequested();
-        return Task.FromResult(true);
-    }
-
-    public Task ReserveAsync(Guid organization, long tokens, CancellationToken token)
-    {
-        token.ThrowIfCancellationRequested();
-        return Task.CompletedTask;
     }
 }

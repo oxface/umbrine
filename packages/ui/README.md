@@ -76,8 +76,10 @@ the shared border token; the unmodified registry assumes an application-wide bor
 
 All shared user-facing labels use `@umbrine/i18n`'s typed `common` namespace, including accessible
 control names, counts, save states and history metadata. Applications supply localized column
-labels, record links and event descriptions. `CollectionResults` accepts an optional `renderOpen`
-slot for a right-edge record link on desktop and mobile; routing stays with the application.
+labels, record links and event descriptions. `CollectionResults` accepts an optional `recordLink`
+factory for a native identity/name link; routing stays with the application. Plain clicks on
+other desktop cells or mobile-card content follow that link. Keyboard/new-tab interactions,
+inline controls and text selection keep their own behavior. There is no trailing open button.
 
 `AlertDialog` is also sourced from the official `base-nova` registry. It owns modal semantics,
 focus trapping and return, and Escape handling for membership suspension and unsaved-draft

@@ -49,4 +49,18 @@ public static class AccessDatabaseSetup
             await grants.ExecuteNonQueryAsync(cancellationToken);
         }
     }
+
+    public static async Task ProvisionOperatorAsync(
+        string setupConnectionString,
+        CancellationToken token
+    )
+    {
+        await using var connection = new NpgsqlConnection(setupConnectionString);
+        await connection.OpenAsync(token);
+        await using var grants = new NpgsqlCommand(
+            "GRANT USAGE ON SCHEMA access TO umbrine_operator; GRANT SELECT ON access.organizations TO umbrine_operator;",
+            connection
+        );
+        await grants.ExecuteNonQueryAsync(token);
+    }
 }

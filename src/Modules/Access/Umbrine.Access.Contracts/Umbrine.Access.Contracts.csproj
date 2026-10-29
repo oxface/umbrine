@@ -1,3 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <ItemGroup></ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../Umbrine.Contracts/Umbrine.Contracts.csproj" />
+  </ItemGroup>
 </Project>

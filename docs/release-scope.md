@@ -3,11 +3,11 @@
 **Status: v1 feature selection completed on 21 October 2026; bounded normal-path acceptance passes completed on 22 October.** The release-inclusion baseline was agreed on 18 October and priorities revised on 20 October. The selected foundation, Hiring, Growth and supporting operations are recorded below. Focused business design, exhaustive exception criteria and implementation validation remain outstanding. The owning application documents define behavior; this page tracks release coverage and links the [acceptance map](#business-acceptance-map).
 
 Operator-managed organization activation/suspension and **persisted inference allowance policy**
-are prerequisites before production deployment. Persisted limits exist, but local SQL grants do not replace staff administration; see [the Operator release prerequisite](operator/02-behavior.md#production-prerequisite-organization-and-inference-administration).
+are prerequisites before production deployment. The workforce portal now manages persisted limits with audit; remaining activation/request/support workflows are still required; see [the Operator release prerequisite](operator/02-behavior.md#production-prerequisite-organization-and-inference-administration).
 
-The [first workforce administration increment](operator/03-first-administration-slice.md) follows
-the current criterion-authoring review and precedes further AI feature expansion. It supplies
-separate staff identity, organization controls and ordinary allowance administration. Current
+The [first workforce administration increment](operator/03-first-administration-slice.md) now supplies
+separate staff identity, safe organization lookup and audited allowance administration before
+further Hiring expansion. Activation/suspension remains a later increment; an allowance-request workflow is optional future scope. Current
 criterion UI acceptance by the founder remains pending; automated checks are not manual sign-off.
 
 ## Existing decisions

@@ -1,0 +1,133 @@
+import { expect, test } from '@playwright/test';
+import { mkdir } from 'node:fs/promises';
+import { operatorOrigin, organizationOrigin } from './environment';
+import { signInWorkforce } from './workforce';
+import { register } from './identity';
+
+test('Workforce administration isolates identities and audits allowance edits on desktop and mobile', async ({
+  page,
+  browser,
+}) => {
+  const stamp = Date.now();
+  await page.goto('/');
+  await register(page, `workforce-customer-${stamp}`);
+  await page.getByLabel('Organization name', { exact: true }).fill(`Workforce ${stamp}`);
+  await page.getByRole('button', { name: 'Create organization', exact: true }).click();
+  await expect(
+    page.getByRole('heading', { name: `Workforce ${stamp}`, exact: true }),
+  ).toBeVisible();
+  const slug = new URL(page.url()).pathname.split('/').at(-1)!;
+  expect((await page.request.get(`${operatorOrigin}/api/session`)).status()).toBe(401);
+  await page.getByRole('button', { name: 'Apps', exact: true }).click();
+  await expect(page.getByRole('menuitem', { name: /Workforce|Umbral/ })).toHaveCount(0);
+
+  const staff = await browser.newContext({ ignoreHTTPSErrors: true });
+  try {
+    const workforce = await staff.newPage();
+    await signInWorkforce(workforce);
+    await workforce.getByRole('button', { name: 'Open navigation', exact: true }).click();
+    await workforce.getByRole('link', { name: 'Installation allowance', exact: true }).click();
+    await expect(
+      workforce.getByRole('heading', { name: 'Installation allowance', exact: true }),
+    ).toBeVisible();
+    await workforce.getByRole('link', { name: 'Umbral', exact: true }).click();
+    expect((await staff.request.get(`${organizationOrigin}/api/session`)).status()).toBe(401);
+    await workforce.getByLabel('Search organizations', { exact: true }).fill(`Workforce ${stamp}`);
+    const organizationLink = workforce.getByRole('link', {
+      name: `Workforce ${stamp}`,
+      exact: true,
+    });
+    await expect(workforce.getByRole('columnheader')).toHaveCount(2);
+    const row = workforce.getByRole('row').filter({ has: organizationLink });
+    // A nested command must not trigger the row's navigation.
+    await row.evaluate((element) => {
+      const button = document.createElement('button');
+      button.textContent = 'Test row command';
+      button.onclick = () => {
+        button.dataset.executed = 'true';
+      };
+      element.querySelector('td')!.append(button);
+    });
+    const command = row.getByRole('button', { name: 'Test row command', exact: true });
+    await command.click();
+    await expect(command).toHaveAttribute('data-executed', 'true');
+    await expect(workforce).toHaveURL(`${operatorOrigin}/`);
+    await command.evaluate((element) => element.remove());
+    // The native name link keeps new-tab and keyboard behavior.
+    const opened = staff.waitForEvent('page');
+    await organizationLink.click({ modifiers: ['ControlOrMeta'] });
+    const otherTab = await opened;
+    await expect(otherTab).toHaveURL(`${operatorOrigin}/organizations/${slug}`);
+    await otherTab.close();
+    await organizationLink.focus();
+    await organizationLink.press('Enter');
+    await expect(workforce).toHaveURL(`${operatorOrigin}/organizations/${slug}`);
+    await workforce.getByRole('link', { name: 'Umbral', exact: true }).click();
+    await workforce.getByLabel('Search organizations', { exact: true }).fill(`Workforce ${stamp}`);
+    // Opening from a non-link cell exercises the shared row action.
+    await row.getByRole('cell').nth(1).click();
+    await expect(workforce).toHaveURL(`${operatorOrigin}/organizations/${slug}`);
+    await expect(
+      workforce.getByRole('heading', { name: `Workforce ${stamp}`, exact: true }),
+    ).toBeVisible();
+    await workforce.getByLabel('Monthly call limit', { exact: true }).fill('20');
+    await workforce.getByLabel('Monthly reserved-token limit', { exact: true }).fill('200000');
+    await workforce.getByLabel('Reason', { exact: true }).fill('Manual trial approved');
+    await workforce.getByRole('button', { name: 'Save allowance', exact: true }).click();
+    await expect(
+      workforce.getByRole('status').filter({ hasText: 'Allowance saved.' }),
+    ).toBeVisible();
+    await expect(
+      workforce.getByRole('region', { name: 'Allowance history', exact: true }),
+    ).toContainText('Manual trial approved');
+    await workforce.reload();
+    await expect(workforce.getByLabel('Monthly call limit', { exact: true })).toHaveValue('20');
+    await workforce.setViewportSize({ width: 390, height: 844 });
+    await workforce.getByLabel('Reason', { exact: true }).fill('Trial ended');
+    await workforce.getByRole('button', { name: 'Revoke allowance', exact: true }).click();
+    await expect(workforce.getByLabel('Monthly call limit', { exact: true })).toHaveValue('0');
+    await expect(
+      workforce.getByRole('region', { name: 'Allowance history', exact: true }),
+    ).toContainText('Trial ended');
+    expect(await workforce.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    await mkdir('.artifacts/workforce', { recursive: true });
+    await workforce.screenshot({ path: '.artifacts/workforce/mobile.png', fullPage: true });
+    await workforce.setViewportSize({ width: 1280, height: 900 });
+    await workforce.screenshot({ path: '.artifacts/workforce/desktop.png', fullPage: true });
+    await workforce.getByRole('link', { name: 'Umbral', exact: true }).first().click();
+    await expect(
+      workforce.getByRole('heading', { name: 'Organizations', exact: true }),
+    ).toBeVisible();
+    await workforce.getByRole('button', { name: 'Account menu', exact: true }).click();
+    await workforce.getByRole('menuitem', { name: 'Sign out', exact: true }).click();
+    await expect(
+      workforce.getByRole('button', { name: 'Sign in with workforce account', exact: true }),
+    ).toBeVisible();
+  } finally {
+    await staff.close();
+  }
+  const reader = await browser.newContext({ ignoreHTTPSErrors: true });
+  try {
+    const workforce = await reader.newPage();
+    await signInWorkforce(workforce, 'workforce-reader');
+    await workforce.goto(`${operatorOrigin}/organizations/${slug}`);
+    await expect(
+      workforce.getByText('You have read-only workforce access.', { exact: true }),
+    ).toBeVisible();
+    await expect(
+      workforce.getByRole('button', { name: 'Save allowance', exact: true }),
+    ).toHaveCount(0);
+    expect(
+      (
+        await workforce.request.put(
+          `${operatorOrigin}/api/operations/organizations/${slug}/allowance`,
+          { data: { monthlyCalls: 1, monthlyTokens: 1, expectedVersion: 2, reason: 'forbidden' } },
+        )
+      ).status(),
+    ).toBe(403);
+  } finally {
+    await reader.close();
+  }
+});

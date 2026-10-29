@@ -9,6 +9,16 @@ namespace Umbrine.Access;
 
 public static class AccessRegistration
 {
+    public static IServiceCollection AddAccessOperations(
+        this IServiceCollection services,
+        string connectionString
+    )
+    {
+        services.AddAccessPersistence(connectionString);
+        services.AddScoped<IOrganizationOperationsDirectory, OrganizationOperationsDirectory>();
+        return services;
+    }
+
     public static IServiceCollection AddAccessModule(
         this IServiceCollection services,
         string connectionString

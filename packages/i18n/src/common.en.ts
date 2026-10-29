@@ -59,8 +59,7 @@ export default {
   'organizationSwitcher.retryLoadingOrganizations': 'Retry loading organizations',
   'organizationSwitcher.noOrganizationsYet': 'No organizations yet',
   'organizationSwitcher.manageOrganizations': 'Manage organizations',
-  'audit-history.recentChangesWithWhoMadeThemAndWhen':
-    'Recent changes, with who made them and when. Showing up to 100 events.',
+  'audit-history.recentChangesWithWhoMadeThemAndWhen': 'Changes, with who made them and when.',
   'audit-history.loadingHistory': 'Loading history…',
   'audit-history.noActivityYet': 'No activity yet.',
   'collection-pagination.rowsPerPage': 'Rows per page',
@@ -76,7 +75,6 @@ export default {
   'permission.personnel.people.view': 'View people',
   'permission.personnel.people.manage': 'Manage people (includes viewing)',
   'collection.open': 'Open {{name}}',
-  'collection.recordActions': 'Record actions',
   'collection-pagination.range': '{{from}}–{{through}} of {{total}}',
   'collection-pagination.empty_zero': '0 results',
   'collection-pagination.empty_one': '{{count}} result',

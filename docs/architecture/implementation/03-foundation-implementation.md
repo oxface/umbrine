@@ -439,7 +439,7 @@ Remote CI, Azure deployment, customer federation and the broader v1 workflows ha
 
 Pending foundation work includes production email configuration and delivery retention/operations, membership reactivation and
 administration policy, grant-authority delegation/removal and finer resource permissions, automated Personnel
-linking, customer federation/configuration and the separate Operator host. These remain linked
+linking, customer federation/configuration and the remaining Operator workflows. The [first workforce host and allowance portal](../../operator/03-first-administration-slice.md) are now implemented. These remain linked
 from the existing acceptance map; this slice proves only its delivered operations. Explicit [Personnel/account linking](../../personnel/03-people-implementation.md#explicit-personnelaccount-linking)
 and [responsible-HR assignments](../../personnel/03-people-implementation.md#responsible-hr-assignments) are now implemented alongside [organization-defined permission roles](03-business-roles.md). Continue with the selected Hiring journey; process-specific HR permissions remain part of their owning slices.
 

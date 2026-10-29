@@ -1,10 +1,20 @@
 import { request } from '@playwright/test';
-import { organizationOrigin, personnelOrigin, hiringOrigin } from './environment';
+import { organizationOrigin, personnelOrigin, hiringOrigin, operatorOrigin } from './environment';
 
 // Regression fixtures and writes belong exclusively to the disposable deterministic AppHost.
 export default async function verifyEnvironment() {
   const client = await request.newContext({ ignoreHTTPSErrors: true });
   try {
+    const operatorResponse = await client.get(
+      `${operatorOrigin}/api/development/browser-environment`,
+    );
+    const operatorMarker = (await operatorResponse.json()) as { profile: string; host: string };
+    if (
+      !operatorResponse.ok() ||
+      operatorMarker.profile !== 'e2e' ||
+      operatorMarker.host !== 'operator'
+    )
+      throw new Error('Workforce tests require the isolated Operator host.');
     for (const origin of [organizationOrigin, personnelOrigin, hiringOrigin]) {
       const response = await client.get(`${origin}/api/development/browser-environment`);
       if (!response.ok()) throw new Error('E2E requires a development environment marker.');

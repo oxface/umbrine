@@ -1,0 +1,67 @@
+{
+  "realm": "umbrine-workforce",
+  "enabled": true,
+  "registrationAllowed": false,
+  "resetPasswordAllowed": false,
+  "roles": {
+    "realm": [
+      {
+        "name": "umbrine.operations"
+      },
+      {
+        "name": "umbrine.allowances.manage"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "umbrine-workforce",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "${UMBRINE_WORKFORCE_SECRET}",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": ["${UMBRINE_WORKFORCE_CALLBACK}"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "${UMBRINE_WORKFORCE_LOGOUT}"
+      },
+      "defaultClientScopes": ["profile"],
+      "protocolMappers": [
+        {
+          "name": "workforce-roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "config": {
+            "multivalued": "true",
+            "claim.name": "roles",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "false",
+            "userinfo.token.claim": "false"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "workforce-admin",
+      "enabled": true,
+      "firstName": "Workforce",
+      "lastName": "Administrator",
+      "realmRoles": ["umbrine.operations", "umbrine.allowances.manage"],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${UMBRINE_WORKFORCE_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "email": "workforce-admin@workforce.example.test",
+      "emailVerified": true
+    }
+  ]
+}
