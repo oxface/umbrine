@@ -1,3 +1,4 @@
+import { personnelOrigin } from './environment';
 import { expect, test, type Locator } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 import { register } from './identity';
@@ -44,7 +45,7 @@ test('People collection filters the full result set, persists layout, and works 
     }
   }
 
-  const url = `https://localhost:18445/organizations/${slug}/people`;
+  const url = `${personnelOrigin}/organizations/${slug}/people`;
   await page.goto(url);
   const collection = page.getByRole('region', { name: 'People collection', exact: true });
   const table = page.getByRole('table', { name: 'People', exact: true });

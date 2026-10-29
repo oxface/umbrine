@@ -326,12 +326,16 @@ Focused commands support local and CI selection:
 | `pnpm test:integration:external` | Same module suite using an explicitly supplied disposable `UMBRINE_TEST_POSTGRES` |
 | `pnpm test:local` | All .NET suites with an owned disposable PostgreSQL container |
 | `pnpm test` | All .NET suites using supplied disposable PostgreSQL, as in CI |
-| `pnpm test:tooling` | Evaluation-launcher ownership, failure propagation and cleanup tests |
+| `pnpm test:tooling` | Native evaluation profile, budget and paid-run selection policy tests |
 | `pnpm test:all` | Tooling, disposable-database .NET suites, offline evals and isolated browser journeys |
 
 Dotnet-based commands forward normal test arguments, for example
 `pnpm test:unit --no-build` or `pnpm test --configuration Release --no-build --no-restore`.
-Browser selection uses Playwright arguments, for example `pnpm test:e2e tests/e2e/roles-and-hr.spec.ts`.
+Browser selection uses native environment options, for example
+`pnpm test:e2e --environment Playwright__Test=tests/e2e/roles-and-hr.spec.ts`.
+Use `Playwright__Grep` or `Playwright__Project` for those Playwright filters.
+Hosted eval/browser/configuration tests are explicitly selected; ordinary solution tests
+leave them unselected and run their profile-policy tests without starting an AppHost.
 See the [inference guide](03-inference-evals-implementation.md#evaluation-runners-and-commands)
 for offline/live evaluation and judge-calibration commands and their budgets. No test aggregate
 implicitly performs paid inference.
@@ -349,10 +353,12 @@ pnpm test:e2e:install
 pnpm test:e2e
 ```
 
-Its lifecycle starts/stops the separate `orchestration/e2e` AppHost with a fresh database,
-Keycloak realm and key storage, while allowing the developer AppHost to stay running. An exclusive
-ownership lock prevents concurrent runs from stopping each other's stack; occupied E2E ports
-also cause refusal. See [orchestration](../../orchestration/README.md) for interrupted-run recovery.
+An explicit xUnit test uses `Aspire.Hosting.Testing` to own the separate `orchestration/e2e`
+AppHost with a fresh database, Keycloak realm and key storage. Native randomized endpoints
+allow the developer AppHost to stay running. Aspire starts Playwright as a finite resource,
+and the xUnit test fails if it exits unsuccessfully. Async disposal cleans up the owned stack
+on completion, failure or cancellation; no JavaScript lifecycle or shared ownership lock remains.
+See [orchestration](../../orchestration/README.md) for manual versus automated endpoint behavior.
 The organization journey checks native sign-in/sign-out and account reuse, organization creation/rename/history,
 equal-version cached navigation, slug changes, historical links, restoring an old slug,
 method-preserving alias writes, responsive layout, suspension and access to the second organization.

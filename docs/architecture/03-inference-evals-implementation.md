@@ -1,6 +1,6 @@
 # MAF inference, workflow recovery and evaluations
 
-Implementation record, 28 October 2026. [ADR 0009](adr/0009-use-microsoft-agent-framework.md)
+Implementation record, 28–29 October 2026. [ADR 0009](adr/0009-use-microsoft-agent-framework.md)
 selects Microsoft Agent Framework (MAF); [pinned research](03-agent-framework-research.md)
 owns API/source evidence and recovery pitfalls. Customer inference endpoints, organization
 allowances, private conversation ownership/storage, Hiring editor and business adoption remain
@@ -238,22 +238,34 @@ explicit comparison profile selects both generation models.
 | `pnpm evals:calibrate:validation` | Four fixed held-out proposals, domain judge only | 4 |
 | `pnpm evals:calibrate` | All eight fixed calibration proposals | 8 |
 
-Every AppHost-backed command owns start → explicit evaluator start → native completion wait →
-exit-code inspection → stop. `eng/evals.mjs` targets only `orchestration/evals`, refuses an
-already running eval AppHost, and takes `.artifacts/evals-run.lock/owner.json`. It returns a
-nonzero exit for a failed gate, incomplete evaluator or CLI failure. Interrupts trigger cleanup;
-a failed stop retains the lock for recovery. It never prints the resource environment or
-AppHost login token. Reports remain under `.artifacts/evals/`; inspect evaluator logs through
-the targeted Aspire CLI when a launch fails. Opening the dashboard still makes no paid calls.
+AppHost-backed commands select an explicit xUnit test in `tests/Umbrine.AppHostTests`.
+`Aspire.Hosting.Testing` 13.6.4 builds and starts the eval AppHost in the test process, gives it
+an isolated runtime with randomized endpoints and disposes its resources when the test exits.
+The test explicitly starts `inference-evals`, awaits its terminal resource snapshot and asserts
+exit code zero. A failed gate, startup failure or cancellation fails the test; cleanup uses native
+async disposal. Microsoft evaluation reports remain under `.artifacts/evals/`.
 
-Additional native evaluation settings use `--Evaluation:Setting=value`:
+The JavaScript lifecycle launcher and ownership-lock tests have been replaced by native hosting
+and profile-policy tests. No custom start/stop polling or shared AppHost lock remains. Resource
+console logs, including the native backlog, are captured as xUnit output; environment snapshots
+and parameter values are not printed. Hosted tests use xUnit's `Explicit` flag and do not start
+in ordinary solution test runs. Merely opening the manual dashboard still makes no paid calls.
+
+Command names are retained; overrides now use native .NET test environment options:
 
 ```bash
-pnpm evals:smoke --Evaluation:Case=refine-description
-pnpm evals:generate --Evaluation:Case=english-scale --Evaluation:MaxCalls=1
-pnpm evals:regression --Evaluation:Repetitions=2 --Evaluation:MaxCalls=56
-pnpm evals:smoke --Evaluation:Models=gpt-6.1-sol
+pnpm evals:smoke --environment Evaluation__Case=refine-description
+pnpm evals:generate --environment Evaluation__Case=english-scale --environment Evaluation__MaxCalls=1
+pnpm evals:regression --environment Evaluation__Repetitions=2 --environment Evaluation__MaxCalls=56
+pnpm evals:smoke --environment Evaluation__Models=gpt-6.1-sol
+pnpm evals:config
 ```
+
+`evals:config` resolves the saved key/resource/deployment parameters through the eval AppHost's
+normal configuration, including both model deployments. It neither starts the evaluator nor
+makes provider calls. It is an explicit local/credentialed-CI check, not part of the ordinary
+unconfigured test suite. All hosted commands accept normal .NET options such as
+`--configuration Release --no-build`.
 
 The profile fixes live/judge/calibration mode. Overrides support agent/case/model selection,
 repetitions, call budget, generation/judge options and request timeout; secrets are never CLI
@@ -272,16 +284,18 @@ pnpm evals:start -- --Evaluation:Live=true
 pnpm evals:stop
 ```
 
-Automated commands refuse to take over that manual host. Stop it first, then choose the desired
-run profile. If interrupted cleanup leaves a lock, inspect its owner, stop that exact eval
-AppHost and only then remove the stale lock. Do not delete result history or developer volumes.
+Hosted tests own independent instances and never attach to or stop the manual CLI AppHost.
+Its existing `UserSecretsId` is retained so saved parameters remain available; no credential
+copying script or additional secret store is introduced. Native test disposal removes temporary
+resources; result artifacts are retained.
 
-CI can invoke the same commands after the normal pinned npm CLI and .NET setup. Provide live
-credentials as environment-backed Aspire parameters (`Parameters__foundry-api-key`,
+CI invokes the same pnpm commands after pinned npm CLI and .NET setup. Provide live credentials
+as environment-backed Aspire parameters (`Parameters__foundry-api-key`,
 `Parameters__foundry-resource`, `Parameters__foundry-terra-deployment` and
 `Parameters__foundry-sol-deployment`) from CI secrets; a hosted runner does not inherit the VM's
-user-secret store. No key goes to ordinary E2E. The current CI runs offline fixtures and
-launcher tests; paid runs remain explicit and no nightly job is configured.
+user-secret store. No key goes to ordinary E2E. Current CI exercises profile tests, offline fixtures,
+the offline hosted evaluator and the native-hosted Playwright suite. Paid runs remain explicit;
+no nightly job is configured.
 
 Normal judged runs compose native relevance/coherence evaluators with `CriterionQualityEvaluator`.
 The latter uses a native MAF typed judge response and emits a standard BooleanMetric, short
@@ -316,43 +330,32 @@ error diagnostics. It is not another evaluation engine or report format.
 
 ## Evidence and limits
 
-### Aspire testing framework assessment
+### Aspire testing framework implementation
 
-On 29 October, the founder proposed replacing manual JavaScript AppHost lifecycle management
-with `Aspire.Hosting.Testing`. This is a supported and preferable migration candidate, not an
-implemented replacement. The current pnpm/CLI launchers above remain the delivered path.
+The founder approved this migration on 29 October. `Aspire.Hosting.Testing` **13.6.4** replaces
+manual JavaScript lifecycle management for automated evals and E2E. The official
+[testing overview](https://aspire.dev/testing/overview/) describes native ownership, resource
+cleanup, a disabled dashboard and randomized proxy ports. Pinned APIs were inspected with
+`dotnet-inspect`; SourceLink identifies Aspire commit
+`c89352703f78ae46de90fbf751ed8b52b77b89bf`.
 
-The official [testing overview](https://aspire.dev/testing/overview/) describes AppHost creation,
-resource cleanup, a disabled dashboard and randomized proxy ports by default. The pinned
-13.6.4 APIs were inspected using `dotnet-inspect`; their SourceLink baseline is Aspire commit
-`c89352703f78ae46de90fbf751ed8b52b77b89bf`. The testing builder can use the existing C# AppHost
-projects; no conversion of the portals or evaluator is required.
+`HostedEvaluationTests` uses the existing eval AppHost and `HostedBrowserTests` uses only the
+separate disposable E2E AppHost. Each test owns its builder/application with async disposal and
+passes the xUnit cancellation token through startup and completion waits. The common finite
+resource helper uses native commands, snapshot predicates and console-log subscriptions.
+A terminal state with a nonzero or missing exit code fails. Provider timeout/call budgets remain
+in the existing evaluation engine; native test hosting does not replace evaluators or reports.
 
-- For evals, an xUnit fixture can build/start the eval AppHost, explicitly start `inference-evals`,
-  await a terminal resource snapshot, assert its exit code and dispose the application. Keep
-  suite selection, budgets and Microsoft evaluation reports in the existing evaluation runner.
-  Ordinary offline checks still need no AppHost; paid suites remain explicitly selected.
-- Existing xUnit/PostgreSQL/`WebApplicationFactory` tests can retain in-process service access
-  and controlled authentication. Aspire can own their disposable infrastructure where useful;
-  full distributed tests complement these tests instead of requiring their conversion.
-- For E2E, keep TypeScript Playwright Test and its traces/reports. An Aspire testing fixture can
-  own the disposable E2E stack and an explicitly started Playwright executable resource. Inject
-  discovered endpoints, wait for application readiness, run Playwright and assert its exit code.
-  Remove its separate JavaScript AppHost lifecycle when migrating, so one owner manages the stack.
-  Browser tests can alternatively use [Playwright's xUnit v3 integration](https://playwright.dev/dotnet/docs/test-runners),
-  but rewriting the existing TypeScript journeys is not necessary to use Aspire testing.
+The E2E AppHost hosts an explicitly started `playwright` executable resource. The test waits for
+portal/worker readiness with a bounded startup deadline. Portals have HTTP readiness checks.
+Endpoint references flow to Playwright, portal navigation/proxies, invitation origins and identity
+callbacks. TypeScript tests read required injected origins without falling back to developer
+addresses. Existing Playwright traces, screenshots and reporters remain in use.
 
-The framework provides [resource commands and notifications](https://aspire.dev/testing/accessing-resources/),
-including predicate-based waits on snapshots. Use exit code/terminal failure for finite eval
-or browser runners and health readiness for web resources. A `Running` state alone does not
-establish either successful completion or readiness. Share an xUnit fixture per selected suite
-where appropriate; resource disposal does not itself reset data between test cases.
-
-Migration must preserve AppHost parameter sourcing, paid-run opt-in, caller cancellation and
-result artifacts. Randomized ports require consistent endpoint injection into Playwright,
-portal proxies, invitation origins and identity callbacks; this is not accomplished merely by
-replacing the start command. Native testing lifecycle has been verified at the API/source
-level here, not executed against Umbrine's full stack in this review.
+Ordinary PostgreSQL/module/`WebApplicationFactory` tests retain their in-process access and
+controlled authentication. They are not converted into separate-process tests. Native hosting
+coverage complements them; disposal does not reset data between individual Playwright cases.
+Manual local/eval dashboards continue to use the pinned npm Aspire CLI.
 
 ### Evaluation cost and development cadence
 
@@ -404,6 +407,18 @@ All deterministic checks and CriterionQuality passed; relevance scored 4/5 and c
 Reports are under `.artifacts/evals/20261028T220111655Z-bbb46f8f/`. This validates the selected
 alternative scale and shared judged path, not the whole revised generation suite.
 
-Current checks: **100 solution tests** passed (26 AI, 71 PostgreSQL/module/HTTP, three
-architecture), all seven offline cases passed, and build, formatting and lint passed.
-The eval AppHost was stopped afterward; the developer AppHost was left running.
+Before the native-host migration, **100 solution tests** passed (26 AI, 71 PostgreSQL/module/HTTP,
+three architecture), along with all seven offline cases, build, formatting and lint.
+
+The 29 October migration passed **117 ordinary tests**: those 100 checks plus 17 profile-policy
+cases. Its three hosted entry points remain explicitly unselected in ordinary solution runs.
+Native hosted offline evaluation passed all seven fixture cases in Debug and Release. The
+parameter check resolved the existing Foundry key/resource and both deployment aliases without
+starting inference. A deliberately nonexistent offline case exited 1 and correctly failed its
+xUnit host, exercising failure propagation and disposal.
+
+All **13 Playwright journeys** passed through the disposable native host in Debug and Release,
+including SSO, invitations and cross-portal navigation with randomized endpoints. Native xUnit
+TRX output retained evaluator case results and the Playwright summary. Release solution build,
+locked restore, formatting, lint and browser type checks passed. No new provider calls were made;
+after completion no AppHost sessions or disposable containers remained running.

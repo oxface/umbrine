@@ -1,3 +1,4 @@
+import { personnelOrigin } from './environment';
 import { expect, test } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 import { register } from './identity';
@@ -62,7 +63,7 @@ test('organization roles and separate responsible-HR assignment across both port
   await page.screenshot({ path: '.artifacts/roles-and-hr/role-desktop.png', fullPage: true });
 
   const personnel = await context.newPage();
-  await personnel.goto(`https://localhost:18445/organizations/${slug}/people`);
+  await personnel.goto(`${personnelOrigin}/organizations/${slug}/people`);
   await personnel.getByRole('button', { name: 'New person draft', exact: true }).click();
   await personnel.getByLabel('Display name', { exact: true }).fill('Riley Responsibility');
   await expect(personnel.getByRole('status').filter({ hasText: 'Draft saved' })).toBeVisible();

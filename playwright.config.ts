@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import { organizationOrigin } from './tests/e2e/environment';
 
 export default defineConfig({
   testDir: './tests/e2e',
@@ -7,9 +8,8 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
-  globalSetup: './tests/e2e/lifecycle.ts',
   use: {
-    baseURL: 'https://localhost:18443',
+    baseURL: organizationOrigin,
     ignoreHTTPSErrors: true,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',

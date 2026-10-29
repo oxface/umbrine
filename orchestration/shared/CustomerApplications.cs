@@ -80,6 +80,7 @@ internal static class CustomerApplications
             // AddViteApp owns one endpoint. Certificate wiring upgrades its scheme to HTTPS.
             .WithEndpoint("http", endpoint => endpoint.Port = port)
             .WithHttpsDeveloperCertificate()
+            .WithHttpHealthCheck("/", endpointName: "http")
             .WithEnvironment("API_HTTPS", server.GetEndpoint("https"))
             .WaitFor(server);
 #pragma warning restore ASPIRECERTIFICATES001

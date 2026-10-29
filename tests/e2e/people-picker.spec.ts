@@ -1,3 +1,4 @@
+import { organizationOrigin, personnelOrigin } from './environment';
 import { expect, test } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 import { register } from './identity';
@@ -12,7 +13,7 @@ test('people pickers distinguish actual relationships, filter configured roles a
     const owner = await ownerContext.newPage();
     const hr = await hrContext.newPage();
     const hrUsername = `picker-hr-${stamp}`;
-    await owner.goto('https://localhost:18443');
+    await owner.goto(organizationOrigin);
     await register(owner, `picker-owner-${stamp}`);
     await owner.getByLabel('Organization name', { exact: true }).fill(`Connections ${stamp}`);
     await owner.getByRole('button', { name: 'Create organization', exact: true }).click();
@@ -23,7 +24,7 @@ test('people pickers distinguish actual relationships, filter configured roles a
     const root = `/api/organizations/${slug}`;
     const session = await (await owner.request.get('/api/session')).json();
     const headers = { 'X-CSRF-TOKEN': session.csrfToken };
-    await hr.goto('https://localhost:18443');
+    await hr.goto(organizationOrigin);
     await register(hr, hrUsername);
     await expect(
       hr.getByRole('heading', { name: 'Your organizations', exact: true }),
@@ -93,7 +94,7 @@ test('people pickers distinguish actual relationships, filter configured roles a
     expect(targetResponse.ok()).toBe(true);
     const target = await targetResponse.json();
     const personnel = await ownerContext.newPage();
-    await personnel.goto(`https://localhost:18445/organizations/${slug}/people/${target.slug}`);
+    await personnel.goto(`${personnelOrigin}/organizations/${slug}/people/${target.slug}`);
     await personnel.getByRole('tab', { name: 'Responsible HR', exact: true }).click();
     const panel = personnel.getByRole('region', { name: 'Responsible HR', exact: true });
     const filter = panel.getByRole('combobox', { name: 'Filter by role', exact: true });

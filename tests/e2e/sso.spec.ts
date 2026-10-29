@@ -1,3 +1,4 @@
+import { organizationOrigin, personnelOrigin } from './environment';
 import { expect, test } from '@playwright/test';
 import { register, signOut } from './identity';
 
@@ -13,8 +14,8 @@ test('Keycloak SSO restores a customer session through each portal without anoth
   const initial = await (await page.request.get('/api/session')).json();
 
   for (const [origin, heading] of [
-    ['https://localhost:18445', 'Personnel'],
-    ['https://localhost:18443', 'Your organizations'],
+    [personnelOrigin, 'Personnel'],
+    [organizationOrigin, 'Your organizations'],
   ]) {
     // Ports share host cookies. Remove only Umbrine cookies and retain the IdP session,
     // so this proves an OIDC round trip rather than accidental application-cookie reuse.
@@ -51,7 +52,7 @@ test('Keycloak SSO restores a customer session through each portal without anoth
 
   await signOut(page);
   await expect(page.getByRole('link', { name: 'Sign in or create an account' })).toBeVisible();
-  await page.goto('https://localhost:18445');
+  await page.goto(personnelOrigin);
   await page.getByRole('link', { name: 'Sign in or create an account' }).click();
   await expect(page.locator('#username')).toBeVisible();
   await expect(page.locator('#password')).toBeVisible();

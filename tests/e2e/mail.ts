@@ -1,3 +1,4 @@
+import { mailOrigin } from './environment';
 import { expect, type Page } from '@playwright/test';
 
 export async function readMail(page: Page, recipient: string, subject: RegExp) {
@@ -5,7 +6,7 @@ export async function readMail(page: Page, recipient: string, subject: RegExp) {
   await expect
     .poll(
       async () => {
-        const response = await page.request.get('http://localhost:18025/api/v1/messages');
+        const response = await page.request.get(`${mailOrigin}/api/v1/messages`);
         const mailbox: { messages: { ID: string; Subject: string; To: { Address: string }[] }[] } =
           await response.json();
         id = mailbox.messages.find(
@@ -18,7 +19,7 @@ export async function readMail(page: Page, recipient: string, subject: RegExp) {
     )
     .toBeTruthy();
   const message: { Text: string } = await (
-    await page.request.get(`http://localhost:18025/api/v1/message/${id}`)
+    await page.request.get(`${mailOrigin}/api/v1/message/${id}`)
   ).json();
   return message;
 }

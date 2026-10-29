@@ -27,6 +27,7 @@
     <Project Path="src/Modules/Personnel/Umbrine.Personnel.Contracts/Umbrine.Personnel.Contracts.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Umbrine.AppHostTests/Umbrine.AppHostTests.csproj" />
     <Project Path="tests/Umbrine.InferenceEvals/Umbrine.InferenceEvals.csproj" />
     <Project Path="tests/Umbrine.InferenceTests/Umbrine.InferenceTests.csproj" />
     <Project Path="tests/Umbrine.ArchitectureTests/Umbrine.ArchitectureTests.csproj" />

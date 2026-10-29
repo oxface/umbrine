@@ -1,3 +1,4 @@
+import { organizationOrigin, personnelOrigin } from './environment';
 import { expect, test } from '@playwright/test';
 import { register, signOut } from './identity';
 
@@ -9,7 +10,7 @@ test('explicit Personnel grants, pre-account drafts, queued autosave, applicatio
   try {
     const stamp = Date.now();
     const administrator = await administratorContext.newPage();
-    await administrator.goto('https://localhost:18443');
+    await administrator.goto(organizationOrigin);
     await register(administrator, `personnel-owner-${stamp}`);
     await administrator.getByLabel('Organization name', { exact: true }).fill(`Personnel ${stamp}`);
     await administrator.getByRole('button', { name: 'Create organization', exact: true }).click();
@@ -22,7 +23,7 @@ test('explicit Personnel grants, pre-account drafts, queued autosave, applicatio
     expect((await administrator.request.get(peopleApi)).status()).toBe(403);
 
     const casey = await caseyContext.newPage();
-    await casey.goto('https://localhost:18445');
+    await casey.goto(personnelOrigin);
     await register(casey, `personnel-casey-${stamp}`);
     await expect(casey.getByRole('heading', { name: 'Personnel', exact: true })).toBeVisible();
     const email = `personnel-casey-${stamp}@example.test`;

@@ -1,3 +1,4 @@
+import { personnelOrigin } from './environment';
 import { expect, test, type Page } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 import { register } from './identity';
@@ -65,7 +66,7 @@ test('shared error fallback handles unowned request failures and render failures
       body: JSON.stringify({ type: 'urn:umbrine:problem:operation.failed' }),
     }),
   );
-  await personnel.goto(`https://localhost:18445/organizations/${slug}/people/${person.slug}`);
+  await personnel.goto(`${personnelOrigin}/organizations/${slug}/people/${person.slug}`);
   await expect(
     personnel
       .getByRole('region', { name: 'Notifications', exact: true })
@@ -99,7 +100,7 @@ test('shared error fallback handles unowned request failures and render failures
   await personnel.route(`**${root}/personnel/people`, (route) =>
     route.fulfill({ json: { invalid: 'not a list' } }),
   );
-  await personnel.goto(`https://localhost:18445/organizations/${slug}/people`);
+  await personnel.goto(`${personnelOrigin}/organizations/${slug}/people`);
   await expect(
     personnel.getByRole('heading', { name: 'Something went wrong', exact: true }),
   ).toBeVisible();

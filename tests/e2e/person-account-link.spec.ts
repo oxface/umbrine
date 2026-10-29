@@ -1,3 +1,4 @@
+import { organizationOrigin, personnelOrigin } from './environment';
 import { expect, test } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 import { register } from './identity';
@@ -14,7 +15,7 @@ test('explicit account linking, separate authority, conflict protection, suspens
     const member = await memberContext.newPage();
     const name = `Linking ${stamp}`;
     const memberName = `link-member-${stamp}`;
-    await owner.goto('https://localhost:18443');
+    await owner.goto(organizationOrigin);
     await register(owner, `link-owner-${stamp}`);
     await owner.getByLabel('Organization name', { exact: true }).fill(name);
     await owner.getByRole('button', { name: 'Create organization', exact: true }).click();
@@ -25,7 +26,7 @@ test('explicit account linking, separate authority, conflict protection, suspens
     await owner.getByLabel('Recipient email').fill(`${memberName}@example.test`);
     await owner.getByRole('button', { name: 'Send invitation', exact: true }).click();
     const invitation = await owner.getByLabel('Invitation link').inputValue();
-    await member.goto('https://localhost:18443');
+    await member.goto(organizationOrigin);
     await register(member, memberName);
     await expect(
       member.getByRole('heading', { name: 'Your organizations', exact: true }),
@@ -48,7 +49,7 @@ test('explicit account linking, separate authority, conflict protection, suspens
     await expect(manage).toBeEnabled();
 
     const personnel = await adminContext.newPage();
-    await personnel.goto(`https://localhost:18445/organizations/${slug}/people`);
+    await personnel.goto(`${personnelOrigin}/organizations/${slug}/people`);
     await personnel.getByRole('button', { name: 'New person draft', exact: true }).click();
     await personnel.getByLabel('Display name', { exact: true }).fill('Riley Link');
     await personnel
