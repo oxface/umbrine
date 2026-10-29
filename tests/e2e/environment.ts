@@ -1,0 +1,15 @@
+function origin(name: string): string {
+  const value = process.env[name];
+  if (!value)
+    throw new Error(`Missing ${name}. Use pnpm test:e2e to run the disposable Aspire test stack.`);
+
+  const endpoint = new URL(value);
+  if (!['localhost', '127.0.0.1'].includes(endpoint.hostname))
+    throw new Error(`${name} must use the local disposable test stack.`);
+
+  return endpoint.origin;
+}
+
+export const organizationOrigin = origin('UMBRINE_E2E_ORGANIZATION_ORIGIN');
+export const personnelOrigin = origin('UMBRINE_E2E_PERSONNEL_ORIGIN');
+export const mailOrigin = origin('UMBRINE_E2E_MAIL_ORIGIN');

@@ -1,3 +1,6 @@
+using Aspire.Hosting.ApplicationModel;
+using Aspire.Hosting.JavaScript;
+using Microsoft.Extensions.Configuration;
 using Umbrine.Orchestration;
 
 var builder = DistributedApplication.CreateBuilder(args);
@@ -6,4 +9,42 @@ var worker = builder.AddProject<Projects.Umbrine_Worker>("worker", launchProfile
 var migrator = builder.AddProject<Projects.Umbrine_Migrator>("migrator", launchProfileName: null);
 
 UmbrineTopology.Configure(builder, AppHostProfile.EndToEnd, server, migrator, worker);
+
+var organization = builder.CreateResourceBuilder<ViteAppResource>("organization-portal");
+var personnel = builder.CreateResourceBuilder<ViteAppResource>("personnel-portal");
+var mail = builder.CreateResourceBuilder<ContainerResource>("mail");
+var repository = Path.GetFullPath("../..", builder.AppHostDirectory);
+var playwright = builder
+    .AddExecutable("playwright", "pnpm", repository, "exec", "playwright", "test")
+    .WithExplicitStart()
+    .WithEnvironment(
+        "UMBRINE_E2E_ORGANIZATION_ORIGIN",
+        organization.GetEndpoint("http", KnownNetworkIdentifiers.LocalhostNetwork)
+    )
+    .WithEnvironment(
+        "UMBRINE_E2E_PERSONNEL_ORIGIN",
+        personnel.GetEndpoint("http", KnownNetworkIdentifiers.LocalhostNetwork)
+    )
+    .WithEnvironment(
+        "UMBRINE_E2E_MAIL_ORIGIN",
+        mail.GetEndpoint("http", KnownNetworkIdentifiers.LocalhostNetwork)
+    )
+    .WaitFor(organization)
+    .WaitFor(personnel)
+    .WaitFor(worker)
+    .ExcludeFromManifest();
+
+foreach (
+    var (setting, argument) in new[] { ("Test", ""), ("Grep", "--grep"), ("Project", "--project") }
+)
+{
+    if (builder.Configuration[$"Playwright:{setting}"] is not { Length: > 0 } value)
+        continue;
+
+    if (argument.Length > 0)
+        playwright.WithArgs(argument);
+
+    playwright.WithArgs(value);
+}
+
 await builder.Build().RunAsync();

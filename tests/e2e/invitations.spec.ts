@@ -1,3 +1,4 @@
+import { organizationOrigin } from './environment';
 import { expect, test } from '@playwright/test';
 import { register } from './identity';
 import { readMail } from './mail';
@@ -11,7 +12,7 @@ test('personal invitation, wrong account, acceptance, replay and suspension', as
   const wrongContext = await browser.newContext({ ignoreHTTPSErrors: true });
   try {
     const admin = await adminContext.newPage();
-    await admin.goto('https://localhost:18443/');
+    await admin.goto(`${organizationOrigin}/`);
     await register(admin, `admin-${stamp}`);
     await admin.getByRole('heading', { name: 'Your organizations', exact: true }).waitFor();
     const name = `Invitation studio ${stamp}`;
@@ -28,10 +29,9 @@ test('personal invitation, wrong account, acceptance, replay and suspension', as
     await expect(admin.getByText('Invitation email queued.', { exact: false })).toBeVisible();
     const emailMessage = await readMail(admin, email, /Your Umbrine organization invitation/);
     expect(emailMessage.Text).toContain(name);
-    const link = emailMessage.Text.match(
-      /https:\/\/localhost:18443\/invitations\/[0-9a-f]{64}/u,
-    )?.[0];
+    const link = emailMessage.Text.match(/https:\/\/[^\s<>"]+\/invitations\/[0-9a-f]{64}/u)?.[0];
     expect(link, 'The invitation email must link to the configured portal').toBeTruthy();
+    expect(new URL(link!).origin).toBe(organizationOrigin);
     await expect(invitationLink).toHaveValue(link!);
     await expect(
       admin

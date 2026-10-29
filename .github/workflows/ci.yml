@@ -53,13 +53,13 @@ jobs:
       - run: dotnet build Umbrine.slnx --no-restore --configuration Release
       - run: pnpm generate:api:check
       - run: pnpm build:web
-      - run: pnpm test:tooling
       - run: pnpm test --configuration Release --no-build --no-restore
       - run: pnpm evals:offline
+      - run: pnpm evals:offline:aspire --configuration Release --no-build
       - run: pnpm check:web
       - run: pnpm check:e2e
       - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm test:e2e
+      - run: pnpm test:e2e --configuration Release --no-build
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

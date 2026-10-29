@@ -1,3 +1,4 @@
+import { personnelOrigin } from './environment';
 import { expect, test } from '@playwright/test';
 import { register } from './identity';
 
@@ -36,7 +37,7 @@ test('each portal selects a sole organization and switches organization without 
   const firstSlug = await create(first);
   await page.goto('/');
   await expect(page).toHaveURL(new RegExp(`/organizations/${firstSlug}$`));
-  await page.goto('https://localhost:18445');
+  await page.goto(personnelOrigin);
   await expect(page).toHaveURL(new RegExp(`/organizations/${firstSlug}/people$`));
   await expect(
     page.getByRole('button', { name: 'Switch organization', exact: true }),

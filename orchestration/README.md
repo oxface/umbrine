@@ -11,8 +11,9 @@ runs the Vite resource with pnpm installation disabled after the root install.
 
 The repository root [aspire.config.json](../aspire.config.json) selects the local AppHost by
 default. The two former AppHost-local selection files were redundant and have been removed.
-An explicit `--apphost` argument overrides the default; Playwright always supplies the E2E
-project path, so automated tests never switch to developer resources because of this default.
+An explicit `--apphost` argument overrides the CLI default. Automated eval/browser tests use
+`Aspire.Hosting.Testing` with a project reference to their specific AppHost; they do not consult
+the CLI selection file or attach to a running developer host.
 
 The shared [.vscode/launch.json](../.vscode/launch.json) uses the Aspire extension's debugger:
 
@@ -23,23 +24,24 @@ Install the Microsoft Aspire extension to use these F5 entries. The extension di
 CLI installation; the repository's npm scripts use the separately pinned npm CLI. Project
 `Properties/launchSettings.json` files retain dashboard/telemetry ports and environment values.
 The editor launch file selects a host; it does not duplicate those runtime profiles. Use
-`pnpm test:e2e` for automated journeys, which own the disposable stack and lifecycle lock.
+`pnpm test:e2e` for automated journeys, where an explicitly selected xUnit test owns and
+disposes the disposable stack.
 
-Both AppHosts are SDK-style C# projects in `Umbrine.slnx`, under the `orchestration`
+All three AppHosts are SDK-style C# projects in `Umbrine.slnx`, under the `orchestration`
 solution folder, with standard `Properties/launchSettings.json` files. Open that solution
 in VS Code/C# Dev Kit for project-aware editing and navigation. Runnable backend projects
 are explicit AppHost project references; the SDK generates their typed `Projects.*` metadata.
-The npm CLI still owns start/stop, DCP and dashboard versions. Aspire CLI 13.6.4 requires
+Manual sessions use the pinned npm CLI; automated tests use the matching native testing package. Aspire CLI 13.6.4 requires
 a plain central `Aspire.Hosting.AppHost` version (`13.6.4`); exact-range syntax such as
 `[13.6.4]` builds but fails CLI version parsing. Dependency locks fix the resolved version.
 
-`packages.lock.json` remains required for both AppHosts and the shared library. These are
+`packages.lock.json` remains required for the AppHosts, native test project and shared library. These are
 current NuGet dependency locks regenerated for the SDK projects, not file-based remnants.
 They inherit `RestorePackagesWithLockFile` from `Directory.Build.props`; CI validates them
 with `dotnet restore Umbrine.slnx --locked-mode`. Central package versions specify direct
 requirements, while each project's lock also records the resolved transitive graph and hashes.
 
-`shared/Umbrine.Orchestration.csproj` is a regular class library shared by both hosts,
+`shared/Umbrine.Orchestration.csproj` is a regular class library shared by the hosts,
 marked `IsAspireProjectResource="false"` so Aspire does not treat it as a runnable service.
 Its wiring is split into:
 
@@ -69,9 +71,13 @@ They are development identities, not deployment names.
 `e2e/` owns a disposable stack for Playwright Test: its own PostgreSQL container and
 `umbrine_e2e` database, Keycloak realm import, Azurite/keyring and generated secrets.
 It uses the same finite migrator and application wiring without persistent volumes or
-pgAdmin. The development stack can remain running while tests execute.
+pgAdmin. It also declares an explicitly started Playwright executable resource. The development
+stack can remain running while tests execute.
 
-| Endpoint | Local | E2E |
+The following ports apply to manual CLI/editor launches. Native test hosting randomizes ports
+and injects the resulting portal/mail origins into Playwright; the test dashboard is disabled.
+
+| Endpoint | Local | Manual E2E |
 | --- | --- | --- |
 | Organization portal HTTPS | 17443 | 18443 |
 | Backend HTTPS | 17444 | 18444 |
@@ -136,18 +142,34 @@ pnpm test:e2e
 ```
 
 On a clean Linux runner, install browser system dependencies with
-`pnpm exec playwright install --with-deps chromium`. Playwright starts the E2E AppHost,
-waits for the frontend, runs against the real OIDC provider and stops its owned stack
-on completion or startup failure. Traces and screenshots are retained on failure;
-CI uploads them. PostgreSQL integration/architecture checks remain xUnit-MTP tests.
+`pnpm exec playwright install --with-deps chromium`. The explicit xUnit test builds and starts
+the E2E AppHost through `Aspire.Hosting.Testing`, waits for portal/worker readiness and starts
+the finite `playwright` resource. Native resource notifications supply its terminal exit code;
+a failing Playwright process fails the xUnit test. Async disposal cleans up that instance on
+success, failure or cancellation. Traces/screenshots remain under `test-results/`; CI's HTML
+report remains under `playwright-report/` and is uploaded on failure.
 
-An exclusive `.artifacts/e2e-run.lock/owner.json` records the owning process and AppHost.
-A second run refuses the lock or occupied E2E ports; it never reuses developer data.
-If an interrupted process leaves a lock, inspect its owner, verify the process has ended,
-and stop that exact E2E AppHost before removing the stale lock. Failed stop operations
-retain the lock. When managing a host manually, always target it explicitly, for example:
+Select journeys using native .NET test environment options:
 
 ```bash
+pnpm test:e2e --environment Playwright__Test=tests/e2e/sso.spec.ts
+pnpm test:e2e --environment 'Playwright__Grep=organization switcher'
+pnpm test:e2e --configuration Release --no-build
+```
+
+`Playwright__Project` selects a configured browser project. Test origins are required injected
+values (`UMBRINE_E2E_ORGANIZATION_ORIGIN`, `UMBRINE_E2E_PERSONNEL_ORIGIN` and
+`UMBRINE_E2E_MAIL_ORIGIN`); there is no fallback to developer URLs. Portal navigation, Vite
+proxies, email links and identity callbacks use the same native endpoint references.
+
+The JavaScript AppHost lifecycle and shared ownership lock have been removed. Native hosted
+runs own independent resources and can coexist with manual sessions. Hosted eval/browser/
+parameter checks are xUnit explicit tests: ordinary solution test runs do not launch them.
+Manual debugging still uses the pinned CLI or editor, for example:
+
+```bash
+npm --prefix orchestration/local run aspire -- start --apphost ../e2e/Umbrine.E2E.AppHost.csproj --non-interactive
+npm --prefix orchestration/local run aspire -- resource playwright start --apphost ../e2e/Umbrine.E2E.AppHost.csproj --non-interactive
 npm --prefix orchestration/local run aspire -- stop --apphost ../e2e/Umbrine.E2E.AppHost.csproj --non-interactive
 ```
 
