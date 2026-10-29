@@ -13,6 +13,7 @@ Company-side coordination and assessment, informed by Folio. Hiring is [prioriti
 | [02-definitions.md](02-definitions.md) | Assessment scope, Opening-specific expectations, library/publication, intended levels and answer guidance, AI selection and assisted authoring |
 | [02-assessment.md](02-assessment.md) | Interviews, reusable plans versus candidate briefs, notes/transcript inputs, individual report content, independent feedback, approver decisions/material correction reviews, edit history, pipeline, candidates and handoff |
 | [03-folio-integration.md](03-folio-integration.md) | Pinned source, adoptable assets and unresolved migration boundaries |
+| [03-first-authoring-design.md](03-first-authoring-design.md) | Working first-increment proposal: criterion/rubric authoring, editor-local assistance, model evals and native Aspire secret configuration |
 
 ## Ownership and dependencies
 

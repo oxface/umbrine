@@ -4,6 +4,8 @@ using ArchUnitNET.xUnitV3;
 using Umbrine.Access;
 using Umbrine.Access.Contracts;
 using Umbrine.Access.Persistence;
+using Umbrine.Hiring.Contracts.Criteria;
+using Umbrine.Hiring.Criteria.Authoring;
 using Umbrine.Personnel;
 using Umbrine.Personnel.Contracts;
 using Umbrine.Personnel.Persistence;
@@ -18,6 +20,8 @@ public sealed class ModuleBoundaryTests
             typeof(Program).Assembly,
             typeof(AccessRegistration).Assembly,
             typeof(PersonnelRegistration).Assembly,
+            typeof(CriterionDraftAgent).Assembly,
+            typeof(CriterionDraft).Assembly,
             typeof(IPeople).Assembly,
             typeof(IOrganizationAccess).Assembly,
             typeof(Microsoft.EntityFrameworkCore.DbContext).Assembly,
@@ -35,7 +39,12 @@ public sealed class ModuleBoundaryTests
             .NotDependOnAny(Types().That().ResideInAssembly(typeof(AccessRegistration).Assembly))
             .Check(Architecture);
         foreach (
-            var assembly in new[] { typeof(IOrganizationAccess).Assembly, typeof(IPeople).Assembly }
+            var assembly in new[]
+            {
+                typeof(IOrganizationAccess).Assembly,
+                typeof(IPeople).Assembly,
+                typeof(CriterionDraft).Assembly,
+            }
         )
         {
             var references = assembly.GetReferencedAssemblies().Select(x => x.Name!);
@@ -47,6 +56,7 @@ public sealed class ModuleBoundaryTests
                     || x.StartsWith("Npgsql", StringComparison.Ordinal)
                     || x == typeof(AccessRegistration).Assembly.GetName().Name
                     || x == typeof(PersonnelRegistration).Assembly.GetName().Name
+                    || x == typeof(CriterionDraftAgent).Assembly.GetName().Name
             );
         }
     }
@@ -65,6 +75,7 @@ public sealed class ModuleBoundaryTests
             {
                 typeof(AccessRegistration).Assembly,
                 typeof(PersonnelRegistration).Assembly,
+                typeof(CriterionDraftAgent).Assembly,
             }
         )
             Assert.DoesNotContain(
@@ -81,6 +92,12 @@ public sealed class ModuleBoundaryTests
             typeof(AccessRegistration).Assembly.GetReferencedAssemblies(),
             x => x.Name == typeof(PersonnelRegistration).Assembly.GetName().Name
         );
+        Assert.DoesNotContain(
+            typeof(CriterionDraftAgent).Assembly.GetReferencedAssemblies(),
+            x =>
+                x.Name == typeof(AccessRegistration).Assembly.GetName().Name
+                || x.Name == typeof(PersonnelRegistration).Assembly.GetName().Name
+        );
     }
 
     [Fact]
@@ -89,6 +106,7 @@ public sealed class ModuleBoundaryTests
         var types = typeof(AccessDbContext)
             .Assembly.GetExportedTypes()
             .Concat(typeof(PersonnelDbContext).Assembly.GetExportedTypes())
+            .Concat(typeof(CriterionDraftAgent).Assembly.GetExportedTypes())
             .ToArray();
         Assert.DoesNotContain(types, x => x.Name.EndsWith("Row", StringComparison.Ordinal));
         Assert.DoesNotContain(types, x => typeof(IOrganizationAccess).IsAssignableFrom(x));

@@ -9,6 +9,7 @@
     <PackageReference Include="xunit.v3.mtp-v2" />
     <PackageReference Include="TngTech.ArchUnitNET.xUnitV3" />
     <ProjectReference Include="../../src/Umbrine.Server/Umbrine.Server.csproj" />
+    <ProjectReference Include="../../src/Modules/Hiring/Umbrine.Hiring/Umbrine.Hiring.csproj" />
     <ProjectReference Include="../../src/Modules/Access/Umbrine.Access.Contracts/Umbrine.Access.Contracts.csproj" />
     <Using Include="Xunit" />
   </ItemGroup>

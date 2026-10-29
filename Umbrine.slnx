@@ -2,9 +2,11 @@
   <Folder Name="/orchestration/">
     <Project Path="orchestration/local/Umbrine.Local.AppHost.csproj" />
     <Project Path="orchestration/e2e/Umbrine.E2E.AppHost.csproj" />
+    <Project Path="orchestration/evals/Umbrine.Evals.AppHost.csproj" />
     <Project Path="orchestration/shared/Umbrine.Orchestration.csproj" />
   </Folder>
   <Folder Name="/src/">
+    <Project Path="src/Umbrine.Inference/Umbrine.Inference.csproj" />
     <Project Path="src/Umbrine.Migrator/Umbrine.Migrator.csproj" />
     <Project Path="src/Umbrine.Hosting/Umbrine.Hosting.csproj" />
     <Project Path="src/Umbrine.Worker/Umbrine.Worker.csproj" />
@@ -12,6 +14,10 @@
     <Project Path="src/Umbrine.ServiceDefaults/Umbrine.ServiceDefaults.csproj" />
   </Folder>
   <Folder Name="/src/Modules/" />
+  <Folder Name="/src/Modules/Hiring/">
+    <Project Path="src/Modules/Hiring/Umbrine.Hiring/Umbrine.Hiring.csproj" />
+    <Project Path="src/Modules/Hiring/Umbrine.Hiring.Contracts/Umbrine.Hiring.Contracts.csproj" />
+  </Folder>
   <Folder Name="/src/Modules/Access/">
     <Project Path="src/Modules/Access/Umbrine.Access.Contracts/Umbrine.Access.Contracts.csproj" />
     <Project Path="src/Modules/Access/Umbrine.Access/Umbrine.Access.csproj" />
@@ -21,6 +27,8 @@
     <Project Path="src/Modules/Personnel/Umbrine.Personnel.Contracts/Umbrine.Personnel.Contracts.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Umbrine.InferenceEvals/Umbrine.InferenceEvals.csproj" />
+    <Project Path="tests/Umbrine.InferenceTests/Umbrine.InferenceTests.csproj" />
     <Project Path="tests/Umbrine.ArchitectureTests/Umbrine.ArchitectureTests.csproj" />
     <Project Path="tests/Umbrine.IntegrationTests/Umbrine.IntegrationTests.csproj" />
   </Folder>

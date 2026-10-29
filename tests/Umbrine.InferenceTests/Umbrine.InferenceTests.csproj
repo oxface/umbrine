@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3.mtp-v2" />
+    <ProjectReference Include="../../src/Modules/Hiring/Umbrine.Hiring/Umbrine.Hiring.csproj" />
+    <ProjectReference Include="../Umbrine.InferenceEvals/Umbrine.InferenceEvals.csproj" />
+    <ProjectReference Include="../../orchestration/shared/Umbrine.Orchestration.csproj" />
+    <Using Include="Xunit" />
+  </ItemGroup>
+</Project>

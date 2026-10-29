@@ -4,6 +4,11 @@ For product behavior, ownership or documentation edits, start at [docs/index.md]
 and read the owning slice. For implementation/setup commands, use
 [the foundation guide](docs/architecture/03-foundation-implementation.md).
 
+For AI agents, tools, context/history, workflow graphs, human input, checkpoints or evaluations,
+use Microsoft Agent Framework and Microsoft's evaluation libraries. Read
+[the inference guide](docs/architecture/03-inference-evals-implementation.md) and its linked
+[API research](docs/architecture/03-agent-framework-research.md) before changing those paths.
+
 ## Readability and ownership
 
 - Group related declarations and statements; separate completed logical steps with a blank line.
@@ -18,6 +23,8 @@ and read the owning slice. For implementation/setup commands, use
   generic HTTP/security utilities before adding project utility wrappers.
 
 ## Verification and review
+
+Name new C# tests `Unit_Behavior_ExpectedResult`. Give new C# enums explicit values starting at 1.
 
 Preserve the existing Git index; edits remain in the working tree unless staging is requested.
 Run `pnpm format:check`, `pnpm lint` and relevant build/test checks. Browser journeys use

@@ -4,6 +4,9 @@ import { randomUUID } from 'node:crypto';
 const engine = process.env.CONTAINER_ENGINE ?? 'podman';
 const name = `umbrine-tests-${randomUUID()}`;
 const password = randomUUID();
+const testArguments = process.argv.slice(2);
+const target =
+  testArguments[0] === '--project' ? testArguments.splice(0, 2) : ['--solution', 'Umbrine.slnx'];
 function run(command, args, options = {}) {
   const result = spawnSync(command, args, { encoding: 'utf8', ...options });
   if (result.error || result.status !== 0)
@@ -32,7 +35,7 @@ try {
     await new Promise((resolve) => setTimeout(resolve, 500));
   }
   const port = run(engine, ['port', name, '5432']).split(':').at(-1);
-  run('dotnet', ['test', '--solution', 'Umbrine.slnx', ...process.argv.slice(2)], {
+  run('dotnet', ['test', ...target, ...testArguments], {
     stdio: 'inherit',
     env: {
       ...process.env,

@@ -26,6 +26,73 @@ Refinement can target selected parts, preserving user edits outside that scope. 
 
 Users can leave an unfinished drafting conversation and resume it on a later visit alongside the saved draft and earlier feedback. Continuing the conversation uses the current draft and remains subject to the workflow's source permissions and assessment-visibility rules.
 
+## Saved authoring context
+
+The first authoring flow accepts pasted notes into an editable **Context** field alongside the
+business draft. The founder preferred this direction on 29 October 2026 over making checklist
+file upload the starting journey. Users can write and edit that context manually or ask AI to
+organize it for review and application. Preserve the original notes through edit history when
+adopting a cleaned-up version; formatting must not silently discard qualifications or invent
+requirements. A second always-visible copy of the same notes is not required.
+
+Context is saved with its owning record and follows its defined readership. It is distinct from
+the author's private chat, which is not automatically copied into a shared field. Business
+history must retain adopted context changes without exposing private conversation content.
+Context follows the owning feature's draft, revision and publication rules.
+
+Each drafting feature selects the structured records and permitted context it needs. For
+example, question authoring can use a criterion/rubric and its context; plan authoring can use
+the selected Opening type revision, Opening-specific requirements and their context. Approved
+definitions and explicit targets remain authoritative; background notes do not silently amend
+them. Track the actual selected input versions so changed inputs can mark dependent proposals
+stale and support regeneration without replacing human edits or historical results.
+
+Attachments and extracted text remain optional sources under the [source contract](02-data-and-content.md#inference-sources).
+They can later feed the same context/authoring flow; they do not require a separate file-first
+business process. Record context storage and its UI remain implementation work, distinct from
+the delivered agent/session foundation.
+
+### Context edits, feedback and restarts
+
+On 29 October 2026 the founder confirmed that refinement produces an editable proposal without
+changing saved Context; Context changes require an explicit edit. The detailed lifecycle below
+remains a working proposal. Keep the saved Context, the current editable business draft and the
+instruction for this generation distinguishable. Conversation history
+helps interpret a refinement; it does not supersede the current saved content or permissions.
+
+- **Edit Context** changes the saved background explicitly. Users can append new notes, replace
+  text themselves, or request a reconciled version that removes contradictions and duplication.
+  An AI reconciliation is a proposal to inspect and apply; it does not silently append or rewrite
+  the saved field. Adopted versions remain in business edit history.
+- **Refine** uses the latest context and current draft, the requested scope and the author's
+  continuing conversation. Feedback is a turn instruction by default. A lasting change can also
+  be proposed as a separate Context edit, with explicit adoption. Asking for a shorter paragraph
+  need not become permanent background for later generators.
+- **Start a fresh conversation** uses the latest saved Context, current draft and selected
+  permitted sources without depending on old chat. It does not clear the draft or revert to
+  the first notes. Revisions of published content begin in the owning feature's editable draft.
+
+The editor can present Context changes and draft changes together and apply the reviewed
+selection in one action. Distinguishing their scope does not require another approval stage.
+
+For example, Context initially says “target .NET 8.” After inspecting a proposal, the author
+requests “use .NET 10 and preserve the description I just edited.” That instruction governs this
+proposal. The assistant should also offer a reconciled Context changing the target to .NET 10;
+adopting that edit makes it available to later question/plan generators. Keep the original .NET 8
+notes in edit history rather than appending contradictory requirements to every prompt. If the
+author declines the Context update, show that the request is a one-turn override and that future
+fresh generations still use the saved .NET 8 background.
+
+Capture the input versions used for each proposal. If the draft, Context or selected source
+changes during generation, mark the proposal stale and require a reviewed reconciliation or
+regeneration before application. Applying a proposal never silently overwrites intervening
+human edits. A full regeneration may propose broader changes, but still requires explicit
+adoption. Saving a draft or Context does not publish either one.
+
+This lifecycle is proposed product behavior, not delivered persistence. The native session and
+checkpoint foundation remains responsible for conversation/workflow continuity; business
+content versions and explicit application remain the owning feature's responsibility.
+
 ## Conversation visibility
 
 Saved AI drafting conversations are private to their author by default. Permission to read the resulting business record does not itself grant access to its author's drafting dialogue. Submitted or published content follows the owning feature's ordinary readership and assessment-release rules; the saved conversation retains its separate visibility.

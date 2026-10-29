@@ -223,6 +223,11 @@ for shared wiring, separate E2E ports/storage/identity and lifecycle ownership.
 
 ## Tooling and API contracts
 
+The [Foundry/eval bootstrap](03-inference-evals-implementation.md) adds an explicitly started
+eval AppHost, native Aspire parameters, a MAF criterion agent/review graph, checkpoint recovery
+proof and deterministic/judge evaluation with Microsoft's native reports.
+The customer inference workflow and live quality verification remain pending.
+
 Native .NET OpenAPI runs during backend build and writes ignored `.artifacts/openapi/umbrine.json`.
 Its mock-server generation is identified by the native `GetDocument.Insider` entry assembly,
 so schema generation needs no runtime secrets, PostgreSQL or Azure connection, following
@@ -305,11 +310,31 @@ Gloaming's publication is available; public nuget.org publication is not necessa
 
 ```bash
 # Creates/removes its own disposable PostgreSQL 18.6 container; defaults to podman.
-node eng/test-integration.mjs
+pnpm test:local
 # Or use an existing disposable server with CREATE DATABASE rights:
 UMBRINE_TEST_POSTGRES='Host=localhost;Database=postgres;Username=postgres;Password=...' \
-  dotnet test --solution Umbrine.slnx
+  pnpm test
 ```
+
+Focused commands support local and CI selection:
+
+| Command | Coverage and lifecycle |
+| --- | --- |
+| `pnpm test:unit` | Inference/provider/evaluator tests and fixture graph recovery; no database or paid inference |
+| `pnpm test:architecture` | Module dependency boundaries; no infrastructure |
+| `pnpm test:integration` | Module/HTTP/database tests with an owned disposable PostgreSQL container |
+| `pnpm test:integration:external` | Same module suite using an explicitly supplied disposable `UMBRINE_TEST_POSTGRES` |
+| `pnpm test:local` | All .NET suites with an owned disposable PostgreSQL container |
+| `pnpm test` | All .NET suites using supplied disposable PostgreSQL, as in CI |
+| `pnpm test:tooling` | Evaluation-launcher ownership, failure propagation and cleanup tests |
+| `pnpm test:all` | Tooling, disposable-database .NET suites, offline evals and isolated browser journeys |
+
+Dotnet-based commands forward normal test arguments, for example
+`pnpm test:unit --no-build` or `pnpm test --configuration Release --no-build --no-restore`.
+Browser selection uses Playwright arguments, for example `pnpm test:e2e tests/e2e/roles-and-hr.spec.ts`.
+See the [inference guide](03-inference-evals-implementation.md#evaluation-runners-and-commands)
+for offline/live evaluation and judge-calibration commands and their budgets. No test aggregate
+implicitly performs paid inference.
 
 Set `CONTAINER_ENGINE=docker` when using Docker. Tests run the actual finite migrator,
 use the restricted runtime role, exercise module and HTTP boundaries, and fail if PostgreSQL

@@ -26,6 +26,17 @@ Hosts reference implementation assemblies for explicit dependency registration, 
 
 The [26 October review](03-gloaming-readiness.md) checks the current Gloaming revision and package-based consumption. Pin the actual adopted snapshot and source revision; use its modular monolith patterns to establish hosts, a finite Migrator, module Contracts and one protected business operation. Those patterns are document-driven scaffolding guidance, not an installable generated template. Umbrine's own architecture and acceptance checks remain part of implementation.
 
+## AI execution and workflows
+
+Use Microsoft Agent Framework for agents, native tools, context/history providers, graph
+execution, typed human input and checkpoints. Compose providers through `IChatClient`; keep
+domain prompts, validation and business effects in the owning module. Microsoft's evaluation
+libraries provide deterministic/judge contracts and standard reports.
+[ADR 0009](adr/0009-use-microsoft-agent-framework.md), [pinned API research](03-agent-framework-research.md)
+and [the implementation guide](03-inference-evals-implementation.md) own rationale, framework
+mechanics and delivered proof. Choose Microsoft's durable hosting integration when introducing
+distributed long-lived execution; native in-process checkpoints alone do not provide that host.
+
 ## Messaging and event streaming
 
 Kafka is the first choice for all Umbrine message-broker and event-streaming activities wherever those transports are needed. Use native Kafka locally and plan for managed production hosting. Hands-on learning and the retained-stream/replay model motivate this choice; [ADR 0007](adr/0007-kafka-for-messaging-and-event-streaming.md) records the alternatives and trade-offs.
