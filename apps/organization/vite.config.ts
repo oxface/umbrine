@@ -1,4 +1,5 @@
 import { defineConfig } from 'vite';
+import { tanstackRouter } from '@tanstack/router-plugin/vite';
 import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import babel from '@rolldown/plugin-babel';
 import tailwindcss from '@tailwindcss/vite';
@@ -22,7 +23,12 @@ export default defineConfig(() => {
       )
     : undefined;
   return {
-    plugins: [react(), babel({ presets: [reactCompilerPreset({ target: '19' })] }), tailwindcss()],
+    plugins: [
+      tanstackRouter({ target: 'react', autoCodeSplitting: true }),
+      react(),
+      babel({ presets: [reactCompilerPreset({ target: '19' })] }),
+      tailwindcss(),
+    ],
     resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
     server: { proxy },
   };

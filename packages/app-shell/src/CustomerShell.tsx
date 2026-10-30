@@ -1,3 +1,4 @@
+import { useRouter } from '@tanstack/react-router';
 import { PortalAccountMenu } from './PortalAccountMenu';
 import { useTranslation } from '@umbrine/i18n';
 import type { ReactNode } from 'react';
@@ -35,6 +36,7 @@ export function CustomerShell({
   portalNavigation?: ReactNode;
 }) {
   const { t } = useTranslation('common');
+  const router = useRouter();
 
   const session = useSession();
   const account = !session.error && session.data;
@@ -116,7 +118,13 @@ export function CustomerShell({
           ) : (
             <>
               <ErrorMessage error={session.error} />
-              <Button onClick={() => session.refetch()}>
+              <Button
+                disabled={session.isFetching}
+                onClick={async () => {
+                  const result = await session.refetch();
+                  if (result.isSuccess) await router.invalidate();
+                }}
+              >
                 {t(($) => $['customerShell.tryAgain'])}
               </Button>
             </>

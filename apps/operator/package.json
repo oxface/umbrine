@@ -5,8 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
-    "build": "tsc --noEmit && vite build",
-    "check": "tsc --noEmit"
+    "build": "tsr generate && tsc --noEmit && vite build",
+    "check": "tsr generate && tsc --noEmit",
+    "generate:routes": "tsr generate"
   },
   "dependencies": {
     "@tanstack/react-query": "5.105.0",
@@ -18,7 +19,8 @@
     "lucide-react": "1.62.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "@umbrine/i18n": "workspace:*"
+    "@umbrine/i18n": "workspace:*",
+    "@umbrine/auth": "workspace:*"
   },
   "devDependencies": {
     "@babel/core": "7.29.7",

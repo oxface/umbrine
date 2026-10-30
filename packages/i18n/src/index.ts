@@ -78,6 +78,10 @@ export function problemMessage(code?: string, locale = i18n.language) {
 export function permissionLabel(key: string, locale = i18n.language) {
   const translate = i18n.getFixedT(locale, 'common');
   switch (key) {
+    case 'hiring.opening-types.view':
+      return translate(($) => $['permission.hiring.opening-types.view']);
+    case 'hiring.opening-types.maintain':
+      return translate(($) => $['permission.hiring.opening-types.maintain']);
     case 'hiring.criteria.view':
       return translate(($) => $['permission.hiring.criteria.view']);
     case 'hiring.criteria.maintain':

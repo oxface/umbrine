@@ -24,6 +24,9 @@ use Microsoft Agent Framework and Microsoft's evaluation libraries. Read
 
 ## Frontend conventions
 
+For portal features or routing changes, follow the [frontend ownership convention](docs/architecture/03-ui-and-calendar.md#frontend-ownership-and-routing):
+feature folders own business UI/hooks/transport; thin file routes adapt URL state.
+
 Prefer shared shadcn Base UI components and Tailwind utilities. Extract repeated UI/behavior
 into components. Global CSS is appropriate for theme tokens, base styles, shared layout,
 custom utilities and third-party integration; use cascade layers to preserve utility overrides.
@@ -38,7 +41,28 @@ data during routine work unless its deletion is authorized.
 
 Name new C# tests `Unit_Behavior_ExpectedResult`. Give new C# enums explicit values starting at 1.
 
-Preserve the existing Git index; edits remain in the working tree unless staging is requested.
+Use the Git index as the user's review ledger. Preserve already staged hunks; assess new agent
+changes separately, including later edits to a reviewed file. Apply the staging policy below
+without waiting for another staging request. Staging is not authorization to commit or push.
+
+### Review staging policy
+
+- Stage documentation immediately, including these instructions. Stage project/package manifests,
+  dependency locks, generated code and index files that only re-export symbols.
+- Stage routine code that follows an established repository pattern: commands, queries/filters,
+  aggregates, straightforward queries/mutations, and UI composed from existing components.
+  Stage test fixes/extensions that use existing test patterns. New test patterns stay unstaged.
+- Keep complex components/hooks, new abstractions and uncertain changes unstaged. Keep agent/AI
+  code unstaged. Engine, ruleset abstractions and ruleset code stay unstaged until their patterns
+  are explicitly accepted as established.
+- Verified mechanical moves can be staged with their matching deletions when only paths/imports
+  change; agent/AI changes still stay unstaged. Keep substantive changes to moved files available
+  for review. Never stage a deletion alone when its replacement is being withheld for review.
+- When unsure, leave the change unstaged. Do not unstage the user's reviewed work to impose this
+  classification. Report the remaining review areas and any mixed staged/unstaged files. The
+  complete working tree can pass checks while the review ledger is not independently buildable;
+  inspect the actual staged snapshot before an authorized commit.
+
 Run `pnpm format:check`, `pnpm lint` and relevant build/test checks. Automated browser journeys
 use Playwright Test with the isolated E2E AppHost. For interactive verification, prepared test
 accounts or requested local review with manual sign-in, read the

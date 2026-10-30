@@ -17,18 +17,27 @@ import {
   SheetDescription,
 } from '@umbrine/ui/components/sheet';
 
+export type PortalNavigationItem = {
+  id: string;
+  label: string;
+  icon: ReactNode;
+  link: ReactElement<AnchorHTMLAttributes<HTMLAnchorElement>>;
+  current: boolean;
+};
+
+// Match complete segments: /criteria does not select /criterion-defaults.
+export function isPortalNavigationPath(pathname: string, href: string) {
+  const path = pathname.replace(/\/+$/, '') || '/';
+  const target = href.replace(/\/+$/, '') || '/';
+  return path === target || (target !== '/' && path.startsWith(`${target}/`));
+}
+
 export function PortalNavigationMenu({
   title,
   items,
 }: {
   title: string;
-  items: {
-    id: string;
-    label: string;
-    icon: ReactNode;
-    link: ReactElement<AnchorHTMLAttributes<HTMLAnchorElement>>;
-    current: boolean;
-  }[];
+  items: PortalNavigationItem[];
 }) {
   const { t } = useTranslation('common');
   const [open, setOpen] = useState(false);

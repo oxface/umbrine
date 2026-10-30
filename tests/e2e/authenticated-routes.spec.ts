@@ -1,0 +1,64 @@
+import { expect, test } from '@playwright/test';
+import { register } from './identity';
+import { organizationOrigin, personnelOrigin, hiringOrigin, operatorOrigin } from './environment';
+
+test('protected deep links start sign-in in the correct realm before child data loads', async ({
+  page,
+}) => {
+  const businessRequests: string[] = [];
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname.startsWith('/api/organizations/'))
+      businessRequests.push(request.url());
+  });
+
+  for (const [origin, path, realm] of [
+    [organizationOrigin, '/organizations/guard-probe?section=history', 'umbrine'],
+    [personnelOrigin, '/organizations/guard-probe/people', 'umbrine'],
+    [hiringOrigin, '/organizations/guard-probe/criteria', 'umbrine'],
+    [operatorOrigin, '/installation', 'umbrine-workforce'],
+  ]) {
+    const login = page.waitForRequest((request) => {
+      const url = new URL(request.url());
+      return url.origin === origin && url.pathname === '/auth/login';
+    });
+    await page.goto(`${origin}${path}`);
+    expect(new URL((await login).url()).searchParams.get('returnUrl')).toBe(path);
+    await expect(page).toHaveURL(new RegExp(`/realms/${realm}/`));
+    await expect(page.locator('#username')).toBeVisible();
+  }
+
+  expect(businessRequests).toEqual([]);
+});
+
+test('session permission failures and outages stay in recovery UI without a login loop', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const stamp = Date.now();
+  const organization = `Auth recovery ${stamp}`;
+  await register(page, `auth-recovery-${stamp}`);
+  await page.getByLabel('Organization name', { exact: true }).fill(organization);
+  await page.getByRole('button', { name: 'Create organization', exact: true }).click();
+  await expect(page.getByRole('heading', { name: organization, exact: true })).toBeVisible();
+  const destination = page.url();
+  const businessRequests: string[] = [];
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname.startsWith('/api/organizations/'))
+      businessRequests.push(request.url());
+  });
+  for (const status of [403, 500]) {
+    await page.route('**/api/session', (route) =>
+      route.fulfill({ status, contentType: 'application/problem+json', body: '{}' }),
+    );
+    await page.goto(destination);
+    await expect(page.getByRole('alert')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Try again', exact: true })).toBeVisible();
+    await expect(page).toHaveURL(destination);
+    expect(businessRequests).toEqual([]);
+    await page.unroute('**/api/session');
+    await page.getByRole('button', { name: 'Try again', exact: true }).click();
+    await expect(page.getByRole('heading', { name: organization, exact: true })).toBeVisible();
+    businessRequests.length = 0;
+  }
+  expect(businessRequests).toEqual([]);
+});

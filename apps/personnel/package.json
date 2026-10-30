@@ -5,8 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
-    "build": "tsc --noEmit && vite build",
-    "check": "tsc --noEmit"
+    "build": "tsr generate && tsc --noEmit && vite build",
+    "check": "tsr generate && tsc --noEmit",
+    "generate:routes": "tsr generate"
   },
   "dependencies": {
     "@tanstack/react-query": "5.105.0",

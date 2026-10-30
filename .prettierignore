@@ -21,3 +21,6 @@ src/Umbrine.Server/wwwroot/
 
 # Preserve upstream delivery metadata bytes alongside immutable archives.
 vendor/gloaming/
+
+# Native TanStack generated route trees.
+**/routeTree.gen.ts

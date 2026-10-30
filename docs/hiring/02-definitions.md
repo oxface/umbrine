@@ -19,9 +19,16 @@ authority and retain audit history. With no organization override, use the initi
 
 ## Reusable definitions
 
-Reusable Opening types, role profiles/checklists and a questions library support definition authoring. An Opening type primarily describes assessment scope: for example, .NET Developer identifies the assessment areas normally relevant to that kind of hiring need. Hiring role/seniority expectations can suggest different target levels for different criteria.
+Reusable Opening types, role profiles/checklists and a questions library support definition authoring. An Opening type primarily describes assessment scope: for example, .NET Developer identifies the assessment areas normally relevant to that kind of hiring need. An Opening type does not carry seniority. Any overall seniority assessment is a separate criterion added directly to the Opening alongside the type's selected criteria; it does not establish uniform target levels for those criteria.
 
 The specific Opening explicitly adopts its assessment criteria, rubric revisions, targets and priorities, tailoring those expectations to the work. A senior .NET Opening for a project without cloud-infrastructure responsibilities may use a less demanding cloud target or lower priority than usual. Seniority does not imply the same required level in every criterion. Adjust the Opening's expectations while preserving the candidate's assessed proficiency against the selected rubric.
+
+An Opening can also explicitly exclude a criterion inherited from its selected type revision,
+so that criterion is not assessed for this Opening. Preserve the underlying reference and the
+deliberate exclusion without changing the reusable type or criterion. Preparation and assessment
+use the Opening's effective scope, including its additions and exclusions. An excluded criterion
+is distinct from an included criterion left unassessed or assessed at None. Exact override UI
+and lifecycle remain focused design for the Opening increment.
 
 ### Opening type revision and changing inputs
 
@@ -36,7 +43,10 @@ type-specific selection belong to that relationship; Opening-specific targets re
 Draft Opening type revisions may reference draft criterion revisions. The 29 October publication
 rule is to require every referenced criterion revision to be published before publishing the
 Opening type revision. Publishing the type neither publishes dependencies automatically nor
-silently substitutes another criterion revision. This permits parallel drafting while ensuring
+silently substitutes another criterion revision. A scope selects each criterion once, with an
+explicit revision and order. Drafts can be incomplete or empty; publishing requires a name,
+description and at least one selected criterion in addition to the dependency rule.
+This permits parallel drafting while ensuring
 a published definition has stable dependencies. Linking an Opening to a draft type revision
 remains allowed under the rule below; it is separate from publishing reusable definitions.
 
@@ -59,6 +69,10 @@ rubrics and Opening-specific amendments. Edits within that selected draft affect
 content and can stale dependent inference. Creating a different revision should offer an update
 rather than silently move every existing Opening to it. Automatic following of newly created
 revisions is not selected; this interaction remains proposed for review.
+
+The [Opening type implementation](03-opening-types-implementation.md) records the delivered manual
+authoring and revision-linking boundary. Opening type assistance and the actual Opening flow remain
+subsequent increments.
 
 ### Library publication
 
@@ -125,7 +139,36 @@ authoritative. Keep source provenance and the text used for reconciliation, but 
 interviewing does not depend on reading the original PDF. Replacing a source file alone does not
 change those definitions; another reconciliation/adoption is explicit.
 
-The [first criterion implementation](03-criterion-authoring-implementation.md) now saves record Context and supports manual/AI-assisted rubric authoring. File ingestion, bulk matching and cross-criterion reconciliation remain optional later increments. The first reusable business flow does not require them.
+### Opening type assistance
+
+Agreed direction, clarified on 30 October 2026; not yet implemented. The Opening type assistant
+prepares its ordinary name, description and assessment scope from notes or checklist context.
+Before Apply, show a compact summary identifying proposed reuse, new criterion drafts and new
+revisions of published criteria, with short reasons. The author can change those decisions or
+wording through chat and inspect another proposal before applying. No per-criterion diff/merge
+workbench is required in this view, and generating/refining a proposal creates no criterion
+records by itself.
+
+One explicit Apply creates the reviewed criterion drafts/revisions and links their exact
+revisions to the Opening type draft. Reuse can target an existing draft or published revision
+unchanged. Reconciliation into an existing criterion is allowed only by starting a new revision
+when that criterion has no pending draft. The Opening type assistant never reconciles into or
+overwrites an existing pending revision. If one exists, reuse it unchanged, coordinate with its
+maintainer, or explicitly choose a separate criterion; do not silently fall back to duplication.
+Recheck this condition and captured versions at Apply; a conflict must leave the batch unapplied.
+
+After application, detailed criterion changes and reconciliation happen in the individual
+criterion editor through its manual controls and assistant. The Opening type conversation can
+continue refining its own fields and references, including replacing a newly created criterion
+with an existing one. Preserve identities between turns and never automatically delete an
+unlinked criterion draft. Chat refinements do not silently rewrite saved Background notes.
+
+The ordinary scope list remains fully usable manually and displays the exact revision and its
+draft/published status, with links to individual criteria. The existing dependency-publication
+rule still applies: an Opening type cannot publish until every linked revision is published.
+Manual acceptance of this combined flow follows implementation of the assistant.
+
+The [first criterion implementation](03-criterion-authoring-implementation.md) now saves record Context and supports manual/AI-assisted rubric authoring. [Opening type assistance](#opening-type-assistance) is the next selected authoring increment. File ingestion remains optional; pasted notes/checklist text can feed the same flow.
 
 ## Open questions
 

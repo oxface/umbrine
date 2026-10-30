@@ -48,6 +48,7 @@ jobs:
       - run: pnpm evals:offline
       - run: pnpm evals:offline:aspire --configuration Release --no-build
       - run: pnpm check:web
+      - run: pnpm test:web:unit
       - run: pnpm check:e2e
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:e2e --configuration Release --no-build

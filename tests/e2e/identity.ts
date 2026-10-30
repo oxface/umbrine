@@ -3,7 +3,10 @@ import { type Page } from '@playwright/test';
 export const password = 'Disposable-local-browser-test-2026!';
 
 export async function register(page: Page, username: string, email = `${username}@example.test`) {
-  await page.getByRole('link', { name: 'Sign in or create an account' }).click();
+  const welcome = page.getByRole('link', { name: 'Sign in or create an account' });
+  const registration = page.getByRole('link', { name: 'Register', exact: true });
+  await welcome.or(registration).waitFor({ state: 'visible' });
+  if (await welcome.isVisible()) await welcome.click();
   await page.getByRole('link', { name: 'Register', exact: true }).click();
   await page.getByLabel('Username', { exact: false }).fill(username);
   await page.getByLabel('Email', { exact: false }).fill(email);

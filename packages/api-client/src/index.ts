@@ -33,4 +33,4 @@ export async function unwrap<T>(
 }
 
 export const parameters = (organizationSlug: string) => ({ path: { organizationSlug } });
-export const csrf = (token: string) => ({ 'X-CSRF-TOKEN': token });
+export { createCsrfMiddleware } from './csrf';

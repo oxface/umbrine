@@ -12,7 +12,10 @@ Something evaluated when considering a candidate, such as knowledge, practical e
 _Avoid_: Assessment point, unqualified Hiring skill
 
 **Opening requirement**:
-An Opening's expectation for a selected assessment criterion, including its applicable target, priority and assessment context.
+An Opening's expectation for a selected assessment criterion, including its applicable target, priority and assessment context. An Opening can add criteria to its type's scope or explicitly exclude inherited criteria from assessment.
+
+**Excluded criterion**:
+A criterion deliberately left outside one Opening's assessment scope through an explicit override. Its reusable definition and Opening type remain unchanged; exclusion is distinct from an included criterion being unassessed or receiving a low rating.
 
 **Assessment rubric**:
 The descriptions used to interpret evidence and express a judgment against a Hiring assessment criterion.
@@ -28,7 +31,7 @@ A person authorized to maintain and publish an organization's reusable Hiring cr
 A specific hiring need with its requirements and hiring process. It need not be tied to a particular project or a public advertisement.
 
 **Opening type**:
-A reusable assessment scope for a kind of hiring need, such as .NET Developer. Its main purpose is to identify assessment areas; specific Opening requirements determine the applicable expectations.
+A reusable assessment scope for a kind of hiring need, such as .NET Developer. Its main purpose is to identify assessment areas; specific Opening requirements determine the applicable expectations. It is independent of seniority; any overall seniority assessment is a separate criterion added to the Opening.
 
 **Interviewer pool**:
 People eligible and willing to assess particular technologies or areas. Pool membership is distinct from assignment to an Opening or participation in a particular interview.
