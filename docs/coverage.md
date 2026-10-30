@@ -2,6 +2,15 @@
 
 ## Current stage
 
+The delivered [criterion authoring](hiring/03-criterion-authoring-implementation.md) and
+[workforce allowance administration](operator/03-first-administration-slice.md) increments now
+support manual/assisted rubric preparation and staff-controlled inference grants. The
+[Opening type increment](hiring/03-opening-types-implementation.md) adds reusable assessment scopes
+with explicit criterion revision links and publication checks; actual Openings remain subsequent work.
+The next selected increment is [Opening type assistance](hiring/02-definitions.md#opening-type-assistance),
+including conversational reuse/create/reconcile decisions before Apply. Founder manual testing
+of the combined authoring flow follows that increment.
+
 Implementation began on 26 October 2026 with the bounded [first foundation slice](architecture/implementation/03-foundation-implementation.md): native sign-in/global accounts, organization creation/selection/name changes, editable public slugs with retained aliases, emailed personal invitations/revocation and verified acceptance, membership suspension and transactional attributable history. Its implementation and verification record is separate from the broader business acceptance baseline below; most v1 capabilities remain unimplemented.
 
 The [basic Personnel increment](personnel/03-people-implementation.md) adds explicit organization-wide view/manage grants, pre-account profile drafts and application, typed history, tenant ownership guards and a separate management portal. [Explicit account linking and responsible-HR assignments](personnel/03-people-implementation.md) and [organization-defined permission roles](architecture/implementation/03-business-roles.md) are now delivered. [Contextual people pickers](platform/02-shared-conventions.md#contextual-people-selection) now expose current HR connections and active role filters; project/mentor suggestions await their owning modules. Broader Personnel/Hiring journeys remain design coverage.

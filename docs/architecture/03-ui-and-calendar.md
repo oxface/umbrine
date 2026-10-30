@@ -2,6 +2,86 @@
 
 [Shared product conventions](../platform/02-shared-conventions.md) own user-visible behavior. This document owns technical representations and pending validation.
 
+## Frontend ownership and routing
+
+Use a feature-first structure in every portal. `src/app` composes its shell, router and
+application-owned navigation definitions; `src/routes` contains thin TanStack Router file routes.
+Route files validate URL search state, read typed parameters and pass them into feature views.
+Keep record-specific state keyed to its organization/identity when navigating between records.
+
+Group business capabilities under `src/features/<capability>` with their views, components,
+hooks and transport colocated. Split growing capabilities by workflow, for example Criteria's
+`library`, `editor`, `revisions` and `defaults`, rather than global component/hook directories.
+Use `src/shared` for actual reuse within a portal; workspace packages own cross-portal UI and
+behavior. Features can consume another feature's explicit API or read-only preview without
+moving business ownership into a generic component. Shared components receive data/callbacks;
+feature queries, permissions, mutations and navigation remain in the owning feature.
+
+Criteria and Opening types have independent list hooks and views. Shared library controls own
+only table state/preferences and presentation. Opening type scope components change exact
+criterion-revision references, order and removal; rubric editing belongs to the Criterion editor.
+
+File routing works with React/Vite without TanStack Start. Group route segments in directories;
+add a layout route only when its UI actually wraps descendant screens. A directory alone is
+organizational, so historical revisions need not mount the current editor. The Vite plugin runs
+before React and splits route components automatically. Native `tsr generate` also runs before
+standalone type checks/builds, including editor checks, so clean checkouts do not need a dev server.
+Commit `routeTree.gen.ts` as generated output; regenerate it rather than editing it. Lint,
+formatting and editor search exclude it.
+
+Applications provide typed, translated navigation items from their own definitions arrays;
+`@umbrine/app-shell` renders the shared responsive menu and matches active path segments.
+Organization switching returns to the current feature's collection/settings destination, without
+carrying an individual record into another organization. Single-destination portals need no
+artificial menu. This is a lightweight ownership convention, not the full Feature-Sliced Design
+layer taxonomy. [Research and primary sources](research/03-frontend-structure-research.md)
+record the alternatives and limitations.
+
+Verified 30 October 2026 across Organization, Personnel, Hiring and Workforce. Removing the
+four generated trees and running standalone generation reproduced them byte-for-byte. Both
+TypeScript checks, production route splitting, lint/format checks and all 20 isolated Playwright
+journeys passed, including active navigation and a direct historical-revision reload.
+
+### Authentication and request proof
+
+Private route files live below the pathless `_authenticated` layout. Its `beforeLoad` uses
+`@umbrine/auth/router` with the portal's QueryClient, supplied through typed root context.
+Customer and Workforce adapters use separate session endpoints/clients and query keys. Session
+hooks, guards and CSRF requests share their owning portal's cache, with a 60-second freshness
+window and no retries. Backend authorization remains authoritative on every request.
+
+Only a 401 during actual navigation starts a document navigation to `/auth/login`, preserving
+the requested local path/search. Speculative preloads never start sign-in. A 403 or unavailable
+session endpoint reaches the existing shell recovery UI. A successful session retry also
+invalidates the router so blocked routes load again. Public `/` entries keep the existing welcome/sign-in
+experience; invitation deep links authenticate before reading invitation details. The existing
+Customer shell continues to react to session-refetch errors while a screen is mounted.
+
+`@umbrine/api-client` supplies native openapi-fetch middleware for CSRF headers. Each portal
+binds its own session token source once during startup; feature APIs no longer take token
+arguments. Safe methods and foreign origins do not request or attach a token. Missing/failed
+proof prevents dispatch. Existing same-origin canonical-address redirects remain supported.
+Backend OIDC and logout use normal document/form navigation. There is no
+automatic mutation replay on authentication/CSRF failure. Logout retains its hidden antiforgery
+form token, and the existing backend filters validate request proof in both APIs.
+
+`pnpm test:web:unit` type-checks and runs focused transport tests with Node's native TypeScript
+test runner, without process isolation. The isolated browser suite exercises real OIDC, protected
+links, permission/error recovery and actual mutations with backend CSRF validation. This is
+frontend test coverage in addition to the existing .NET integration checks.
+
+Sources checked 30 October 2026: [TanStack authenticated routes](https://tanstack.com/router/latest/docs/guide/authenticated-routes),
+[router context](https://tanstack.com/router/latest/docs/guide/router-context),
+[openapi-fetch middleware](https://openapi-ts.dev/openapi-fetch/middleware-auth) and
+[ASP.NET antiforgery](https://learn.microsoft.com/en-us/aspnet/core/security/anti-request-forgery?view=aspnetcore-10.0).
+These native facilities supply navigation and request plumbing; they do not move authorization
+or CSRF validation into the browser.
+
+Authentication/CSRF adoption passed six deterministic transport checks and all 20 isolated
+Playwright journeys, including both identity realms, retained deep-link destinations,
+403/server-error recovery with retry, canonical aliases and backend-validated mutations.
+Type checks, production builds, lint and formatting also passed.
+
 ## Language contracts
 
 English is the initial UI language, with frontend text structured for later localization. Backend business contracts should carry stable error/message codes, structured parameters and status/enum values rather than user-facing English wording. Frontend code owns localized presentation. Email templates are an explicit exception; do not introduce a general backend translation engine. This does not require translating user-authored business content.

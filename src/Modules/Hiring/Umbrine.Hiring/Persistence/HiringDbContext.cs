@@ -6,6 +6,7 @@ using Gloaming.Persistence.EntityFrameworkCore;
 using Gloaming.Tenancy;
 using Microsoft.EntityFrameworkCore;
 using Umbrine.Hiring.Criteria;
+using Umbrine.Hiring.OpeningTypes;
 
 namespace Umbrine.Hiring.Persistence;
 
@@ -20,10 +21,34 @@ public sealed class HiringDbContext(
     internal DbSet<AssessmentCriterion> Criteria => Set<AssessmentCriterion>();
     internal DbSet<CriterionRevisionRow> Revisions => Set<CriterionRevisionRow>();
     internal DbSet<CriterionConversationRow> Conversations => Set<CriterionConversationRow>();
+    internal DbSet<OpeningType> OpeningTypes => Set<OpeningType>();
+    internal DbSet<OpeningTypeRevisionRow> OpeningTypeRevisions => Set<OpeningTypeRevisionRow>();
+    internal DbSet<OpeningTypeCriterionRow> OpeningTypeCriteria => Set<OpeningTypeCriterionRow>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema("hiring");
+        modelBuilder
+            .Entity<OpeningType>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<OpeningTypeRevisionRow>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<OpeningTypeCriterionRow>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(HiringDbContext).Assembly);
         modelBuilder.ConfigureAgentCheckpoints("hiring");
         modelBuilder.ConfigureAgentHistory("hiring");
@@ -73,16 +98,20 @@ public sealed class HiringDbContext(
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
         Guard();
+        if (ChangedAssociations().Length > 0)
+            GuardAssociations(PublishedAssociationOwners().ToArray());
         return base.SaveChanges(acceptAllChangesOnSuccess);
     }
 
-    public override Task<int> SaveChangesAsync(
+    public override async Task<int> SaveChangesAsync(
         bool acceptAllChangesOnSuccess,
         CancellationToken cancellationToken = default
     )
     {
         Guard();
-        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+        if (ChangedAssociations().Length > 0)
+            GuardAssociations(await PublishedAssociationOwners().ToArrayAsync(cancellationToken));
+        return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
     }
 
     private void Guard()
@@ -94,10 +123,49 @@ public sealed class HiringDbContext(
         this.ValidateConversationTranscriptChanges(RequiredOrganizationKey);
         foreach (
             var entry in ChangeTracker
+                .Entries<OpeningTypeRevisionRow>()
+                .Where(x => x.State is EntityState.Modified or EntityState.Deleted)
+        )
+            if (
+                entry.OriginalValues.GetValue<DateTimeOffset?>(
+                    nameof(OpeningTypeRevisionRow.PublishedAt)
+                )
+                is not null
+            )
+                throw new InvalidOperationException(
+                    "Published opening type revisions are immutable."
+                );
+
+        foreach (
+            var entry in ChangeTracker
                 .Entries<CriterionRevisionRow>()
                 .Where(x => x.State is EntityState.Modified or EntityState.Deleted)
         )
             if (entry.OriginalValues.GetValue<bool>(nameof(CriterionRevisionRow.IsPublished)))
                 throw new InvalidOperationException("Published criterion revisions are immutable.");
+    }
+
+    private OpeningTypeCriterionRow[] ChangedAssociations() =>
+        ChangeTracker
+            .Entries<OpeningTypeCriterionRow>()
+            .Where(x => x.State is EntityState.Added or EntityState.Modified or EntityState.Deleted)
+            .Select(x => x.Entity)
+            .ToArray();
+
+    private IQueryable<OpeningTypeRevisionRow> PublishedAssociationOwners()
+    {
+        var ids = ChangedAssociations().Select(x => x.OpeningTypeId).Distinct().ToArray();
+        return OpeningTypeRevisions
+            .AsNoTracking()
+            .Where(x => ids.Contains(x.OpeningTypeId) && x.PublishedAt != null);
+    }
+
+    private void GuardAssociations(IReadOnlyList<OpeningTypeRevisionRow> published)
+    {
+        var keys = published.Select(x => (x.OpeningTypeId, x.Number)).ToHashSet();
+        if (ChangedAssociations().Any(x => keys.Contains((x.OpeningTypeId, x.OpeningTypeRevision))))
+            throw new InvalidOperationException(
+                "Published opening type associations are immutable."
+            );
     }
 }

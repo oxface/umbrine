@@ -11,6 +11,8 @@ export default {
   'portalNavigation.open': 'Open navigation',
   'portalNavigation.description': 'Navigate within this application.',
   'customerShell.home': 'Umbrine home',
+  'permission.hiring.opening-types.view': 'View Hiring opening types',
+  'permission.hiring.opening-types.maintain': 'Maintain Hiring opening types (includes publishing)',
   'permission.hiring.criteria.view': 'View Hiring criteria',
   'permission.hiring.criteria.maintain': 'Maintain Hiring criteria (includes publishing)',
   'feedback.retry': 'Try again',

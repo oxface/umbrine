@@ -19,6 +19,7 @@ internal static class HiringEndpoints
     internal static void Map(RouteGroupBuilder organization)
     {
         CriterionDefaultsEndpoints.Map(organization);
+        OpeningTypeEndpoints.Map(organization);
         var criteria = organization
             .MapGroup("/hiring/criteria")
             .WithTags("Hiring")

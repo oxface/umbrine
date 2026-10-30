@@ -12,6 +12,7 @@ assumptions and proof limits before applying a finding. Accepted direction belon
 | [03-research-status.md](03-research-status.md) | Delivered shared-project investigations, unresolved technical work and handoff-status pointers |
 | [03-agent-framework-research.md](03-agent-framework-research.md) | Pinned Microsoft API/source evidence for agents, tools, context/history, checkpoints, human input, durable hosting and evaluation |
 | [03-public-web-and-pwa-research.md](03-public-web-and-pwa-research.md) | Deferred rendering options, future update/offline interests and indicative effort |
+| [03-frontend-structure-research.md](03-frontend-structure-research.md) | Feature-first ownership, native TanStack file routing and code splitting in React/Vite |
 | [03-list-workspaces-research.md](03-list-workspaces-research.md) | Record-list evidence, comparison verdict, shared controls and backend query work |
 | [03-gloaming-readiness.md](03-gloaming-readiness.md) | 26 October Gloaming source/package review, delivered Access/RLS research, initial boundaries and CI distribution |
 | [03-reuse-evidence.md](03-reuse-evidence.md) | Dated Folio technical lessons and deployment proof limits |

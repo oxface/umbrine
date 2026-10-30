@@ -1,0 +1,18 @@
+import { useQuery } from '@tanstack/react-query';
+import { useAccount } from '@umbrine/auth';
+import { accessApi } from '@/shared/access/api';
+export function useHiringPermissions(organizationSlug: string) {
+  const account = useAccount();
+  const query = useQuery({
+    queryKey: ['permissions', account.user.id, organizationSlug],
+    queryFn: () => accessApi.permissions(organizationSlug),
+    meta: { errorDisplay: 'inline' },
+  });
+  const has = (name: string) => query.data?.includes(name) ?? false;
+  return {
+    ...query,
+    canMaintain: has('hiring.criteria.maintain'),
+    canViewCriteria: has('hiring.criteria.view') || has('hiring.criteria.maintain'),
+    canMaintainTypes: has('hiring.opening-types.maintain'),
+  };
+}

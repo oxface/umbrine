@@ -1,8 +1,12 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["typescript", "react", "react-hooks"],
-  "options": { "typeAware": true },
-  "rules": { "typescript/no-deprecated": "error" },
+  "options": {
+    "typeAware": true
+  },
+  "rules": {
+    "typescript/no-deprecated": "error"
+  },
   "ignorePatterns": [
     "**/node_modules/**",
     "**/generated/**",
@@ -11,6 +15,7 @@
     ".artifacts/**",
     "**/dist/**",
     "**/bin/**",
-    "**/obj/**"
+    "**/obj/**",
+    "**/routeTree.gen.ts"
   ]
 }

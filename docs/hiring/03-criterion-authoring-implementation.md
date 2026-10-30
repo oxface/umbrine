@@ -1,8 +1,9 @@
 # Criterion library and assisted authoring
 
 Implementation record, 29 October 2026. This delivers the first record-owned Hiring authoring
-flow from [the design](03-first-authoring-design.md). Opening types, their revision associations,
-questions, Openings and candidates remain subsequent slices.
+flow from [the design](03-first-authoring-design.md). Questions, Openings and candidates remain
+subsequent slices. The
+[Opening type implementation](03-opening-types-implementation.md) records the subsequent increment.
 
 ## Library and revisions
 
@@ -56,7 +57,7 @@ numbers. Counts and rows are separate reads and may change between requests.
 The shared `useServerCollection` hook resets to the first page on search/filter/sort/size changes
 and debounces search. Hiring uses the existing TanStack table with manual sorting/pagination,
 so the browser never sorts or paginates a returned page again. The existing collection controls
-supply header sorting, columns/order settings, mobile cards, open actions and pagination. Column
+supply header sorting, columns/order settings, mobile cards, row links and pagination. Column
 preferences are scoped to account/organization in localStorage. People still uses client paging
 of its complete authorized array; Access/Personnel history retains its existing bounded read.
 Migrating those endpoints is separate work.
@@ -289,7 +290,7 @@ The 29 October mobile-review follow-up adds a shared editor/assistant workspace:
 switch between Definition and Assistant near the top of the editor, while desktop retains both
 columns. Both views remain mounted to preserve local instructions across switching and resizing.
 Published revisions use the shared TanStack table/mobile cards with sortable revision, name and
-publication date columns and explicit open actions. The date is projected from the existing
+publication date columns and row links. The date is projected from the existing
 transactional `criterion.published` audit entry, not inferred from later edits. This requires no
 schema migration, backfill or change to retained definitions. A missing publication event is
 displayed as an unavailable date rather than an invented timestamp.
@@ -304,6 +305,6 @@ The founder's manual pass reached assisted criterion authoring and a published r
 positive initial feedback and requests for improved mobile assistant access and revision metadata.
 Manual acceptance of this follow-up remains pending. Automated suites and agent-inspected
 screenshots are technical verification, not a replacement for founder review of the interactions
-and real Foundry output. The upcoming
-[workforce administration slice](../operator/03-first-administration-slice.md) will replace routine
+and real Foundry output. The delivered
+[workforce administration slice](../operator/03-first-administration-slice.md) replaces routine
 local SQL allowance grants with staff-controlled administration.

@@ -1,4 +1,14 @@
 export default {
+  'hiring.opening-type.not-found': 'This opening type or revision is unavailable.',
+  'hiring.opening-type.invalid':
+    'Keep the name within 200 characters, description within 8,000, background notes within 16,000 and scope within 100 criteria.',
+  'hiring.opening-type.references':
+    'Choose each criterion once, using an available revision from this organization.',
+  'hiring.opening-type.incomplete':
+    'Add a name, description and at least one criterion before publishing.',
+  'hiring.opening-type.dependencies':
+    'Publish all selected criterion revisions before publishing this opening type.',
+
   'allowance-conflict': 'This allowance changed since you opened it. Reload before trying again.',
   'invalid-allowance': 'Check the allowance values and provide a reason.',
   'hiring.scale.invalid': 'Use 2–10 levels with distinct keys and nonempty labels.',

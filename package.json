@@ -21,7 +21,7 @@
     "test:integration:external": "dotnet test --project tests/Umbrine.IntegrationTests/Umbrine.IntegrationTests.csproj",
     "test:local": "node eng/test-integration.mjs",
     "test:tooling": "dotnet test --project tests/Umbrine.AppHostTests/Umbrine.AppHostTests.csproj --filter-class Umbrine.AppHostTests.EvaluationProfilesTests",
-    "test:all": "pnpm test:local && pnpm evals:offline && pnpm test:e2e",
+    "test:all": "pnpm test:web:unit && pnpm test:local && pnpm evals:offline && pnpm test:e2e",
     "format": "prettier --write . && dotnet format style Umbrine.slnx --diagnostics IDE2003 --no-restore && dotnet csharpier format .",
     "format:check": "prettier --check . && dotnet csharpier check . && dotnet format style Umbrine.slnx --diagnostics IDE2003 --verify-no-changes --no-restore",
     "lint": "oxlint --type-aware --deny-warnings && pnpm lint:docs",
@@ -48,22 +48,26 @@
     "ui:add": "shadcn add --cwd apps/organization",
     "lint:docs": "markdownlint-cli2",
     "format:docs": "markdownlint-cli2 --fix",
-    "check:editor": "tsc -p apps/organization/tsconfig.json --noEmit && tsc -p apps/personnel/tsconfig.json --noEmit && tsc -p apps/hiring/tsconfig.json --noEmit && tsc -p apps/operator/tsconfig.json --noEmit"
+    "check:editor": "pnpm generate:routes && tsc -p apps/organization/tsconfig.json --noEmit && tsc -p apps/personnel/tsconfig.json --noEmit && tsc -p apps/hiring/tsconfig.json --noEmit && tsc -p apps/operator/tsconfig.json --noEmit",
+    "generate:routes": "pnpm --filter @umbrine/organization --filter @umbrine/personnel --filter @umbrine/hiring --filter @umbrine/operator generate:routes",
+    "test:web:unit": "tsc --project tests/frontend/tsconfig.json && node --test --test-isolation=none tests/frontend/*.test.ts"
   },
   "type": "module",
   "devDependencies": {
     "@commitlint/cli": "21.2.4",
     "@commitlint/config-conventional": "21.2.4",
     "@playwright/test": "1.64.1",
+    "@tanstack/router-cli": "1.167.46",
+    "@tanstack/router-plugin": "1.168.48",
     "@types/node": "24.19.2",
     "ignore": "7.0.14",
     "lefthook": "2.2.2",
+    "markdownlint-cli2": "0.24.0",
     "openapi-typescript": "7.13.0",
     "oxlint": "1.89.0",
     "oxlint-tsgolint": "7.0.2005",
     "prettier": "3.9.10",
     "shadcn": "4.22.1",
-    "typescript": "5.9.3",
-    "markdownlint-cli2": "0.24.0"
+    "typescript": "5.9.3"
   }
 }
