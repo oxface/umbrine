@@ -26,7 +26,7 @@ export function CriterionRevisionView({
       criterionSlug,
       revisionNumber,
     ],
-    queryFn: () => api.revision(organizationSlug, criterionSlug, Number(revisionNumber)),
+    queryFn: () => api.getRevision(organizationSlug, criterionSlug, Number(revisionNumber)),
     meta: { errorDisplay: 'inline' },
   });
   return (

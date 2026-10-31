@@ -25,6 +25,9 @@ public sealed class HiringDbContext(
     internal DbSet<OpeningTypeRevisionRow> OpeningTypeRevisions => Set<OpeningTypeRevisionRow>();
     internal DbSet<OpeningTypeCriterionRow> OpeningTypeCriteria => Set<OpeningTypeCriterionRow>();
 
+    internal DbSet<OpeningTypeConversationRow> OpeningTypeConversations =>
+        Set<OpeningTypeConversationRow>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema("hiring");
@@ -44,6 +47,13 @@ public sealed class HiringDbContext(
             );
         modelBuilder
             .Entity<OpeningTypeCriterionRow>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<OpeningTypeConversationRow>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,

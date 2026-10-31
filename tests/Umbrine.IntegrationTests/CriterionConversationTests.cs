@@ -22,7 +22,7 @@ public sealed class CriterionConversationTests(FoundationFixture fixture)
         await using var scope = fixture.Services(owner, organization);
         var criterion = await scope.GetRequiredService<ICriteriaService>().CreateAsync(Token);
         var conversations = scope.GetRequiredService<ICriterionConversations>();
-        var original = await conversations.GenerateAsync(
+        var original = await conversations.GenerateProposalAsync(
             criterion.Slug,
             new(criterion.Version, "Create a draft", CriterionProposalScope.WholeCriterion),
             Token
@@ -51,7 +51,7 @@ public sealed class CriterionConversationTests(FoundationFixture fixture)
             await tx.CommitAsync(Token);
         }
 
-        var current = await conversations.GetAsync(criterion.Slug, Token);
+        var current = await conversations.GetLatestConversationAsync(criterion.Slug, Token);
         Assert.NotNull(current);
         Assert.Equal(original.Messages.Count + 105, current.Messages.Count);
         Assert.Equal("entry-104", current.Messages[^1].Text);
@@ -71,7 +71,7 @@ public sealed class CriterionConversationTests(FoundationFixture fixture)
         var criterion = await scope.GetRequiredService<ICriteriaService>().CreateAsync(Token);
         var conversations = scope.GetRequiredService<ICriterionConversations>();
         CriterionConversation? original = refine
-            ? await conversations.GenerateAsync(
+            ? await conversations.GenerateProposalAsync(
                 criterion.Slug,
                 new(
                     criterion.Version,
@@ -90,7 +90,7 @@ public sealed class CriterionConversationTests(FoundationFixture fixture)
         {
             await Assert.ThrowsAsync<AuthoringUnavailableException>(() =>
                 original is null
-                    ? conversations.GenerateAsync(
+                    ? conversations.GenerateProposalAsync(
                         criterion.Slug,
                         new(
                             criterion.Version,
@@ -99,7 +99,7 @@ public sealed class CriterionConversationTests(FoundationFixture fixture)
                         ),
                         Token
                     )
-                    : conversations.RefineAsync(
+                    : conversations.RefineProposalAsync(
                         criterion.Slug,
                         original.Id,
                         new(
@@ -120,7 +120,7 @@ public sealed class CriterionConversationTests(FoundationFixture fixture)
         await using var fresh = fixture.Services(owner, organization);
         var current = await fresh
             .GetRequiredService<ICriterionConversations>()
-            .GetAsync(criterion.Slug, Token);
+            .GetLatestConversationAsync(criterion.Slug, Token);
         Assert.NotNull(current);
         Assert.Contains(current.Messages, x => x.Text == "Failed request");
         Assert.Equal("failed", current.Messages[^1].Text);
@@ -144,7 +144,7 @@ public sealed class CriterionConversationTests(FoundationFixture fixture)
         {
             var recovered = await fresh
                 .GetRequiredService<ICriterionConversations>()
-                .RefineAsync(
+                .RefineProposalAsync(
                     criterion.Slug,
                     current.Id,
                     new(
@@ -173,7 +173,7 @@ public sealed class CriterionConversationTests(FoundationFixture fixture)
         {
             var criteria = scope.GetRequiredService<ICriteriaService>();
             criterion = await criteria.CreateAsync(Token);
-            criterion = await criteria.SaveAsync(
+            criterion = await criteria.SaveDraftAsync(
                 criterion.Slug,
                 new(
                     criterion.Draft!.Content with
@@ -187,7 +187,7 @@ public sealed class CriterionConversationTests(FoundationFixture fixture)
             );
             proposal = await scope
                 .GetRequiredService<ICriterionConversations>()
-                .GenerateAsync(
+                .GenerateProposalAsync(
                     criterion.Slug,
                     new(
                         criterion.Version,
@@ -205,8 +205,11 @@ public sealed class CriterionConversationTests(FoundationFixture fixture)
         await using (var scope = fixture.Services(owner, organization))
         {
             var conversations = scope.GetRequiredService<ICriterionConversations>();
-            Assert.Equal(proposal.Id, (await conversations.GetAsync(criterion.Slug, Token))!.Id);
-            proposal = await conversations.RefineAsync(
+            Assert.Equal(
+                proposal.Id,
+                (await conversations.GetLatestConversationAsync(criterion.Slug, Token))!.Id
+            );
+            proposal = await conversations.RefineProposalAsync(
                 criterion.Slug,
                 proposal.Id,
                 new(
@@ -233,7 +236,7 @@ public sealed class CriterionConversationTests(FoundationFixture fixture)
                 proposal.Proposal.Description,
                 StringComparison.Ordinal
             );
-            var adopted = await conversations.AdoptAsync(
+            var adopted = await conversations.ApplyProposalAsync(
                 criterion.Slug,
                 proposal.Id,
                 new(criterion.Version, proposal.Version),
@@ -248,12 +251,12 @@ public sealed class CriterionConversationTests(FoundationFixture fixture)
             Assert.Equal("Human name", adopted.Draft.Content.Name);
             Assert.Null(adopted.Published);
             Assert.Contains(
-                (await conversations.GetAsync(criterion.Slug, Token))!.Messages,
+                (await conversations.GetLatestConversationAsync(criterion.Slug, Token))!.Messages,
                 x => x.Role == "activity" && x.Text == "applied"
             );
             var history = await scope
                 .GetRequiredService<ICriteriaService>()
-                .HistoryAsync(criterion.Slug, new(), Token);
+                .GetHistoryAsync(criterion.Slug, new(), Token);
             Assert.Equal("criterion.proposal-applied", history.Items[0].Action);
             Assert.DoesNotContain(
                 "keep my name",
@@ -272,7 +275,7 @@ public sealed class CriterionConversationTests(FoundationFixture fixture)
         var criterion = await criteria.CreateAsync(Token);
         var conversation = await first
             .GetRequiredService<ICriterionConversations>()
-            .GenerateAsync(
+            .GenerateProposalAsync(
                 criterion.Slug,
                 new(criterion.Version, "Draft a rubric", CriterionProposalScope.Description),
                 Token
@@ -280,7 +283,7 @@ public sealed class CriterionConversationTests(FoundationFixture fixture)
         await using var other = fixture.Services(owner, organization);
         var newer = await other
             .GetRequiredService<ICriteriaService>()
-            .SaveAsync(
+            .SaveDraftAsync(
                 criterion.Slug,
                 new(
                     criterion.Draft!.Content with
@@ -294,10 +297,12 @@ public sealed class CriterionConversationTests(FoundationFixture fixture)
             );
         await using var resumed = fixture.Services(owner, organization);
         var conversations = resumed.GetRequiredService<ICriterionConversations>();
-        Assert.True((await conversations.GetAsync(criterion.Slug, Token))!.IsStale);
+        Assert.True(
+            (await conversations.GetLatestConversationAsync(criterion.Slug, Token))!.IsStale
+        );
         var calls = fixture.InferenceClients.Calls;
         await Assert.ThrowsAsync<HiringConflictException>(() =>
-            conversations.AdoptAsync(
+            conversations.ApplyProposalAsync(
                 criterion.Slug,
                 conversation.Id,
                 new(newer.Version, conversation.Version),
@@ -305,7 +310,7 @@ public sealed class CriterionConversationTests(FoundationFixture fixture)
             )
         );
         Assert.Equal(calls, fixture.InferenceClients.Calls);
-        conversation = await conversations.RefineAsync(
+        conversation = await conversations.RefineProposalAsync(
             criterion.Slug,
             conversation.Id,
             new(
@@ -328,7 +333,7 @@ public sealed class CriterionConversationTests(FoundationFixture fixture)
         var criterion = await ownerScope.GetRequiredService<ICriteriaService>().CreateAsync(Token);
         var conversation = await ownerScope
             .GetRequiredService<ICriterionConversations>()
-            .GenerateAsync(
+            .GenerateProposalAsync(
                 criterion.Slug,
                 new(
                     criterion.Version,
@@ -356,9 +361,9 @@ public sealed class CriterionConversationTests(FoundationFixture fixture)
             .ChangeAsync(member, new(HiringPermissions.Maintain, true, 0), Token);
         await using var other = fixture.Services(member, organization);
         var otherConversations = other.GetRequiredService<ICriterionConversations>();
-        Assert.Null(await otherConversations.GetAsync(criterion.Slug, Token));
+        Assert.Null(await otherConversations.GetLatestConversationAsync(criterion.Slug, Token));
         await Assert.ThrowsAsync<CriterionNotFoundException>(() =>
-            otherConversations.AdoptAsync(
+            otherConversations.ApplyProposalAsync(
                 criterion.Slug,
                 conversation.Id,
                 new(criterion.Version, conversation.Version),
@@ -378,7 +383,7 @@ public sealed class CriterionConversationTests(FoundationFixture fixture)
         var criterion = await scope.GetRequiredService<ICriteriaService>().CreateAsync(Token);
         var conversation = await scope
             .GetRequiredService<ICriterionConversations>()
-            .GenerateAsync(
+            .GenerateProposalAsync(
                 criterion.Slug,
                 new(criterion.Version, "Draft a rubric", CriterionProposalScope.WholeCriterion),
                 Token
@@ -387,7 +392,12 @@ public sealed class CriterionConversationTests(FoundationFixture fixture)
         await using var fresh = fixture.Services(owner, organization);
         var closed = await fresh
             .GetRequiredService<ICriterionConversations>()
-            .DiscardAsync(criterion.Slug, conversation.Id, new(conversation.Version), Token);
+            .DiscardProposalAsync(
+                criterion.Slug,
+                conversation.Id,
+                new(conversation.Version),
+                Token
+            );
         Assert.Equal("discarded", closed.Status);
         Assert.Equal(calls, fixture.InferenceClients.Calls);
         Assert.Equal(
@@ -405,7 +415,7 @@ public sealed class CriterionConversationTests(FoundationFixture fixture)
         await using var scope = fixture.Services(owner, organization);
         var criterion = await scope.GetRequiredService<ICriteriaService>().CreateAsync(Token);
         var conversations = scope.GetRequiredService<ICriterionConversations>();
-        var conversation = await conversations.GenerateAsync(
+        var conversation = await conversations.GenerateProposalAsync(
             criterion.Slug,
             new(criterion.Version, "Draft a rubric", CriterionProposalScope.WholeCriterion),
             Token
@@ -415,7 +425,7 @@ public sealed class CriterionConversationTests(FoundationFixture fixture)
             .ChangeAsync(owner, new(HiringPermissions.Maintain, false, 1), Token);
         var calls = fixture.InferenceClients.Calls;
         await Assert.ThrowsAsync<AccessDeniedException>(() =>
-            conversations.RefineAsync(
+            conversations.RefineProposalAsync(
                 criterion.Slug,
                 conversation.Id,
                 new(
@@ -447,7 +457,7 @@ public sealed class CriterionConversationTests(FoundationFixture fixture)
         {
             var generating = scope
                 .GetRequiredService<ICriterionConversations>()
-                .GenerateAsync(
+                .GenerateProposalAsync(
                     criterion.Slug,
                     new(criterion.Version, "Draft a rubric", CriterionProposalScope.WholeCriterion),
                     Token
@@ -456,7 +466,7 @@ public sealed class CriterionConversationTests(FoundationFixture fixture)
             await using var human = fixture.Services(owner, organization);
             var changed = await human
                 .GetRequiredService<ICriteriaService>()
-                .SaveAsync(
+                .SaveDraftAsync(
                     criterion.Slug,
                     new(
                         criterion.Draft!.Content with
@@ -482,7 +492,7 @@ public sealed class CriterionConversationTests(FoundationFixture fixture)
             await Assert.ThrowsAsync<HiringConflictException>(() =>
                 adoption
                     .GetRequiredService<ICriterionConversations>()
-                    .AdoptAsync(
+                    .ApplyProposalAsync(
                         criterion.Slug,
                         proposal.Id,
                         new(changed.Version, proposal.Version),
@@ -505,7 +515,7 @@ public sealed class CriterionConversationTests(FoundationFixture fixture)
         var criterion = await scope.GetRequiredService<ICriteriaService>().CreateAsync(Token);
         var proposal = await scope
             .GetRequiredService<ICriterionConversations>()
-            .GenerateAsync(
+            .GenerateProposalAsync(
                 criterion.Slug,
                 new(criterion.Version, "Draft a rubric", CriterionProposalScope.WholeCriterion),
                 Token
@@ -523,7 +533,7 @@ public sealed class CriterionConversationTests(FoundationFixture fixture)
             await using var first = fixture.Services(owner, organization);
             var refining = first
                 .GetRequiredService<ICriterionConversations>()
-                .RefineAsync(
+                .RefineProposalAsync(
                     criterion.Slug,
                     proposal.Id,
                     new(
@@ -539,7 +549,7 @@ public sealed class CriterionConversationTests(FoundationFixture fixture)
             await Assert.ThrowsAsync<HiringConflictException>(() =>
                 second
                     .GetRequiredService<ICriterionConversations>()
-                    .RefineAsync(
+                    .RefineProposalAsync(
                         criterion.Slug,
                         proposal.Id,
                         new(

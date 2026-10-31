@@ -19,7 +19,7 @@ export function CriterionHistory({
   const [page, setPage] = useState({ pageIndex: 0, pageSize: 25 });
   const query = useQuery({
     queryKey: ['criterion-history', account.user.id, organizationSlug, criterionSlug, page],
-    queryFn: () => api.history(organizationSlug, criterionSlug, page),
+    queryFn: () => api.getHistory(organizationSlug, criterionSlug, page),
     meta: { errorDisplay: 'inline' },
   });
   const titles: Record<string, string> = {

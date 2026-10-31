@@ -22,16 +22,12 @@ use Microsoft Agent Framework and Microsoft's evaluation libraries. Read
   setup operations and own infrastructure configuration. Prefer framework facilities for
   generic HTTP/security utilities before adding project utility wrappers.
 
-## Frontend conventions
+## Scoped coding guidance
 
-For portal features or routing changes, follow the [frontend ownership convention](docs/architecture/03-ui-and-calendar.md#frontend-ownership-and-routing):
-feature folders own business UI/hooks/transport; thin file routes adapt URL state.
-
-Prefer shared shadcn Base UI components and Tailwind utilities. Extract repeated UI/behavior
-into components. Global CSS is appropriate for theme tokens, base styles, shared layout,
-custom utilities and third-party integration; use cascade layers to preserve utility overrides.
-Use the semantic color tokens in `packages/ui/src/styles/globals.css` so theme changes apply
-across portals.
+For backend C# changes, read [src/AGENTS.md](src/AGENTS.md). For portal UI/hooks/routes, read
+[apps/AGENTS.md](apps/AGENTS.md); for shared React/UI packages, read
+[packages/AGENTS.md](packages/AGENTS.md). The [coding conventions](docs/architecture/03-coding-conventions.md)
+own naming, interface/documentation scope, endpoint composition and frontend behavior examples.
 
 Before v1, local and test data is disposable. Design for the current model; omit legacy data
 compatibility, backfills and migration bridges unless explicitly requested. Preserve developer

@@ -9,8 +9,11 @@ internal sealed partial class People
         CancellationToken cancellationToken
     )
     {
-        await RequireAssignHr(cancellationToken);
-        return await Candidates(true, cancellationToken);
+        await EnsureCanAssignResponsiblePeoplePartnerAsync(cancellationToken);
+        return await GetMemberCandidatesAsync(
+            PersonCandidatePurpose.ResponsiblePeoplePartner,
+            cancellationToken
+        );
     }
 
     public async Task<PersonDetail> ChangeResponsibleHrAsync(
@@ -19,16 +22,16 @@ internal sealed partial class People
         CancellationToken cancellationToken
     )
     {
-        await RequireAssignHr(cancellationToken);
+        await EnsureCanAssignResponsiblePeoplePartnerAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var row = await Find(slug, cancellationToken);
-        CheckVersion(row, request.ExpectedVersion);
+        var row = await GetRequiredPersonAsync(slug, cancellationToken);
+        EnsureVersionMatches(row, request.ExpectedVersion);
 
         var member = await members.FindAsync(request.UserId, cancellationToken);
         if (request.IsAssigned && member is not { IsActive: true })
             throw new PersonnelValidationException("personnel.hr.member-unavailable");
         if (row.ResponsibleHrUserIds.Contains(request.UserId) == request.IsAssigned)
-            return await Detail(row, cancellationToken);
+            return await GetPersonDetailAsync(row, cancellationToken);
 
         row.ResponsibleHrUserIds = request.IsAssigned
             ? row.ResponsibleHrUserIds.Append(request.UserId).Order().ToArray()
@@ -44,15 +47,17 @@ internal sealed partial class People
                 request.IsAssigned
             )
         );
-        await Save(cancellationToken);
+        await SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return await Detail(row, cancellationToken);
+        return await GetPersonDetailAsync(row, cancellationToken);
     }
 
-    private async Task RequireAssignHr(CancellationToken token)
+    private async Task EnsureCanAssignResponsiblePeoplePartnerAsync(
+        CancellationToken cancellationToken
+    )
     {
-        await Require(false, token);
-        if (!await permissions.IsAllowedAsync(PersonnelPermissions.AssignHr, token))
+        await EnsureCanViewPeopleAsync(cancellationToken);
+        if (!await permissions.IsAllowedAsync(PersonnelPermissions.AssignHr, cancellationToken))
             throw new AccessDeniedException();
     }
 }

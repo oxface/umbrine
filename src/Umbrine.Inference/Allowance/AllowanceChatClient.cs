@@ -19,7 +19,8 @@ public sealed class AllowanceChatClient(
     {
         var input = messages.ToArray();
         var bytes = JsonSerializer.SerializeToUtf8Bytes(input, JsonSerializerOptions.Web).Length;
-        if (bytes > 120000)
+        // Bound encoded transport size separately from native token-based history compaction.
+        if (bytes > 2 * 1024 * 1024)
             throw new InferenceAllowanceException();
         // UTF-8 bytes conservatively bound text tokens; include schema/instruction overhead.
         // This first policy retains reservations rather than billing estimated usage as actual.

@@ -22,6 +22,7 @@ using Umbrine.Access;
 using Umbrine.Access.Contracts;
 using Umbrine.Access.Persistence;
 using Umbrine.Hiring;
+using Umbrine.Hiring.Authoring;
 using Umbrine.Hiring.Criteria.Authoring;
 using Umbrine.Hosting;
 using Umbrine.Inference.Allowance;
@@ -203,7 +204,7 @@ public sealed class FoundationFixture : IAsyncLifetime
             )
         );
         services.AddScoped<IInferenceAllowance, InferenceAllowance>();
-        services.AddSingleton<ICriterionChatClientFactory>(InferenceClients);
+        services.AddSingleton<IHiringChatClientFactory>(InferenceClients);
         AddProtection(services);
         services.AddSingleton<IInvitationRecipient>(new TestRecipient(verifiedEmail));
         if (clock is not null)

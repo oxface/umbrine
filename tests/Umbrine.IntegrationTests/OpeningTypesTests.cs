@@ -42,7 +42,7 @@ public sealed class OpeningTypesTests(FoundationFixture fixture)
         var criteria = scope.GetRequiredService<ICriteriaService>();
         var types = scope.GetRequiredService<IOpeningTypesService>();
         var criterion = await criteria.CreateAsync(Token);
-        criterion = await criteria.SaveAsync(
+        criterion = await criteria.SaveDraftAsync(
             criterion.Slug,
             new(Rubric("HTTP APIs"), "Private authoring notes", criterion.Version),
             Token
@@ -51,7 +51,7 @@ public sealed class OpeningTypesTests(FoundationFixture fixture)
         await Assert.ThrowsAsync<HiringValidationException>(() =>
             types.PublishAsync(first.Slug, first.Version, Token)
         );
-        first = await types.SaveAsync(
+        first = await types.SaveDraftAsync(
             first.Slug,
             new(
                 Content(".NET", new OpeningTypeCriterionReference(criterion.Slug, 1)),
@@ -61,7 +61,7 @@ public sealed class OpeningTypesTests(FoundationFixture fixture)
         );
         Assert.False(Assert.Single(first.Draft!.Criteria).IsPublished);
         var second = await types.CreateAsync(Token);
-        second = await types.SaveAsync(
+        second = await types.SaveDraftAsync(
             second.Slug,
             new(
                 Content("Fullstack", new OpeningTypeCriterionReference(criterion.Slug, 1)),
@@ -73,9 +73,9 @@ public sealed class OpeningTypesTests(FoundationFixture fixture)
             types.PublishAsync(first.Slug, first.Version, Token)
         );
         Assert.Equal("hiring.opening-type.dependencies", failure.Code);
-        Assert.Equal(2, (await types.HistoryAsync(first.Slug, new(), Token)).TotalCount);
+        Assert.Equal(2, (await types.GetHistoryAsync(first.Slug, new(), Token)).TotalCount);
 
-        criterion = await criteria.SaveAsync(
+        criterion = await criteria.SaveDraftAsync(
             criterion.Slug,
             new(Rubric("HTTP API design"), "Updated", criterion.Version),
             Token
@@ -99,7 +99,7 @@ public sealed class OpeningTypesTests(FoundationFixture fixture)
         Assert.NotEqual(default, first.PublishedRevisions[0].PublishedAt);
 
         criterion = await criteria.ReviseAsync(criterion.Slug, criterion.Version, Token);
-        criterion = await criteria.SaveAsync(
+        criterion = await criteria.SaveDraftAsync(
             criterion.Slug,
             new(Rubric("Changed meaning"), "", criterion.Version),
             Token
@@ -111,7 +111,7 @@ public sealed class OpeningTypesTests(FoundationFixture fixture)
         );
         first = await types.ReviseAsync(first.Slug, first.Version, Token);
         Assert.Equal(1, first.Draft!.Content.Criteria[0].Revision);
-        first = await types.SaveAsync(
+        first = await types.SaveDraftAsync(
             first.Slug,
             new(
                 Content(".NET v2", new OpeningTypeCriterionReference(criterion.Slug, 2)),
@@ -121,10 +121,10 @@ public sealed class OpeningTypesTests(FoundationFixture fixture)
         );
         first = await types.PublishAsync(first.Slug, first.Version, Token);
         Assert.Equal(2, first.Published!.Criteria[0].Revision);
-        var original = await types.RevisionAsync(first.Slug, 1, Token);
+        var original = await types.GetRevisionAsync(first.Slug, 1, Token);
         Assert.Equal("HTTP API design", original.Criteria[0].Content.Name);
         Assert.Equal(1, original.Criteria[0].Revision);
-        var history = await types.HistoryAsync(first.Slug, new(0, 100), Token);
+        var history = await types.GetHistoryAsync(first.Slug, new(0, 100), Token);
         Assert.Equal(6, history.TotalCount);
         var publication = history.Items.Single(x =>
             x.Action == "opening-type.published"
@@ -156,7 +156,7 @@ public sealed class OpeningTypesTests(FoundationFixture fixture)
         var b = await criteria.CreateAsync(Token);
         var types = scope.GetRequiredService<IOpeningTypesService>();
         var type = await types.CreateAsync(Token);
-        type = await types.SaveAsync(
+        type = await types.SaveDraftAsync(
             type.Slug,
             new(
                 Content(
@@ -168,7 +168,7 @@ public sealed class OpeningTypesTests(FoundationFixture fixture)
             ),
             Token
         );
-        type = await types.SaveAsync(
+        type = await types.SaveDraftAsync(
             type.Slug,
             new(
                 Content(
@@ -182,7 +182,7 @@ public sealed class OpeningTypesTests(FoundationFixture fixture)
         );
         Assert.Equal([b.Slug, a.Slug], type.Draft!.Criteria.Select(x => x.CriterionSlug));
         await Assert.ThrowsAsync<HiringValidationException>(() =>
-            types.SaveAsync(
+            types.SaveDraftAsync(
                 type.Slug,
                 new(
                     Content(
@@ -195,13 +195,13 @@ public sealed class OpeningTypesTests(FoundationFixture fixture)
                 Token
             )
         );
-        type = await types.SaveAsync(
+        type = await types.SaveDraftAsync(
             type.Slug,
             new(Content("Scope", new OpeningTypeCriterionReference(a.Slug, 1)), type.Version),
             Token
         );
         Assert.Equal(a.Slug, Assert.Single(type.Draft!.Criteria).CriterionSlug);
-        type = await types.SaveAsync(type.Slug, new(new("", "", "", []), type.Version), Token);
+        type = await types.SaveDraftAsync(type.Slug, new(new("", "", "", []), type.Version), Token);
         Assert.Empty(type.Draft!.Criteria);
         Assert.False(scope.GetRequiredService<HiringDbContext>().Database.HasPendingModelChanges());
     }
@@ -217,7 +217,7 @@ public sealed class OpeningTypesTests(FoundationFixture fixture)
         var types = scope.GetRequiredService<IOpeningTypesService>();
         var type = await types.CreateAsync(Token);
         await Assert.ThrowsAsync<HiringValidationException>(() =>
-            types.SaveAsync(
+            types.SaveDraftAsync(
                 type.Slug,
                 new(
                     Content("Foreign", new OpeningTypeCriterionReference(criterion.Slug, 1)),
@@ -237,7 +237,7 @@ public sealed class OpeningTypesTests(FoundationFixture fixture)
             (
                 await fresh
                     .GetRequiredService<IOpeningTypesService>()
-                    .HistoryAsync(type.Slug, new(), Token)
+                    .GetHistoryAsync(type.Slug, new(), Token)
             ).TotalCount
         );
         await Assert.ThrowsAsync<OpeningTypeNotFoundException>(() =>
@@ -247,7 +247,7 @@ public sealed class OpeningTypesTests(FoundationFixture fixture)
         await Assert.ThrowsAsync<HiringValidationException>(() =>
             fresh
                 .GetRequiredService<IOpeningTypesService>()
-                .SaveAsync(
+                .SaveDraftAsync(
                     type.Slug,
                     new(
                         Content(
@@ -274,7 +274,7 @@ public sealed class OpeningTypesTests(FoundationFixture fixture)
             {
                 await scope
                     .GetRequiredService<IOpeningTypesService>()
-                    .SaveAsync(type.Slug, new(Content(name), type.Version), Token);
+                    .SaveDraftAsync(type.Slug, new(Content(name), type.Version), Token);
                 return true;
             }
             catch (HiringConflictException)
@@ -288,7 +288,7 @@ public sealed class OpeningTypesTests(FoundationFixture fixture)
         await using var fresh = fixture.Services(owner, organization);
         var types = fresh.GetRequiredService<IOpeningTypesService>();
         Assert.Equal(type.Version + 1, (await types.GetAsync(type.Slug, Token)).Version);
-        Assert.Equal(2, (await types.HistoryAsync(type.Slug, new(), Token)).TotalCount);
+        Assert.Equal(2, (await types.GetHistoryAsync(type.Slug, new(), Token)).TotalCount);
     }
 
     [Fact]
@@ -300,7 +300,7 @@ public sealed class OpeningTypesTests(FoundationFixture fixture)
         var type = await setup.GetRequiredService<IOpeningTypesService>().CreateAsync(Token);
         type = await setup
             .GetRequiredService<IOpeningTypesService>()
-            .SaveAsync(
+            .SaveDraftAsync(
                 type.Slug,
                 new(
                     Content("Protected", new OpeningTypeCriterionReference(criterion.Slug, 1)),
@@ -327,12 +327,12 @@ public sealed class OpeningTypesTests(FoundationFixture fixture)
         await Assert.ThrowsAsync<AccessDeniedException>(() =>
             noCriteria
                 .GetRequiredService<IOpeningTypesService>()
-                .HistoryAsync(type.Slug, new(), Token)
+                .GetHistoryAsync(type.Slug, new(), Token)
         );
         await Assert.ThrowsAsync<AccessDeniedException>(() =>
             noCriteria
                 .GetRequiredService<IOpeningTypesService>()
-                .SaveAsync(type.Slug, new(Content("Remove source"), type.Version), Token)
+                .SaveDraftAsync(type.Slug, new(Content("Remove source"), type.Version), Token)
         );
         await grants.ChangeAsync(owner, new(OpeningTypePermissions.Maintain, false, 1), Token);
         await grants.ChangeAsync(owner, new(OpeningTypePermissions.View, true, 0), Token);
@@ -362,7 +362,7 @@ public sealed class OpeningTypesTests(FoundationFixture fixture)
         await using var setup = fixture.Services(owner, organization);
         var criteria = setup.GetRequiredService<ICriteriaService>();
         var criterion = await criteria.CreateAsync(Token);
-        criterion = await criteria.SaveAsync(
+        criterion = await criteria.SaveDraftAsync(
             criterion.Slug,
             new(Rubric("HTTP"), "", criterion.Version),
             Token
@@ -370,7 +370,7 @@ public sealed class OpeningTypesTests(FoundationFixture fixture)
         await criteria.PublishAsync(criterion.Slug, criterion.Version, Token);
         var types = setup.GetRequiredService<IOpeningTypesService>();
         var type = await types.CreateAsync(Token);
-        type = await types.SaveAsync(
+        type = await types.SaveDraftAsync(
             type.Slug,
             new(
                 Content("Published", new OpeningTypeCriterionReference(criterion.Slug, 1)),
@@ -447,7 +447,11 @@ public sealed class OpeningTypesTests(FoundationFixture fixture)
         for (var i = 0; i < 12; i++)
         {
             var type = await types.CreateAsync(Token);
-            await types.SaveAsync(type.Slug, new(Content($"Scope {i:D2}"), type.Version), Token);
+            await types.SaveDraftAsync(
+                type.Slug,
+                new(Content($"Scope {i:D2}"), type.Version),
+                Token
+            );
         }
 
         var first = await types.ListAsync(new(0, 5), "Scope", "draft", "name", false, Token);
@@ -464,8 +468,8 @@ public sealed class OpeningTypesTests(FoundationFixture fixture)
         await Assert.ThrowsAsync<InvalidPageException>(() =>
             types.ListAsync(new(0, 101), null, null, null, false, Token)
         );
-        var history1 = await types.HistoryAsync(first.Items[0].Slug, new(0, 1), Token);
-        var history2 = await types.HistoryAsync(first.Items[0].Slug, new(1, 1), Token);
+        var history1 = await types.GetHistoryAsync(first.Items[0].Slug, new(0, 1), Token);
+        var history2 = await types.GetHistoryAsync(first.Items[0].Slug, new(1, 1), Token);
         Assert.Equal(2, history1.TotalCount);
         Assert.NotEqual(history1.Items[0].Id, history2.Items[0].Id);
     }
@@ -511,7 +515,7 @@ public sealed class OpeningTypesTests(FoundationFixture fixture)
         try
         {
             await Assert.ThrowsAsync<DbUpdateException>(() =>
-                types.SaveAsync(
+                types.SaveDraftAsync(
                     type.Slug,
                     new(
                         Content(
@@ -535,7 +539,7 @@ public sealed class OpeningTypesTests(FoundationFixture fixture)
                 (
                     await fresh
                         .GetRequiredService<IOpeningTypesService>()
-                        .HistoryAsync(type.Slug, new(), Token)
+                        .GetHistoryAsync(type.Slug, new(), Token)
                 ).TotalCount
             );
         }

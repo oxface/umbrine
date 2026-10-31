@@ -70,9 +70,9 @@ content and can stale dependent inference. Creating a different revision should 
 rather than silently move every existing Opening to it. Automatic following of newly created
 revisions is not selected; this interaction remains proposed for review.
 
-The [Opening type implementation](03-opening-types-implementation.md) records the delivered manual
-authoring and revision-linking boundary. Opening type assistance and the actual Opening flow remain
-subsequent increments.
+The [Opening type implementation](03-opening-types-implementation.md) records delivered manual and
+assisted authoring, revision linking and publication. The actual Opening flow remains a subsequent
+increment.
 
 ### Library publication
 
@@ -141,7 +141,7 @@ change those definitions; another reconciliation/adoption is explicit.
 
 ### Opening type assistance
 
-Agreed direction, clarified on 30 October 2026; not yet implemented. The Opening type assistant
+Agreed direction, clarified on 30 October 2026 and now [implemented](03-opening-types-implementation.md). The Opening type assistant
 prepares its ordinary name, description and assessment scope from notes or checklist context.
 Before Apply, show a compact summary identifying proposed reuse, new criterion drafts and new
 revisions of published criteria, with short reasons. The author can change those decisions or

@@ -1,8 +1,8 @@
 using Microsoft.Extensions.AI;
 
-namespace Umbrine.Hiring.Criteria.Authoring;
+namespace Umbrine.Hiring.Authoring;
 
-public interface ICriterionChatClientFactory
+public interface IHiringChatClientFactory
 {
     bool IsAvailable { get; }
     IChatClient Create(string model);

@@ -6,11 +6,17 @@ namespace Umbrine.Personnel;
 
 internal sealed partial class People
 {
+    private enum PersonCandidatePurpose
+    {
+        AccountLink = 1,
+        ResponsiblePeoplePartner = 2,
+    }
+
     // Each entry point checks its operation permission first. Relationships are contextual hints,
     // never an alternative to candidate eligibility or authorization at the write boundary.
-    private async Task<IReadOnlyList<PersonCandidate>> Candidates(
-        bool suggestHr,
-        CancellationToken token
+    private async Task<IReadOnlyList<PersonCandidate>> GetMemberCandidatesAsync(
+        PersonCandidatePurpose purpose,
+        CancellationToken cancellationToken
     )
     {
         var userId = Guid.Parse(actors.Current.RequireIdentifiedActor().Id!.Value);
@@ -19,13 +25,13 @@ internal sealed partial class People
                 .People.AsNoTracking()
                 .Where(x => x.LinkedUserId == userId)
                 .Select(x => x.ResponsibleHrUserIds)
-                .SingleOrDefaultAsync(token)
+                .SingleOrDefaultAsync(cancellationToken)
             ?? [];
         var supported = await db
             .People.AsNoTracking()
             .Where(x => x.ResponsibleHrUserIds.Contains(userId))
             .Select(x => new { x.LinkedUserId, x.ResponsibleHrUserIds })
-            .ToArrayAsync(token);
+            .ToArrayAsync(cancellationToken);
         var sharedHr = supported
             .SelectMany(x => x.ResponsibleHrUserIds)
             .Where(x => x != userId)
@@ -34,7 +40,7 @@ internal sealed partial class People
             .Where(x => x.LinkedUserId.HasValue)
             .Select(x => x.LinkedUserId!.Value)
             .ToHashSet();
-        var directory = await members.ListActiveWithRolesAsync(token);
+        var directory = await members.ListActiveWithRolesAsync(cancellationToken);
         return directory
             .Select(member =>
             {
@@ -52,7 +58,8 @@ internal sealed partial class People
                         .Roles.Select(role => new PersonCandidateRole(role.Id, role.Name))
                         .ToArray(),
                     connections,
-                    suggestHr && (ownHr.Contains(member.UserId) || sharedHr.Contains(member.UserId))
+                    purpose == PersonCandidatePurpose.ResponsiblePeoplePartner
+                        && (ownHr.Contains(member.UserId) || sharedHr.Contains(member.UserId))
                 );
             })
             .OrderByDescending(x => x.IsSuggested)

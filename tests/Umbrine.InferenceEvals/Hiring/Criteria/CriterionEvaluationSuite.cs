@@ -30,7 +30,7 @@ public static class CriterionEvaluationSuite
             "Hiring.Criterion",
             CriterionDraftAgent.DefaultModel,
             CriterionDraftAgent.CreateDefaultOptions(),
-            (client, deployment, options) =>
+            (client, deployment, options, _) =>
                 CriterionDraftAgent.Create(client, deployment, options),
             cases
                 .Select(item => new AgentEvaluationScenario(

@@ -42,7 +42,7 @@ export function CriterionScopePicker({
   const query = useQuery({
     queryKey: ['criterion-picker', account.user.id, organizationSlug, search],
     queryFn: () =>
-      api.criteria(organizationSlug, {
+      api.list(organizationSlug, {
         pageIndex: 0,
         pageSize: 25,
         search,
@@ -54,7 +54,7 @@ export function CriterionScopePicker({
   });
   const detail = useQuery({
     queryKey: ['criterion', account.user.id, organizationSlug, value?.slug],
-    queryFn: () => api.criterion(organizationSlug, value!.slug),
+    queryFn: () => api.get(organizationSlug, value!.slug),
     enabled: !!value,
     meta: { errorDisplay: 'inline' },
   });

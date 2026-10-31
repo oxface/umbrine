@@ -113,42 +113,67 @@ public sealed record PersonResponsibleHrChangedV1(
 
 public sealed record UnknownPersonHistory : PersonHistoryDetails;
 
+/// <summary>Manages organization-scoped personnel records independently of application accounts.</summary>
+/// <remarks>Reads require personnel viewing authority, including its manage permission. Writes enforce their specific business permission and retain audit history.</remarks>
 public interface IPeople
 {
+    /// <summary>Lists personnel in the current organization, including drafts.</summary>
     Task<IReadOnlyList<PersonSummary>> ListAsync(CancellationToken cancellationToken);
+
+    /// <summary>Creates an unapplied profile draft without requiring an application account.</summary>
     Task<PersonDetail> CreateAsync(PersonProfile draft, CancellationToken cancellationToken);
+
+    /// <summary>Loads a personnel record by slug, or throws when it is unavailable in this organization.</summary>
     Task<PersonDetail> GetAsync(string slug, CancellationToken cancellationToken);
+
+    /// <summary>Saves editable profile data without replacing the recorded profile; rejects a stale version.</summary>
     Task<PersonDetail> SaveDraftAsync(
         string slug,
         SavePersonDraft draft,
         CancellationToken cancellationToken
     );
+
+    /// <summary>Validates and records the current profile draft; rejects a stale version.</summary>
     Task<PersonDetail> ApplyAsync(
         string slug,
         long expectedVersion,
         CancellationToken cancellationToken
     );
+
+    /// <summary>Lists active organization members available for account linking, with role and relationship hints.</summary>
+    /// <remarks>Requires account-linking authority. Candidate hints do not grant permission to link a record.</remarks>
     Task<IReadOnlyList<PersonCandidate>> AccountCandidatesAsync(
         CancellationToken cancellationToken
     );
+
+    /// <summary>Explicitly binds a personnel record to an active organization member, rejecting stale or conflicting bindings.</summary>
     Task<PersonDetail> LinkAccountAsync(
         string slug,
         LinkPersonAccount request,
         CancellationToken cancellationToken
     );
+
+    /// <summary>Removes the application-account binding and audits the supplied reason without deleting the personnel record.</summary>
     Task<PersonDetail> UnlinkAccountAsync(
         string slug,
         UnlinkPersonAccount request,
         CancellationToken cancellationToken
     );
+
+    /// <summary>Lists active member candidates for People Partner responsibility, prioritizing relevant permissions and relationships.</summary>
+    /// <remarks>Requires responsibility-assignment authority. Role names are hints rather than authorization checks.</remarks>
     Task<IReadOnlyList<PersonCandidate>> ResponsibleHrCandidatesAsync(
         CancellationToken cancellationToken
     );
+
+    /// <summary>Assigns or removes a responsible People Partner independently of role membership; rejects a stale version.</summary>
     Task<PersonDetail> ChangeResponsibleHrAsync(
         string slug,
         ChangeResponsibleHr request,
         CancellationToken cancellationToken
     );
+
+    /// <summary>Reads the personnel record's complete visible audit history in the current organization.</summary>
     Task<IReadOnlyList<PersonHistoryEntry>> HistoryAsync(
         string slug,
         CancellationToken cancellationToken

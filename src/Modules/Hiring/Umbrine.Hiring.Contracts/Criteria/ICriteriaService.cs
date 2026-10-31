@@ -55,30 +55,59 @@ public sealed record CriterionHistoryEntry(
     JsonElement Details
 );
 
+/// <summary>Manages criterion definitions and their draft/published revisions in the current organization.</summary>
+/// <remarks>Reads require viewing authority; writes require maintenance authority and commit their own business/audit transaction. Missing definitions throw the feature not-found exception; stale writes throw HiringConflictException.</remarks>
 public interface ICriteriaService
 {
+    /// <summary>Returns a stable, filtered and sorted page of visible definitions.</summary>
     Task<PagedResult<CriterionSummary>> ListAsync(
         PageRequest page,
         string? search,
         string? state,
         string? sort,
         bool descending,
-        CancellationToken token
+        CancellationToken cancellationToken
     );
-    Task<CriterionDetail> CreateAsync(CancellationToken token);
-    Task<CriterionDetail> GetAsync(string slug, CancellationToken token);
-    Task<CriterionRevision> RevisionAsync(string slug, int number, CancellationToken token);
-    Task<CriterionDetail> SaveAsync(
+
+    /// <summary>Creates an empty initial draft using the organization defaults.</summary>
+    Task<CriterionDetail> CreateAsync(CancellationToken cancellationToken);
+
+    /// <summary>Returns the current draft, latest published revision and publication history for an existing definition.</summary>
+    Task<CriterionDetail> GetAsync(string slug, CancellationToken cancellationToken);
+
+    /// <summary>Returns the exact selected revision; published revisions are immutable.</summary>
+    Task<CriterionRevision> GetRevisionAsync(
+        string slug,
+        int number,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Saves an incomplete current draft after checking the expected aggregate version.</summary>
+    Task<CriterionDetail> SaveDraftAsync(
         string slug,
         SaveCriterionDraft request,
-        CancellationToken token
+        CancellationToken cancellationToken
     );
-    Task<CriterionDetail> PublishAsync(string slug, long expectedVersion, CancellationToken token);
-    Task<CriterionDetail> ReviseAsync(string slug, long expectedVersion, CancellationToken token);
-    Task<PagedResult<CriterionHistoryEntry>> HistoryAsync(
+
+    /// <summary>Publishes the current draft after validating content.</summary>
+    Task<CriterionDetail> PublishAsync(
+        string slug,
+        long expectedVersion,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Starts a draft from the latest published revision; conflicts when a draft already exists.</summary>
+    Task<CriterionDetail> ReviseAsync(
+        string slug,
+        long expectedVersion,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Returns a stable page of attributed accepted-change snapshots.</summary>
+    Task<PagedResult<CriterionHistoryEntry>> GetHistoryAsync(
         string slug,
         PageRequest page,
-        CancellationToken token
+        CancellationToken cancellationToken
     );
 }
 

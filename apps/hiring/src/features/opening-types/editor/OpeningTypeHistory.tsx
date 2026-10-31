@@ -18,10 +18,11 @@ export function OpeningTypeHistory({
   const [page, setPage] = useState({ pageIndex: 0, pageSize: 25 });
   const query = useQuery({
     queryKey: ['opening-type-history', account.user.id, organizationSlug, slug, page],
-    queryFn: () => openingTypesApi.history(organizationSlug, slug, page),
+    queryFn: () => openingTypesApi.getHistory(organizationSlug, slug, page),
     meta: { errorDisplay: 'inline' },
   });
   const titles: Record<string, string> = {
+    'opening-type.proposal-applied': t(($) => $['types.history.proposal-applied']),
     'opening-type.created': t(($) => $['types.history.created']),
     'opening-type.draft-saved': t(($) => $['types.history.draft-saved']),
     'opening-type.published': t(($) => $['types.history.published']),

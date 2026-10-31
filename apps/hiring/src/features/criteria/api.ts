@@ -16,13 +16,13 @@ const conversationPath = (
   conversationId: string,
 ) => ({ path: { organizationSlug, criterionSlug, conversationId } });
 export const api = {
-  defaults: (organizationSlug: string) =>
+  getScaleDefaults: (organizationSlug: string) =>
     unwrap(
       client.GET('/api/organizations/{organizationSlug}/hiring/criterion-defaults', {
         params: parameters(organizationSlug),
       }),
     ),
-  saveDefaults: (
+  saveScaleDefaults: (
     organizationSlug: string,
     body: components['schemas']['SaveCriterionScaleDefaults'],
   ) =>
@@ -32,7 +32,7 @@ export const api = {
         body,
       }),
     ),
-  criteria: (
+  list: (
     organizationSlug: string,
     query: {
       pageIndex: number;
@@ -54,13 +54,13 @@ export const api = {
         params: parameters(organizationSlug),
       }),
     ),
-  criterion: (organizationSlug: string, criterionSlug: string) =>
+  get: (organizationSlug: string, criterionSlug: string) =>
     unwrap(
       client.GET('/api/organizations/{organizationSlug}/hiring/criteria/{criterionSlug}', {
         params: path(organizationSlug, criterionSlug),
       }),
     ),
-  save: (
+  saveDraft: (
     organizationSlug: string,
     criterionSlug: string,
     body: components['schemas']['SaveCriterionDraft'],
@@ -93,14 +93,14 @@ export const api = {
         body: { expectedVersion },
       }),
     ),
-  revision: (organizationSlug: string, criterionSlug: string, number: number) =>
+  getRevision: (organizationSlug: string, criterionSlug: string, number: number) =>
     unwrap(
       client.GET(
         '/api/organizations/{organizationSlug}/hiring/criteria/{criterionSlug}/revisions/{number}',
         { params: { path: { organizationSlug, criterionSlug, number } } },
       ),
     ),
-  history: (
+  getHistory: (
     organizationSlug: string,
     criterionSlug: string,
     query: { pageIndex: number; pageSize: number },
@@ -110,20 +110,20 @@ export const api = {
         params: { ...path(organizationSlug, criterionSlug), query },
       }),
     ),
-  assistance: (organizationSlug: string) =>
+  getAssistanceStatus: (organizationSlug: string) =>
     unwrap(
       client.GET('/api/organizations/{organizationSlug}/hiring/criteria/assistance', {
         params: parameters(organizationSlug),
       }),
     ),
-  conversation: (organizationSlug: string, criterionSlug: string) =>
+  getLatestConversation: (organizationSlug: string, criterionSlug: string) =>
     unwrap(
       client.GET(
         '/api/organizations/{organizationSlug}/hiring/criteria/{criterionSlug}/conversation',
         { params: path(organizationSlug, criterionSlug) },
       ),
     ),
-  generate: (
+  generateProposal: (
     organizationSlug: string,
     criterionSlug: string,
     body: components['schemas']['GenerateCriterionProposal'],
@@ -134,7 +134,7 @@ export const api = {
         { params: path(organizationSlug, criterionSlug), body },
       ),
     ),
-  refine: (
+  refineProposal: (
     organizationSlug: string,
     criterionSlug: string,
     conversationId: string,
@@ -149,11 +149,11 @@ export const api = {
         },
       ),
     ),
-  adopt: (
+  applyProposal: (
     organizationSlug: string,
     criterionSlug: string,
     conversationId: string,
-    body: components['schemas']['AdoptCriterionProposal'],
+    body: components['schemas']['ApplyCriterionProposal'],
   ) =>
     unwrap(
       client.POST(
@@ -164,7 +164,7 @@ export const api = {
         },
       ),
     ),
-  discard: (
+  discardProposal: (
     organizationSlug: string,
     criterionSlug: string,
     conversationId: string,

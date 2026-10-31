@@ -41,7 +41,7 @@ public sealed class HiringCriteriaTests(FoundationFixture fixture)
         await Assert.ThrowsAsync<HiringValidationException>(() =>
             criteria.PublishAsync(created.Slug, created.Version, Token)
         );
-        var saved = await criteria.SaveAsync(
+        var saved = await criteria.SaveDraftAsync(
             created.Slug,
             new(Complete(), "Original notes", created.Version),
             Token
@@ -50,7 +50,7 @@ public sealed class HiringCriteriaTests(FoundationFixture fixture)
         Assert.Null(published.Draft);
         Assert.Equal(1, published.Published!.Number);
         await Assert.ThrowsAsync<HiringConflictException>(() =>
-            criteria.SaveAsync(
+            criteria.SaveDraftAsync(
                 published.Slug,
                 new(Complete("Changed"), "Other notes", published.Version),
                 Token
@@ -58,7 +58,7 @@ public sealed class HiringCriteriaTests(FoundationFixture fixture)
         );
         var draft = await criteria.ReviseAsync(published.Slug, published.Version, Token);
         Assert.Equal(2, draft.Draft!.Number);
-        var revised = await criteria.SaveAsync(
+        var revised = await criteria.SaveDraftAsync(
             draft.Slug,
             new(Complete("Revised APIs"), "Revised context", draft.Version),
             Token
@@ -69,10 +69,10 @@ public sealed class HiringCriteriaTests(FoundationFixture fixture)
             revision => Assert.Equal(2, revision.Number),
             revision => Assert.Equal(1, revision.Number)
         );
-        var first = await criteria.RevisionAsync(created.Slug, 1, Token);
+        var first = await criteria.GetRevisionAsync(created.Slug, 1, Token);
         Assert.Equal("HTTP APIs", first.Content.Name);
         Assert.Equal("Original notes", first.Context);
-        var history = await criteria.HistoryAsync(created.Slug, new(0, 100), Token);
+        var history = await criteria.GetHistoryAsync(created.Slug, new(0, 100), Token);
         Assert.Equal(6, history.TotalCount);
         Assert.Equal(2, history.Items.Count(x => x.Action == "criterion.published"));
         Assert.Equal("Revised APIs", second.PublishedRevisions[0].Name);
@@ -99,7 +99,7 @@ public sealed class HiringCriteriaTests(FoundationFixture fixture)
         for (var i = 0; i < 27; i++)
         {
             var created = await criteria.CreateAsync(Token);
-            await criteria.SaveAsync(
+            await criteria.SaveDraftAsync(
                 created.Slug,
                 new(Complete($"API {i:D2}"), "", created.Version),
                 Token
@@ -140,7 +140,7 @@ public sealed class HiringCriteriaTests(FoundationFixture fixture)
         await using var originalScope = fixture.Services(owner, organization);
         var criteria = originalScope.GetRequiredService<ICriteriaService>();
         var original = await criteria.CreateAsync(Token);
-        var saved = await criteria.SaveAsync(
+        var saved = await criteria.SaveDraftAsync(
             original.Slug,
             new(Complete(), "Current", original.Version),
             Token
@@ -149,10 +149,14 @@ public sealed class HiringCriteriaTests(FoundationFixture fixture)
         await Assert.ThrowsAsync<HiringConflictException>(() =>
             staleScope
                 .GetRequiredService<ICriteriaService>()
-                .SaveAsync(original.Slug, new(Complete("Stale"), "stale", original.Version), Token)
+                .SaveDraftAsync(
+                    original.Slug,
+                    new(Complete("Stale"), "stale", original.Version),
+                    Token
+                )
         );
         Assert.Equal("Current", (await criteria.GetAsync(saved.Slug, Token)).Draft!.Context);
-        Assert.Equal(2, (await criteria.HistoryAsync(saved.Slug, new(), Token)).TotalCount);
+        Assert.Equal(2, (await criteria.GetHistoryAsync(saved.Slug, new(), Token)).TotalCount);
     }
 
     [Fact]
@@ -170,7 +174,7 @@ public sealed class HiringCriteriaTests(FoundationFixture fixture)
         Assert.Empty((await criteria.ListAsync(new(), null, null, null, false, Token)).Items);
         await Assert.ThrowsAsync<AccessDeniedException>(() => criteria.CreateAsync(Token));
         await Assert.ThrowsAsync<AccessDeniedException>(() =>
-            scope.GetRequiredService<ICriterionConversations>().StatusAsync(Token)
+            scope.GetRequiredService<ICriterionConversations>().GetAssistanceStatusAsync(Token)
         );
     }
 
@@ -182,13 +186,13 @@ public sealed class HiringCriteriaTests(FoundationFixture fixture)
         var criteria = scope.GetRequiredService<ICriteriaService>();
         var record = await criteria.CreateAsync(Token);
         for (var i = 0; i < 4; i++)
-            record = await criteria.SaveAsync(
+            record = await criteria.SaveDraftAsync(
                 record.Slug,
                 new(Complete("Name " + i), "", record.Version),
                 Token
             );
-        var first = await criteria.HistoryAsync(record.Slug, new(0, 2), Token);
-        var second = await criteria.HistoryAsync(record.Slug, new(1, 2), Token);
+        var first = await criteria.GetHistoryAsync(record.Slug, new(0, 2), Token);
+        var second = await criteria.GetHistoryAsync(record.Slug, new(1, 2), Token);
         Assert.Equal(5, first.TotalCount);
         Assert.Equal(2, second.Items.Count);
         Assert.Empty(first.Items.Select(x => x.Id).Intersect(second.Items.Select(x => x.Id)));
@@ -282,7 +286,7 @@ public sealed class HiringCriteriaTests(FoundationFixture fixture)
         try
         {
             await Assert.ThrowsAsync<DbUpdateException>(() =>
-                criteria.SaveAsync(
+                criteria.SaveDraftAsync(
                     criterion.Slug,
                     new(Complete("Should roll back"), "", criterion.Version),
                     Token
@@ -299,7 +303,7 @@ public sealed class HiringCriteriaTests(FoundationFixture fixture)
                 (
                     await fresh
                         .GetRequiredService<ICriteriaService>()
-                        .HistoryAsync(criterion.Slug, new(), Token)
+                        .GetHistoryAsync(criterion.Slug, new(), Token)
                 ).TotalCount
             );
         }
@@ -348,7 +352,7 @@ public sealed class HiringCriteriaTests(FoundationFixture fixture)
         await using var scope = fixture.Services(owner, organization);
         var criteria = scope.GetRequiredService<ICriteriaService>();
         var criterion = await criteria.CreateAsync(Token);
-        criterion = await criteria.SaveAsync(
+        criterion = await criteria.SaveDraftAsync(
             criterion.Slug,
             new(Complete(), "", criterion.Version),
             Token

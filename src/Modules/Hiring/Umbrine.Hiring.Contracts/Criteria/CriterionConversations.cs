@@ -39,37 +39,53 @@ public sealed record RefineCriterionProposal(
     CriterionProposalScope Scope
 );
 
-public sealed record AdoptCriterionProposal(long ExpectedVersion, long ConversationVersion);
+public sealed record ApplyCriterionProposal(long ExpectedVersion, long ConversationVersion);
 
 public sealed record CloseCriterionConversation(long ConversationVersion);
 
 public sealed record CriterionAssistanceStatus(bool IsAvailable);
 
+/// <summary>Owns private, human-reviewed drafting conversations for the current organization and author.</summary>
+/// <remarks>Business writes occur only on explicit Apply. Mutations check permission, record/conversation versions and serialized conversation ownership; failed inference preserves the previously committed native head.</remarks>
 public interface ICriterionConversations
 {
-    Task<CriterionAssistanceStatus> StatusAsync(CancellationToken token);
-    Task<CriterionConversation?> GetAsync(string criterionSlug, CancellationToken token);
-    Task<CriterionConversation> GenerateAsync(
+    /// <summary>Checks whether the caller can use configured and funded assistance.</summary>
+    Task<CriterionAssistanceStatus> GetAssistanceStatusAsync(CancellationToken cancellationToken);
+
+    /// <summary>Returns this author's latest conversation, including its complete visible transcript, or null.</summary>
+    Task<CriterionConversation?> GetLatestConversationAsync(
+        string criterionSlug,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Starts a private proposal without creating or changing criterion business records.</summary>
+    Task<CriterionConversation> GenerateProposalAsync(
         string criterionSlug,
         GenerateCriterionProposal request,
-        CancellationToken token
+        CancellationToken cancellationToken
     );
-    Task<CriterionConversation> RefineAsync(
+
+    /// <summary>Resumes the selected checkpoint using the latest saved draft and human feedback.</summary>
+    Task<CriterionConversation> RefineProposalAsync(
         string criterionSlug,
         Guid conversationId,
         RefineCriterionProposal request,
-        CancellationToken token
+        CancellationToken cancellationToken
     );
-    Task<CriterionDetail> AdoptAsync(
+
+    /// <summary>Atomically applies the reviewed proposal and audit/provenance with its native workflow decision.</summary>
+    Task<CriterionDetail> ApplyProposalAsync(
         string criterionSlug,
         Guid conversationId,
-        AdoptCriterionProposal request,
-        CancellationToken token
+        ApplyCriterionProposal request,
+        CancellationToken cancellationToken
     );
-    Task<CriterionConversation> DiscardAsync(
+
+    /// <summary>Closes the pending proposal without reverting already applied business changes.</summary>
+    Task<CriterionConversation> DiscardProposalAsync(
         string criterionSlug,
         Guid conversationId,
         CloseCriterionConversation request,
-        CancellationToken token
+        CancellationToken cancellationToken
     );
 }

@@ -23,6 +23,7 @@ export function AssistantPanel({
   reviewing,
   stale,
   blocked,
+  applyBlocked = false,
   scope,
   scopes,
   onScopeChange,
@@ -39,6 +40,7 @@ export function AssistantPanel({
   reviewing: boolean;
   stale: boolean;
   blocked: boolean;
+  applyBlocked?: boolean;
   scope: string;
   scopes: AssistantScope[];
   onScopeChange: (value: string) => void;
@@ -89,7 +91,7 @@ export function AssistantPanel({
         )}
         {reviewing && (
           <div className="flex flex-wrap gap-2">
-            <Button disabled={pending || blocked || stale} onClick={onApply}>
+            <Button disabled={pending || blocked || applyBlocked || stale} onClick={onApply}>
               {t(($) => $['apply'])}
             </Button>
             <Button variant="outline" disabled={pending} onClick={onDiscard}>
@@ -108,13 +110,15 @@ export function AssistantPanel({
               .catch(() => {});
           }}
         >
-          <FieldSelect
-            label={t(($) => $['scope'])}
-            value={scope}
-            options={scopes}
-            onChange={onScopeChange}
-            disabled={pending || !available}
-          />
+          {scopes.length > 1 && (
+            <FieldSelect
+              label={t(($) => $['scope'])}
+              value={scope}
+              options={scopes}
+              onChange={onScopeChange}
+              disabled={pending || !available}
+            />
+          )}
           <label htmlFor={inputId} className="block text-sm font-medium">
             {t(($) => $['instruction'])}
           </label>

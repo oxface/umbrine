@@ -1,21 +1,20 @@
 using System.Text.Json;
-using Gloaming.ActorIdentity;
 using Gloaming.Auditing.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
-using Umbrine.Access.Contracts;
 using Umbrine.Contracts;
 using Umbrine.Hiring.Contracts.Criteria;
+using Umbrine.Hiring.Criteria.Authoring;
 using Umbrine.Hiring.Persistence;
 
 namespace Umbrine.Hiring.Criteria;
 
 internal sealed class CriteriaService(
     HiringDbContext db,
-    CriterionDefaults defaults,
-    HiringAccess access,
-    IActorContextAccessor actors,
+    ICriterionDefaults defaults,
+    CriterionAuthorization authorization,
+    CriterionAudit audit,
     TimeProvider clock
-) : ICriteriaService
+) : ICriteriaService, ICriterionAuthoring
 {
     public async Task<PagedResult<CriterionSummary>> ListAsync(
         PageRequest page,
@@ -23,14 +22,14 @@ internal sealed class CriteriaService(
         string? state,
         string? sort,
         bool descending,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
-        await access.RequireAsync(false, token);
+        await authorization.EnsureCanViewCriteriaAsync(cancellationToken);
         var offset = page.Offset;
         var query = CriteriaQueries.Current(db);
         query = CriteriaFilters.Apply(query, search, state);
-        var total = await query.CountAsync(token);
+        var total = await query.CountAsync(cancellationToken);
         var ordered = sort switch
         {
             null or "" or "name" => descending
@@ -46,137 +45,163 @@ internal sealed class CriteriaService(
             .Skip(offset)
             .Take(page.PageSize)
             .Select(x => new CriterionSummary(x.Slug, x.Name, x.HasDraft, x.PublishedRevision))
-            .ToArrayAsync(token);
+            .ToArrayAsync(cancellationToken);
         return new(items, page.PageIndex, page.PageSize, total);
     }
 
-    public async Task<CriterionDetail> CreateAsync(CancellationToken token)
+    public async Task<CriterionDetail> CreateAsync(CancellationToken cancellationToken)
     {
-        await access.RequireAsync(true, token);
-        await using var transaction = await db.Database.BeginTransactionAsync(token);
+        await authorization.EnsureCanMaintainCriteriaAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var criterion = AssessmentCriterion.Create(db.RequiredOrganization, clock.GetUtcNow());
         var content = new CriterionDraft(
             "",
             "",
-            (await defaults.ReadAsync(token))
+            (await defaults.GetAsync(cancellationToken))
                 .Levels.Select(x => new RubricLevelDraft(x.Key, x.Label, ""))
                 .ToArray()
         );
         var revision = CriterionRevisionRow.Create(criterion, 1, content, "");
         db.Criteria.Add(criterion);
         db.Revisions.Add(revision);
-        StageHistoryEntry(criterion, "criterion.created", revision);
-        await SaveChanges(token);
-        await transaction.CommitAsync(token);
-        return await Detail(criterion, token);
+        audit.StageRevisionChange(criterion, "criterion.created", revision);
+        await SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return await GetCriterionDetailAsync(criterion, cancellationToken);
     }
 
-    public async Task<CriterionDetail> GetAsync(string slug, CancellationToken token)
+    public async Task<CriterionDetail> GetAsync(string slug, CancellationToken cancellationToken)
     {
-        await access.RequireAsync(false, token);
-        return await Detail(await Find(slug, token), token);
+        await authorization.EnsureCanViewCriteriaAsync(cancellationToken);
+        return await GetCriterionDetailAsync(
+            await GetRequiredCriterionAsync(slug, cancellationToken),
+            cancellationToken
+        );
     }
 
-    public async Task<CriterionRevision> RevisionAsync(
+    public async Task<CriterionRevision> GetRevisionAsync(
         string slug,
         int number,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
-        await access.RequireAsync(false, token);
-        var criterion = await Find(slug, token);
+        await authorization.EnsureCanViewCriteriaAsync(cancellationToken);
+        var criterion = await GetRequiredCriterionAsync(slug, cancellationToken);
         var revision =
             await db
                 .Revisions.AsNoTracking()
                 .SingleOrDefaultAsync(
                     x => x.CriterionId == criterion.Id && x.Number == number,
-                    token
+                    cancellationToken
                 )
             ?? throw new CriterionNotFoundException();
-        return revision.Detail();
+        return revision.ToDetail();
     }
 
-    public Task<CriterionDetail> SaveAsync(
+    public Task<CriterionDetail> SaveDraftAsync(
         string slug,
         SaveCriterionDraft request,
-        CancellationToken token
+        CancellationToken cancellationToken
     ) =>
-        Change(
+        ExecuteDraftChangeAsync(
             slug,
             request.ExpectedVersion,
             (criterion, revision) => criterion.Save(revision, request.Content, request.Context),
             "criterion.draft-saved",
-            token
+            cancellationToken
         );
 
     public Task<CriterionDetail> PublishAsync(
         string slug,
         long expectedVersion,
-        CancellationToken token
+        CancellationToken cancellationToken
     ) =>
-        Change(
+        ExecuteDraftChangeAsync(
             slug,
             expectedVersion,
             (criterion, revision) => criterion.Publish(revision),
             "criterion.published",
-            token
+            cancellationToken
         );
 
     public async Task<CriterionDetail> ReviseAsync(
         string slug,
         long expectedVersion,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
-        await access.RequireAsync(true, token);
-        await using var transaction = await db.Database.BeginTransactionAsync(token);
-        var criterion = await Find(slug, token);
-        criterion.Check(expectedVersion);
+        await authorization.EnsureCanMaintainCriteriaAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var criterion = await GetRequiredCriterionAsync(slug, cancellationToken);
+        criterion.EnsureVersionMatches(expectedVersion);
         var published =
             await db.Revisions.SingleOrDefaultAsync(
                 x => x.CriterionId == criterion.Id && x.Number == criterion.PublishedNumber,
-                token
+                cancellationToken
             ) ?? throw new HiringConflictException();
         var revision = criterion.Revise(published);
         db.Revisions.Add(revision);
-        StageHistoryEntry(criterion, "criterion.revision-started", revision);
-        await SaveChanges(token);
-        await transaction.CommitAsync(token);
-        return await Detail(criterion, token);
+        audit.StageRevisionChange(criterion, "criterion.revision-started", revision);
+        await SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return await GetCriterionDetailAsync(criterion, cancellationToken);
     }
 
-    internal async Task<CriterionDetail> AdoptAsync(
-        AssessmentCriterion criterion,
+    async Task<CriterionAuthoringTarget> ICriterionAuthoring.GetTargetAsync(
+        string slug,
+        CancellationToken cancellationToken
+    )
+    {
+        await authorization.EnsureCanMaintainCriteriaAsync(cancellationToken);
+        var criterion = await GetRequiredCriterionAsync(slug, cancellationToken);
+        var draft = criterion.DraftNumber is null
+            ? null
+            : await GetCurrentDraftAsync(criterion, cancellationToken);
+        return new(criterion, draft);
+    }
+
+    async Task<CriterionDetail> ICriterionAuthoring.ApplyProposalAsync(
+        CriterionAuthoringTarget target,
         CriterionDraft proposal,
         Guid conversationId,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
-        var revision = await Draft(criterion, token);
-        criterion.Save(revision, proposal, revision.Context);
-        StageHistoryEntry(criterion, "criterion.proposal-applied", revision, conversationId);
-        await SaveChanges(token);
-        return await Detail(criterion, token);
+        await authorization.EnsureCanMaintainCriteriaAsync(cancellationToken);
+        if (db.Database.CurrentTransaction is null)
+            throw new InvalidOperationException(
+                "Criterion proposal adoption requires the caller's transaction."
+            );
+        var revision = target.CurrentDraft ?? throw new HiringConflictException();
+        target.Criterion.Save(revision, proposal, revision.Context);
+        audit.StageRevisionChange(
+            target.Criterion,
+            "criterion.proposal-applied",
+            revision,
+            conversationId
+        );
+        await SaveChangesAsync(cancellationToken);
+        return await GetCriterionDetailAsync(target.Criterion, cancellationToken);
     }
 
-    public async Task<PagedResult<CriterionHistoryEntry>> HistoryAsync(
+    public async Task<PagedResult<CriterionHistoryEntry>> GetHistoryAsync(
         string slug,
         PageRequest page,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
-        await access.RequireAsync(false, token);
+        await authorization.EnsureCanViewCriteriaAsync(cancellationToken);
         var offset = page.Offset;
-        var criterion = await Find(slug, token);
+        var criterion = await GetRequiredCriterionAsync(slug, cancellationToken);
         var key = criterion.Id.ToString("D");
         var query = db.Set<AuditRecord>().AsNoTracking().Where(x => x.SubjectKey == key);
-        var count = await query.CountAsync(token);
+        var count = await query.CountAsync(cancellationToken);
         var rows = await query
             .OrderByDescending(x => x.OccurredAt)
             .ThenByDescending(x => x.Id)
             .Skip(offset)
             .Take(page.PageSize)
-            .ToArrayAsync(token);
+            .ToArrayAsync(cancellationToken);
         return new(
             rows.Select(x => new CriterionHistoryEntry(
                     x.Id,
@@ -193,56 +218,63 @@ internal sealed class CriteriaService(
         );
     }
 
-    internal async Task<AssessmentCriterion> Find(string slug, CancellationToken token) =>
-        await db.Criteria.SingleOrDefaultAsync(x => x.Slug == slug, token)
+    private async Task<AssessmentCriterion> GetRequiredCriterionAsync(
+        string slug,
+        CancellationToken cancellationToken
+    ) =>
+        await db.Criteria.SingleOrDefaultAsync(x => x.Slug == slug, cancellationToken)
         ?? throw new CriterionNotFoundException();
 
-    internal async Task<CriterionRevisionRow> Draft(
+    private async Task<CriterionRevisionRow> GetCurrentDraftAsync(
         AssessmentCriterion criterion,
-        CancellationToken token
+        CancellationToken cancellationToken
     ) =>
         await db.Revisions.SingleOrDefaultAsync(
             x => x.CriterionId == criterion.Id && x.Number == criterion.DraftNumber,
-            token
+            cancellationToken
         ) ?? throw new HiringConflictException();
 
-    private async Task<CriterionDetail> Change(
+    private async Task<CriterionDetail> ExecuteDraftChangeAsync(
         string slug,
         long expected,
         Action<AssessmentCriterion, CriterionRevisionRow> change,
         string action,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
-        await access.RequireAsync(true, token);
-        await using var transaction = await db.Database.BeginTransactionAsync(token);
-        var criterion = await Find(slug, token);
-        criterion.Check(expected);
-        var revision = await Draft(criterion, token);
+        await authorization.EnsureCanMaintainCriteriaAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var criterion = await GetRequiredCriterionAsync(slug, cancellationToken);
+        criterion.EnsureVersionMatches(expected);
+        var revision = await GetCurrentDraftAsync(criterion, cancellationToken);
         change(criterion, revision);
-        StageHistoryEntry(criterion, action, revision);
-        await SaveChanges(token);
-        await transaction.CommitAsync(token);
-        return await Detail(criterion, token);
+        audit.StageRevisionChange(criterion, action, revision);
+        await SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return await GetCriterionDetailAsync(criterion, cancellationToken);
     }
 
-    private async Task<CriterionDetail> Detail(
+    private async Task<CriterionDetail> GetCriterionDetailAsync(
         AssessmentCriterion criterion,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var revisions = await db
             .Revisions.AsNoTracking()
             .Where(x => x.CriterionId == criterion.Id)
             .OrderByDescending(x => x.Number)
-            .ToArrayAsync(token);
-        var publicationTimes = await CriteriaQueries.PublicationTimesAsync(db, criterion.Id, token);
+            .ToArrayAsync(cancellationToken);
+        var publicationTimes = await CriteriaQueries.PublicationTimesAsync(
+            db,
+            criterion.Id,
+            cancellationToken
+        );
         return new(
             criterion.Id,
             criterion.Slug,
             criterion.Version,
-            revisions.SingleOrDefault(x => x.Number == criterion.DraftNumber)?.Detail(),
-            revisions.SingleOrDefault(x => x.Number == criterion.PublishedNumber)?.Detail(),
+            revisions.SingleOrDefault(x => x.Number == criterion.DraftNumber)?.ToDetail(),
+            revisions.SingleOrDefault(x => x.Number == criterion.PublishedNumber)?.ToDetail(),
             revisions
                 .Where(x => x.IsPublished)
                 .Select(x => new PublishedCriterionRevision(
@@ -254,43 +286,11 @@ internal sealed class CriteriaService(
         );
     }
 
-    private void StageHistoryEntry(
-        AssessmentCriterion criterion,
-        string action,
-        CriterionRevisionRow revision,
-        Guid? proposalSource = null
-    )
-    {
-        var now = clock.GetUtcNow();
-        new EfAudit<HiringDbContext>(db).Stage(
-            new AuditEntry(
-                Guid.CreateVersion7(now),
-                now,
-                actors.Current,
-                "hiring",
-                action,
-                "criterion",
-                criterion.Id.ToString("D"),
-                "accepted",
-                1,
-                JsonSerializer.SerializeToElement(
-                    new
-                    {
-                        criterion.Version,
-                        Revision = revision.Detail(),
-                        ProposalSource = proposalSource,
-                    }
-                ),
-                tenantKey: criterion.OrganizationId.ToString("D")
-            )
-        );
-    }
-
-    private async Task SaveChanges(CancellationToken token)
+    private async Task SaveChangesAsync(CancellationToken cancellationToken)
     {
         try
         {
-            await db.SaveChangesAsync(token);
+            await db.SaveChangesAsync(cancellationToken);
         }
         catch (DbUpdateConcurrencyException)
         {

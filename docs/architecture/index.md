@@ -8,6 +8,7 @@ own their specific behavior and technical specializations.
 | Document | Read for |
 | --- | --- |
 | [01-overview.md](01-overview.md) | Architectural goals, boundaries and evidence limits |
+| [03-coding-conventions.md](03-coding-conventions.md) | Agreed naming, contracts, documentation, endpoint composition, frontend behavior and enforcement |
 | [03-structure-and-stack.md](03-structure-and-stack.md) | Monorepo, selected frontend/build baseline, modules, contracts, hosts and Kafka messaging direction |
 | [03-identity-and-isolation.md](03-identity-and-isolation.md) | Admission, identity, cookies, credentials, tenancy and resource authorization |
 | [03-inference-and-data.md](03-inference-and-data.md) | Inference spending, pseudonymization, revisions, deletion and audit |

@@ -44,7 +44,7 @@ public static partial class EvaluationRunner
             ? checked(
                 operations
                 * (
-                    (settings.Calibration ? 0 : 1)
+                    (settings.Calibration ? 0 : suite.MaxGenerationCalls)
                     + (settings.Judge ? suite.JudgeCallsPerScenario : 0)
                 )
             )

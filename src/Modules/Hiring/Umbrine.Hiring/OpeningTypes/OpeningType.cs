@@ -24,7 +24,7 @@ internal sealed class OpeningType
                 ),
         };
 
-    internal void Check(long expected)
+    internal void EnsureVersionMatches(long expected)
     {
         if (Version != expected)
             throw new HiringConflictException();
@@ -64,7 +64,7 @@ internal sealed class OpeningType
             throw new HiringConflictException();
         DraftNumber = published.Number + 1;
         Version++;
-        return OpeningTypeRevisionRow.Create(this, DraftNumber.Value, published.Content());
+        return OpeningTypeRevisionRow.Create(this, DraftNumber.Value, published.ToDraft());
     }
 
     private void RequireDraft(OpeningTypeRevisionRow revision)
@@ -105,7 +105,7 @@ internal sealed class OpeningTypeRevisionRow
         return revision;
     }
 
-    internal OpeningTypeDraft Content() =>
+    internal OpeningTypeDraft ToDraft() =>
         new(
             Name,
             Description,

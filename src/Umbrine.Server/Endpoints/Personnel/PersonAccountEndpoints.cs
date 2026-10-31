@@ -5,18 +5,18 @@ namespace Umbrine.Server.Endpoints.Personnel;
 
 internal static class PersonAccountEndpoints
 {
-    internal static void Map(RouteGroupBuilder people)
+    internal static void Map(RouteGroupBuilder people, RouteGroupBuilder writes)
     {
         people
             .MapGet(
                 "/account-link-candidates",
-                (string organizationSlug, IPeople service, CancellationToken token) =>
-                    service.AccountCandidatesAsync(token)
+                (string organizationSlug, IPeople service, CancellationToken cancellationToken) =>
+                    service.AccountCandidatesAsync(cancellationToken)
             )
             .WithName("ListPersonAccountCandidates")
             .Produces(StatusCodes.Status307TemporaryRedirect);
 
-        people
+        writes
             .MapPut(
                 "/{personSlug}/account",
                 (
@@ -24,17 +24,16 @@ internal static class PersonAccountEndpoints
                     string personSlug,
                     LinkPersonAccount request,
                     IPeople service,
-                    CancellationToken token
-                ) => service.LinkAccountAsync(personSlug, request, token)
+                    CancellationToken cancellationToken
+                ) => service.LinkAccountAsync(personSlug, request, cancellationToken)
             )
-            .AddEndpointFilter<ValidateAntiforgery>()
             .ProducesProblem(400)
             .ProducesProblem(409)
             .ProducesProblem(422)
             .WithName("LinkPersonAccount")
             .Produces(StatusCodes.Status307TemporaryRedirect);
 
-        people
+        writes
             .MapPost(
                 "/{personSlug}/account/unlink",
                 (
@@ -42,10 +41,9 @@ internal static class PersonAccountEndpoints
                     string personSlug,
                     UnlinkPersonAccount request,
                     IPeople service,
-                    CancellationToken token
-                ) => service.UnlinkAccountAsync(personSlug, request, token)
+                    CancellationToken cancellationToken
+                ) => service.UnlinkAccountAsync(personSlug, request, cancellationToken)
             )
-            .AddEndpointFilter<ValidateAntiforgery>()
             .ProducesProblem(400)
             .ProducesProblem(409)
             .ProducesProblem(422)

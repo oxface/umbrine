@@ -27,18 +27,20 @@ export function useCriterionEditor(
         queryKey: ['criterion-history', account.user.id, organizationSlug, initial.slug],
       }),
     ]);
-  const accept = async (result: Criterion, replace: boolean) => {
+  const recordSavedRevision = async (result: Criterion) => {
     await client.cancelQueries({ queryKey: key });
     client.setQueryData(key, result);
     const revision = result.draft ?? result.published!;
     setRecord(result);
     setSaved(revision.content);
     setSavedContext(revision.context);
-    if (replace) {
-      setContent(revision.content);
-      setContext(revision.context);
-    }
     await invalidate();
+  };
+  const replaceFromSavedRecord = async (result: Criterion) => {
+    await recordSavedRevision(result);
+    const revision = result.draft ?? result.published!;
+    setContent(revision.content);
+    setContext(revision.context);
   };
   const save = useMutation({
     meta: { errorDisplay: 'inline' },
@@ -46,18 +48,18 @@ export function useCriterionEditor(
       content: Draft;
       context: string;
       expectedVersion: Criterion['version'];
-    }) => api.save(organizationSlug, initial.slug, request),
-    onSuccess: (result) => accept(result, false),
+    }) => api.saveDraft(organizationSlug, initial.slug, request),
+    onSuccess: (result) => recordSavedRevision(result),
   });
   const publish = useMutation({
     meta: { errorDisplay: 'inline' },
     mutationFn: () => api.publish(organizationSlug, initial.slug, record.version),
-    onSuccess: (result) => accept(result, true),
+    onSuccess: (result) => replaceFromSavedRecord(result),
   });
   const revise = useMutation({
     meta: { errorDisplay: 'inline' },
     mutationFn: () => api.revise(organizationSlug, initial.slug, record.version),
-    onSuccess: (result) => accept(result, true),
+    onSuccess: (result) => replaceFromSavedRecord(result),
   });
   const { mutate, isPending: saving, error: saveError } = save;
   useEffect(() => {
@@ -121,10 +123,10 @@ export function useCriterionEditor(
       save.reset();
       mutate({ content, context, expectedVersion: record.version });
     },
-    accept: (result: Criterion) => {
+    replaceFromSavedRecord: (result: Criterion) => {
       publish.reset();
       save.reset();
-      return accept(result, true);
+      return replaceFromSavedRecord(result);
     },
   };
 }

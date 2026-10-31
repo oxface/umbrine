@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { AssistantWorkspace } from '@umbrine/assistant';
+import { OpeningTypeAssistant } from './OpeningTypeAssistant';
 import { Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useAccount } from '@umbrine/auth';
@@ -57,6 +59,7 @@ export function OpeningTypeView({
             initial={record}
             canMaintain={permissions.canMaintainTypes}
             canViewCriteria={permissions.canViewCriteria}
+            canMaintainCriteria={permissions.canMaintain}
           />
         )}
       </QueryContent>
@@ -69,11 +72,13 @@ function OpeningTypeRecord({
   initial,
   canMaintain,
   canViewCriteria,
+  canMaintainCriteria,
 }: {
   organizationSlug: string;
   initial: OpeningType;
   canMaintain: boolean;
   canViewCriteria: boolean;
+  canMaintainCriteria: boolean;
 }) {
   const { t } = useTranslation('hiring');
   const { t: common } = useTranslation('common');
@@ -152,13 +157,34 @@ function OpeningTypeRecord({
           {
             value: 'definition',
             label: t(($) => $['editor']),
-            content: (
-              <OpeningTypeDefinition
-                organizationSlug={organizationSlug}
-                editor={editor}
-                canViewCriteria={canViewCriteria}
-              />
-            ),
+            content:
+              canMaintain && canViewCriteria && record.draft ? (
+                <AssistantWorkspace
+                  definitionLabel={t(($) => $['editor'])}
+                  definition={
+                    <OpeningTypeDefinition
+                      organizationSlug={organizationSlug}
+                      editor={editor}
+                      canViewCriteria={canViewCriteria}
+                    />
+                  }
+                  assistant={
+                    canMaintain && canViewCriteria && record.draft ? (
+                      <OpeningTypeAssistant
+                        organizationSlug={organizationSlug}
+                        editor={editor}
+                        canMaintainCriteria={canMaintainCriteria}
+                      />
+                    ) : undefined
+                  }
+                />
+              ) : (
+                <OpeningTypeDefinition
+                  organizationSlug={organizationSlug}
+                  editor={editor}
+                  canViewCriteria={canViewCriteria}
+                />
+              ),
           },
           {
             value: 'history',

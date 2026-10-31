@@ -18,7 +18,7 @@ internal sealed class CriterionDefaultsRow
     internal static CriterionDefaultsRow Create(Guid organization) =>
         new() { OrganizationId = organization };
 
-    internal CriterionScaleDefaults Detail() =>
+    internal CriterionScaleDefaults ToDetail() =>
         new(Version, JsonSerializer.Deserialize<RatingScaleLevel[]>(LevelsJson)!);
 
     internal void Change(SaveCriterionScaleDefaults request)
@@ -33,36 +33,39 @@ internal sealed class CriterionDefaultsRow
 
 internal sealed class CriterionDefaults(
     HiringDbContext db,
-    HiringAccess access,
+    CriterionAuthorization authorization,
     IActorContextAccessor actors,
     TimeProvider clock
 ) : ICriterionDefaults
 {
-    public async Task<CriterionScaleDefaults> GetAsync(CancellationToken token)
+    public async Task<CriterionScaleDefaults> GetAsync(CancellationToken cancellationToken)
     {
-        await access.RequireAsync(false, token);
-        return await ReadAsync(token);
+        await authorization.EnsureCanViewCriteriaAsync(cancellationToken);
+        return await ReadDefaultsAsync(cancellationToken);
     }
 
-    internal async Task<CriterionScaleDefaults> ReadAsync(CancellationToken token) =>
-        (await db.CriterionDefaults.AsNoTracking().SingleOrDefaultAsync(token))?.Detail()
-        ?? new(0, CriterionRatingScales.Proficiency);
+    private async Task<CriterionScaleDefaults> ReadDefaultsAsync(
+        CancellationToken cancellationToken
+    ) =>
+        (
+            await db.CriterionDefaults.AsNoTracking().SingleOrDefaultAsync(cancellationToken)
+        )?.ToDetail() ?? new(0, CriterionRatingScales.Proficiency);
 
     public async Task<CriterionScaleDefaults> SaveAsync(
         SaveCriterionScaleDefaults request,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
-        await access.RequireAsync(true, token);
-        await using var transaction = await db.Database.BeginTransactionAsync(token);
-        var row = await db.CriterionDefaults.SingleOrDefaultAsync(token);
+        await authorization.EnsureCanMaintainCriteriaAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var row = await db.CriterionDefaults.SingleOrDefaultAsync(cancellationToken);
         var isNew = row is null;
         row ??= CriterionDefaultsRow.Create(db.RequiredOrganization);
         row.Change(request);
         if (isNew)
             db.CriterionDefaults.Add(row);
 
-        var result = row.Detail();
+        var result = row.ToDetail();
         var now = clock.GetUtcNow();
         new EfAudit<HiringDbContext>(db).Stage(
             new AuditEntry(
@@ -81,7 +84,7 @@ internal sealed class CriterionDefaults(
         );
         try
         {
-            await db.SaveChangesAsync(token);
+            await db.SaveChangesAsync(cancellationToken);
         }
         catch (DbUpdateConcurrencyException)
         {
@@ -95,7 +98,7 @@ internal sealed class CriterionDefaults(
             throw new HiringConflictException();
         }
 
-        await transaction.CommitAsync(token);
+        await transaction.CommitAsync(cancellationToken);
         return result;
     }
 }

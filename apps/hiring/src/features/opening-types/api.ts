@@ -4,6 +4,13 @@ export type OpeningType = components['schemas']['OpeningTypeDetail'];
 export type OpeningTypeDraft = components['schemas']['OpeningTypeDraft'];
 export type OpeningTypeRevision = components['schemas']['OpeningTypeRevision'];
 export type CriterionReference = components['schemas']['OpeningTypeCriterionReference'];
+export type TypeConversation = components['schemas']['OpeningTypeConversation'];
+export type TypeProposal = components['schemas']['OpeningTypeProposal'];
+const conversationPath = (
+  organizationSlug: string,
+  openingTypeSlug: string,
+  conversationId: string,
+) => ({ path: { organizationSlug, openingTypeSlug, conversationId } });
 const path = (organizationSlug: string, openingTypeSlug: string) => ({
   path: { organizationSlug, openingTypeSlug },
 });
@@ -36,7 +43,7 @@ export const openingTypesApi = {
         params: path(organizationSlug, openingTypeSlug),
       }),
     ),
-  save: (
+  saveDraft: (
     organizationSlug: string,
     openingTypeSlug: string,
     body: components['schemas']['SaveOpeningTypeDraft'],
@@ -78,14 +85,14 @@ export const openingTypesApi = {
         },
       ),
     ),
-  revision: (organizationSlug: string, openingTypeSlug: string, number: number) =>
+  getRevision: (organizationSlug: string, openingTypeSlug: string, number: number) =>
     unwrap(
       client.GET(
         '/api/organizations/{organizationSlug}/hiring/opening-types/{openingTypeSlug}/revisions/{number}',
         { params: { path: { organizationSlug, openingTypeSlug, number } } },
       ),
     ),
-  history: (
+  getHistory: (
     organizationSlug: string,
     openingTypeSlug: string,
     query: { pageIndex: number; pageSize: number },
@@ -95,6 +102,75 @@ export const openingTypesApi = {
         '/api/organizations/{organizationSlug}/hiring/opening-types/{openingTypeSlug}/history',
         {
           params: { ...path(organizationSlug, openingTypeSlug), query },
+        },
+      ),
+    ),
+  getAssistanceStatus: (organizationSlug: string) =>
+    unwrap(
+      client.GET('/api/organizations/{organizationSlug}/hiring/opening-types/assistance', {
+        params: parameters(organizationSlug),
+      }),
+    ),
+  getLatestConversation: (organizationSlug: string, openingTypeSlug: string) =>
+    unwrap(
+      client.GET(
+        '/api/organizations/{organizationSlug}/hiring/opening-types/{openingTypeSlug}/conversation',
+        { params: path(organizationSlug, openingTypeSlug) },
+      ),
+    ),
+  generateProposal: (
+    organizationSlug: string,
+    openingTypeSlug: string,
+    body: components['schemas']['GenerateOpeningTypeProposal'],
+  ) =>
+    unwrap(
+      client.POST(
+        '/api/organizations/{organizationSlug}/hiring/opening-types/{openingTypeSlug}/conversations',
+        { params: path(organizationSlug, openingTypeSlug), body },
+      ),
+    ),
+  refineProposal: (
+    organizationSlug: string,
+    openingTypeSlug: string,
+    conversationId: string,
+    body: components['schemas']['RefineOpeningTypeProposal'],
+  ) =>
+    unwrap(
+      client.POST(
+        '/api/organizations/{organizationSlug}/hiring/opening-types/{openingTypeSlug}/conversations/{conversationId}/refine',
+        {
+          params: conversationPath(organizationSlug, openingTypeSlug, conversationId),
+          body,
+        },
+      ),
+    ),
+  applyProposal: (
+    organizationSlug: string,
+    openingTypeSlug: string,
+    conversationId: string,
+    body: components['schemas']['ApplyOpeningTypeProposal'],
+  ) =>
+    unwrap(
+      client.POST(
+        '/api/organizations/{organizationSlug}/hiring/opening-types/{openingTypeSlug}/conversations/{conversationId}/apply',
+        {
+          params: conversationPath(organizationSlug, openingTypeSlug, conversationId),
+          body,
+        },
+      ),
+    ),
+  discardProposal: (
+    organizationSlug: string,
+    openingTypeSlug: string,
+    conversationId: string,
+    conversationVersion: number | string,
+  ) =>
+    unwrap(
+      client.POST(
+        '/api/organizations/{organizationSlug}/hiring/opening-types/{openingTypeSlug}/conversations/{conversationId}/discard',
+        {
+          params: conversationPath(organizationSlug, openingTypeSlug, conversationId),
+          body: { conversationVersion },
         },
       ),
     ),

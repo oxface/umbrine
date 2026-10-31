@@ -12,7 +12,7 @@ export function useCriterionDefaultsEditor(organizationSlug: string, initial: Sc
   const save = useMutation({
     meta: { errorDisplay: 'inline' },
     mutationFn: () =>
-      api.saveDefaults(organizationSlug, { expectedVersion: initial.version, levels }),
+      api.saveScaleDefaults(organizationSlug, { expectedVersion: initial.version, levels }),
     onSuccess: (result: ScaleDefaults) =>
       client.setQueryData(['criterion-defaults', account.user.id, organizationSlug], result),
   });

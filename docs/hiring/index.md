@@ -14,7 +14,7 @@ Company-side coordination and assessment, informed by Folio. Hiring is [prioriti
 | [02-assessment.md](02-assessment.md) | Interviews, reusable plans versus candidate briefs, notes/transcript inputs, individual report content, independent feedback, approver decisions/material correction reviews, edit history, pipeline, candidates and handoff |
 | [03-folio-integration.md](03-folio-integration.md) | Pinned source, adoptable assets and unresolved migration boundaries |
 | [03-criterion-authoring-implementation.md](03-criterion-authoring-implementation.md) | Delivered criterion library/editor, shared assistant, native private checkpoint storage, publication, pagination and allowance configuration |
-| [03-opening-types-implementation.md](03-opening-types-implementation.md) | Delivered reusable assessment scopes, criterion revision links, publication, permissions and verification |
+| [03-opening-types-implementation.md](03-opening-types-implementation.md) | Delivered reusable assessment scopes, criterion revision links, publication, private catalogue-aware assistance, permissions and verification |
 | [03-first-authoring-design.md](03-first-authoring-design.md) | Working first-increment proposal: criterion/rubric authoring, editor-local assistance, model evals and native Aspire secret configuration |
 
 ## Ownership and dependencies
