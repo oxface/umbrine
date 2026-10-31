@@ -125,7 +125,7 @@ export function AssistantPanel({
           <Textarea
             id={inputId}
             value={instruction}
-            maxLength={4000}
+            className="min-h-[calc(4lh+1rem)] max-h-[calc(10lh+1rem)] resize-none overflow-y-auto"
             rows={4}
             onChange={(event) => setInstruction(event.target.value)}
             disabled={pending || !available}

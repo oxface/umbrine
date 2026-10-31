@@ -132,6 +132,14 @@ not identity. Different Opening targets alone do not justify duplicating a crite
 its rubric. One source section can overlap several existing criteria, as the combined tooling
 example demonstrates; do not force every match into a one-to-one merge.
 
+Compatible additional expectations for the same criterion are **Extend existing criterion**:
+preserve existing requirements and level meanings and add the missing source detail. A fuller
+description pasted against a shorter existing one can establish this need without an explicit
+"extend" instruction. Equivalent coverage uses ordinary reuse; conflicts, changed interpretation
+of existing thresholds or restructuring use broader reconciliation. Opening-specific targets
+remain on the Opening. Adding requirements can raise expectations, so publication and adoption
+of the resulting revision remain explicit.
+
 Show proposed changes and unresolved conflicts. Applying a proposal updates an editable draft;
 publication and adoption remain normal human actions. Published criteria used elsewhere do not
 change implicitly. Once adopted, the structured criterion/rubric and Opening type revisions are
@@ -149,13 +157,26 @@ wording through chat and inspect another proposal before applying. No per-criter
 workbench is required in this view, and generating/refining a proposal creates no criterion
 records by itself.
 
-One explicit Apply creates the reviewed criterion drafts/revisions and links their exact
-revisions to the Opening type draft. Reuse can target an existing draft or published revision
-unchanged. Reconciliation into an existing criterion is allowed only by starting a new revision
-when that criterion has no pending draft. The Opening type assistant never reconciles into or
-overwrites an existing pending revision. If one exists, reuse it unchanged, coordinate with its
-maintainer, or explicitly choose a separate criterion; do not silently fall back to duplication.
-Recheck this condition and captured versions at Apply; a conflict must leave the batch unapplied.
+One explicit Apply creates the reviewed criterion drafts/revisions, extends reviewed existing
+drafts and links their exact revisions to the Opening type draft. Equivalent assessment coverage
+uses Reuse, even when wording differs. A genuinely distinct subject creates a new criterion.
+Compatible additional detail uses Extend: preserve existing expectations and level meanings and
+show the additions with an expandable before/after preview. Extension updates an observed pending
+draft in place; if only a published criterion exists, it creates a new draft revision instead.
+Published revisions remain immutable. Explicit Apply is sufficient; no separate criterion-editor
+visit is required for these reviewed extensions. Generation/refinement still performs no business writes.
+
+Show when the selected pending draft is shared by other Opening types: extending that same draft
+also changes the content those draft types reference. The "before" preview is the server's observed
+source content, rather than model-authored claims. Recheck exact source/aggregate versions and
+current draft/publication state at Apply. Concurrent changes refuse the whole batch, preserving
+human edits and requiring regeneration. All updates, references, audit and workflow state commit
+together; maintainers need criterion-maintenance authority for extension.
+
+Conflicting requirements, changed level meanings or restructuring are broader reconciliation.
+A pending-draft reconciliation continues to identify an editing-required handoff and links unchanged;
+it cannot be disguised as additive extension. Reconcile separately in its editor or explicitly choose
+a distinct criterion. Publication remains a separate human action for both criteria and Opening types.
 
 After application, detailed criterion changes and reconciliation happen in the individual
 criterion editor through its manual controls and assistant. The Opening type conversation can

@@ -96,6 +96,65 @@ public sealed class ObservedCriterionReferencesTests
         );
     }
 
+    [Theory]
+    [InlineData(CriterionChangeIntent.Reconcile)]
+    public void ObservedReferences_PendingEditIntent_AdmitsUnchangedDraftAndRejectsPublishedHandoff(
+        CriterionChangeIntent intent
+    )
+    {
+        var proposal = Proposal();
+        proposal = proposal with
+        {
+            Criteria = [proposal.Criteria[0] with { ChangeIntent = intent }],
+        };
+        var published = new ObservedCriterionReferences("{}");
+        published.Record(Source);
+        Assert.Throws<InferenceException>(() => published.ValidateObservedReferences(proposal));
+
+        var pending = new ObservedCriterionReferences("{}");
+        pending.Record(
+            Source with
+            {
+                HasDraft = true,
+                Revision = Source.Revision with { IsPublished = false },
+            }
+        );
+        pending.ValidateObservedReferences(proposal);
+        Assert.Null(proposal.Criteria[0].Content);
+    }
+
+    [Theory]
+    [InlineData(CriterionChangeIntent.Extend, false, true)]
+    [InlineData(CriterionChangeIntent.Reconcile, false, false)]
+    [InlineData(null, false, false)]
+    [InlineData(CriterionChangeIntent.Extend, true, false)]
+    public void ObservedReferences_PendingDraftRevision_OnlyAdmitsObservedExtension(
+        CriterionChangeIntent? intent,
+        bool publishedSource,
+        bool admitted
+    )
+    {
+        var references = new ObservedCriterionReferences("{}");
+        references.Record(
+            Source with
+            {
+                HasDraft = true,
+                Revision = Source.Revision with { IsPublished = publishedSource },
+            }
+        );
+        var proposal = Proposal(CriterionSuggestionAction.Revise);
+        proposal = proposal with
+        {
+            Criteria = [proposal.Criteria[0] with { ChangeIntent = intent }],
+        };
+        if (admitted)
+            references.ValidateObservedReferences(proposal);
+        else
+            Assert.Throws<InferenceException>(() =>
+                references.ValidateObservedReferences(proposal)
+            );
+    }
+
     [Fact]
     public async Task CriterionTool_ReadCurrentDraft_RedactsNotesAndRecordsExactObservation()
     {

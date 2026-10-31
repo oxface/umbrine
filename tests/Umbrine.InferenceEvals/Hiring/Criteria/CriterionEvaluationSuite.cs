@@ -24,8 +24,69 @@ public static class CriterionEvaluationSuite
         using var data = new MemoryStream();
         await stream.CopyToAsync(data, token);
         var bytes = data.ToArray();
-        var datasetVersion = Convert.ToHexStringLower(SHA256.HashData(bytes));
         var cases = JsonSerializer.Deserialize<CriterionCase[]>(bytes, JsonSerializerOptions.Web)!;
+        var sourceCase = new CriterionCase(
+            "source-detail",
+            new(
+                RubricSourceExamples.Notes,
+                null,
+                "Create a Software architecture criterion from these notes."
+            ),
+            RubricSourceExamples.Architecture,
+            [],
+            Tags: ["authoring", "source-fidelity"]
+        );
+        var extendCase = new CriterionCase(
+            "extend-existing",
+            new("", RubricSourceExamples.Summarized, RubricSourceExamples.ExpertNotes),
+            RubricSourceExamples.Architecture,
+            ["name", "description", "levelStructure"],
+            Tags: ["refinement", "source-fidelity", "extension"]
+        );
+        cases = calibration
+            ?
+            [
+                .. cases,
+                sourceCase with
+                {
+                    Id = "preserved-source-detail",
+                    Split = "development",
+                },
+                sourceCase with
+                {
+                    Id = "lost-source-detail",
+                    Fixture = RubricSourceExamples.Summarized,
+                    ExpectedQuality = false,
+                    Split = "validation",
+                },
+                sourceCase with
+                {
+                    Id = "requested-source-summary",
+                    Input = sourceCase.Input with
+                    {
+                        Feedback =
+                            "Summarize the Expert level to one sentence with only its high-level responsibilities. Keep the other levels unchanged.",
+                    },
+                    Fixture = RubricSourceExamples.Summarized,
+                    Split = "validation",
+                },
+                extendCase with
+                {
+                    Id = "extended-existing-detail",
+                    Split = "development",
+                },
+                extendCase with
+                {
+                    Id = "ignored-extension-detail",
+                    Fixture = RubricSourceExamples.Summarized,
+                    ExpectedQuality = false,
+                    Split = "validation",
+                },
+            ]
+            : [.. cases, sourceCase, extendCase];
+        var datasetVersion = Convert.ToHexStringLower(
+            SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(cases, JsonSerializerOptions.Web))
+        );
         return new(
             "Hiring.Criterion",
             CriterionDraftAgent.DefaultModel,

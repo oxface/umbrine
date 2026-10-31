@@ -186,6 +186,18 @@ public sealed class OpeningTypeProposalRulesTests
             },
             { "reuse changes content", Proposal(Reuse with { Content = CriterionExamples.Draft }) },
             {
+                "create has change intent",
+                Proposal(Create with { ChangeIntent = CriterionChangeIntent.Extend })
+            },
+            {
+                "reuse cannot apply extension",
+                Proposal(Reuse with { ChangeIntent = CriterionChangeIntent.Extend })
+            },
+            {
+                "unknown change intent",
+                Proposal(Reuse with { ChangeIntent = (CriterionChangeIntent)999 })
+            },
+            {
                 "revise without content",
                 Proposal(Reuse with { Action = CriterionSuggestionAction.Revise })
             },

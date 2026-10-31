@@ -44,9 +44,20 @@ public sealed class OpeningTypeEvaluator(
                     && source.Revision.Number == item.Revision
                     && (
                         item.Action == CriterionSuggestionAction.Reuse
-                        || !source.HasDraft
-                            && source.Revision.IsPublished
-                            && source.Revision.Number == source.LatestPublishedRevision
+                            && (
+                                item.ChangeIntent is null
+                                || item.ChangeIntent == CriterionChangeIntent.Reconcile
+                                    && source.HasDraft
+                                    && !source.Revision.IsPublished
+                            )
+                        || item.Action == CriterionSuggestionAction.Revise
+                            && (
+                                source.Revision.IsPublished
+                                    ? !source.HasDraft
+                                        && source.Revision.Number == source.LatestPublishedRevision
+                                    : source.HasDraft
+                                        && item.ChangeIntent == CriterionChangeIntent.Extend
+                            )
                             && item.Content!.Levels.Select(x => (x.Key, x.Label))
                                 .SequenceEqual(
                                     source.Revision.Content.Levels.Select(x => (x.Key, x.Label))

@@ -91,10 +91,31 @@ test('Opening type assistant refines catalogue choices and continues after atomi
   await hiring.getByRole('button', { name: 'Assistant', exact: true }).click();
   await expect(definition).toBeHidden();
   const assistant = hiring.getByRole('region', { name: 'Drafting assistant', exact: true });
-  await assistant
-    .getByLabel('Instructions', { exact: true })
-    .fill('Revise Testing and create a missing engineering criterion.');
+  const instructions = assistant.getByLabel('Instructions', { exact: true });
+  const pastedNotes =
+    'Revise Testing and create a missing engineering criterion.\n' +
+    'Describe observable behavior and practical evidence.\n'.repeat(650) +
+    'Final note: preserve the requested scope.';
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: hiringOrigin });
+  await hiring.evaluate((text) => navigator.clipboard.writeText(text), pastedNotes);
+  await instructions.focus();
+  await instructions.press('ControlOrMeta+V');
+  await expect(instructions).toHaveValue(pastedNotes);
+  expect(
+    await instructions.evaluate((element) => ({
+      scrolls: element.scrollHeight > element.clientHeight,
+      height: element.clientHeight,
+    })),
+  ).toEqual({ scrolls: true, height: expect.any(Number) });
+  expect((await instructions.boundingBox())!.height).toBeLessThanOrEqual(260);
+  await hiring.screenshot({ path: '.artifacts/hiring/assistant-long-input-mobile.png' });
   await assistant.getByRole('button', { name: 'Draft with AI', exact: true }).click();
+  await expect(instructions).toHaveValue('');
+  const typeSlug = new URL(typeUrl).pathname.split('/').at(-1)!;
+  const conversation = (await (
+    await hiring.request.get(`${prefix}/opening-types/${typeSlug}/conversation`)
+  ).json()) as components['schemas']['OpeningTypeConversation'];
+  expect(conversation.messages.find((message) => message.role === 'user')?.text).toBe(pastedNotes);
   const proposal = assistant.getByLabel('Proposed changes', { exact: true });
   await expect(proposal.getByText('Revise published criterion', { exact: true })).toBeVisible();
   await expect(proposal.getByText('Create criterion draft', { exact: true })).toBeVisible();
@@ -112,6 +133,11 @@ test('Opening type assistant refines catalogue choices and continues after atomi
     ((await (await hiring.request.get(`${prefix}/criteria`)).json()) as { totalCount: number })
       .totalCount,
   ).toBe(1);
+  const oversizedNotes = 'x'.repeat(600000);
+  await instructions.fill(oversizedNotes);
+  await assistant.getByRole('button', { name: 'Refine proposal', exact: true }).click();
+  await expect(assistant.getByRole('alert')).toContainText('128K estimated-token input limit');
+  await expect(instructions).toHaveValue(oversizedNotes);
   await assistant
     .getByLabel('Instructions', { exact: true })
     .fill('Reuse existing unchanged; mention error handling in description.');
@@ -145,6 +171,59 @@ test('Opening type assistant refines catalogue choices and continues after atomi
     ((await (await hiring.request.get(`${prefix}/criteria`)).json()) as { totalCount: number })
       .totalCount,
   ).toBe(2);
+  const beforeExtension = (await (
+    await hiring.request.get(`${prefix}/opening-types/${typeSlug}`)
+  ).json()) as components['schemas']['OpeningTypeDetail'];
+  const pendingReference = beforeExtension.draft!.criteria.find((item) => !item.isPublished)!;
+  const sharedType = (await (
+    await hiring.request.post(`${prefix}/opening-types`, { headers })
+  ).json()) as components['schemas']['OpeningTypeDetail'];
+  expect(
+    (
+      await hiring.request.put(`${prefix}/opening-types/${sharedType.slug}/draft`, {
+        headers,
+        data: {
+          expectedVersion: sharedType.version,
+          content: {
+            name: 'Another opening type',
+            description: 'Shared draft scope',
+            backgroundNotes: '',
+            criteria: [
+              {
+                criterionSlug: pendingReference.criterionSlug,
+                revision: pendingReference.revision,
+              },
+            ],
+          },
+        },
+      })
+    ).ok(),
+  ).toBe(true);
+  await instructions.fill('Extend existing criteria with additional source detail; reuse only.');
+  await assistant.getByRole('button', { name: 'Draft with AI', exact: true }).click();
+  await expect(proposal.getByText('Extend existing criterion', { exact: true })).toHaveCount(2);
+  const extension = proposal.getByRole('listitem').filter({ hasText: 'Engineering practice' });
+  await expect(extension.getByRole('note')).toContainText('1 other Opening type.');
+  await extension.getByRole('button', { name: 'Preview rubric', exact: true }).click();
+  await expect(extension.getByRole('region', { name: 'Before', exact: true })).toBeVisible();
+  await expect(
+    extension.getByRole('region', { name: 'After applying', exact: true }),
+  ).toContainText('Additional source detail.');
+  await hiring.screenshot({
+    path: '.artifacts/hiring/extend-pending-preview-mobile.png',
+    fullPage: true,
+  });
+  await assistant.getByRole('button', { name: 'Apply proposal', exact: true }).click();
+  await expect(proposal).toHaveCount(0);
+  const updatedCriteria = (await (
+    await hiring.request.get(`${prefix}/criteria`)
+  ).json()) as components['schemas']['PagedResultOfCriterionSummary'];
+  const pendingCriterion = updatedCriteria.items.find((x) => x.name === 'Engineering practice')!;
+  const updatedDraft = (await (
+    await hiring.request.get(`${prefix}/criteria/${pendingCriterion.slug}`)
+  ).json()) as components['schemas']['CriterionDetail'];
+  expect(updatedDraft.draft!.content.description).toContain('Additional source detail.');
+  expect(updatedDraft.draft!.number).toBe(1);
   await hiring.setViewportSize({ width: 1440, height: 1000 });
   await expect(definition).toBeVisible();
   await expect(assistant).toBeVisible();

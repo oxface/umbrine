@@ -61,12 +61,13 @@ internal static class EvaluationProfiles
         settings["MaxCalls"] = name switch
         {
             "offline" => "1",
-            "generate" => "11",
+            "generate" => "13",
             "smoke" => "4",
-            "regression" => "44",
-            "compare" => "88",
-            "calibration" => "8",
-            "calibration-development" or "calibration-validation" => "4",
+            "regression" => "52",
+            "compare" => "104",
+            "calibration" => "13",
+            "calibration-development" => "6",
+            "calibration-validation" => "7",
             _ => throw new ArgumentException(
                 "Select a documented evaluation profile.",
                 nameof(name)
@@ -110,7 +111,7 @@ internal static class EvaluationProfiles
 
         if (
             !int.TryParse(settings["MaxCalls"], CultureInfo.InvariantCulture, out var calls)
-            || calls is < 1 or > 100
+            || calls is < 1 or > 200
             || !int.TryParse(
                 settings["TimeoutSeconds"],
                 CultureInfo.InvariantCulture,
@@ -118,7 +119,7 @@ internal static class EvaluationProfiles
             )
             || timeout < 1
         )
-            throw new ArgumentException("Supply a call budget of 1–100 and a positive timeout.");
+            throw new ArgumentException("Supply a call budget of 1–200 and a positive timeout.");
 
         return new EvaluationProfile(settings);
     }

@@ -14,13 +14,13 @@ public sealed class EvaluationProfilesTests
     }
 
     [Theory]
-    [InlineData("generate", "11")]
+    [InlineData("generate", "13")]
     [InlineData("smoke", "4")]
-    [InlineData("regression", "44")]
-    [InlineData("compare", "88")]
-    [InlineData("calibration", "8")]
-    [InlineData("calibration-development", "4")]
-    [InlineData("calibration-validation", "4")]
+    [InlineData("regression", "52")]
+    [InlineData("compare", "104")]
+    [InlineData("calibration", "13")]
+    [InlineData("calibration-development", "6")]
+    [InlineData("calibration-validation", "7")]
     public void EvaluationProfiles_NamedRun_HasExplicitCallBudget(string name, string budget)
     {
         Assert.Equal(budget, EvaluationProfiles.Create(name, Configuration()).Settings["MaxCalls"]);
@@ -76,7 +76,7 @@ public sealed class EvaluationProfilesTests
 
     [Theory]
     [InlineData("0")]
-    [InlineData("101")]
+    [InlineData("201")]
     [InlineData("not-a-number")]
     public void EvaluationProfiles_InvalidBudget_FailsBeforeAppHostCreation(string budget)
     {

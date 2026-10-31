@@ -35,7 +35,7 @@ authoring now supplies the [shared EF history provider](03-agent-persistence-imp
 whose immutable snapshot reference lives in native session state. MAF's built-in agent binding
 serializes that session into the configured workflow checkpoint.
 
-The criterion agent owns its model default (currently Terra), 4,096 output tokens and low
+The criterion agent owns its model default (currently Terra), 32,768 output tokens and low
 reasoning. Callers can supply native `ChatOptions`, including sampling/reasoning choices. Agent
 construction fixes only its identity, instructions and output contract. Its schema is derived
 from `CriterionDraft` through `ForJsonSchema<CriterionDraft>`; the inspected Responses adapter's
@@ -46,6 +46,18 @@ reads `.Result`, then applies business rules, stores the proposal and emits its 
 request. It does not concatenate JSON or call a model again. `CriterionDraftRules` owns domain
 bounds; the selected rating scale is input configuration, with a business-owned proficiency
 default. The agent no longer hardcodes the scale.
+Both authoring prompts preserve substantive source expectations, qualifiers and examples at their
+original rubric levels unless the user requests summarization. Paraphrasing is allowed; silently
+dropping distinct assessment content is not. The Criterion output allowance was raised from 4K
+to 32K to accommodate detailed rubrics; this reserves capacity rather than requiring long output.
+The semantic judges and source-detail regression/calibration cases enforce the same distinction.
+Opening type proposals also distinguish an additive Extend intent from broader reconciliation.
+The intent accompanies the existing Reuse/Revise operation: Extend with full content updates an
+observed pending draft on explicit Apply or creates a new draft revision from a published source.
+Only conflicting pending-draft reconciliation keeps an unchanged editing handoff. Current evals reproduce the
+shortened Expert description, its complete source, an already complete match and individual
+criterion repair. Call budgets remain explicit; the configurable admission ceiling is now 200
+calls to accommodate the 104-call two-model comparison and 117-call Opening type regression.
 
 ## Working-context retention
 
@@ -61,8 +73,19 @@ The allowance transport separately rejects serialized message payloads over 2 Mi
 old 120,000-byte cap that could refuse calls before the expanded token window was reached.
 Allowance reservations still conservatively count encoded bytes plus output/instruction overhead.
 
-This is history retention, not a hard bound on one large input or an in-flight tool loop.
-It deliberately loses older chat context; current saved content/Background notes and, for
+The shared composer has no HTML character cutoff: pasted messages stay intact. Both authoring
+agents admit their complete serialized current input (draft, Background notes, instructions and,
+for Opening types, the previous proposal) using MAF's native `CompactionMessageIndex` estimate
+against the same 128K budget. This replaces the original 4,000-character instruction limit and
+24,000/240,000-character serialized-input limits. Oversized submissions return the localized
+input-limit error before inference; the composer retains them for editing. Its height grows from
+four to ten lines, then scrolls internally on desktop and mobile.
+
+The pinned native estimator uses UTF-8 text bytes / 4 when no tokenizer is supplied. Admission
+checks the current input; history reduction handles retained turns. Neither is an exact
+model-tokenizer bound, and they do not bound an in-flight tool loop or include static instructions
+and tool schemas in the current-input estimate. History reduction deliberately loses older chat
+context; current saved content/Background notes and, for
 Opening types, the latest proposal are supplied again on refinement. The independent visible
 transcript remains complete, as do audit and committed checkpoint ownership. No bespoke
 compaction algorithm or Gloaming change is introduced. The native compaction API is experimental
@@ -259,15 +282,15 @@ explicit comparison profile selects both generation models.
 
 | Command | Scenario | Maximum provider calls |
 | --- | --- | --- |
-| `pnpm evals:offline` | Eleven deterministic fixture cases; no Aspire or credentials needed | 0 |
+| `pnpm evals:offline` | Thirteen deterministic fixture cases; no Aspire or credentials needed | 0 |
 | `pnpm evals:offline:aspire` | Same fixtures through the isolated eval AppHost lifecycle | 0 |
-| `pnpm evals:generate` | Eleven live generations with deterministic checks, no judges | 11 |
+| `pnpm evals:generate` | Thirteen live generations with deterministic checks, no judges | 13 |
 | `pnpm evals:smoke` | One live case with relevance, coherence and domain judges | 4 |
-| `pnpm evals:regression` | All eleven cases with all three judges | 44 |
-| `pnpm evals:compare` | Judged eleven-case matrix on Terra and Sol | 88 |
-| `pnpm evals:calibrate:development` | Four fixed development proposals, domain judge only | 4 |
-| `pnpm evals:calibrate:validation` | Four fixed validation proposals, domain judge only | 4 |
-| `pnpm evals:calibrate` | All eight fixed calibration proposals | 8 |
+| `pnpm evals:regression` | All thirteen cases with all three judges | 52 |
+| `pnpm evals:compare` | Judged thirteen-case matrix on Terra and Sol | 104 |
+| `pnpm evals:calibrate:development` | Six fixed development proposals, domain judge only | 6 |
+| `pnpm evals:calibrate:validation` | Seven fixed validation proposals, domain judge only | 7 |
+| `pnpm evals:calibrate` | All thirteen fixed calibration proposals | 13 |
 
 AppHost-backed commands select an explicit xUnit test in `tests/Umbrine.AppHostTests`.
 `Aspire.Hosting.Testing` 13.6.4 builds and starts the eval AppHost in the test process, gives it
@@ -287,7 +310,7 @@ Command names are retained; overrides now use native .NET test environment optio
 ```bash
 pnpm evals:smoke --environment Evaluation__Case=refine-description
 pnpm evals:generate --environment Evaluation__Case=english-scale --environment Evaluation__MaxCalls=1
-pnpm evals:regression --environment Evaluation__Repetitions=2 --environment Evaluation__MaxCalls=88
+pnpm evals:regression --environment Evaluation__Repetitions=2 --environment Evaluation__MaxCalls=104
 pnpm evals:smoke --environment Evaluation__Models=gpt-6.1-sol
 pnpm evals:config
 ```
@@ -430,7 +453,7 @@ The 29 October development direction is to run offline checks routinely, select 
 for live checks when changing an agent/prompt/schema/settings, then run one bounded relevant
 regression suite before completing that feature slice. Use the agent's configured model; model
 comparisons remain explicit. A normal one-case judged criterion run uses up to four calls, and
-the current eleven-case judged suite uses up to 44. All paid runs retain an explicit allowance.
+the current thirteen-case judged suite uses up to 52. All paid runs retain an explicit allowance.
 
 Nightly regression is an optional later CI choice, not a configured automation. If adopted,
 bound its suite and budget and skip unchanged agent/prompt/dataset/configuration versions.

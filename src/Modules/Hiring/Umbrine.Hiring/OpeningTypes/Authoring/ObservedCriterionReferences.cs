@@ -15,6 +15,9 @@ internal sealed class ObservedCriterionReferences(string serializedReferences)
             serializedReferences
         ) ?? [];
 
+    internal CriterionRevision GetObservedRevision(string slug, int revision) =>
+        observed[$"{slug}/{revision}"].Revision;
+
     internal string Serialize() => JsonSerializer.Serialize(observed);
 
     internal void Record(CriterionCatalogueEntry entry) =>
@@ -29,11 +32,19 @@ internal sealed class ObservedCriterionReferences(string serializedReferences)
             if (
                 !observed.TryGetValue($"{item.CriterionSlug}/{item.Revision}", out var source)
                 || source.Version != item.ExpectedVersion
+                || item.Action == CriterionSuggestionAction.Reuse
+                    && item.ChangeIntent is not null
+                    && (
+                        item.ChangeIntent != CriterionChangeIntent.Reconcile
+                        || !source.HasDraft
+                        || source.Revision.IsPublished
+                    )
                 || item.Action == CriterionSuggestionAction.Revise
                     && (
-                        source.HasDraft
-                        || !source.Revision.IsPublished
-                        || source.Revision.Number != source.LatestPublishedRevision
+                        source.Revision.IsPublished
+                            ? source.HasDraft
+                                || source.Revision.Number != source.LatestPublishedRevision
+                            : !source.HasDraft || item.ChangeIntent != CriterionChangeIntent.Extend
                     )
             )
                 throw new InferenceException(InferenceFailure.InvalidOutput);

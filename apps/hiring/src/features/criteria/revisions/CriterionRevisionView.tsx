@@ -1,4 +1,4 @@
-import { Link } from '@tanstack/react-router';
+import { Link, Navigate } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useAccount } from '@umbrine/auth';
 import { useTranslation } from '@umbrine/i18n';
@@ -29,6 +29,15 @@ export function CriterionRevisionView({
     queryFn: () => api.getRevision(organizationSlug, criterionSlug, Number(revisionNumber)),
     meta: { errorDisplay: 'inline' },
   });
+  if (query.isSuccess && !query.isFetching && query.data.isPublished === false)
+    return (
+      <Navigate
+        to="/organizations/$organizationSlug/criteria/$criterionSlug"
+        params={{ organizationSlug, criterionSlug }}
+        replace
+      />
+    );
+
   return (
     <div className="space-y-5">
       <Link

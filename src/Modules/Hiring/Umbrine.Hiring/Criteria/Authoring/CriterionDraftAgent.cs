@@ -12,7 +12,7 @@ namespace Umbrine.Hiring.Criteria.Authoring;
 public static class CriterionDraftAgent
 {
     public const string DefaultModel = "gpt-6.1-terra";
-    public const string PromptVersion = "criterion-v5";
+    public const string PromptVersion = "criterion-v7";
     public const string SchemaVersion = "criterion-v2";
 
     private const string Instructions = """
@@ -24,6 +24,14 @@ public static class CriterionDraftAgent
         cover only those fields. Preserve fields outside Scope from CurrentDraft, even if incomplete.
         Complete the requested fields; do not fill or require unrelated unfinished fields.
         Preserve supplied rubric meanings. Do not map levels to employee seniority.
+        When source descriptions or level definitions are supplied, preserve every substantive
+        assessment expectation, qualifier and example at its original level. Rewording is allowed;
+        shortening or summarizing requires an explicit request. Do not replace detailed source
+        requirements with a generic summary. Develop useful content when the source is sparse.
+        If new source text extends the same subject, combine its compatible additions with the
+        existing draft's expectations at the relevant levels. Re-pasting a fuller level description
+        is sufficient feedback: restore its missing details while preserving other compatible
+        content. An existing short description must not limit the detail in the resulting rubric.
         Do not invent source facts, candidate findings, permissions or publication decisions.
         Return only the requested structured proposal.
         """;
@@ -46,7 +54,7 @@ public static class CriterionDraftAgent
     public static ChatOptions CreateDefaultOptions() =>
         new()
         {
-            MaxOutputTokens = 4096,
+            MaxOutputTokens = 32768,
             Reasoning = new() { Effort = ReasoningEffort.Low },
         };
 
@@ -91,10 +99,7 @@ public static class CriterionDraftAgent
         var scale = input.RatingScale ?? CriterionRatingScales.Proficiency;
         CriterionDraftRules.ValidateScale(scale);
         var content = JsonSerializer.Serialize(input with { RatingScale = scale }, Json);
-        if (content.Length > 24000)
-            throw new ArgumentException("Criterion input exceeds 24000 serialized characters.");
-
-        return new(ChatRole.User, content);
+        return AuthoringHistoryPolicy.CreateInputMessage(content);
     }
 
     public static CriterionDraft ReadProposal(

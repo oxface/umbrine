@@ -23,6 +23,22 @@ test('organization roles and separate responsible-HR assignment across both port
     'aria-selected',
     'true',
   );
+  await page.getByRole('tab', { name: 'Direct grants', exact: true }).click();
+  const directGrants = page.getByRole('region', { name: 'Business permissions', exact: true });
+  await expect(directGrants.getByRole('group', { name: 'Personnel', exact: true })).toBeVisible();
+  await expect(directGrants.getByRole('group', { name: 'Hiring', exact: true })).toBeVisible();
+  await page.setViewportSize({ width: 320, height: 740 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({
+    path: '.artifacts/roles-and-hr/direct-grants-mobile.png',
+    fullPage: true,
+  });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.screenshot({
+    path: '.artifacts/roles-and-hr/direct-grants-desktop.png',
+    fullPage: true,
+  });
+  await page.getByRole('tab', { name: 'Roles', exact: true }).click();
   await page.getByRole('button', { name: 'New role', exact: true }).click();
   const editor = page.getByRole('dialog', { name: 'New role', exact: true });
   await editor.getByLabel('Role name', { exact: true }).fill('People coordinator');
