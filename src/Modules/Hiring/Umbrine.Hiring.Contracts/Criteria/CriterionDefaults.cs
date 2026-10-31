@@ -9,9 +9,9 @@ public sealed record SaveCriterionScaleDefaults(
 
 public interface ICriterionDefaults
 {
-    Task<CriterionScaleDefaults> GetAsync(CancellationToken token);
+    Task<CriterionScaleDefaults> GetAsync(CancellationToken cancellationToken);
     Task<CriterionScaleDefaults> SaveAsync(
         SaveCriterionScaleDefaults request,
-        CancellationToken token
+        CancellationToken cancellationToken
     );
 }

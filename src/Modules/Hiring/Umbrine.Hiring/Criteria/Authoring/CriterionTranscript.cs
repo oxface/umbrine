@@ -23,7 +23,7 @@ internal sealed class CriterionTranscript(
         string text,
         CriterionDraft? proposal,
         DateTimeOffset at,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         Validate(type, 1);
@@ -36,17 +36,17 @@ internal sealed class CriterionTranscript(
                 JsonSerializerOptions.Web
             ),
             at,
-            token
+            cancellationToken
         );
     }
 
-    public async Task<ConversationMessage[]> ReadAsync(CancellationToken token)
+    public async Task<ConversationMessage[]> ReadAllAsync(CancellationToken cancellationToken)
     {
         var messages = new List<ConversationMessage>();
         long cursor = 0;
         while (true)
         {
-            var page = await store.ReadAsync(cursor, cancellationToken: token);
+            var page = await store.ReadAsync(cursor, cancellationToken: cancellationToken);
             if (page.Count == 0)
                 return messages.ToArray();
 

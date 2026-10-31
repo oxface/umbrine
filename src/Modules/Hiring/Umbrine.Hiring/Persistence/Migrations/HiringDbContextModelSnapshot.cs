@@ -503,6 +503,79 @@ namespace Umbrine.Hiring.Persistence.Migrations
                         .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
                 });
 
+            modelBuilder.Entity("Umbrine.Hiring.Persistence.OpeningTypeConversationRow", b =>
+                {
+                    b.Property<Guid>("OrganizationId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("CatalogueJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("CheckpointId")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Deployment")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<long>("InputVersion")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Model")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<Guid>("OpeningTypeId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ProposalJson")
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("RequestId")
+                        .HasColumnType("text");
+
+                    b.Property<string>("SessionId")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("WorkflowVersion")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("OrganizationId", "Id");
+
+                    b.HasIndex("OrganizationId", "OpeningTypeId", "OwnerId", "UpdatedAt");
+
+                    b.ToTable("opening_type_conversations", "hiring");
+
+                    b
+                        .HasAnnotation("Gloaming:TenantContextMember", "Umbrine.Hiring.Persistence.HiringDbContext, Umbrine.Hiring, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null|Property|RequiredOrganization")
+                        .HasAnnotation("Gloaming:TenantOwnershipFilter", "OrganizationScope")
+                        .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
+                });
+
             modelBuilder.Entity("Umbrine.Hiring.Criteria.CriterionRevisionRow", b =>
                 {
                     b.HasOne("Umbrine.Hiring.Criteria.AssessmentCriterion", null)
@@ -541,6 +614,15 @@ namespace Umbrine.Hiring.Persistence.Migrations
                     b.HasOne("Umbrine.Hiring.Criteria.AssessmentCriterion", null)
                         .WithMany()
                         .HasForeignKey("OrganizationId", "CriterionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Umbrine.Hiring.Persistence.OpeningTypeConversationRow", b =>
+                {
+                    b.HasOne("Umbrine.Hiring.OpeningTypes.OpeningType", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId", "OpeningTypeId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

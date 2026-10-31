@@ -27,7 +27,7 @@ export function OpeningTypeRevisionView({
       revisionNumber,
     ],
     queryFn: () =>
-      openingTypesApi.revision(organizationSlug, openingTypeSlug, Number(revisionNumber)),
+      openingTypesApi.getRevision(organizationSlug, openingTypeSlug, Number(revisionNumber)),
     meta: { errorDisplay: 'inline' },
   });
   return (

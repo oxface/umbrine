@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
 using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
+using Umbrine.Hiring.Authoring;
 using Umbrine.Hiring.Contracts.Criteria;
 using Umbrine.Inference;
 
@@ -73,7 +74,7 @@ public static class CriterionDraftAgent
                 // Stable identities allow MAF to reconstruct the same checkpointed executor.
                 Id = "hiring-criterion-v5",
                 Name = "HiringCriterion",
-                ChatHistoryProvider = history ?? new InMemoryChatHistoryProvider(),
+                ChatHistoryProvider = history ?? AuthoringHistoryPolicy.CreateInMemoryProvider(),
                 ChatOptions = request,
             }
         );

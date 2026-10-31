@@ -15,7 +15,7 @@ export function useCriteriaList(organizationSlug: string) {
   const list = useServerCollection();
   const query = useQuery({
     queryKey: ['criteria', account.user.id, organizationSlug, list.query],
-    queryFn: () => api.criteria(organizationSlug, list.query),
+    queryFn: () => api.list(organizationSlug, list.query),
     meta: { errorDisplay: 'inline' },
   });
   const create = useMutation({

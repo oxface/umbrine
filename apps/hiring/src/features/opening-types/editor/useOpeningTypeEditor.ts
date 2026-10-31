@@ -16,13 +16,12 @@ export function useOpeningTypeEditor(
   const [saved, setSaved] = useState(content);
   const dirty = JSON.stringify(content) !== JSON.stringify(saved);
   const key = ['opening-type', account.user.id, organizationSlug, initial.slug];
-  const accept = async (result: OpeningType, replace: boolean) => {
+  const recordSavedRevision = async (result: OpeningType) => {
     await client.cancelQueries({ queryKey: key });
     client.setQueryData(key, result);
     const next = (result.draft ?? result.published!).content;
     setRecord(result);
     setSaved(next);
-    if (replace) setContent(next);
     await Promise.all([
       client.invalidateQueries({ queryKey: ['opening-types', account.user.id, organizationSlug] }),
       client.invalidateQueries({
@@ -30,27 +29,31 @@ export function useOpeningTypeEditor(
       }),
     ]);
   };
+  const replaceFromSavedRecord = async (result: OpeningType) => {
+    await recordSavedRevision(result);
+    setContent((result.draft ?? result.published!).content);
+  };
   const save = useMutation({
     meta: { errorDisplay: 'inline' },
     mutationFn: (request: { content: OpeningTypeDraft; expectedVersion: OpeningType['version'] }) =>
-      openingTypesApi.save(organizationSlug, initial.slug, request),
-    onSuccess: (result) => accept(result, false),
+      openingTypesApi.saveDraft(organizationSlug, initial.slug, request),
+    onSuccess: (result) => recordSavedRevision(result),
   });
   const publish = useMutation({
     meta: { errorDisplay: 'inline' },
     mutationFn: () => openingTypesApi.publish(organizationSlug, initial.slug, record.version),
-    onSuccess: (result) => accept(result, true),
+    onSuccess: (result) => replaceFromSavedRecord(result),
   });
   const revise = useMutation({
     meta: { errorDisplay: 'inline' },
     mutationFn: () => openingTypesApi.revise(organizationSlug, initial.slug, record.version),
-    onSuccess: (result) => accept(result, true),
+    onSuccess: (result) => replaceFromSavedRecord(result),
   });
   const reload = useMutation({
     meta: { errorDisplay: 'inline' },
     mutationFn: () => openingTypesApi.get(organizationSlug, initial.slug),
     onSuccess: async (result) => {
-      await accept(result, true);
+      await replaceFromSavedRecord(result);
       save.reset();
       publish.reset();
       revise.reset();
@@ -80,6 +83,7 @@ export function useOpeningTypeEditor(
     setSaved(next);
   }
   return {
+    replaceFromSavedRecord,
     record,
     content,
     dirty,

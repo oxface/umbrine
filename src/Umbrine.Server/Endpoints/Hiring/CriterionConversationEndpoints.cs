@@ -12,8 +12,8 @@ internal static class CriterionConversationEndpoints
                 (
                     string organizationSlug,
                     ICriterionConversations service,
-                    CancellationToken token
-                ) => service.StatusAsync(token)
+                    CancellationToken cancellationToken
+                ) => service.GetAssistanceStatusAsync(cancellationToken)
             )
             .WithName("GetCriterionAssistanceStatus");
         criteria
@@ -23,8 +23,8 @@ internal static class CriterionConversationEndpoints
                     string organizationSlug,
                     string criterionSlug,
                     ICriterionConversations service,
-                    CancellationToken token
-                ) => service.GetAsync(criterionSlug, token)
+                    CancellationToken cancellationToken
+                ) => service.GetLatestConversationAsync(criterionSlug, cancellationToken)
             )
             .WithName("GetCriterionConversation");
         writes
@@ -35,8 +35,8 @@ internal static class CriterionConversationEndpoints
                     string criterionSlug,
                     GenerateCriterionProposal request,
                     ICriterionConversations service,
-                    CancellationToken token
-                ) => service.GenerateAsync(criterionSlug, request, token)
+                    CancellationToken cancellationToken
+                ) => service.GenerateProposalAsync(criterionSlug, request, cancellationToken)
             )
             .WithName("GenerateCriterionProposal");
         writes
@@ -48,8 +48,14 @@ internal static class CriterionConversationEndpoints
                     Guid conversationId,
                     RefineCriterionProposal request,
                     ICriterionConversations service,
-                    CancellationToken token
-                ) => service.RefineAsync(criterionSlug, conversationId, request, token)
+                    CancellationToken cancellationToken
+                ) =>
+                    service.RefineProposalAsync(
+                        criterionSlug,
+                        conversationId,
+                        request,
+                        cancellationToken
+                    )
             )
             .WithName("RefineCriterionProposal");
         writes
@@ -59,12 +65,18 @@ internal static class CriterionConversationEndpoints
                     string organizationSlug,
                     string criterionSlug,
                     Guid conversationId,
-                    AdoptCriterionProposal request,
+                    ApplyCriterionProposal request,
                     ICriterionConversations service,
-                    CancellationToken token
-                ) => service.AdoptAsync(criterionSlug, conversationId, request, token)
+                    CancellationToken cancellationToken
+                ) =>
+                    service.ApplyProposalAsync(
+                        criterionSlug,
+                        conversationId,
+                        request,
+                        cancellationToken
+                    )
             )
-            .WithName("AdoptCriterionProposal");
+            .WithName("ApplyCriterionProposal");
         writes
             .MapPost(
                 "/{criterionSlug}/conversations/{conversationId:guid}/discard",
@@ -74,8 +86,14 @@ internal static class CriterionConversationEndpoints
                     Guid conversationId,
                     CloseCriterionConversation request,
                     ICriterionConversations service,
-                    CancellationToken token
-                ) => service.DiscardAsync(criterionSlug, conversationId, request, token)
+                    CancellationToken cancellationToken
+                ) =>
+                    service.DiscardProposalAsync(
+                        criterionSlug,
+                        conversationId,
+                        request,
+                        cancellationToken
+                    )
             )
             .WithName("DiscardCriterionProposal");
     }

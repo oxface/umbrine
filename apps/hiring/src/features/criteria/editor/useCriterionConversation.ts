@@ -13,83 +13,88 @@ export function useCriterionConversation(
   const account = useAccount();
   const client = useQueryClient();
   const slug = editor.record.slug;
-  const key = ['criterion-conversation', account.user.id, organizationSlug, slug];
-  const [fresh, setFresh] = useState(false);
+  const conversationQueryKey = ['criterion-conversation', account.user.id, organizationSlug, slug];
+  const [newConversationRequested, setNewConversationRequested] = useState(false);
   const [scope, setScope] = useState<Scope>(1);
-  const status = useQuery({
+  const assistanceStatusQuery = useQuery({
     queryKey: ['criterion-assistance', account.user.id, organizationSlug],
-    queryFn: () => api.assistance(organizationSlug),
+    queryFn: () => api.getAssistanceStatus(organizationSlug),
     enabled: canMaintain,
     meta: { errorDisplay: 'inline' },
   });
-  const query = useQuery({
-    queryKey: key,
-    queryFn: async () => (await api.conversation(organizationSlug, slug)) ?? null,
+  const conversationQuery = useQuery({
+    queryKey: conversationQueryKey,
+    queryFn: async () => (await api.getLatestConversation(organizationSlug, slug)) ?? null,
     enabled: canMaintain,
     meta: { errorDisplay: 'inline' },
   });
-  const conversation = fresh ? null : query.data;
-  const write = useMutation({
+  const conversation = newConversationRequested ? null : conversationQuery.data;
+  const generateOrRefine = useMutation({
     meta: { errorDisplay: 'inline', activity: 'work' },
     mutationFn: (instruction: string) =>
       conversation?.status === 'review'
-        ? api.refine(organizationSlug, slug, conversation.id, {
+        ? api.refineProposal(organizationSlug, slug, conversation.id, {
             instruction,
             scope,
             expectedVersion: editor.record.version,
             conversationVersion: conversation.version,
           })
-        : api.generate(organizationSlug, slug, {
+        : api.generateProposal(organizationSlug, slug, {
             instruction,
             scope,
             expectedVersion: editor.record.version,
           }),
     onSuccess: (result: Conversation) => {
-      client.setQueryData(key, result);
-      setFresh(false);
+      client.setQueryData(conversationQueryKey, result);
+      setNewConversationRequested(false);
     },
-    onError: () => client.invalidateQueries({ queryKey: key }),
+    onError: () => client.invalidateQueries({ queryKey: conversationQueryKey }),
   });
   const apply = useMutation({
     meta: { errorDisplay: 'inline' },
     mutationFn: () => {
       if (!conversation) throw new Error('No proposal is available.');
-      return api.adopt(organizationSlug, slug, conversation.id, {
+      return api.applyProposal(organizationSlug, slug, conversation.id, {
         expectedVersion: editor.record.version,
         conversationVersion: conversation.version,
       });
     },
     onSuccess: async (result) => {
-      await editor.accept(result);
-      await client.invalidateQueries({ queryKey: key });
+      await editor.replaceFromSavedRecord(result);
+      await client.invalidateQueries({ queryKey: conversationQueryKey });
     },
   });
   const discard = useMutation({
     meta: { errorDisplay: 'inline' },
     mutationFn: () => {
       if (!conversation) throw new Error('No proposal is available.');
-      return api.discard(organizationSlug, slug, conversation.id, conversation.version);
+      return api.discardProposal(organizationSlug, slug, conversation.id, conversation.version);
     },
-    onSuccess: (result) => client.setQueryData(key, result),
+    onSuccess: (result) => client.setQueryData(conversationQueryKey, result),
   });
-  const pending = write.isPending || apply.isPending || discard.isPending;
+  const pending = generateOrRefine.isPending || apply.isPending || discard.isPending;
   useUnsavedChanges(pending);
   return {
     conversation,
     scope,
     setScope,
     pending,
-    available: status.data?.isAvailable ?? false,
+    available: assistanceStatusQuery.data?.isAvailable ?? false,
     stale:
       conversation?.status === 'review' &&
       String(conversation.inputVersion) !== String(editor.record.version),
-    error: write.error ?? apply.error ?? discard.error ?? query.error ?? status.error,
-    send: write.mutateAsync,
+    error:
+      generateOrRefine.error ??
+      apply.error ??
+      discard.error ??
+      conversationQuery.error ??
+      assistanceStatusQuery.error,
+    send: generateOrRefine.mutateAsync,
     apply: () => apply.mutate(),
     discard: () => discard.mutate(),
     startFresh: () => {
-      setFresh(true);
-      write.reset();
+      setNewConversationRequested(true);
+      generateOrRefine.reset();
       apply.reset();
       discard.reset();
     },

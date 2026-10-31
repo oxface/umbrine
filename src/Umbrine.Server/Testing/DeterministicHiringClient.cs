@@ -1,13 +1,14 @@
 using System.Runtime.CompilerServices;
 using System.Text.Json;
 using Microsoft.Extensions.AI;
+using Umbrine.Hiring.Authoring;
 using Umbrine.Hiring.Contracts.Criteria;
 using Umbrine.Hiring.Criteria.Authoring;
 
 namespace Umbrine.Server.Testing;
 
 // Only selected explicitly in Development by the disposable E2E AppHost. No credentials.
-internal sealed class DeterministicCriterionClient : ICriterionChatClientFactory
+internal sealed class DeterministicHiringClient : IHiringChatClientFactory
 {
     public bool IsAvailable => true;
 
@@ -22,6 +23,8 @@ internal sealed class DeterministicCriterionClient : ICriterionChatClientFactory
         )
         {
             cancellationToken.ThrowIfCancellationRequested();
+            if (options?.Tools?.Count > 0)
+                return Task.FromResult(OpeningTypeFixtureResponses.Respond(messages));
             var input = JsonSerializer.Deserialize<CriterionDraftInput>(
                 messages.Last(x => x.Role == ChatRole.User).Text,
                 JsonSerializerOptions.Web

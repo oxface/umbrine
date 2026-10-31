@@ -47,6 +47,32 @@ request. It does not concatenate JSON or call a model again. `CriterionDraftRule
 bounds; the selected rating scale is input configuration, with a business-owned proficiency
 default. The agent no longer hardcodes the scale.
 
+## Working-context retention
+
+Follow-up 31 October 2026: both Hiring authoring flows now pass the shared Hiring-owned
+`AuthoringHistoryPolicy` native reducer to Gloaming's EF history provider. Default standalone
+in-memory history uses the same policy. MAF's `SlidingWindowCompactionStrategy` keeps complete
+user turns and their tool exchanges together: retain up to 24 turns, reduce sooner above
+131,072 estimated history tokens (128K), and preserve at least the newest two turns. Reduction makes
+no model calls. Explicitly supplied history providers remain the caller's responsibility.
+The separate conversation lifetime cap is 100 stored user turns; it does not reset when working
+history is compacted. Earlier turns remain in the complete visible transcript.
+The allowance transport separately rejects serialized message payloads over 2 MiB, replacing its
+old 120,000-byte cap that could refuse calls before the expanded token window was reached.
+Allowance reservations still conservatively count encoded bytes plus output/instruction overhead.
+
+This is history retention, not a hard bound on one large input or an in-flight tool loop.
+It deliberately loses older chat context; current saved content/Background notes and, for
+Opening types, the latest proposal are supplied again on refinement. The independent visible
+transcript remains complete, as do audit and committed checkpoint ownership. No bespoke
+compaction algorithm or Gloaming change is introduced. The native compaction API is experimental
+in MAF 1.26.0; its diagnostic suppression is limited to the policy factory.
+
+The [coding review](../research/03-coding-standards-review.md#native-compaction-implementation)
+records the inspected API and the adopted coding-convention follow-up. Production-workflow tests reconstruct
+both authoring graphs from PostgreSQL between turns and verify that older working context is
+removed while all submitted visible instructions remain available.
+
 ## Graph execution and iterative review
 
 ```mermaid

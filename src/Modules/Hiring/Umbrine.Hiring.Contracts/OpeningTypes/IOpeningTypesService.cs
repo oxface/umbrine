@@ -67,34 +67,59 @@ public sealed record OpeningTypeHistoryEntry(
     JsonElement Details
 );
 
+/// <summary>Manages Opening type definitions and their draft/published revisions in the current organization.</summary>
+/// <remarks>Reads require viewing authority; writes require maintenance authority and commit their own business/audit transaction. Missing definitions throw the feature not-found exception; stale writes throw HiringConflictException.</remarks>
 public interface IOpeningTypesService
 {
+    /// <summary>Returns a stable, filtered and sorted page of visible definitions.</summary>
     Task<PagedResult<OpeningTypeSummary>> ListAsync(
         PageRequest page,
         string? search,
         string? state,
         string? sort,
         bool descending,
-        CancellationToken token
+        CancellationToken cancellationToken
     );
-    Task<OpeningTypeDetail> CreateAsync(CancellationToken token);
-    Task<OpeningTypeDetail> GetAsync(string slug, CancellationToken token);
-    Task<OpeningTypeRevision> RevisionAsync(string slug, int number, CancellationToken token);
-    Task<OpeningTypeDetail> SaveAsync(
+
+    /// <summary>Creates an empty initial draft with no selected criteria.</summary>
+    Task<OpeningTypeDetail> CreateAsync(CancellationToken cancellationToken);
+
+    /// <summary>Returns the current draft, latest published revision and publication history for an existing definition.</summary>
+    Task<OpeningTypeDetail> GetAsync(string slug, CancellationToken cancellationToken);
+
+    /// <summary>Returns the exact selected revision; published revisions are immutable.</summary>
+    Task<OpeningTypeRevision> GetRevisionAsync(
+        string slug,
+        int number,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Saves an incomplete current draft after checking the expected aggregate version.</summary>
+    Task<OpeningTypeDetail> SaveDraftAsync(
         string slug,
         SaveOpeningTypeDraft request,
-        CancellationToken token
+        CancellationToken cancellationToken
     );
+
+    /// <summary>Publishes the current draft after validating content and published criterion dependencies.</summary>
     Task<OpeningTypeDetail> PublishAsync(
         string slug,
         long expectedVersion,
-        CancellationToken token
+        CancellationToken cancellationToken
     );
-    Task<OpeningTypeDetail> ReviseAsync(string slug, long expectedVersion, CancellationToken token);
-    Task<PagedResult<OpeningTypeHistoryEntry>> HistoryAsync(
+
+    /// <summary>Starts a draft from the latest published revision; conflicts when a draft already exists.</summary>
+    Task<OpeningTypeDetail> ReviseAsync(
+        string slug,
+        long expectedVersion,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Returns a stable page of attributed accepted-change snapshots.</summary>
+    Task<PagedResult<OpeningTypeHistoryEntry>> GetHistoryAsync(
         string slug,
         PageRequest page,
-        CancellationToken token
+        CancellationToken cancellationToken
     );
 }
 

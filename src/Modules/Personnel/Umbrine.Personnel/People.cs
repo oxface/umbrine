@@ -22,16 +22,19 @@ internal sealed partial class People(
 {
     public async Task<IReadOnlyList<PersonSummary>> ListAsync(CancellationToken cancellationToken)
     {
-        await Require(false, cancellationToken);
+        await EnsureCanViewPeopleAsync(cancellationToken);
 
         return await PeopleQueries.Summaries(db).ToArrayAsync(cancellationToken);
     }
 
     public async Task<PersonDetail> GetAsync(string slug, CancellationToken cancellationToken)
     {
-        await Require(false, cancellationToken);
+        await EnsureCanViewPeopleAsync(cancellationToken);
 
-        return await Detail(await Find(slug, cancellationToken), cancellationToken);
+        return await GetPersonDetailAsync(
+            await GetRequiredPersonAsync(slug, cancellationToken),
+            cancellationToken
+        );
     }
 
     public async Task<PersonDetail> CreateAsync(
@@ -39,8 +42,8 @@ internal sealed partial class People(
         CancellationToken cancellationToken
     )
     {
-        await Require(true, cancellationToken);
-        draft = Bounded(draft);
+        await EnsureCanManagePeopleAsync(cancellationToken);
+        draft = ValidateAndNormalizeProfile(draft);
 
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var now = clock.GetUtcNow();
@@ -48,17 +51,17 @@ internal sealed partial class People(
         {
             OrganizationId = db.RequiredOrganization,
             Id = Guid.CreateVersion7(now),
-            Slug = Address(draft.DisplayName),
+            Slug = CreatePersonSlug(draft.DisplayName),
             DraftName = draft.DisplayName,
             DraftEmail = draft.ContactEmail,
         };
         db.People.Add(row);
         StageHistoryEntry(row, "person.created", new PersonCreatedV1(row.Version, draft));
 
-        await Save(cancellationToken);
+        await SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
-        return await Detail(row, cancellationToken);
+        return await GetPersonDetailAsync(row, cancellationToken);
     }
 
     public async Task<PersonDetail> SaveDraftAsync(
@@ -67,24 +70,24 @@ internal sealed partial class People(
         CancellationToken cancellationToken
     )
     {
-        await Require(true, cancellationToken);
-        var profile = Bounded(draft.Profile);
+        await EnsureCanManagePeopleAsync(cancellationToken);
+        var profile = ValidateAndNormalizeProfile(draft.Profile);
 
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var row = await Find(slug, cancellationToken);
-        CheckVersion(row, draft.ExpectedVersion);
+        var row = await GetRequiredPersonAsync(slug, cancellationToken);
+        EnsureVersionMatches(row, draft.ExpectedVersion);
         if (row.DraftName == profile.DisplayName && row.DraftEmail == profile.ContactEmail)
-            return await Detail(row, cancellationToken);
+            return await GetPersonDetailAsync(row, cancellationToken);
 
         row.DraftName = profile.DisplayName;
         row.DraftEmail = profile.ContactEmail;
         row.Version++;
         StageHistoryEntry(row, "person.draft-saved", new PersonDraftSavedV1(row.Version, profile));
 
-        await Save(cancellationToken);
+        await SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
-        return await Detail(row, cancellationToken);
+        return await GetPersonDetailAsync(row, cancellationToken);
     }
 
     public async Task<PersonDetail> ApplyAsync(
@@ -93,10 +96,10 @@ internal sealed partial class People(
         CancellationToken cancellationToken
     )
     {
-        await Require(true, cancellationToken);
+        await EnsureCanManagePeopleAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var row = await Find(slug, cancellationToken);
-        CheckVersion(row, expectedVersion);
+        var row = await GetRequiredPersonAsync(slug, cancellationToken);
+        EnsureVersionMatches(row, expectedVersion);
         var name = row.DraftName.Trim();
         var email = string.IsNullOrWhiteSpace(row.DraftEmail) ? null : row.DraftEmail.Trim();
         if (name.Length == 0)
@@ -116,7 +119,7 @@ internal sealed partial class People(
             && row.DraftName == name
             && row.DraftEmail == email
         )
-            return await Detail(row, cancellationToken);
+            return await GetPersonDetailAsync(row, cancellationToken);
 
         row.RecordedName = row.DraftName = name;
         row.RecordedEmail = row.DraftEmail = email;
@@ -126,10 +129,10 @@ internal sealed partial class People(
             "person.profile-applied",
             new PersonProfileAppliedV1(row.Version, new PersonProfile(name, email))
         );
-        await Save(cancellationToken);
+        await SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
-        return await Detail(row, cancellationToken);
+        return await GetPersonDetailAsync(row, cancellationToken);
     }
 
     public async Task<IReadOnlyList<PersonHistoryEntry>> HistoryAsync(
@@ -137,8 +140,8 @@ internal sealed partial class People(
         CancellationToken cancellationToken
     )
     {
-        await Require(false, cancellationToken);
-        var person = await Find(slug, cancellationToken);
+        await EnsureCanViewPeopleAsync(cancellationToken);
+        var person = await GetRequiredPersonAsync(slug, cancellationToken);
         var key = person.Id.ToString("D");
         var rows = await db.Set<AuditRecord>()
             .AsNoTracking()
@@ -170,20 +173,31 @@ internal sealed partial class People(
             .ToArray();
     }
 
-    private async Task Require(bool manage, CancellationToken token)
+    /// <summary>Requires people viewing or management authority in the current organization.</summary>
+    private async Task EnsureCanViewPeopleAsync(CancellationToken cancellationToken)
     {
-        if (await permissions.IsAllowedAsync(PersonnelPermissions.Manage, token))
-            return;
-        if (!manage && await permissions.IsAllowedAsync(PersonnelPermissions.View, token))
+        if (
+            await permissions.IsAllowedAsync(PersonnelPermissions.Manage, cancellationToken)
+            || await permissions.IsAllowedAsync(PersonnelPermissions.View, cancellationToken)
+        )
             return;
         throw new AccessDeniedException();
     }
 
-    private async Task<PersonRow> Find(string slug, CancellationToken token) =>
-        await db.People.SingleOrDefaultAsync(x => x.Slug == slug, token)
+    private async Task EnsureCanManagePeopleAsync(CancellationToken cancellationToken)
+    {
+        if (!await permissions.IsAllowedAsync(PersonnelPermissions.Manage, cancellationToken))
+            throw new AccessDeniedException();
+    }
+
+    private async Task<PersonRow> GetRequiredPersonAsync(
+        string slug,
+        CancellationToken cancellationToken
+    ) =>
+        await db.People.SingleOrDefaultAsync(x => x.Slug == slug, cancellationToken)
         ?? throw new PersonNotFoundException();
 
-    private static void CheckVersion(PersonRow row, long expected)
+    private static void EnsureVersionMatches(PersonRow row, long expected)
     {
         if (row.Version != expected)
             throw new PersonnelConflictException();
@@ -209,11 +223,11 @@ internal sealed partial class People(
         );
     }
 
-    private async Task Save(CancellationToken token)
+    private async Task SaveChangesAsync(CancellationToken cancellationToken)
     {
         try
         {
-            await db.SaveChangesAsync(token);
+            await db.SaveChangesAsync(cancellationToken);
         }
         catch (DbUpdateException error)
             when (error.InnerException
@@ -232,19 +246,22 @@ internal sealed partial class People(
         }
     }
 
-    private async Task<PersonDetail> Detail(PersonRow row, CancellationToken token)
+    private async Task<PersonDetail> GetPersonDetailAsync(
+        PersonRow row,
+        CancellationToken cancellationToken
+    )
     {
         PersonAccountLink? link = null;
         if (row.LinkedUserId is { } userId)
         {
-            var member = await members.FindAsync(userId, token);
+            var member = await members.FindAsync(userId, cancellationToken);
             link = new PersonAccountLink(userId, member?.DisplayName, member?.IsActive ?? false);
         }
 
         var responsibleHr = new List<PersonResponsibleHr>();
         foreach (var hrUserId in row.ResponsibleHrUserIds)
         {
-            var member = await members.FindAsync(hrUserId, token);
+            var member = await members.FindAsync(hrUserId, cancellationToken);
             responsibleHr.Add(new(hrUserId, member?.DisplayName, member?.IsActive ?? false));
         }
 
@@ -264,7 +281,7 @@ internal sealed partial class People(
         );
     }
 
-    private static PersonProfile Bounded(PersonProfile draft)
+    private static PersonProfile ValidateAndNormalizeProfile(PersonProfile draft)
     {
         if (draft.DisplayName.Length > 200 || draft.ContactEmail?.Length > 254)
             throw new PersonnelValidationException("personnel.profile.too-long");
@@ -274,7 +291,7 @@ internal sealed partial class People(
         };
     }
 
-    private static string Address(string name)
+    private static string CreatePersonSlug(string name)
     {
         var stem = NonAddressCharacters().Replace(name.ToLowerInvariant(), "-").Trim('-');
         if (stem.Length == 0)

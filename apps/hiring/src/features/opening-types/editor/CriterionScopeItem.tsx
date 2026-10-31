@@ -48,13 +48,13 @@ export function CriterionScopeItem({
       String(reference.revision),
     ],
     queryFn: () =>
-      api.revision(organizationSlug, reference.criterionSlug, Number(reference.revision)),
+      api.getRevision(organizationSlug, reference.criterionSlug, Number(reference.revision)),
     refetchInterval: (query) => (query.state.data?.isPublished === false ? 10000 : false),
     meta: { errorDisplay: 'inline' },
   });
   const detail = useQuery({
     queryKey: ['criterion', account.user.id, organizationSlug, reference.criterionSlug],
-    queryFn: () => api.criterion(organizationSlug, reference.criterionSlug),
+    queryFn: () => api.get(organizationSlug, reference.criterionSlug),
     enabled: canChangeReference,
     meta: { errorDisplay: 'inline' },
   });

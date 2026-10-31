@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Umbrine.Hiring.Authoring;
 using Umbrine.Hiring.Criteria.Authoring;
 using Umbrine.Inference.Allowance;
 using Umbrine.Inference.Foundry;
@@ -27,17 +28,11 @@ internal static class InferenceRegistration
                 throw new InvalidOperationException(
                     "The deterministic inference client is restricted to Development test hosts."
                 );
-            builder.Services.AddSingleton<
-                ICriterionChatClientFactory,
-                DeterministicCriterionClient
-            >();
+            builder.Services.AddSingleton<IHiringChatClientFactory, DeterministicHiringClient>();
         }
         else
         {
-            builder.Services.AddSingleton<
-                ICriterionChatClientFactory,
-                CriterionChatClientFactory
-            >();
+            builder.Services.AddSingleton<IHiringChatClientFactory, HiringChatClientFactory>();
         }
     }
 }

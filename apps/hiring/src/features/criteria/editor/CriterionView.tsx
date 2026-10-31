@@ -26,7 +26,7 @@ export function CriterionView({
   const permissions = useHiringPermissions(organizationSlug);
   const query = useQuery({
     queryKey: ['criterion', account.user.id, organizationSlug, criterionSlug],
-    queryFn: () => api.criterion(organizationSlug, criterionSlug),
+    queryFn: () => api.get(organizationSlug, criterionSlug),
     meta: { errorDisplay: 'inline' },
   });
   return (

@@ -22,8 +22,8 @@
     "test:local": "node eng/test-integration.mjs",
     "test:tooling": "dotnet test --project tests/Umbrine.AppHostTests/Umbrine.AppHostTests.csproj --filter-class Umbrine.AppHostTests.EvaluationProfilesTests",
     "test:all": "pnpm test:web:unit && pnpm test:local && pnpm evals:offline && pnpm test:e2e",
-    "format": "prettier --write . && dotnet format style Umbrine.slnx --diagnostics IDE2003 --no-restore && dotnet csharpier format .",
-    "format:check": "prettier --check . && dotnet csharpier check . && dotnet format style Umbrine.slnx --diagnostics IDE2003 --verify-no-changes --no-restore",
+    "format": "prettier --write . && dotnet format style Umbrine.slnx --diagnostics IDE2003 IDE1006 --no-restore && dotnet csharpier format .",
+    "format:check": "prettier --check . && dotnet csharpier check . && dotnet format style Umbrine.slnx --diagnostics IDE2003 IDE1006 --verify-no-changes --no-restore",
     "lint": "oxlint --type-aware --deny-warnings && pnpm lint:docs",
     "hooks:install": "lefthook install",
     "dev": "npm --prefix orchestration/local run start",
@@ -50,7 +50,11 @@
     "format:docs": "markdownlint-cli2 --fix",
     "check:editor": "pnpm generate:routes && tsc -p apps/organization/tsconfig.json --noEmit && tsc -p apps/personnel/tsconfig.json --noEmit && tsc -p apps/hiring/tsconfig.json --noEmit && tsc -p apps/operator/tsconfig.json --noEmit",
     "generate:routes": "pnpm --filter @umbrine/organization --filter @umbrine/personnel --filter @umbrine/hiring --filter @umbrine/operator generate:routes",
-    "test:web:unit": "tsc --project tests/frontend/tsconfig.json && node --test --test-isolation=none tests/frontend/*.test.ts"
+    "test:web:unit": "tsc --project tests/frontend/tsconfig.json && node --test --test-isolation=none tests/frontend/*.test.ts",
+    "evals:opening-types:offline": "pnpm evals:offline --Evaluation:Agent=hiring-opening-type",
+    "evals:opening-types:smoke": "pnpm evals:smoke --environment Evaluation__Agent=hiring-opening-type --environment Evaluation__Case=dotnet-overlap --environment Evaluation__MaxCalls=13",
+    "evals:opening-types:regression": "pnpm evals:regression --environment Evaluation__Agent=hiring-opening-type --environment Evaluation__MaxCalls=65",
+    "evals:opening-types:calibrate": "pnpm evals:calibrate --environment Evaluation__Agent=hiring-opening-type --environment Evaluation__MaxCalls=4"
   },
   "type": "module",
   "devDependencies": {

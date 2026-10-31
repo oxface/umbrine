@@ -5,80 +5,86 @@ using Gloaming.Agents.Workflows.EntityFrameworkCore;
 using Microsoft.Agents.AI.Workflows;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging;
+using Umbrine.Hiring.Authoring;
 using Umbrine.Hiring.Contracts.Criteria;
 using Umbrine.Hiring.Persistence;
 using Umbrine.Inference.Allowance;
 
 namespace Umbrine.Hiring.Criteria.Authoring;
 
-// Native MAF execution; the caller owns authorization, locking and the business transaction.
+/// <summary>Starts or resumes the native authoring graph using its selected durable checkpoint.</summary>
+/// <remarks>The caller owns authorization, conversation locking and an open transaction. Discard this scoped execution state after rollback.</remarks>
 internal sealed partial class CriterionWorkflowRunner(
     HiringDbContext db,
-    ICriterionChatClientFactory clients,
+    IHiringChatClientFactory clients,
     IInferenceAllowance allowance,
     ILogger<CriterionWorkflowRunner> logger
 )
 {
     public async Task StartAsync(
-        CriterionConversationRow row,
+        CriterionConversationRow conversation,
         CriterionDraftInput input,
         CriterionDraft current,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         using var client = new AllowanceChatClient(
-            clients.Create(row.Model),
+            clients.Create(conversation.Model),
             allowance,
             db.RequiredOrganization
         );
-        row.Deployment =
+        conversation.Deployment =
             (client.GetService(typeof(ChatClientMetadata)) as ChatClientMetadata)?.DefaultModelId
-            ?? row.Model;
-        var graph = Graph(client, row);
-        var manager = Manager(row, token);
+            ?? conversation.Model;
+        var graph = BuildWorkflow(client, conversation);
+        var manager = CreateCheckpointManager(conversation, cancellationToken);
         var events = await NativeWorkflowExecution.StartAsync(
             graph,
             input,
             manager,
-            Observe,
-            token
+            ObserveWorkflowEvent,
+            cancellationToken
         );
-        Capture(row, events, current);
+        CapturePendingReview(conversation, events, current);
     }
 
     public async Task RunDecisionAsync(
-        CriterionConversationRow row,
+        CriterionConversationRow conversation,
         CriterionReviewResponse decision,
         CriterionDraft? current,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         if (
-            row.WorkflowVersion != CriterionAuthoringWorkflow.DefinitionVersion
-            || row.CheckpointId is null
-            || row.SessionId is null
+            conversation.WorkflowVersion != CriterionAuthoringWorkflow.DefinitionVersion
+            || conversation.CheckpointId is null
+            || conversation.SessionId is null
         )
             throw new HiringConflictException();
         using var client = new AllowanceChatClient(
-            clients.Create(row.Model),
+            clients.Create(conversation.Model),
             allowance,
             db.RequiredOrganization
         );
-        var graph = Graph(client, row);
+        var graph = BuildWorkflow(client, conversation);
         var events = await NativeWorkflowExecution.ResumeAsync<
             CriterionReviewRequest,
             CriterionReviewResponse
         >(
             graph,
-            new CheckpointInfo(row.SessionId, row.CheckpointId),
-            Manager(row, token),
-            row.RequestId ?? throw new HiringConflictException(),
+            new CheckpointInfo(conversation.SessionId, conversation.CheckpointId),
+            CreateCheckpointManager(conversation, cancellationToken),
+            conversation.RequestId ?? throw new HiringConflictException(),
             decision,
-            Observe,
-            token
+            ObserveWorkflowEvent,
+            cancellationToken
         );
         if (decision.Decision == CriterionReviewDecision.Refine)
-            Capture(row, events, current ?? throw new HiringConflictException());
+            CapturePendingReview(
+                conversation,
+                events,
+                current ?? throw new HiringConflictException()
+            );
         else if (
             events.OfType<WorkflowOutputEvent>().SingleOrDefault()?.Data
                 is not CriterionAuthoringOutcome outcome
@@ -87,25 +93,29 @@ internal sealed partial class CriterionWorkflowRunner(
             throw new AuthoringUnavailableException("inference.failed");
     }
 
-    private Workflow Graph(IChatClient client, CriterionConversationRow row) =>
+    private Workflow BuildWorkflow(IChatClient client, CriterionConversationRow conversation) =>
         CriterionAuthoringWorkflow.Build(
             client,
-            row.Deployment,
+            conversation.Deployment,
             history: new EfChatHistoryProvider<HiringDbContext>(
                 db,
                 db.RequiredOrganizationKey,
-                row.Id.ToString("D"),
-                "hiring-criterion"
+                conversation.Id.ToString("D"),
+                "hiring-criterion",
+                reducer: AuthoringHistoryPolicy.CreateReducer()
             )
         );
 
-    private CheckpointManager Manager(CriterionConversationRow row, CancellationToken token) =>
+    private CheckpointManager CreateCheckpointManager(
+        CriterionConversationRow conversation,
+        CancellationToken cancellationToken
+    ) =>
         NativeWorkflowExecution.Checkpoints(
             new EfCheckpointStore<HiringDbContext>(
                 db,
                 db.RequiredOrganizationKey,
-                row.Id.ToString("D"),
-                token
+                conversation.Id.ToString("D"),
+                cancellationToken
             )
         );
 
@@ -121,7 +131,7 @@ internal sealed partial class CriterionWorkflowRunner(
     )]
     private static partial void LogExecutor(ILogger logger, string executorId, string eventType);
 
-    private void Observe(WorkflowEvent item)
+    private void ObserveWorkflowEvent(WorkflowEvent item)
     {
         if (item is ExecutorInvokedEvent or ExecutorCompletedEvent)
             LogExecutor(logger, ((ExecutorEvent)item).ExecutorId, item.GetType().Name);
@@ -137,8 +147,8 @@ internal sealed partial class CriterionWorkflowRunner(
         }
     }
 
-    private static void Capture(
-        CriterionConversationRow row,
+    private static void CapturePendingReview(
+        CriterionConversationRow conversation,
         IReadOnlyList<WorkflowEvent> events,
         CriterionDraft current
     )
@@ -149,7 +159,7 @@ internal sealed partial class CriterionWorkflowRunner(
         var checkpoint =
             events.OfType<SuperStepCompletedEvent>().Last().CompletionInfo?.Checkpoint
             ?? throw new AuthoringUnavailableException("inference.failed");
-        var proposal = row.Scope switch
+        var proposal = conversation.Scope switch
         {
             CriterionProposalScope.Description => current with
             {
@@ -158,9 +168,9 @@ internal sealed partial class CriterionWorkflowRunner(
             CriterionProposalScope.Rubric => current with { Levels = data.Proposal.Levels },
             _ => data.Proposal,
         };
-        row.ProposalJson = JsonSerializer.Serialize(proposal);
-        row.RequestId = request.RequestId;
-        row.CheckpointId = checkpoint.CheckpointId;
-        row.SessionId = checkpoint.SessionId;
+        conversation.ProposalJson = JsonSerializer.Serialize(proposal);
+        conversation.RequestId = request.RequestId;
+        conversation.CheckpointId = checkpoint.CheckpointId;
+        conversation.SessionId = checkpoint.SessionId;
     }
 }

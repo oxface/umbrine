@@ -1,18 +1,25 @@
 using System.Runtime.CompilerServices;
 using System.Text.Json;
 using Microsoft.Extensions.AI;
+using Umbrine.Hiring.Authoring;
 using Umbrine.Hiring.Contracts.Criteria;
 using Umbrine.Hiring.Criteria.Authoring;
 
 namespace Umbrine.IntegrationTests;
 
-public sealed class CriterionTestClients : ICriterionChatClientFactory
+public sealed class CriterionTestClients : IHiringChatClientFactory
 {
     private int calls;
     public System.Collections.Concurrent.ConcurrentQueue<string?> Models { get; } = new();
+    public System.Collections.Concurrent.ConcurrentQueue<ChatMessage[]> Requests { get; } = new();
     public int Calls => Volatile.Read(ref calls);
     public bool IsAvailable => true;
     public Func<CancellationToken, Task>? BeforeResponse { get; set; }
+
+    public Func<
+        Umbrine.Hiring.Contracts.OpeningTypes.OpeningTypeProposal,
+        Umbrine.Hiring.Contracts.OpeningTypes.OpeningTypeProposal
+    >? TransformOpeningTypeProposal { get; set; }
 
     public IChatClient Create(string model) => new Client(this);
 
@@ -26,8 +33,36 @@ public sealed class CriterionTestClients : ICriterionChatClientFactory
         {
             Interlocked.Increment(ref owner.calls);
             owner.Models.Enqueue(options?.ModelId);
+            owner.Requests.Enqueue(messages.ToArray());
             if (owner.BeforeResponse is { } before)
                 await before(cancellationToken);
+            if (options?.Tools?.Count > 0)
+            {
+                var response = Umbrine.Server.Testing.OpeningTypeFixtureResponses.Respond(messages);
+                if (
+                    response.FinishReason == ChatFinishReason.Stop
+                    && owner.TransformOpeningTypeProposal is { } transform
+                )
+                {
+                    var proposal =
+                        JsonSerializer.Deserialize<Umbrine.Hiring.Contracts.OpeningTypes.OpeningTypeProposal>(
+                            response.Text,
+                            JsonSerializerOptions.Web
+                        )!;
+                    return new(
+                        new ChatMessage(
+                            ChatRole.Assistant,
+                            JsonSerializer.Serialize(transform(proposal), JsonSerializerOptions.Web)
+                        )
+                    )
+                    {
+                        FinishReason = ChatFinishReason.Stop,
+                    };
+                }
+
+                return response;
+            }
+
             var input = JsonSerializer.Deserialize<CriterionDraftInput>(
                 messages.Last(x => x.Role == ChatRole.User).Text,
                 JsonSerializerOptions.Web

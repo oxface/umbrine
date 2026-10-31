@@ -17,7 +17,7 @@ export function CriterionDefaultsView({ organizationSlug }: { organizationSlug: 
   const permissions = useHiringPermissions(organizationSlug);
   const query = useQuery({
     queryKey: ['criterion-defaults', account.user.id, organizationSlug],
-    queryFn: () => api.defaults(organizationSlug),
+    queryFn: () => api.getScaleDefaults(organizationSlug),
     meta: { errorDisplay: 'inline' },
   });
   return (

@@ -10,6 +10,7 @@ assumptions and proof limits before applying a finding. Accepted direction belon
 | Document | Read for |
 | --- | --- |
 | [03-research-status.md](03-research-status.md) | Delivered shared-project investigations, unresolved technical work and handoff-status pointers |
+| [03-coding-standards-review.md](03-coding-standards-review.md) | Proposed naming/interface/endpoint conventions, review findings and native compaction follow-up |
 | [03-agent-framework-research.md](03-agent-framework-research.md) | Pinned Microsoft API/source evidence for agents, tools, context/history, checkpoints, human input, durable hosting and evaluation |
 | [03-public-web-and-pwa-research.md](03-public-web-and-pwa-research.md) | Deferred rendering options, future update/offline interests and indicative effort |
 | [03-frontend-structure-research.md](03-frontend-structure-research.md) | Feature-first ownership, native TanStack file routing and code splitting in React/Vite |

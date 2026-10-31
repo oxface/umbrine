@@ -1,5 +1,12 @@
 export default {
   'types.published': 'Published',
+  'types.assistantReview':
+    'Review these choices before applying. Apply creates criterion drafts; refine their rubrics in each criterion editor.',
+  'types.criterionMaintainRequired':
+    'Creating or revising criteria requires criterion-maintain permission. Ask for that authority, or refine this proposal to reuse existing revisions unchanged.',
+  'types.reuse': 'Reuse',
+  'types.createDraft': 'Create criterion draft',
+  'types.revisePublished': 'Revise published criterion',
   'types.title': 'Opening types',
   'types.description': 'Reusable assessment scopes built from criterion revisions.',
   'types.new': 'New opening type',
@@ -34,6 +41,7 @@ export default {
   'types.reloadHelp': 'Reloading replaces your local edits with the saved version.',
   'types.criteriaPermission':
     'Viewing Hiring criteria is required to select or read linked rubrics and history.',
+  'types.history.proposal-applied': 'Assistant proposal applied',
   'types.history.created': 'Opening type created',
   'types.history.draft-saved': 'Draft saved',
   'types.history.published': 'Revision published',

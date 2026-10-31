@@ -1,13 +1,14 @@
 using System.Runtime.CompilerServices;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Options;
+using Umbrine.Hiring.Authoring;
 using Umbrine.Hiring.Criteria.Authoring;
 using Umbrine.Inference.Foundry;
 
 namespace Umbrine.Server.Inference;
 
-internal sealed class CriterionChatClientFactory(IOptions<FoundryOptions> options)
-    : ICriterionChatClientFactory
+internal sealed class HiringChatClientFactory(IOptions<FoundryOptions> options)
+    : IHiringChatClientFactory
 {
     public bool IsAvailable => !string.IsNullOrWhiteSpace(options.Value.ApiKey);
 

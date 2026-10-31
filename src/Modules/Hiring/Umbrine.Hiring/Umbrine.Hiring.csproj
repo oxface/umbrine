@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <InternalsVisibleTo Include="Umbrine.InferenceTests" />
     <PackageReference Include="Gloaming.Agents.EntityFrameworkCore" />
     <PackageReference Include="Gloaming.Agents.Workflows" />
     <PackageReference Include="Gloaming.Agents.Workflows.EntityFrameworkCore" />

@@ -118,7 +118,7 @@ internal sealed class AgentEvaluationComposition(
                         FoundryChatClientFactory.Create(foundry, model, settings.TimeoutSeconds)
                     )
                     : new FixtureChatClient(input.Item.Response);
-                var agent = source.CreateAgent(client, deployment, options.Clone());
+                var agent = source.CreateAgent(client, deployment, options.Clone(), input);
                 var watch = Stopwatch.StartNew();
                 try
                 {

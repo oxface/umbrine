@@ -142,7 +142,12 @@ UTC month rollover selects a new period.
 `AllowanceChatClient` covers native streaming and non-streaming calls. Reservations use serialized
 input bytes plus bounded instruction/schema overhead and maximum output tokens. They are
 conservative capacity reservations, not actual token billing, and are not refunded after uncertain
-failure. Initial/refinement input is bounded to 24,000 serialized characters, native history to 120,000 serialized UTF-8 bytes, and conversation presentation to forty messages. Actual-usage settlement,
+failure. Initial/refinement input is bounded to 24,000 serialized characters. The later shared
+[working-history policy](../architecture/implementation/03-inference-evals-implementation.md#working-context-retention)
+retains up to 24 complete turns / 128K estimated tokens, with a separate lifetime cap of 100 user
+turns and complete visible transcript reads. It supersedes the original serialized-history and
+forty-message presentation limits; a separate 2 MiB encoded-message transport cap remains.
+Actual-usage settlement,
 monetary pricing, organization-managed provider keys remain later work.
 SDK retries stay disabled; an exhausted or missing allowance refuses the call. Policy is read
 fresh at each reservation, so edits apply without a Server restart. They do not cancel previously

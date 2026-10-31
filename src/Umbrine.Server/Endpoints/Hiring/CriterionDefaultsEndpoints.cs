@@ -11,8 +11,11 @@ internal static class CriterionDefaultsEndpoints
         defaults
             .MapGet(
                 "",
-                (string organizationSlug, ICriterionDefaults service, CancellationToken token) =>
-                    service.GetAsync(token)
+                (
+                    string organizationSlug,
+                    ICriterionDefaults service,
+                    CancellationToken cancellationToken
+                ) => service.GetAsync(cancellationToken)
             )
             .WithName("GetCriterionDefaults");
         defaults
@@ -22,8 +25,8 @@ internal static class CriterionDefaultsEndpoints
                     string organizationSlug,
                     SaveCriterionScaleDefaults request,
                     ICriterionDefaults service,
-                    CancellationToken token
-                ) => service.SaveAsync(request, token)
+                    CancellationToken cancellationToken
+                ) => service.SaveAsync(request, cancellationToken)
             )
             .AddEndpointFilter<ValidateAntiforgery>()
             .ProducesProblem(409)

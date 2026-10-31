@@ -19,6 +19,9 @@ public static partial class EvaluationRunner
                 settings.Calibration,
                 cancellationToken
             ),
+            "hiring-opening-type" => Hiring.OpeningTypes.OpeningTypeEvaluationSuite.Load(
+                settings.Calibration
+            ),
             _ => throw new ArgumentException("Unknown evaluation agent."),
         };
         return await RunSuiteAsync(suite, configuration, settings, cancellationToken);

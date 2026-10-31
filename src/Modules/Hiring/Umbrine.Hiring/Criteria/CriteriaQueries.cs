@@ -19,7 +19,7 @@ internal static class CriteriaQueries
     internal static async Task<IReadOnlyDictionary<int, DateTimeOffset>> PublicationTimesAsync(
         HiringDbContext db,
         Guid criterionId,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var key = criterionId.ToString("D");
@@ -29,7 +29,7 @@ internal static class CriteriaQueries
                 x.SubjectKey == key && x.Action == "criterion.published" && x.SchemaVersion == 1
             )
             .Select(x => new { x.OccurredAt, x.Details })
-            .ToArrayAsync(token);
+            .ToArrayAsync(cancellationToken);
         return events.ToDictionary(
             x => x.Details.GetProperty("Revision").GetProperty("Number").GetInt32(),
             x => x.OccurredAt

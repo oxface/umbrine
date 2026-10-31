@@ -10,10 +10,12 @@ internal sealed partial class People
         CancellationToken cancellationToken
     )
     {
-        await RequireLinkAccounts(cancellationToken);
+        await EnsureCanLinkAccountsAsync(cancellationToken);
         var linked = await PeopleQueries.LinkedUserIds(db).ToArrayAsync(cancellationToken);
         var assigned = linked.ToHashSet();
-        return (await Candidates(false, cancellationToken))
+        return (
+            await GetMemberCandidatesAsync(PersonCandidatePurpose.AccountLink, cancellationToken)
+        )
             .Where(x => !assigned.Contains(x.UserId))
             .ToArray();
     }
@@ -24,12 +26,12 @@ internal sealed partial class People
         CancellationToken cancellationToken
     )
     {
-        await RequireLinkAccounts(cancellationToken);
+        await EnsureCanLinkAccountsAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var row = await Find(slug, cancellationToken);
-        CheckVersion(row, request.ExpectedVersion);
+        var row = await GetRequiredPersonAsync(slug, cancellationToken);
+        EnsureVersionMatches(row, request.ExpectedVersion);
         if (row.LinkedUserId == request.UserId)
-            return await Detail(row, cancellationToken);
+            return await GetPersonDetailAsync(row, cancellationToken);
         if (row.LinkedUserId is not null)
             throw new PersonAccountConflictException("personnel.account.unlink-first");
 
@@ -46,9 +48,9 @@ internal sealed partial class People
             "person.account-linked",
             new PersonAccountLinkedV1(row.Version, member.UserId, member.DisplayName)
         );
-        await Save(cancellationToken);
+        await SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return await Detail(row, cancellationToken);
+        return await GetPersonDetailAsync(row, cancellationToken);
     }
 
     public async Task<PersonDetail> UnlinkAccountAsync(
@@ -57,15 +59,15 @@ internal sealed partial class People
         CancellationToken cancellationToken
     )
     {
-        await RequireLinkAccounts(cancellationToken);
+        await EnsureCanLinkAccountsAsync(cancellationToken);
         if (string.IsNullOrWhiteSpace(request.Reason) || request.Reason.Trim().Length > 500)
             throw new PersonnelValidationException("personnel.account.reason-required");
 
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var row = await Find(slug, cancellationToken);
-        CheckVersion(row, request.ExpectedVersion);
+        var row = await GetRequiredPersonAsync(slug, cancellationToken);
+        EnsureVersionMatches(row, request.ExpectedVersion);
         if (row.LinkedUserId is not { } userId)
-            return await Detail(row, cancellationToken);
+            return await GetPersonDetailAsync(row, cancellationToken);
 
         var member = await members.FindAsync(userId, cancellationToken);
         row.LinkedUserId = null;
@@ -80,15 +82,15 @@ internal sealed partial class People
                 request.Reason.Trim()
             )
         );
-        await Save(cancellationToken);
+        await SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return await Detail(row, cancellationToken);
+        return await GetPersonDetailAsync(row, cancellationToken);
     }
 
-    private async Task RequireLinkAccounts(CancellationToken token)
+    private async Task EnsureCanLinkAccountsAsync(CancellationToken cancellationToken)
     {
-        await Require(false, token);
-        if (!await permissions.IsAllowedAsync(PersonnelPermissions.LinkAccounts, token))
+        await EnsureCanViewPeopleAsync(cancellationToken);
+        if (!await permissions.IsAllowedAsync(PersonnelPermissions.LinkAccounts, cancellationToken))
             throw new AccessDeniedException();
     }
 }

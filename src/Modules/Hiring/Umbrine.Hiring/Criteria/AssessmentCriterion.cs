@@ -24,7 +24,7 @@ internal sealed class AssessmentCriterion
                 ),
         };
 
-    internal void Check(long expected)
+    internal void EnsureVersionMatches(long expected)
     {
         if (Version != expected)
             throw new HiringConflictException();
@@ -121,5 +121,5 @@ internal sealed class CriterionRevisionRow
         IsPublished = true;
     }
 
-    internal CriterionRevision Detail() => new(Number, Content, Context, IsPublished);
+    internal CriterionRevision ToDetail() => new(Number, Content, Context, IsPublished);
 }

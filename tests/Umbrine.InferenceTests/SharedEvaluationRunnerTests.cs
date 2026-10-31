@@ -19,7 +19,7 @@ public sealed class SharedEvaluationRunnerTests
                 "Greeting",
                 "gpt-6.1-sol",
                 new(),
-                (client, _, _) => new ChatClientAgent(client, "Return a greeting."),
+                (client, _, _, _) => new ChatClientAgent(client, "Return a greeting."),
                 [
                     new(
                         "greeting",
@@ -101,7 +101,7 @@ public sealed class SharedEvaluationRunnerTests
                 "Failure",
                 "gpt-6.1-sol",
                 new(),
-                (client, _, _) =>
+                (client, _, _, _) =>
                 {
                     if (cancel)
                         stop.Cancel();
