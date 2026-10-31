@@ -1,12 +1,22 @@
 export default {
   'types.published': 'Published',
   'types.assistantReview':
-    'Review these choices before applying. Apply creates criterion drafts; refine their rubrics in each criterion editor.',
+    'Review these choices before applying. Apply creates or extends criterion drafts and links the selected revisions. Publication stays separate.',
   'types.criterionMaintainRequired':
     'Creating or revising criteria requires criterion-maintain permission. Ask for that authority, or refine this proposal to reuse existing revisions unchanged.',
   'types.reuse': 'Reuse',
   'types.createDraft': 'Create criterion draft',
   'types.revisePublished': 'Revise published criterion',
+  'types.extend': 'Extend existing criterion',
+  'types.editInCriterion': 'Criterion editing required',
+  'types.before': 'Before',
+  'types.after': 'After applying',
+  'types.sharedDraft_one':
+    'This shared draft is referenced by {{count}} other Opening type. Applying updates it there too.',
+  'types.sharedDraft_other':
+    'This shared draft is referenced by {{count}} other Opening types. Applying updates it for them too.',
+  'types.reconcilePending':
+    'The draft needs reconciliation. Apply links it unchanged; review the differences in the criterion editor. Refine this proposal after editing to refresh its reference.',
   'types.title': 'Opening types',
   'types.description': 'Reusable assessment scopes built from criterion revisions.',
   'types.new': 'New opening type',
@@ -20,10 +30,12 @@ export default {
   'types.scopeHelp':
     'Choose exact criterion revisions. Linked drafts remain editable until published.',
   'types.noSelection': 'No criteria selected yet.',
-  'types.pick': 'Find a criterion',
-  'types.pickHelp': 'Search the criterion library, then choose which revision to include.',
-  'types.moreResults':
-    'Showing the first 25 matches. Refine your search to find another criterion.',
+  'types.pick': 'Add an existing criterion',
+  'types.pickHelp':
+    'Search the library and choose a revision. Criteria already in this scope are excluded; change their revision in the list above.',
+  'types.allIncluded': 'All matching criteria are already included in this opening type.',
+  'types.loadMore': 'Load more criteria',
+  'types.openLibrary': 'Open criterion library',
   'types.add': 'Add criterion',
   'types.selectRevision': 'Criterion revision',
   'types.preview': 'Preview rubric',

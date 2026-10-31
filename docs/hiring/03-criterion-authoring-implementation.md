@@ -142,7 +142,9 @@ UTC month rollover selects a new period.
 `AllowanceChatClient` covers native streaming and non-streaming calls. Reservations use serialized
 input bytes plus bounded instruction/schema overhead and maximum output tokens. They are
 conservative capacity reservations, not actual token billing, and are not refunded after uncertain
-failure. Initial/refinement input is bounded to 24,000 serialized characters. The later shared
+failure. Initial/refinement input is checked against the shared 128K estimated-token budget,
+including the draft, Background notes and instructions, without a per-message character cutoff.
+The later shared
 [working-history policy](../architecture/implementation/03-inference-evals-implementation.md#working-context-retention)
 retains up to 24 complete turns / 128K estimated tokens, with a separate lifetime cap of 100 user
 turns and complete visible transcript reads. It supersedes the original serialized-history and
@@ -223,11 +225,12 @@ Proposal scope is an edit mask for the criterion identified by the authorized UR
 identifier. A criterion revision currently has one rubric: its ordered proficiency levels.
 `Rubric` therefore selects all those levels; individual-level selection is not implemented.
 
-The evaluation dataset now has eleven scenarios, including two explicitly PDF-informed synthetic
+The evaluation dataset now has thirteen scenarios, including two explicitly PDF-informed synthetic
 cases: duplicate Code Quality None/Basic reconciliation and combined development/SDLC scope
-without importing source averaging or seniority targets. See [dataset coverage](../../tests/Umbrine.InferenceEvals/Hiring/Criteria/README.md).
-These additions have not had a live provider/judge run. Budgets are now 11 generation calls,
-44 judged calls and 88 explicit two-model comparison calls. Earlier recorded live results apply
+without importing source averaging or seniority targets, plus a detailed source-description
+preservation case. See [dataset coverage](../../tests/Umbrine.InferenceEvals/Hiring/Criteria/README.md).
+The two PDF-informed additions have not had a live provider/judge run. Budgets are now 13 generation calls,
+52 judged calls and 104 explicit two-model comparison calls. Earlier recorded live results apply
 to the earlier case selection, not these additions or whole-PDF ingestion/matching.
 
 Follow-up verification passed 143 ordinary .NET tests, including persisted-policy concurrency,

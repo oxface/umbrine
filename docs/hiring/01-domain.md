@@ -20,6 +20,15 @@ A criterion deliberately left outside one Opening's assessment scope through an 
 **Assessment rubric**:
 The descriptions used to interpret evidence and express a judgment against a Hiring assessment criterion.
 
+**Criterion extension**:
+Compatible additions to an existing criterion's assessment expectations that preserve its subject,
+existing requirements and level meanings. Extension is an authoring intent within reconciliation;
+it can update a pending draft or expand the requirements of a new revision.
+
+**Criterion reuse**:
+Selecting an existing criterion revision unchanged. Source similarity alone does not establish
+that it covers all requested expectations.
+
 **Rating scale**:
 The ordered levels used by an assessment rubric, each with its own identity and label. A technical
 proficiency scale and an English-language scale may have different labels and meanings.

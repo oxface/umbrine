@@ -103,7 +103,9 @@ test('Opening types share criterion revisions, enforce publication, retain histo
     .fill('Focus on backend responsibilities.');
   await expect(saved).toBeVisible();
   async function add(name: string, draft: boolean) {
-    await definition.getByRole('combobox', { name: 'Find a criterion', exact: true }).fill(name);
+    await definition
+      .getByRole('combobox', { name: 'Add an existing criterion', exact: true })
+      .fill(name);
     await hiring.getByRole('option', { name, exact: true }).click();
     await definition.getByRole('combobox', { name: 'Criterion revision', exact: true }).click();
     await hiring
@@ -116,6 +118,39 @@ test('Opening types share criterion revisions, enforce publication, retain histo
   await add('Architecture', false);
   const scope = definition.getByRole('region', { name: 'Assessment scope', exact: true });
   await expect(scope.getByRole('listitem')).toHaveCount(2);
+  const picker = definition.getByRole('combobox', {
+    name: 'Add an existing criterion',
+    exact: true,
+  });
+  await picker.click();
+  await expect(
+    hiring.getByText('All matching criteria are already included in this opening type.', {
+      exact: true,
+    }),
+  ).toBeVisible();
+  await hiring.keyboard.press('Escape');
+  const draftUrl = `${hiringOrigin}/organizations/${slug}/criteria/${http.slug}`;
+  const draftLink = scope.getByRole('link', { name: 'HTTP design', exact: true });
+  await expect(draftLink).toHaveAttribute('href', new URL(draftUrl).pathname);
+  await expect(scope.getByRole('link', { name: 'Architecture', exact: true })).toHaveAttribute(
+    'href',
+    /\/revisions\/1$/,
+  );
+  await draftLink.click();
+  await expect(hiring).toHaveURL(draftUrl);
+  await expect(hiring.getByRole('button', { name: 'Publish revision', exact: true })).toBeVisible();
+  await hiring.goto(`${draftUrl}/revisions/1`);
+  await expect(hiring).toHaveURL(draftUrl);
+  await hiring.goto(typeUrl);
+  for (let index = 0; index < 24; index++)
+    await criterion(`ZZ criterion ${String(index).padStart(2, '0')}`, false);
+  await hiring.reload();
+  await picker.click();
+  await expect(hiring.getByRole('option', { name: 'ZZ criterion 23', exact: true })).toHaveCount(0);
+  await hiring.getByRole('button', { name: 'Load more criteria', exact: true }).click();
+  await expect(hiring.getByRole('option', { name: 'ZZ criterion 23', exact: true })).toBeVisible();
+  await expect(hiring.getByRole('option', { name: 'HTTP design', exact: true })).toHaveCount(0);
+  await hiring.keyboard.press('Escape');
   await scope.getByRole('button', { name: 'Move Architecture up', exact: true }).click();
   await expect(scope.getByRole('listitem').first()).toHaveAccessibleName('Architecture');
   await expect(saved).toBeVisible();

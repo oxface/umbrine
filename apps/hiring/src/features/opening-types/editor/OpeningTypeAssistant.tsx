@@ -39,6 +39,7 @@ export function OpeningTypeAssistant({
           <>
             <OpeningTypeProposal
               proposal={conversation.proposal}
+              changes={conversation.changes}
               organizationSlug={organizationSlug}
             />
             {requiresMaintenance && (

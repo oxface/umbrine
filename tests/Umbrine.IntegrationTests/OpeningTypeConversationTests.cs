@@ -23,6 +23,98 @@ public sealed class OpeningTypeConversationTests(FoundationFixture fixture)
         return result;
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task OpeningTypeConversation_ExtendIntent_UpdatesDraftOrCreatesPublishedRevision(
+        bool published
+    )
+    {
+        var (owner, organization) = await Organization();
+        await using var scope = fixture.Services(owner, organization);
+        var criteria = scope.GetRequiredService<ICriteriaService>();
+        var existing = await criteria.CreateAsync(Token);
+        var content = new CriterionDraft(
+            "Architecture",
+            "Existing requirements.",
+            CriterionRatingScales
+                .Proficiency.Select(level => new RubricLevelDraft(
+                    level.Key,
+                    level.Label,
+                    "Existing requirement for " + level.Label
+                ))
+                .ToArray()
+        );
+        existing = await criteria.SaveDraftAsync(
+            existing.Slug,
+            new(content, "Source notes", existing.Version),
+            Token
+        );
+        if (published)
+            existing = await criteria.PublishAsync(existing.Slug, existing.Version, Token);
+        var types = scope.GetRequiredService<IOpeningTypesService>();
+        var otherType = await types.CreateAsync(Token);
+        otherType = await types.SaveDraftAsync(
+            otherType.Slug,
+            new(new("Shared type", "Shared scope", "", [new(existing.Slug, 1)]), otherType.Version),
+            Token
+        );
+        var type = await scope.GetRequiredService<IOpeningTypesService>().CreateAsync(Token);
+        var conversations = scope.GetRequiredService<IOpeningTypeConversations>();
+        var proposal = await conversations.GenerateProposalAsync(
+            type.Slug,
+            new(type.Version, "Extend existing source; reuse only"),
+            Token
+        );
+        var suggestion = Assert.Single(proposal.Proposal!.Criteria);
+        Assert.Equal(CriterionChangeIntent.Extend, suggestion.ChangeIntent);
+        Assert.Equal(CriterionSuggestionAction.Revise, suggestion.Action);
+        var preview = Assert.Single(proposal.Changes);
+        Assert.Equal(content.Description, preview.Before.Description);
+        Assert.Equal(published ? 0 : 1, preview.OtherOpeningTypeCount);
+        Assert.NotNull(suggestion.Content);
+        Assert.Equal(existing.Version, (await criteria.GetAsync(existing.Slug, Token)).Version);
+
+        type = await conversations.ApplyProposalAsync(
+            type.Slug,
+            proposal.Id,
+            new(type.Version, proposal.Version),
+            Token
+        );
+        var after = await criteria.GetAsync(existing.Slug, Token);
+        Assert.Equal(published ? 2 : 1, Assert.Single(type.Draft!.Criteria).Revision);
+        Assert.Equal(content.Levels, after.Draft!.Content.Levels);
+        Assert.Equal("Source notes", after.Draft.Context);
+        if (published)
+        {
+            Assert.Equal(content.Description, after.Published!.Content.Description);
+            Assert.Contains(
+                content.Description,
+                after.Draft.Content.Description,
+                StringComparison.Ordinal
+            );
+            Assert.NotEqual(content.Description, after.Draft.Content.Description);
+        }
+
+        Assert.True(after.Version > existing.Version);
+        Assert.Contains(
+            content.Description,
+            after.Draft.Content.Description,
+            StringComparison.Ordinal
+        );
+        Assert.NotEqual(content.Description, after.Draft.Content.Description);
+        var history = await criteria.GetHistoryAsync(existing.Slug, new(0, 25), Token);
+        Assert.Contains(history.Items, x => x.Action == "criterion.proposal-applied");
+
+        var applied = (await conversations.GetLatestConversationAsync(type.Slug, Token))!;
+        Assert.Null(Assert.Single(applied.Proposal!.Criteria).ChangeIntent);
+        Assert.Empty(applied.Changes);
+        Assert.Equal(
+            1,
+            Assert.Single((await types.GetAsync(otherType.Slug, Token)).Draft!.Criteria).Revision
+        );
+    }
+
     [Fact]
     public async Task OpeningTypeConversation_ApplyThenRefine_PreservesCreatedIdentityAcrossRestoration()
     {
@@ -106,18 +198,45 @@ public sealed class OpeningTypeConversationTests(FoundationFixture fixture)
         }
     }
 
-    [Fact]
-    public async Task OpeningTypeConversation_ChangedTarget_RejectsEntireBatchWithoutCreatingDrafts()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task OpeningTypeConversation_ChangedTarget_RejectsEntireBatchWithoutCreatingDrafts(
+        bool extend
+    )
     {
         var (owner, org) = await Organization();
         await using var scope = fixture.Services(owner, org);
         var criteria = scope.GetRequiredService<ICriteriaService>();
         var existing = await criteria.CreateAsync(Token);
+        existing = await criteria.SaveDraftAsync(
+            existing.Slug,
+            new(
+                new(
+                    "Engineering",
+                    "Existing source.",
+                    existing
+                        .Draft!.Content.Levels.Select(level =>
+                            level with
+                            {
+                                Description = "Existing evidence.",
+                            }
+                        )
+                        .ToArray()
+                ),
+                "",
+                existing.Version
+            ),
+            Token
+        );
         var type = await scope.GetRequiredService<IOpeningTypesService>().CreateAsync(Token);
         var conversations = scope.GetRequiredService<IOpeningTypeConversations>();
         var proposal = await conversations.GenerateProposalAsync(
             type.Slug,
-            new(type.Version, "Reuse existing and create missing"),
+            new(
+                type.Version,
+                extend ? "Extend existing and create missing" : "Reuse existing and create missing"
+            ),
             Token
         );
         Assert.Equal(2, proposal.Proposal!.Criteria.Count);

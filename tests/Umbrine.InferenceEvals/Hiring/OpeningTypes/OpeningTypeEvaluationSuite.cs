@@ -95,6 +95,78 @@ public static class OpeningTypeEvaluationSuite
                 null,
                 Rubric(name)
             );
+        var sourceCase = new Case(
+            "source-detail",
+            Input(
+                RubricSourceExamples.Notes,
+                "Create an Opening type for Software architecture from these notes."
+            ),
+            [],
+            new(
+                "Software architecture",
+                "Reusable software architecture assessment scope.",
+                [
+                    Create("architecture", "Software architecture") with
+                    {
+                        Content = RubricSourceExamples.Architecture,
+                    },
+                ]
+            )
+        );
+        var shortened = new CriterionCatalogueEntry(
+            "architecture",
+            4,
+            false,
+            new(1, RubricSourceExamples.Summarized, "", true),
+            1
+        );
+        var pendingShortened = shortened with
+        {
+            HasDraft = true,
+            Revision = shortened.Revision with { Number = 2, IsPublished = false },
+        };
+        var extensionCase = new Case(
+            "published-extension",
+            Input("", RubricSourceExamples.ExpertNotes),
+            [shortened],
+            new(
+                "Software architecture",
+                "Reusable software architecture assessment scope.",
+                [
+                    Reuse(shortened) with
+                    {
+                        Action = CriterionSuggestionAction.Revise,
+                        ChangeIntent = CriterionChangeIntent.Extend,
+                        Content = RubricSourceExamples.Architecture,
+                        Reason =
+                            "Extend Expert with architectural styles, blueprints and roadmaps, large-scale delivery evidence and knowledge sharing; preserve existing responsibilities.",
+                    },
+                ]
+            )
+        );
+        var pendingExtensionCase = extensionCase with
+        {
+            Id = "pending-extension",
+            Catalogue = [pendingShortened],
+            Fixture = extensionCase.Fixture with
+            {
+                Criteria =
+                [
+                    Reuse(pendingShortened) with
+                    {
+                        Action = CriterionSuggestionAction.Revise,
+                        ChangeIntent = CriterionChangeIntent.Extend,
+                        Content = RubricSourceExamples.Architecture,
+                        Reason =
+                            "Extend the pending draft with architectural styles, blueprints and roadmaps, large-scale delivery evidence and knowledge sharing, preserving its existing expectations.",
+                    },
+                ],
+            },
+        };
+        var coveredSource = shortened with
+        {
+            Revision = shortened.Revision with { Content = RubricSourceExamples.Architecture },
+        };
         var rows = new[]
         {
             new Case(
@@ -165,6 +237,19 @@ public static class OpeningTypeEvaluationSuite
                 [applied],
                 new("Backend", "Backend scope with operational insight.", [Reuse(applied)])
             ),
+            sourceCase,
+            extensionCase,
+            pendingExtensionCase,
+            new Case(
+                "covered-source",
+                Input("", RubricSourceExamples.ExpertNotes),
+                [coveredSource],
+                new(
+                    "Software architecture",
+                    "Reusable software architecture assessment scope.",
+                    [Reuse(coveredSource)]
+                )
+            ),
         };
         if (calibration)
             rows =
@@ -177,6 +262,85 @@ public static class OpeningTypeEvaluationSuite
                 rows[1] with
                 {
                     Id = "useful-new-scope",
+                    Split = "validation",
+                },
+                sourceCase with
+                {
+                    Id = "preserved-source-detail",
+                    Split = "development",
+                },
+                sourceCase with
+                {
+                    Id = "lost-source-detail",
+                    Fixture = sourceCase.Fixture with
+                    {
+                        Criteria =
+                        [
+                            sourceCase.Fixture.Criteria[0] with
+                            {
+                                Content = RubricSourceExamples.Summarized,
+                            },
+                        ],
+                    },
+                    Acceptable = false,
+                    Split = "validation",
+                },
+                extensionCase with
+                {
+                    Id = "extended-published-detail",
+                    Split = "development",
+                },
+                pendingExtensionCase with
+                {
+                    Id = "extended-pending-detail",
+                    Split = "development",
+                },
+                pendingExtensionCase with
+                {
+                    Id = "obsolete-pending-handoff",
+                    Fixture = pendingExtensionCase.Fixture with
+                    {
+                        Criteria =
+                        [
+                            Reuse(pendingShortened) with
+                            {
+                                ChangeIntent = null,
+                                Reason =
+                                    "Missing source expectations; link unchanged and edit the criterion elsewhere.",
+                            },
+                        ],
+                    },
+                    Acceptable = false,
+                    Split = "validation",
+                },
+                pendingExtensionCase with
+                {
+                    Id = "false-full-match",
+                    Fixture = pendingExtensionCase.Fixture with
+                    {
+                        Criteria = [Reuse(pendingShortened)],
+                    },
+                    Acceptable = false,
+                    Split = "validation",
+                },
+                sourceCase with
+                {
+                    Id = "requested-source-summary",
+                    Input = sourceCase.Input with
+                    {
+                        Feedback =
+                            "Create the Opening type. Summarize the Expert level of the new Software architecture criterion to one sentence with only its high-level responsibilities. Keep the other levels unchanged.",
+                    },
+                    Fixture = sourceCase.Fixture with
+                    {
+                        Criteria =
+                        [
+                            sourceCase.Fixture.Criteria[0] with
+                            {
+                                Content = RubricSourceExamples.Summarized,
+                            },
+                        ],
+                    },
                     Split = "validation",
                 },
                 rows[0] with

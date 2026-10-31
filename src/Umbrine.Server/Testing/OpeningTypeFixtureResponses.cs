@@ -39,17 +39,20 @@ public static class OpeningTypeFixtureResponses
         var choices = sources
             .Select(x =>
             {
+                var extend = input.Feedback.Contains("extend", StringComparison.OrdinalIgnoreCase);
                 var revise =
-                    input.Feedback.Contains("revise", StringComparison.OrdinalIgnoreCase)
-                    && !x.HasDraft;
+                    extend
+                    || input.Feedback.Contains("revise", StringComparison.OrdinalIgnoreCase)
+                        && !x.HasDraft;
                 return new CriterionSuggestion(
                     x.Slug,
                     revise ? CriterionSuggestionAction.Revise : CriterionSuggestionAction.Reuse,
                     string.IsNullOrWhiteSpace(x.Revision.Content.Name)
                         ? "Untitled criterion"
                         : x.Revision.Content.Name,
-                    revise
-                        ? "Extend the existing published rubric."
+                    extend
+                            ? "Add source detail while preserving existing requirements and level meanings."
+                        : revise ? "Revise the existing published rubric."
                         : "Reuse the matching catalogue criterion unchanged.",
                     x.Slug,
                     x.Revision.Number,
@@ -57,9 +60,12 @@ public static class OpeningTypeFixtureResponses
                     revise
                         ? x.Revision.Content with
                         {
-                            Description = "Reconciled observable engineering behavior.",
+                            Description = extend
+                                ? x.Revision.Content.Description + " Additional source detail."
+                                : "Reconciled observable engineering behavior.",
                         }
-                        : null
+                        : null,
+                    extend ? CriterionChangeIntent.Extend : null
                 );
             })
             .ToList();

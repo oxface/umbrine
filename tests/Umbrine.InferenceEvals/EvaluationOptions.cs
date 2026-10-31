@@ -32,7 +32,7 @@ public sealed class EvaluationOptions
 
         if (
             Repetitions is < 1 or > 3
-            || MaxCalls is < 1 or > 100
+            || MaxCalls is < 1 or > 200
             || MaxOutputTokens is < 256 or > 16384
             || JudgeMaxOutputTokens is < 256 or > 16384
             || TimeoutSeconds < 1

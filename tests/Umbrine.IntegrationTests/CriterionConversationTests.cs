@@ -169,6 +169,7 @@ public sealed class CriterionConversationTests(FoundationFixture fixture)
         CriterionDetail criterion;
         CriterionConversation proposal;
         var calls = fixture.InferenceClients.Calls;
+        var pastedNotes = "Draft an HTTP API rubric.\n" + new string('x', 60000) + "end-of-notes";
         await using (var scope = fixture.Services(owner, organization))
         {
             var criteria = scope.GetRequiredService<ICriteriaService>();
@@ -189,17 +190,14 @@ public sealed class CriterionConversationTests(FoundationFixture fixture)
                 .GetRequiredService<ICriterionConversations>()
                 .GenerateProposalAsync(
                     criterion.Slug,
-                    new(
-                        criterion.Version,
-                        "Draft an HTTP API rubric.",
-                        CriterionProposalScope.WholeCriterion
-                    ),
+                    new(criterion.Version, pastedNotes, CriterionProposalScope.WholeCriterion),
                     Token
                 );
             Assert.Equal(calls + 1, fixture.InferenceClients.Calls);
             Assert.Equal("review", proposal.Status);
             Assert.Contains(proposal.Messages, x => x.Text == "review" && x.Role == "activity");
             Assert.Single(proposal.Messages, x => x.Proposal is not null);
+            Assert.Equal(pastedNotes, Assert.Single(proposal.Messages, x => x.Role == "user").Text);
         }
         // Fresh service scope reconstructs graph/session and reads its PostgreSQL checkpoint.
         await using (var scope = fixture.Services(owner, organization))
@@ -208,6 +206,17 @@ public sealed class CriterionConversationTests(FoundationFixture fixture)
             Assert.Equal(
                 proposal.Id,
                 (await conversations.GetLatestConversationAsync(criterion.Slug, Token))!.Id
+            );
+            Assert.Equal(
+                pastedNotes,
+                Assert
+                    .Single(
+                        (
+                            await conversations.GetLatestConversationAsync(criterion.Slug, Token)
+                        )!.Messages,
+                        x => x.Role == "user"
+                    )
+                    .Text
             );
             proposal = await conversations.RefineProposalAsync(
                 criterion.Slug,

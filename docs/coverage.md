@@ -7,9 +7,10 @@ The delivered [criterion authoring](hiring/03-criterion-authoring-implementation
 support manual/assisted rubric preparation and staff-controlled inference grants. The
 [Opening type increment](hiring/03-opening-types-implementation.md) adds reusable assessment scopes
 with explicit criterion revision links and publication checks; actual Openings remain subsequent work.
-The next selected increment is [Opening type assistance](hiring/02-definitions.md#opening-type-assistance),
-including conversational reuse/create/reconcile decisions before Apply. Founder manual testing
-of the combined authoring flow follows that increment.
+[Opening type assistance](hiring/02-definitions.md#opening-type-assistance) now includes
+conversational reuse/create/extend decisions, atomic draft updates and source-preserving evals.
+On 31 October 2026, the founder confirmed publishing an Opening type with its related criterion
+after manual testing. Actual Openings and their tailored requirements remain subsequent work.
 
 Implementation began on 26 October 2026 with the bounded [first foundation slice](architecture/implementation/03-foundation-implementation.md): native sign-in/global accounts, organization creation/selection/name changes, editable public slugs with retained aliases, emailed personal invitations/revocation and verified acceptance, membership suspension and transactional attributable history. Its implementation and verification record is separate from the broader business acceptance baseline below; most v1 capabilities remain unimplemented.
 

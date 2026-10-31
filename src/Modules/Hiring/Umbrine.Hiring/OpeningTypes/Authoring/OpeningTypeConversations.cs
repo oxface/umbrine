@@ -324,7 +324,7 @@ internal sealed class OpeningTypeConversations(
 
     private static void ValidateInstruction(string instruction)
     {
-        if (string.IsNullOrWhiteSpace(instruction) || instruction.Length > 4000)
+        if (string.IsNullOrWhiteSpace(instruction))
             throw new HiringValidationException("hiring.assistance.instruction-invalid");
     }
 
@@ -442,16 +442,49 @@ internal sealed class OpeningTypeConversations(
     )
     {
         var messages = await CreateTranscript(row).ReadAllAsync(cancellationToken);
+        var proposal = row.ProposalJson is null
+            ? null
+            : JsonSerializer.Deserialize<OpeningTypeProposal>(row.ProposalJson);
+        var changes = new List<OpeningTypeCriterionChange>();
+        if (row.Status == "review" && proposal is not null)
+        {
+            var references = new ObservedCriterionReferences(row.CatalogueJson);
+            foreach (
+                var item in proposal.Criteria.Where(x =>
+                    x.Action == CriterionSuggestionAction.Revise
+                )
+            )
+            {
+                // Use the exact observed content, never model-supplied claims about the old rubric.
+                var source = references.GetObservedRevision(
+                    item.CriterionSlug!,
+                    item.Revision!.Value
+                );
+                var usage = source.IsPublished
+                    ? 0
+                    : await db
+                        .OpeningTypeCriteria.AsNoTracking()
+                        .Where(x =>
+                            x.CriterionSlug == item.CriterionSlug
+                            && x.CriterionRevision == item.Revision
+                            && x.OpeningTypeId != row.OpeningTypeId
+                        )
+                        .Select(x => x.OpeningTypeId)
+                        .Distinct()
+                        .CountAsync(cancellationToken);
+                changes.Add(new(item.Key, source.Content, usage));
+            }
+        }
+
         return new(
             row.Id,
             row.Version,
             row.InputVersion,
             row.Status,
             messages,
-            row.ProposalJson is null
-                ? null
-                : JsonSerializer.Deserialize<OpeningTypeProposal>(row.ProposalJson),
-            version != row.InputVersion
+            proposal,
+            version != row.InputVersion,
+            changes
         );
     }
 }

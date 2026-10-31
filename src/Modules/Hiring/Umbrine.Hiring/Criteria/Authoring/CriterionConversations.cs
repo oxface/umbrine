@@ -303,11 +303,7 @@ internal sealed class CriterionConversations(
 
     private static void ValidateInstruction(string instruction, CriterionProposalScope scope)
     {
-        if (
-            string.IsNullOrWhiteSpace(instruction)
-            || instruction.Length > 4000
-            || !Enum.IsDefined(scope)
-        )
+        if (string.IsNullOrWhiteSpace(instruction) || !Enum.IsDefined(scope))
             throw new HiringValidationException("hiring.assistance.instruction-invalid");
     }
 

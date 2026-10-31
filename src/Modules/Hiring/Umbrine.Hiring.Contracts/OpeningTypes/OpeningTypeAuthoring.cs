@@ -11,6 +11,14 @@ public enum CriterionSuggestionAction
     Revise = 3,
 }
 
+/// <summary>Describes the reconciliation requested independently of linking or creating a revision.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<CriterionChangeIntent>))]
+public enum CriterionChangeIntent
+{
+    Extend = 1,
+    Reconcile = 2,
+}
+
 public sealed record CriterionSuggestion(
     string Key,
     CriterionSuggestionAction Action,
@@ -19,7 +27,8 @@ public sealed record CriterionSuggestion(
     string? CriterionSlug,
     int? Revision,
     long? ExpectedVersion,
-    CriterionDraft? Content
+    CriterionDraft? Content,
+    CriterionChangeIntent? ChangeIntent = null
 );
 
 public sealed record OpeningTypeProposal(
@@ -67,6 +76,13 @@ public sealed record OpeningTypeConversationMessage(
     OpeningTypeProposal? Proposal
 );
 
+/// <summary>Server-observed source content and current shared-draft usage for a proposed change.</summary>
+public sealed record OpeningTypeCriterionChange(
+    string Key,
+    CriterionDraft Before,
+    int OtherOpeningTypeCount
+);
+
 public sealed record OpeningTypeConversation(
     Guid Id,
     long Version,
@@ -74,7 +90,8 @@ public sealed record OpeningTypeConversation(
     string Status,
     IReadOnlyList<OpeningTypeConversationMessage> Messages,
     OpeningTypeProposal? Proposal,
-    bool IsStale
+    bool IsStale,
+    IReadOnlyList<OpeningTypeCriterionChange> Changes
 );
 
 public sealed record GenerateOpeningTypeProposal(long ExpectedVersion, string Instruction);

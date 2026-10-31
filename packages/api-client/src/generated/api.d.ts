@@ -1131,6 +1131,8 @@ export interface components {
     CriterionAssistanceStatus: {
       isAvailable: boolean;
     };
+    /** @enum {unknown} */
+    CriterionChangeIntent: 'Extend' | 'Reconcile' | null;
     CriterionConversation: {
       /** Format: uuid */
       id: string;
@@ -1194,6 +1196,7 @@ export interface components {
       /** Format: int64 */
       expectedVersion: null | number | string;
       content: null | components['schemas']['CriterionDraft'];
+      changeIntent?: null | components['schemas']['CriterionChangeIntent'];
     };
     /** @enum {unknown} */
     CriterionSuggestionAction: 'Reuse' | 'Create' | 'Revise';
@@ -1273,6 +1276,7 @@ export interface components {
       messages: components['schemas']['OpeningTypeConversationMessage'][];
       proposal: null | components['schemas']['OpeningTypeProposal'];
       isStale: boolean;
+      changes: components['schemas']['OpeningTypeCriterionChange'][];
     };
     OpeningTypeConversationMessage: {
       /** Format: uuid */
@@ -1289,6 +1293,12 @@ export interface components {
       revision: number | string;
       isPublished: boolean;
       content: components['schemas']['CriterionDraft'];
+    };
+    OpeningTypeCriterionChange: {
+      key: string;
+      before: components['schemas']['CriterionDraft'];
+      /** Format: int32 */
+      otherOpeningTypeCount: number | string;
     };
     OpeningTypeCriterionReference: {
       criterionSlug: string;

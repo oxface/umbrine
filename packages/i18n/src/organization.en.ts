@@ -1,5 +1,6 @@
 export default {
   'applicationShell.hiring': 'Hiring',
+  'roles.moduleHiring': 'Hiring',
   'roles.modulePersonnel': 'Personnel',
   'roles.sources': 'Role: {{names}}',
   'roles.sections': 'Permission settings',

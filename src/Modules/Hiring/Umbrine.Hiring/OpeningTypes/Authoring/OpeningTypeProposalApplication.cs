@@ -97,15 +97,32 @@ internal sealed class OpeningTypeProposalApplication(
                     break;
                 case CriterionSuggestionAction.Revise:
                     target = targets[item.CriterionSlug!];
-                    if (target.PublishedNumber != item.Revision || target.DraftNumber is not null)
-                        throw new HiringConflictException();
-                    var published = await db.Revisions.SingleAsync(
+                    var source = await db.Revisions.SingleAsync(
                         x => x.CriterionId == target.Id && x.Number == item.Revision,
                         cancellationToken
                     );
-                    var revision = target.Revise(published);
+                    CriterionRevisionRow revision;
+                    if (source.IsPublished)
+                    {
+                        if (
+                            target.PublishedNumber != item.Revision
+                            || target.DraftNumber is not null
+                        )
+                            throw new HiringConflictException();
+                        revision = target.Revise(source);
+                        db.Revisions.Add(revision);
+                    }
+                    else
+                    {
+                        if (
+                            item.ChangeIntent != CriterionChangeIntent.Extend
+                            || target.DraftNumber != item.Revision
+                        )
+                            throw new HiringConflictException();
+                        revision = source;
+                    }
+
                     target.Save(revision, item.Content!, revision.Context);
-                    db.Revisions.Add(revision);
                     audit.StageRevisionChange(
                         target,
                         "criterion.proposal-applied",
@@ -128,6 +145,8 @@ internal sealed class OpeningTypeProposalApplication(
                     Revision = number,
                     ExpectedVersion = target.Version,
                     Content = null,
+                    ChangeIntent =
+                        item.Action == CriterionSuggestionAction.Reuse ? item.ChangeIntent : null,
                 }
             );
         }

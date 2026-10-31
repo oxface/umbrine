@@ -74,12 +74,20 @@ export function CriterionScopeItem({
               <div className="grid min-w-0 gap-2">
                 <Link
                   className="wrap-break-word font-medium underline underline-offset-4"
-                  to="/organizations/$organizationSlug/criteria/$criterionSlug/revisions/$revisionNumber"
-                  params={{
-                    organizationSlug,
-                    criterionSlug: reference.criterionSlug,
-                    revisionNumber: String(reference.revision),
-                  }}
+                  to={
+                    revision.isPublished
+                      ? '/organizations/$organizationSlug/criteria/$criterionSlug/revisions/$revisionNumber'
+                      : '/organizations/$organizationSlug/criteria/$criterionSlug'
+                  }
+                  params={
+                    revision.isPublished
+                      ? {
+                          organizationSlug,
+                          criterionSlug: reference.criterionSlug,
+                          revisionNumber: String(reference.revision),
+                        }
+                      : { organizationSlug, criterionSlug: reference.criterionSlug }
+                  }
                 >
                   {name}
                 </Link>

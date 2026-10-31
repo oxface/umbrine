@@ -1,3 +1,4 @@
+import { BusinessPermissionGroups } from './BusinessPermissionGroups';
 import { activeMemberRoles } from './business-role-selectors';
 import { useLocale, useTranslation } from '@umbrine/i18n';
 import { useState } from 'react';
@@ -79,41 +80,46 @@ export function BusinessGrantsPanel({ organizationSlug }: { organizationSlug: st
                 </Badge>
               ))}
             </div>
-            {grants.data.permissions.map((permission) => {
-              const grant = grants.data.grants.find(
-                (item) => item.userId === member.userId && item.permission === permission.key,
-              );
-              return (
-                <label className="my-2 flex items-center gap-2.5" key={permission.key}>
-                  <Checkbox
-                    aria-label={t(($) => $['businessGrantsPanel.permissionForMember'], {
-                      permission: permissionLabel(permission.key, locale),
-                      name: member.displayName,
-                    })}
-                    checked={
-                      pending?.userId === member.userId && pending.permission === permission.key
-                        ? pending.isGranted
-                        : (grant?.isGranted ?? false)
-                    }
-                    disabled={
-                      change.isPending ||
-                      pending !== null ||
-                      (!member.isActive && !grant?.isGranted)
-                    }
-                    onCheckedChange={(checked) => {
-                      const desired = {
-                        userId: member.userId,
-                        permission: permission.key,
-                        isGranted: checked,
-                      };
-                      setPending(desired);
-                      change.mutate({ ...desired, expectedVersion: grant?.version ?? 0 });
-                    }}
-                  />
-                  {permissionLabel(permission.key, locale)}
-                </label>
-              );
-            })}
+            <BusinessPermissionGroups permissions={grants.data.permissions}>
+              {(permission) => {
+                const grant = grants.data.grants.find(
+                  (item) => item.userId === member.userId && item.permission === permission.key,
+                );
+                return (
+                  <label className="flex items-start gap-2.5" key={permission.key}>
+                    <Checkbox
+                      className="mt-0.5"
+                      aria-label={t(($) => $['businessGrantsPanel.permissionForMember'], {
+                        permission: permissionLabel(permission.key, locale),
+                        name: member.displayName,
+                      })}
+                      checked={
+                        pending?.userId === member.userId && pending.permission === permission.key
+                          ? pending.isGranted
+                          : (grant?.isGranted ?? false)
+                      }
+                      disabled={
+                        change.isPending ||
+                        pending !== null ||
+                        (!member.isActive && !grant?.isGranted)
+                      }
+                      onCheckedChange={(checked) => {
+                        const desired = {
+                          userId: member.userId,
+                          permission: permission.key,
+                          isGranted: checked,
+                        };
+                        setPending(desired);
+                        change.mutate({ ...desired, expectedVersion: grant?.version ?? 0 });
+                      }}
+                    />
+                    <span className="min-w-0 wrap-break-word">
+                      {permissionLabel(permission.key, locale)}
+                    </span>
+                  </label>
+                );
+              }}
+            </BusinessPermissionGroups>
           </fieldset>
         ))}
       </CardContent>

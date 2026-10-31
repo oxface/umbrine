@@ -31,6 +31,7 @@ public static class OpeningTypeProposalRules
                 || item.Key.Length > 100
                 || !keys.Add(item.Key)
                 || !Enum.IsDefined(item.Action)
+                || item.ChangeIntent is { } intent && !Enum.IsDefined(intent)
                 || string.IsNullOrWhiteSpace(item.CriterionName)
                 || item.CriterionName.Length > 200
                 || string.IsNullOrWhiteSpace(item.Reason)
@@ -44,6 +45,7 @@ public static class OpeningTypeProposalRules
                     || item.Revision is not null
                     || item.ExpectedVersion is not null
                     || item.Content is null
+                    || item.ChangeIntent is not null
                 )
                     throw new InferenceException(InferenceFailure.InvalidOutput);
                 CriterionDraftRules.Validate(item.Content, scale);
@@ -58,7 +60,13 @@ public static class OpeningTypeProposalRules
                     || !targets.Add(item.CriterionSlug)
                 )
                     throw new InferenceException(InferenceFailure.InvalidOutput);
-                if (item.Action == CriterionSuggestionAction.Reuse && item.Content is not null)
+                if (
+                    item.Action == CriterionSuggestionAction.Reuse
+                    && (
+                        item.Content is not null
+                        || item.ChangeIntent == CriterionChangeIntent.Extend
+                    )
+                )
                     throw new InferenceException(InferenceFailure.InvalidOutput);
                 if (item.Action == CriterionSuggestionAction.Revise)
                 {

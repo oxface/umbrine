@@ -85,7 +85,7 @@ public sealed class CriterionDraftAgentTests
     public void CriterionDraftAgent_InvalidInput_RejectsBeforeInference()
     {
         Assert.Throws<ArgumentException>(() =>
-            CriterionDraftAgent.CreateMessage(new(new string('x', 25000), null, ""))
+            CriterionDraftAgent.CreateMessage(new(new string('x', 600000), null, ""))
         );
         Assert.Throws<ArgumentException>(() =>
             CriterionDraftAgent.CreateMessage(new("", null, ""))

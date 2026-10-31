@@ -19,6 +19,7 @@ import {
 } from '@umbrine/ui/components/sheet';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
 import { api, type Role, type GrantAdministration } from '../api';
+import { BusinessPermissionGroups } from './BusinessPermissionGroups';
 
 export function BusinessRoleEditor({
   organizationSlug,
@@ -58,17 +59,6 @@ export function BusinessRoleEditor({
   });
   useUnsavedChanges(dirty || save.isPending);
   const { confirm } = useUnsavedChangesController();
-  const groups: Record<string, GrantAdministration['permissions']> = {};
-  for (const definition of definitions) {
-    if (
-      !permissionLabel(definition.key, locale)
-        .toLocaleLowerCase(locale)
-        .includes(search.toLocaleLowerCase(locale))
-    )
-      continue;
-    const module = definition.key.split('.')[0];
-    (groups[module] ??= []).push(definition);
-  }
 
   return (
     <>
@@ -119,38 +109,30 @@ export function BusinessRoleEditor({
                   value={search}
                   onChange={(e) => setSearch(e.currentTarget.value)}
                 />
-                {Object.entries(groups).map(([module, keys]) => (
-                  <fieldset
-                    key={module}
-                    disabled={save.isPending}
-                    className="min-w-0 space-y-3 rounded-lg border border-border p-4"
-                  >
-                    <legend className="px-2 text-xs font-medium uppercase tracking-wide">
-                      {module === 'personnel' ? t(($) => $['roles.modulePersonnel']) : module}
-                    </legend>
-                    {keys?.map((item) => (
-                      <label key={item.key} className="flex items-start gap-2.5">
-                        <Checkbox
-                          className="mt-0.5"
-                          checked={permissions.includes(item.key)}
-                          onCheckedChange={(checked) =>
-                            setPermissions((current) =>
-                              checked
-                                ? [...current, item.key]
-                                : current.filter((x) => x !== item.key),
-                            )
-                          }
-                        />{' '}
-                        <span className="min-w-0 wrap-break-word">
-                          {permissionLabel(item.key, locale)}
-                        </span>
-                      </label>
-                    ))}
-                  </fieldset>
-                ))}
-                {Object.keys(groups).length === 0 && (
-                  <p className="text-sm text-muted-foreground">{t(($) => $['roles.noMatches'])}</p>
-                )}
+                <BusinessPermissionGroups
+                  permissions={definitions}
+                  search={search}
+                  disabled={save.isPending}
+                >
+                  {(item) => (
+                    <label key={item.key} className="flex items-start gap-2.5">
+                      <Checkbox
+                        className="mt-0.5"
+                        checked={permissions.includes(item.key)}
+                        onCheckedChange={(checked) =>
+                          setPermissions((current) =>
+                            checked
+                              ? [...current, item.key]
+                              : current.filter((x) => x !== item.key),
+                          )
+                        }
+                      />
+                      <span className="min-w-0 wrap-break-word">
+                        {permissionLabel(item.key, locale)}
+                      </span>
+                    </label>
+                  )}
+                </BusinessPermissionGroups>
               </div>
               <ErrorMessage error={save.error} />
             </div>

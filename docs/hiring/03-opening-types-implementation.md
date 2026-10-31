@@ -58,11 +58,15 @@ criteria. The editor uses shared Base UI fields, debounced autosave, shell feedb
 unsaved-change guard. Definition, History and Published revisions are separate tabs.
 
 The criterion picker searches authorized server results with debounce, requires explicit revision
-selection and excludes already selected criteria. It returns up to 25 matches and prompts the
-author to refine searches with more matches. Scope rows expose draft/publication status, exact
+selection and excludes already selected criteria. It pages through 25 matches at a time, supports
+loading more and skips pages containing only selected entries. Empty results distinguish no
+matches from matching criteria already included; a library link leads to ordinary criterion
+creation/editing. Scope rows expose draft/publication status, exact
 revision, rubric preview, revision selection, removal and move-up/down commands on desktop/mobile.
 Linked draft previews refresh periodically; publication rechecks their actual state server-side.
 The type displays dependency blockers and links back to the relevant criterion editors.
+Draft links open the main criterion editor; published links retain their exact revision page.
+Direct draft-revision URLs also lead to the current editor after checking publication state.
 
 Conflicting edits remain local until the author chooses to reload the saved version through a
 confirmation dialog. History uses the shared audit renderer and paged events with attributed
@@ -76,8 +80,22 @@ name, description and ordered scope using saved Background notes, the current dr
 instructions and the preceding proposal. Chat never rewrites Background notes. The shared assistant
 workspace places editor and assistant alongside each other on desktop and provides a retained-state
 switch on mobile. The proposal shows a short reason and one of three actions per criterion:
-reuse an exact revision, create a criterion draft, or revise a published criterion. Existing links
-open the criterion revision; detailed rubric editing happens in that criterion's editor after Apply.
+reuse an exact revision, create a criterion draft, or revise an existing criterion. Pending draft
+links open the current editor and published links open their exact revision. Detailed rubric editing
+happens in the individual criterion editor.
+`ChangeIntent` separately identifies Extend or broader Reconcile. Extension preserves compatible
+existing expectations and level meanings and names the additions in its reason. Equivalent
+coverage uses plain Reuse; Create has no change intent. Both published extension and pending-draft
+extension use Revise with complete proposed content. Apply creates a new revision from a published
+source or saves the exact pending revision in place, retaining its Background notes. Completed
+intents clear after application. Only conflicting pending-draft reconciliation retains an unchanged
+Reuse action and editing-required handoff.
+
+The conversation's server-generated `Changes` projection provides the exact observed "before"
+content for the current proposal. Shared shadcn collapsibles show before/after rubrics, and a
+count warns when a pending source is also referenced by other Opening types. The count is current
+read-time usage; it is not a lock on future links. Historical transcript proposals retain their
+original content; only the active proposal receives current usage metadata.
 
 `OpeningTypeDraftAgent` uses native MAF tools to search authorized paged catalogue results and read
 exact revisions. Read results omit criterion Background notes/private chat. Tool invocations are
@@ -90,9 +108,9 @@ Generation/refinement create no criterion business records. The native graph buf
 executes the bound agent, validates its typed proposal and yields a human review request.
 Gloaming's EF history/checkpoint/transcript stores use the owning Hiring context and transaction.
 A proposal may only reference exact catalogue revisions/versions actually observed by that private
-conversation. Revision additionally requires the latest published source without a pending draft and
-preserves that source's scale. Pending drafts can be reused unchanged; the assistant cannot
-reconcile or overwrite them. Separate new criteria require the user's explicit intent rather than
+conversation. Revision requires either the latest published source without a pending draft, or
+an observed pending source with Extend intent. Both preserve the source scale. Pending drafts can
+be extended on explicit Apply; conflicting reconciliation remains in the individual editor. Separate new criteria require the user's explicit intent rather than
 a silent duplicate fallback.
 
 Apply reauthorizes and checks the type and conversation versions, locks existing criterion targets
@@ -123,17 +141,22 @@ pnpm evals:opening-types:regression
 pnpm evals:opening-types:calibrate
 ```
 
-The five regression cases cover .NET checklist overlap, Fullstack/AI notes with a missing criterion,
-published reconciliation, unchanged pending-draft reuse and identity preservation after Apply.
+The nine regression cases cover .NET checklist overlap, Fullstack/AI notes with a missing criterion,
+published reconciliation, unchanged pending-draft reuse, identity preservation after Apply and
+preservation of detailed supplied rubric descriptions.
+They also cover extension of the founder's shortened example when published or pending, and
+ordinary reuse when the complete source is already represented.
 Deterministic checks enforce domain bounds and exact catalogue/version/scale safety. The semantic
-judge checks coverage, appropriate reuse/reconciliation, meaningful rubric progression and respect
-for human intent. Four fixed calibration examples include appropriate reuse/useful new scope and
-negative examples of unnecessary duplication/generic rubrics, split between development/validation.
+judge checks coverage, appropriate reuse/reconciliation, meaningful rubric progression, retention
+of substantive source details and respect for human intent. Eleven fixed calibration examples include appropriate reuse/useful new scope and
+negative examples of unnecessary duplication/generic rubrics, preserved versus silently summarized
+source descriptions, and an explicitly requested summary, split between development/validation.
+Additional controls check published extension, pending-draft extension, obsolete editing handoff and false full-match reuse.
 
 Offline fixtures cost zero provider calls and do not prove generation quality or tool execution.
 The browser/integration transports produce native function calls that execute the real authorized
 tools. The smoke profile admits at most 13 calls (12 generation iterations plus one judge); full
-regression admits 65 and fixed calibration admits four. Gloaming enforces the actual shared physical
+regression admits 117 and fixed calibration admits eleven. Gloaming enforces the actual shared physical
 call cap; zero SDK retries and the existing 900-second configurable provider timeout still apply.
 Select individual cases with the existing `Evaluation:Case`/environment options when developing.
 
@@ -149,6 +172,39 @@ Follow-up validation passed 81 inference unit cases, 137 PostgreSQL/HTTP integra
 three architecture cases, six frontend unit cases and the complete isolated Playwright suite.
 Both offline eval suites passed (11 Criterion and five Opening type operations, zero provider
 calls), alongside solution/portal builds, type checks, generated API drift, formatting and lint.
+
+The subsequent manual-review fixes remove the shared composer's silent 4,000-character paste
+cutoff and admit combined input against the native 128K estimate. Long messages scroll after
+ten lines, and refused submissions retain their full text for editing. Browser regression uses
+an actual clipboard paste, verifies exact retained transcript text and recovers from an oversized
+submission; direct grants also reuse the role editor's module permission grouping.
+
+The next acceptance follow-up routes linked drafts to the criterion editor and keeps published
+links pinned to revision pages. The picker now explains existing-only selection, distinguishes
+already-included matches and exposes further result pages. Playwright verified draft links,
+direct draft-revision URLs, exclusion of selected criteria and a 26-entry catalogue.
+
+Supplied rubric detail is preserved by default in both authoring prompts and semantic judges;
+summarization requires an explicit request. No storage shortening occurs: descriptions allow
+8,000 characters per level, and oversized content is rejected rather than truncated. The shared
+source-detail example combines synthetic lower levels with the founder's supplied architecture
+Expert paragraph. Both Terra generation cases passed their Sol judges (four provider calls each).
+Each judge's three focused calibration cases correctly accepted retained detail, rejected an
+unsolicited compressed summary and accepted that summary when explicitly requested (six more
+calls, 14 total). Microsoft native reports and Gloaming ledgers remain in ignored eval artifacts;
+these focused results do not establish whole-PDF quality coverage.
+
+The Extend regression subsequently used the actual shortened Expert description as the existing
+rubric and the full original Expert paragraph as feedback, without an explicit repair instruction.
+Live checks passed for published extension, pending-draft editing handoff, reuse of already complete
+content and direct criterion repair. Five fixed-proposal controls accepted valid extension/handoff
+and rejected ignored additions or false full-match reuse. A further focused run verified a reason
+that names the main additions while retaining existing expectations. Successful runs used 28
+provider calls; one interrupted Criterion attempt counted one additional call before an out-of-memory
+exit. The standalone rerun passed. The browser's first run also lost its database connection;
+its sequential rerun passed, including the pending-draft editor link and unchanged scope references.
+Final deterministic checks passed 91 unit cases, 139 integration cases and 19 eval-profile cases;
+the offline suites cover 13 Criterion and nine Opening type scenarios.
 
 The isolated browser journeys cover manual creation/shared references, publication, ordering,
 mobile picking and stale save/reload, plus assistant generation, rubric preview, iterative choice
@@ -193,3 +249,34 @@ After Apply, open a linked new/revised criterion for detailed editing, return to
 continue the conversation. References should retain their identities, Background notes should
 stay unchanged and publication should remain blocked while linked revisions are drafts. On mobile,
 use the Definition/Assistant switch rather than scrolling below the editor to reach assistance.
+
+### In-place extension acceptance, 31 October 2026
+
+The founder subsequently approved replacing the pending-extension editing handoff with direct
+application. A reviewed Extend proposal now saves the exact pending revision, preserving its
+Background notes and level scale; published extension still creates a new draft revision.
+Shared-draft usage and server-observed before/after previews are visible before Apply. Existing
+proposals must be refined/regenerated to contain the proposed update; no stored-content backfill
+or automatic developer-data changes were made.
+
+Verification passed: 95 inference unit tests, 140 PostgreSQL integration tests, three architecture
+checks, all portal type checks and the focused isolated Playwright journey on mobile and desktop.
+The journey verifies the shared-draft warning, preview, successful application and same revision
+number with the extended content. An initial repeated-history locator was corrected; a subsequent
+browser process crash coincided with VM fork exhaustion. The sequential rerun with
+`DOTNET_PROCESSOR_COUNT=2` passed. Local server rebuild/readiness and its live preview contract
+were checked separately, preserving developer data.
+
+The native Terra/Sol regression `a2e5347a16b3432e815b0dff5ab74969` passed published extension,
+pending extension and equivalent-coverage reuse using the founder's full Expert paragraph
+against the shortened rubric (12 calls). Fixed native judge controls accepted the pending
+extension and rejected false full-match reuse; `610bf8a56e0745f798a5cf15b8477fb3` rejected the
+obsolete editing handoff. The initial handoff control failed the deterministic contract guard
+before its intended semantic judgment could establish a passing calibration set, so it was
+made structurally valid and rerun. Total provider calls across these runs: 16. Native reports
+and the failed-run evidence remain under ignored `.artifacts/evals/`. These focused cases are
+regression evidence, not a guarantee for arbitrary checklists.
+
+The founder subsequently confirmed that the Opening type and related criterion were published
+successfully during manual acceptance on 31 October 2026. This confirms the exercised combined
+authoring/publication path; actual Opening and candidate workflows remain subsequent slices.
