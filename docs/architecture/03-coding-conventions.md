@@ -43,6 +43,16 @@ transaction. Keep those tracked types inside the owning module. Public contracts
 adding internal persistence helpers to a public interface is not a substitute for choosing its
 scope. Concrete internal collaborators remain appropriate when no separate contract is needed.
 
+Prefer ordinary interface implementations, including internal authoring contracts. Keep the
+contract separation in the interfaces and their documented obligations; use explicit
+implementations only when a concrete member conflict requires them. Aggregate methods remain
+free of database access. Module persistence collaborators own reusable definition-lock SQL;
+application services coordinate their use.
+
+Map compatible JSON-shaped records directly with native EF JSON configuration. Avoid duplicate
+content types solely to adapt collection interfaces. When mapped records are also service contracts,
+copy incoming and outgoing collections so callers cannot mutate tracked aggregate state.
+
 Hosts and module endpoint mappers compose selected feature mappers. Feature mappers create
 shared route/security groups and delegate endpoint declarations to logical read, write,
 conversation or relationship groups. Group related endpoints together; a separate file per
@@ -67,12 +77,30 @@ Exercise authorization, tenant/owner isolation, transaction rollback, locking an
 through integration tests. Browser journeys cover meaningful user flows. Native eval fixtures
 and paid judges have separate purposes; passing fixtures alone is not quality evidence.
 
+For known structured JSON state, use EF complex properties/collections mapped with `ToJson`.
+Keep tracked values typed and copy mutable collections at application read/write boundaries.
+Opaque framework checkpoints/history and heterogeneous versioned envelopes retain their owning
+serializer; do not model their internals as business complex properties.
+
 ## Frontend behavior
 
 Feature folders own business UI, hooks and transport; thin routes adapt URL state. Follow the
 existing [frontend ownership and shared UI conventions](03-ui-and-calendar.md#frontend-ownership-and-routing).
 Prefer shared shadcn Base UI components, Tailwind and semantic theme tokens before creating a
 custom primitive. Shared package presentation stays independent of portal business/account state.
+
+Use the shared TanStack Table collection composition for interactive record lists, sorting,
+filtering, visibility and paging. Use TanStack Form for business-form values, touched state and
+field/form validation, composed with the shared Base UI controls. TanStack Query retains transport
+state; form integration must preserve autosave acknowledgement, newer edits and unsaved-change
+guards. Draft saving permits incomplete content; submit/publish applies the stricter business
+validation. Search filters, individual toggles and assistant composers can retain simple local
+state when they do not need a business form's lifecycle.
+
+Reuse shared `TextField`/`FieldSelect` compositions for labeled text/select controls. Keep label
+styling separate from editable text so controls do not inherit bold or muted label styles. Native
+HTML inside an owned shadcn primitive remains appropriate; library use is about its behavior and
+composition, not replacing every semantic HTML element.
 
 Transport methods name their operation (`getRevision`, `saveDraft`, `applyProposal`). Hooks use
 specific state names such as `conversationQuery`, `assistanceStatusQuery` and

@@ -91,8 +91,12 @@ public static class CriterionEvaluationSuite
             "Hiring.Criterion",
             CriterionDraftAgent.DefaultModel,
             CriterionDraftAgent.CreateDefaultOptions(),
-            (client, deployment, options, _) =>
-                CriterionDraftAgent.Create(client, deployment, options),
+            async (client, deployment, options, scenario, token) =>
+                (
+                    await CriterionDraftAgent
+                        .Create(client, deployment, options)
+                        .RunAsync(scenario.Item.Split().QueryMessages, cancellationToken: token)
+                ).AsChatResponse(),
             cases
                 .Select(item => new AgentEvaluationScenario(
                     item.Id,

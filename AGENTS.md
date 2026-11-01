@@ -18,6 +18,9 @@ use Microsoft Agent Framework and Microsoft's evaluation libraries. Read
 - Keep frontend entrypoints to composition. Put views, data hooks and transport clients in
   their owning files. The shared app-shell package owns presentation; application account
   state, routes and business behavior stay with the application.
+- Prefer shared shadcn components built on Base UI, Tailwind and semantic theme tokens.
+  Use TanStack Table for interactive collections and TanStack Form for business-form state
+  and validation where appropriate; follow the [frontend composition rules](docs/architecture/03-coding-conventions.md#frontend-behavior).
 - Modules own migrations and module-specific provisioning. Hosts explicitly compose selected
   setup operations and own infrastructure configuration. Prefer framework facilities for
   generic HTTP/security utilities before adding project utility wrappers.

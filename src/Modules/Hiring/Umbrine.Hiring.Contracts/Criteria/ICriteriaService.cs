@@ -21,7 +21,11 @@ public sealed record CriterionRevision(
     CriterionDraft Content,
     string Context,
     bool IsPublished
-);
+)
+{
+    private CriterionRevision()
+        : this(0, null!, "", false) { }
+}
 
 public sealed record CriterionDetail(
     Guid Id,

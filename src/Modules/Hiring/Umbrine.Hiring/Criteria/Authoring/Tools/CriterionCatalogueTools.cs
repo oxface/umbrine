@@ -1,12 +1,12 @@
 using Microsoft.Extensions.AI;
 using Umbrine.Contracts;
 using Umbrine.Hiring.Contracts.Criteria;
-using Umbrine.Hiring.Contracts.OpeningTypes;
+using Umbrine.Hiring.Criteria.Authoring;
 
-namespace Umbrine.Hiring.OpeningTypes.Authoring.Tools;
+namespace Umbrine.Hiring.Criteria.Authoring.Tools;
 
-/// <summary>Adapts authorized criterion queries into read-only native tools for Opening type drafting.</summary>
-internal sealed class OpeningTypeCriterionTools(
+/// <summary>Adapts authorized criterion queries into read-only native tools for definition and Opening drafting.</summary>
+internal sealed class CriterionCatalogueTools(
     ICriteriaService criteria,
     ObservedCriterionReferences references
 )

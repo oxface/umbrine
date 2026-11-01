@@ -1,3 +1,5 @@
+using Gloaming.Agents.Workflows.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Umbrine.Access.Contracts;
@@ -7,7 +9,7 @@ using Umbrine.Hiring.Contracts.OpeningTypes;
 namespace Umbrine.IntegrationTests;
 
 [Collection("Foundation")]
-public sealed class AuthoringCompactionTests(FoundationFixture fixture)
+public sealed class AuthoringCompactionTests(FoundationFixture fixture, ITestOutputHelper output)
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -104,12 +106,15 @@ public sealed class AuthoringCompactionTests(FoundationFixture fixture)
             if (turn == 7)
                 Assert.Contains(
                     "old-request-marker",
-                    string.Join("\n", fixture.InferenceClients.Requests.Last().Select(x => x.Text)),
+                    string.Join(
+                        "\n",
+                        LatestWorkingContext(fixture, openingType).Select(x => x.Text)
+                    ),
                     StringComparison.Ordinal
                 );
         }
 
-        var modelMessages = fixture.InferenceClients.Requests.Last();
+        var modelMessages = LatestWorkingContext(fixture, openingType);
         if (openingType)
         {
             var calls = modelMessages
@@ -150,5 +155,22 @@ public sealed class AuthoringCompactionTests(FoundationFixture fixture)
         Assert.Equal(26, visibleInstructions.Length);
         Assert.Equal("old-request-marker", visibleInstructions[0]);
         Assert.Equal("refinement-marker-25", visibleInstructions[^1]);
+        var largestCheckpoint =
+            await read.GetRequiredService<Umbrine.Hiring.Persistence.HiringDbContext>()
+                .Set<AgentCheckpoint>()
+                .MaxAsync(x => x.Payload.Length, Token);
+        output.WriteLine($"Largest checkpoint: {largestCheckpoint} JSON characters");
+        Assert.InRange(largestCheckpoint, 1, 512 * 1024);
     }
+
+    private static ChatMessage[] LatestWorkingContext(
+        FoundationFixture fixture,
+        bool openingType
+    ) =>
+        fixture.InferenceClients.Requests.Last(messages =>
+            !openingType
+            || messages
+                .Last(x => x.Role == ChatRole.User)
+                .Text.Contains("\"backgroundNotes\":", StringComparison.Ordinal)
+        );
 }

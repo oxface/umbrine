@@ -9,12 +9,20 @@ public sealed record AgentEvaluationSuite(
     string Name,
     string DefaultModel,
     ChatOptions DefaultOptions,
-    Func<IChatClient, string, ChatOptions, AgentEvaluationScenario, AIAgent> CreateAgent,
+    Func<
+        IChatClient,
+        string,
+        ChatOptions,
+        AgentEvaluationScenario,
+        CancellationToken,
+        Task<ChatResponse>
+    > RunAsync,
     IReadOnlyList<AgentEvaluationScenario> Scenarios,
     IReadOnlyList<string> VersionTags,
     int JudgeCallsPerScenario,
     string DatasetVersion,
-    int MaxGenerationCalls = 1
+    int MaxGenerationCalls = 1,
+    Func<AgentEvaluationScenario, IChatClient>? CreateFixtureClient = null
 );
 
 public sealed record AgentEvaluationScenario(

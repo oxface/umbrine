@@ -17,21 +17,53 @@ public sealed record OpeningTypeDraft(
     string Description,
     string BackgroundNotes,
     IReadOnlyList<OpeningTypeCriterionReference> Criteria
-);
+)
+{
+    private readonly List<OpeningTypeCriterionReference> criteria = Criteria is null
+        ? null!
+        : Criteria.ToList();
+
+    public IReadOnlyList<OpeningTypeCriterionReference> Criteria
+    {
+        get => criteria?.AsReadOnly()!;
+        init => criteria = value is null ? null! : value.ToList();
+    }
+
+    private OpeningTypeDraft()
+        : this("", "", "", new List<OpeningTypeCriterionReference>()) { }
+}
 
 public sealed record OpeningTypeCriterion(
     string CriterionSlug,
     int Revision,
     bool IsPublished,
     CriterionDraft Content
-);
+)
+{
+    private OpeningTypeCriterion()
+        : this("", 0, false, null!) { }
+}
 
 public sealed record OpeningTypeRevision(
     int Number,
     OpeningTypeDraft Content,
     bool IsPublished,
     IReadOnlyList<OpeningTypeCriterion> Criteria
-);
+)
+{
+    private readonly List<OpeningTypeCriterion> criteria = Criteria is null
+        ? null!
+        : Criteria.ToList();
+
+    public IReadOnlyList<OpeningTypeCriterion> Criteria
+    {
+        get => criteria?.AsReadOnly()!;
+        init => criteria = value is null ? null! : value.ToList();
+    }
+
+    private OpeningTypeRevision()
+        : this(0, null!, false, []) { }
+}
 
 public sealed record OpeningTypeSummary(
     string Slug,

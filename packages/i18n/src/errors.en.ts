@@ -1,4 +1,7 @@
 export default {
+  'hiring.opening.invalid': 'Check the opening fields and selected requirements.',
+  'hiring.opening.not-found': 'This opening could not be found.',
+
   'hiring.opening-type.not-found': 'This opening type or revision is unavailable.',
   'hiring.opening-type.invalid':
     'Keep the name within 200 characters, description within 8,000, background notes within 16,000 and scope within 100 criteria.',

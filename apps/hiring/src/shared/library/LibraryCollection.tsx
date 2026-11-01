@@ -4,7 +4,7 @@ import type { ReactElement, AnchorHTMLAttributes } from 'react';
 import { SlidersHorizontalIcon } from 'lucide-react';
 import { useTranslation } from '@umbrine/i18n';
 import { Button } from '@umbrine/ui/components/button';
-import { Input } from '@umbrine/ui/components/input';
+import { TextField } from '@umbrine/ui/components/text-field';
 import { FieldSelect } from '@umbrine/ui/components/field-select';
 import { CollectionResults } from '@umbrine/ui/components/collection-results';
 import { CollectionPagination } from '@umbrine/ui/components/collection-pagination';
@@ -31,14 +31,13 @@ export function LibraryCollection({
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3 sm:flex sm:flex-wrap">
-        <label className="col-span-2 grid min-w-0 gap-2 text-xs font-medium text-muted-foreground sm:flex-1">
-          {search}
-          <Input
-            value={list.search}
-            maxLength={200}
-            onChange={(event) => list.setSearch(event.target.value)}
-          />
-        </label>
+        <TextField
+          className="col-span-2 sm:flex-1"
+          label={search}
+          value={list.search}
+          maxLength={200}
+          onChange={list.setSearch}
+        />
         <FieldSelect
           label={labels.state}
           value={list.state}

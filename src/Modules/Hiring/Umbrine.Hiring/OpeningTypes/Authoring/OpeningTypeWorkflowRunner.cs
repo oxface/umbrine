@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Gloaming.Agents.EntityFrameworkCore;
 using Gloaming.Agents.Workflows;
 using Gloaming.Agents.Workflows.EntityFrameworkCore;
@@ -9,7 +8,7 @@ using Umbrine.Hiring.Authoring;
 using Umbrine.Hiring.Contracts.Criteria;
 using Umbrine.Hiring.Contracts.OpeningTypes;
 using Umbrine.Hiring.Criteria.Authoring;
-using Umbrine.Hiring.OpeningTypes.Authoring.Tools;
+using Umbrine.Hiring.Criteria.Authoring.Tools;
 using Umbrine.Hiring.Persistence;
 using Umbrine.Inference.Allowance;
 
@@ -31,6 +30,7 @@ internal sealed partial class OpeningTypeWorkflowRunner(
         CancellationToken cancellationToken
     )
     {
+        conversation.RatingScale = input.RatingScale.ToList();
         using var client = new AllowanceChatClient(
             clients.Create(conversation.Model),
             allowance,
@@ -39,7 +39,7 @@ internal sealed partial class OpeningTypeWorkflowRunner(
         conversation.Deployment =
             (client.GetService(typeof(ChatClientMetadata)) as ChatClientMetadata)?.DefaultModelId
             ?? conversation.Model;
-        var references = new ObservedCriterionReferences(conversation.CatalogueJson);
+        var references = new ObservedCriterionReferences(conversation.Catalogue);
         var graph = BuildWorkflow(client, conversation, references);
         var manager = CreateCheckpointManager(conversation, cancellationToken);
         var events = await NativeWorkflowExecution.StartAsync(
@@ -49,10 +49,8 @@ internal sealed partial class OpeningTypeWorkflowRunner(
             ObserveWorkflowEvent,
             cancellationToken
         );
-        conversation.ProposalJson = JsonSerializer.Serialize(
-            CapturePendingReview(conversation, events)
-        );
-        conversation.CatalogueJson = references.Serialize();
+        conversation.Proposal = CapturePendingReview(conversation, events);
+        conversation.Catalogue = references.Entries;
     }
 
     public async Task RunDecisionAsync(
@@ -72,7 +70,9 @@ internal sealed partial class OpeningTypeWorkflowRunner(
             allowance,
             db.RequiredOrganization
         );
-        var references = new ObservedCriterionReferences(conversation.CatalogueJson);
+        if (decision.Input is { } input)
+            conversation.RatingScale = input.RatingScale.ToList();
+        var references = new ObservedCriterionReferences(conversation.Catalogue);
         var graph = BuildWorkflow(client, conversation, references);
         var events = await NativeWorkflowExecution.ResumeAsync<
             OpeningTypeReviewRequest,
@@ -94,10 +94,10 @@ internal sealed partial class OpeningTypeWorkflowRunner(
         {
             var proposal = CapturePendingReview(conversation, events);
             if (decision.Decision == OpeningTypeReviewDecision.Refine)
-                conversation.ProposalJson = JsonSerializer.Serialize(proposal);
+                conversation.Proposal = proposal;
         }
 
-        conversation.CatalogueJson = references.Serialize();
+        conversation.Catalogue = references.Entries;
         if (
             decision.Decision != OpeningTypeReviewDecision.Refine
             && (
@@ -124,8 +124,15 @@ internal sealed partial class OpeningTypeWorkflowRunner(
                 "hiring-opening-type",
                 reducer: AuthoringHistoryPolicy.CreateReducer()
             ),
-            tools: new OpeningTypeCriterionTools(criteria, references).CreateTools(),
-            validateReferences: references.ValidateObservedReferences
+            tools: new CriterionCatalogueTools(criteria, references).CreateTools(),
+            references: references,
+            criterionHistory: new EfChatHistoryProvider<HiringDbContext>(
+                db,
+                db.RequiredOrganizationKey,
+                conversation.Id.ToString("D"),
+                "hiring-criterion-drafting",
+                reducer: AuthoringHistoryPolicy.CreateReducer()
+            )
         );
 
     private CheckpointManager CreateCheckpointManager(

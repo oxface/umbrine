@@ -71,8 +71,53 @@ rather than silently move every existing Opening to it. Automatic following of n
 revisions is not selected; this interaction remains proposed for review.
 
 The [Opening type implementation](03-opening-types-implementation.md) records delivered manual and
-assisted authoring, revision linking and publication. The actual Opening flow remains a subsequent
-increment.
+assisted authoring, revision linking and publication. The [Opening preparation increment](03-openings-implementation.md) now supports those selected revisions and tailored requirements; candidate/pipeline flows remain subsequent work.
+
+### Opening preparation
+
+The [first Opening preparation slice](03-openings-implementation.md) supports an incomplete,
+unlinked draft before selecting an Opening type revision. Select the current working revision,
+including drafts, or explicitly choose another revision. The selected revision's draft changes
+remain live inputs; a newly created revision is offered through explicit selection.
+
+An Opening keeps its own optional target, priority and assessment notes per criterion. Initial
+priority labels are Low, Normal and High, expressing assessment emphasis rather than automatic
+rejection thresholds. Leaving a target unspecified differs from selecting a rubric's None level.
+Inherited criteria can be excluded; additional existing criteria can be selected and removed
+explicitly. Changing the type or scale retains unmatched settings and invalidated targets for
+human review. These settings never rewrite the reusable definitions.
+
+The assistant tailors selected criteria and can propose assessment scope from the Opening's
+description and management notes. Saved Background notes remain human-controlled context.
+A source change makes an older proposal stale and requires refinement or regeneration.
+Publication, candidate readiness and pipeline/team lifecycle remain later increments.
+
+### Description-driven Opening scope
+
+Added after manual review on 1 November 2026 identified the missing step between drafting a
+useful description and selecting assessment coverage. The assistant searches authorized Opening
+type and criterion revisions and proposes a suitable existing type with reasons. It uses the
+current working revision by default, including a draft; explicit revision selection remains possible.
+With no suitable type, the Opening can remain unlinked. Creating or rewriting a reusable type is
+outside this flow.
+
+Additional criteria belong to this particular Opening. Equivalent coverage reuses an exact
+existing revision, including a draft. Genuinely absent coverage produces a proposed complete
+criterion draft using the organization's default scale. **AI Engineering** means developing
+AI-powered solutions, distinct from using AI tools to augment development. Names alone establish
+neither equivalent coverage nor a need to create a duplicate.
+
+Reuse/create choices, the selected type and Opening-specific expectations remain reviewable and
+refinable in conversation. Only Apply creates and links proposed drafts, together with Opening
+changes and history. Publication remains separate. Refinement after Apply retains the assigned
+identities rather than creating them again. The ordinary editor still supports the complete manual
+path. Description-only changes preserve the current scope and human expectations.
+
+This Opening flow reuses the criterion matching and creation behavior from
+[Opening type assistance](#opening-type-assistance), but does not revise shared rubrics. Explain
+additive or conflicting gaps and direct the author to the criterion editor; do not silently change
+shared assessment meanings to fit an individual Opening. A pending-draft reconciliation handoff
+can link the existing revision unchanged while making the unresolved work explicit.
 
 ### Library publication
 

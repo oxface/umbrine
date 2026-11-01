@@ -36,3 +36,23 @@ History, source access and private AI dialogue retain the [shared boundaries](..
 ## Remaining focused design
 
 Mandatory review of material post-decision corrections and the consideration-scoped hold on further progression are agreed. The owning [correction rules](02-assessment.md#post-decision-corrections) retain detailed materiality handling, unavailable-approver reassignment and post-handoff follow-up. Active-pipeline changes and candidate matching/history remain with the [assessment open questions](02-assessment.md#open-questions). Precise grants, handoff fields, source limits and implementation validation remain focused design.
+
+### Pending founder source cases
+
+The description-driven normal path was accepted on 1 November 2026; remaining checks and the
+separate checklist case retain the limits below:
+
+- **Description-driven Opening scope:** use the current job description plus management's
+  additional AI emphasis. Suggest a suitable existing Opening type and populate requirements.
+  Reuse equivalent criteria, but propose a new AI Engineering draft if developing AI-powered
+  solutions is absent. Do not substitute AI-augmented development for that missing coverage.
+  Refine choices before Apply; only Apply creates/links drafts, without changing the reusable type.
+  The founder confirmed that the generated draft was good and the resulting Opening contained
+  all needed data. A separate manual result for every refinement/recovery/decision check was not
+  reported; the implementation guide retains automated verification evidence.
+- **Overlapping and conflicting checklists:** after the description-driven scope increment,
+  introduce the founder's separate .NET Developer checklist alongside the existing fullstack/AI
+  checklist. Reuse equivalent coverage despite wording differences, distinguish additive detail
+  from conflicting assessment meanings, and retain both definitions unchanged until explicit
+  adoption. Verify the appropriate extension or reconciliation handoff without silent duplication
+  or loss of the original rubric. This case remains pending even though synthetic overlap evals exist.

@@ -13,20 +13,19 @@ internal sealed class CriterionDefaultsRow
 {
     public Guid OrganizationId { get; private set; }
     public long Version { get; private set; }
-    public string LevelsJson { get; private set; } = "[]";
+    public List<RatingScaleLevel> Levels { get; private set; } = [];
 
     internal static CriterionDefaultsRow Create(Guid organization) =>
         new() { OrganizationId = organization };
 
-    internal CriterionScaleDefaults ToDetail() =>
-        new(Version, JsonSerializer.Deserialize<RatingScaleLevel[]>(LevelsJson)!);
+    internal CriterionScaleDefaults ToDetail() => new(Version, Levels.ToArray());
 
     internal void Change(SaveCriterionScaleDefaults request)
     {
         if (Version != request.ExpectedVersion)
             throw new HiringConflictException();
         CriterionContentPolicy.ValidateScale(request.Levels);
-        LevelsJson = JsonSerializer.Serialize(request.Levels);
+        Levels = request.Levels.ToList();
         Version++;
     }
 }

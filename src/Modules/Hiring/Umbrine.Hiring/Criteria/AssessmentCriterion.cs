@@ -1,4 +1,4 @@
-using System.Text.Json;
+using System.Security.Cryptography;
 using Umbrine.Hiring.Contracts.Criteria;
 
 namespace Umbrine.Hiring.Criteria;
@@ -17,11 +17,7 @@ internal sealed class AssessmentCriterion
         {
             OrganizationId = organization,
             Id = Guid.CreateVersion7(now),
-            Slug =
-                "criterion-"
-                + Convert.ToHexStringLower(
-                    System.Security.Cryptography.RandomNumberGenerator.GetBytes(8)
-                ),
+            Slug = "criterion-" + Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(8)),
         };
 
     internal void EnsureVersionMatches(long expected)
@@ -81,10 +77,9 @@ internal sealed class CriterionRevisionRow
     public Guid CriterionId { get; private set; }
     public int Number { get; private set; }
     public string Name { get; private set; } = "";
-    public string ContentJson { get; private set; } = "";
+    public CriterionDraft Content { get; private set; } = new("", "", []);
     public string Context { get; private set; } = "";
     public bool IsPublished { get; private set; }
-    internal CriterionDraft Content => JsonSerializer.Deserialize<CriterionDraft>(ContentJson)!;
 
     internal static CriterionRevisionRow Create(
         AssessmentCriterion criterion,
@@ -109,7 +104,7 @@ internal sealed class CriterionRevisionRow
             throw new HiringConflictException();
         CriterionContentPolicy.Validate(content, context, complete: false);
         Name = content.Name;
-        ContentJson = JsonSerializer.Serialize(content);
+        Content = content;
         Context = context;
     }
 

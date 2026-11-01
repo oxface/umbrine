@@ -44,11 +44,40 @@ test('Hiring criterion authoring, private checkpoint resumption, explicit applic
   await hiring.keyboard.press('Escape');
   await hiring.getByRole('button', { name: 'New criterion', exact: true }).click();
   const definition = hiring.getByRole('region', { name: 'Definition', exact: true });
-  await definition.getByLabel('Criterion name', { exact: true }).fill('Human HTTP APIs');
-  await definition
-    .getByLabel('Background notes', { exact: true })
-    .fill('Use .NET 8. Assess observable HTTP API behavior.');
+  let releaseSave: () => void = () => {};
+  let saveCaptured: () => void = () => {};
+  const saveGate = new Promise<void>((resolve) => {
+    releaseSave = resolve;
+  });
+  const capturedSave = new Promise<void>((resolve) => {
+    saveCaptured = resolve;
+  });
+  await hiring.route(
+    '**/hiring/criteria/*/draft',
+    async (route) => {
+      const response = await route.fetch();
+      saveCaptured();
+      await saveGate;
+      await route.fulfill({ response });
+    },
+    { times: 1 },
+  );
+  try {
+    await definition.getByLabel('Criterion name', { exact: true }).fill('Human HTTP APIs');
+    await definition.getByLabel('Background notes', { exact: true }).fill('Use .NET 8.');
+    await capturedSave;
+    // Acknowledging an older autosave must preserve edits made while its response is pending.
+    await definition
+      .getByLabel('Background notes', { exact: true })
+      .fill('Use .NET 8. Assess observable HTTP API behavior.');
+  } finally {
+    releaseSave();
+  }
   await expect(definition.getByRole('status').filter({ hasText: 'Draft saved' })).toBeVisible();
+  await hiring.reload();
+  await expect(definition.getByLabel('Background notes', { exact: true })).toHaveValue(
+    'Use .NET 8. Assess observable HTTP API behavior.',
+  );
   await hiring.getByRole('button', { name: 'Publish revision', exact: true }).click();
   await expect(hiring.getByRole('alert')).toContainText('description for every level');
 

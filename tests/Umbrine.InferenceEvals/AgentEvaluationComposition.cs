@@ -117,20 +117,23 @@ internal sealed class AgentEvaluationComposition(
                     ? execution.WrapChatClient(
                         FoundryChatClientFactory.Create(foundry, model, settings.TimeoutSeconds)
                     )
-                    : new FixtureChatClient(input.Item.Response);
-                var agent = source.CreateAgent(client, deployment, options.Clone(), input);
+                    : source.CreateFixtureClient?.Invoke(input)
+                        ?? new FixtureChatClient(input.Item.Response);
                 var watch = Stopwatch.StartNew();
                 try
                 {
-                    var response = await agent.RunAsync(
-                        input.Item.Split().QueryMessages,
-                        cancellationToken: token
+                    var response = await source.RunAsync(
+                        client,
+                        deployment,
+                        options.Clone(),
+                        input,
+                        token
                     );
                     execution.RecordArtifact(
                         "generation-ms",
                         JsonSerializer.SerializeToElement(watch.ElapsedMilliseconds)
                     );
-                    return new(response.AsChatResponse(), deployment);
+                    return new(response, deployment);
                 }
                 catch (Exception error) when (IsFatalProviderFailure(error))
                 {

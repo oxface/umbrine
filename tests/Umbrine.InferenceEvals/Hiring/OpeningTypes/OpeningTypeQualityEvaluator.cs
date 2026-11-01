@@ -3,6 +3,7 @@ using System.Text.Json;
 using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.AI.Evaluation;
+using Umbrine.Hiring.Contracts.Criteria;
 using Umbrine.Hiring.Contracts.OpeningTypes;
 
 namespace Umbrine.InferenceEvals.Hiring.OpeningTypes;

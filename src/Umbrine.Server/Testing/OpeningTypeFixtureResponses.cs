@@ -9,7 +9,10 @@ namespace Umbrine.Server.Testing;
 // Credential-free E2E transport. Native MAF invokes the actual authorized catalogue tools.
 public static class OpeningTypeFixtureResponses
 {
-    public static ChatResponse Respond(IEnumerable<ChatMessage> messages)
+    public static ChatResponse Respond(
+        IEnumerable<ChatMessage> messages,
+        Func<OpeningTypeProposal, OpeningTypeProposal>? transform = null
+    )
     {
         var turn = messages.ToArray();
         turn = turn.Skip(Array.FindLastIndex(turn, x => x.Role == ChatRole.User)).ToArray();
@@ -32,6 +35,7 @@ public static class OpeningTypeFixtureResponses
 
         var sources = results
             .Skip(1)
+            .Take(targets.Length)
             .Select(x =>
                 Element(x.Result).Deserialize<CriterionCatalogueEntry>(JsonSerializerOptions.Web)!
             )
@@ -113,7 +117,10 @@ public static class OpeningTypeFixtureResponses
         return new(
             new ChatMessage(
                 ChatRole.Assistant,
-                JsonSerializer.Serialize(proposal, JsonSerializerOptions.Web)
+                JsonSerializer.Serialize(
+                    AuthoringFixturePlans.OpeningType(transform?.Invoke(proposal) ?? proposal),
+                    JsonSerializerOptions.Web
+                )
             )
         )
         {

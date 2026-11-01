@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import { LayersIcon, ListChecksIcon, Settings2Icon } from 'lucide-react';
+import { BriefcaseBusinessIcon, LayersIcon, ListChecksIcon, Settings2Icon } from 'lucide-react';
 import type { TFunction } from '@umbrine/i18n';
 import { isPortalNavigationPath, type PortalNavigationItem } from '@umbrine/app-shell/portal-menu';
 
@@ -10,6 +10,13 @@ export const navigationDefinitions = [
     icon: ListChecksIcon,
     to: '/organizations/$organizationSlug/criteria',
   },
+  {
+    id: 'openings',
+    labelKey: 'openings.title',
+    icon: BriefcaseBusinessIcon,
+    to: '/organizations/$organizationSlug/openings',
+  },
+
   {
     id: 'opening-types',
     labelKey: 'types.title',

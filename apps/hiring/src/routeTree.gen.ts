@@ -13,9 +13,11 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as AuthenticatedOrganizationsOrganizationSlugCriteriaIndexRouteImport } from './routes/_authenticated/organizations/$organizationSlug/criteria/index'
 import { Route as AuthenticatedOrganizationsOrganizationSlugOpeningTypesIndexRouteImport } from './routes/_authenticated/organizations/$organizationSlug/opening-types/index'
+import { Route as AuthenticatedOrganizationsOrganizationSlugOpeningsIndexRouteImport } from './routes/_authenticated/organizations/$organizationSlug/openings/index'
 import { Route as AuthenticatedOrganizationsOrganizationSlugSettingsCriteriaRouteImport } from './routes/_authenticated/organizations/$organizationSlug/settings/criteria'
 import { Route as AuthenticatedOrganizationsOrganizationSlugCriteriaCriterionSlugIndexRouteImport } from './routes/_authenticated/organizations/$organizationSlug/criteria/$criterionSlug/index'
 import { Route as AuthenticatedOrganizationsOrganizationSlugOpeningTypesOpeningTypeSlugIndexRouteImport } from './routes/_authenticated/organizations/$organizationSlug/opening-types/$openingTypeSlug/index'
+import { Route as AuthenticatedOrganizationsOrganizationSlugOpeningsOpeningSlugIndexRouteImport } from './routes/_authenticated/organizations/$organizationSlug/openings/$openingSlug/index'
 import { Route as AuthenticatedOrganizationsOrganizationSlugCriteriaCriterionSlugRevisionsRevisionNumberRouteImport } from './routes/_authenticated/organizations/$organizationSlug/criteria/$criterionSlug/revisions/$revisionNumber'
 import { Route as AuthenticatedOrganizationsOrganizationSlugOpeningTypesOpeningTypeSlugRevisionsRevisionNumberRouteImport } from './routes/_authenticated/organizations/$organizationSlug/opening-types/$openingTypeSlug/revisions/$revisionNumber'
 
@@ -42,6 +44,12 @@ const AuthenticatedOrganizationsOrganizationSlugOpeningTypesIndexRoute =
       getParentRoute: () => AuthenticatedRoute,
     } as any,
   )
+const AuthenticatedOrganizationsOrganizationSlugOpeningsIndexRoute =
+  AuthenticatedOrganizationsOrganizationSlugOpeningsIndexRouteImport.update({
+    id: '/organizations/$organizationSlug/openings/',
+    path: '/organizations/$organizationSlug/openings/',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedOrganizationsOrganizationSlugSettingsCriteriaRoute =
   AuthenticatedOrganizationsOrganizationSlugSettingsCriteriaRouteImport.update({
     id: '/organizations/$organizationSlug/settings/criteria',
@@ -61,6 +69,14 @@ const AuthenticatedOrganizationsOrganizationSlugOpeningTypesOpeningTypeSlugIndex
     {
       id: '/organizations/$organizationSlug/opening-types/$openingTypeSlug/',
       path: '/organizations/$organizationSlug/opening-types/$openingTypeSlug/',
+      getParentRoute: () => AuthenticatedRoute,
+    } as any,
+  )
+const AuthenticatedOrganizationsOrganizationSlugOpeningsOpeningSlugIndexRoute =
+  AuthenticatedOrganizationsOrganizationSlugOpeningsOpeningSlugIndexRouteImport.update(
+    {
+      id: '/organizations/$organizationSlug/openings/$openingSlug/',
+      path: '/organizations/$organizationSlug/openings/$openingSlug/',
       getParentRoute: () => AuthenticatedRoute,
     } as any,
   )
@@ -86,8 +102,10 @@ export interface FileRoutesByFullPath {
   '/organizations/$organizationSlug/settings/criteria': typeof AuthenticatedOrganizationsOrganizationSlugSettingsCriteriaRoute
   '/organizations/$organizationSlug/criteria/': typeof AuthenticatedOrganizationsOrganizationSlugCriteriaIndexRoute
   '/organizations/$organizationSlug/opening-types/': typeof AuthenticatedOrganizationsOrganizationSlugOpeningTypesIndexRoute
+  '/organizations/$organizationSlug/openings/': typeof AuthenticatedOrganizationsOrganizationSlugOpeningsIndexRoute
   '/organizations/$organizationSlug/criteria/$criterionSlug/': typeof AuthenticatedOrganizationsOrganizationSlugCriteriaCriterionSlugIndexRoute
   '/organizations/$organizationSlug/opening-types/$openingTypeSlug/': typeof AuthenticatedOrganizationsOrganizationSlugOpeningTypesOpeningTypeSlugIndexRoute
+  '/organizations/$organizationSlug/openings/$openingSlug/': typeof AuthenticatedOrganizationsOrganizationSlugOpeningsOpeningSlugIndexRoute
   '/organizations/$organizationSlug/criteria/$criterionSlug/revisions/$revisionNumber': typeof AuthenticatedOrganizationsOrganizationSlugCriteriaCriterionSlugRevisionsRevisionNumberRoute
   '/organizations/$organizationSlug/opening-types/$openingTypeSlug/revisions/$revisionNumber': typeof AuthenticatedOrganizationsOrganizationSlugOpeningTypesOpeningTypeSlugRevisionsRevisionNumberRoute
 }
@@ -96,8 +114,10 @@ export interface FileRoutesByTo {
   '/organizations/$organizationSlug/settings/criteria': typeof AuthenticatedOrganizationsOrganizationSlugSettingsCriteriaRoute
   '/organizations/$organizationSlug/criteria': typeof AuthenticatedOrganizationsOrganizationSlugCriteriaIndexRoute
   '/organizations/$organizationSlug/opening-types': typeof AuthenticatedOrganizationsOrganizationSlugOpeningTypesIndexRoute
+  '/organizations/$organizationSlug/openings': typeof AuthenticatedOrganizationsOrganizationSlugOpeningsIndexRoute
   '/organizations/$organizationSlug/criteria/$criterionSlug': typeof AuthenticatedOrganizationsOrganizationSlugCriteriaCriterionSlugIndexRoute
   '/organizations/$organizationSlug/opening-types/$openingTypeSlug': typeof AuthenticatedOrganizationsOrganizationSlugOpeningTypesOpeningTypeSlugIndexRoute
+  '/organizations/$organizationSlug/openings/$openingSlug': typeof AuthenticatedOrganizationsOrganizationSlugOpeningsOpeningSlugIndexRoute
   '/organizations/$organizationSlug/criteria/$criterionSlug/revisions/$revisionNumber': typeof AuthenticatedOrganizationsOrganizationSlugCriteriaCriterionSlugRevisionsRevisionNumberRoute
   '/organizations/$organizationSlug/opening-types/$openingTypeSlug/revisions/$revisionNumber': typeof AuthenticatedOrganizationsOrganizationSlugOpeningTypesOpeningTypeSlugRevisionsRevisionNumberRoute
 }
@@ -108,8 +128,10 @@ export interface FileRoutesById {
   '/_authenticated/organizations/$organizationSlug/settings/criteria': typeof AuthenticatedOrganizationsOrganizationSlugSettingsCriteriaRoute
   '/_authenticated/organizations/$organizationSlug/criteria/': typeof AuthenticatedOrganizationsOrganizationSlugCriteriaIndexRoute
   '/_authenticated/organizations/$organizationSlug/opening-types/': typeof AuthenticatedOrganizationsOrganizationSlugOpeningTypesIndexRoute
+  '/_authenticated/organizations/$organizationSlug/openings/': typeof AuthenticatedOrganizationsOrganizationSlugOpeningsIndexRoute
   '/_authenticated/organizations/$organizationSlug/criteria/$criterionSlug/': typeof AuthenticatedOrganizationsOrganizationSlugCriteriaCriterionSlugIndexRoute
   '/_authenticated/organizations/$organizationSlug/opening-types/$openingTypeSlug/': typeof AuthenticatedOrganizationsOrganizationSlugOpeningTypesOpeningTypeSlugIndexRoute
+  '/_authenticated/organizations/$organizationSlug/openings/$openingSlug/': typeof AuthenticatedOrganizationsOrganizationSlugOpeningsOpeningSlugIndexRoute
   '/_authenticated/organizations/$organizationSlug/criteria/$criterionSlug/revisions/$revisionNumber': typeof AuthenticatedOrganizationsOrganizationSlugCriteriaCriterionSlugRevisionsRevisionNumberRoute
   '/_authenticated/organizations/$organizationSlug/opening-types/$openingTypeSlug/revisions/$revisionNumber': typeof AuthenticatedOrganizationsOrganizationSlugOpeningTypesOpeningTypeSlugRevisionsRevisionNumberRoute
 }
@@ -120,8 +142,10 @@ export interface FileRouteTypes {
     | '/organizations/$organizationSlug/settings/criteria'
     | '/organizations/$organizationSlug/criteria/'
     | '/organizations/$organizationSlug/opening-types/'
+    | '/organizations/$organizationSlug/openings/'
     | '/organizations/$organizationSlug/criteria/$criterionSlug/'
     | '/organizations/$organizationSlug/opening-types/$openingTypeSlug/'
+    | '/organizations/$organizationSlug/openings/$openingSlug/'
     | '/organizations/$organizationSlug/criteria/$criterionSlug/revisions/$revisionNumber'
     | '/organizations/$organizationSlug/opening-types/$openingTypeSlug/revisions/$revisionNumber'
   fileRoutesByTo: FileRoutesByTo
@@ -130,8 +154,10 @@ export interface FileRouteTypes {
     | '/organizations/$organizationSlug/settings/criteria'
     | '/organizations/$organizationSlug/criteria'
     | '/organizations/$organizationSlug/opening-types'
+    | '/organizations/$organizationSlug/openings'
     | '/organizations/$organizationSlug/criteria/$criterionSlug'
     | '/organizations/$organizationSlug/opening-types/$openingTypeSlug'
+    | '/organizations/$organizationSlug/openings/$openingSlug'
     | '/organizations/$organizationSlug/criteria/$criterionSlug/revisions/$revisionNumber'
     | '/organizations/$organizationSlug/opening-types/$openingTypeSlug/revisions/$revisionNumber'
   id:
@@ -141,8 +167,10 @@ export interface FileRouteTypes {
     | '/_authenticated/organizations/$organizationSlug/settings/criteria'
     | '/_authenticated/organizations/$organizationSlug/criteria/'
     | '/_authenticated/organizations/$organizationSlug/opening-types/'
+    | '/_authenticated/organizations/$organizationSlug/openings/'
     | '/_authenticated/organizations/$organizationSlug/criteria/$criterionSlug/'
     | '/_authenticated/organizations/$organizationSlug/opening-types/$openingTypeSlug/'
+    | '/_authenticated/organizations/$organizationSlug/openings/$openingSlug/'
     | '/_authenticated/organizations/$organizationSlug/criteria/$criterionSlug/revisions/$revisionNumber'
     | '/_authenticated/organizations/$organizationSlug/opening-types/$openingTypeSlug/revisions/$revisionNumber'
   fileRoutesById: FileRoutesById
@@ -182,6 +210,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedOrganizationsOrganizationSlugOpeningTypesIndexRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/organizations/$organizationSlug/openings/': {
+      id: '/_authenticated/organizations/$organizationSlug/openings/'
+      path: '/organizations/$organizationSlug/openings'
+      fullPath: '/organizations/$organizationSlug/openings/'
+      preLoaderRoute: typeof AuthenticatedOrganizationsOrganizationSlugOpeningsIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/organizations/$organizationSlug/settings/criteria': {
       id: '/_authenticated/organizations/$organizationSlug/settings/criteria'
       path: '/organizations/$organizationSlug/settings/criteria'
@@ -201,6 +236,13 @@ declare module '@tanstack/react-router' {
       path: '/organizations/$organizationSlug/opening-types/$openingTypeSlug'
       fullPath: '/organizations/$organizationSlug/opening-types/$openingTypeSlug/'
       preLoaderRoute: typeof AuthenticatedOrganizationsOrganizationSlugOpeningTypesOpeningTypeSlugIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/organizations/$organizationSlug/openings/$openingSlug/': {
+      id: '/_authenticated/organizations/$organizationSlug/openings/$openingSlug/'
+      path: '/organizations/$organizationSlug/openings/$openingSlug'
+      fullPath: '/organizations/$organizationSlug/openings/$openingSlug/'
+      preLoaderRoute: typeof AuthenticatedOrganizationsOrganizationSlugOpeningsOpeningSlugIndexRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/organizations/$organizationSlug/criteria/$criterionSlug/revisions/$revisionNumber': {
@@ -224,8 +266,10 @@ interface AuthenticatedRouteChildren {
   AuthenticatedOrganizationsOrganizationSlugSettingsCriteriaRoute: typeof AuthenticatedOrganizationsOrganizationSlugSettingsCriteriaRoute
   AuthenticatedOrganizationsOrganizationSlugCriteriaIndexRoute: typeof AuthenticatedOrganizationsOrganizationSlugCriteriaIndexRoute
   AuthenticatedOrganizationsOrganizationSlugOpeningTypesIndexRoute: typeof AuthenticatedOrganizationsOrganizationSlugOpeningTypesIndexRoute
+  AuthenticatedOrganizationsOrganizationSlugOpeningsIndexRoute: typeof AuthenticatedOrganizationsOrganizationSlugOpeningsIndexRoute
   AuthenticatedOrganizationsOrganizationSlugCriteriaCriterionSlugIndexRoute: typeof AuthenticatedOrganizationsOrganizationSlugCriteriaCriterionSlugIndexRoute
   AuthenticatedOrganizationsOrganizationSlugOpeningTypesOpeningTypeSlugIndexRoute: typeof AuthenticatedOrganizationsOrganizationSlugOpeningTypesOpeningTypeSlugIndexRoute
+  AuthenticatedOrganizationsOrganizationSlugOpeningsOpeningSlugIndexRoute: typeof AuthenticatedOrganizationsOrganizationSlugOpeningsOpeningSlugIndexRoute
   AuthenticatedOrganizationsOrganizationSlugCriteriaCriterionSlugRevisionsRevisionNumberRoute: typeof AuthenticatedOrganizationsOrganizationSlugCriteriaCriterionSlugRevisionsRevisionNumberRoute
   AuthenticatedOrganizationsOrganizationSlugOpeningTypesOpeningTypeSlugRevisionsRevisionNumberRoute: typeof AuthenticatedOrganizationsOrganizationSlugOpeningTypesOpeningTypeSlugRevisionsRevisionNumberRoute
 }
@@ -237,10 +281,14 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
     AuthenticatedOrganizationsOrganizationSlugCriteriaIndexRoute,
   AuthenticatedOrganizationsOrganizationSlugOpeningTypesIndexRoute:
     AuthenticatedOrganizationsOrganizationSlugOpeningTypesIndexRoute,
+  AuthenticatedOrganizationsOrganizationSlugOpeningsIndexRoute:
+    AuthenticatedOrganizationsOrganizationSlugOpeningsIndexRoute,
   AuthenticatedOrganizationsOrganizationSlugCriteriaCriterionSlugIndexRoute:
     AuthenticatedOrganizationsOrganizationSlugCriteriaCriterionSlugIndexRoute,
   AuthenticatedOrganizationsOrganizationSlugOpeningTypesOpeningTypeSlugIndexRoute:
     AuthenticatedOrganizationsOrganizationSlugOpeningTypesOpeningTypeSlugIndexRoute,
+  AuthenticatedOrganizationsOrganizationSlugOpeningsOpeningSlugIndexRoute:
+    AuthenticatedOrganizationsOrganizationSlugOpeningsOpeningSlugIndexRoute,
   AuthenticatedOrganizationsOrganizationSlugCriteriaCriterionSlugRevisionsRevisionNumberRoute:
     AuthenticatedOrganizationsOrganizationSlugCriteriaCriterionSlugRevisionsRevisionNumberRoute,
   AuthenticatedOrganizationsOrganizationSlugOpeningTypesOpeningTypeSlugRevisionsRevisionNumberRoute:

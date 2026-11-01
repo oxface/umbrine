@@ -5,5 +5,9 @@ Keep presentation and reusable mechanics independent of portal routes, account s
 operations. Package exports are the consumer contract; extend existing primitives and semantic
 theme tokens before adding another implementation.
 
+Shared business-form adapters compose TanStack Form with the existing Base UI fields and controls;
+collection controls compose TanStack Table. Keep form state/validation separate from presentation
+and application-owned transport, autosave and business transitions.
+
 The root instructions own staging and verification. Portal-specific feature/routing rules live
 in `apps/AGENTS.md` and apply when working on their application consumers.

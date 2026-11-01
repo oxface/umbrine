@@ -1,55 +1,32 @@
-using System.Text.Json.Serialization;
 using Umbrine.Hiring.Contracts.Criteria;
 
 namespace Umbrine.Hiring.Contracts.OpeningTypes;
-
-[JsonConverter(typeof(JsonStringEnumConverter<CriterionSuggestionAction>))]
-public enum CriterionSuggestionAction
-{
-    Reuse = 1,
-    Create = 2,
-    Revise = 3,
-}
-
-/// <summary>Describes the reconciliation requested independently of linking or creating a revision.</summary>
-[JsonConverter(typeof(JsonStringEnumConverter<CriterionChangeIntent>))]
-public enum CriterionChangeIntent
-{
-    Extend = 1,
-    Reconcile = 2,
-}
-
-public sealed record CriterionSuggestion(
-    string Key,
-    CriterionSuggestionAction Action,
-    string CriterionName,
-    string Reason,
-    string? CriterionSlug,
-    int? Revision,
-    long? ExpectedVersion,
-    CriterionDraft? Content,
-    CriterionChangeIntent? ChangeIntent = null
-);
 
 public sealed record OpeningTypeProposal(
     string Name,
     string Description,
     IReadOnlyList<CriterionSuggestion> Criteria
-);
+)
+{
+    private readonly List<CriterionSuggestion> criteria = Criteria is null
+        ? null!
+        : Criteria.ToList();
+
+    private OpeningTypeProposal()
+        : this("", "", []) { }
+
+    public IReadOnlyList<CriterionSuggestion> Criteria
+    {
+        get => criteria?.AsReadOnly()!;
+        init => criteria = value is null ? null! : value.ToList();
+    }
+}
 
 public sealed record OpeningTypeDraftInput(
     OpeningTypeDraft CurrentDraft,
     string Feedback,
     IReadOnlyList<RatingScaleLevel> RatingScale,
     OpeningTypeProposal? PreviousProposal = null
-);
-
-public sealed record CriterionCatalogueEntry(
-    string Slug,
-    long Version,
-    bool HasDraft,
-    CriterionRevision Revision,
-    int? LatestPublishedRevision = null
 );
 
 public enum OpeningTypeReviewDecision

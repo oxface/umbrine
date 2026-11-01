@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Umbrine.Hiring.Authoring;
@@ -193,7 +192,7 @@ internal sealed class CriterionConversations(
             request.ConversationVersion,
             cancellationToken
         );
-        if (row.InputVersion != criterion.Version || row.ProposalJson is null)
+        if (row.InputVersion != criterion.Version || row.Proposal is null)
             throw new HiringConflictException();
         var revision = target.CurrentDraft ?? throw new HiringConflictException();
         await workflow.RunDecisionAsync(
@@ -202,7 +201,7 @@ internal sealed class CriterionConversations(
             revision.Content,
             cancellationToken
         );
-        var proposal = JsonSerializer.Deserialize<CriterionDraft>(row.ProposalJson)!;
+        var proposal = row.Proposal ?? throw new HiringConflictException();
         // Draft write, accepted provenance and conversation completion commit atomically.
         var result = await authoring.ApplyProposalAsync(
             target,
@@ -335,7 +334,7 @@ internal sealed class CriterionConversations(
         CancellationToken cancellationToken
     )
     {
-        var proposal = JsonSerializer.Deserialize<CriterionDraft>(row.ProposalJson!)!;
+        var proposal = row.Proposal ?? throw new HiringConflictException();
         await CreateTranscript(row)
             .AppendAsync("proposal", "proposal", proposal, clock.GetUtcNow(), cancellationToken);
         await AppendTranscriptEntryAsync(row, "activity", "review", cancellationToken);
@@ -428,9 +427,7 @@ internal sealed class CriterionConversations(
             row.InputVersion,
             row.Status,
             messages,
-            row.ProposalJson is null
-                ? null
-                : JsonSerializer.Deserialize<CriterionDraft>(row.ProposalJson),
+            row.Proposal,
             row.Scope,
             version != row.InputVersion
         );

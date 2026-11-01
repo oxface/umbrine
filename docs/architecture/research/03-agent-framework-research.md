@@ -459,3 +459,53 @@ After the design review, the maintained suite retains one actual criterion-graph
 and application contract/eval checks; framework-only proofs and the recovery executable were
 removed. Those earlier live outputs predate the fixed five-level rubric and revised prompt. See the [implementation evidence](../implementation/03-inference-evals-implementation.md#evidence-and-limits)
 for the exact coverage and remaining production hosting work.
+
+
+## Bounded specialist handoff, 1 November 2026
+
+The pinned `AIAgentBuilder.Use(runFunc, runStreamingFunc)` middleware receives the inner native
+agent and its `AgentSession`/run options. It can prepare a typed completed response without
+replacing native execution, tool invocation, session serialization or graph routing. Public
+`AgentResponse.Messages` is writable; copying the message list and final `ChatMessage` before
+replacement leaves native working history unchanged and retains response metadata/usage.
+`AsChatResponse()` returns an existing raw `ChatResponse` when available rather than rebuilding
+it from the outer message list. Preparing an agent response therefore updates both owned envelopes
+with the copied message list and aggregated usage, preserving the transport's model/deployment
+metadata. A regression checks the exact draft through both native typed output and report conversion.
+`ToAgentResponseUpdates()` exposes the prepared result through native streaming updates.
+These signatures were verified with `dotnet-inspect` against `Microsoft.Agents.AI` and
+`.Abstractions` 1.26.0.
+
+A native agent-as-tool invocation does not automatically install its child session in a parent
+graph checkpoint. The bounded Criterion task deliberately creates an independent native session
+per invocation and returns only a task reference to its parent model. Response middleware attaches
+the complete validated result to the typed review proposal before checkpointing; the next parent
+input carries that proposal. This is sufficient for a single-response task with no child pause,
+while a conversational child or nested HITL needs explicit native session/checkpoint composition.
+A failed transaction can repeat provider work; this mechanism does not promise exactly-once calls.
+
+
+## Reusable graph composition and nested checkpoint retention, 1 November 2026
+
+The pinned package supports `Workflow.BindAsExecutor` with typed input/output and native child
+request/checkpoint handling. However, `WorkflowHostExecutor` creates an internal
+`InMemoryCheckpointManager`, retains child checkpoints, and queues that manager into its own
+checkpoint state. Nested iterative authoring therefore also retains nested checkpoint history.
+The first Umbrine composition used three nesting levels; its disposable database reached 991 MB
+and the seventh-turn assertion took over three minutes. This measured total database size,
+not exclusively checkpoint-table bytes. A separate one-level probe then bound a single flat
+Criterion batch as the child. Both 26-turn executions completed in about 23 seconds total;
+the Opening type checkpoint reached 1,733,938 JSON characters for the fixed small fixture and
+failed its 524,288-character regression ceiling. One-level native composition works; the retained history
+still grows independently of chat reduction. This is evidence about this pinned host and workload,
+not a claim that native sub-workflows are generally unsuitable. No developer database was reset.
+
+Umbrine now shares executor composition through `CriterionDraftingSteps` and
+`CriterionDraftBatchSteps`, adding them to each owning native `WorkflowBuilder`. MAF still owns
+all routing, agent session serialization, requests and checkpoints. There is one graph execution
+and checkpoint manager; no custom nested execution or scheduling loop is supplied. The
+[composition guide](../../hiring/03-authoring-composition.md) owns the delivered consumer design.
+
+Sources at the pinned commit: [native sub-workflow host](https://github.com/microsoft/agent-framework/blob/9c8a3514a15a702f81bfda456d80c7ccaa4d2712/dotnet/src/Microsoft.Agents.AI.Workflows/Specialized/WorkflowHostExecutor.cs),
+[in-memory checkpoint manager](https://github.com/microsoft/agent-framework/blob/9c8a3514a15a702f81bfda456d80c7ccaa4d2712/dotnet/src/Microsoft.Agents.AI.Workflows/Checkpointing/InMemoryCheckpointManager.cs),
+[native session reset/checkpoint handling](https://github.com/microsoft/agent-framework/blob/9c8a3514a15a702f81bfda456d80c7ccaa4d2712/dotnet/src/Microsoft.Agents.AI.Workflows/Specialized/AIAgentHostExecutor.cs).

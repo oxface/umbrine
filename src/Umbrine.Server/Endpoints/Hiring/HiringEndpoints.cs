@@ -17,6 +17,7 @@ internal static class HiringEndpoints
     {
         CriterionDefaultsEndpoints.Map(organization);
         OpeningTypeEndpoints.Map(organization);
+        OpeningEndpoints.Map(organization);
         CriterionEndpoints.Map(organization);
     }
 }

@@ -6,6 +6,32 @@
 
 An interviewer pool identifies people who can cover particular technologies or assessment areas. An Opening's hiring team and an individual interview's participants are separate relationships. Future assignment assistance may consider expertise, workload and calendars; this does not commit the initial release to automatic scheduling. Candidate assessment must work without a candidate user account; the eventual Personnel handoff should allow linking an existing record.
 
+### Interviewer expertise and coverage
+
+Clarified 1 November 2026: pools provide eligible interviewers for the relevant hiring need;
+they do not imply that every pool member participates in every candidate interview. People can
+record the technologies and assessment areas they can cover. This expertise is distinct from
+the particular coverage assigned for an interview and from approved Growth proficiency ratings.
+The Opening's main preparation concern is its eligible interviewer pool. Compare expertise with
+the Opening's effective requirements: selected Opening type scope plus Opening-specific additions,
+exclusions, targets and priorities. Candidate context is not required to maintain that pool.
+Later participant selection should also consider the candidate's relevant technologies and areas
+to verify, rather than selecting people from the Opening type alone. Reusable pool defaults or
+links on Opening types remain focused design.
+
+An interview can be conducted by one person or several. For example, one interviewer who can
+assess .NET, React, Angular, AI-augmented development and AI engineering can cover those areas
+in a solo interview. Different areas do not automatically require different people. Several
+participants can also assess overlapping areas, retaining their independent contributions.
+
+Future selection assistance may compare declared expertise with the intended interview coverage
+to suggest suitable people and reveal whether another interviewer would help cover gaps.
+Availability, workload and requested participant counts can extend that assistance later; they
+are not prerequisites for manually choosing participants. Intended coverage is a preparation aid,
+not proof that a criterion was actually assessed. Unassessed criteria retain their ordinary meaning.
+
+### During-interview workspace
+
 Hiring provides a practical during-interview workspace with relevant Opening/candidate context, prepared questions or work samples, note-taking and evidence capture. Interviewers can use it to support the conversation without following a mandatory script or timer. Interviews natively support multiple participants. A shared interview may have individual preparation, focus, notes and attributable feedback. Interview plans are optional preparation aids; separate personal plans must not be the mechanism for representing multiple participants.
 
 ### Reusable plans and candidate briefs

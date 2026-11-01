@@ -1,0 +1,121 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Umbrine.Contracts;
+using Umbrine.Hiring.Contracts.Criteria;
+using Umbrine.Hiring.Contracts.OpeningTypes;
+
+namespace Umbrine.Hiring.Contracts.Openings;
+
+public static class OpeningPermissions
+{
+    public const string View = "hiring.openings.view";
+    public const string Maintain = "hiring.openings.maintain";
+}
+
+[JsonConverter(typeof(JsonStringEnumConverter<OpeningPriority>))]
+public enum OpeningPriority
+{
+    Low = 1,
+    Normal = 2,
+    High = 3,
+}
+
+public sealed record OpeningTypeSelection(string Slug, int Revision);
+
+public sealed record OpeningRequirementDraft(
+    string CriterionSlug,
+    string? TargetLevelKey,
+    OpeningPriority? Priority,
+    string AssessmentNotes,
+    bool IsExcluded
+);
+
+public sealed record OpeningDraft(
+    string Name,
+    string Description,
+    string BackgroundNotes,
+    OpeningTypeSelection? OpeningType,
+    IList<OpeningTypeCriterionReference> AdditionalCriteria,
+    IList<OpeningRequirementDraft> Requirements
+)
+{
+    // Native EF materialization needs an empty path for nested complex values/collections.
+    private OpeningDraft()
+        : this(
+            "",
+            "",
+            "",
+            null,
+            new List<OpeningTypeCriterionReference>(),
+            new List<OpeningRequirementDraft>()
+        ) { }
+}
+
+public sealed record OpeningCriterionSource(
+    string CriterionSlug,
+    int Revision,
+    bool IsInherited,
+    bool IsPublished,
+    CriterionDraft Content
+);
+
+public sealed record OpeningSource(
+    string? TypeName,
+    int? TypeRevision,
+    bool TypeIsPublished,
+    IReadOnlyList<OpeningCriterionSource> Criteria
+);
+
+public sealed record OpeningDetail(
+    string Slug,
+    long Version,
+    OpeningDraft Draft,
+    string SourceVersion,
+    OpeningSource Source
+);
+
+public sealed record OpeningSummary(string Slug, string Name);
+
+public sealed record SaveOpeningDraft(
+    OpeningDraft Content,
+    long ExpectedVersion,
+    string ExpectedSourceVersion
+);
+
+public sealed record OpeningHistoryEntry(
+    Guid Id,
+    DateTimeOffset OccurredAt,
+    string ActorId,
+    string Action,
+    int SchemaVersion,
+    JsonElement Details
+);
+
+/// <summary>Owns organization-scoped Opening preparation, its live source revisions and audit history.</summary>
+/// <remarks>Reads require Opening viewing and source viewing; writes require Opening maintenance.
+/// Mutations commit their own transaction. Version/source conflicts preserve saved data.
+/// Opening preparation does not publish library definitions or start a candidate pipeline.</remarks>
+public interface IOpeningsService
+{
+    Task<PagedResult<OpeningSummary>> ListAsync(
+        PageRequest page,
+        string? search,
+        string? sort,
+        bool descending,
+        CancellationToken cancellationToken
+    );
+    Task<OpeningDetail> CreateAsync(CancellationToken cancellationToken);
+    Task<OpeningDetail> GetAsync(string slug, CancellationToken cancellationToken);
+    Task<OpeningDetail> SaveDraftAsync(
+        string slug,
+        SaveOpeningDraft request,
+        CancellationToken cancellationToken
+    );
+    Task<PagedResult<OpeningHistoryEntry>> GetHistoryAsync(
+        string slug,
+        PageRequest page,
+        CancellationToken cancellationToken
+    );
+}
+
+public sealed class OpeningNotFoundException : Exception;

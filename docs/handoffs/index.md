@@ -9,6 +9,8 @@ confirm transmission, completion or adoption.
 
 | Handoff | Requested outcome |
 | --- | --- |
+| [1 November: iterative graph composition](2026-11-01-gloaming-flat-agent-composition.md) | Forwardable native MAF checkpoint-retention evidence and flat-composition guidance; no library change requested |
+| [1 November: tenant ownership with EF JSON values](2026-11-01-gloaming-tenant-json.md) | Local packages adopted; native typed JSON mappings retain tenant guards and pass retained-data/isolation checks |
 | [29 October: Gloaming native MAF persistence](2026-10-29-gloaming-agent-persistence.md) | Libraries adopted; recovery/isolation/transaction checks and the isolated browser suite passed |
 | [29 October: Gloaming delivery review](2026-10-29-gloaming-delivery-review.md) | Forwardable feedback, reproduced evidence and one non-blocking traceability follow-up |
 

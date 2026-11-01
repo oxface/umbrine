@@ -11,7 +11,7 @@ internal sealed class CriterionDefaultsConfiguration
     {
         builder.ToTable("criterion_defaults");
         builder.HasKey(x => x.OrganizationId);
-        builder.Property(x => x.LevelsJson).HasColumnType("jsonb");
+        builder.ComplexCollection(x => x.Levels, levels => levels.ToJson("LevelsJson"));
         builder.Property(x => x.Version).IsConcurrencyToken();
     }
 }

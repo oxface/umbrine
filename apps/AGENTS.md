@@ -6,7 +6,8 @@ and [feature/routing ownership](../docs/architecture/03-ui-and-calendar.md#front
 - Keep routes and entrypoints to composition; place business views, hooks and transport inside
   the owning feature. Split hooks/components when their state or behavior differs materially.
 - Compose shared shadcn Base UI/Tailwind primitives and semantic theme tokens. Reuse the existing
-  feedback, query-state, table and unsaved-change patterns.
+  feedback, query-state, TanStack Table collections and unsaved-change patterns. Follow the
+  linked conventions for TanStack Form adoption and shared field composition.
 - Name transport operations and hook state by their role. Separate save acknowledgement from
   replacement of editable fields; keep newer unsaved edits intact during autosave responses.
 - Keep shared presentation in packages and portal business/account behavior in the application.
