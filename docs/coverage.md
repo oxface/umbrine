@@ -6,11 +6,17 @@ The delivered [criterion authoring](hiring/03-criterion-authoring-implementation
 [workforce allowance administration](operator/03-first-administration-slice.md) increments now
 support manual/assisted rubric preparation and staff-controlled inference grants. The
 [Opening type increment](hiring/03-opening-types-implementation.md) adds reusable assessment scopes
-with explicit criterion revision links and publication checks; actual Openings remain subsequent work.
+with explicit criterion revision links and publication checks. [Opening preparation](hiring/03-openings-implementation.md) now adds selected type revisions, Opening-specific requirements and private assistance; candidate and pipeline workflows remain subsequent work.
 [Opening type assistance](hiring/02-definitions.md#opening-type-assistance) now includes
 conversational reuse/create/extend decisions, atomic draft updates and source-preserving evals.
 On 31 October 2026, the founder confirmed publishing an Opening type with its related criterion
-after manual testing. Actual Openings and their tailored requirements remain subsequent work.
+after manual testing. The subsequent Opening preparation increment has passed automated browser,
+integration, unit and live inference/judge checks. On 1 November, founder manual review confirmed
+description generation and application. After the [description-driven scope follow-up](hiring/02-definitions.md#description-driven-opening-scope),
+the founder confirmed that the generated draft was good and the Opening contained all needed data.
+This records normal-path acceptance, not completion of every manual exception/recovery case.
+The separate [overlapping/conflicting .NET checklist case](hiring/02-v1-acceptance.md#pending-founder-source-cases)
+remains pending.
 
 Implementation began on 26 October 2026 with the bounded [first foundation slice](architecture/implementation/03-foundation-implementation.md): native sign-in/global accounts, organization creation/selection/name changes, editable public slugs with retained aliases, emailed personal invitations/revocation and verified acceptance, membership suspension and transactional attributable history. Its implementation and verification record is separate from the broader business acceptance baseline below; most v1 capabilities remain unimplemented.
 
@@ -80,6 +86,15 @@ Overview checks cover purpose, audiences, main journeys and boundaries. A comple
 Growth's employee–mentor journey and its [core development rules](growth/02-development.md), including coordinator-managed assignments and approver handover under existing agreements, are agreed. The [Growth required supporting setup](growth/02-first-use-scope.md#supporting-setup) identifies the supporting data and result paths for that loop, performance review and probation; its two-user simulation remains a proposal. Detailed workflow rules, remaining supporting behavior/contracts and access permissions require focused design for their selected implementation slice. [AI assistance is required for release](platform/02-ai-assistance.md#product-role), including the first usable Hiring and Growth workflows. The [release AI scope](release-scope.md#required-ai-workflows) owns the selected workflows and their remaining feature depth. Detailed acceptance checks remain open under the [product delivery boundary](product.md#delivery-context).
 
 Fresh-context cross-slice and assessment-consistency checks found no foundational contradiction in the documented [core journeys](#core-journey-coverage). The [18 October release business-path sweep](release-scope.md#completion-review-and-scope-changes) also checked the administration journeys and eight AI workflows then included. Following Hiring's promotion, its bounded [v1 feature selection](hiring/02-v1-scope.md) and fresh-context [business-example consistency check](hiring/02-v1-acceptance.md) were completed on 21 October. These checks establish business-document coverage and consistency; focused design and implementation validation remain outstanding. The [Growth journey](growth/02-first-internal-journey.md#remaining-focused-design) and each owning document retain their remaining questions.
+
+## Latest Hiring technical verification
+
+The [independent-agent follow-up](hiring/03-openings-implementation.md#independent-agent-verification-1-november)
+uses the existing Criterion agent for bounded rubric tasks, preserves exact specialist results,
+maps known conversation state with typed EF JSON and adopts TanStack Form in the Hiring editors.
+Its 18 live regressions, six judge controls, 315 backend checks and four isolated browser journeys
+passed. Founder acceptance of this follow-up remains pending; the queued real checklist overlap
+and conflict cases are unchanged. Automated evidence does not replace that manual pass.
 
 ## Retrospective rationale review
 

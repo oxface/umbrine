@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Umbrine.Hiring.Contracts.Criteria;
+using Umbrine.Hiring.Contracts.OpeningTypes;
 using Umbrine.Hiring.OpeningTypes;
 
 namespace Umbrine.Hiring.Persistence;
@@ -19,8 +21,10 @@ internal sealed class OpeningTypeConversationRow
     public string? CheckpointId { get; set; }
     public string? SessionId { get; set; }
     public string? RequestId { get; set; }
-    public string? ProposalJson { get; set; }
-    public string CatalogueJson { get; set; } = "{}";
+    public OpeningTypeProposal? Proposal { get; set; }
+    public IList<CriterionCatalogueEntry> Catalogue { get; set; } =
+        new List<CriterionCatalogueEntry>();
+    public IList<RatingScaleLevel> RatingScale { get; set; } = new List<RatingScaleLevel>();
     public DateTimeOffset UpdatedAt { get; set; }
 }
 
@@ -40,8 +44,9 @@ internal sealed class OpeningTypeConversationConfiguration
             x.UpdatedAt,
         });
         builder.Property(x => x.Version).IsConcurrencyToken();
-        builder.Property(x => x.ProposalJson).HasColumnType("jsonb");
-        builder.Property(x => x.CatalogueJson).HasColumnType("jsonb");
+        HiringConversationJson.ConfigureProposal(builder.ComplexProperty(x => x.Proposal));
+        HiringConversationJson.ConfigureCatalogue(builder.ComplexCollection(x => x.Catalogue));
+        builder.ComplexCollection(x => x.RatingScale).ToJson("RatingScaleJson");
         builder.Property(x => x.Status).HasMaxLength(30);
         builder.Property(x => x.WorkflowVersion).HasMaxLength(100);
         builder.Property(x => x.Model).HasMaxLength(100);

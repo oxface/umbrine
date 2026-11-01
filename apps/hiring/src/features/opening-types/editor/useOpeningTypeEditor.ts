@@ -1,3 +1,4 @@
+import { useForm, useSelector } from '@tanstack/react-form';
 import { useEffect, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAccount } from '@umbrine/auth';
@@ -12,8 +13,16 @@ export function useOpeningTypeEditor(
   const account = useAccount();
   const client = useQueryClient();
   const [record, setRecord] = useState(initial);
-  const [content, setContent] = useState((initial.draft ?? initial.published!).content);
+  const form = useForm({
+    defaultValues: { content: (initial.draft ?? initial.published!).content },
+  });
+  const content = useSelector(form.store, (state) => state.values.content);
+  const setContent = (value: OpeningTypeDraft) => form.setFieldValue('content', value);
   const [saved, setSaved] = useState(content);
+  const [replacement, setReplacement] = useState({ content });
+  useEffect(() => {
+    form.reset(replacement);
+  }, [form, replacement]);
   const dirty = JSON.stringify(content) !== JSON.stringify(saved);
   const key = ['opening-type', account.user.id, organizationSlug, initial.slug];
   const recordSavedRevision = async (result: OpeningType) => {
@@ -44,6 +53,10 @@ export function useOpeningTypeEditor(
     mutationFn: () => openingTypesApi.publish(organizationSlug, initial.slug, record.version),
     onSuccess: (result) => replaceFromSavedRecord(result),
   });
+  const resetPublish = publish.reset;
+  useEffect(() => {
+    resetPublish();
+  }, [content, resetPublish]);
   const revise = useMutation({
     meta: { errorDisplay: 'inline' },
     mutationFn: () => openingTypesApi.revise(organizationSlug, initial.slug, record.version),
@@ -79,10 +92,12 @@ export function useOpeningTypeEditor(
   ) {
     const next = (initial.draft ?? initial.published!).content;
     setRecord(initial);
-    setContent(next);
+    setReplacement({ content: next });
     setSaved(next);
   }
+
   return {
+    form,
     replaceFromSavedRecord,
     record,
     content,

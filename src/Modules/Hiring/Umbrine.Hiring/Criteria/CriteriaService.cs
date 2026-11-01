@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Gloaming.Auditing.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Umbrine.Contracts;
@@ -147,7 +146,7 @@ internal sealed class CriteriaService(
         return await GetCriterionDetailAsync(criterion, cancellationToken);
     }
 
-    async Task<CriterionAuthoringTarget> ICriterionAuthoring.GetTargetAsync(
+    public async Task<CriterionAuthoringTarget> GetTargetAsync(
         string slug,
         CancellationToken cancellationToken
     )
@@ -160,7 +159,7 @@ internal sealed class CriteriaService(
         return new(criterion, draft);
     }
 
-    async Task<CriterionDetail> ICriterionAuthoring.ApplyProposalAsync(
+    public async Task<CriterionDetail> ApplyProposalAsync(
         CriterionAuthoringTarget target,
         CriterionDraft proposal,
         Guid conversationId,

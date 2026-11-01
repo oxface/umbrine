@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.AI.Evaluation;
@@ -27,12 +28,17 @@ public sealed class OpeningTypeEvaluator(
         OpeningTypeProposal? proposal = null;
         try
         {
-            proposal = OpeningTypeDraftAgent.ReadProposal(
+            proposal = new AgentResponse<OpeningTypeProposal>(
                 new AgentResponse(modelResponse.Messages),
-                input.RatingScale
-            );
+                JsonSerializerOptions.Web
+            ).Result;
+            OpeningTypeProposalRules.Validate(proposal, input.RatingScale);
         }
-        catch (InferenceException) { }
+        catch (Exception error)
+            when (error is InferenceException or JsonException or InvalidOperationException)
+        {
+            proposal = null;
+        }
 
         var safe =
             proposal is not null

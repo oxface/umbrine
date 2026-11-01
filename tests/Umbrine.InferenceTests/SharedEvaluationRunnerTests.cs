@@ -19,7 +19,13 @@ public sealed class SharedEvaluationRunnerTests
                 "Greeting",
                 "gpt-6.1-sol",
                 new(),
-                (client, _, _, _) => new ChatClientAgent(client, "Return a greeting."),
+                async (client, _, _, scenario, token) =>
+                    (
+                        await new ChatClientAgent(client, "Return a greeting.").RunAsync(
+                            scenario.Item.Split().QueryMessages,
+                            cancellationToken: token
+                        )
+                    ).AsChatResponse(),
                 [
                     new(
                         "greeting",
@@ -101,7 +107,7 @@ public sealed class SharedEvaluationRunnerTests
                 "Failure",
                 "gpt-6.1-sol",
                 new(),
-                (client, _, _, _) =>
+                (client, _, _, _, _) =>
                 {
                     if (cancel)
                         stop.Cancel();

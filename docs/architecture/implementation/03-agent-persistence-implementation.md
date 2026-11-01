@@ -3,7 +3,8 @@
 Implemented 29 October 2026 against the pinned MAF 1.26.0 APIs in the
 [API research](../research/03-agent-framework-research.md). After the
 [delivery review](../../handoffs/2026-10-29-gloaming-delivery-review.md), the approved working tree
-adopts Gloaming `1.0.0-local.1793290091091.g33d5e5a9`. Local checkpoint/history/transcript stores
+adopted Gloaming `1.0.0-local.1793290091091.g33d5e5a9`; the 1 November JSON compatibility follow-up
+updates selected roots together to `1.0.0-local.1793486474919.gc4525b63`. Local checkpoint/history/transcript stores
 and lifecycle helpers have been removed. [Package distribution](03-foundation-implementation.md#package-distribution-and-ci)
 owns the retained archives and locked restores. This record describes the current consumer composition.
 
@@ -28,8 +29,8 @@ Restoring an older checkpoint loads that exact snapshot. Another invocation prod
 so later or abandoned branch messages cannot silently enter an earlier context. Native message
 serialization preserves typed tool calls/results; the base provider filters previously loaded
 history out of new request messages. An optional native `IChatReducer` runs after adding the turn,
-without changing visible transcript entries. Production criterion authoring currently supplies
-no reducer. Snapshot copies trade storage for simple consistent restoration; incremental message
+without changing visible transcript entries. All three Hiring authoring flows supply the shared native sliding-window reducer: retain up to
+24 complete turns / 128K estimated tokens while preserving the newest two turns. Snapshot copies trade storage for simple consistent restoration; incremental message
 storage, retention and pruning remain future design.
 
 ## Consumer ownership and transactions
@@ -59,12 +60,28 @@ head or synthesize a new human-input protocol. An observer receives native event
 maps failures and can record diagnostics. MAF owns routing, scheduling, serialization and request
 correlation. This is an in-process helper, not background hosting or a workflow scheduler.
 
-Hiring rebuilds its graph with the EF provider before restoration. Workflow definition v7 uses
+Hiring rebuilds its graph with the EF provider before restoration. The current Criterion workflow uses
 the Gloaming history state key; older local checkpoints are not resumed through compatibility
 readers. Start a new conversation for old pre-v1 authoring sessions. The module-owned
 `GloamingAgentPersistence` migration renames `At` to `OccurredAt` and widens `SessionKey`; it
 neither drops retained tables nor rewrites history. Developer data has not been reset or migrated
 by this adoption work.
+
+## Shared specialist graph steps
+
+All three Hiring authoring flows now compose the same typed Criterion drafting steps.
+Opening and Opening type planners produce coverage decisions; a native sequential graph runs
+specialist tasks and assembles exact typed results before outer human review. There is no nested
+agent tool, result cache or response-rewriting middleware. MAF owns one flat graph and its checkpoints; Gloaming's EF history provider stores planner and
+specialist snapshots with distinct keys under the caller's transaction. Nested workflow hosts are
+avoided because the pinned implementation retains child checkpoint histories inside parent state.
+
+The [Hiring composition guide](../../hiring/03-authoring-composition.md) owns task/session isolation,
+refinement, persistence mapping and evaluation details. Parent refinement supplies the latest
+rubric explicitly to a fresh bounded specialist session. Standalone Criterion refinement retains
+its native session. Uncommitted provider work may repeat after rollback; no exactly-once guarantee
+is claimed. Opaque native payloads remain Gloaming-owned; known application values use direct typed
+EF complex JSON mappings with private list fields and public read-only views.
 
 ## Visible conversation and progress
 
@@ -89,7 +106,7 @@ pending proposal. Failed refinements keep the previous proposal/head and require
 retry; the response cache refreshes to its new conversation version. Cancellation or process loss
 can still leave spent provider tokens without a retained failed turn. Durable Task hosting,
 background retry/reconciliation and older-conversation browsing remain outside this increment.
-The active conversation is bounded to 20 drafting requests; the UI exposes its historical proposals.
+The active conversation is bounded to 100 stored user turns; the UI exposes its historical proposals.
 
 ## Verification
 

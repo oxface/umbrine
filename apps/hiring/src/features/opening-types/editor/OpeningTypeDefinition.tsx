@@ -1,11 +1,11 @@
 import { useTranslation } from '@umbrine/i18n';
 import { Card, CardContent, CardHeader } from '@umbrine/ui/components/card';
-import { TextField } from '@umbrine/ui/components/text-field';
+import { FormTextField } from '@umbrine/ui/components/form-text-field';
 import { SaveStatus } from '@umbrine/ui/components/save-status';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
 import { Button } from '@umbrine/ui/components/button';
 import type { OpeningTypeEditor } from './useOpeningTypeEditor';
-import { CriterionScopePicker } from './CriterionScopePicker';
+import { CriterionRevisionPicker } from '../../../shared/criteria/CriterionRevisionPicker';
 import { CriterionScopeItem } from './CriterionScopeItem';
 
 export function OpeningTypeDefinition({
@@ -44,30 +44,39 @@ export function OpeningTypeDefinition({
             {t(($) => $['saveAgain'])}
           </Button>
         )}
-        <TextField
-          label={t(($) => $['types.name'])}
-          disabled={!editable}
-          maxLength={200}
-          value={content.name}
-          onChange={(name) => update({ ...content, name })}
-        />
-        <TextField
-          label={t(($) => $['description'])}
-          disabled={!editable}
-          rows={4}
-          maxLength={8000}
-          value={content.description}
-          onChange={(description) => update({ ...content, description })}
-        />
-        <TextField
-          label={t(($) => $['context'])}
-          description={t(($) => $['types.backgroundHelp'])}
-          disabled={!editable}
-          rows={4}
-          maxLength={16000}
-          value={content.backgroundNotes}
-          onChange={(backgroundNotes) => update({ ...content, backgroundNotes })}
-        />
+        <editor.form.Field name="content.name">
+          {(field) => (
+            <FormTextField
+              field={field}
+              label={t(($) => $['types.name'])}
+              disabled={!editable}
+              maxLength={200}
+            />
+          )}
+        </editor.form.Field>
+        <editor.form.Field name="content.description">
+          {(field) => (
+            <FormTextField
+              field={field}
+              label={t(($) => $['description'])}
+              disabled={!editable}
+              rows={4}
+              maxLength={8000}
+            />
+          )}
+        </editor.form.Field>
+        <editor.form.Field name="content.backgroundNotes">
+          {(field) => (
+            <FormTextField
+              field={field}
+              label={t(($) => $['context'])}
+              description={t(($) => $['types.backgroundHelp'])}
+              disabled={!editable}
+              rows={4}
+              maxLength={16000}
+            />
+          )}
+        </editor.form.Field>
         <section className="grid min-w-0 gap-5" aria-label={t(($) => $['types.scope'])}>
           <div className="grid gap-2">
             <h3 className="m-0 text-base font-semibold">{t(($) => $['types.scope'])}</h3>
@@ -109,7 +118,7 @@ export function OpeningTypeDefinition({
           )}
           {editable &&
             (canViewCriteria ? (
-              <CriterionScopePicker
+              <CriterionRevisionPicker
                 organizationSlug={organizationSlug}
                 selected={content.criteria}
                 disabled={content.criteria.length >= 100}

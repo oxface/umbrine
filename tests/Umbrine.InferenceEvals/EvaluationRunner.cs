@@ -19,6 +19,7 @@ public static partial class EvaluationRunner
                 settings.Calibration,
                 cancellationToken
             ),
+            "hiring-opening" => Hiring.Openings.OpeningEvaluationSuite.Load(settings.Calibration),
             "hiring-opening-type" => Hiring.OpeningTypes.OpeningTypeEvaluationSuite.Load(
                 settings.Calibration
             ),

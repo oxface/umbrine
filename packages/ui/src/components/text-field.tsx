@@ -8,6 +8,9 @@ export function TextField({
   label,
   value,
   onChange,
+  onBlur,
+  name,
+  error,
   disabled,
   maxLength,
   rows,
@@ -17,6 +20,9 @@ export function TextField({
   label: string;
   value: string;
   onChange: (value: string) => void;
+  onBlur?: () => void;
+  name?: string;
+  error?: string;
   disabled?: boolean;
   maxLength?: number;
   rows?: number;
@@ -24,10 +30,18 @@ export function TextField({
   className?: string;
 }) {
   return (
-    <Field.Root className={cn('grid min-w-0 gap-2', className)} disabled={disabled}>
+    <Field.Root
+      name={name}
+      invalid={Boolean(error)}
+      className={cn('grid min-w-0 gap-2', className)}
+      disabled={disabled}
+    >
       <Field.Label className="min-w-0 wrap-break-word text-sm font-medium">{label}</Field.Label>
       {rows === undefined ? (
         <Input
+          name={name}
+          onBlur={onBlur}
+          aria-invalid={Boolean(error)}
           value={value}
           maxLength={maxLength}
           disabled={disabled}
@@ -36,11 +50,19 @@ export function TextField({
       ) : (
         <Field.Control
           render={<Textarea rows={rows} />}
+          name={name}
+          onBlur={onBlur}
+          aria-invalid={Boolean(error)}
           value={value}
           maxLength={maxLength}
           disabled={disabled}
           onValueChange={onChange}
         />
+      )}
+      {error && (
+        <Field.Error match={Boolean(error)} className="text-sm text-destructive">
+          {error}
+        </Field.Error>
       )}
       {description && (
         <Field.Description className="m-0 text-xs text-muted-foreground">

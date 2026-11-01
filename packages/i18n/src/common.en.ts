@@ -1,4 +1,7 @@
 export default {
+  'permission.hiring.openings.view': 'View Hiring openings',
+  'permission.hiring.openings.maintain': 'Maintain Hiring openings',
+
   'customerApplications.organization': 'Organization',
   'customerApplications.personnel': 'Personnel',
   'customerApplications.hiring': 'Hiring',

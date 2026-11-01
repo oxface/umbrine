@@ -1,4 +1,56 @@
 export default {
+  'openings.sourceViewingRequired':
+    'Viewing Hiring criteria and opening types is required to select sources and use the assistant.',
+  'openings.retrySave': 'Retry saving',
+  'openings.title': 'Openings',
+  'openings.description': 'Prepare specific hiring needs and their assessment expectations.',
+  'openings.new': 'New opening',
+  'openings.name': 'Opening name',
+  'openings.untitled': 'Untitled opening',
+  'openings.search': 'Search openings',
+  'openings.loading': 'Loading opening\u2026',
+  'openings.empty': 'No openings match this search.',
+  'openings.preparation': 'Opening preparation \u00b7 Draft',
+  'openings.type': 'Opening type',
+  'openings.noType': 'No opening type selected',
+  'openings.pickType': 'Find an opening type',
+  'openings.typeRevision': 'Type revision',
+  'openings.moreTypes': 'Load more opening types',
+  'openings.useType': 'Use selected revision',
+  'openings.typeHelp':
+    'Defaults to the current working revision, including drafts. Review the selected revision before using it. Existing requirement settings are retained; detached settings are shown separately.',
+  'openings.clearType': 'Clear type selection',
+  'openings.requirements': 'Assessment requirements',
+  'openings.requirementsHelp':
+    'Tailor expectations for this opening. Targets and priorities do not change reusable rubrics or calculate a candidate decision. Selected draft definitions remain live inputs.',
+  'openings.inherited': 'From opening type',
+  'openings.additional': 'Additional criterion',
+  'openings.include': 'Include in assessment',
+  'openings.remove': 'Remove',
+  'openings.target': 'Target level',
+  'openings.noTarget': 'No target specified',
+  'openings.priority': 'Priority',
+  'openings.unspecified': 'Not specified',
+  'openings.priority.Low': 'Low',
+  'openings.priority.Normal': 'Normal',
+  'openings.priority.High': 'High',
+  'openings.invalidTarget':
+    'The selected target no longer exists in this rubric. Review it and choose a current level.',
+  'openings.notes': 'Assessment notes',
+  'openings.excluded': 'Excluded from assessment',
+  'openings.unused':
+    'These saved requirement settings no longer match the selected scope. They are retained until you explicitly remove or reuse them.',
+  'openings.additionalCriteria': 'Additional criteria',
+  'openings.proposedScope': 'Proposed assessment scope',
+  'openings.scopeApplyHelp':
+    'Apply adopts this selection and creates any proposed criterion drafts. The reusable opening type stays unchanged.',
+  'openings.proposalHelp':
+    'Review the proposed expectations and any scope changes before applying. Saved Background notes stay unchanged.',
+  'openings.history.created': 'Opening created',
+  'openings.history.draft-saved': 'Opening draft saved',
+  'openings.history.proposal-applied': 'Assisted proposal applied',
+  'openings.history.unknown': 'Opening updated',
+
   'types.published': 'Published',
   'types.assistantReview':
     'Review these choices before applying. Apply creates or extends criterion drafts and links the selected revisions. Publication stays separate.',

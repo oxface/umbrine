@@ -1,6 +1,7 @@
 import { PlusIcon, Trash2Icon } from 'lucide-react';
 import { useTranslation } from '@umbrine/i18n';
 import { Button } from '@umbrine/ui/components/button';
+import { FormTextField } from '@umbrine/ui/components/form-text-field';
 import { TextField } from '@umbrine/ui/components/text-field';
 import { Card, CardContent, CardHeader } from '@umbrine/ui/components/card';
 import { SaveStatus } from '@umbrine/ui/components/save-status';
@@ -10,7 +11,7 @@ import type { Draft } from '../api';
 
 export function CriterionDefinition({ editor }: { editor: CriterionEditor }) {
   const { t } = useTranslation('hiring');
-  const { content, context, editable, update, updateContext } = editor;
+  const { content, editable, update } = editor;
   return (
     <Card className="min-w-0" role="region" aria-label={t(($) => $['editor'])}>
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
@@ -36,30 +37,39 @@ export function CriterionDefinition({ editor }: { editor: CriterionEditor }) {
             {t(($) => $['saveAgain'])}
           </Button>
         )}
-        <TextField
-          label={t(($) => $['criterionName'])}
-          disabled={!editable}
-          maxLength={200}
-          value={content.name}
-          onChange={(name) => update({ ...content, name })}
-        />
-        <TextField
-          label={t(($) => $['description'])}
-          disabled={!editable}
-          maxLength={8000}
-          rows={4}
-          value={content.description}
-          onChange={(description) => update({ ...content, description })}
-        />
-        <TextField
-          label={t(($) => $['context'])}
-          description={t(($) => $['contextHelp'])}
-          disabled={!editable}
-          maxLength={16000}
-          rows={5}
-          value={context}
-          onChange={updateContext}
-        />
+        <editor.form.Field name="content.name">
+          {(field) => (
+            <FormTextField
+              field={field}
+              label={t(($) => $['criterionName'])}
+              disabled={!editable}
+              maxLength={200}
+            />
+          )}
+        </editor.form.Field>
+        <editor.form.Field name="content.description">
+          {(field) => (
+            <FormTextField
+              field={field}
+              label={t(($) => $['description'])}
+              disabled={!editable}
+              maxLength={8000}
+              rows={4}
+            />
+          )}
+        </editor.form.Field>
+        <editor.form.Field name="context">
+          {(field) => (
+            <FormTextField
+              field={field}
+              label={t(($) => $['context'])}
+              description={t(($) => $['contextHelp'])}
+              disabled={!editable}
+              maxLength={16000}
+              rows={5}
+            />
+          )}
+        </editor.form.Field>
         <section className="grid gap-5" aria-label={t(($) => $['rubric'])}>
           <h3 className="m-0 text-sm font-semibold">{t(($) => $['rubric'])}</h3>
           {content.levels.map((item, index) => (

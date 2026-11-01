@@ -108,7 +108,11 @@ internal sealed class OpeningTypesService(
         type.EnsureVersionMatches(request.ExpectedVersion);
         var revision = await GetCurrentDraftAsync(type, cancellationToken);
         type.Save(revision, request.Content);
-        await SelectCriterionRevisionsAsync(revision, request.Content.Criteria, cancellationToken);
+        await SelectCriterionRevisionsAsync(
+            revision,
+            request.Content.Criteria.ToArray(),
+            cancellationToken
+        );
         await StageRevisionHistoryAsync(
             type,
             revision,
@@ -132,7 +136,7 @@ internal sealed class OpeningTypesService(
         type.EnsureVersionMatches(expectedVersion);
         var revision = await GetCurrentDraftAsync(type, cancellationToken);
         var resolved = await ResolveRevisionAsync(revision, cancellationToken);
-        type.Publish(revision, resolved.Criteria, clock.GetUtcNow());
+        type.Publish(revision, resolved.Criteria.ToArray(), clock.GetUtcNow());
         await StageRevisionHistoryAsync(
             type,
             revision,
@@ -165,7 +169,7 @@ internal sealed class OpeningTypesService(
         var revision = type.Revise(published);
         await SelectCriterionRevisionsAsync(
             revision,
-            published.ToDraft().Criteria,
+            published.ToDraft().Criteria.ToArray(),
             cancellationToken
         );
         db.OpeningTypeRevisions.Add(revision);
@@ -336,7 +340,7 @@ internal sealed class OpeningTypesService(
         );
     }
 
-    async Task<OpeningTypeAuthoringTarget> IOpeningTypeAuthoring.GetTargetAsync(
+    public async Task<OpeningTypeAuthoringTarget> GetTargetAsync(
         string slug,
         CancellationToken cancellationToken
     )
@@ -349,7 +353,7 @@ internal sealed class OpeningTypesService(
         return new(type, draft);
     }
 
-    async Task<OpeningTypeDetail> IOpeningTypeAuthoring.ApplyProposalAsync(
+    public async Task<OpeningTypeDetail> ApplyProposalAsync(
         OpeningTypeAuthoringTarget target,
         OpeningTypeProposal proposal,
         IReadOnlyList<OpeningTypeCriterionReference> references,
@@ -365,7 +369,7 @@ internal sealed class OpeningTypesService(
         var draft = target.CurrentDraft ?? throw new HiringConflictException();
         target.OpeningType.Save(
             draft,
-            new(proposal.Name, proposal.Description, draft.BackgroundNotes, references)
+            new(proposal.Name, proposal.Description, draft.BackgroundNotes, references.ToList())
         );
         await SelectCriterionRevisionsAsync(draft, references, cancellationToken);
         await StageRevisionHistoryAsync(

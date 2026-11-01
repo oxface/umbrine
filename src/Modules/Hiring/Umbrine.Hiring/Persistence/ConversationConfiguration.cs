@@ -20,7 +20,7 @@ internal sealed class CriterionConversationRow
     public string? CheckpointId { get; set; }
     public string? SessionId { get; set; }
     public string? RequestId { get; set; }
-    public string? ProposalJson { get; set; }
+    public CriterionDraft? Proposal { get; set; }
     public CriterionProposalScope Scope { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
 }
@@ -40,7 +40,7 @@ internal sealed class ConversationConfiguration : IEntityTypeConfiguration<Crite
             x.UpdatedAt,
         });
         builder.Property(x => x.Version).IsConcurrencyToken();
-        builder.Property(x => x.ProposalJson).HasColumnType("jsonb");
+        HiringConversationJson.ConfigureProposal(builder.ComplexProperty(x => x.Proposal));
         builder.Property(x => x.Status).HasMaxLength(30);
         builder.Property(x => x.WorkflowVersion).HasMaxLength(100);
         builder.Property(x => x.Model).HasMaxLength(100);

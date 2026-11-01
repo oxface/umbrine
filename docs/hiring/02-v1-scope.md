@@ -20,7 +20,7 @@ Human judgments, supporting evidence and model suggestions retain their separate
 
 ## Team interviews and approver decisions
 
-Multiple interviewers, independent feedback and the configured approver's commented progression decision are required for v1. Each interviewer can use the required assessment-drafting assistance within their own permitted context; the [independent-feedback boundaries](02-assessment.md#independent-contributions-and-decision-review) also apply to AI.
+Support for multiple interviewers, independent feedback and the configured approver's commented progression decision is required for v1. A solo interviewer remains valid and may cover several assessment areas under the [expertise and coverage rules](02-assessment.md#interviewer-expertise-and-coverage). Each interviewer can use the required assessment-drafting assistance within their own permitted context; the [independent-feedback boundaries](02-assessment.md#independent-contributions-and-decision-review) also apply to AI.
 
 The team acceptance target includes two interviewers assessing the same candidate. They prepare their contributions independently; the approver decides progression once all required feedback is submitted. Preserve individual contributions and recommendations alongside the approver's comment and decision. The [existing responsibility rules](02-assessment.md#pipeline-and-decisions) allow the same person to assess and approve when the Opening permits it; this scope does not mandate an additional person.
 

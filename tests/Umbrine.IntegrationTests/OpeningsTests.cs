@@ -1,0 +1,960 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Umbrine.Access.Contracts;
+using Umbrine.Hiring.Contracts.Criteria;
+using Umbrine.Hiring.Contracts.Openings;
+using Umbrine.Hiring.Contracts.OpeningTypes;
+using Umbrine.Hiring.Criteria;
+using Umbrine.Hiring.Persistence;
+
+namespace Umbrine.IntegrationTests;
+
+[Collection("Foundation")]
+public sealed class OpeningsTests(FoundationFixture fixture)
+{
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    private async Task<(
+        Guid Owner,
+        Guid Organization,
+        string Criterion,
+        string Type
+    )> PrepareAsync()
+    {
+        var (owner, organization) = await new HiringCriteriaTests(fixture).Organization();
+        await using var scope = fixture.Services(owner, organization);
+        var permissions = scope.GetRequiredService<IBusinessPermissions>();
+        await permissions.ChangeAsync(owner, new(OpeningTypePermissions.Maintain, true, 0), Token);
+        await permissions.ChangeAsync(owner, new(OpeningPermissions.Maintain, true, 0), Token);
+        var criteria = scope.GetRequiredService<ICriteriaService>();
+        var criterion = await criteria.CreateAsync(Token);
+        criterion = await criteria.SaveDraftAsync(
+            criterion.Slug,
+            new(
+                new(
+                    "Testing",
+                    "Observable testing",
+                    CriterionRatingScales
+                        .Proficiency.Select(x => new RubricLevelDraft(
+                            x.Key,
+                            x.Label,
+                            "Evidence for " + x.Label
+                        ))
+                        .ToArray()
+                ),
+                "Library notes",
+                criterion.Version
+            ),
+            Token
+        );
+        var types = scope.GetRequiredService<IOpeningTypesService>();
+        var type = await types.CreateAsync(Token);
+        type = await types.SaveDraftAsync(
+            type.Slug,
+            new(
+                new("Backend", "Reusable scope", "Type notes", [new(criterion.Slug, 1)]),
+                type.Version
+            ),
+            Token
+        );
+        return (owner, organization, criterion.Slug, type.Slug);
+    }
+
+    private static async Task<OpeningDetail> CreateAsync(IServiceProvider scope, string type)
+    {
+        var service = scope.GetRequiredService<IOpeningsService>();
+        var opening = await service.CreateAsync(Token);
+        return await service.SaveDraftAsync(
+            opening.Slug,
+            new(
+                opening.Draft with
+                {
+                    Name = "Engineer",
+                    Description = "Project work",
+                    BackgroundNotes = "Saved opening context",
+                    OpeningType = new(type, 1),
+                },
+                opening.Version,
+                opening.SourceVersion
+            ),
+            Token
+        );
+    }
+
+    [Fact]
+    public async Task OpeningConversation_UnsupportedDefinition_RefusesBeforeReadingItsPayloadOrCallingProvider()
+    {
+        var data = await PrepareAsync();
+        OpeningDetail opening;
+        OpeningConversation conversation;
+        await using (var scope = fixture.Services(data.Owner, data.Organization))
+        {
+            opening = await CreateAsync(scope, data.Type);
+            conversation = await scope
+                .GetRequiredService<IOpeningConversations>()
+                .GenerateProposalAsync(
+                    opening.Slug,
+                    new(opening.Version, opening.SourceVersion, "Improve description only."),
+                    Token
+                );
+            await scope
+                .GetRequiredService<HiringDbContext>()
+                .Database.ExecuteSqlInterpolatedAsync(
+                    $"UPDATE hiring.opening_conversations SET \"WorkflowVersion\" = 'unsupported', \"CatalogueJson\" = '{{}}'::jsonb WHERE \"OrganizationId\" = {data.Organization} AND \"Id\" = {conversation.Id}",
+                    Token
+                );
+        }
+
+        var calls = fixture.InferenceClients.Calls;
+        await using var reader = fixture.Services(data.Owner, data.Organization);
+        var service = reader.GetRequiredService<IOpeningConversations>();
+        Assert.Null(await service.GetLatestConversationAsync(opening.Slug, Token));
+        await Assert.ThrowsAsync<OpeningNotFoundException>(() =>
+            service.ApplyProposalAsync(
+                opening.Slug,
+                conversation.Id,
+                new(opening.Version, conversation.Version),
+                Token
+            )
+        );
+        Assert.Equal(calls, fixture.InferenceClients.Calls);
+    }
+
+    [Fact]
+    public async Task OpeningScope_RefineAndApply_CreatesMissingDraftOnceWithoutChangingType()
+    {
+        var data = await PrepareAsync();
+        OpeningDetail opening;
+        OpeningConversation conversation;
+        long typeVersion;
+        await using (var scope = fixture.Services(data.Owner, data.Organization))
+        {
+            opening = await scope.GetRequiredService<IOpeningsService>().CreateAsync(Token);
+            typeVersion = (
+                await scope.GetRequiredService<IOpeningTypesService>().GetAsync(data.Type, Token)
+            ).Version;
+            conversation = await scope
+                .GetRequiredService<IOpeningConversations>()
+                .GenerateProposalAsync(
+                    opening.Slug,
+                    new(
+                        opening.Version,
+                        opening.SourceVersion,
+                        "infer scope and cover AI Engineering"
+                    ),
+                    Token
+                );
+            Assert.Equal(
+                CriterionSuggestionAction.Create,
+                Assert.Single(conversation.Proposal!.Scope!.AdditionalCriteria).Criterion.Action
+            );
+            Assert.Null(
+                (await scope.GetRequiredService<IOpeningsService>().GetAsync(opening.Slug, Token))
+                    .Draft
+                    .OpeningType
+            );
+            Assert.Equal(
+                1,
+                (
+                    await scope
+                        .GetRequiredService<ICriteriaService>()
+                        .ListAsync(new(0, 25), null, null, null, false, Token)
+                ).TotalCount
+            );
+        }
+        // A new DI scope reconstructs native tools, history and the pending review from persistence.
+        await using (var scope = fixture.Services(data.Owner, data.Organization))
+        {
+            var service = scope.GetRequiredService<IOpeningConversations>();
+            conversation = await service.RefineProposalAsync(
+                opening.Slug,
+                conversation.Id,
+                new(
+                    opening.Version,
+                    opening.SourceVersion,
+                    conversation.Version,
+                    "infer scope; retain AI Engineering"
+                ),
+                Token
+            );
+            var calls = fixture.InferenceClients.Calls;
+            opening = await service.ApplyProposalAsync(
+                opening.Slug,
+                conversation.Id,
+                new(opening.Version, conversation.Version),
+                Token
+            );
+            Assert.Equal(calls, fixture.InferenceClients.Calls);
+            Assert.Equal(data.Type, opening.Draft.OpeningType!.Slug);
+            var created = Assert.Single(opening.Draft.AdditionalCriteria);
+            var criterion = await scope
+                .GetRequiredService<ICriteriaService>()
+                .GetAsync(created.CriterionSlug, Token);
+            Assert.Equal("AI Engineering", criterion.Draft!.Content.Name);
+            Assert.Null(criterion.Published);
+            Assert.Equal(
+                typeVersion,
+                (
+                    await scope
+                        .GetRequiredService<IOpeningTypesService>()
+                        .GetAsync(data.Type, Token)
+                ).Version
+            );
+            Assert.False((await service.GetLatestConversationAsync(opening.Slug, Token))!.IsStale);
+        }
+
+        await using (var scope = fixture.Services(data.Owner, data.Organization))
+        {
+            var service = scope.GetRequiredService<IOpeningConversations>();
+            conversation = (await service.GetLatestConversationAsync(opening.Slug, Token))!;
+            Assert.Equal(
+                CriterionSuggestionAction.Reuse,
+                Assert.Single(conversation.Proposal!.Scope!.AdditionalCriteria).Criterion.Action
+            );
+            var permissions = scope.GetRequiredService<IBusinessPermissions>();
+            await permissions.ChangeAsync(data.Owner, new(HiringPermissions.View, true, 0), Token);
+            await permissions.ChangeAsync(
+                data.Owner,
+                new(HiringPermissions.Maintain, false, 1),
+                Token
+            );
+            conversation = await service.RefineProposalAsync(
+                opening.Slug,
+                conversation.Id,
+                new(
+                    opening.Version,
+                    opening.SourceVersion,
+                    conversation.Version,
+                    "infer scope; retain AI Engineering"
+                ),
+                Token
+            );
+            Assert.Equal(
+                CriterionSuggestionAction.Reuse,
+                Assert.Single(conversation.Proposal!.Scope!.AdditionalCriteria).Criterion.Action
+            );
+            opening = await service.ApplyProposalAsync(
+                opening.Slug,
+                conversation.Id,
+                new(opening.Version, conversation.Version),
+                Token
+            );
+            Assert.Single(opening.Draft.AdditionalCriteria);
+            Assert.Equal(
+                2,
+                (
+                    await scope
+                        .GetRequiredService<ICriteriaService>()
+                        .ListAsync(new(0, 25), null, null, null, false, Token)
+                ).TotalCount
+            );
+        }
+    }
+
+    [Fact]
+    public async Task OpeningScope_DefaultScaleChanges_ApplyRetainsGenerationScale()
+    {
+        var data = await PrepareAsync();
+        OpeningDetail opening;
+        OpeningConversation conversation;
+        await using (var scope = fixture.Services(data.Owner, data.Organization))
+        {
+            var defaults = scope.GetRequiredService<ICriterionDefaults>();
+            await defaults.SaveAsync(
+                new(0, [new("learning", "Learning"), new("practicing", "Practicing")]),
+                Token
+            );
+            opening = await scope.GetRequiredService<IOpeningsService>().CreateAsync(Token);
+            conversation = await scope
+                .GetRequiredService<IOpeningConversations>()
+                .GenerateProposalAsync(
+                    opening.Slug,
+                    new(
+                        opening.Version,
+                        opening.SourceVersion,
+                        "infer scope and cover AI Engineering"
+                    ),
+                    Token
+                );
+            await defaults.SaveAsync(
+                new(1, [new("novice", "Novice"), new("advanced", "Advanced")]),
+                Token
+            );
+        }
+
+        await using (var scope = fixture.Services(data.Owner, data.Organization))
+        {
+            opening = await scope
+                .GetRequiredService<IOpeningConversations>()
+                .ApplyProposalAsync(
+                    opening.Slug,
+                    conversation.Id,
+                    new(opening.Version, conversation.Version),
+                    Token
+                );
+            var criterion = await scope
+                .GetRequiredService<ICriteriaService>()
+                .GetAsync(Assert.Single(opening.Draft.AdditionalCriteria).CriterionSlug, Token);
+            Assert.Equal(
+                ["learning", "practicing"],
+                criterion.Draft!.Content.Levels.Select(x => x.Key)
+            );
+        }
+    }
+
+    [Fact]
+    public async Task OpeningScope_FailedNativeResume_RollsBackCreatedCriterionAndOpening()
+    {
+        var data = await PrepareAsync();
+        OpeningDetail opening;
+        OpeningConversation conversation;
+        await using (var scope = fixture.Services(data.Owner, data.Organization))
+        {
+            opening = await scope.GetRequiredService<IOpeningsService>().CreateAsync(Token);
+            conversation = await scope
+                .GetRequiredService<IOpeningConversations>()
+                .GenerateProposalAsync(
+                    opening.Slug,
+                    new(
+                        opening.Version,
+                        opening.SourceVersion,
+                        "infer scope and cover AI Engineering"
+                    ),
+                    Token
+                );
+            await scope
+                .GetRequiredService<HiringDbContext>()
+                .Database.ExecuteSqlInterpolatedAsync(
+                    $"UPDATE hiring.opening_conversations SET \"CheckpointId\" = 'missing-checkpoint' WHERE \"OrganizationId\" = {data.Organization} AND \"Id\" = {conversation.Id}",
+                    Token
+                );
+        }
+
+        await using (var scope = fixture.Services(data.Owner, data.Organization))
+        {
+            await Assert.ThrowsAnyAsync<Exception>(() =>
+                scope
+                    .GetRequiredService<IOpeningConversations>()
+                    .ApplyProposalAsync(
+                        opening.Slug,
+                        conversation.Id,
+                        new(opening.Version, conversation.Version),
+                        Token
+                    )
+            );
+        }
+
+        await using (var scope = fixture.Services(data.Owner, data.Organization))
+        {
+            Assert.Null(
+                (await scope.GetRequiredService<IOpeningsService>().GetAsync(opening.Slug, Token))
+                    .Draft
+                    .OpeningType
+            );
+            Assert.Equal(
+                1,
+                (
+                    await scope
+                        .GetRequiredService<ICriteriaService>()
+                        .ListAsync(new(0, 25), null, null, null, false, Token)
+                ).TotalCount
+            );
+            Assert.Equal(
+                "review",
+                (
+                    await scope
+                        .GetRequiredService<IOpeningConversations>()
+                        .GetLatestConversationAsync(opening.Slug, Token)
+                )!.Status
+            );
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task OpeningScope_ChangedTypeOrRubric_RejectsApplyWithoutCreatingDraft(
+        bool changeCriterion
+    )
+    {
+        var data = await PrepareAsync();
+        OpeningDetail opening;
+        OpeningConversation conversation;
+        await using (var scope = fixture.Services(data.Owner, data.Organization))
+        {
+            opening = await scope.GetRequiredService<IOpeningsService>().CreateAsync(Token);
+            conversation = await scope
+                .GetRequiredService<IOpeningConversations>()
+                .GenerateProposalAsync(
+                    opening.Slug,
+                    new(
+                        opening.Version,
+                        opening.SourceVersion,
+                        "infer scope and cover AI Engineering"
+                    ),
+                    Token
+                );
+        }
+
+        await using (var scope = fixture.Services(data.Owner, data.Organization))
+        {
+            if (changeCriterion)
+            {
+                var service = scope.GetRequiredService<ICriteriaService>();
+                var criterion = await service.GetAsync(data.Criterion, Token);
+                await service.SaveDraftAsync(
+                    criterion.Slug,
+                    new(
+                        criterion.Draft!.Content with
+                        {
+                            Description = "Changed source rubric",
+                        },
+                        "",
+                        criterion.Version
+                    ),
+                    Token
+                );
+            }
+            else
+            {
+                var service = scope.GetRequiredService<IOpeningTypesService>();
+                var type = await service.GetAsync(data.Type, Token);
+                await service.SaveDraftAsync(
+                    type.Slug,
+                    new(type.Draft!.Content with { Description = "Changed scope" }, type.Version),
+                    Token
+                );
+            }
+        }
+
+        await using (var scope = fixture.Services(data.Owner, data.Organization))
+        {
+            await Assert.ThrowsAsync<HiringConflictException>(() =>
+                scope
+                    .GetRequiredService<IOpeningConversations>()
+                    .ApplyProposalAsync(
+                        opening.Slug,
+                        conversation.Id,
+                        new(opening.Version, conversation.Version),
+                        Token
+                    )
+            );
+        }
+
+        await using (var scope = fixture.Services(data.Owner, data.Organization))
+        {
+            Assert.Equal(
+                1,
+                (
+                    await scope
+                        .GetRequiredService<ICriteriaService>()
+                        .ListAsync(new(0, 25), null, null, null, false, Token)
+                ).TotalCount
+            );
+            Assert.Null(
+                (await scope.GetRequiredService<IOpeningsService>().GetAsync(opening.Slug, Token))
+                    .Draft
+                    .OpeningType
+            );
+        }
+    }
+
+    [Fact]
+    public async Task OpeningScope_WithoutCriterionMaintenance_RejectsDraftCreationAtomically()
+    {
+        var data = await PrepareAsync();
+        await using var scope = fixture.Services(data.Owner, data.Organization);
+        var opening = await scope.GetRequiredService<IOpeningsService>().CreateAsync(Token);
+        var conversations = scope.GetRequiredService<IOpeningConversations>();
+        var conversation = await conversations.GenerateProposalAsync(
+            opening.Slug,
+            new(opening.Version, opening.SourceVersion, "infer scope and cover AI Engineering"),
+            Token
+        );
+        var permissions = scope.GetRequiredService<IBusinessPermissions>();
+        await permissions.ChangeAsync(data.Owner, new(HiringPermissions.View, true, 0), Token);
+        await permissions.ChangeAsync(data.Owner, new(HiringPermissions.Maintain, false, 1), Token);
+        await using var restricted = fixture.Services(data.Owner, data.Organization);
+        await Assert.ThrowsAsync<AccessDeniedException>(() =>
+            restricted
+                .GetRequiredService<IOpeningConversations>()
+                .ApplyProposalAsync(
+                    opening.Slug,
+                    conversation.Id,
+                    new(opening.Version, conversation.Version),
+                    Token
+                )
+        );
+    }
+
+    [Fact]
+    public async Task Openings_TailoredRequirements_PreserveLibraryAndAttributedHistory()
+    {
+        var data = await PrepareAsync();
+        await using var scope = fixture.Services(data.Owner, data.Organization);
+        var service = scope.GetRequiredService<IOpeningsService>();
+        var opening = await CreateAsync(scope, data.Type);
+        var original = await scope
+            .GetRequiredService<ICriteriaService>()
+            .GetAsync(data.Criterion, Token);
+        opening = await service.SaveDraftAsync(
+            opening.Slug,
+            new(
+                opening.Draft with
+                {
+                    Requirements =
+                    [
+                        new(
+                            data.Criterion,
+                            "strong",
+                            OpeningPriority.High,
+                            "Project-specific evidence",
+                            true
+                        ),
+                    ],
+                },
+                opening.Version,
+                opening.SourceVersion
+            ),
+            Token
+        );
+        Assert.True(Assert.Single(opening.Draft.Requirements).IsExcluded);
+        Assert.False(opening.Source.TypeIsPublished);
+        Assert.Equal(
+            original.Version,
+            (
+                await scope.GetRequiredService<ICriteriaService>().GetAsync(data.Criterion, Token)
+            ).Version
+        );
+        Assert.Contains(
+            (await service.GetHistoryAsync(opening.Slug, new(), Token)).Items,
+            x => x.Action == "opening.draft-saved" && x.ActorId == data.Owner.ToString("D")
+        );
+        Assert.Single((await service.ListAsync(new(), "Engineer", "name", false, Token)).Items);
+        Assert.Empty((await service.ListAsync(new(), "%", "name", false, Token)).Items);
+    }
+
+    [Fact]
+    public async Task Openings_DraftSourceChange_RejectsOldSourceVersionAndKeepsHumanText()
+    {
+        var data = await PrepareAsync();
+        OpeningDetail opening;
+        await using (var scope = fixture.Services(data.Owner, data.Organization))
+            opening = await CreateAsync(scope, data.Type);
+        await ChangeCriterionAsync(data.Owner, data.Organization, data.Criterion);
+        await using var fresh = fixture.Services(data.Owner, data.Organization);
+        var service = fresh.GetRequiredService<IOpeningsService>();
+        var current = await service.GetAsync(opening.Slug, Token);
+        Assert.Equal(opening.Version, current.Version);
+        Assert.NotEqual(opening.SourceVersion, current.SourceVersion);
+        await Assert.ThrowsAsync<HiringConflictException>(() =>
+            service.SaveDraftAsync(
+                opening.Slug,
+                new(
+                    opening.Draft with
+                    {
+                        Name = "Stale edit",
+                    },
+                    opening.Version,
+                    opening.SourceVersion
+                ),
+                Token
+            )
+        );
+        Assert.Equal("Engineer", (await service.GetAsync(opening.Slug, Token)).Draft.Name);
+    }
+
+    [Fact]
+    public async Task OpeningConversation_RefineAfterRestoration_AdoptsWithoutChangingSourcesOrBackgroundNotes()
+    {
+        var data = await PrepareAsync();
+        OpeningDetail opening;
+        OpeningConversation conversation;
+        await using (var scope = fixture.Services(data.Owner, data.Organization))
+        {
+            opening = await CreateAsync(scope, data.Type);
+            conversation = await scope
+                .GetRequiredService<IOpeningConversations>()
+                .GenerateProposalAsync(
+                    opening.Slug,
+                    new(
+                        opening.Version,
+                        opening.SourceVersion,
+                        "Set Strong targets and High priority."
+                    ),
+                    Token
+                );
+            Assert.Empty(
+                (await scope.GetRequiredService<IOpeningsService>().GetAsync(opening.Slug, Token))
+                    .Draft
+                    .Requirements
+            );
+        }
+
+        await using (var scope = fixture.Services(data.Owner, data.Organization))
+        {
+            var service = scope.GetRequiredService<IOpeningConversations>();
+            conversation = await service.RefineProposalAsync(
+                opening.Slug,
+                conversation.Id,
+                new(
+                    opening.Version,
+                    opening.SourceVersion,
+                    conversation.Version,
+                    "Set Strong targets and High priority, preserve background notes."
+                ),
+                Token
+            );
+            Assert.Equal(2, conversation.Messages.Count(x => x.Role == "user"));
+            var before = fixture.InferenceClients.Calls;
+            opening = await service.ApplyProposalAsync(
+                opening.Slug,
+                conversation.Id,
+                new(opening.Version, conversation.Version),
+                Token
+            );
+            Assert.Equal(before, fixture.InferenceClients.Calls);
+            Assert.Equal("strong", Assert.Single(opening.Draft.Requirements).TargetLevelKey);
+            Assert.Equal(OpeningPriority.High, opening.Draft.Requirements[0].Priority);
+            Assert.Equal("Saved opening context", opening.Draft.BackgroundNotes);
+            Assert.Equal(
+                "Library notes",
+                (await scope.GetRequiredService<ICriteriaService>().GetAsync(data.Criterion, Token))
+                    .Draft!
+                    .Context
+            );
+            Assert.Equal(
+                "applied",
+                (await service.GetLatestConversationAsync(opening.Slug, Token))!.Status
+            );
+        }
+    }
+
+    [Fact]
+    public async Task OpeningConversation_ChangedSourceAfterGeneration_RejectsAdoptionWithoutAdvancingHead()
+    {
+        var data = await PrepareAsync();
+        OpeningDetail opening;
+        OpeningConversation conversation;
+        await using (var scope = fixture.Services(data.Owner, data.Organization))
+        {
+            opening = await CreateAsync(scope, data.Type);
+            conversation = await scope
+                .GetRequiredService<IOpeningConversations>()
+                .GenerateProposalAsync(
+                    opening.Slug,
+                    new(opening.Version, opening.SourceVersion, "Strong targets"),
+                    Token
+                );
+        }
+
+        await ChangeCriterionAsync(data.Owner, data.Organization, data.Criterion);
+        await using var fresh = fixture.Services(data.Owner, data.Organization);
+        var service = fresh.GetRequiredService<IOpeningConversations>();
+        await Assert.ThrowsAsync<HiringConflictException>(() =>
+            service.ApplyProposalAsync(
+                opening.Slug,
+                conversation.Id,
+                new(opening.Version, conversation.Version),
+                Token
+            )
+        );
+        var retained = (await service.GetLatestConversationAsync(opening.Slug, Token))!;
+        Assert.True(retained.IsStale);
+        Assert.Equal(
+            "Observable testing",
+            Assert.Single(retained.ProposalSource!.Criteria).Content.Description
+        );
+        Assert.Equal(
+            "Updated source",
+            Assert
+                .Single(
+                    (
+                        await fresh
+                            .GetRequiredService<IOpeningsService>()
+                            .GetAsync(opening.Slug, Token)
+                    )
+                        .Source
+                        .Criteria
+                )
+                .Content.Description
+        );
+        Assert.Equal(conversation.Version, retained.Version);
+        Assert.Empty(
+            (await fresh.GetRequiredService<IOpeningsService>().GetAsync(opening.Slug, Token))
+                .Draft
+                .Requirements
+        );
+    }
+
+    [Fact]
+    public async Task Openings_UnlinkedDraftAndDetachedOverrides_AreRetainedThroughAssistance()
+    {
+        var data = await PrepareAsync();
+        await using var scope = fixture.Services(data.Owner, data.Organization);
+        var service = scope.GetRequiredService<IOpeningsService>();
+        var opening = await service.CreateAsync(Token);
+        opening = await service.SaveDraftAsync(
+            opening.Slug,
+            new(
+                opening.Draft with
+                {
+                    Name = "Early draft",
+                    Requirements = [new(data.Criterion, "strong", null, "Human text", false)],
+                },
+                opening.Version,
+                opening.SourceVersion
+            ),
+            Token
+        );
+        var conversations = scope.GetRequiredService<IOpeningConversations>();
+        var proposal = await conversations.GenerateProposalAsync(
+            opening.Slug,
+            new(opening.Version, opening.SourceVersion, "Improve description only"),
+            Token
+        );
+        opening = await conversations.ApplyProposalAsync(
+            opening.Slug,
+            proposal.Id,
+            new(opening.Version, proposal.Version),
+            Token
+        );
+        Assert.Equal("Human text", Assert.Single(opening.Draft.Requirements).AssessmentNotes);
+        Assert.Null(opening.Draft.OpeningType);
+    }
+
+    [Fact]
+    public async Task Openings_TenantAndPermissionBoundaries_RejectUnauthorizedAccess()
+    {
+        var data = await PrepareAsync();
+        OpeningDetail opening;
+        await using (var scope = fixture.Services(data.Owner, data.Organization))
+            opening = await CreateAsync(scope, data.Type);
+        var other = await PrepareAsync();
+        await using (var scope = fixture.Services(other.Owner, other.Organization))
+            await Assert.ThrowsAsync<OpeningNotFoundException>(() =>
+                scope.GetRequiredService<IOpeningsService>().GetAsync(opening.Slug, Token)
+            );
+        await using (var scope = fixture.Services(data.Owner, data.Organization))
+        {
+            var permissions = scope.GetRequiredService<IBusinessPermissions>();
+            await permissions.ChangeAsync(data.Owner, new(OpeningPermissions.View, true, 0), Token);
+            await permissions.ChangeAsync(
+                data.Owner,
+                new(OpeningPermissions.Maintain, false, 1),
+                Token
+            );
+        }
+
+        await using var reader = fixture.Services(data.Owner, data.Organization);
+        Assert.Equal(
+            opening.Slug,
+            (await reader.GetRequiredService<IOpeningsService>().GetAsync(opening.Slug, Token)).Slug
+        );
+        await Assert.ThrowsAsync<AccessDeniedException>(() =>
+            reader.GetRequiredService<IOpeningsService>().CreateAsync(Token)
+        );
+        await Assert.ThrowsAsync<AccessDeniedException>(() =>
+            reader
+                .GetRequiredService<IOpeningConversations>()
+                .GetLatestConversationAsync(opening.Slug, Token)
+        );
+    }
+
+    [Fact]
+    public async Task Openings_NewTypeRevision_RequiresExplicitAdoption()
+    {
+        var data = await PrepareAsync();
+        await using var scope = fixture.Services(data.Owner, data.Organization);
+        var criteria = scope.GetRequiredService<ICriteriaService>();
+        var criterion = await criteria.GetAsync(data.Criterion, Token);
+        await criteria.PublishAsync(criterion.Slug, criterion.Version, Token);
+        var types = scope.GetRequiredService<IOpeningTypesService>();
+        var type = await types.GetAsync(data.Type, Token);
+        type = await types.PublishAsync(type.Slug, type.Version, Token);
+        var service = scope.GetRequiredService<IOpeningsService>();
+        var opening = await CreateAsync(scope, data.Type);
+        var sourceVersion = opening.SourceVersion;
+        type = await types.ReviseAsync(type.Slug, type.Version, Token);
+        type = await types.SaveDraftAsync(
+            type.Slug,
+            new(type.Draft!.Content with { Name = "New type scope" }, type.Version),
+            Token
+        );
+        var unchanged = await service.GetAsync(opening.Slug, Token);
+        Assert.Equal(sourceVersion, unchanged.SourceVersion);
+        Assert.Equal(1, unchanged.Draft.OpeningType!.Revision);
+        opening = await service.SaveDraftAsync(
+            opening.Slug,
+            new(
+                opening.Draft with
+                {
+                    OpeningType = new(data.Type, 2),
+                },
+                opening.Version,
+                sourceVersion
+            ),
+            Token
+        );
+        Assert.Equal("New type scope", opening.Source.TypeName);
+        Assert.Equal(2, opening.Source.TypeRevision);
+    }
+
+    [Fact]
+    public async Task OpeningConversation_FailedRefinement_PreservesCommittedProposalAndCheckpoint()
+    {
+        var data = await PrepareAsync();
+        OpeningDetail opening;
+        OpeningConversation conversation;
+        string? head;
+        await using (var scope = fixture.Services(data.Owner, data.Organization))
+        {
+            opening = await CreateAsync(scope, data.Type);
+            conversation = await scope
+                .GetRequiredService<IOpeningConversations>()
+                .GenerateProposalAsync(
+                    opening.Slug,
+                    new(opening.Version, opening.SourceVersion, "Strong targets"),
+                    Token
+                );
+            head = await scope
+                .GetRequiredService<HiringDbContext>()
+                .Database.SqlQuery<string>(
+                    $"SELECT \"CheckpointId\" AS \"Value\" FROM hiring.opening_conversations WHERE \"OrganizationId\" = {data.Organization} AND \"Id\" = {conversation.Id}"
+                )
+                .SingleAsync(Token);
+        }
+
+        fixture.InferenceClients.BeforeResponse = _ =>
+            throw new AuthoringUnavailableException("inference.failed");
+        try
+        {
+            await using var scope = fixture.Services(data.Owner, data.Organization);
+            await Assert.ThrowsAsync<AuthoringUnavailableException>(() =>
+                scope
+                    .GetRequiredService<IOpeningConversations>()
+                    .RefineProposalAsync(
+                        opening.Slug,
+                        conversation.Id,
+                        new(
+                            opening.Version,
+                            opening.SourceVersion,
+                            conversation.Version,
+                            "Preserve this pending instruction"
+                        ),
+                        Token
+                    )
+            );
+        }
+        finally
+        {
+            fixture.InferenceClients.BeforeResponse = null;
+        }
+
+        await using var fresh = fixture.Services(data.Owner, data.Organization);
+        var retained = (
+            await fresh
+                .GetRequiredService<IOpeningConversations>()
+                .GetLatestConversationAsync(opening.Slug, Token)
+        )!;
+        Assert.Equal(conversation.Proposal!.Description, retained.Proposal!.Description);
+        Assert.Equal(
+            head,
+            await fresh
+                .GetRequiredService<HiringDbContext>()
+                .Database.SqlQuery<string>(
+                    $"SELECT \"CheckpointId\" AS \"Value\" FROM hiring.opening_conversations WHERE \"OrganizationId\" = {data.Organization} AND \"Id\" = {conversation.Id}"
+                )
+                .SingleAsync(Token)
+        );
+        Assert.Contains(retained.Messages, x => x.Role == "activity" && x.Text == "failed");
+        Assert.Contains(
+            retained.Messages,
+            x => x.Role == "user" && x.Text == "Preserve this pending instruction"
+        );
+    }
+
+    [Fact]
+    public async Task OpeningConversation_BusySource_RejectsApplyWithoutBusinessWrites()
+    {
+        var data = await PrepareAsync();
+        OpeningDetail opening;
+        OpeningConversation conversation;
+        await using (var scope = fixture.Services(data.Owner, data.Organization))
+        {
+            opening = await CreateAsync(scope, data.Type);
+            conversation = await scope
+                .GetRequiredService<IOpeningConversations>()
+                .GenerateProposalAsync(
+                    opening.Slug,
+                    new(opening.Version, opening.SourceVersion, "Strong targets"),
+                    Token
+                );
+        }
+
+        await using var editing = fixture.Services(data.Owner, data.Organization);
+        var db = editing.GetRequiredService<HiringDbContext>();
+        await using var transaction = await db.Database.BeginTransactionAsync(Token);
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT 1 FROM hiring.criteria WHERE \"OrganizationId\" = {data.Organization} AND \"Slug\" = {data.Criterion} FOR UPDATE NOWAIT",
+            Token
+        );
+        await using var applying = fixture.Services(data.Owner, data.Organization);
+        await Assert.ThrowsAsync<HiringConflictException>(() =>
+            applying
+                .GetRequiredService<IOpeningConversations>()
+                .ApplyProposalAsync(
+                    opening.Slug,
+                    conversation.Id,
+                    new(opening.Version, conversation.Version),
+                    Token
+                )
+        );
+        await transaction.RollbackAsync(Token);
+        Assert.Empty(
+            (await applying.GetRequiredService<IOpeningsService>().GetAsync(opening.Slug, Token))
+                .Draft
+                .Requirements
+        );
+    }
+
+    [Fact]
+    public async Task OpeningHistory_RevokedSourceViewing_DeniesSnapshotAccess()
+    {
+        var data = await PrepareAsync();
+        OpeningDetail opening;
+        await using (var scope = fixture.Services(data.Owner, data.Organization))
+        {
+            opening = await CreateAsync(scope, data.Type);
+            await scope
+                .GetRequiredService<IBusinessPermissions>()
+                .ChangeAsync(data.Owner, new(OpeningTypePermissions.Maintain, false, 1), Token);
+        }
+
+        await using var reader = fixture.Services(data.Owner, data.Organization);
+        await Assert.ThrowsAsync<AccessDeniedException>(() =>
+            reader
+                .GetRequiredService<IOpeningsService>()
+                .GetHistoryAsync(opening.Slug, new(), Token)
+        );
+    }
+
+    private async Task ChangeCriterionAsync(Guid owner, Guid organization, string slug)
+    {
+        await using var scope = fixture.Services(owner, organization);
+        var service = scope.GetRequiredService<ICriteriaService>();
+        var criterion = await service.GetAsync(slug, Token);
+        await service.SaveDraftAsync(
+            slug,
+            new(
+                criterion.Draft!.Content with
+                {
+                    Description = "Updated source",
+                },
+                criterion.Draft.Context,
+                criterion.Version
+            ),
+            Token
+        );
+    }
+}

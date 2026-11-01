@@ -45,6 +45,18 @@ A reusable assessment scope for a kind of hiring need, such as .NET Developer. I
 **Interviewer pool**:
 People eligible and willing to assess particular technologies or areas. Pool membership is distinct from assignment to an Opening or participation in a particular interview.
 
+**Opening interviewer pool**:
+The eligible interviewers available for selection for a particular Opening, with their declared
+expertise. It is distinct from the people selected to conduct an individual candidate interview.
+
+**Interviewer expertise**:
+The technologies or assessment areas a person declares they can assess. It describes potential
+coverage, rather than an interview assignment or an approved Growth proficiency rating.
+
+**Interview coverage**:
+The assessment areas selected participants intend to cover in an interview. One interviewer
+may cover several areas, and several interviewers may cover the same area independently.
+
 **Hiring team**:
 The people assigned responsibilities for an Opening's hiring process.
 

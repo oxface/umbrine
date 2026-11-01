@@ -41,9 +41,9 @@ construction fixes only its identity, instructions and output contract. Its sche
 from `CriterionDraft` through `ForJsonSchema<CriterionDraft>`; the inspected Responses adapter's
 native `strict` option is set by this structured-output agent, not the shared provider client.
 A direct caller can use `RunAsync<CriterionDraft>` and read `.Result`. The native graph binding
-emits chat messages. `PrepareReview` wraps these in native `AgentResponse<CriterionDraft>` and
-reads `.Result`, then applies business rules, stores the proposal and emits its typed review
-request. It does not concatenate JSON or call a model again. `CriterionDraftRules` owns domain
+emits chat messages. The shared drafting graph's `ReadResult` wraps these in native
+`AgentResponse<CriterionDraft>` and reads `.Result`, then applies business rules and yields its
+typed result. The owning workflow stores it and emits its human review request. It does not concatenate JSON or call a model again. `CriterionDraftRules` owns domain
 bounds; the selected rating scale is input configuration, with a business-owned proficiency
 default. The agent no longer hardcodes the scale.
 Both authoring prompts preserve substantive source expectations, qualifiers and examples at their
@@ -96,6 +96,15 @@ records the inspected API and the adopted coding-convention follow-up. Productio
 both authoring graphs from PostgreSQL between turns and verify that older working context is
 removed while all submitted visible instructions remain available.
 
+## Shared drafting composition
+
+The [Hiring composition guide](../../hiring/03-authoring-composition.md) owns the current reusable
+Criterion drafting steps and the Opening/Opening type planner graphs. Parent plans cannot contain
+rubric text. Shared native executors perform sequential drafting and assembly before review;
+no response adapter or nested drafting tool is retained. Evaluation execution delegates run the
+production graphs up to their typed human-review requests and preserve native Microsoft
+evaluator/report contracts. There are no separate proposal-only graph builders.
+
 ## Graph execution and iterative review
 
 ```mermaid
@@ -113,13 +122,13 @@ input, queues its workflow state and sends chat messages followed by a `TurnToke
 The agent executor buffers the messages; receiving the token invokes that specific bound agent
 with its existing session. Its response and a turn token travel to the validation executor.
 That executor uses the chat protocol to process the completed response, without calling a model.
-`PrepareReview` is **after** the agent. `ChatProtocolExecutor` buffers response messages until
+The shared drafting graph's `ReadResult` is **after** the agent. `ChatProtocolExecutor` buffers response messages until
 their `TurnToken`, then invokes `TakeTurnAsync` once for that completed turn. A plain executor
 could implement the same buffering, but would repeat native protocol handling. `ConfigureProtocol`
-retains those native input handlers and declares the outgoing `CriterionReviewRequest` type;
+retains those native input handlers and declares the outgoing typed result;
 graph edges still determine its destination. `AutoSendTurnToken=false` prevents forwarding an
 agent activation token into the typed review path. This adapter performs native typed response
-conversion, business validation and review-request construction; it is neither a pre-agent
+conversion, business validation and typed result construction; it is neither a pre-agent
 validator nor an additional agent call.
 Business validation enforces the selected [rating scale](../../hiring/02-definitions.md#hiring-and-growth-meanings)
 and bounds the criterion content. Invalid output fails; there is no automatic repair loop.
@@ -158,7 +167,7 @@ committed native checkpoint; this mechanism does not guarantee exactly-once prov
 The native agent host also implements this protocol. With our incoming-message forwarding
 disabled, it sends its filtered response messages, then a completion token when it has no
 outstanding external requests. A tool approval can therefore suspend the agent's turn without
-presenting its pending request as a completed criterion proposal. `PrepareReview` accumulates
+presenting its pending request as a completed criterion proposal. `ReadResult` accumulates
 only this turn's response and converts it when that token arrives. With no tools, this normally
 means one response batch followed by a token; its value is protocol compatibility rather than
 complex buffering work. `EmitAgentResponseEvents` controls host-observable events, not the
@@ -318,7 +327,7 @@ pnpm evals:config
 Select just the affected cases or a tagged set. Comma-separated case IDs are alternatives;
 tags must all match. Current tags include `authoring`, `refinement`, `preservation`,
 `source-notes`, `robustness`, `alternative-scale` and `partial-scope`. Selection and unknown-ID
-validation use Gloaming's runner. The only registered agent suite is currently `hiring-criterion`.
+validation use Gloaming's runner. Registered suites are `hiring-criterion`, `hiring-opening-type` and `hiring-opening`.
 
 ```bash
 # Offline commands accept ordinary configuration arguments directly.
@@ -328,6 +337,18 @@ pnpm evals:offline --Evaluation:Tags=refinement,partial-scope
 pnpm evals:generate --environment Evaluation__Tags=source-notes --environment Evaluation__MaxCalls=2
 pnpm evals:compare --environment Evaluation__Case=refine-description --environment Evaluation__MaxCalls=8
 ```
+
+The Opening type and Opening suites expose their own `evals:opening-types:*` and
+`evals:openings:*` offline/smoke/regression/calibration commands. Each regression contains nine
+cases; the smoke cap is 17 calls and the full cap is 153, including parent catalogue loops,
+up to four specialist Criterion tasks per evaluation case and one Sol judge per case. These
+case-specific specialist caps bound live evaluation cost; production criterion delegation remains
+subject to its organization allowance and the 100-item scope limit. Every transport call, including
+specialist calls, uses Gloaming's shared physical-call counter. The
+[Hiring implementation](../../hiring/03-openings-implementation.md#independent-agent-verification-1-november)
+records earlier native reports and verification limits; the [shared composition](../../hiring/03-authoring-composition.md#evaluation-and-verification)
+records the current executor refactor. Offline fixtures exercise the production graph with distinct
+planner and specialist responses; calibration evaluates retained outputs.
 
 `evals:config` resolves the saved key/resource/deployment parameters through the eval AppHost's
 normal configuration, including both model deployments. It neither starts the evaluator nor

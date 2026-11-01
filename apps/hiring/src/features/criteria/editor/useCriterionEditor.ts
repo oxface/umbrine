@@ -1,3 +1,4 @@
+import { useForm, useSelector } from '@tanstack/react-form';
 import { useEffect, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAccount } from '@umbrine/auth';
@@ -14,10 +15,20 @@ export function useCriterionEditor(
   const client = useQueryClient();
   const [record, setRecord] = useState(initial);
   const current = record.draft ?? record.published!;
-  const [content, setContent] = useState(current.content);
-  const [context, setContext] = useState(current.context);
+  const form = useForm({ defaultValues: { content: current.content, context: current.context } });
+  const content = useSelector(form.store, (state) => state.values.content);
+  const context = useSelector(form.store, (state) => state.values.context);
+  const setContent = (value: Draft) => form.setFieldValue('content', value);
+  const setContext = (value: string) => form.setFieldValue('context', value);
   const [saved, setSaved] = useState(current.content);
   const [savedContext, setSavedContext] = useState(current.context);
+  const [replacement, setReplacement] = useState({
+    content: current.content,
+    context: current.context,
+  });
+  useEffect(() => {
+    form.reset(replacement);
+  }, [form, replacement]);
   const dirty = !same(content, saved) || context !== savedContext;
   const key = ['criterion', account.user.id, organizationSlug, initial.slug];
   const invalidate = () =>
@@ -56,6 +67,10 @@ export function useCriterionEditor(
     mutationFn: () => api.publish(organizationSlug, initial.slug, record.version),
     onSuccess: (result) => replaceFromSavedRecord(result),
   });
+  const resetPublish = publish.reset;
+  useEffect(() => {
+    resetPublish();
+  }, [content, context, resetPublish]);
   const revise = useMutation({
     meta: { errorDisplay: 'inline' },
     mutationFn: () => api.revise(organizationSlug, initial.slug, record.version),
@@ -95,12 +110,13 @@ export function useCriterionEditor(
   if (BigInt(initial.version) > BigInt(record.version) && !dirty && !pending && !saveError) {
     const revision = initial.draft ?? initial.published!;
     setRecord(initial);
-    setContent(revision.content);
+    setReplacement({ content: revision.content, context: revision.context });
     setSaved(revision.content);
-    setContext(revision.context);
     setSavedContext(revision.context);
   }
+
   return {
+    form,
     record,
     content,
     context,

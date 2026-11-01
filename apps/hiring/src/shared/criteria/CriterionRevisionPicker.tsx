@@ -17,12 +17,12 @@ import { Button } from '@umbrine/ui/components/button';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
 import { useDebouncedValue } from '@umbrine/ui/hooks/use-debounced-value';
 import type { components } from '@umbrine/api-client/schema';
-import { api } from '../../criteria/api';
-import type { CriterionReference } from '../api';
+import { api } from '../../features/criteria/api';
+type CriterionReference = components['schemas']['OpeningTypeCriterionReference'];
 
 type Summary = components['schemas']['CriterionSummary'];
 
-export function CriterionScopePicker({
+export function CriterionRevisionPicker({
   organizationSlug,
   selected,
   onAdd,

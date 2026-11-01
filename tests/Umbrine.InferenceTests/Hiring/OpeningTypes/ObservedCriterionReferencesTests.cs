@@ -3,8 +3,9 @@ using Microsoft.Extensions.AI;
 using Umbrine.Contracts;
 using Umbrine.Hiring.Contracts.Criteria;
 using Umbrine.Hiring.Contracts.OpeningTypes;
+using Umbrine.Hiring.Criteria.Authoring;
+using Umbrine.Hiring.Criteria.Authoring.Tools;
 using Umbrine.Hiring.OpeningTypes.Authoring;
-using Umbrine.Hiring.OpeningTypes.Authoring.Tools;
 using Umbrine.Inference;
 using Umbrine.InferenceTests.Hiring.Criteria;
 
@@ -43,10 +44,14 @@ public sealed class ObservedCriterionReferencesTests
     [Fact]
     public void ObservedReferences_UnobservedOrChangedVersion_RejectsReference()
     {
-        var references = new ObservedCriterionReferences("{}");
-        Assert.Throws<InferenceException>(() => references.ValidateObservedReferences(Proposal()));
+        var references = new ObservedCriterionReferences([]);
+        Assert.Throws<InferenceException>(() =>
+            references.ValidateObservedReferences((Proposal()).Criteria)
+        );
         references.Record(Source with { Version = 3 });
-        Assert.Throws<InferenceException>(() => references.ValidateObservedReferences(Proposal()));
+        Assert.Throws<InferenceException>(() =>
+            references.ValidateObservedReferences((Proposal()).Criteria)
+        );
     }
 
     [Theory]
@@ -59,7 +64,7 @@ public sealed class ObservedCriterionReferencesTests
         int latestPublished
     )
     {
-        var references = new ObservedCriterionReferences("{}");
+        var references = new ObservedCriterionReferences([]);
         references.Record(
             Source with
             {
@@ -69,18 +74,20 @@ public sealed class ObservedCriterionReferencesTests
             }
         );
         Assert.Throws<InferenceException>(() =>
-            references.ValidateObservedReferences(Proposal(CriterionSuggestionAction.Revise))
+            references.ValidateObservedReferences(
+                (Proposal(CriterionSuggestionAction.Revise)).Criteria
+            )
         );
     }
 
     [Fact]
     public void ObservedReferences_RestoredObservation_AdmitsExactReuseAndReconciliation()
     {
-        var original = new ObservedCriterionReferences("{}");
+        var original = new ObservedCriterionReferences([]);
         original.Record(Source);
-        var restored = new ObservedCriterionReferences(original.Serialize());
-        restored.ValidateObservedReferences(Proposal());
-        restored.ValidateObservedReferences(Proposal(CriterionSuggestionAction.Revise));
+        var restored = new ObservedCriterionReferences(original.Entries);
+        restored.ValidateObservedReferences((Proposal()).Criteria);
+        restored.ValidateObservedReferences((Proposal(CriterionSuggestionAction.Revise)).Criteria);
         var changedScale = CriterionExamples.Draft with
         {
             Levels = CriterionExamples.Draft.Levels.Reverse().ToArray(),
@@ -88,10 +95,12 @@ public sealed class ObservedCriterionReferencesTests
         var proposal = Proposal(CriterionSuggestionAction.Revise);
         Assert.Throws<InferenceException>(() =>
             restored.ValidateObservedReferences(
-                proposal with
-                {
-                    Criteria = [proposal.Criteria[0] with { Content = changedScale }],
-                }
+                (
+                    proposal with
+                    {
+                        Criteria = [proposal.Criteria[0] with { Content = changedScale }],
+                    }
+                ).Criteria
             )
         );
     }
@@ -107,11 +116,13 @@ public sealed class ObservedCriterionReferencesTests
         {
             Criteria = [proposal.Criteria[0] with { ChangeIntent = intent }],
         };
-        var published = new ObservedCriterionReferences("{}");
+        var published = new ObservedCriterionReferences([]);
         published.Record(Source);
-        Assert.Throws<InferenceException>(() => published.ValidateObservedReferences(proposal));
+        Assert.Throws<InferenceException>(() =>
+            published.ValidateObservedReferences((proposal).Criteria)
+        );
 
-        var pending = new ObservedCriterionReferences("{}");
+        var pending = new ObservedCriterionReferences([]);
         pending.Record(
             Source with
             {
@@ -119,7 +130,7 @@ public sealed class ObservedCriterionReferencesTests
                 Revision = Source.Revision with { IsPublished = false },
             }
         );
-        pending.ValidateObservedReferences(proposal);
+        pending.ValidateObservedReferences((proposal).Criteria);
         Assert.Null(proposal.Criteria[0].Content);
     }
 
@@ -134,7 +145,7 @@ public sealed class ObservedCriterionReferencesTests
         bool admitted
     )
     {
-        var references = new ObservedCriterionReferences("{}");
+        var references = new ObservedCriterionReferences([]);
         references.Record(
             Source with
             {
@@ -148,18 +159,18 @@ public sealed class ObservedCriterionReferencesTests
             Criteria = [proposal.Criteria[0] with { ChangeIntent = intent }],
         };
         if (admitted)
-            references.ValidateObservedReferences(proposal);
+            references.ValidateObservedReferences((proposal).Criteria);
         else
             Assert.Throws<InferenceException>(() =>
-                references.ValidateObservedReferences(proposal)
+                references.ValidateObservedReferences((proposal).Criteria)
             );
     }
 
     [Fact]
     public async Task CriterionTool_ReadCurrentDraft_RedactsNotesAndRecordsExactObservation()
     {
-        var references = new ObservedCriterionReferences("{}");
-        var tools = new OpeningTypeCriterionTools(new CatalogueQueries(), references).CreateTools();
+        var references = new ObservedCriterionReferences([]);
+        var tools = new CriterionCatalogueTools(new CatalogueQueries(), references).CreateTools();
         var read = Assert.IsAssignableFrom<AIFunction>(
             tools.Single(x => x.Name == "ReadCriterion")
         );
@@ -173,24 +184,30 @@ public sealed class ObservedCriterionReferencesTests
         Assert.NotNull(observed);
         Assert.Equal(2, observed.Revision.Number);
         Assert.Equal("", observed.Revision.Context);
-        Assert.DoesNotContain("Private notes", references.Serialize(), StringComparison.Ordinal);
+        Assert.DoesNotContain(
+            "Private notes",
+            System.Text.Json.JsonSerializer.Serialize(references.Entries),
+            StringComparison.Ordinal
+        );
         references.ValidateObservedReferences(
-            new(
-                "Backend",
-                "Scope.",
-                [
-                    new(
-                        "http",
-                        CriterionSuggestionAction.Reuse,
-                        "HTTP APIs",
-                        "Current draft.",
-                        "http",
-                        2,
-                        4,
-                        null
-                    ),
-                ]
-            )
+            (
+                new OpeningTypeProposal(
+                    "Backend",
+                    "Scope.",
+                    [
+                        new(
+                            "http",
+                            CriterionSuggestionAction.Reuse,
+                            "HTTP APIs",
+                            "Current draft.",
+                            "http",
+                            2,
+                            4,
+                            null
+                        ),
+                    ]
+                )
+            ).Criteria
         );
     }
 

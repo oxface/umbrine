@@ -52,9 +52,13 @@
     "generate:routes": "pnpm --filter @umbrine/organization --filter @umbrine/personnel --filter @umbrine/hiring --filter @umbrine/operator generate:routes",
     "test:web:unit": "tsc --project tests/frontend/tsconfig.json && node --test --test-isolation=none tests/frontend/*.test.ts",
     "evals:opening-types:offline": "pnpm evals:offline --Evaluation:Agent=hiring-opening-type",
-    "evals:opening-types:smoke": "pnpm evals:smoke --environment Evaluation__Agent=hiring-opening-type --environment Evaluation__Case=dotnet-overlap --environment Evaluation__MaxCalls=13",
-    "evals:opening-types:regression": "pnpm evals:regression --environment Evaluation__Agent=hiring-opening-type --environment Evaluation__MaxCalls=117",
-    "evals:opening-types:calibrate": "pnpm evals:calibrate --environment Evaluation__Agent=hiring-opening-type --environment Evaluation__MaxCalls=11"
+    "evals:opening-types:smoke": "pnpm evals:smoke --environment Evaluation__Agent=hiring-opening-type --environment Evaluation__Case=dotnet-overlap --environment Evaluation__MaxCalls=17",
+    "evals:opening-types:regression": "pnpm evals:regression --environment Evaluation__Agent=hiring-opening-type --environment Evaluation__MaxCalls=153",
+    "evals:opening-types:calibrate": "pnpm evals:calibrate --environment Evaluation__Agent=hiring-opening-type --environment Evaluation__MaxCalls=11",
+    "evals:openings:offline": "pnpm evals:offline --Evaluation:Agent=hiring-opening",
+    "evals:openings:smoke": "pnpm evals:smoke --environment Evaluation__Agent=hiring-opening --environment Evaluation__Case=infer-missing-ai-engineering --environment Evaluation__MaxCalls=17",
+    "evals:openings:regression": "pnpm evals:regression --environment Evaluation__Agent=hiring-opening --environment Evaluation__MaxCalls=153",
+    "evals:openings:calibrate": "pnpm evals:calibrate --environment Evaluation__Agent=hiring-opening --environment Evaluation__MaxCalls=6"
   },
   "type": "module",
   "devDependencies": {

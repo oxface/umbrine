@@ -2,9 +2,12 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Umbrine.Access.Contracts;
 using Umbrine.Hiring.Contracts.Criteria;
+using Umbrine.Hiring.Contracts.Openings;
 using Umbrine.Hiring.Contracts.OpeningTypes;
 using Umbrine.Hiring.Criteria;
 using Umbrine.Hiring.Criteria.Authoring;
+using Umbrine.Hiring.Openings;
+using Umbrine.Hiring.Openings.Authoring;
 using Umbrine.Hiring.OpeningTypes;
 using Umbrine.Hiring.OpeningTypes.Authoring;
 using Umbrine.Hiring.Persistence;
@@ -22,6 +25,17 @@ public static class HiringRegistration
         services.AddSingleton(new BusinessPermissionDefinition(HiringPermissions.Maintain));
         services.AddSingleton(new BusinessPermissionDefinition(OpeningTypePermissions.View));
         services.AddSingleton(new BusinessPermissionDefinition(OpeningTypePermissions.Maintain));
+        services.AddSingleton(new BusinessPermissionDefinition(OpeningPermissions.View));
+        services.AddSingleton(new BusinessPermissionDefinition(OpeningPermissions.Maintain));
+        services.AddScoped<OpeningAuthorization>();
+        services.AddScoped<OpeningSources>();
+        services.AddScoped<HiringDefinitionLocks>();
+        services.AddScoped<OpeningsService>();
+        services.AddScoped<IOpeningsService>(sp => sp.GetRequiredService<OpeningsService>());
+        services.AddScoped<IOpeningAuthoring>(sp => sp.GetRequiredService<OpeningsService>());
+        services.AddScoped<IOpeningConversations, OpeningConversations>();
+        services.AddScoped<OpeningWorkflowRunner>();
+        services.AddScoped<OpeningProposalApplication>();
         services.AddScoped<OpeningTypesService>();
         services.AddScoped<IOpeningTypesService>(sp =>
             sp.GetRequiredService<OpeningTypesService>()
@@ -31,6 +45,7 @@ public static class HiringRegistration
         );
         services.AddScoped<OpeningTypeWorkflowRunner>();
         services.AddScoped<OpeningTypeProposalApplication>();
+        services.AddScoped<CriterionSuggestionApplication>();
         services.AddScoped<IOpeningTypeConversations, OpeningTypeConversations>();
         services.AddDbContext<HiringDbContext>(options =>
             options.UseNpgsql(

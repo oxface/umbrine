@@ -36,37 +36,27 @@ public sealed class CriterionTestClients : IHiringChatClientFactory
             owner.Requests.Enqueue(messages.ToArray());
             if (owner.BeforeResponse is { } before)
                 await before(cancellationToken);
+            if (Umbrine.Server.Testing.OpeningFixtureResponses.IsOpening(messages))
+                return Umbrine.Server.Testing.OpeningFixtureResponses.Respond(messages);
             if (options?.Tools?.Count > 0)
             {
-                var response = Umbrine.Server.Testing.OpeningTypeFixtureResponses.Respond(messages);
-                if (
-                    response.FinishReason == ChatFinishReason.Stop
-                    && owner.TransformOpeningTypeProposal is { } transform
-                )
-                {
-                    var proposal =
-                        JsonSerializer.Deserialize<Umbrine.Hiring.Contracts.OpeningTypes.OpeningTypeProposal>(
-                            response.Text,
-                            JsonSerializerOptions.Web
-                        )!;
-                    return new(
-                        new ChatMessage(
-                            ChatRole.Assistant,
-                            JsonSerializer.Serialize(transform(proposal), JsonSerializerOptions.Web)
-                        )
-                    )
-                    {
-                        FinishReason = ChatFinishReason.Stop,
-                    };
-                }
-
-                return response;
+                return Umbrine.Server.Testing.OpeningTypeFixtureResponses.Respond(
+                    messages,
+                    owner.TransformOpeningTypeProposal
+                );
             }
 
             var input = JsonSerializer.Deserialize<CriterionDraftInput>(
                 messages.Last(x => x.Role == ChatRole.User).Text,
                 JsonSerializerOptions.Web
             )!;
+            if (Umbrine.Server.Testing.AuthoringFixturePlans.ReadCriterion(input) is { } fixture)
+                return fixture;
+            if (input.Notes.StartsWith('{'))
+                return new ChatResponse(new ChatMessage(ChatRole.Assistant, input.Notes))
+                {
+                    FinishReason = ChatFinishReason.Stop,
+                };
             var draft = new CriterionDraft(
                 "Proposed name",
                 input.Feedback.Contains("error", StringComparison.OrdinalIgnoreCase)

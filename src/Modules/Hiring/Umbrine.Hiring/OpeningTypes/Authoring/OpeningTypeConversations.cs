@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Umbrine.Hiring.Authoring;
@@ -46,7 +45,11 @@ internal sealed class OpeningTypeConversations(
         var owner = authorization.CurrentUserId;
         var row = await db
             .OpeningTypeConversations.AsNoTracking()
-            .Where(x => x.OpeningTypeId == type.Id && x.OwnerId == owner)
+            .Where(x =>
+                x.OpeningTypeId == type.Id
+                && x.OwnerId == owner
+                && x.WorkflowVersion == OpeningTypeAuthoringWorkflow.DefinitionVersion
+            )
             .OrderByDescending(x => x.UpdatedAt)
             .ThenByDescending(x => x.Id)
             .FirstOrDefaultAsync(cancellationToken);
@@ -136,9 +139,7 @@ internal sealed class OpeningTypeConversations(
             request.ConversationVersion,
             cancellationToken
         );
-        var previous = row.ProposalJson is null
-            ? null
-            : JsonSerializer.Deserialize<OpeningTypeProposal>(row.ProposalJson);
+        var previous = row.Proposal;
         var input = await CreateDraftInputAsync(
             revision,
             request.Instruction,
@@ -204,7 +205,7 @@ internal sealed class OpeningTypeConversations(
             request.ConversationVersion,
             cancellationToken
         );
-        if (row.InputVersion != type.Version || row.ProposalJson is null)
+        if (row.InputVersion != type.Version || row.Proposal is null)
             throw new HiringConflictException();
         if (row.Status != "review")
             throw new HiringConflictException();
@@ -214,7 +215,7 @@ internal sealed class OpeningTypeConversations(
             new(OpeningTypeReviewDecision.Accept),
             cancellationToken
         );
-        row.ProposalJson = JsonSerializer.Serialize(applied.Proposal);
+        row.Proposal = applied.Proposal;
         row.InputVersion = type.Version;
         await AppendTranscriptEntryAsync(row, "activity", "applied", cancellationToken);
         await EnsureCanUseAssistanceAsync(cancellationToken);
@@ -274,7 +275,7 @@ internal sealed class OpeningTypeConversations(
             row =
                 await db
                     .OpeningTypeConversations.FromSqlInterpolated(
-                        $"SELECT * FROM hiring.opening_type_conversations WHERE \"OrganizationId\" = {db.RequiredOrganization} AND \"Id\" = {conversationId} AND \"OpeningTypeId\" = {openingTypeId} AND \"OwnerId\" = {owner} FOR UPDATE NOWAIT"
+                        $"SELECT * FROM hiring.opening_type_conversations WHERE \"OrganizationId\" = {db.RequiredOrganization} AND \"Id\" = {conversationId} AND \"OpeningTypeId\" = {openingTypeId} AND \"OwnerId\" = {owner} AND \"WorkflowVersion\" = {OpeningTypeAuthoringWorkflow.DefinitionVersion} FOR UPDATE NOWAIT"
                     )
                     .SingleOrDefaultAsync(cancellationToken)
                 ?? throw new OpeningTypeNotFoundException();
@@ -356,7 +357,7 @@ internal sealed class OpeningTypeConversations(
         CancellationToken cancellationToken
     )
     {
-        var proposal = JsonSerializer.Deserialize<OpeningTypeProposal>(row.ProposalJson!)!;
+        var proposal = row.Proposal ?? throw new HiringConflictException();
         await CreateTranscript(row)
             .AppendAsync("proposal", "proposal", proposal, clock.GetUtcNow(), cancellationToken);
         await AppendTranscriptEntryAsync(row, "activity", "review", cancellationToken);
@@ -442,13 +443,11 @@ internal sealed class OpeningTypeConversations(
     )
     {
         var messages = await CreateTranscript(row).ReadAllAsync(cancellationToken);
-        var proposal = row.ProposalJson is null
-            ? null
-            : JsonSerializer.Deserialize<OpeningTypeProposal>(row.ProposalJson);
+        var proposal = row.Proposal;
         var changes = new List<OpeningTypeCriterionChange>();
         if (row.Status == "review" && proposal is not null)
         {
-            var references = new ObservedCriterionReferences(row.CatalogueJson);
+            var references = new ObservedCriterionReferences(row.Catalogue);
             foreach (
                 var item in proposal.Criteria.Where(x =>
                     x.Action == CriterionSuggestionAction.Revise

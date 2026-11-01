@@ -13,6 +13,8 @@ export function useHiringPermissions(organizationSlug: string) {
     ...query,
     canMaintain: has('hiring.criteria.maintain'),
     canViewCriteria: has('hiring.criteria.view') || has('hiring.criteria.maintain'),
+    canMaintainOpenings: has('hiring.openings.maintain'),
+    canViewTypes: has('hiring.opening-types.view') || has('hiring.opening-types.maintain'),
     canMaintainTypes: has('hiring.opening-types.maintain'),
   };
 }

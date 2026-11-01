@@ -8,6 +8,7 @@ using Umbrine.Hiring.Contracts.OpeningTypes;
 using Umbrine.Hiring.Criteria;
 using Umbrine.Hiring.Criteria.Authoring;
 using Umbrine.Hiring.OpeningTypes.Authoring;
+using Umbrine.InferenceEvals.Hiring.Criteria;
 
 namespace Umbrine.InferenceEvals.Hiring.OpeningTypes;
 
@@ -390,13 +391,29 @@ public static class OpeningTypeEvaluationSuite
             "Hiring.OpeningType",
             OpeningTypeDraftAgent.DefaultModel,
             OpeningTypeDraftAgent.CreateDefaultOptions(),
-            (client, model, options, scenario) =>
-                OpeningTypeDraftAgent.Create(
-                    client,
+            (client, model, options, scenario, token) =>
+            {
+                var row = byId[scenario.Id];
+                var references = new ObservedCriterionReferences(row.Catalogue);
+                return WorkflowEvaluation.RunToReviewAsync<
+                    OpeningTypeDraftInput,
+                    OpeningTypeReviewRequest,
+                    OpeningTypeProposal
+                >(
+                    OpeningTypeAuthoringWorkflow.Build(
+                        client,
+                        model,
+                        options,
+                        tools: Tools(row.Catalogue),
+                        references: references,
+                        maximumCriterionDrafts: 4
+                    ),
+                    row.Input,
+                    review => review.Proposal,
                     model,
-                    options,
-                    tools: Tools(byId[scenario.Id].Catalogue)
-                ),
+                    token
+                );
+            },
             rows.Select(x => new AgentEvaluationScenario(
                     x.Id,
                     new EvalItem(
@@ -413,11 +430,18 @@ public static class OpeningTypeEvaluationSuite
             [
                 $"prompt:{OpeningTypeDraftAgent.PromptVersion}",
                 $"schema:{OpeningTypeDraftAgent.SchemaVersion}",
+                $"criterion-prompt:{CriterionDraftAgent.PromptVersion}",
+                $"criterion-schema:{CriterionDraftAgent.SchemaVersion}",
+                "composition:shared-criterion-executors-v1",
                 $"judge:{OpeningTypeQualityEvaluator.RubricVersion}",
             ],
             1,
             dataset,
-            OpeningTypeDraftAgent.MaximumModelCalls
+            OpeningTypeDraftAgent.MaximumModelCalls + 4,
+            CreateFixtureClient: scenario => new CriterionProposalFixtureClient(
+                scenario.Item.Response,
+                byId[scenario.Id].Fixture.Criteria.ToArray()
+            )
         );
     }
 

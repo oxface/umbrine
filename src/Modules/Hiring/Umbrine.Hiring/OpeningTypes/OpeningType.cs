@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using Umbrine.Hiring.Contracts.Criteria;
 using Umbrine.Hiring.Contracts.OpeningTypes;
 
@@ -17,11 +18,7 @@ internal sealed class OpeningType
         {
             OrganizationId = organization,
             Id = Guid.CreateVersion7(now),
-            Slug =
-                "opening-type-"
-                + Convert.ToHexStringLower(
-                    System.Security.Cryptography.RandomNumberGenerator.GetBytes(8)
-                ),
+            Slug = "opening-type-" + Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(8)),
         };
 
     internal void EnsureVersionMatches(long expected)

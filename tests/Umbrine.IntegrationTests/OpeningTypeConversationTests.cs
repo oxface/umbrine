@@ -23,6 +23,41 @@ public sealed class OpeningTypeConversationTests(FoundationFixture fixture)
         return result;
     }
 
+    [Fact]
+    public async Task OpeningTypeConversation_UnsupportedDefinition_RefusesBeforeReadingItsPayloadOrCallingProvider()
+    {
+        var (owner, organization) = await Organization();
+        OpeningTypeDetail type;
+        OpeningTypeConversation conversation;
+        await using (var scope = fixture.Services(owner, organization))
+        {
+            type = await scope.GetRequiredService<IOpeningTypesService>().CreateAsync(Token);
+            conversation = await scope
+                .GetRequiredService<IOpeningTypeConversations>()
+                .GenerateProposalAsync(type.Slug, new(type.Version, "Create a checklist"), Token);
+            await scope
+                .GetRequiredService<HiringDbContext>()
+                .Database.ExecuteSqlInterpolatedAsync(
+                    $"UPDATE hiring.opening_type_conversations SET \"WorkflowVersion\" = 'unsupported', \"CatalogueJson\" = '{{}}'::jsonb WHERE \"OrganizationId\" = {organization} AND \"Id\" = {conversation.Id}",
+                    Token
+                );
+        }
+
+        var calls = fixture.InferenceClients.Calls;
+        await using var reader = fixture.Services(owner, organization);
+        var service = reader.GetRequiredService<IOpeningTypeConversations>();
+        Assert.Null(await service.GetLatestConversationAsync(type.Slug, Token));
+        await Assert.ThrowsAsync<OpeningTypeNotFoundException>(() =>
+            service.ApplyProposalAsync(
+                type.Slug,
+                conversation.Id,
+                new(type.Version, conversation.Version),
+                Token
+            )
+        );
+        Assert.Equal(calls, fixture.InferenceClients.Calls);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

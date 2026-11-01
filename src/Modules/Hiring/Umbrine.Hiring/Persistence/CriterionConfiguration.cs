@@ -30,7 +30,14 @@ internal sealed class CriterionRevisionConfiguration
             x.Number,
         });
         builder.Property(x => x.Name).HasMaxLength(200).UseCollation("C");
-        builder.Property(x => x.ContentJson).HasColumnType("jsonb");
+        builder.ComplexProperty(
+            x => x.Content,
+            content =>
+            {
+                content.ToJson("ContentJson");
+                HiringConversationJson.ConfigureContent(content);
+            }
+        );
         builder.Property(x => x.Context).HasMaxLength(16000);
         builder
             .HasOne<AssessmentCriterion>()

@@ -23,12 +23,25 @@ internal sealed class DeterministicHiringClient : IHiringChatClientFactory
         )
         {
             cancellationToken.ThrowIfCancellationRequested();
+            if (Umbrine.Server.Testing.OpeningFixtureResponses.IsOpening(messages))
+                return Task.FromResult(
+                    Umbrine.Server.Testing.OpeningFixtureResponses.Respond(messages)
+                );
             if (options?.Tools?.Count > 0)
                 return Task.FromResult(OpeningTypeFixtureResponses.Respond(messages));
             var input = JsonSerializer.Deserialize<CriterionDraftInput>(
                 messages.Last(x => x.Role == ChatRole.User).Text,
                 JsonSerializerOptions.Web
             )!;
+            if (AuthoringFixturePlans.ReadCriterion(input) is { } fixture)
+                return Task.FromResult(fixture);
+            if (input.Notes.StartsWith('{'))
+                return Task.FromResult(
+                    new ChatResponse(new ChatMessage(ChatRole.Assistant, input.Notes))
+                    {
+                        FinishReason = ChatFinishReason.Stop,
+                    }
+                );
             var draft = new CriterionDraft(
                 input.CurrentDraft?.Name is { Length: > 0 } name ? name : "HTTP APIs",
                 input.Feedback.Contains("error", StringComparison.OrdinalIgnoreCase)

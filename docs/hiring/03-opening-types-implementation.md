@@ -2,8 +2,7 @@
 
 Implementation record, 30 October 2026. This delivers reusable assessment scopes from the
 [definition rules](02-definitions.md#opening-type-revision-and-changing-inputs), after
-[workforce allowance administration](../operator/03-first-administration-slice.md). Openings,
-candidates, questions and interview plans remain subsequent slices. The editor now includes the
+[workforce allowance administration](../operator/03-first-administration-slice.md). [Opening preparation](03-openings-implementation.md) now consumes these revisions; candidates, questions and interview plans remain subsequent slices. The editor now includes the
 [agreed assistant behavior](02-definitions.md#opening-type-assistance); founder manual review can
 cover the combined manual and assisted authoring flow.
 
@@ -105,7 +104,7 @@ and organization allowance apply to each physical provider call. The shared tran
 `IHiringChatClientFactory`; the agent owns its own options and typed response contract.
 
 Generation/refinement create no criterion business records. The native graph buffers input,
-executes the bound agent, validates its typed proposal and yields a human review request.
+executes the planner and shared Criterion graph steps, assembles its typed proposal and yields a human review request.
 Gloaming's EF history/checkpoint/transcript stores use the owning Hiring context and transaction.
 A proposal may only reference exact catalogue revisions/versions actually observed by that private
 conversation. Revision requires either the latest published source without a pending draft, or
@@ -280,3 +279,27 @@ regression evidence, not a guarantee for arbitrary checklists.
 The founder subsequently confirmed that the Opening type and related criterion were published
 successfully during manual acceptance on 31 October 2026. This confirms the exercised combined
 authoring/publication path; actual Opening and candidate workflows remain subsequent slices.
+
+## Shared criterion authoring follow-up
+
+The 1 November [Opening scope increment](03-openings-implementation.md#assistant-and-native-persistence)
+extracts the existing criterion matching instructions, native tools, observed-reference admission,
+proposal rules and transactional draft adoption into `Criteria/Authoring`. Both assistants use
+these operations; no parallel criterion-creation implementation is maintained. Opening type
+revision/extension behavior remains here, while the Opening assistant only reuses or creates
+additional criteria. Both proposal views compose the shared criterion decision card.
+
+
+### Shared Criterion graph steps and typed state
+
+The [shared authoring composition](03-authoring-composition.md) now separates the planner's
+`OpeningTypePlan` from the final `OpeningTypeProposal`. The planner selects coverage and requests
+rubric work; the native sequential batch composes the same Criterion drafting graph used by the
+standalone editor and Opening flow. Typed results are assembled in a graph step before review.
+The earlier nested `DraftCriterion` tool and response middleware have been removed.
+
+`opening-type-authoring-v4` restores native graph checkpoints and EF history snapshots. Known
+authoring values map directly as complex JSON with private lists and public read-only views. Existing
+business definitions remain intact, and older incompatible private conversations require a new
+conversation. The human Apply still commits selected criterion changes and links atomically,
+with unchanged authorization and publication policy.

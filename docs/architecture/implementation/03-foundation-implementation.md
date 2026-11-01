@@ -294,13 +294,14 @@ the immutable Gloaming archive verifier; see its [inventory](../../../eng/README
 
 ## Package distribution and CI
 
-`eng/gloaming.json` pins reviewed Gloaming source checkpoint
-`fd32a65e11bc1f4190d6f54d2102a78916ac515d`, package version
-`1.0.0-local.1793290091091.g33d5e5a9` and the retained manifest hash. All 29 exact delivered archives
-are retained under `vendor/gloaming/` (about 700 KB), so clean runners require no sibling checkout
-or Gloaming repository token. The manifest identifies the earlier package-time source snapshot;
-the reviewed commit has only disclosed formatting/test-observation differences. Do not rebuild,
-normalize or replace archives under this version. The old source-packing bridge was removed.
+`eng/gloaming.json` pins package version `1.0.0-local.1793486474919.gc4525b63`, its retained
+manifest hash and package-time source fingerprint. This 1 November delivery uses source baseline
+`9ea41deb47abe5baba17a45df1a69a70877eaf9d` plus the uncommitted tenant/JSON compatibility fix;
+the baseline commit alone does not contain the fix. `source.json` identifies the exact 1,249-file
+snapshot, with SHA256 `c118f4af1c1e67e22dfb4bec5b20cfe690f7b6eef8405d915a42f6859dbdfbf9`.
+All 29 exact archives are retained under `vendor/gloaming/`, so clean runners require no sibling
+checkout or Gloaming repository token. The previous delivery is also retained. Do not rebuild,
+normalize or replace archives under either version. The old source-packing bridge was removed.
 
 `pnpm prepare:gloaming` verifies the manifest and every package's SHA256 before restore.
 `NuGet.Config` maps `Gloaming.*` directly to that retained feed and third-party dependencies to

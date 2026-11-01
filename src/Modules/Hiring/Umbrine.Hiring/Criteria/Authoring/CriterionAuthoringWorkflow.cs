@@ -7,7 +7,7 @@ namespace Umbrine.Hiring.Criteria.Authoring;
 
 public static class CriterionAuthoringWorkflow
 {
-    public const string DefinitionVersion = "criterion-authoring-v7";
+    public const string DefinitionVersion = "criterion-authoring-v8";
     private const string StateScope = DefinitionVersion;
 
     public static Workflow Build(
@@ -18,25 +18,18 @@ public static class CriterionAuthoringWorkflow
     )
     {
         var prepare = new PrepareInput();
-        var agent = new AIAgentBinding(
-            CriterionDraftAgent.Create(client, model, options, history),
-            new AIAgentHostOptions
-            {
-                ForwardIncomingMessages = false,
-                EmitAgentUpdateEvents = false,
-                EmitAgentResponseEvents = true,
-            }
-        );
+        var draft = new CriterionDraftingSteps(client, model, options, history);
         var proposal = new PrepareReview();
         var review = RequestPort.Create<CriterionReviewRequest, CriterionReviewResponse>(
             "criterion-review"
         );
         var decide = new ReviewDecision();
 
-        return new WorkflowBuilder(prepare)
+        return draft
+            .AddTo(new WorkflowBuilder(prepare))
             .WithName(DefinitionVersion)
-            .AddEdge(prepare, agent)
-            .AddEdge(agent, proposal)
+            .AddEdge(prepare, draft.Input)
+            .AddEdge(draft.Output, proposal)
             .AddEdge(proposal, review)
             .AddEdge(review, decide)
             .AddEdge(decide, prepare)
@@ -44,8 +37,7 @@ public static class CriterionAuthoringWorkflow
             .Build();
     }
 
-    [SendsMessage(typeof(List<ChatMessage>))]
-    [SendsMessage(typeof(TurnToken))]
+    [SendsMessage(typeof(CriterionDraftTask))]
     private sealed class PrepareInput() : Executor<CriterionDraftInput>("criterion-input")
     {
         public override async ValueTask HandleAsync(
@@ -54,51 +46,32 @@ public static class CriterionAuthoringWorkflow
             CancellationToken cancellationToken = default
         )
         {
-            var message = CriterionDraftAgent.CreateMessage(input);
             await context.QueueStateUpdateAsync("input", input, StateScope, cancellationToken);
             await context.SendMessageAsync(
-                new List<ChatMessage> { message },
-                cancellationToken: cancellationToken
-            );
-            await context.SendMessageAsync(
-                new TurnToken(emitEvents: false),
+                new CriterionDraftTask("criterion", "criterion", input),
                 cancellationToken: cancellationToken
             );
         }
     }
 
+    [SendsMessage(typeof(CriterionReviewRequest))]
     private sealed class PrepareReview()
-        : ChatProtocolExecutor("criterion-review-preparation", new() { AutoSendTurnToken = false })
+        : Executor<CriterionDraftResult>("criterion-review-preparation")
     {
-        protected override ProtocolBuilder ConfigureProtocol(ProtocolBuilder protocolBuilder) =>
-            base.ConfigureProtocol(protocolBuilder).SendsMessage<CriterionReviewRequest>();
-
-        protected override async ValueTask TakeTurnAsync(
-            List<ChatMessage> messages,
+        public override async ValueTask HandleAsync(
+            CriterionDraftResult result,
             IWorkflowContext context,
-            bool? emitEvents,
             CancellationToken cancellationToken = default
         )
         {
-            var input =
-                await context.ReadStateAsync<CriterionDraftInput>(
-                    "input",
-                    StateScope,
-                    cancellationToken
-                ) ?? throw new InvalidOperationException("No criterion input is available.");
-            var proposal = CriterionDraftAgent.ReadProposal(
-                new AgentResponse(messages),
-                input.RatingScale,
-                input.Scope
-            );
             await context.QueueStateUpdateAsync(
                 "proposal",
-                proposal,
+                result.Content,
                 StateScope,
                 cancellationToken
             );
             await context.SendMessageAsync(
-                new CriterionReviewRequest(proposal),
+                new CriterionReviewRequest(result.Content),
                 cancellationToken: cancellationToken
             );
         }

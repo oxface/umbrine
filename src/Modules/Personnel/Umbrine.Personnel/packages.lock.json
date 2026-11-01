@@ -4,36 +4,36 @@
     "net10.0": {
       "Gloaming.ActorIdentity": {
         "type": "Direct",
-        "requested": "[1.0.0-local.1793290091091.g33d5e5a9, 1.0.0-local.1793290091091.g33d5e5a9]",
-        "resolved": "1.0.0-local.1793290091091.g33d5e5a9",
-        "contentHash": "Us5uYRj5PlFY1+YsKFJaif/O+WFWLCtYWUdf6SaMPL5r8J2dibcL98QyKG/s+OnMC8FOgUY/sxH6tz0qTIShjg=="
+        "requested": "[1.0.0-local.1793486474919.gc4525b63, 1.0.0-local.1793486474919.gc4525b63]",
+        "resolved": "1.0.0-local.1793486474919.gc4525b63",
+        "contentHash": "Ia39yXuq23ecJWvlutrGufCBUTrW3vIqMB1OhlNy+Q0aQHL/A7xfODcqOAxXGHpxsObXzD5DW/GUpvx3ZgQqqg=="
       },
       "Gloaming.Auditing.EntityFrameworkCore": {
         "type": "Direct",
-        "requested": "[1.0.0-local.1793290091091.g33d5e5a9, 1.0.0-local.1793290091091.g33d5e5a9]",
-        "resolved": "1.0.0-local.1793290091091.g33d5e5a9",
-        "contentHash": "O1C1HYs3cogOFG5voIC/1pgswr5YQgHFhD1jlYQi8hQpb6OonoV3utNew3zS3tDiIamupOV6x+yoeZswSzoz9Q==",
+        "requested": "[1.0.0-local.1793486474919.gc4525b63, 1.0.0-local.1793486474919.gc4525b63]",
+        "resolved": "1.0.0-local.1793486474919.gc4525b63",
+        "contentHash": "Q3kYXmV1xydgTe2ijVAcoMLzy5Wu9nBO8ucOp1GZx2GfS+9Bi1/h3eq4Va9mXKFrIbYE3vwEJk7xZNoCON5RmA==",
         "dependencies": {
-          "Gloaming.ActorIdentity": "1.0.0-local.1793290091091.g33d5e5a9",
-          "Gloaming.EntityFrameworkCore": "1.0.0-local.1793290091091.g33d5e5a9",
+          "Gloaming.ActorIdentity": "1.0.0-local.1793486474919.gc4525b63",
+          "Gloaming.EntityFrameworkCore": "1.0.0-local.1793486474919.gc4525b63",
           "Microsoft.EntityFrameworkCore.Relational": "10.0.13"
         }
       },
       "Gloaming.Persistence.EntityFrameworkCore": {
         "type": "Direct",
-        "requested": "[1.0.0-local.1793290091091.g33d5e5a9, 1.0.0-local.1793290091091.g33d5e5a9]",
-        "resolved": "1.0.0-local.1793290091091.g33d5e5a9",
-        "contentHash": "rAUh5znlmYft286CJVEZtE4Vbl6Jv9AyNhrUXZbgfuHmY5TSGrn6HfSxyRS9vn6aOOdYh8vnvf2gA73X4c+Ubw==",
+        "requested": "[1.0.0-local.1793486474919.gc4525b63, 1.0.0-local.1793486474919.gc4525b63]",
+        "resolved": "1.0.0-local.1793486474919.gc4525b63",
+        "contentHash": "HG+dgdMfDUYpzrm8CTnVAZlZAKn5JQ1pe1o+LOcWuxVk4VkACD2ZLfQ52SdNb7UrMAb7x4wgpbmuXG12ZlE83A==",
         "dependencies": {
-          "Gloaming.EntityFrameworkCore": "1.0.0-local.1793290091091.g33d5e5a9",
+          "Gloaming.EntityFrameworkCore": "1.0.0-local.1793486474919.gc4525b63",
           "Microsoft.EntityFrameworkCore.Relational": "10.0.13"
         }
       },
       "Gloaming.Tenancy": {
         "type": "Direct",
-        "requested": "[1.0.0-local.1793290091091.g33d5e5a9, 1.0.0-local.1793290091091.g33d5e5a9]",
-        "resolved": "1.0.0-local.1793290091091.g33d5e5a9",
-        "contentHash": "cZuq1ZhHCi77tN+5V3qD7JLQCanVa5Znw/AftjRrbiBF8zYjyU6cTGzGzY3jNdyjxTbslTsrD3DmP6GWkXDV4Q=="
+        "requested": "[1.0.0-local.1793486474919.gc4525b63, 1.0.0-local.1793486474919.gc4525b63]",
+        "resolved": "1.0.0-local.1793486474919.gc4525b63",
+        "contentHash": "gFRGKcnUgAEolm3dFY6x+iGpYMtKe3l21r0NQxuYsJochoR+/XSfihBTmBHTf9WnUeSpxGM399waq/aDMHijJA=="
       },
       "Microsoft.EntityFrameworkCore.Design": {
         "type": "Direct",
@@ -68,8 +68,8 @@
       },
       "Gloaming.EntityFrameworkCore": {
         "type": "Transitive",
-        "resolved": "1.0.0-local.1793290091091.g33d5e5a9",
-        "contentHash": "pPsVFQIpyt33Bn5ON3jgH7FJQeChGiVXYb++SyWNpSuo3hM8dieR9VCWMZzQiyoNnIMUtmWFLuLMqG7btpVdQw==",
+        "resolved": "1.0.0-local.1793486474919.gc4525b63",
+        "contentHash": "rGNF287alIfocdE8uFWrb2ElUJBj5wSdT9DCgrh4zpIJTUxIXrsH79wdESmR5FqCR9Ws5BC53+jXEqS57fDKYw==",
         "dependencies": {
           "Microsoft.EntityFrameworkCore": "10.0.13",
           "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.13"

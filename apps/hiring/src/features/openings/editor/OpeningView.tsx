@@ -1,0 +1,151 @@
+import { useState } from 'react';
+import { Link } from '@tanstack/react-router';
+import { useQuery } from '@tanstack/react-query';
+import { useAccount } from '@umbrine/auth';
+import { useTranslation } from '@umbrine/i18n';
+import { QueryContent } from '@umbrine/ui/components/query-content';
+import { RecordTabs } from '@umbrine/ui/components/record-tabs';
+import { Button } from '@umbrine/ui/components/button';
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogCancel,
+  AlertDialogAction,
+} from '@umbrine/ui/components/alert-dialog';
+import { AssistantWorkspace } from '@umbrine/assistant';
+import { useHiringPermissions } from '../../../shared/access/useHiringPermissions';
+import { openingsApi, type Opening } from '../api';
+import { useOpeningEditor } from './useOpeningEditor';
+import { OpeningDefinition } from './OpeningDefinition';
+import { OpeningAssistant } from './OpeningAssistant';
+import { OpeningHistory } from './OpeningHistory';
+export function OpeningView({
+  organizationSlug,
+  openingSlug,
+}: {
+  organizationSlug: string;
+  openingSlug: string;
+}) {
+  const { t } = useTranslation('hiring');
+  const account = useAccount();
+  const permissions = useHiringPermissions(organizationSlug);
+  const query = useQuery({
+    queryKey: ['opening', account.user.id, organizationSlug, openingSlug],
+    queryFn: () => openingsApi.get(organizationSlug, openingSlug),
+    refetchInterval: (query) =>
+      query.state.data?.source.criteria.some((x) => !x.isPublished) ||
+      (query.state.data?.draft.openingType && !query.state.data.source.typeIsPublished)
+        ? 10000
+        : false,
+    meta: { errorDisplay: 'inline' },
+  });
+  return (
+    <div className="grid min-w-0 gap-6">
+      <Link
+        to="/organizations/$organizationSlug/openings"
+        params={{ organizationSlug }}
+        className="text-sm text-muted-foreground hover:text-foreground"
+      >
+        ← {t(($) => $['openings.title'])}
+      </Link>
+      <QueryContent state={query} loading={t(($) => $['openings.loading'])}>
+        {(record) => (
+          <OpeningRecord
+            key={`${organizationSlug}:${openingSlug}`}
+            organizationSlug={organizationSlug}
+            initial={record}
+            canMaintain={permissions.canMaintainOpenings}
+            canViewSources={permissions.canViewCriteria && permissions.canViewTypes}
+          />
+        )}
+      </QueryContent>
+    </div>
+  );
+}
+function OpeningRecord({
+  organizationSlug,
+  initial,
+  canMaintain,
+  canViewSources,
+}: {
+  organizationSlug: string;
+  initial: Opening;
+  canMaintain: boolean;
+  canViewSources: boolean;
+}) {
+  const { t } = useTranslation('hiring');
+  const { t: common } = useTranslation('common');
+  const editor = useOpeningEditor(organizationSlug, initial, canMaintain);
+  const [confirmReload, setConfirmReload] = useState(false);
+  const definition = (
+    <OpeningDefinition
+      organizationSlug={organizationSlug}
+      editor={editor}
+      canViewSources={canViewSources}
+    />
+  );
+  return (
+    <div className="grid min-w-0 gap-6">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="mb-2 wrap-break-word">
+            {editor.content.name || t(($) => $['openings.untitled'])}
+          </h1>
+          <p className="m-0 text-sm">{t(($) => $['openings.preparation'])}</p>
+        </div>
+        <Button variant="outline" disabled={editor.pending} onClick={() => setConfirmReload(true)}>
+          {t(($) => $['types.reload'])}
+        </Button>
+      </div>
+      <RecordTabs
+        keepMounted
+        label={t(($) => $['openings.title'])}
+        items={[
+          {
+            value: 'definition',
+            label: t(($) => $['editor']),
+            content:
+              editor.editable && canViewSources ? (
+                <AssistantWorkspace
+                  definitionLabel={t(($) => $['editor'])}
+                  definition={definition}
+                  assistant={
+                    <OpeningAssistant organizationSlug={organizationSlug} editor={editor} />
+                  }
+                />
+              ) : (
+                definition
+              ),
+          },
+          {
+            value: 'history',
+            label: t(($) => $['history']),
+            content: (
+              <OpeningHistory organizationSlug={organizationSlug} slug={editor.record.slug} />
+            ),
+          },
+        ]}
+      />
+      <AlertDialog open={confirmReload} onOpenChange={setConfirmReload}>
+        <AlertDialogContent>
+          <AlertDialogTitle>{t(($) => $['types.reload'])}</AlertDialogTitle>
+          <AlertDialogDescription>{t(($) => $['types.reloadHelp'])}</AlertDialogDescription>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{common(($) => $['actions.cancel'])}</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                setConfirmReload(false);
+                editor.reload.mutate();
+              }}
+            >
+              {t(($) => $['types.reload'])}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}

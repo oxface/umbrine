@@ -10,7 +10,20 @@ public sealed record CriterionDraft(
     string Name,
     string Description,
     IReadOnlyList<RubricLevelDraft> Levels
-);
+)
+{
+    private readonly List<RubricLevelDraft> levels = Levels is null ? null! : Levels.ToList();
+
+    private CriterionDraft()
+        : this("", "", []) { }
+
+    /// <summary>A read-only snapshot; caller-owned collections cannot change this value.</summary>
+    public IReadOnlyList<RubricLevelDraft> Levels
+    {
+        get => levels?.AsReadOnly()!;
+        init => levels = value is null ? null! : value.ToList();
+    }
+}
 
 public sealed record CriterionDraftInput(
     string Notes,

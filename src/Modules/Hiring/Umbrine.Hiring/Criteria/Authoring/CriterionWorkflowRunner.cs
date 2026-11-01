@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Gloaming.Agents.EntityFrameworkCore;
 using Gloaming.Agents.Workflows;
 using Gloaming.Agents.Workflows.EntityFrameworkCore;
@@ -168,7 +167,7 @@ internal sealed partial class CriterionWorkflowRunner(
             CriterionProposalScope.Rubric => current with { Levels = data.Proposal.Levels },
             _ => data.Proposal,
         };
-        conversation.ProposalJson = JsonSerializer.Serialize(proposal);
+        conversation.Proposal = proposal;
         conversation.RequestId = request.RequestId;
         conversation.CheckpointId = checkpoint.CheckpointId;
         conversation.SessionId = checkpoint.SessionId;

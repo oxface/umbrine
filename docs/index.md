@@ -1,6 +1,6 @@
 # Umbrine documentation index
 
-Umbrine has a documented product/domain baseline and [foundation](architecture/implementation/03-foundation-implementation.md), [basic Personnel](personnel/03-people-implementation.md), [criterion authoring](hiring/03-criterion-authoring-implementation.md), [Opening type authoring](hiring/03-opening-types-implementation.md) and [workforce allowance administration implementations](operator/03-first-administration-slice.md). This is the shared navigation source for humans and agents, referenced by both READMEs and [docs/AGENTS.md](AGENTS.md). A documentation folder is a reading/ownership slice, not a declaration that its application and backend module boundaries coincide.
+Umbrine has a documented product/domain baseline and [foundation](architecture/implementation/03-foundation-implementation.md), [basic Personnel](personnel/03-people-implementation.md), [criterion authoring](hiring/03-criterion-authoring-implementation.md), [Opening type authoring](hiring/03-opening-types-implementation.md), [Opening preparation](hiring/03-openings-implementation.md) and [workforce allowance administration implementations](operator/03-first-administration-slice.md). This is the shared navigation source for humans and agents, referenced by both READMEs and [docs/AGENTS.md](AGENTS.md). A documentation folder is a reading/ownership slice, not a declaration that its application and backend module boundaries coincide.
 
 ## Start here
 
