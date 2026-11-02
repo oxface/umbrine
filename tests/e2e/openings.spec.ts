@@ -75,7 +75,15 @@ test('Opening preparation tailors selected revisions and applies private assista
       })
     ).json()) as components['schemas']['CriterionDetail'];
   };
-  const testing = await createCriterion('Testing');
+  let testing = await createCriterion('Testing');
+  for (const operation of ['publish', 'revise', 'publish']) {
+    const response = await hiring.request.post(`${prefix}/criteria/${testing.slug}/${operation}`, {
+      headers,
+      data: { expectedVersion: testing.version },
+    });
+    expect(response.ok()).toBe(true);
+    testing = (await response.json()) as components['schemas']['CriterionDetail'];
+  }
   const cloud = await createCriterion('Cloud');
   const english = await createCriterion('English');
   const createdType = (await (
@@ -129,6 +137,38 @@ test('Opening preparation tailors selected revisions and applies private assista
     'font-weight',
     '400',
   );
+  await expect(testingSection).toContainText('This criterion has a newer published revision (2).');
+  const revisionPicker = testingSection.getByRole('combobox', {
+    name: 'Change revision for Testing',
+    exact: true,
+  });
+  await revisionPicker.click();
+  await hiring.getByRole('option', { name: /Revision 2.*Published/ }).click();
+  await expect(
+    testingSection.getByRole('button', { name: 'Use Opening type revision', exact: true }),
+  ).toBeVisible();
+  await expect
+    .poll(async () => {
+      const saved = (await (
+        await hiring.request.get(`${prefix}/openings/${openingSlug}`)
+      ).json()) as components['schemas']['OpeningDetail'];
+      return saved.source.criteria.find((item) => item.criterionSlug === testing.slug)?.revision;
+    })
+    .toBe(2);
+  await testingSection
+    .getByRole('button', { name: 'Use Opening type revision', exact: true })
+    .click();
+  await expect(testingSection).toContainText('This criterion has a newer published revision (2).');
+  await expect
+    .poll(async () => {
+      const saved = (await (
+        await hiring.request.get(`${prefix}/openings/${openingSlug}`)
+      ).json()) as components['schemas']['OpeningDetail'];
+      return saved.source.criteria.find((item) => item.criterionSlug === testing.slug)?.revision;
+    })
+    .toBe(1);
+  await revisionPicker.click();
+  await hiring.getByRole('option', { name: /Revision 2.*Published/ }).click();
   await testingSection.getByRole('combobox', { name: 'Target level', exact: true }).click();
   await hiring.getByRole('option', { name: 'Strong', exact: true }).click();
   await testingSection.getByRole('combobox', { name: 'Priority', exact: true }).click();
@@ -194,6 +234,7 @@ test('Opening preparation tailors selected revisions and applies private assista
     targetLevelKey: 'strong',
     priority: 'High',
     assessmentNotes: 'Boundary tests matter',
+    revisionOverride: 2,
   });
   expect(
     after.draft.requirements.find((item) => item.criterionSlug === cloud.slug)?.isExcluded,

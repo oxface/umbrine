@@ -137,6 +137,7 @@ export function OpeningDefinition({
                 priority: null,
                 assessmentNotes: '',
                 isExcluded: false,
+                revisionOverride: null,
               }
             }
             onChange={(value) =>
@@ -150,6 +151,17 @@ export function OpeningDefinition({
                 ],
               })
             }
+            selectedRevision={
+              criterion.isInherited
+                ? (content.requirements.find(
+                    (item) => item.criterionSlug === criterion.criterionSlug,
+                  )?.revisionOverride ?? criterion.revision)
+                : (content.additionalCriteria.find(
+                    (item) => item.criterionSlug === criterion.criterionSlug,
+                  )?.revision ?? criterion.revision)
+            }
+            onRevisionChange={(revision) => editor.changeCriterionRevision(criterion, revision)}
+            onResetRevision={() => editor.resetCriterionRevision(criterion.criterionSlug)}
             onRemove={() =>
               editor.update({
                 ...content,

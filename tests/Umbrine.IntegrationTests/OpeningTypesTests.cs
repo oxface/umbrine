@@ -48,6 +48,10 @@ public sealed class OpeningTypesTests(FoundationFixture fixture)
             Token
         );
         var first = await types.CreateAsync(Token);
+        Assert.Equal(
+            Assert.Single((await types.GetHistoryAsync(first.Slug, new(), Token)).Items).OccurredAt,
+            first.DraftUpdatedAt
+        );
         await Assert.ThrowsAsync<HiringValidationException>(() =>
             types.PublishAsync(first.Slug, first.Version, Token)
         );
@@ -60,6 +64,10 @@ public sealed class OpeningTypesTests(FoundationFixture fixture)
             Token
         );
         Assert.False(Assert.Single(first.Draft!.Criteria).IsPublished);
+        Assert.Equal(
+            (await types.GetHistoryAsync(first.Slug, new(), Token)).Items[0].OccurredAt,
+            first.DraftUpdatedAt
+        );
         var second = await types.CreateAsync(Token);
         second = await types.SaveDraftAsync(
             second.Slug,
@@ -86,6 +94,7 @@ public sealed class OpeningTypesTests(FoundationFixture fixture)
         );
         criterion = await criteria.PublishAsync(criterion.Slug, criterion.Version, Token);
         first = await types.PublishAsync(first.Slug, first.Version, Token);
+        Assert.Null(first.DraftUpdatedAt);
         second = await types.PublishAsync(second.Slug, second.Version, Token);
         Assert.True(Assert.Single(first.Published!.Criteria).IsPublished);
         Assert.Equal(

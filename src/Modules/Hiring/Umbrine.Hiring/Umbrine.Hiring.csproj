@@ -13,6 +13,7 @@
     <PackageReference Include="Gloaming.Auditing.EntityFrameworkCore" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+    <ProjectReference Include="../../Personnel/Umbrine.Personnel.Contracts/Umbrine.Personnel.Contracts.csproj" />
     <ProjectReference Include="../../Access/Umbrine.Access.Contracts/Umbrine.Access.Contracts.csproj" />
     <PackageReference Include="Microsoft.Agents.AI.Workflows" />
     <ProjectReference Include="../Umbrine.Hiring.Contracts/Umbrine.Hiring.Contracts.csproj" />

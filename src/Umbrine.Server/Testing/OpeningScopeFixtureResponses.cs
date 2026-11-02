@@ -121,6 +121,7 @@ public static class OpeningScopeFixtureResponses
                         r.CriterionSlug == x.CriterionSlug
                     ) ?? new OpeningRequirementDraft(x.CriterionSlug, null, null, "", false)
                 )
+                .Select(requirement => requirement with { RevisionOverride = null })
                 .ToArray()
             ?? [];
         var proposal = new OpeningProposal(

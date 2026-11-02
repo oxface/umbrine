@@ -551,6 +551,9 @@
           "Umbrine.Contracts": "[1.0.0, )"
         }
       },
+      "umbrine.personnel.contracts": {
+        "type": "Project"
+      },
       "Microsoft.Agents.AI": {
         "type": "CentralTransitive",
         "requested": "[1.26.0, 1.26.0]",

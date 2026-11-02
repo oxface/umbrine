@@ -1122,7 +1122,8 @@
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.3, 10.0.3]",
           "Umbrine.Access.Contracts": "[1.0.0, )",
           "Umbrine.Hiring.Contracts": "[1.0.0, )",
-          "Umbrine.Inference": "[1.0.0, )"
+          "Umbrine.Inference": "[1.0.0, )",
+          "Umbrine.Personnel.Contracts": "[1.0.0, )"
         }
       },
       "umbrine.hiring.contracts": {
@@ -1160,6 +1161,9 @@
           "Aspire.Hosting.PostgreSQL": "[13.6.4, 13.6.4]",
           "CommunityToolkit.Aspire.Hosting.MailPit": "[13.6.2-beta.959, 13.6.2-beta.959]"
         }
+      },
+      "umbrine.personnel.contracts": {
+        "type": "Project"
       },
       "umbrine.servicedefaults": {
         "type": "Project",

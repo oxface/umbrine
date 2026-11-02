@@ -1,4 +1,12 @@
 export default {
+  'hiring.interviewer.pool-invalid': 'Choose unique organization members for this pool.',
+  'hiring.interviewer.expertise-invalid':
+    'Check the selected criteria, unique technology labels and expertise notes.',
+  'hiring.interviewer.member-unavailable':
+    'This member is unavailable or inactive. Refresh the member selection.',
+  'hiring.interviewer.criterion-unavailable':
+    'A selected criterion is unavailable in this organization. Refresh the selection.',
+
   'hiring.opening.invalid': 'Check the opening fields and selected requirements.',
   'hiring.opening.not-found': 'This opening could not be found.',
 

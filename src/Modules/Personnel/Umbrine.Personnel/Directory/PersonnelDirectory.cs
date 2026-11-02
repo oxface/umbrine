@@ -1,0 +1,37 @@
+using Microsoft.EntityFrameworkCore;
+using Umbrine.Access.Contracts;
+using Umbrine.Personnel.Contracts;
+using Umbrine.Personnel.Persistence;
+
+namespace Umbrine.Personnel.Directory;
+
+internal sealed class PersonnelDirectory(
+    PersonnelDbContext db,
+    IOrganizationMemberDirectory members
+) : IPersonnelDirectory
+{
+    public async Task<IReadOnlyList<PersonnelDirectoryEntry>> ListAsync(
+        CancellationToken cancellationToken
+    )
+    {
+        // The Access directory enforces active caller admission independently of consumer permissions.
+        var active = (await members.ListActiveAsync(cancellationToken))
+            .Select(x => x.UserId)
+            .ToHashSet();
+        return (
+            await db
+                .People.AsNoTracking()
+                .Where(x => x.RecordedName != null)
+                .OrderBy(x => x.RecordedName)
+                .ThenBy(x => x.Id)
+                .Select(x => new
+                {
+                    x.Id,
+                    x.Slug,
+                    x.RecordedName,
+                    x.LinkedUserId,
+                })
+                .ToArrayAsync(cancellationToken)
+        ).Select(x => new PersonnelDirectoryEntry(x.Id, x.Slug, x.RecordedName!, x.LinkedUserId, x.LinkedUserId is null || active.Contains(x.LinkedUserId.Value))).ToArray();
+    }
+}

@@ -2,8 +2,9 @@
 
 Implemented 31 October 2026 as the next bounded Hiring slice after
 [Opening type authoring](03-opening-types-implementation.md). This increment prepares specific
-hiring needs; candidate considerations, pipeline stages, team coordination and Opening publication
-remain subsequent work. It does not publish reusable definitions or advertise a vacancy.
+hiring needs; candidate considerations, pipeline stages and Opening publication
+remain subsequent work. The [interviewer pool follow-up](03-interviewer-pools-implementation.md)
+adds preparation-level people selection and declared coverage; interview assignments remain later work. It does not publish reusable definitions or advertise a vacancy.
 
 ## Manual authoring and sources
 
@@ -18,7 +19,23 @@ The selected revision's scope and rubrics are resolved on read. Edits to selecte
 are live inputs. Published revisions remain immutable. Inherited criteria can be explicitly
 excluded without altering the type. Additional criteria use the shared paged/debounced criterion
 revision picker extracted from the type editor. Duplicate inherited/additional identities resolve
-once, with the inherited revision taking precedence. Removing an additional criterion is explicit.
+once, with the inherited revision taking precedence unless this Opening explicitly overrides it.
+Removing an additional criterion is explicit.
+
+The Definition shows a newer published/draft revision notice beside each selected criterion.
+Revision selectors include status and publication/latest-save time, and update references in place.
+An inherited criterion stores its optional `RevisionOverride` with the Opening-specific requirement;
+its source remains inherited and the reusable type is unchanged. “Use Opening type revision”
+clears the override. Additional criteria change their existing reference directly. Targets, notes,
+priorities and exclusions survive either action; unknown target keys remain visible for review.
+These changes use ordinary autosave, authorization, optimistic/source-version checks and audit.
+
+AI-generated requirements cannot set `RevisionOverride`; adoption preserves the human's existing
+selection. A scoped proposal compares its observed type against the unmodified reusable type,
+then resolves the Opening's effective rubric under the existing source locks. Overrides do not
+change shared definitions or bypass source viewing. The native complex-JSON mapping stores the
+optional revision scalar directly; `OpeningCriterionRevisionOverrides` records that metadata change
+with no schema DDL or data backfill.
 
 Each criterion has an optional target level key, optional Low/Normal/High emphasis, assessment
 notes and an exclusion flag. No target differs from a deliberate None target; priorities do not

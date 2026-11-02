@@ -76,6 +76,7 @@ internal sealed class Opening
                 || x.AssessmentNotes is null
                 || x.AssessmentNotes.Length > 8000
                 || x.TargetLevelKey?.Length > 100
+                || x.RevisionOverride is < 1
                 || x.Priority is { } priority && !Enum.IsDefined(priority)
             )
             || content

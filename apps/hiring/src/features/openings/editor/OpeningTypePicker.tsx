@@ -1,4 +1,5 @@
 import { useOpeningTypePicker } from './useOpeningTypePicker';
+import { useRevisionLabel } from '@/shared/revisions/useRevisionLabel';
 import { useTranslation } from '@umbrine/i18n';
 import {
   Combobox,
@@ -23,6 +24,7 @@ export function OpeningTypePicker({
   onSelect: (value: { slug: string; revision: number }) => void;
 }) {
   const { t } = useTranslation('hiring');
+  const revisionLabel = useRevisionLabel();
   const {
     input,
     setInput,
@@ -89,7 +91,15 @@ export function OpeningTypePicker({
             onChange={setRevisionNumber}
             options={revisions.map((revision) => ({
               value: String(revision.number),
-              label: `${t(($) => $['revision'], { number: revision.number })}${String(typeDetailsQuery.data?.draft?.number) === String(revision.number) ? ' · ' + t(($) => $['draft']) : ''}`,
+              label: revisionLabel(
+                revision.number,
+                String(typeDetailsQuery.data?.draft?.number) === String(revision.number),
+                String(typeDetailsQuery.data?.draft?.number) === String(revision.number)
+                  ? typeDetailsQuery.data?.draftUpdatedAt
+                  : typeDetailsQuery.data?.publishedRevisions.find(
+                      (item) => String(item.number) === String(revision.number),
+                    )?.publishedAt,
+              ),
             }))}
           />
           <p className="m-0 text-xs text-muted-foreground">{t(($) => $['openings.typeHelp'])}</p>

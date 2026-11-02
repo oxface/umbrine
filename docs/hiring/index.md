@@ -15,6 +15,7 @@ Company-side coordination and assessment, informed by Folio. Hiring is [prioriti
 | [03-folio-integration.md](03-folio-integration.md) | Pinned source, adoptable assets and unresolved migration boundaries |
 | [03-criterion-authoring-implementation.md](03-criterion-authoring-implementation.md) | Delivered criterion library/editor, shared assistant, native private checkpoint storage, publication, pagination and allowance configuration |
 | [03-openings-implementation.md](03-openings-implementation.md) | Delivered Opening preparation, selected source revisions, tailored expectations, private assistance and source-change guards |
+| [03-interviewer-pools-implementation.md](03-interviewer-pools-implementation.md) | Personnel-backed interviewer registry, qualification levels, Opening suggestions/coverage, audit and manual review |
 | [03-opening-types-implementation.md](03-opening-types-implementation.md) | Delivered reusable assessment scopes, criterion revision links, publication, private catalogue-aware assistance, permissions and verification |
 | [03-authoring-composition.md](03-authoring-composition.md) | Shared typed Criterion sub-workflow, planner ownership, native batch recovery and evaluation targets |
 | [03-first-authoring-design.md](03-first-authoring-design.md) | Working first-increment proposal: criterion/rubric authoring, editor-local assistance, model evals and native Aspire secret configuration |

@@ -282,7 +282,12 @@ internal sealed class CriteriaService(
                     publicationTimes.TryGetValue(x.Number, out var publishedAt) ? publishedAt : null
                 ))
                 .ToArray()
-        );
+        )
+        {
+            DraftUpdatedAt = criterion.DraftNumber is null
+                ? null
+                : await CriteriaQueries.LastChangeTimeAsync(db, criterion.Id, cancellationToken),
+        };
     }
 
     private async Task SaveChangesAsync(CancellationToken cancellationToken)

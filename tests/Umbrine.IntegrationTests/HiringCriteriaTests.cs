@@ -38,6 +38,12 @@ public sealed class HiringCriteriaTests(FoundationFixture fixture)
         var created = await criteria.CreateAsync(Token);
         Assert.NotNull(created.Draft);
         Assert.Null(created.Published);
+        Assert.Equal(
+            Assert
+                .Single((await criteria.GetHistoryAsync(created.Slug, new(), Token)).Items)
+                .OccurredAt,
+            created.DraftUpdatedAt
+        );
         await Assert.ThrowsAsync<HiringValidationException>(() =>
             criteria.PublishAsync(created.Slug, created.Version, Token)
         );
@@ -46,8 +52,13 @@ public sealed class HiringCriteriaTests(FoundationFixture fixture)
             new(Complete(), "Original notes", created.Version),
             Token
         );
+        Assert.Equal(
+            (await criteria.GetHistoryAsync(saved.Slug, new(), Token)).Items[0].OccurredAt,
+            saved.DraftUpdatedAt
+        );
         var published = await criteria.PublishAsync(saved.Slug, saved.Version, Token);
         Assert.Null(published.Draft);
+        Assert.Null(published.DraftUpdatedAt);
         Assert.Equal(1, published.Published!.Number);
         await Assert.ThrowsAsync<HiringConflictException>(() =>
             criteria.SaveDraftAsync(
@@ -58,6 +69,10 @@ public sealed class HiringCriteriaTests(FoundationFixture fixture)
         );
         var draft = await criteria.ReviseAsync(published.Slug, published.Version, Token);
         Assert.Equal(2, draft.Draft!.Number);
+        Assert.Equal(
+            (await criteria.GetHistoryAsync(draft.Slug, new(), Token)).Items[0].OccurredAt,
+            draft.DraftUpdatedAt
+        );
         var revised = await criteria.SaveDraftAsync(
             draft.Slug,
             new(Complete("Revised APIs"), "Revised context", draft.Version),

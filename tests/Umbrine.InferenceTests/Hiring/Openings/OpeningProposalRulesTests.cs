@@ -64,6 +64,7 @@ public sealed class OpeningProposalRulesTests
     [InlineData("bad-priority")]
     [InlineData("unknown-target")]
     [InlineData("empty-name")]
+    [InlineData("revision-override")]
     public void OpeningProposal_InvalidRequirement_RejectsOutput(string scenario)
     {
         var item = Proposal.Requirements[0];
@@ -83,6 +84,10 @@ public sealed class OpeningProposalRulesTests
             "unknown-target" => Proposal with
             {
                 Requirements = [item with { TargetLevelKey = "expert" }],
+            },
+            "revision-override" => Proposal with
+            {
+                Requirements = [item with { RevisionOverride = 2 }],
             },
             _ => Proposal with { Name = "" },
         };

@@ -1,0 +1,111 @@
+import { useState } from 'react';
+import { useForm, useSelector } from '@tanstack/react-form';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useAccount } from '@umbrine/auth';
+import {
+  useUnsavedChanges,
+  useUnsavedChangesController,
+} from '@umbrine/ui/components/unsaved-changes';
+import { interviewersApi, type InterviewerExpertise, type Qualification } from './api';
+const fields = (profile: InterviewerExpertise) => ({
+  qualifications: profile.criteria.map((x) => x.qualification),
+  isAcceptingInterviews: profile.isAcceptingInterviews,
+  technologies: profile.technologies.join('\n'),
+  notes: profile.notes,
+});
+export function useInterviewerExpertiseEditor(
+  organizationSlug: string,
+  initial: InterviewerExpertise,
+  onSaved: () => void,
+) {
+  const account = useAccount();
+  const client = useQueryClient();
+  const guard = useUnsavedChangesController();
+  const [saved, setSaved] = useState(initial);
+  const form = useForm({ defaultValues: fields(initial) });
+  const values = useSelector(form.store, (state) => state.values);
+  const dirty = JSON.stringify(values) !== JSON.stringify(fields(saved));
+  const key = ['interviewer-expertise', account.user.id, organizationSlug, initial.personSlug];
+  const save = useMutation({
+    mutationKey: ['interviewer-expertise-save', organizationSlug, initial.personSlug],
+    meta: { errorDisplay: 'inline' },
+    mutationFn: () =>
+      interviewersApi.saveExpertise(organizationSlug, initial.personSlug, {
+        expectedVersion: saved.version,
+        ...values,
+        technologies: values.technologies
+          .split('\n')
+          .map((x) => x.trim())
+          .filter(Boolean),
+      }),
+    onSuccess: async (result) => {
+      client.setQueryData(key, result);
+      await Promise.all([
+        client.invalidateQueries({
+          queryKey: ['opening-interviewer-pool', account.user.id, organizationSlug],
+        }),
+        client.invalidateQueries({
+          queryKey: ['interviewer-candidates', account.user.id, organizationSlug],
+        }),
+        client.invalidateQueries({
+          queryKey: ['interviewer-registry', account.user.id, organizationSlug],
+        }),
+        client.invalidateQueries({
+          queryKey: [
+            'interviewer-expertise-history',
+            account.user.id,
+            organizationSlug,
+            initial.personSlug,
+          ],
+        }),
+      ]);
+      form.reset(fields(result));
+      setSaved(result);
+      onSaved();
+    },
+  });
+  const reload = useMutation({
+    meta: { errorDisplay: 'inline', activity: 'work' },
+    mutationFn: () => interviewersApi.getExpertise(organizationSlug, initial.personSlug),
+    onSuccess: (result) => {
+      client.setQueryData(key, result);
+      form.reset(fields(result));
+      setSaved(result);
+      save.reset();
+    },
+  });
+  const pending = save.isPending || reload.isPending;
+  useUnsavedChanges(dirty || pending);
+  return {
+    form,
+    values,
+    dirty,
+    pending,
+    save,
+    reload,
+    error: save.error ?? reload.error,
+    invalid: values.qualifications.some((x) => !x.maximumLevelKey || !x.rubricFingerprint),
+    addCriterion: (reference: { criterionSlug: string; revision: number | string }) => {
+      if (values.qualifications.some((x) => x.criterionSlug === reference.criterionSlug)) return;
+      form.setFieldValue('qualifications', [
+        ...values.qualifications,
+        { ...reference, maximumLevelKey: '', rubricFingerprint: '' },
+      ]);
+    },
+    updateQualification: (qualification: Qualification) =>
+      form.setFieldValue(
+        'qualifications',
+        values.qualifications.map((x) =>
+          x.criterionSlug === qualification.criterionSlug ? qualification : x,
+        ),
+      ),
+    removeCriterion: (slug: string) =>
+      form.setFieldValue(
+        'qualifications',
+        values.qualifications.filter((x) => x.criterionSlug !== slug),
+      ),
+    reloadSaved: async () => {
+      if (await guard.confirm()) reload.mutate();
+    },
+  };
+}

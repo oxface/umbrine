@@ -28,7 +28,11 @@ public sealed record OpeningRequirementDraft(
     OpeningPriority? Priority,
     string AssessmentNotes,
     bool IsExcluded
-);
+)
+{
+    /// <summary>An explicit revision selection for this Opening's inherited criterion; null follows its Opening type.</summary>
+    public int? RevisionOverride { get; init; }
+}
 
 public sealed record OpeningDraft(
     string Name,

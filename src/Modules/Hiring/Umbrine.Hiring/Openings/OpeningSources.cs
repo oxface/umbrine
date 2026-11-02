@@ -22,16 +22,30 @@ internal sealed class OpeningSources(
         OpeningTypeRevision? type = draft.OpeningType is { } selection
             ? await types.GetRevisionAsync(selection.Slug, selection.Revision, cancellationToken)
             : null;
-        var sources =
-            type?.Criteria.Select(x => new OpeningCriterionSource(
-                    x.CriterionSlug,
-                    x.Revision,
+        var sources = new List<OpeningCriterionSource>();
+        foreach (var inherited in type?.Criteria ?? [])
+        {
+            var revisionOverride = draft
+                .Requirements.SingleOrDefault(x => x.CriterionSlug == inherited.CriterionSlug)
+                ?.RevisionOverride;
+            var revision = revisionOverride is { } number
+                ? await criteria.GetRevisionAsync(
+                    inherited.CriterionSlug,
+                    number,
+                    cancellationToken
+                )
+                : null;
+            sources.Add(
+                new(
+                    inherited.CriterionSlug,
+                    revision?.Number ?? inherited.Revision,
                     true,
-                    x.IsPublished,
-                    x.Content
-                ))
-                .ToList()
-            ?? [];
+                    revision?.IsPublished ?? inherited.IsPublished,
+                    revision?.Content ?? inherited.Content
+                )
+            );
+        }
+
         foreach (var reference in draft.AdditionalCriteria)
         {
             // Inherited selection wins when a later type change also includes an additional criterion.

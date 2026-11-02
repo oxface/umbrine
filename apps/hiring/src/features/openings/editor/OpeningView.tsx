@@ -22,6 +22,7 @@ import { useOpeningEditor } from './useOpeningEditor';
 import { OpeningDefinition } from './OpeningDefinition';
 import { OpeningAssistant } from './OpeningAssistant';
 import { OpeningHistory } from './OpeningHistory';
+import { OpeningInterviewerPool } from '../../interviewers/OpeningInterviewerPool';
 export function OpeningView({
   organizationSlug,
   openingSlug,
@@ -119,6 +120,17 @@ function OpeningRecord({
               ) : (
                 definition
               ),
+          },
+          {
+            value: 'interviewers',
+            label: t(($) => $['pool.title']),
+            content: (
+              <OpeningInterviewerPool
+                organizationSlug={organizationSlug}
+                openingSlug={editor.record.slug}
+                canMaintain={canMaintain}
+              />
+            ),
           },
           {
             value: 'history',

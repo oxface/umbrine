@@ -25,6 +25,8 @@ internal static class OpeningDraftAgent
             Prepare a specific Opening from its description, saved BackgroundNotes, human edits and feedback.
             Use Scope=null for description-only or expectation-only work: keep the supplied scope unchanged
             and return exactly one requirement per inherited Source.Criteria slug, preserving settings unless asked.
+            RevisionOverride is managed by the human editor; always return null for it. Apply preserves
+            the Opening's explicit revision selections. Do not infer or change those selections.
             Requirements ALWAYS contains inherited criteria only, regardless of Scope. Null Scope preserves
             all existing additional criteria and their expectations unchanged; use an explicit Scope to
             change additional criteria or their expectations.

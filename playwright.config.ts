@@ -13,6 +13,7 @@ export default defineConfig({
     baseURL: organizationOrigin,
     ignoreHTTPSErrors: true,
     trace: 'retain-on-failure',
+    launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] },
     screenshot: 'only-on-failure',
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],

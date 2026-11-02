@@ -166,16 +166,24 @@ login challenges succeeded. The complete isolated browser suite, native offline 
 build, formatting and lint passed. Temporary Umbrine hosts were stopped afterward; Full Party
 remained healthy and its staged review snapshot was preserved.
 
+If `dotnet watch` reports that the inotify-instance limit was reached on a shared VM, use
+`DOTNET_USE_POLLING_FILE_WATCHER=1 pnpm dev` for that launch. This changes only its watcher;
+it does not raise machine limits or require stopping unrelated projects. Observed on
+1 November 2026 with the default-watch local AppHost.
+
 ## Applying new migrations to a running local stack
+
+The commands below run from the repository root; npm resolves the AppHost relative to
+`orchestration/local` because of `--prefix`.
 
 The finite `migrator` runs at AppHost startup. When migration code changes while the AppHost
 stays running, build and explicitly run it again before considering the updated backend ready:
 
 ```bash
-npm --prefix orchestration/local run aspire -- resource migrator rebuild --apphost orchestration/local/Umbrine.Local.AppHost.csproj --non-interactive
-npm --prefix orchestration/local run aspire -- resource migrator start --apphost orchestration/local/Umbrine.Local.AppHost.csproj --non-interactive
-npm --prefix orchestration/local run aspire -- describe --apphost orchestration/local/Umbrine.Local.AppHost.csproj --non-interactive
-npm --prefix orchestration/local run aspire -- logs migrator --apphost orchestration/local/Umbrine.Local.AppHost.csproj --non-interactive
+npm --prefix orchestration/local run aspire -- resource migrator rebuild --apphost Umbrine.Local.AppHost.csproj --non-interactive
+npm --prefix orchestration/local run aspire -- resource migrator start --apphost Umbrine.Local.AppHost.csproj --non-interactive
+npm --prefix orchestration/local run aspire -- describe --apphost Umbrine.Local.AppHost.csproj --non-interactive
+npm --prefix orchestration/local run aspire -- logs migrator --apphost Umbrine.Local.AppHost.csproj --non-interactive
 ```
 
 In the observed Aspire 13.6.4 local run, `rebuild` compiled the completed resource but did not
@@ -192,11 +200,19 @@ database connectivity; it does not certify that all module migrations have been 
 Fresh-database integration/E2E success does not prove a running persistent local database was
 updated. Never delete developer volumes as a migration fix.
 
+A separate failure observed on 1 November 2026 left a restarted resource at `Starting` with PID
+zero, then `FailedToStart`: its log timed out waiting for `/run_session` after 120 seconds.
+That run never executed the Migrator. Inspect AppHost/resource logs before retrying; when the
+host's run-session coordinator is unresponsive, restart the exact local AppHost with
+`pnpm dev:stop` then `pnpm dev` from the repository root, retaining volumes. Do not increase the timeout or
+reset the database to address this symptom. Confirm a fresh successful migration and runtime
+schema reads after recovery.
+
 After successful migration verification, rebuild the affected backend resource if needed:
 
 ```bash
-npm --prefix orchestration/local run aspire -- resource server rebuild --apphost orchestration/local/Umbrine.Local.AppHost.csproj --non-interactive
-npm --prefix orchestration/local run aspire -- wait server --timeout 60 --apphost orchestration/local/Umbrine.Local.AppHost.csproj --non-interactive
+npm --prefix orchestration/local run aspire -- resource server rebuild --apphost Umbrine.Local.AppHost.csproj --non-interactive
+npm --prefix orchestration/local run aspire -- wait server --timeout 60 --apphost Umbrine.Local.AppHost.csproj --non-interactive
 ```
 
 ## Local email and existing realms

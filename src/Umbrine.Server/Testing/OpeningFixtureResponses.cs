@@ -31,6 +31,7 @@ public static class OpeningFixtureResponses
                         input.CurrentDraft.Requirements.SingleOrDefault(x =>
                             x.CriterionSlug == source.CriterionSlug
                         ) ?? new(source.CriterionSlug, null, null, "", false);
+                    previous = previous with { RevisionOverride = null };
                     if (
                         input.Feedback.Contains(
                             "description only",

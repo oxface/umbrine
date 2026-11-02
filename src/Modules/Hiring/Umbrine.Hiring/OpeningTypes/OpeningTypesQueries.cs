@@ -1,3 +1,4 @@
+using Gloaming.Auditing.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Umbrine.Hiring.Persistence;
 
@@ -14,6 +15,19 @@ internal sealed class OpeningTypeListItem
 
 internal static class OpeningTypesQueries
 {
+    internal static Task<DateTimeOffset?> LastChangeTimeAsync(
+        HiringDbContext db,
+        Guid typeId,
+        CancellationToken cancellationToken
+    )
+    {
+        var key = typeId.ToString("D");
+        return db.Set<AuditRecord>()
+            .AsNoTracking()
+            .Where(x => x.SubjectKey == key && x.SubjectType == "opening-type")
+            .MaxAsync(x => (DateTimeOffset?)x.OccurredAt, cancellationToken);
+    }
+
     internal static IQueryable<OpeningTypeListItem> Current(HiringDbContext db) =>
         from type in db.OpeningTypes.AsNoTracking()
         join revision in db.OpeningTypeRevisions.AsNoTracking()

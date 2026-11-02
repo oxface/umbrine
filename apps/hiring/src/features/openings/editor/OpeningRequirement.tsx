@@ -1,5 +1,8 @@
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from '@umbrine/i18n';
+import { ErrorMessage } from '@umbrine/ui/components/error-message';
+import { useCriterionRevisions } from '@/shared/criteria/useCriterionRevisions';
+import { CriterionRevisionNotice } from '@/shared/criteria/CriterionRevisionNotice';
 import { FieldSelect } from '@umbrine/ui/components/field-select';
 import { Checkbox } from '@umbrine/ui/components/checkbox';
 import { TextField } from '@umbrine/ui/components/text-field';
@@ -20,6 +23,9 @@ export function OpeningRequirement({
   value,
   onChange,
   onRemove,
+  selectedRevision,
+  onRevisionChange,
+  onResetRevision,
   disabled,
   organizationSlug,
 }: {
@@ -27,10 +33,14 @@ export function OpeningRequirement({
   value: Requirement;
   onChange: (value: Requirement) => void;
   onRemove: () => void;
+  selectedRevision: number | string;
+  onRevisionChange: (revision: number) => void;
+  onResetRevision: () => void;
   disabled: boolean;
   organizationSlug: string;
 }) {
   const { t } = useTranslation('hiring');
+  const revisions = useCriterionRevisions(organizationSlug, source.criterionSlug);
   const knownTarget =
     !value.targetLevelKey ||
     source.content.levels.some((level) => level.key === value.targetLevelKey);
@@ -60,6 +70,46 @@ export function OpeningRequirement({
           {t(($) => $[source.isPublished ? 'published' : 'draft'])}
         </Badge>
       </div>
+      <p className="m-0 text-xs text-muted-foreground">
+        {t(($) => $['revision'], { number: source.revision })}
+      </p>
+      <CriterionRevisionNotice
+        organizationSlug={organizationSlug}
+        selectedRevision={selectedRevision}
+        criterion={revisions.query.data}
+      />
+      <FieldSelect
+        label={t(($) => $['types.changeRevision'], { name: source.content.name })}
+        value={String(selectedRevision)}
+        options={
+          revisions.options.length
+            ? revisions.options
+            : [
+                {
+                  value: String(source.revision),
+                  label: t(($) => $['revision'], { number: source.revision }),
+                },
+              ]
+        }
+        disabled={disabled || revisions.query.isPending || revisions.query.isError}
+        onChange={(revision) => onRevisionChange(Number(revision))}
+      />
+      <ErrorMessage error={revisions.query.error} />
+      {source.isInherited && value.revisionOverride != null && (
+        <div className="grid gap-2">
+          <p className="m-0 text-xs text-muted-foreground">
+            {t(($) => $['openings.revisionOverride'])}
+          </p>
+          <Button
+            variant="outline"
+            className="justify-self-start"
+            disabled={disabled}
+            onClick={onResetRevision}
+          >
+            {t(($) => $['openings.resetRevision'])}
+          </Button>
+        </div>
+      )}
       {source.isInherited ? (
         <label className="flex items-center gap-3 text-sm">
           <Checkbox

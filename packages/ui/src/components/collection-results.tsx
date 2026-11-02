@@ -15,22 +15,35 @@ export function CollectionResults<T extends RowData>({
   identityColumn,
   recordLabel,
   recordLink,
+  onOpenRecord,
 }: {
   table: ReactTable<CollectionTableFeatures, T>;
   label: string;
   identityColumn: string;
   recordLabel: (record: T) => string;
   recordLink?: (record: T) => ReactElement<RecordLinkProps>;
+  onOpenRecord?: (record: T) => void;
 }) {
+  const interactive = !!(recordLink || onOpenRecord);
   const identity = (record: T) =>
-    recordLink &&
-    cloneElement(recordLink(record), {
-      'data-collection-record-link': true,
-      className:
-        'whitespace-normal wrap-break-word font-medium text-primary underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-ring',
-      children: recordLabel(record),
-    });
-  // Follow the native name link for plain background clicks. Links, controls, selection,
+    recordLink ? (
+      cloneElement(recordLink(record), {
+        'data-collection-record-link': true,
+        className:
+          'whitespace-normal wrap-break-word font-medium text-primary underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-ring',
+        children: recordLabel(record),
+      })
+    ) : (
+      <Button
+        variant="link"
+        className="h-auto justify-start whitespace-normal p-0 text-left"
+        data-collection-record-link
+        onClick={() => onOpenRecord?.(record)}
+      >
+        {recordLabel(record)}
+      </Button>
+    );
+  // Activate the native name link/button for plain background clicks. Links, controls, selection,
   // and modified clicks retain their browser behavior; keyboard users use the name link.
   const openRecord = (event: MouseEvent<HTMLElement>) => {
     if (
@@ -48,7 +61,7 @@ export function CollectionResults<T extends RowData>({
       )
     )
       return;
-    event.currentTarget.querySelector<HTMLAnchorElement>('a[data-collection-record-link]')?.click();
+    event.currentTarget.querySelector<HTMLElement>('[data-collection-record-link]')?.click();
   };
 
   // Subscribe where changing values are read, including when the compiler memoizes this child.
@@ -100,12 +113,12 @@ export function CollectionResults<T extends RowData>({
                 {table.getRowModel().rows.map((row) => (
                   <TableRow
                     key={row.id}
-                    className={recordLink ? 'cursor-pointer focus-within:bg-muted/50' : undefined}
-                    onClick={recordLink ? openRecord : undefined}
+                    className={interactive ? 'cursor-pointer focus-within:bg-muted/50' : undefined}
+                    onClick={interactive ? openRecord : undefined}
                   >
                     {row.getVisibleCells().map((cell) => (
                       <TableCell className="px-4 py-3" key={cell.id}>
-                        {recordLink && cell.column.id === identityColumn ? (
+                        {interactive && cell.column.id === identityColumn ? (
                           identity(row.original)
                         ) : (
                           <table.FlexRender cell={cell} />
@@ -122,8 +135,8 @@ export function CollectionResults<T extends RowData>({
               <article
                 key={row.id}
                 aria-label={recordLabel(row.original)}
-                className={`min-w-0 rounded-lg border border-border p-4 ${recordLink ? 'cursor-pointer hover:bg-muted/50 focus-within:bg-muted/50' : ''}`}
-                onClick={recordLink ? openRecord : undefined}
+                className={`min-w-0 rounded-lg border border-border p-4 ${interactive ? 'cursor-pointer hover:bg-muted/50 focus-within:bg-muted/50' : ''}`}
+                onClick={interactive ? openRecord : undefined}
               >
                 <div className="mb-3 flex min-w-0 items-center justify-between gap-3 font-medium">
                   {row
@@ -131,7 +144,7 @@ export function CollectionResults<T extends RowData>({
                     .filter((cell) => cell.column.id === identityColumn)
                     .map((cell) => (
                       <span key={cell.id} className="min-w-0">
-                        {recordLink ? identity(row.original) : <table.FlexRender cell={cell} />}
+                        {interactive ? identity(row.original) : <table.FlexRender cell={cell} />}
                       </span>
                     ))}
                 </div>

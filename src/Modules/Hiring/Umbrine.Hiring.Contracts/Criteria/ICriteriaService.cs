@@ -34,7 +34,11 @@ public sealed record CriterionDetail(
     CriterionRevision? Draft,
     CriterionRevision? Published,
     IReadOnlyList<PublishedCriterionRevision> PublishedRevisions
-);
+)
+{
+    /// <summary>Time of the latest saved draft change, from the transactional audit.</summary>
+    public DateTimeOffset? DraftUpdatedAt { get; init; }
+}
 
 public sealed record PublishedCriterionRevision(
     int Number,
