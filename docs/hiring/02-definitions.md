@@ -55,6 +55,13 @@ type or retaining only an untraceable copy. The founder confirmed on 28 October 
 selected revision may still be a draft under editing. Publication is not a prerequisite for that
 connection. Keep Opening-specific targets, priorities and deliberate checklist amendments explicit.
 
+An Opening may explicitly select a different revision for an inherited criterion without changing
+its reusable Opening type. Show the effective revision, any newer draft/published revisions and
+whether this Opening overrides the type's selection. Switching revisions preserves the Opening's
+notes, priorities, targets and exclusions; changed or missing level keys require review. Returning
+to the type's revision is an explicit action. Newer revisions are offered rather than adopted
+automatically. Additional criterion references can also switch revision in place.
+
 Changing the selected draft revision can invalidate derived plans, briefs and other inference.
 Show which content those artifacts used, mark affected proposals as stale and allow regeneration
 against the changed checklist. Preserve human edits, reviewed outputs and completed assessments;

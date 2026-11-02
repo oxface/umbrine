@@ -7,6 +7,9 @@ The delivered [criterion authoring](hiring/03-criterion-authoring-implementation
 support manual/assisted rubric preparation and staff-controlled inference grants. The
 [Opening type increment](hiring/03-opening-types-implementation.md) adds reusable assessment scopes
 with explicit criterion revision links and publication checks. [Opening preparation](hiring/03-openings-implementation.md) now adds selected type revisions, Opening-specific requirements and private assistance; candidate and pipeline workflows remain subsequent work.
+The [interviewer pool increment](hiring/03-interviewer-pools-implementation.md) adds a Personnel-backed registry,
+qualification levels, willingness, Opening selection and deterministic coverage suggestions. Candidate interview
+assignments, calendar coordination and automated selection remain later work.
 [Opening type assistance](hiring/02-definitions.md#opening-type-assistance) now includes
 conversational reuse/create/extend decisions, atomic draft updates and source-preserving evals.
 On 31 October 2026, the founder confirmed publishing an Opening type with its related criterion

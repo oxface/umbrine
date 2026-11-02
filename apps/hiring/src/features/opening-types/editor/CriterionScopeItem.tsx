@@ -13,6 +13,8 @@ import {
   CollapsibleTrigger,
   CollapsibleContent,
 } from '@umbrine/ui/components/collapsible';
+import { useCriterionRevisions } from '@/shared/criteria/useCriterionRevisions';
+import { CriterionRevisionNotice } from '@/shared/criteria/CriterionRevisionNotice';
 import { api } from '../../criteria/api';
 import { CriterionPreview } from '../../criteria/CriterionPreview';
 import type { CriterionReference } from '../api';
@@ -52,16 +54,11 @@ export function CriterionScopeItem({
     refetchInterval: (query) => (query.state.data?.isPublished === false ? 10000 : false),
     meta: { errorDisplay: 'inline' },
   });
-  const detail = useQuery({
-    queryKey: ['criterion', account.user.id, organizationSlug, reference.criterionSlug],
-    queryFn: () => api.get(organizationSlug, reference.criterionSlug),
-    enabled: canChangeReference,
-    meta: { errorDisplay: 'inline' },
-  });
-  const name = query.data?.content.name || t(($) => $['untitled']);
-  const revisions = [detail.data?.draft, ...(detail.data?.publishedRevisions ?? [])].filter(
-    (x) => x !== null && x !== undefined,
+  const { query: detail, options } = useCriterionRevisions(
+    organizationSlug,
+    reference.criterionSlug,
   );
+  const name = query.data?.content.name || t(($) => $['untitled']);
   return (
     <li
       className="grid min-w-0 gap-4 rounded-lg border border-border bg-card p-4"
@@ -129,16 +126,18 @@ export function CriterionScopeItem({
                 </div>
               )}
             </div>
+            <CriterionRevisionNotice
+              organizationSlug={organizationSlug}
+              selectedRevision={reference.revision}
+              criterion={detail.data}
+            />
             {canChangeReference && (
               <FieldSelect
                 label={t(($) => $['types.changeRevision'], { name })}
                 value={String(reference.revision)}
                 options={
-                  revisions.length
-                    ? revisions.map((x) => ({
-                        value: String(x.number),
-                        label: `${t(($) => $['revision'], { number: x.number })}${x.number === detail.data?.draft?.number ? ` · ${t(($) => $['draft'])}` : ''}`,
-                      }))
+                  options.length
+                    ? options
                     : [
                         {
                           value: String(reference.revision),
@@ -162,7 +161,7 @@ export function CriterionScopeItem({
           </>
         )}
       </QueryContent>
-      {canChangeReference && <ErrorMessage error={detail.error} />}
+      <ErrorMessage error={detail.error} />
     </li>
   );
 }

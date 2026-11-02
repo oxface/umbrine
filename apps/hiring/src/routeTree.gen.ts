@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as AuthenticatedOrganizationsOrganizationSlugCriteriaIndexRouteImport } from './routes/_authenticated/organizations/$organizationSlug/criteria/index'
+import { Route as AuthenticatedOrganizationsOrganizationSlugInterviewersIndexRouteImport } from './routes/_authenticated/organizations/$organizationSlug/interviewers/index'
 import { Route as AuthenticatedOrganizationsOrganizationSlugOpeningTypesIndexRouteImport } from './routes/_authenticated/organizations/$organizationSlug/opening-types/index'
 import { Route as AuthenticatedOrganizationsOrganizationSlugOpeningsIndexRouteImport } from './routes/_authenticated/organizations/$organizationSlug/openings/index'
 import { Route as AuthenticatedOrganizationsOrganizationSlugSettingsCriteriaRouteImport } from './routes/_authenticated/organizations/$organizationSlug/settings/criteria'
@@ -36,6 +37,14 @@ const AuthenticatedOrganizationsOrganizationSlugCriteriaIndexRoute =
     path: '/organizations/$organizationSlug/criteria/',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedOrganizationsOrganizationSlugInterviewersIndexRoute =
+  AuthenticatedOrganizationsOrganizationSlugInterviewersIndexRouteImport.update(
+    {
+      id: '/organizations/$organizationSlug/interviewers/',
+      path: '/organizations/$organizationSlug/interviewers/',
+      getParentRoute: () => AuthenticatedRoute,
+    } as any,
+  )
 const AuthenticatedOrganizationsOrganizationSlugOpeningTypesIndexRoute =
   AuthenticatedOrganizationsOrganizationSlugOpeningTypesIndexRouteImport.update(
     {
@@ -101,6 +110,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/organizations/$organizationSlug/settings/criteria': typeof AuthenticatedOrganizationsOrganizationSlugSettingsCriteriaRoute
   '/organizations/$organizationSlug/criteria/': typeof AuthenticatedOrganizationsOrganizationSlugCriteriaIndexRoute
+  '/organizations/$organizationSlug/interviewers/': typeof AuthenticatedOrganizationsOrganizationSlugInterviewersIndexRoute
   '/organizations/$organizationSlug/opening-types/': typeof AuthenticatedOrganizationsOrganizationSlugOpeningTypesIndexRoute
   '/organizations/$organizationSlug/openings/': typeof AuthenticatedOrganizationsOrganizationSlugOpeningsIndexRoute
   '/organizations/$organizationSlug/criteria/$criterionSlug/': typeof AuthenticatedOrganizationsOrganizationSlugCriteriaCriterionSlugIndexRoute
@@ -113,6 +123,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/organizations/$organizationSlug/settings/criteria': typeof AuthenticatedOrganizationsOrganizationSlugSettingsCriteriaRoute
   '/organizations/$organizationSlug/criteria': typeof AuthenticatedOrganizationsOrganizationSlugCriteriaIndexRoute
+  '/organizations/$organizationSlug/interviewers': typeof AuthenticatedOrganizationsOrganizationSlugInterviewersIndexRoute
   '/organizations/$organizationSlug/opening-types': typeof AuthenticatedOrganizationsOrganizationSlugOpeningTypesIndexRoute
   '/organizations/$organizationSlug/openings': typeof AuthenticatedOrganizationsOrganizationSlugOpeningsIndexRoute
   '/organizations/$organizationSlug/criteria/$criterionSlug': typeof AuthenticatedOrganizationsOrganizationSlugCriteriaCriterionSlugIndexRoute
@@ -127,6 +138,7 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteWithChildren
   '/_authenticated/organizations/$organizationSlug/settings/criteria': typeof AuthenticatedOrganizationsOrganizationSlugSettingsCriteriaRoute
   '/_authenticated/organizations/$organizationSlug/criteria/': typeof AuthenticatedOrganizationsOrganizationSlugCriteriaIndexRoute
+  '/_authenticated/organizations/$organizationSlug/interviewers/': typeof AuthenticatedOrganizationsOrganizationSlugInterviewersIndexRoute
   '/_authenticated/organizations/$organizationSlug/opening-types/': typeof AuthenticatedOrganizationsOrganizationSlugOpeningTypesIndexRoute
   '/_authenticated/organizations/$organizationSlug/openings/': typeof AuthenticatedOrganizationsOrganizationSlugOpeningsIndexRoute
   '/_authenticated/organizations/$organizationSlug/criteria/$criterionSlug/': typeof AuthenticatedOrganizationsOrganizationSlugCriteriaCriterionSlugIndexRoute
@@ -141,6 +153,7 @@ export interface FileRouteTypes {
     | '/'
     | '/organizations/$organizationSlug/settings/criteria'
     | '/organizations/$organizationSlug/criteria/'
+    | '/organizations/$organizationSlug/interviewers/'
     | '/organizations/$organizationSlug/opening-types/'
     | '/organizations/$organizationSlug/openings/'
     | '/organizations/$organizationSlug/criteria/$criterionSlug/'
@@ -153,6 +166,7 @@ export interface FileRouteTypes {
     | '/'
     | '/organizations/$organizationSlug/settings/criteria'
     | '/organizations/$organizationSlug/criteria'
+    | '/organizations/$organizationSlug/interviewers'
     | '/organizations/$organizationSlug/opening-types'
     | '/organizations/$organizationSlug/openings'
     | '/organizations/$organizationSlug/criteria/$criterionSlug'
@@ -166,6 +180,7 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/_authenticated/organizations/$organizationSlug/settings/criteria'
     | '/_authenticated/organizations/$organizationSlug/criteria/'
+    | '/_authenticated/organizations/$organizationSlug/interviewers/'
     | '/_authenticated/organizations/$organizationSlug/opening-types/'
     | '/_authenticated/organizations/$organizationSlug/openings/'
     | '/_authenticated/organizations/$organizationSlug/criteria/$criterionSlug/'
@@ -201,6 +216,13 @@ declare module '@tanstack/react-router' {
       path: '/organizations/$organizationSlug/criteria'
       fullPath: '/organizations/$organizationSlug/criteria/'
       preLoaderRoute: typeof AuthenticatedOrganizationsOrganizationSlugCriteriaIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/organizations/$organizationSlug/interviewers/': {
+      id: '/_authenticated/organizations/$organizationSlug/interviewers/'
+      path: '/organizations/$organizationSlug/interviewers'
+      fullPath: '/organizations/$organizationSlug/interviewers/'
+      preLoaderRoute: typeof AuthenticatedOrganizationsOrganizationSlugInterviewersIndexRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/organizations/$organizationSlug/opening-types/': {
@@ -265,6 +287,7 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedRouteChildren {
   AuthenticatedOrganizationsOrganizationSlugSettingsCriteriaRoute: typeof AuthenticatedOrganizationsOrganizationSlugSettingsCriteriaRoute
   AuthenticatedOrganizationsOrganizationSlugCriteriaIndexRoute: typeof AuthenticatedOrganizationsOrganizationSlugCriteriaIndexRoute
+  AuthenticatedOrganizationsOrganizationSlugInterviewersIndexRoute: typeof AuthenticatedOrganizationsOrganizationSlugInterviewersIndexRoute
   AuthenticatedOrganizationsOrganizationSlugOpeningTypesIndexRoute: typeof AuthenticatedOrganizationsOrganizationSlugOpeningTypesIndexRoute
   AuthenticatedOrganizationsOrganizationSlugOpeningsIndexRoute: typeof AuthenticatedOrganizationsOrganizationSlugOpeningsIndexRoute
   AuthenticatedOrganizationsOrganizationSlugCriteriaCriterionSlugIndexRoute: typeof AuthenticatedOrganizationsOrganizationSlugCriteriaCriterionSlugIndexRoute
@@ -279,6 +302,8 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
     AuthenticatedOrganizationsOrganizationSlugSettingsCriteriaRoute,
   AuthenticatedOrganizationsOrganizationSlugCriteriaIndexRoute:
     AuthenticatedOrganizationsOrganizationSlugCriteriaIndexRoute,
+  AuthenticatedOrganizationsOrganizationSlugInterviewersIndexRoute:
+    AuthenticatedOrganizationsOrganizationSlugInterviewersIndexRoute,
   AuthenticatedOrganizationsOrganizationSlugOpeningTypesIndexRoute:
     AuthenticatedOrganizationsOrganizationSlugOpeningTypesIndexRoute,
   AuthenticatedOrganizationsOrganizationSlugOpeningsIndexRoute:

@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAccount } from '@umbrine/auth';
 import { useUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
 import { openingsApi, type Opening, type OpeningDraft } from '../api';
+import type { components } from '@umbrine/api-client/schema';
 
 export function useOpeningEditor(organizationSlug: string, initial: Opening, canMaintain: boolean) {
   const account = useAccount();
@@ -29,6 +30,12 @@ export function useOpeningEditor(organizationSlug: string, initial: Opening, can
       client.invalidateQueries({ queryKey: ['openings', account.user.id, organizationSlug] }),
       client.invalidateQueries({
         queryKey: ['opening-history', account.user.id, organizationSlug, initial.slug],
+      }),
+      client.invalidateQueries({
+        queryKey: ['opening-interviewer-pool', account.user.id, organizationSlug, initial.slug],
+      }),
+      client.invalidateQueries({
+        queryKey: ['interviewer-candidates', account.user.id, organizationSlug, initial.slug],
       }),
     ]);
   };
@@ -93,6 +100,44 @@ export function useOpeningEditor(organizationSlug: string, initial: Opening, can
     reload,
     editable: canMaintain,
     error: save.error ?? reload.error,
+    changeCriterionRevision: (
+      source: components['schemas']['OpeningCriterionSource'],
+      revision: number,
+    ) => {
+      if (!source.isInherited) {
+        setContent({
+          ...content,
+          additionalCriteria: content.additionalCriteria.map((item) =>
+            item.criterionSlug === source.criterionSlug ? { ...item, revision } : item,
+          ),
+        });
+        return;
+      }
+      const current = content.requirements.find(
+        (item) => item.criterionSlug === source.criterionSlug,
+      ) ?? {
+        criterionSlug: source.criterionSlug,
+        targetLevelKey: null,
+        priority: null,
+        assessmentNotes: '',
+        isExcluded: false,
+        revisionOverride: null,
+      };
+      setContent({
+        ...content,
+        requirements: [
+          ...content.requirements.filter((item) => item.criterionSlug !== source.criterionSlug),
+          { ...current, revisionOverride: revision },
+        ],
+      });
+    },
+    resetCriterionRevision: (criterionSlug: string) =>
+      setContent({
+        ...content,
+        requirements: content.requirements.map((item) =>
+          item.criterionSlug === criterionSlug ? { ...item, revisionOverride: null } : item,
+        ),
+      }),
     update: (next: OpeningDraft) => {
       setContent(next);
     },

@@ -23,6 +23,7 @@ export function OpeningHistory({
   });
   const titles: Record<string, string> = {
     'opening.proposal-applied': t(($) => $['openings.history.proposal-applied']),
+    'opening.interviewer-pool-saved': t(($) => $['pool.history.saved']),
     'opening.created': t(($) => $['openings.history.created']),
     'opening.draft-saved': t(($) => $['openings.history.draft-saved']),
   };
@@ -67,7 +68,7 @@ function OpeningSnapshot({ payload }: { payload: unknown }) {
   const { t } = useTranslation('hiring');
   const detail = record(record(payload)?.Opening);
   const draft = record(detail?.Draft);
-  if (!draft) return null;
+  if (!draft) return <OpeningPoolSnapshot payload={payload} />;
   const source = record(detail?.Source);
   const criteria = Array.isArray(source?.Criteria) ? source.Criteria : [];
   const requirements = Array.isArray(draft.Requirements) ? draft.Requirements : [];
@@ -116,6 +117,32 @@ function OpeningSnapshot({ payload }: { payload: unknown }) {
           );
         })}
       </ul>
+    </div>
+  );
+}
+
+function OpeningPoolSnapshot({ payload }: { payload: unknown }) {
+  const { t } = useTranslation('hiring');
+  const pool = record(record(payload)?.Pool);
+  if (!pool) return null;
+  const members = Array.isArray(pool.Members)
+    ? pool.Members.map(record).filter((row) => row !== null)
+    : [];
+  return (
+    <div className="grid gap-2 text-sm">
+      <h4 className="m-0 text-sm font-semibold">{t(($) => $['pool.title'])}</h4>
+      {members.length === 0 ? (
+        <p className="m-0">{t(($) => $['pool.empty'])}</p>
+      ) : (
+        <ul className="m-0 grid gap-2 pl-4">
+          {members.map((member) => (
+            <li key={text(member.PersonId)}>
+              {text(member.DisplayName) ||
+                t(($) => $['pool.unknownMember'], { id: text(member.PersonId) })}
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

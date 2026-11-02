@@ -63,6 +63,10 @@
   --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
 }
 @layer base {
+  /* Reserve desktop scrollbar space before Base UI locks scrolling for menus and dialogs. */
+  html {
+    scrollbar-gutter: stable;
+  }
   * {
     box-sizing: border-box;
   }

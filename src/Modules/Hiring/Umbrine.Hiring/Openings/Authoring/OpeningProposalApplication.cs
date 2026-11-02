@@ -46,6 +46,8 @@ internal sealed class OpeningProposalApplication(
                 {
                     OpeningType = new(selection.Slug, selection.Revision),
                     AdditionalCriteria = [],
+                    // Compare the observed type itself; manual revision selections belong to this Opening.
+                    Requirements = [],
                 };
                 await sources.LockAsync([currentDraft], cancellationToken);
                 var currentSource = await sources.ResolveAsync(currentDraft, cancellationToken);
@@ -112,7 +114,18 @@ internal sealed class OpeningProposalApplication(
             Description = proposal.Description,
             Requirements = draft
                 .Requirements.Where(x => !requirements.Any(y => y.CriterionSlug == x.CriterionSlug))
-                .Concat(requirements)
+                .Concat(
+                    requirements.Select(requirement =>
+                        requirement with
+                        {
+                            RevisionOverride = draft
+                                .Requirements.SingleOrDefault(existing =>
+                                    existing.CriterionSlug == requirement.CriterionSlug
+                                )
+                                ?.RevisionOverride,
+                        }
+                    )
+                )
                 .ToArray(),
         };
         var detail = await authoring.ApplyProposalAsync(

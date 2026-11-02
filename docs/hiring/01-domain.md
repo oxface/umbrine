@@ -43,7 +43,9 @@ A specific hiring need with its requirements and hiring process. It need not be 
 A reusable assessment scope for a kind of hiring need, such as .NET Developer. Its main purpose is to identify assessment areas; specific Opening requirements determine the applicable expectations. It is independent of seniority; any overall seniority assessment is a separate criterion added to the Opening.
 
 **Interviewer pool**:
-People eligible and willing to assess particular technologies or areas. Pool membership is distinct from assignment to an Opening or participation in a particular interview.
+An organization's registry of personnel qualified and willing to conduct interviews in particular
+assessment areas. Registry membership is distinct from selection for an Opening or participation
+in an individual interview.
 
 **Opening interviewer pool**:
 The eligible interviewers available for selection for a particular Opening, with their declared
@@ -52,6 +54,10 @@ expertise. It is distinct from the people selected to conduct an individual cand
 **Interviewer expertise**:
 The technologies or assessment areas a person declares they can assess. It describes potential
 coverage, rather than an interview assignment or an approved Growth proficiency rating.
+
+**Interviewer qualification**:
+The organization's recorded scope of a person's ability to assess a Hiring criterion, including
+the relevant rubric and the highest level they can assess. It is separate from their own proficiency.
 
 **Interview coverage**:
 The assessment areas selected participants intend to cover in an interview. One interviewer

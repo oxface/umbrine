@@ -18,6 +18,7 @@ import { ErrorMessage } from '@umbrine/ui/components/error-message';
 import { useDebouncedValue } from '@umbrine/ui/hooks/use-debounced-value';
 import type { components } from '@umbrine/api-client/schema';
 import { api } from '../../features/criteria/api';
+import { useRevisionLabel } from '../revisions/useRevisionLabel';
 type CriterionReference = components['schemas']['OpeningTypeCriterionReference'];
 
 type Summary = components['schemas']['CriterionSummary'];
@@ -34,6 +35,7 @@ export function CriterionRevisionPicker({
   disabled: boolean;
 }) {
   const { t } = useTranslation('hiring');
+  const revisionLabel = useRevisionLabel();
   const account = useAccount();
   const id = useId();
   const [input, setInput] = useState('');
@@ -78,7 +80,14 @@ export function CriterionRevisionPicker({
   );
   const options = revisions.map((x) => ({
     value: String(x.number),
-    label: `${t(($) => $['revision'], { number: x.number })}${x.number === detail.data?.draft?.number ? ` · ${t(($) => $['draft'])}` : ''}`,
+    label: revisionLabel(
+      x.number,
+      x.number === detail.data?.draft?.number,
+      x.number === detail.data?.draft?.number
+        ? detail.data?.draftUpdatedAt
+        : detail.data?.publishedRevisions.find((revision) => revision.number === x.number)
+            ?.publishedAt,
+    ),
   }));
   return (
     <div className="grid min-w-0 gap-4 rounded-lg border border-border p-4">

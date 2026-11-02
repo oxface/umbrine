@@ -11,6 +11,8 @@ export function useHiringPermissions(organizationSlug: string) {
   const has = (name: string) => query.data?.includes(name) ?? false;
   return {
     ...query,
+    canMaintainInterviewers: has('hiring.interviewers.maintain'),
+    canViewInterviewers: has('hiring.interviewers.view') || has('hiring.interviewers.maintain'),
     canMaintain: has('hiring.criteria.maintain'),
     canViewCriteria: has('hiring.criteria.view') || has('hiring.criteria.maintain'),
     canMaintainOpenings: has('hiring.openings.maintain'),

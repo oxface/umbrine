@@ -15,6 +15,26 @@ the particular coverage assigned for an interview and from approved Growth profi
 The Opening's main preparation concern is its eligible interviewer pool. Compare expertise with
 the Opening's effective requirements: selected Opening type scope plus Opening-specific additions,
 exclusions, targets and priorities. Candidate context is not required to maintain that pool.
+
+The organization-wide interviewer pool is a top-level Hiring registry of qualified personnel,
+with their assessment areas and willingness to interview. Personnel owns the person identity;
+Hiring owns interviewer registration and qualifications. An Opening selects its own pool from
+that registry. Registration and selection grant no application permissions.
+
+For each Hiring criterion, qualification records the highest rubric level the person is qualified
+to assess, not their own Growth proficiency. Preserve the rubric context for that qualification;
+changed revisions or different scales must not silently become equivalent qualifications.
+Technology labels provide additional context without establishing criterion qualification.
+Several interviewers can qualify for the same criterion, and PM and technical interviewers can
+cover complementary areas. Full Opening coverage remains optional. Uncovered included criteria
+are preparation warnings, not a save gate. Excluded criteria do not require coverage. Inactive members remain visible in
+saved pools and history but do not count toward coverage or appear for new selection.
+
+Expertise belongs to the organization, rather than one Opening. Its changes affect current
+coverage wherever that person is selected. Pool and expertise changes retain attributable history
+and have separate versions from Opening authoring. Registry maintenance is separate from Opening selection authority; source visibility follows
+the [delivered authority boundaries](03-interviewer-pools-implementation.md#authority-and-persistence).
+
 Later participant selection should also consider the candidate's relevant technologies and areas
 to verify, rather than selecting people from the Opening type alone. Reusable pool defaults or
 links on Opening types remain focused design.
@@ -24,8 +44,11 @@ assess .NET, React, Angular, AI-augmented development and AI engineering can cov
 in a solo interview. Different areas do not automatically require different people. Several
 participants can also assess overlapping areas, retaining their independent contributions.
 
-Future selection assistance may compare declared expertise with the intended interview coverage
-to suggest suitable people and reveal whether another interviewer would help cover gaps.
+Selection assistance can compare qualifications with the Opening scope and targets to show,
+for example, coverage of 14 of 15 criteria and the remaining gap. Show the combined coverage of
+the selected people as well as what another eligible interviewer would add. These suggestions
+can be deterministic; they do not require inference.
+
 Availability, workload and requested participant counts can extend that assistance later; they
 are not prerequisites for manually choosing participants. Intended coverage is a preparation aid,
 not proof that a criterion was actually assessed. Unassessed criteria retain their ordinary meaning.

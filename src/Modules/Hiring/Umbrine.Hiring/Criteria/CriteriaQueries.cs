@@ -15,6 +15,19 @@ internal sealed class CriterionListItem
 
 internal static class CriteriaQueries
 {
+    internal static Task<DateTimeOffset?> LastChangeTimeAsync(
+        HiringDbContext db,
+        Guid criterionId,
+        CancellationToken cancellationToken
+    )
+    {
+        var key = criterionId.ToString("D");
+        return db.Set<AuditRecord>()
+            .AsNoTracking()
+            .Where(x => x.SubjectKey == key && x.SubjectType == "criterion")
+            .MaxAsync(x => (DateTimeOffset?)x.OccurredAt, cancellationToken);
+    }
+
     // Publication time comes from the existing transactional audit, not a draft save timestamp.
     internal static async Task<IReadOnlyDictionary<int, DateTimeOffset>> PublicationTimesAsync(
         HiringDbContext db,

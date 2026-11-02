@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Umbrine.Access.Contracts;
 using Umbrine.Personnel.Contracts;
+using Umbrine.Personnel.Directory;
 using Umbrine.Personnel.Persistence;
 
 namespace Umbrine.Personnel;
@@ -24,6 +25,7 @@ public static class PersonnelRegistration
             )
         );
         services.AddScoped<IPeople, People>();
+        services.AddScoped<IPersonnelDirectory, PersonnelDirectory>();
         return services;
     }
 }

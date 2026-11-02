@@ -6,6 +6,7 @@ using Gloaming.Persistence.EntityFrameworkCore;
 using Gloaming.Tenancy;
 using Microsoft.EntityFrameworkCore;
 using Umbrine.Hiring.Criteria;
+using Umbrine.Hiring.Interviewers;
 using Umbrine.Hiring.Openings;
 using Umbrine.Hiring.OpeningTypes;
 
@@ -23,6 +24,8 @@ public sealed class HiringDbContext(
     internal DbSet<CriterionRevisionRow> Revisions => Set<CriterionRevisionRow>();
     internal DbSet<CriterionConversationRow> Conversations => Set<CriterionConversationRow>();
     internal DbSet<Opening> Openings => Set<Opening>();
+    internal DbSet<InterviewerExpertise> InterviewerExpertise => Set<InterviewerExpertise>();
+    internal DbSet<OpeningInterviewerPool> OpeningInterviewerPools => Set<OpeningInterviewerPool>();
     internal DbSet<OpeningConversationRow> OpeningConversations => Set<OpeningConversationRow>();
     internal DbSet<OpeningType> OpeningTypes => Set<OpeningType>();
     internal DbSet<OpeningTypeRevisionRow> OpeningTypeRevisions => Set<OpeningTypeRevisionRow>();
@@ -71,6 +74,20 @@ public sealed class HiringDbContext(
             );
         modelBuilder
             .Entity<OpeningTypeConversationRow>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<InterviewerExpertise>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<OpeningInterviewerPool>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,

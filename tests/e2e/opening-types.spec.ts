@@ -4,6 +4,8 @@ import { hiringOrigin } from './environment';
 import { register } from './identity';
 import type { components } from '../../packages/api-client/src/generated/api';
 
+test.use({ actionTimeout: 15_000 });
+
 test('Opening types share criterion revisions, enforce publication, retain history and support mobile authoring', async ({
   page,
   context,
@@ -108,9 +110,10 @@ test('Opening types share criterion revisions, enforce publication, retain histo
       .fill(name);
     await hiring.getByRole('option', { name, exact: true }).click();
     await definition.getByRole('combobox', { name: 'Criterion revision', exact: true }).click();
-    await hiring
-      .getByRole('option', { name: `Revision 1${draft ? ' · Draft' : ''}`, exact: true })
-      .click();
+    const revision = hiring.getByRole('option', { name: /^Revision 1 ·/ });
+    await expect(revision).toContainText(draft ? 'Draft' : 'Published');
+    await expect(revision).toContainText(draft ? 'Updated' : 'Published');
+    await revision.click();
     await definition.getByRole('button', { name: 'Add criterion', exact: true }).click();
     await expect(saved).toBeVisible();
   }

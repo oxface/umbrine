@@ -102,6 +102,7 @@ public static class OpeningProposalRules
             );
             if (
                 criterion is null
+                || requirement.RevisionOverride is not null
                 || requirement.TargetLevelKey is { } key
                     && !criterion.Content.Levels.Any(x => x.Key == key)
                 || requirement.IsExcluded && !criterion.IsInherited

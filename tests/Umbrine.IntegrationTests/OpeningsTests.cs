@@ -487,6 +487,154 @@ public sealed class OpeningsTests(FoundationFixture fixture)
         );
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task OpeningRevisionOverride_SaveAndAssistedAdoption_PreservesLocalSelectionAndSupportsReset(
+        bool inferScope
+    )
+    {
+        var data = await PrepareAsync();
+        OpeningDetail opening;
+        long typeVersion;
+        await using (var scope = fixture.Services(data.Owner, data.Organization))
+        {
+            var criteria = scope.GetRequiredService<ICriteriaService>();
+            var criterion = await criteria.GetAsync(data.Criterion, Token);
+            criterion = await criteria.PublishAsync(data.Criterion, criterion.Version, Token);
+            criterion = await criteria.ReviseAsync(data.Criterion, criterion.Version, Token);
+            criterion = await criteria.SaveDraftAsync(
+                data.Criterion,
+                new(
+                    criterion.Draft!.Content with
+                    {
+                        Description = "Updated testing rubric",
+                    },
+                    "",
+                    criterion.Version
+                ),
+                Token
+            );
+            await criteria.PublishAsync(data.Criterion, criterion.Version, Token);
+            typeVersion = (
+                await scope.GetRequiredService<IOpeningTypesService>().GetAsync(data.Type, Token)
+            ).Version;
+            opening = await CreateAsync(scope, data.Type);
+            var service = scope.GetRequiredService<IOpeningsService>();
+            opening = await service.SaveDraftAsync(
+                opening.Slug,
+                new(
+                    opening.Draft with
+                    {
+                        Requirements =
+                        [
+                            new(
+                                data.Criterion,
+                                "strong",
+                                OpeningPriority.High,
+                                "Preserve expectations",
+                                false
+                            )
+                            {
+                                RevisionOverride = 2,
+                            },
+                        ],
+                    },
+                    opening.Version,
+                    opening.SourceVersion
+                ),
+                Token
+            );
+            Assert.Equal(2, Assert.Single(opening.Source.Criteria).Revision);
+            Assert.True(opening.Source.Criteria[0].IsInherited);
+            Assert.Equal(
+                1,
+                Assert.Single((await CreateAsync(scope, data.Type)).Source.Criteria).Revision
+            );
+            await Assert.ThrowsAsync<CriterionNotFoundException>(() =>
+                service.SaveDraftAsync(
+                    opening.Slug,
+                    new(
+                        opening.Draft with
+                        {
+                            Requirements =
+                            [
+                                opening.Draft.Requirements[0] with
+                                {
+                                    RevisionOverride = 999,
+                                },
+                            ],
+                        },
+                        opening.Version,
+                        opening.SourceVersion
+                    ),
+                    Token
+                )
+            );
+        }
+
+        await using (var scope = fixture.Services(data.Owner, data.Organization))
+        {
+            var service = scope.GetRequiredService<IOpeningsService>();
+            opening = await service.GetAsync(opening.Slug, Token);
+            Assert.Equal(2, Assert.Single(opening.Draft.Requirements).RevisionOverride);
+            var conversations = scope.GetRequiredService<IOpeningConversations>();
+            var conversation = await conversations.GenerateProposalAsync(
+                opening.Slug,
+                new(
+                    opening.Version,
+                    opening.SourceVersion,
+                    inferScope
+                        ? "infer scope and cover AI Engineering"
+                        : "Set Strong targets and High priority."
+                ),
+                Token
+            );
+            opening = await conversations.ApplyProposalAsync(
+                opening.Slug,
+                conversation.Id,
+                new(opening.Version, conversation.Version),
+                Token
+            );
+            Assert.Equal(
+                2,
+                opening
+                    .Draft.Requirements.Single(x => x.CriterionSlug == data.Criterion)
+                    .RevisionOverride
+            );
+            Assert.Equal(
+                2,
+                opening.Source.Criteria.Single(x => x.CriterionSlug == data.Criterion).Revision
+            );
+            Assert.Equal(
+                typeVersion,
+                (
+                    await scope
+                        .GetRequiredService<IOpeningTypesService>()
+                        .GetAsync(data.Type, Token)
+                ).Version
+            );
+            opening = await service.SaveDraftAsync(
+                opening.Slug,
+                new(
+                    opening.Draft with
+                    {
+                        Requirements = opening
+                            .Draft.Requirements.Select(x => x with { RevisionOverride = null })
+                            .ToArray(),
+                    },
+                    opening.Version,
+                    opening.SourceVersion
+                ),
+                Token
+            );
+            Assert.Equal(
+                1,
+                opening.Source.Criteria.Single(x => x.CriterionSlug == data.Criterion).Revision
+            );
+        }
+    }
+
     [Fact]
     public async Task Openings_TailoredRequirements_PreserveLibraryAndAttributedHistory()
     {

@@ -1,4 +1,6 @@
 export default {
+  'permission.hiring.interviewers.view': 'View Hiring interviewer registry',
+  'permission.hiring.interviewers.maintain': 'Manage Hiring interviewer registry',
   'permission.hiring.openings.view': 'View Hiring openings',
   'permission.hiring.openings.maintain': 'Maintain Hiring openings',
 

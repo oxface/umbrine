@@ -84,7 +84,11 @@ public sealed record OpeningTypeDetail(
     OpeningTypeRevision? Draft,
     OpeningTypeRevision? Published,
     IReadOnlyList<PublishedOpeningTypeRevision> PublishedRevisions
-);
+)
+{
+    /// <summary>Time of the latest saved draft change, from the transactional audit.</summary>
+    public DateTimeOffset? DraftUpdatedAt { get; init; }
+}
 
 public sealed record SaveOpeningTypeDraft(OpeningTypeDraft Content, long ExpectedVersion);
 

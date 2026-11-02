@@ -337,7 +337,12 @@ internal sealed class OpeningTypesService(
                     x.PublishedAt!.Value
                 ))
                 .ToArray()
-        );
+        )
+        {
+            DraftUpdatedAt = draft is null
+                ? null
+                : await OpeningTypesQueries.LastChangeTimeAsync(db, type.Id, cancellationToken),
+        };
     }
 
     public async Task<OpeningTypeAuthoringTarget> GetTargetAsync(
