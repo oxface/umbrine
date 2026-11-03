@@ -98,6 +98,14 @@ Hiring provides a practical during-interview workspace with relevant Opening/can
 
 An interview plan is reusable across candidates. Its primary basis is the Opening's requirements, the interviewer's intended focus and available time, with prepared questions or exercises. Preparing another candidate does not require generating a new plan.
 
+Clarified 3 November 2026: the Opening interview plan is the reusable blueprint for one or more
+interviewers. It supports an overall time budget and ordered topic sections, each with assigned
+interviewer(s), suggested duration and selected questions or exercises with interviewer guidance.
+Several interviewers share the plan while retaining independent assessment contributions. The plan
+remains an adaptable guide, not a mandatory script or timer. Reusable content authoring precedes
+this plan-building slice; candidate-specific briefs remain separate.
+
+
 A candidate brief examines the particular candidate's permitted CV and selected notes against the Opening's requirements. It highlights relevant background, claims and apparent gaps or uncertainty to verify during the interview. Distinguish missing or unclear evidence in that background from an assessed lack of ability; a preparation brief does not itself establish proficiency or a hiring recommendation.
 
 Both outputs can be drafted with AI and remain subject to human review and adoption. Their selected v1 depth and the plan-context boundary for briefs live in [Hiring v1 scope](02-v1-scope.md#preparation-outputs).

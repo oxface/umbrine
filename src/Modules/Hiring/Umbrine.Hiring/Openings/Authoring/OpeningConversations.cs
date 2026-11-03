@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Umbrine.Hiring.Authoring;
+using Umbrine.Hiring.Contracts.Authoring;
 using Umbrine.Hiring.Contracts.Criteria;
 using Umbrine.Hiring.Contracts.Openings;
 using Umbrine.Hiring.Criteria;
@@ -177,7 +178,7 @@ internal sealed class OpeningConversations(
             () =>
                 workflow.RunDecisionAsync(
                     row,
-                    new(OpeningReviewDecision.Refine, input),
+                    new(AuthoringReviewDecision.Refine, input),
                     cancellationToken
                 ),
             cancellationToken
@@ -223,7 +224,11 @@ internal sealed class OpeningConversations(
         if (target.Detail.SourceVersion != row.SourceVersion)
             throw new HiringConflictException();
         var applied = await application.ApplyAsync(target, row, cancellationToken);
-        await workflow.RunDecisionAsync(row, new(OpeningReviewDecision.Accept), cancellationToken);
+        await workflow.RunDecisionAsync(
+            row,
+            new(AuthoringReviewDecision.Accept),
+            cancellationToken
+        );
         row.Proposal = applied.Proposal;
         row.InputVersion = opening.Version;
         row.SourceVersion = applied.Opening.SourceVersion;
@@ -254,7 +259,11 @@ internal sealed class OpeningConversations(
             request.ConversationVersion,
             cancellationToken
         );
-        await workflow.RunDecisionAsync(row, new(OpeningReviewDecision.Discard), cancellationToken);
+        await workflow.RunDecisionAsync(
+            row,
+            new(AuthoringReviewDecision.Discard),
+            cancellationToken
+        );
         await AppendTranscriptEntryAsync(row, "activity", "discarded", cancellationToken);
         row.Status = "discarded";
         row.Version++;

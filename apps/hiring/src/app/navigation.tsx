@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router';
 import {
   BriefcaseBusinessIcon,
   LayersIcon,
+  BookOpenIcon,
   ListChecksIcon,
   Settings2Icon,
   UsersIcon,
@@ -33,6 +34,12 @@ export const navigationDefinitions = [
     labelKey: 'types.title',
     icon: LayersIcon,
     to: '/organizations/$organizationSlug/opening-types',
+  },
+  {
+    id: 'interview-content',
+    labelKey: 'content.title',
+    icon: BookOpenIcon,
+    to: '/organizations/$organizationSlug/interview-content',
   },
   {
     id: 'defaults',

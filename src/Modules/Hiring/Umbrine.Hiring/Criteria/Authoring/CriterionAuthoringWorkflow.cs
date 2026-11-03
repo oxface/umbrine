@@ -1,13 +1,15 @@
 using Microsoft.Agents.AI;
 using Microsoft.Agents.AI.Workflows;
 using Microsoft.Extensions.AI;
+using Umbrine.Hiring.Authoring;
+using Umbrine.Hiring.Contracts.Authoring;
 using Umbrine.Hiring.Contracts.Criteria;
 
 namespace Umbrine.Hiring.Criteria.Authoring;
 
 public static class CriterionAuthoringWorkflow
 {
-    public const string DefinitionVersion = "criterion-authoring-v8";
+    public const string DefinitionVersion = "criterion-authoring-v9";
     private const string StateScope = DefinitionVersion;
 
     public static Workflow Build(
@@ -20,10 +22,14 @@ public static class CriterionAuthoringWorkflow
         var prepare = new PrepareInput();
         var draft = new CriterionDraftingSteps(client, model, options, history);
         var proposal = new PrepareReview();
-        var review = RequestPort.Create<CriterionReviewRequest, CriterionReviewResponse>(
-            "criterion-review"
+        var review = RequestPort.Create<
+            CriterionReviewRequest,
+            AuthoringReviewResponse<CriterionDraftInput>
+        >("criterion-review");
+        var decide = new AuthoringReviewExecutor<CriterionDraftInput, CriterionDraft>(
+            "criterion-decision",
+            StateScope
         );
-        var decide = new ReviewDecision();
 
         return draft
             .AddTo(new WorkflowBuilder(prepare))
@@ -74,72 +80,6 @@ public static class CriterionAuthoringWorkflow
                 new CriterionReviewRequest(result.Content),
                 cancellationToken: cancellationToken
             );
-        }
-    }
-
-    [SendsMessage(typeof(CriterionDraftInput))]
-    [YieldsOutput(typeof(CriterionAuthoringOutcome))]
-    private sealed class ReviewDecision() : Executor<CriterionReviewResponse>("criterion-decision")
-    {
-        public override async ValueTask HandleAsync(
-            CriterionReviewResponse response,
-            IWorkflowContext context,
-            CancellationToken cancellationToken = default
-        )
-        {
-            var proposal =
-                await context.ReadStateAsync<CriterionDraft>(
-                    "proposal",
-                    StateScope,
-                    cancellationToken
-                ) ?? throw new InvalidOperationException("No proposal is awaiting review.");
-            switch (response.Decision)
-            {
-                case CriterionReviewDecision.Accept:
-                    await context.YieldOutputAsync(
-                        new CriterionAuthoringOutcome(true, proposal),
-                        cancellationToken
-                    );
-                    break;
-                case CriterionReviewDecision.Discard:
-                    await context.YieldOutputAsync(
-                        new CriterionAuthoringOutcome(false, null),
-                        cancellationToken
-                    );
-                    break;
-                case CriterionReviewDecision.Refine:
-                    ArgumentException.ThrowIfNullOrWhiteSpace(response.Feedback);
-                    var input =
-                        await context.ReadStateAsync<CriterionDraftInput>(
-                            "input",
-                            StateScope,
-                            cancellationToken
-                        )
-                        ?? throw new InvalidOperationException(
-                            "No input is available for refinement."
-                        );
-                    await context.SendMessageAsync(
-                        input with
-                        {
-                            CurrentDraft = response.CurrentDraft ?? proposal,
-                            Notes = response.CurrentNotes ?? input.Notes,
-                            Scope = response.Scope ?? input.Scope,
-                            RatingScale =
-                                response
-                                    .CurrentDraft?.Levels.Select(x => new RatingScaleLevel(
-                                        x.Key,
-                                        x.Label
-                                    ))
-                                    .ToArray()
-                                ?? input.RatingScale,
-                            Feedback = response.Feedback,
-                        },
-                        cancellationToken: cancellationToken
-                    );
-                    break;
-                default:
-                    throw new ArgumentException("Unknown review decision.");
-            }
         }
     }
 }

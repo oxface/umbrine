@@ -18,7 +18,7 @@ export default {
   'activity.failed': 'The request failed. You can try again.',
   'activity.updated': 'Conversation updated',
   stale:
-    'The draft or background notes have changed. Refine this proposal using the latest saved content before applying it.',
+    'The draft, background notes or selected source definitions have changed. Refine this proposal using the latest saved content before applying it.',
   proposal: 'Proposed changes',
   apply: 'Apply proposal',
   discard: 'Discard proposal',

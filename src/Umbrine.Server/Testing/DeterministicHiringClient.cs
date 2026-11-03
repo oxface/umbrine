@@ -23,6 +23,10 @@ internal sealed class DeterministicHiringClient : IHiringChatClientFactory
         )
         {
             cancellationToken.ThrowIfCancellationRequested();
+            if (Umbrine.Server.Testing.InterviewContentFixtureResponses.IsContent(messages))
+                return Task.FromResult(
+                    Umbrine.Server.Testing.InterviewContentFixtureResponses.Respond(messages)
+                );
             if (Umbrine.Server.Testing.OpeningFixtureResponses.IsOpening(messages))
                 return Task.FromResult(
                     Umbrine.Server.Testing.OpeningFixtureResponses.Respond(messages)

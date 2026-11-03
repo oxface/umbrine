@@ -1,6 +1,8 @@
 using Microsoft.Agents.AI;
 using Microsoft.Agents.AI.Workflows;
 using Microsoft.Extensions.AI;
+using Umbrine.Hiring.Authoring;
+using Umbrine.Hiring.Contracts.Authoring;
 using Umbrine.Hiring.Contracts.OpeningTypes;
 using Umbrine.Hiring.Criteria.Authoring;
 
@@ -9,7 +11,7 @@ namespace Umbrine.Hiring.OpeningTypes.Authoring;
 /// <summary>Composes planning, shared criterion drafting and native human review in one checkpointed graph.</summary>
 internal static partial class OpeningTypeAuthoringWorkflow
 {
-    public const string DefinitionVersion = "opening-type-authoring-v4";
+    public const string DefinitionVersion = "opening-type-authoring-v5";
     private const string StateScope = DefinitionVersion;
 
     public static Workflow Build(
@@ -42,10 +44,15 @@ internal static partial class OpeningTypeAuthoringWorkflow
             maximumCriterionDrafts
         );
         var assemble = new AssembleProposal(references);
-        var review = RequestPort.Create<OpeningTypeReviewRequest, OpeningTypeReviewResponse>(
-            "opening-type-review"
+        var review = RequestPort.Create<
+            OpeningTypeReviewRequest,
+            AuthoringReviewResponse<OpeningTypeDraftInput>
+        >("opening-type-review");
+        var decide = new AuthoringReviewExecutor<OpeningTypeDraftInput, OpeningTypeProposal>(
+            "opening-type-decision",
+            StateScope
         );
-        var decide = new ReviewDecision();
+        var continueReview = new ContinueReview();
         var builder = criteria
             .AddTo(new WorkflowBuilder(prepare))
             .WithName(DefinitionVersion)
@@ -59,7 +66,8 @@ internal static partial class OpeningTypeAuthoringWorkflow
             .AddEdge(assemble, review)
             .AddEdge(review, decide)
             .AddEdge(decide, prepare)
-            .AddEdge(decide, review)
+            .AddEdge(decide, continueReview)
+            .AddEdge(continueReview, review)
             .WithOutputFrom(decide)
             .Build();
     }

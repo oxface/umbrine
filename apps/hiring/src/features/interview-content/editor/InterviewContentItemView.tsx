@@ -1,0 +1,149 @@
+import { Link } from '@tanstack/react-router';
+import { useQuery } from '@tanstack/react-query';
+import { useAccount } from '@umbrine/auth';
+import { useTranslation } from '@umbrine/i18n';
+import { AssistantWorkspace } from '@umbrine/assistant';
+import { QueryContent } from '@umbrine/ui/components/query-content';
+import { RecordTabs } from '@umbrine/ui/components/record-tabs';
+import { ErrorMessage } from '@umbrine/ui/components/error-message';
+import { Button } from '@umbrine/ui/components/button';
+import { api, type ContentItem } from '../api';
+import { useHiringPermissions } from '../../../shared/access/useHiringPermissions';
+import { useInterviewContentEditor } from './useInterviewContentEditor';
+import { InterviewContentDefinition } from './InterviewContentDefinition';
+import { InterviewContentAssistant } from './InterviewContentAssistant';
+import { InterviewContentHistory } from './InterviewContentHistory';
+import { InterviewContentRevisions } from '../revisions/InterviewContentRevisions';
+
+export function InterviewContentItemView({
+  organizationSlug,
+  itemSlug,
+}: {
+  organizationSlug: string;
+  itemSlug: string;
+}) {
+  const { t } = useTranslation('hiring');
+  const account = useAccount();
+  const permissions = useHiringPermissions(organizationSlug);
+  const query = useQuery({
+    queryKey: ['interview-content', account.user.id, organizationSlug, itemSlug],
+    queryFn: () => api.get(organizationSlug, itemSlug),
+    refetchInterval: (query) =>
+      query.state.data?.sources.some((source) => !source.isPublished) ? 10000 : false,
+    meta: { errorDisplay: 'inline' },
+  });
+  return (
+    <div className="grid min-w-0 gap-6">
+      <Link
+        to="/organizations/$organizationSlug/interview-content"
+        params={{ organizationSlug }}
+        className="text-sm text-muted-foreground hover:text-foreground"
+      >
+        ← {t(($) => $['content.title'])}
+      </Link>
+      <QueryContent state={query} loading={t(($) => $['content.loading'])}>
+        {(record) => (
+          <InterviewContentRecord
+            key={`${organizationSlug}:${itemSlug}`}
+            organizationSlug={organizationSlug}
+            initial={record}
+            canMaintain={permissions.canMaintainContent}
+          />
+        )}
+      </QueryContent>
+    </div>
+  );
+}
+
+function InterviewContentRecord({
+  organizationSlug,
+  initial,
+  canMaintain,
+}: {
+  organizationSlug: string;
+  initial: ContentItem;
+  canMaintain: boolean;
+}) {
+  const { t } = useTranslation('hiring');
+  const editor = useInterviewContentEditor(organizationSlug, initial, canMaintain);
+  const record = editor.record;
+  return (
+    <div className="grid min-w-0 gap-6">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="mb-2 wrap-break-word">
+            {editor.content.text.name || t(($) => $['content.untitled'])}
+          </h1>
+          <p className="m-0 text-sm">
+            {record.draft
+              ? t(($) => $['editingRevision'], { number: record.draft.number })
+              : t(($) => $['publishedStatus'], { number: record.published?.number ?? 0 })}
+          </p>
+        </div>
+        {canMaintain &&
+          (record.draft ? (
+            <Button
+              disabled={editor.dirty || editor.pending || !!editor.save.error}
+              onClick={() => editor.publish.mutate()}
+            >
+              {t(($) => $['publish'])}
+            </Button>
+          ) : (
+            <Button disabled={editor.pending} onClick={() => editor.revise.mutate()}>
+              {t(($) => $['revise'])}
+            </Button>
+          ))}
+      </div>
+      <ErrorMessage error={editor.publish.error ?? editor.revise.error} />
+      {!record.draft && (
+        <p className="rounded-lg bg-muted p-4 text-sm">
+          {t(($) => $['content.publishedImmutable'])}
+        </p>
+      )}
+      <RecordTabs
+        keepMounted
+        label={t(($) => $['content.title'])}
+        items={[
+          {
+            value: 'definition',
+            label: t(($) => $['editor']),
+            content:
+              canMaintain && record.draft ? (
+                <AssistantWorkspace
+                  definitionLabel={t(($) => $['editor'])}
+                  definition={
+                    <InterviewContentDefinition
+                      organizationSlug={organizationSlug}
+                      editor={editor}
+                    />
+                  }
+                  assistant={
+                    <InterviewContentAssistant
+                      organizationSlug={organizationSlug}
+                      editor={editor}
+                    />
+                  }
+                />
+              ) : (
+                <InterviewContentDefinition organizationSlug={organizationSlug} editor={editor} />
+              ),
+          },
+          {
+            value: 'history',
+            label: t(($) => $['history']),
+            content: (
+              <InterviewContentHistory organizationSlug={organizationSlug} itemSlug={record.slug} />
+            ),
+          },
+          {
+            value: 'revisions',
+            label: t(($) => $['revisions']),
+            content: (
+              <InterviewContentRevisions organizationSlug={organizationSlug} record={record} />
+            ),
+          },
+        ]}
+      />
+    </div>
+  );
+}

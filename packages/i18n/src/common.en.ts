@@ -1,4 +1,8 @@
 export default {
+  'permission.hiring.interview-content.view': 'View Hiring interview content',
+  'permission.hiring.interview-content.maintain':
+    'Maintain Hiring interview content (includes publishing)',
+
   'permission.hiring.openings.review':
     'Review assigned Hiring Opening preparation (includes viewing)',
   'permission.hiring.interviewers.view': 'View Hiring interviewer registry',

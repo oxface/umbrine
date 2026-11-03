@@ -5,6 +5,7 @@ using Microsoft.Agents.AI.Workflows;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging;
 using Umbrine.Hiring.Authoring;
+using Umbrine.Hiring.Contracts.Authoring;
 using Umbrine.Hiring.Contracts.Criteria;
 using Umbrine.Hiring.Contracts.Openings;
 using Umbrine.Hiring.Contracts.OpeningTypes;
@@ -61,7 +62,7 @@ internal sealed partial class OpeningWorkflowRunner(
 
     public async Task RunDecisionAsync(
         OpeningConversationRow conversation,
-        OpeningReviewResponse decision,
+        AuthoringReviewResponse<OpeningDraftInput> decision,
         CancellationToken cancellationToken
     )
     {
@@ -83,7 +84,7 @@ internal sealed partial class OpeningWorkflowRunner(
         var graph = BuildWorkflow(client, conversation, references);
         var events = await NativeWorkflowExecution.ResumeAsync<
             OpeningReviewRequest,
-            OpeningReviewResponse
+            AuthoringReviewResponse<OpeningDraftInput>
         >(
             graph,
             new CheckpointInfo(conversation.SessionId, conversation.CheckpointId),
@@ -93,21 +94,21 @@ internal sealed partial class OpeningWorkflowRunner(
             ObserveWorkflowEvent,
             cancellationToken
         );
-        if (decision.Decision is OpeningReviewDecision.Refine or OpeningReviewDecision.Accept)
+        if (decision.Decision is AuthoringReviewDecision.Refine or AuthoringReviewDecision.Accept)
         {
             var proposal = CapturePendingReview(conversation, events);
-            if (decision.Decision == OpeningReviewDecision.Refine)
+            if (decision.Decision == AuthoringReviewDecision.Refine)
                 conversation.Proposal = proposal;
         }
 
         conversation.Catalogue = references.Criteria.Entries;
         conversation.TypeCatalogue = references.Types;
         if (
-            decision.Decision != OpeningReviewDecision.Refine
+            decision.Decision != AuthoringReviewDecision.Refine
             && (
                 events.OfType<WorkflowOutputEvent>().SingleOrDefault()?.Data
-                    is not OpeningAuthoringOutcome outcome
-                || outcome.Accepted != (decision.Decision == OpeningReviewDecision.Accept)
+                    is not AuthoringReviewOutcome<OpeningProposal> outcome
+                || outcome.Accepted != (decision.Decision == AuthoringReviewDecision.Accept)
             )
         )
             throw new AuthoringUnavailableException("inference.failed");

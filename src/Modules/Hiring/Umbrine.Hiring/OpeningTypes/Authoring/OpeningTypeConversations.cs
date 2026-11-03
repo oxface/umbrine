@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Umbrine.Hiring.Authoring;
+using Umbrine.Hiring.Contracts.Authoring;
 using Umbrine.Hiring.Contracts.Criteria;
 using Umbrine.Hiring.Contracts.OpeningTypes;
 using Umbrine.Hiring.Criteria;
@@ -168,7 +169,7 @@ internal sealed class OpeningTypeConversations(
             () =>
                 workflow.RunDecisionAsync(
                     row,
-                    new(OpeningTypeReviewDecision.Refine, input),
+                    new(AuthoringReviewDecision.Refine, input),
                     cancellationToken
                 ),
             cancellationToken
@@ -212,7 +213,7 @@ internal sealed class OpeningTypeConversations(
         var applied = await application.ApplyAsync(target, row, cancellationToken);
         await workflow.RunDecisionAsync(
             row,
-            new(OpeningTypeReviewDecision.Accept),
+            new(AuthoringReviewDecision.Accept),
             cancellationToken
         );
         row.Proposal = applied.Proposal;
@@ -246,7 +247,7 @@ internal sealed class OpeningTypeConversations(
         );
         await workflow.RunDecisionAsync(
             row,
-            new(OpeningTypeReviewDecision.Discard),
+            new(AuthoringReviewDecision.Discard),
             cancellationToken
         );
         await AppendTranscriptEntryAsync(row, "activity", "discarded", cancellationToken);

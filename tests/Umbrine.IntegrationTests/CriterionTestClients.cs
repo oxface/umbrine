@@ -36,6 +36,8 @@ public sealed class CriterionTestClients : IHiringChatClientFactory
             owner.Requests.Enqueue(messages.ToArray());
             if (owner.BeforeResponse is { } before)
                 await before(cancellationToken);
+            if (Umbrine.Server.Testing.InterviewContentFixtureResponses.IsContent(messages))
+                return Umbrine.Server.Testing.InterviewContentFixtureResponses.Respond(messages);
             if (Umbrine.Server.Testing.OpeningFixtureResponses.IsOpening(messages))
                 return Umbrine.Server.Testing.OpeningFixtureResponses.Respond(messages);
             if (options?.Tools?.Count > 0)

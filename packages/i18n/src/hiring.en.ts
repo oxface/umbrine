@@ -1,4 +1,52 @@
 export default {
+  'content.backToCurrent': 'Back to current interview content',
+  'content.publishedImmutable':
+    'Published revisions stay unchanged. Start a new revision to edit this content.',
+  'content.unknownEvent': 'Interview content changed',
+  'content.title': 'Interview content',
+  'content.description':
+    'Reusable questions, practical exercises and interviewer guidance linked to assessment rubrics.',
+  'content.untitled': 'Untitled interview content',
+  'content.loading': 'Loading interview content…',
+  'content.empty': 'No interview content matches these filters.',
+  'content.search': 'Search interview content',
+  'content.newQuestion': 'New question',
+  'content.newExercise': 'New exercise',
+  'content.kind': 'Content kind',
+  'content.anyKind': 'Any kind',
+  'content.kind.Question': 'Question',
+  'content.kind.PracticalExercise': 'Practical exercise',
+  'content.name': 'Content name',
+  'content.prompt': 'Candidate prompt or instructions',
+  'content.promptHelp':
+    'What you would ask or show the candidate. Keep answer cues and assessment guidance below.',
+  'content.guidance': 'Interviewer guidance',
+  'content.concepts': 'Concepts to explore',
+  'content.positiveSignals': 'Positive signals',
+  'content.redFlags': 'Red flags',
+  'content.followUps': 'Follow-up probes',
+  'content.criteria': 'Assessment criteria',
+  'content.criteriaHelp':
+    'Select the rubric revisions this item helps assess. Optional per-level evidence and probes guide assessment; they are not question scores. Select at least one criterion before using assistance.',
+  'content.criterionUnavailable': 'Criterion unavailable',
+  'content.levelUnavailable': 'Rubric level unavailable',
+  'content.levelGuidance': 'Guidance by rubric level',
+  'content.levelGuidanceHelp':
+    'One question can probe several levels through answer depth. These cues are optional and do not score the question or limit assessment.',
+  'content.levelSignals': 'Answer evidence',
+  'content.levelFollowUps': 'Level-specific follow-ups',
+  'content.addLevelGuidance': 'Add guidance for a level',
+  'content.chooseLevel': 'Choose a rubric level',
+  'content.removeLevelGuidance': 'Remove level guidance',
+  'content.invalidLevel':
+    'The selected level is absent from this rubric. Review the level guidance.',
+  'content.removeCriterion': 'Remove criterion',
+  'content.history.created': 'Interview content created',
+  'content.history.draft-saved': 'Draft saved',
+  'content.history.published': 'Interview content published',
+  'content.history.revision-started': 'New revision started',
+  'content.history.proposal-applied': 'AI proposal applied to draft',
+
   'preparation.title': 'Team and review',
   'preparation.loading': 'Loading Opening preparation…',
   'preparation.status': 'Preparation review status',
@@ -146,6 +194,8 @@ export default {
   'openings.useType': 'Use selected revision',
   'openings.typeHelp':
     'Defaults to the current working revision, including drafts. Review the selected revision before using it. Existing requirement settings are retained; detached settings are shown separately.',
+  'openings.changeType': 'Change opening type',
+  'openings.cancelTypeChange': 'Cancel type change',
   'openings.clearType': 'Clear type selection',
   'openings.requirements': 'Assessment requirements',
   'openings.requirementsHelp':
@@ -211,7 +261,7 @@ export default {
   'types.noSelection': 'No criteria selected yet.',
   'types.pick': 'Add an existing criterion',
   'types.pickHelp':
-    'Search the library and choose a revision. Criteria already in this scope are excluded; change their revision in the list above.',
+    'Search the library. The current draft is preselected, otherwise the latest published revision; you can change it. Already selected criteria are excluded.',
   'types.allIncluded': 'All matching criteria are already included in this opening type.',
   'types.loadMore': 'Load more criteria',
   'types.openLibrary': 'Open criterion library',

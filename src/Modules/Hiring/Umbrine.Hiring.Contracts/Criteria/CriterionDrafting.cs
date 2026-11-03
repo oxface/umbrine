@@ -34,22 +34,4 @@ public sealed record CriterionDraftInput(
         CriterionProposalScope Scope = CriterionProposalScope.WholeCriterion
 );
 
-public enum CriterionReviewDecision
-{
-    Accept = 1,
-    Refine = 2,
-    Discard = 3,
-}
-
 public sealed record CriterionReviewRequest(CriterionDraft Proposal);
-
-public sealed record CriterionReviewResponse(
-    CriterionReviewDecision Decision,
-    string Feedback = "",
-    CriterionDraft? CurrentDraft = null,
-    string? CurrentNotes = null,
-    CriterionProposalScope? Scope = null
-);
-
-// An accepted proposal still requires the caller's concurrency, permission and save checks.
-public sealed record CriterionAuthoringOutcome(bool Accepted, CriterionDraft? Proposal);

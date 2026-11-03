@@ -20,5 +20,6 @@ internal static class HiringEndpoints
         OpeningEndpoints.Map(organization);
         InterviewerEndpoints.Map(organization);
         CriterionEndpoints.Map(organization);
+        InterviewContentEndpoints.Map(organization);
     }
 }

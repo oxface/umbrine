@@ -29,21 +29,7 @@ public sealed record OpeningTypeDraftInput(
     OpeningTypeProposal? PreviousProposal = null
 );
 
-public enum OpeningTypeReviewDecision
-{
-    Accept = 1,
-    Refine = 2,
-    Discard = 3,
-}
-
 public sealed record OpeningTypeReviewRequest(OpeningTypeProposal Proposal);
-
-public sealed record OpeningTypeReviewResponse(
-    OpeningTypeReviewDecision Decision,
-    OpeningTypeDraftInput? Input = null
-);
-
-public sealed record OpeningTypeAuthoringOutcome(bool Accepted);
 
 public sealed record OpeningTypeConversationMessage(
     Guid Id,

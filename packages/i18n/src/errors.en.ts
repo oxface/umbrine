@@ -1,4 +1,11 @@
 export default {
+  'hiring.content.not-found': 'This interview content is unavailable.',
+  'hiring.content.invalid': 'Check the content fields, criterion references and field lengths.',
+  'hiring.content.criteria-required': 'Select at least one assessment criterion.',
+  'hiring.content.unpublished-source':
+    'Publish the selected criterion revisions before publishing this content.',
+  'hiring.content.level-invalid': 'Review level guidance against the selected rubric revisions.',
+
   'hiring.preparation.person-unavailable':
     'Choose an available person from this organization’s applied Personnel records.',
   'hiring.preparation.comment-invalid':

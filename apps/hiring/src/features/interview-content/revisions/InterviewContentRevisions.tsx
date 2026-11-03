@@ -1,0 +1,27 @@
+import { Link } from '@tanstack/react-router';
+import type { ContentItem } from '../api';
+import { PublishedRevisions } from '../../../shared/revisions/PublishedRevisions';
+
+export function InterviewContentRevisions({
+  organizationSlug,
+  record,
+}: {
+  organizationSlug: string;
+  record: ContentItem;
+}) {
+  return (
+    <PublishedRevisions
+      revisions={record.publishedRevisions}
+      link={(revision) => (
+        <Link
+          to="/organizations/$organizationSlug/interview-content/$itemSlug/revisions/$revisionNumber"
+          params={{
+            organizationSlug,
+            itemSlug: record.slug,
+            revisionNumber: String(revision.number),
+          }}
+        />
+      )}
+    />
+  );
+}
