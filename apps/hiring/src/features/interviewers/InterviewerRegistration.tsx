@@ -12,7 +12,7 @@ import {
 } from '@umbrine/ui/components/sheet';
 import { Button } from '@umbrine/ui/components/button';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
-import { PagedPersonPicker, type PersonOption } from './PagedPersonPicker';
+import { PagedPersonPicker, type PersonOption } from '@/shared/people/PagedPersonPicker';
 import { interviewersApi, type InterviewerExpertise } from './api';
 export function InterviewerRegistration({
   organizationSlug,

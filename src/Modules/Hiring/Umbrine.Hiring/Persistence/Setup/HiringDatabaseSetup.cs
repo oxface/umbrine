@@ -22,7 +22,7 @@ public static class HiringDatabaseSetup
             """
             GRANT USAGE ON SCHEMA hiring TO umbrine_customer;
             GRANT SELECT, INSERT, UPDATE ON hiring.criteria, hiring.criterion_revisions, hiring.criterion_conversations, hiring.criterion_defaults TO umbrine_customer;
-            GRANT SELECT, INSERT, UPDATE ON hiring.openings, hiring.opening_conversations TO umbrine_customer;
+            GRANT SELECT, INSERT, UPDATE ON hiring.openings, hiring.opening_conversations, hiring.opening_preparations TO umbrine_customer;
             GRANT SELECT, INSERT, UPDATE ON hiring.interviewers, hiring.opening_interviewer_pools TO umbrine_customer;
             GRANT SELECT, INSERT, UPDATE ON hiring.opening_types, hiring.opening_type_revisions, hiring.opening_type_conversations TO umbrine_customer;
             GRANT SELECT, INSERT, UPDATE, DELETE ON hiring.opening_type_criteria TO umbrine_customer;

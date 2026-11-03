@@ -740,6 +740,38 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/organizations/{organizationSlug}/hiring/openings/{openingSlug}/team': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations['SaveOpeningTeam'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/hiring/openings/{openingSlug}/preparation/reviews': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['RecordOpeningPreparationReview'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/organizations/{organizationSlug}/hiring/openings/{openingSlug}': {
     parameters: {
       query?: never;
@@ -812,6 +844,38 @@ export interface paths {
       cookie?: never;
     };
     get: operations['ListOpeningInterviewerCandidates'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/hiring/openings/{openingSlug}/preparation': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['GetOpeningPreparation'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/hiring/openings/team-candidates': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['ListOpeningTeamCandidates'];
     put?: never;
     post?: never;
     delete?: never;
@@ -1707,6 +1771,31 @@ export interface components {
       members: components['schemas']['OpeningInterviewerMember'][];
       coverage: components['schemas']['OpeningCriterionCoverage'][];
     };
+    OpeningPreparationDetail: {
+      /** Format: int64 */
+      version: number | string;
+      /** Format: int64 */
+      openingVersion: number | string;
+      sourceVersion: string;
+      currentFingerprint: string;
+      status: components['schemas']['OpeningPreparationStatus'];
+      coordinator: null | components['schemas']['OpeningTeamPerson'];
+      reviewer: null | components['schemas']['OpeningTeamPerson'];
+      lastReview: null | components['schemas']['OpeningPreparationReview'];
+      canReview: boolean;
+    };
+    OpeningPreparationReview: {
+      /** Format: uuid */
+      reviewerPersonId: string;
+      /** Format: uuid */
+      reviewerUserId: string;
+      reviewerName: string;
+      /** Format: date-time */
+      reviewedAt: string;
+      comment: string;
+    };
+    /** @enum {unknown} */
+    OpeningPreparationStatus: 'NotReviewed' | 'Reviewed' | 'ChangedSinceReview';
     /** @enum {unknown} */
     OpeningPriority: 'Low' | 'Normal' | 'High' | null;
     OpeningProposal: {
@@ -1738,6 +1827,14 @@ export interface components {
     OpeningSummary: {
       slug: string;
       name: string;
+    };
+    OpeningTeamPerson: {
+      /** Format: uuid */
+      personId: string;
+      personSlug: string;
+      displayName: string;
+      isAvailable: boolean;
+      hasAccount: boolean;
     };
     OpeningTypeConversation: {
       /** Format: uuid */
@@ -1935,6 +2032,15 @@ export interface components {
       /** Format: int32 */
       totalCount: number | string;
     };
+    PagedResultOfOpeningTeamPerson: {
+      items: components['schemas']['OpeningTeamPerson'][];
+      /** Format: int32 */
+      pageIndex: number | string;
+      /** Format: int32 */
+      pageSize: number | string;
+      /** Format: int32 */
+      totalCount: number | string;
+    };
     PagedResultOfOpeningTypeHistoryEntry: {
       items: components['schemas']['OpeningTypeHistoryEntry'][];
       /** Format: int32 */
@@ -2105,6 +2211,15 @@ export interface components {
       key: string;
       label: string;
     };
+    RecordOpeningPreparationReview: {
+      /** Format: int64 */
+      expectedVersion: number | string;
+      /** Format: int64 */
+      expectedOpeningVersion: number | string;
+      expectedSourceVersion: string;
+      expectedFingerprint: string;
+      comment: string;
+    };
     RefineCriterionProposal: {
       /** Format: int64 */
       expectedVersion: number | string;
@@ -2175,6 +2290,14 @@ export interface components {
       /** Format: int64 */
       expectedVersion: number | string;
       personIds: string[];
+    };
+    SaveOpeningTeam: {
+      /** Format: int64 */
+      expectedVersion: number | string;
+      /** Format: uuid */
+      coordinatorPersonId: null | string;
+      /** Format: uuid */
+      reviewerPersonId: null | string;
     };
     SaveOpeningTypeDraft: {
       content: components['schemas']['OpeningTypeDraft'];
@@ -6342,6 +6465,186 @@ export interface operations {
       };
     };
   };
+  SaveOpeningTeam: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        openingSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SaveOpeningTeam'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OpeningPreparationDetail'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  RecordOpeningPreparationReview: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        openingSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RecordOpeningPreparationReview'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OpeningPreparationDetail'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
   GetOpening: {
     parameters: {
       query?: never;
@@ -6603,6 +6906,127 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['PagedResultOfInterviewerCandidate'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  GetOpeningPreparation: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        openingSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OpeningPreparationDetail'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ListOpeningTeamCandidates: {
+    parameters: {
+      query?: {
+        pageIndex?: number | string;
+        pageSize?: number | string;
+        search?: string;
+      };
+      header?: never;
+      path: {
+        organizationSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PagedResultOfOpeningTeamPerson'];
         };
       };
       /** @description Unauthorized */

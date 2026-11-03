@@ -11,7 +11,7 @@ import { useHiringPermissions } from '../../shared/access/useHiringPermissions';
 import { OpeningCoverage } from './OpeningCoverage';
 import { PoolMembers } from './PoolMembers';
 import { InterviewerExpertiseSheet } from './InterviewerExpertiseSheet';
-import { PagedPersonPicker, type PersonOption } from './PagedPersonPicker';
+import { PagedPersonPicker, type PersonOption } from '@/shared/people/PagedPersonPicker';
 import { useOpeningInterviewerPool } from './useOpeningInterviewerPool';
 import type { PoolMember } from './api';
 export function OpeningInterviewerPool({

@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using Umbrine.Hiring.Criteria;
 using Umbrine.Hiring.Interviewers;
 using Umbrine.Hiring.Openings;
+using Umbrine.Hiring.Openings.Preparation;
 using Umbrine.Hiring.OpeningTypes;
 
 namespace Umbrine.Hiring.Persistence;
@@ -24,6 +25,7 @@ public sealed class HiringDbContext(
     internal DbSet<CriterionRevisionRow> Revisions => Set<CriterionRevisionRow>();
     internal DbSet<CriterionConversationRow> Conversations => Set<CriterionConversationRow>();
     internal DbSet<Opening> Openings => Set<Opening>();
+    internal DbSet<OpeningPreparation> OpeningPreparations => Set<OpeningPreparation>();
     internal DbSet<InterviewerExpertise> InterviewerExpertise => Set<InterviewerExpertise>();
     internal DbSet<OpeningInterviewerPool> OpeningInterviewerPools => Set<OpeningInterviewerPool>();
     internal DbSet<OpeningConversationRow> OpeningConversations => Set<OpeningConversationRow>();
@@ -88,6 +90,13 @@ public sealed class HiringDbContext(
             );
         modelBuilder
             .Entity<OpeningInterviewerPool>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<OpeningPreparation>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,

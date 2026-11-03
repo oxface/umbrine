@@ -22,6 +22,8 @@ import { useOpeningEditor } from './useOpeningEditor';
 import { OpeningDefinition } from './OpeningDefinition';
 import { OpeningAssistant } from './OpeningAssistant';
 import { OpeningHistory } from './OpeningHistory';
+import { OpeningPreparationView } from '../preparation/OpeningPreparationView';
+import { OpeningPreparationSummary } from '../preparation/OpeningPreparationSummary';
 import { OpeningInterviewerPool } from '../../interviewers/OpeningInterviewerPool';
 export function OpeningView({
   organizationSlug,
@@ -101,6 +103,10 @@ function OpeningRecord({
           {t(($) => $['types.reload'])}
         </Button>
       </div>
+      <OpeningPreparationSummary
+        organizationSlug={organizationSlug}
+        openingSlug={editor.record.slug}
+      />
       <RecordTabs
         keepMounted
         label={t(($) => $['openings.title'])}
@@ -120,6 +126,18 @@ function OpeningRecord({
               ) : (
                 definition
               ),
+          },
+          {
+            value: 'preparation',
+            label: t(($) => $['preparation.title']),
+            content: (
+              <OpeningPreparationView
+                organizationSlug={organizationSlug}
+                openingSlug={editor.record.slug}
+                canMaintain={canMaintain}
+                authoringPending={editor.dirty || editor.pending}
+              />
+            ),
           },
           {
             value: 'interviewers',

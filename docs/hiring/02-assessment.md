@@ -6,6 +6,43 @@
 
 An interviewer pool identifies people who can cover particular technologies or assessment areas. An Opening's hiring team and an individual interview's participants are separate relationships. Future assignment assistance may consider expertise, workload and calendars; this does not commit the initial release to automatic scheduling. Candidate assessment must work without a candidate user account; the eventual Personnel handoff should allow linking an existing record.
 
+### Opening preparation review
+
+Confirmed 3 November 2026: preparation review initially has a visible, attributed status. It
+helps the hiring team see whether the Opening's assessment preparation has been reviewed;
+it does not block interviewing or other work when review is absent or outstanding. Any later
+readiness gate requires a separate decision.
+
+A recruiter/coordinator can prepare the request and use AI assistance to suggest assessment scope.
+Human subject expertise remains necessary to judge whether proposed criteria, rubric revisions,
+targets and intended coverage express the hiring need. Responsibility depends on the person's
+expertise and authority rather than a fixed recruiter/HR/technical job-title distinction.
+
+This review is distinct from reusable definition publication and from the Hiring approver's
+candidate progression decision. A preparation review does not approve a candidate or automatically
+publish definitions.
+
+An Opening initially has one optional coordinator and one optional preparation reviewer, both
+selected from applied Personnel records. The same person can hold both responsibilities.
+Assignment grants no permissions. Opening maintainers assign these responsibilities; recording a
+review requires a separate review permission and the assigned person's active linked application
+account. Reading the Opening and its selected reusable definitions retains their source-view
+requirements. Review authority does not grant editing, publication or candidate-decision authority.
+
+The visible states are **Not reviewed**, **Reviewed** and **Changed since review**. A review retains
+its author, date, optional comment and the assessment setup reviewed. Changes to the description,
+background notes, selected type/criterion revisions, rubric content, targets, priorities, assessment
+notes or exclusions cause the status to reflect changed preparation. Changing the assigned reviewer
+also requires renewed review. Cosmetic Opening name changes, coordinator changes and publication
+without content changes do not. The state compares the current setup with the last reviewed setup;
+restoring that exact setup restores Reviewed, while intervening edits remain in history.
+
+Interviewer availability, qualifications and coverage retain their separate live warnings; the
+preparation status does not certify those relationships. It is visible beside the Opening title
+and in its Team and review tab. A changed setup must be explicitly acknowledged before recording
+another review; an unsent review comment survives that acknowledgement. Historical review snapshots
+remain available in Opening history after later edits or reassignment.
+
 ### Interviewer expertise and coverage
 
 Clarified 1 November 2026: pools provide eligible interviewers for the relevant hiring need;

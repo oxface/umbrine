@@ -4,6 +4,7 @@ import { useAccount } from '@umbrine/auth';
 import { useTranslation } from '@umbrine/i18n';
 import { AuditHistory } from '@umbrine/ui/components/audit-history';
 import { CollectionPagination } from '@umbrine/ui/components/collection-pagination';
+import { OpeningPreparationHistory } from '../preparation/OpeningPreparationHistory';
 import { openingsApi } from '../api';
 
 export function OpeningHistory({
@@ -22,6 +23,8 @@ export function OpeningHistory({
     meta: { errorDisplay: 'inline' },
   });
   const titles: Record<string, string> = {
+    'opening.team-assigned': t(($) => $['preparation.history.team']),
+    'opening.preparation-reviewed': t(($) => $['preparation.history.review']),
     'opening.proposal-applied': t(($) => $['openings.history.proposal-applied']),
     'opening.interviewer-pool-saved': t(($) => $['pool.history.saved']),
     'opening.created': t(($) => $['openings.history.created']),
@@ -42,7 +45,10 @@ export function OpeningHistory({
               : t(($) => $['openings.history.unknown']),
           details:
             Number(entry.schemaVersion) === 1 ? (
-              <OpeningSnapshot payload={entry.details} />
+              <div className="grid gap-4">
+                <OpeningPreparationHistory payload={entry.details} />
+                <OpeningSnapshot payload={entry.details} />
+              </div>
             ) : undefined,
         })}
       />

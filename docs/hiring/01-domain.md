@@ -39,6 +39,19 @@ A person authorized to maintain and publish an organization's reusable Hiring cr
 **Opening**:
 A specific hiring need with its requirements and hiring process. It need not be tied to a particular project or a public advertisement.
 
+**Hiring coordinator**:
+The person responsible for coordinating preparation of an Opening. This assignment is distinct
+from interview participation, preparation review and application permissions.
+
+**Opening preparation reviewer**:
+The assigned person who uses their subject expertise to review whether an Opening's assessment
+scope expresses its hiring need. The coordinator and reviewer may be the same person.
+
+**Opening preparation review**:
+An attributable human review of whether an Opening's assessment preparation expresses the hiring
+need. Its initial status is advisory, distinct from reusable definition publication and from a
+candidate progression decision.
+
 **Opening type**:
 A reusable assessment scope for a kind of hiring need, such as .NET Developer. Its main purpose is to identify assessment areas; specific Opening requirements determine the applicable expectations. It is independent of seniority; any overall seniority assessment is a separate criterion added to the Opening.
 
