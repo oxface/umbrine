@@ -18,6 +18,16 @@ The first Hiring slice supports the founder's complete interviewer workflow, inf
 
 Human judgments, supporting evidence and model suggestions retain their separate meaning and attribution. All selected AI-assisted authoring follows the [one authoring workflow](../platform/02-ai-assistance.md#one-authoring-workflow): complete manual entry, AI drafting and iterative refinement can be combined on the same content, followed by explicit application and the normal business transition. The [shared AI rules](../platform/02-ai-assistance.md) govern context and conversation visibility.
 
+## Preparation coordination follow-up
+
+The [preparation review increment](03-opening-preparation-review-implementation.md) connects
+Opening coordinator/reviewer assignments with the
+[advisory review rules](02-assessment.md#opening-preparation-review). On 3 November 2026 the founder
+confirmed a visible status rather than an interview-readiness gate. Recruiter/coordinator
+preparation with AI and subject-expert review support company-side work alongside an external
+recruiting system. This increment adds no candidate-facing UI, candidate progression, automatic
+synchronization or new inference workflow. Founder manual acceptance remains pending.
+
 ## Team interviews and approver decisions
 
 Support for multiple interviewers, independent feedback and the configured approver's commented progression decision is required for v1. A solo interviewer remains valid and may cover several assessment areas under the [expertise and coverage rules](02-assessment.md#interviewer-expertise-and-coverage). Each interviewer can use the required assessment-drafting assistance within their own permitted context; the [independent-feedback boundaries](02-assessment.md#independent-contributions-and-decision-review) also apply to AI.

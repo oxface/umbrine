@@ -1,4 +1,36 @@
 export default {
+  'preparation.title': 'Team and review',
+  'preparation.loading': 'Loading Opening preparation…',
+  'preparation.status': 'Preparation review status',
+  'preparation.status.NotReviewed': 'Not reviewed',
+  'preparation.status.Reviewed': 'Reviewed',
+  'preparation.status.ChangedSinceReview': 'Changed since review',
+  'preparation.reviewedBy': 'Last reviewed by {{name}}',
+  'preparation.advisory':
+    'Review is advisory. Missing or outdated review does not block interviewing. It covers assessment requirements and source rubrics; interviewer qualifications and coverage warnings remain separate.',
+  'preparation.coordinator': 'Hiring coordinator',
+  'preparation.reviewer': 'Opening reviewer',
+  'preparation.unassigned': 'Not assigned',
+  'preparation.linked': 'Application account linked',
+  'preparation.unlinked': 'No application account linked',
+  'preparation.unavailable': 'Currently unavailable',
+  'preparation.clearAssignment': 'Clear assignment',
+  'preparation.saveTeam': 'Save team',
+  'preparation.assignmentHelp':
+    'Choose applied Personnel records. The same person may coordinate and review. Assignment grants no access; recording review requires the assigned person’s active linked account and the Opening review permission.',
+  'preparation.teamChanged':
+    'The team assignments changed. Reload the saved version before replacing them.',
+  'preparation.reviewAuthority':
+    'Only the assigned reviewer with an active linked account and Opening review permission can record this review.',
+  'preparation.comment': 'Review comment',
+  'preparation.recordReview': 'Record preparation review',
+  'preparation.basisChanged':
+    'The preparation changed while this review was open. Recheck the current Definition and refresh the review basis; your comment is retained.',
+  'preparation.refreshBasis': 'Review current setup',
+  'preparation.waitForSave': 'Wait for Definition changes to save before recording review.',
+  'preparation.history.team': 'Opening team assigned',
+  'preparation.history.review': 'Opening preparation reviewed',
+
   'registry.searching': 'Searching…',
   'registry.chooseMaximum':
     'Review this revision’s rubric and select the highest level you are qualified to assess.',

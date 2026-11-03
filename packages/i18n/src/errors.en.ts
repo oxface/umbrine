@@ -1,4 +1,8 @@
 export default {
+  'hiring.preparation.person-unavailable':
+    'Choose an available person from this organization’s applied Personnel records.',
+  'hiring.preparation.comment-invalid':
+    'Review comments must contain no more than 8,000 characters.',
   'hiring.interviewer.pool-invalid': 'Choose unique organization members for this pool.',
   'hiring.interviewer.expertise-invalid':
     'Check the selected criteria, unique technology labels and expertise notes.',

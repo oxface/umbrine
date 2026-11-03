@@ -10,6 +10,7 @@ using Umbrine.Hiring.Criteria.Authoring;
 using Umbrine.Hiring.Interviewers;
 using Umbrine.Hiring.Openings;
 using Umbrine.Hiring.Openings.Authoring;
+using Umbrine.Hiring.Openings.Preparation;
 using Umbrine.Hiring.OpeningTypes;
 using Umbrine.Hiring.OpeningTypes.Authoring;
 using Umbrine.Hiring.Persistence;
@@ -33,6 +34,8 @@ public static class HiringRegistration
         services.AddSingleton(new BusinessPermissionDefinition(InterviewerPermissions.Maintain));
         services.AddScoped<InterviewerAuthorization>();
         services.AddScoped<OpeningAuthorization>();
+        services.AddScoped<IOpeningPreparationService, OpeningPreparationService>();
+        services.AddSingleton(new BusinessPermissionDefinition(OpeningPermissions.Review));
         services.AddScoped<IInterviewersService, InterviewersService>();
         services.AddScoped<OpeningSources>();
         services.AddScoped<HiringDefinitionLocks>();

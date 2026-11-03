@@ -10,6 +10,7 @@ public static class OpeningPermissions
 {
     public const string View = "hiring.openings.view";
     public const string Maintain = "hiring.openings.maintain";
+    public const string Review = "hiring.openings.review";
 }
 
 [JsonConverter(typeof(JsonStringEnumConverter<OpeningPriority>))]
