@@ -5,6 +5,7 @@ using Microsoft.Agents.AI.Workflows;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging;
 using Umbrine.Hiring.Authoring;
+using Umbrine.Hiring.Contracts.Authoring;
 using Umbrine.Hiring.Contracts.Criteria;
 using Umbrine.Hiring.Persistence;
 using Umbrine.Inference.Allowance;
@@ -49,7 +50,7 @@ internal sealed partial class CriterionWorkflowRunner(
 
     public async Task RunDecisionAsync(
         CriterionConversationRow conversation,
-        CriterionReviewResponse decision,
+        AuthoringReviewResponse<CriterionDraftInput> decision,
         CriterionDraft? current,
         CancellationToken cancellationToken
     )
@@ -68,7 +69,7 @@ internal sealed partial class CriterionWorkflowRunner(
         var graph = BuildWorkflow(client, conversation);
         var events = await NativeWorkflowExecution.ResumeAsync<
             CriterionReviewRequest,
-            CriterionReviewResponse
+            AuthoringReviewResponse<CriterionDraftInput>
         >(
             graph,
             new CheckpointInfo(conversation.SessionId, conversation.CheckpointId),
@@ -78,7 +79,7 @@ internal sealed partial class CriterionWorkflowRunner(
             ObserveWorkflowEvent,
             cancellationToken
         );
-        if (decision.Decision == CriterionReviewDecision.Refine)
+        if (decision.Decision == AuthoringReviewDecision.Refine)
             CapturePendingReview(
                 conversation,
                 events,
@@ -86,8 +87,8 @@ internal sealed partial class CriterionWorkflowRunner(
             );
         else if (
             events.OfType<WorkflowOutputEvent>().SingleOrDefault()?.Data
-                is not CriterionAuthoringOutcome outcome
-            || outcome.Accepted != (decision.Decision == CriterionReviewDecision.Accept)
+                is not AuthoringReviewOutcome<CriterionDraft> outcome
+            || outcome.Accepted != (decision.Decision == AuthoringReviewDecision.Accept)
         )
             throw new AuthoringUnavailableException("inference.failed");
     }

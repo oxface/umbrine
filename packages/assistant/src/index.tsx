@@ -25,7 +25,7 @@ export function AssistantPanel({
   blocked,
   applyBlocked = false,
   scope,
-  scopes,
+  scopes = [],
   onScopeChange,
   onSend,
   onApply,
@@ -41,9 +41,9 @@ export function AssistantPanel({
   stale: boolean;
   blocked: boolean;
   applyBlocked?: boolean;
-  scope: string;
-  scopes: AssistantScope[];
-  onScopeChange: (value: string) => void;
+  scope?: string;
+  scopes?: AssistantScope[];
+  onScopeChange?: (value: string) => void;
   onSend: (instruction: string) => Promise<unknown>;
   onApply: () => void;
   onDiscard: () => void;
@@ -110,10 +110,10 @@ export function AssistantPanel({
               .catch(() => {});
           }}
         >
-          {scopes.length > 1 && (
+          {scopes.length > 1 && onScopeChange && (
             <FieldSelect
               label={t(($) => $['scope'])}
-              value={scope}
+              value={scope ?? ''}
               options={scopes}
               onChange={onScopeChange}
               disabled={pending || !available}

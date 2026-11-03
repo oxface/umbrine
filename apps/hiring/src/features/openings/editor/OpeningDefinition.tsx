@@ -1,3 +1,9 @@
+import { useState } from 'react';
+import {
+  Collapsible,
+  CollapsibleTrigger,
+  CollapsibleContent,
+} from '@umbrine/ui/components/collapsible';
 import { useTranslation } from '@umbrine/i18n';
 import { FormTextField } from '@umbrine/ui/components/form-text-field';
 import { Button } from '@umbrine/ui/components/button';
@@ -17,6 +23,7 @@ export function OpeningDefinition({
   canViewSources: boolean;
 }) {
   const { t } = useTranslation('hiring');
+  const [changingType, setChangingType] = useState(false);
   const content = editor.content;
   const source = editor.record.source;
   const unused = content.requirements.filter(
@@ -98,23 +105,46 @@ export function OpeningDefinition({
             : t(($) => $['openings.noType'])}
         </p>
         {editor.editable && (
-          <>
-            <OpeningTypePicker
-              organizationSlug={organizationSlug}
-              disabled={editor.pending || !canViewSources}
-              onSelect={(openingType) => editor.update({ ...content, openingType })}
-            />
+          <Collapsible open={!content.openingType || changingType} onOpenChange={setChangingType}>
             {content.openingType && (
-              <Button
-                variant="ghost"
-                className="justify-self-start"
-                disabled={editor.pending || !canViewSources}
-                onClick={() => editor.update({ ...content, openingType: null })}
+              <CollapsibleTrigger
+                render={
+                  <Button
+                    variant="outline"
+                    className="justify-self-start"
+                    disabled={editor.pending || !canViewSources}
+                  />
+                }
               >
-                {t(($) => $['openings.clearType'])}
-              </Button>
+                {changingType
+                  ? t(($) => $['openings.cancelTypeChange'])
+                  : t(($) => $['openings.changeType'])}
+              </CollapsibleTrigger>
             )}
-          </>
+            <CollapsibleContent className="grid gap-3 data-open:pt-3">
+              <OpeningTypePicker
+                organizationSlug={organizationSlug}
+                disabled={editor.pending || !canViewSources}
+                onSelect={(openingType) => {
+                  editor.update({ ...content, openingType });
+                  setChangingType(false);
+                }}
+              />
+              {content.openingType && (
+                <Button
+                  variant="ghost"
+                  className="justify-self-start"
+                  disabled={editor.pending || !canViewSources}
+                  onClick={() => {
+                    editor.update({ ...content, openingType: null });
+                    setChangingType(false);
+                  }}
+                >
+                  {t(($) => $['openings.clearType'])}
+                </Button>
+              )}
+            </CollapsibleContent>
+          </Collapsible>
         )}
       </div>
       <div className="grid gap-4">

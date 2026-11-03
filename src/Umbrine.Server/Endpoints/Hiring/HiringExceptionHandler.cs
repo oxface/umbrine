@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Diagnostics;
 using Umbrine.Hiring.Contracts.Criteria;
+using Umbrine.Hiring.Contracts.InterviewContent;
 using Umbrine.Hiring.Contracts.Openings;
 using Umbrine.Hiring.Contracts.OpeningTypes;
 using Umbrine.Inference.Allowance;
@@ -18,6 +19,7 @@ internal sealed class HiringExceptionHandler : IExceptionHandler
         {
             HiringConflictException => (409, "record.conflict"),
             HiringValidationException validation => (422, validation.Code),
+            InterviewContentNotFoundException => (404, "hiring.content.not-found"),
             CriterionNotFoundException => (404, "hiring.criterion.not-found"),
             OpeningNotFoundException => (404, "hiring.opening.not-found"),
             OpeningTypeNotFoundException => (404, "hiring.opening-type.not-found"),

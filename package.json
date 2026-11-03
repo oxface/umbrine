@@ -58,7 +58,11 @@
     "evals:openings:offline": "pnpm evals:offline --Evaluation:Agent=hiring-opening",
     "evals:openings:smoke": "pnpm evals:smoke --environment Evaluation__Agent=hiring-opening --environment Evaluation__Case=infer-missing-ai-engineering --environment Evaluation__MaxCalls=17",
     "evals:openings:regression": "pnpm evals:regression --environment Evaluation__Agent=hiring-opening --environment Evaluation__MaxCalls=153",
-    "evals:openings:calibrate": "pnpm evals:calibrate --environment Evaluation__Agent=hiring-opening --environment Evaluation__MaxCalls=6"
+    "evals:openings:calibrate": "pnpm evals:calibrate --environment Evaluation__Agent=hiring-opening --environment Evaluation__MaxCalls=6",
+    "evals:interview-content:offline": "pnpm evals:offline --Evaluation:Agent=hiring-interview-content",
+    "evals:interview-content:smoke": "pnpm evals:smoke --environment Evaluation__Agent=hiring-interview-content --environment Evaluation__Case=idempotency-question --environment Evaluation__MaxCalls=2",
+    "evals:interview-content:regression": "pnpm evals:regression --environment Evaluation__Agent=hiring-interview-content --environment Evaluation__MaxCalls=8",
+    "evals:interview-content:calibrate": "pnpm evals:calibrate --environment Evaluation__Agent=hiring-interview-content --environment Evaluation__MaxCalls=7"
   },
   "type": "module",
   "devDependencies": {

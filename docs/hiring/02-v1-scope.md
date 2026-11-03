@@ -71,7 +71,7 @@ The transfer follows the [shared import/provenance rules](../platform/02-data-an
 
 V1 includes the [questions/exercises library and interviewer guidance](02-definitions.md#questions-exercises-and-interviewer-guidance), with the same manual/AI-assisted authoring workflow as definitions. Content links to its primary Hiring assessment criteria and can include keywords, red flags and follow-up probes for the interviewer.
 
-Manual selection and reviewed AI suggestions based on the Opening are both supported when building a plan. Questions can have optional intended rubric levels and guidance for answers/follow-ups at different levels under the [content rules](02-definitions.md#questions-exercises-and-interviewer-guidance). These guide preparation; candidate proficiency is assessed against the linked criteria using the relevant evidence, without a separate question-score scale.
+Manual selection and reviewed AI suggestions based on the Opening are both supported when building a plan. Questions can have optional structured answer evidence and follow-up probes at several rubric levels under the [content rules](02-definitions.md#questions-exercises-and-interviewer-guidance). These guide preparation; candidate proficiency is assessed against the linked criteria using the relevant evidence, without a separate question-score scale.
 
 ## Preparation outputs
 

@@ -83,21 +83,7 @@ public sealed record OpeningDraftInput(
     IReadOnlyList<RatingScaleLevel>? RatingScale = null
 );
 
-public enum OpeningReviewDecision
-{
-    Accept = 1,
-    Refine = 2,
-    Discard = 3,
-}
-
 public sealed record OpeningReviewRequest(OpeningProposal Proposal);
-
-public sealed record OpeningReviewResponse(
-    OpeningReviewDecision Decision,
-    OpeningDraftInput? Input = null
-);
-
-public sealed record OpeningAuthoringOutcome(bool Accepted);
 
 public sealed record OpeningConversationMessage(
     Guid Id,

@@ -1,0 +1,462 @@
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+using Umbrine.Hiring.Authoring;
+using Umbrine.Hiring.Contracts.Authoring;
+using Umbrine.Hiring.Contracts.Criteria;
+using Umbrine.Hiring.Contracts.InterviewContent;
+using Umbrine.Hiring.Persistence;
+using Umbrine.Inference.Allowance;
+
+namespace Umbrine.Hiring.InterviewContent.Authoring;
+
+internal sealed class InterviewContentConversations(
+    HiringDbContext db,
+    IInterviewContentAuthoring authoring,
+    InterviewContentAuthorization authorization,
+    IHiringChatClientFactory clients,
+    IInferenceAllowance allowance,
+    TimeProvider clock,
+    InterviewContentSources sources,
+    InterviewContentWorkflowRunner workflow
+) : IInterviewContentConversations
+{
+    public async Task<InterviewContentAssistanceStatus> GetAssistanceStatusAsync(
+        CancellationToken cancellationToken
+    )
+    {
+        await authorization.EnsureCanMaintainContentAsync(cancellationToken);
+        return new(
+            clients.IsAvailable
+                && await allowance.IsConfiguredAsync(db.RequiredOrganization, cancellationToken)
+        );
+    }
+
+    public async Task<InterviewContentConversation?> GetLatestConversationAsync(
+        string itemSlug,
+        CancellationToken cancellationToken
+    )
+    {
+        await authorization.EnsureCanMaintainContentAsync(cancellationToken);
+        var target = await authoring.GetTargetAsync(itemSlug, cancellationToken);
+        var item = target.Item;
+        var owner = authorization.CurrentUserId;
+        var row = await db
+            .InterviewContentConversations.AsNoTracking()
+            .Where(x => x.ItemId == item.Id && x.OwnerId == owner)
+            .OrderByDescending(x => x.UpdatedAt)
+            .ThenByDescending(x => x.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+        return row is null
+            ? null
+            : await GetConversationDetailAsync(row, item.Version, cancellationToken);
+    }
+
+    public async Task<InterviewContentConversation> GenerateProposalAsync(
+        string itemSlug,
+        GenerateInterviewContentProposal request,
+        CancellationToken cancellationToken
+    )
+    {
+        await authorization.EnsureCanMaintainContentAsync(cancellationToken);
+        ValidateInstruction(request.Instruction);
+        if (!clients.IsAvailable)
+            throw new AuthoringUnavailableException("inference.unavailable");
+        var target = await authoring.GetTargetAsync(itemSlug, cancellationToken);
+        var item = target.Item;
+        item.EnsureVersionMatches(request.ExpectedVersion);
+        var revision = target.CurrentDraft ?? throw new HiringConflictException();
+        var input = await CreateDraftInputAsync(revision, request.Instruction, cancellationToken);
+        // Validate size/scale before reserving quota or recording a conversation.
+        ValidateInput(input);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var row = new InterviewContentConversationRow
+        {
+            OrganizationId = db.RequiredOrganization,
+            Id = Guid.CreateVersion7(clock.GetUtcNow()),
+            ItemId = item.Id,
+            OwnerId = authorization.CurrentUserId,
+            InputVersion = item.Version,
+            InputSourceVersion = InterviewContentSources.Version(input.Criteria),
+            WorkflowVersion = InterviewContentAuthoringWorkflow.DefinitionVersion,
+            Model = InterviewContentDraftAgent.DefaultModel,
+            UpdatedAt = clock.GetUtcNow(),
+        };
+        db.InterviewContentConversations.Add(row);
+        await db.SaveChangesAsync(cancellationToken);
+        await AppendTranscriptEntryAsync(
+            row,
+            "instruction",
+            request.Instruction,
+            cancellationToken
+        );
+        await AppendTranscriptEntryAsync(row, "activity", "preparing", cancellationToken);
+        await AppendTranscriptEntryAsync(row, "activity", "drafting", cancellationToken);
+        await RunProposalAsync(
+            row,
+            request.Instruction,
+            () => workflow.StartAsync(row, input, cancellationToken),
+            cancellationToken
+        );
+        await AppendProposalForReviewAsync(row, cancellationToken);
+        await authorization.EnsureCanMaintainContentAsync(cancellationToken);
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return await GetConversationDetailAsync(
+            row,
+            await GetCurrentVersionAsync(item.Id, cancellationToken),
+            cancellationToken
+        );
+    }
+
+    public async Task<InterviewContentConversation> RefineProposalAsync(
+        string itemSlug,
+        Guid conversationId,
+        RefineInterviewContentProposal request,
+        CancellationToken cancellationToken
+    )
+    {
+        await authorization.EnsureCanMaintainContentAsync(cancellationToken);
+        ValidateInstruction(request.Instruction);
+        var target = await authoring.GetTargetAsync(itemSlug, cancellationToken);
+        var item = target.Item;
+        item.EnsureVersionMatches(request.ExpectedVersion);
+        var revision = target.CurrentDraft ?? throw new HiringConflictException();
+        var input = await CreateDraftInputAsync(revision, request.Instruction, cancellationToken);
+        ValidateInput(input);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var row = await GetOwnedConversationForUpdateAsync(
+            item.Id,
+            conversationId,
+            request.ConversationVersion,
+            cancellationToken
+        );
+        if (
+            (await CreateTranscript(row).ReadAllAsync(cancellationToken)).Count(x =>
+                x.Role == "user"
+            ) >= AuthoringHistoryPolicy.MaximumConversationTurns
+        )
+            throw new HiringValidationException("hiring.assistance.conversation-full");
+        row.InputVersion = item.Version;
+        row.InputSourceVersion = InterviewContentSources.Version(input.Criteria);
+        await AppendTranscriptEntryAsync(
+            row,
+            "instruction",
+            request.Instruction,
+            cancellationToken
+        );
+        await AppendTranscriptEntryAsync(row, "activity", "preparing", cancellationToken);
+        await AppendTranscriptEntryAsync(row, "activity", "drafting", cancellationToken);
+        await RunProposalAsync(
+            row,
+            request.Instruction,
+            () =>
+                workflow.RunDecisionAsync(
+                    row,
+                    new(AuthoringReviewDecision.Refine, input),
+                    cancellationToken
+                ),
+            cancellationToken
+        );
+        await AppendProposalForReviewAsync(row, cancellationToken);
+        row.Version++;
+        row.UpdatedAt = clock.GetUtcNow();
+        await authorization.EnsureCanMaintainContentAsync(cancellationToken);
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return await GetConversationDetailAsync(
+            row,
+            await GetCurrentVersionAsync(item.Id, cancellationToken),
+            cancellationToken
+        );
+    }
+
+    public async Task<InterviewContentDetail> ApplyProposalAsync(
+        string itemSlug,
+        Guid conversationId,
+        ApplyInterviewContentProposal request,
+        CancellationToken cancellationToken
+    )
+    {
+        await authorization.EnsureCanMaintainContentAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var target = await authoring.GetTargetAsync(itemSlug, cancellationToken);
+        var item = target.Item;
+        item.EnsureVersionMatches(request.ExpectedVersion);
+        var row = await GetOwnedConversationForUpdateAsync(
+            item.Id,
+            conversationId,
+            request.ConversationVersion,
+            cancellationToken
+        );
+        if (row.InputVersion != item.Version || row.Proposal is null)
+            throw new HiringConflictException();
+        var revision = target.CurrentDraft ?? throw new HiringConflictException();
+        await sources.LockAsync(revision.Content, cancellationToken);
+        if (
+            row.InputSourceVersion
+            != InterviewContentSources.Version(
+                await sources.ResolveAsync(revision.Content, cancellationToken)
+            )
+        )
+            throw new HiringConflictException();
+        await workflow.RunDecisionAsync(
+            row,
+            new(AuthoringReviewDecision.Accept),
+            cancellationToken
+        );
+        var proposal = row.Proposal ?? throw new HiringConflictException();
+        // Draft write, accepted provenance and conversation completion commit atomically.
+        var result = await authoring.ApplyProposalAsync(
+            target,
+            proposal,
+            row.Id,
+            cancellationToken
+        );
+        await AppendTranscriptEntryAsync(row, "activity", "applied", cancellationToken);
+        row.Status = "applied";
+        row.Version++;
+        row.UpdatedAt = clock.GetUtcNow();
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return result;
+    }
+
+    public async Task<InterviewContentConversation> DiscardProposalAsync(
+        string itemSlug,
+        Guid conversationId,
+        CloseInterviewContentConversation request,
+        CancellationToken cancellationToken
+    )
+    {
+        await authorization.EnsureCanMaintainContentAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var target = await authoring.GetTargetAsync(itemSlug, cancellationToken);
+        var item = target.Item;
+        var row = await GetOwnedConversationForUpdateAsync(
+            item.Id,
+            conversationId,
+            request.ConversationVersion,
+            cancellationToken
+        );
+        await workflow.RunDecisionAsync(
+            row,
+            new(AuthoringReviewDecision.Discard),
+            cancellationToken
+        );
+        await AppendTranscriptEntryAsync(row, "activity", "discarded", cancellationToken);
+        row.Status = "discarded";
+        row.Version++;
+        row.UpdatedAt = clock.GetUtcNow();
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return await GetConversationDetailAsync(row, item.Version, cancellationToken);
+    }
+
+    /// <summary>Loads this author's conversation for an exclusive update, checking its expected version and review state.</summary>
+    /// <remarks>Requires an open transaction. NOWAIT reports a conflict rather than waiting behind another model turn.</remarks>
+    private async Task<InterviewContentConversationRow> GetOwnedConversationForUpdateAsync(
+        Guid itemId,
+        Guid conversationId,
+        long expectedConversationVersion,
+        CancellationToken cancellationToken
+    )
+    {
+        var owner = authorization.CurrentUserId;
+        // NOWAIT returns a conflict for another request instead of blocking a second model call.
+        InterviewContentConversationRow row;
+        try
+        {
+            row =
+                await db
+                    .InterviewContentConversations.FromSqlInterpolated(
+                        $"SELECT * FROM hiring.interview_content_conversations WHERE \"OrganizationId\" = {db.RequiredOrganization} AND \"Id\" = {conversationId} AND \"ItemId\" = {itemId} AND \"OwnerId\" = {owner} FOR UPDATE NOWAIT"
+                    )
+                    .SingleOrDefaultAsync(cancellationToken)
+                ?? throw new InterviewContentNotFoundException();
+        }
+        catch (Exception error)
+            when (error.GetBaseException()
+                    is PostgresException { SqlState: PostgresErrorCodes.LockNotAvailable }
+            )
+        {
+            throw new HiringConflictException();
+        }
+
+        if (row.Version != expectedConversationVersion || row.Status != "review")
+            throw new HiringConflictException();
+        return row;
+    }
+
+    private static void ValidateInput(InterviewContentDraftInput input)
+    {
+        try
+        {
+            InterviewContentDraftAgent.CreateMessage(input);
+        }
+        catch (ArgumentException)
+        {
+            throw new HiringValidationException("hiring.assistance.input-too-long");
+        }
+    }
+
+    private static void ValidateInstruction(string instruction)
+    {
+        if (string.IsNullOrWhiteSpace(instruction))
+            throw new HiringValidationException("hiring.assistance.instruction-invalid");
+    }
+
+    private async Task<InterviewContentDraftInput> CreateDraftInputAsync(
+        InterviewContentRevisionRow revision,
+        string instruction,
+        CancellationToken cancellationToken
+    )
+    {
+        var selected = await sources.ResolveAsync(revision.Content, cancellationToken);
+        if (selected.Length == 0)
+            throw new HiringValidationException("hiring.content.criteria-required");
+        InterviewContentSources.EnsureValidGuidance(selected);
+        return new(
+            revision.Context,
+            revision.Content.Kind,
+            new(revision.Content.Text, revision.Content.Criteria),
+            selected,
+            instruction
+        );
+    }
+
+    private InterviewContentTranscript CreateTranscript(InterviewContentConversationRow row) =>
+        new(db, db.RequiredOrganizationKey, row.Id.ToString("D"));
+
+    private Task AppendTranscriptEntryAsync(
+        InterviewContentConversationRow row,
+        string type,
+        string text,
+        CancellationToken cancellationToken
+    ) => CreateTranscript(row).AppendAsync(type, text, null, clock.GetUtcNow(), cancellationToken);
+
+    private async Task AppendProposalForReviewAsync(
+        InterviewContentConversationRow row,
+        CancellationToken cancellationToken
+    )
+    {
+        var proposal = row.Proposal ?? throw new HiringConflictException();
+        await CreateTranscript(row)
+            .AppendAsync("proposal", "proposal", proposal, clock.GetUtcNow(), cancellationToken);
+        await AppendTranscriptEntryAsync(row, "activity", "review", cancellationToken);
+    }
+
+    private async Task RunProposalAsync(
+        InterviewContentConversationRow row,
+        string instruction,
+        Func<Task> run,
+        CancellationToken cancellationToken
+    )
+    {
+        var previousCheckpointId = row.CheckpointId;
+        try
+        {
+            await run();
+        }
+        catch (Exception error)
+            when (error is AuthoringUnavailableException or InferenceAllowanceException)
+        {
+            // Failed inference cannot commit a new context/checkpoint/proposal. Keep its visible
+            // failure separately, after rollback, without advancing the previously selected head.
+            var transaction = db.Database.CurrentTransaction!;
+            await transaction.RollbackAsync(cancellationToken);
+            await transaction.DisposeAsync();
+            db.ChangeTracker.Clear();
+            await authorization.EnsureCanMaintainContentAsync(cancellationToken);
+            await using var failure = await db.Database.BeginTransactionAsync(cancellationToken);
+            InterviewContentConversationRow retained;
+            if (previousCheckpointId is null)
+            {
+                retained = new InterviewContentConversationRow
+                {
+                    OrganizationId = row.OrganizationId,
+                    Id = row.Id,
+                    ItemId = row.ItemId,
+                    OwnerId = row.OwnerId,
+                    InputVersion = row.InputVersion,
+                    InputSourceVersion = row.InputSourceVersion,
+                    WorkflowVersion = row.WorkflowVersion,
+                    Model = row.Model,
+                    Deployment = row.Deployment,
+                    Status = "failed",
+                    UpdatedAt = clock.GetUtcNow(),
+                };
+                db.InterviewContentConversations.Add(retained);
+            }
+            else
+            {
+                retained = await GetOwnedConversationForUpdateAsync(
+                    row.ItemId,
+                    row.Id,
+                    row.Version,
+                    cancellationToken
+                );
+                retained.Version++;
+                retained.UpdatedAt = clock.GetUtcNow();
+            }
+
+            await AppendTranscriptEntryAsync(
+                retained,
+                "instruction",
+                instruction,
+                cancellationToken
+            );
+            await AppendTranscriptEntryAsync(retained, "activity", "failed", cancellationToken);
+            await db.SaveChangesAsync(cancellationToken);
+            await failure.CommitAsync(cancellationToken);
+            throw;
+        }
+    }
+
+    private Task<long> GetCurrentVersionAsync(Guid id, CancellationToken cancellationToken) =>
+        db
+            .InterviewContent.AsNoTracking()
+            .Where(x => x.Id == id)
+            .Select(x => x.Version)
+            .SingleAsync(cancellationToken);
+
+    private async Task<string> GetCurrentSourceVersionAsync(
+        Guid itemId,
+        CancellationToken cancellationToken
+    )
+    {
+        var content = await db
+            .InterviewContentRevisions.AsNoTracking()
+            .Where(row =>
+                row.ItemId == itemId
+                && row.Number
+                    == db.InterviewContent.Where(item => item.Id == itemId)
+                        .Select(item => item.DraftNumber ?? item.PublishedNumber)
+                        .Single()
+            )
+            .Select(row => row.Content)
+            .SingleAsync(cancellationToken);
+        return InterviewContentSources.Version(
+            await sources.ResolveAsync(content, cancellationToken)
+        );
+    }
+
+    private async Task<InterviewContentConversation> GetConversationDetailAsync(
+        InterviewContentConversationRow row,
+        long version,
+        CancellationToken cancellationToken
+    )
+    {
+        var messages = await CreateTranscript(row).ReadAllAsync(cancellationToken);
+        return new(
+            row.Id,
+            row.Version,
+            row.InputVersion,
+            row.Status,
+            messages,
+            row.Proposal,
+            version != row.InputVersion
+                || row.InputSourceVersion
+                    != await GetCurrentSourceVersionAsync(row.ItemId, cancellationToken)
+        );
+    }
+}

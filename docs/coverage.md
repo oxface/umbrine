@@ -12,7 +12,10 @@ qualification levels, willingness, Opening selection and deterministic coverage 
 assignments, calendar coordination and automated selection remain later work. The
 [preparation review increment](hiring/03-opening-preparation-review-implementation.md) adds optional
 coordinator/reviewer assignments and attributed advisory review of an Opening's assessment setup.
-Its founder manual acceptance remains pending.
+Its founder manual acceptance remains pending. The
+[interview-content increment](hiring/03-interview-content-implementation.md) adds reusable questions/exercises,
+selected rubric revisions and manual/AI authoring with explicit publication. Its founder manual
+acceptance remains pending; Opening plan assembly is subsequent work.
 [Opening type assistance](hiring/02-definitions.md#opening-type-assistance) now includes
 conversational reuse/create/extend decisions, atomic draft updates and source-preserving evals.
 On 31 October 2026, the founder confirmed publishing an Opening type with its related criterion

@@ -142,9 +142,53 @@ Guidance can include relevant concepts or keywords, positive signals, red flags 
 
 Content uses the [one authoring workflow](../platform/02-ai-assistance.md#one-authoring-workflow): complete manual entry, AI drafting, iterative prompts/notes and explicit application, followed by ordinary library publication. When preparing a plan, interviewers can select reusable content manually or use AI to suggest suitable items based on the Opening's requirements, their focus and available time. Suggested selections remain proposals for human review and application to the plan.
 
-A question can have an optional intended rubric level. Its interviewer guidance can describe answer cues and follow-up probes for different levels of understanding, so one question can reveal evidence at more than one level. Intended levels help preparation and selection; the Opening's targets remain its own explicit expectations.
+A question can probe several levels through answer depth. Each Criterion link can carry optional
+structured guidance per rubric level: observable answer evidence and follow-up probes. General
+concepts, positive signals and red flags remain available alongside these cues. A level is not a
+question score, an assessment ceiling or the candidate's proficiency; interviewers assess the
+linked criteria against the Opening's rubrics using all relevant permitted evidence.
 
-These level references are guidance rather than a separate question-score scale. The interviewer assesses the linked criteria against the Opening's rubrics using all relevant permitted interview evidence. Evidence from several questions or exercises can inform one criterion judgment; the question's intended level does not establish the candidate's proficiency.
+New authoring references default to the latest working revision: a draft when present, otherwise
+the latest published revision. Authors can choose another revision. Existing references remain
+pinned and never advance automatically; publication still requires published dependencies.
+
+The content increment uses a Question or Practical exercise kind and exact Criterion revision
+links. Incomplete drafts can target draft rubrics and retain outdated guidance keys for correction.
+Publication requires valid published references, valid guidance keys, a name and candidate-facing
+prompt/instructions. Published revisions remain immutable. Manual and assisted authoring can edit
+text and level guidance. The assistant cannot change kind or selected Criterion identities/revisions,
+create or revise shared criteria, or change Background notes. A pending proposal must be refined
+when its item or selected draft rubrics change. The [implementation record](03-interview-content-implementation.md)
+owns the delivered editor, source guards and verification.
+
+
+### Library usability follow-up
+
+The 3 November acceptance feedback requests criterion-first browsing: select a criterion to see
+its linked questions/exercises, while keeping each content item independently owned and able to
+link several criteria. A flat content search can remain a secondary view. This browsing increment
+is pending implementation.
+
+Bulk authoring should propose several distinct questions/exercises against the selected rubric
+and existing permitted library content. Reviewers can refine the batch before applying it into
+individual editable drafts, then finish and publish them one by one. Both existing content and
+other proposals in the batch inform overlap avoidance. Bulk generation and this additional
+retrieval context are pending; the current assistant authors one item at a time.
+
+Personal content exclusions persist across conversations. The founder confirmed that they should
+suppress equivalent questions, including close paraphrases, rather than only an exact saved item.
+Exclusions are reversible and separate from the organization's publication/archival decisions.
+Provide the rejected content and optional reason as context to future generation, enforce exact
+exclusions deterministically and evaluate semantic repetition. Personal favorites can later help
+selection; they are not a prerequisite or another publication approval. Exclusion persistence and
+semantic suppression are not yet implemented.
+
+Content removal follows the [shared removal rules](../platform/02-data-and-content.md#historical-definitions-and-removal):
+delete unused/mistaken items when dependencies permit; otherwise archive. Archived entries leave
+normal browsing and new suggestions but remain resolvable through retained historical references.
+Hiring's current library aggregates do not yet expose this removal lifecycle; audit, concurrency,
+permissions and dependency checks must accompany its implementation.
+
 
 ## Source checklist examples
 
@@ -245,4 +289,4 @@ The [first criterion implementation](03-criterion-authoring-implementation.md) n
 
 ## Open questions
 
-Organization ownership and direct publication by designated maintainers are agreed. Reusable questions/exercises, primary assessment-criterion links, optional intended rubric levels, level-related guidance and human-reviewed AI selection into plans are agreed for v1. Assessment remains criterion-based rather than introducing separate question scores. Detailed maintainer permissions, question/exercise link cardinality, reusable default/variation authoring, rubric revision mechanics and precise import formats remain focused design. Opening types primarily supply assessment scope; role/seniority expectations and Opening-specific targets/priorities remain distinct. Stable identities support reuse, but names alone do not establish equivalence. No universal Growth/Hiring catalog is selected.
+Organization ownership and direct publication by designated maintainers are agreed. Reusable questions/exercises, primary assessment-criterion links, optional structured rubric-level guidance and human-reviewed AI selection into plans are agreed for v1. Assessment remains criterion-based rather than introducing separate question scores. Detailed maintainer permissions, question/exercise link cardinality, reusable default/variation authoring, rubric revision mechanics and precise import formats remain focused design. Opening types primarily supply assessment scope; role/seniority expectations and Opening-specific targets/priorities remain distinct. Stable identities support reuse, but names alone do not establish equivalence. No universal Growth/Hiring catalog is selected.

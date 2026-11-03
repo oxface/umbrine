@@ -2,11 +2,14 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Umbrine.Access.Contracts;
 using Umbrine.Hiring.Contracts.Criteria;
+using Umbrine.Hiring.Contracts.InterviewContent;
 using Umbrine.Hiring.Contracts.Interviewers;
 using Umbrine.Hiring.Contracts.Openings;
 using Umbrine.Hiring.Contracts.OpeningTypes;
 using Umbrine.Hiring.Criteria;
 using Umbrine.Hiring.Criteria.Authoring;
+using Umbrine.Hiring.InterviewContent;
+using Umbrine.Hiring.InterviewContent.Authoring;
 using Umbrine.Hiring.Interviewers;
 using Umbrine.Hiring.Openings;
 using Umbrine.Hiring.Openings.Authoring;
@@ -62,6 +65,21 @@ public static class HiringRegistration
                 postgres => postgres.MigrationsHistoryTable("__migrations", "hiring")
             )
         );
+        services.AddSingleton(new BusinessPermissionDefinition(InterviewContentPermissions.View));
+        services.AddSingleton(
+            new BusinessPermissionDefinition(InterviewContentPermissions.Maintain)
+        );
+        services.AddScoped<InterviewContentAuthorization>();
+        services.AddScoped<InterviewContentSources>();
+        services.AddScoped<InterviewContentService>();
+        services.AddScoped<IInterviewContentService>(sp =>
+            sp.GetRequiredService<InterviewContentService>()
+        );
+        services.AddScoped<IInterviewContentAuthoring>(sp =>
+            sp.GetRequiredService<InterviewContentService>()
+        );
+        services.AddScoped<IInterviewContentConversations, InterviewContentConversations>();
+        services.AddScoped<InterviewContentWorkflowRunner>();
         services.AddScoped<CriterionAuthorization>();
         services.AddScoped<OpeningTypeAuthorization>();
         services.AddScoped<CriterionAudit>();

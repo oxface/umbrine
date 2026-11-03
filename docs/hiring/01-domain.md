@@ -86,7 +86,7 @@ A phase of one candidate's consideration for an Opening, with expected activitie
 A candidate conversation or assessment activity with one or more participants. Participants may retain their own preparation, focus, observations and feedback without following one mandatory script or timer.
 
 **Interview plan**:
-A reusable guide to an interviewer's intended coverage, prepared questions or exercises and available time, primarily based on an Opening's requirements and the interviewer's focus rather than a particular candidate.
+A reusable Opening-based guide to intended coverage and available time, with topic sections, assigned interviewer(s), questions or exercises and guidance. It can support a solo interviewer or a shared interview independently of a particular candidate. Folio's Opening interview blueprint describes this same concept.
 
 **Interview question**:
 A reusable prompt for gathering evidence about linked Hiring assessment criteria during an interview.
@@ -97,8 +97,13 @@ A reusable task for gathering evidence of a candidate's application of knowledge
 **Interviewer guidance**:
 Help for interpreting a candidate's answer or performance, including relevant concepts, positive signals, red flags, level-related answer cues and possible follow-up probes. It is distinct from the prompt or instructions presented to the candidate.
 
-**Intended rubric level**:
-A level in a linked assessment criterion's rubric that an interview question is intended to probe. It guides preparation and selection; it is distinct from an Opening's target and the candidate's assessed proficiency.
+**Rubric-level interview guidance**:
+Optional answer evidence and follow-up probes attached to individual levels of a linked criterion revision. A question can probe several levels through answer depth. These cues do not score the question, cap assessment or establish candidate proficiency; Opening targets remain separate.
+
+**Personal content exclusion**:
+An interviewer's reversible preference not to receive a question/exercise, including equivalent
+suggestions. It persists across authoring conversations within the organization. It does not
+archive the shared item, revoke anyone else's access or change publication status.
 
 **Candidate brief**:
 A candidate-specific preparation summary relating their background to an Opening's requirements, highlighting relevant claims, unanswered questions and areas to verify. It is distinct from an assessor's judgment of demonstrated proficiency.

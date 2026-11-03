@@ -6,6 +6,7 @@ using Gloaming.Persistence.EntityFrameworkCore;
 using Gloaming.Tenancy;
 using Microsoft.EntityFrameworkCore;
 using Umbrine.Hiring.Criteria;
+using Umbrine.Hiring.InterviewContent;
 using Umbrine.Hiring.Interviewers;
 using Umbrine.Hiring.Openings;
 using Umbrine.Hiring.Openings.Preparation;
@@ -35,6 +36,12 @@ public sealed class HiringDbContext(
 
     internal DbSet<OpeningTypeConversationRow> OpeningTypeConversations =>
         Set<OpeningTypeConversationRow>();
+
+    internal DbSet<InterviewContentItem> InterviewContent => Set<InterviewContentItem>();
+    internal DbSet<InterviewContentRevisionRow> InterviewContentRevisions =>
+        Set<InterviewContentRevisionRow>();
+    internal DbSet<InterviewContentConversationRow> InterviewContentConversations =>
+        Set<InterviewContentConversationRow>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -97,6 +104,27 @@ public sealed class HiringDbContext(
             );
         modelBuilder
             .Entity<OpeningPreparation>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<InterviewContentItem>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<InterviewContentRevisionRow>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<InterviewContentConversationRow>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
@@ -187,6 +215,18 @@ public sealed class HiringDbContext(
             )
                 throw new InvalidOperationException(
                     "Published opening type revisions are immutable."
+                );
+
+        foreach (
+            var entry in ChangeTracker
+                .Entries<InterviewContentRevisionRow>()
+                .Where(x => x.State is EntityState.Modified or EntityState.Deleted)
+        )
+            if (
+                entry.OriginalValues.GetValue<bool>(nameof(InterviewContentRevisionRow.IsPublished))
+            )
+                throw new InvalidOperationException(
+                    "Published interview-content revisions are immutable."
                 );
 
         foreach (

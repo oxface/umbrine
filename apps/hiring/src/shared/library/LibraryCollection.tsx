@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { LibrarySummary, LibraryTable } from './useLibraryTable';
-import type { ReactElement, AnchorHTMLAttributes } from 'react';
+import type { ReactNode, ReactElement, AnchorHTMLAttributes } from 'react';
 import { SlidersHorizontalIcon } from 'lucide-react';
 import { useTranslation } from '@umbrine/i18n';
 import { Button } from '@umbrine/ui/components/button';
@@ -15,6 +15,7 @@ export function LibraryCollection({
   query,
   labels: { title, description, search, loading, empty },
   recordLink,
+  filters,
 }: {
   collection: LibraryTable;
   query: {
@@ -23,6 +24,7 @@ export function LibraryCollection({
     data?: { items: LibrarySummary[]; totalCount: number | string };
   };
   labels: { title: string; description: string; search: string; loading: string; empty: string };
+  filters?: ReactNode;
   recordLink: (record: LibrarySummary) => ReactElement<AnchorHTMLAttributes<HTMLAnchorElement>>;
 }) {
   const { t } = useTranslation('hiring');
@@ -49,6 +51,7 @@ export function LibraryCollection({
           className="min-w-44"
           onChange={list.setState}
         />
+        {filters}
         <Button variant="outline" onClick={() => setSettings(true)}>
           <SlidersHorizontalIcon className="size-4" aria-hidden="true" />
           {t(($) => $['columns'])}

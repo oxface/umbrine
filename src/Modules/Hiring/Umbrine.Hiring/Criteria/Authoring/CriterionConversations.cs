@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Umbrine.Hiring.Authoring;
+using Umbrine.Hiring.Contracts.Authoring;
 using Umbrine.Hiring.Contracts.Criteria;
 using Umbrine.Hiring.Persistence;
 using Umbrine.Inference.Allowance;
@@ -149,13 +150,7 @@ internal sealed class CriterionConversations(
             () =>
                 workflow.RunDecisionAsync(
                     row,
-                    new(
-                        CriterionReviewDecision.Refine,
-                        input.Feedback,
-                        revision.Content,
-                        revision.Context,
-                        request.Scope
-                    ),
+                    new(AuthoringReviewDecision.Refine, input),
                     revision.Content,
                     cancellationToken
                 ),
@@ -197,7 +192,7 @@ internal sealed class CriterionConversations(
         var revision = target.CurrentDraft ?? throw new HiringConflictException();
         await workflow.RunDecisionAsync(
             row,
-            new(CriterionReviewDecision.Accept),
+            new(AuthoringReviewDecision.Accept),
             revision.Content,
             cancellationToken
         );
@@ -237,7 +232,7 @@ internal sealed class CriterionConversations(
         );
         await workflow.RunDecisionAsync(
             row,
-            new(CriterionReviewDecision.Discard),
+            new(AuthoringReviewDecision.Discard),
             null,
             cancellationToken
         );

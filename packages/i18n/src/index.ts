@@ -92,6 +92,10 @@ export function permissionLabel(key: string, locale = i18n.language) {
       return translate(($) => $['permission.hiring.opening-types.view']);
     case 'hiring.opening-types.maintain':
       return translate(($) => $['permission.hiring.opening-types.maintain']);
+    case 'hiring.interview-content.view':
+      return translate(($) => $['permission.hiring.interview-content.view']);
+    case 'hiring.interview-content.maintain':
+      return translate(($) => $['permission.hiring.interview-content.maintain']);
     case 'hiring.criteria.view':
       return translate(($) => $['permission.hiring.criteria.view']);
     case 'hiring.criteria.maintain':

@@ -208,7 +208,9 @@ test('Hiring criterion authoring, private checkpoint resumption, explicit applic
   await expect(
     assistant.getByRole('button', { name: 'Apply proposal', exact: true }),
   ).toBeDisabled();
-  await expect(assistant.getByRole('status')).toContainText('background notes have changed');
+  await expect(assistant.getByRole('status')).toContainText(
+    'background notes or selected source definitions have changed',
+  );
   await assistant
     .getByLabel('Instructions', { exact: true })
     .fill('Reconcile the complete rubric with the latest saved background notes.');
@@ -390,7 +392,8 @@ test('Hiring criterion authoring, private checkpoint resumption, explicit applic
   ).toBeVisible();
   await hiring.getByRole('button', { name: 'Switch organization', exact: true }).click();
   await hiring.getByRole('menuitem', { name: `Hiring ${stamp}`, exact: true }).click();
-  await expect(hiring).toHaveURL(`${hiringOrigin}/organizations/${slug}/criteria`);
+  // With no current area at the portal root, selection opens the first day-to-day work area.
+  await expect(hiring).toHaveURL(`${hiringOrigin}/organizations/${slug}/openings`);
   await hiring.getByRole('button', { name: 'Switch organization', exact: true }).click();
   await hiring.getByRole('menuitem', { name: 'Manage organizations', exact: true }).click();
   await expect(hiring).toHaveURL(/\/\?manage=true$/);

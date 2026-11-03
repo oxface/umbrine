@@ -1,3 +1,4 @@
+import { defaultRevisionNumber } from '../revisions/defaultRevision';
 import { useEffect, useId, useState } from 'react';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
@@ -89,6 +90,7 @@ export function CriterionRevisionPicker({
             ?.publishedAt,
     ),
   }));
+  const selectedNumber = number || defaultRevisionNumber(detail.data);
   return (
     <div className="grid min-w-0 gap-4 rounded-lg border border-border p-4">
       <div className="grid gap-2">
@@ -158,7 +160,7 @@ export function CriterionRevisionPicker({
         <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-end">
           <FieldSelect
             label={t(($) => $['types.selectRevision'])}
-            value={number}
+            value={selectedNumber}
             options={options}
             onChange={setNumber}
             disabled={disabled || detail.isPending}
@@ -166,9 +168,9 @@ export function CriterionRevisionPicker({
           />
           <Button
             variant="outline"
-            disabled={disabled || !number || detail.isError || detail.isPending}
+            disabled={disabled || !selectedNumber || detail.isError || detail.isPending}
             onClick={() => {
-              onAdd({ criterionSlug: value.slug, revision: Number(number) });
+              onAdd({ criterionSlug: value.slug, revision: Number(selectedNumber) });
               setValue(null);
               setInput('');
               setNumber('');

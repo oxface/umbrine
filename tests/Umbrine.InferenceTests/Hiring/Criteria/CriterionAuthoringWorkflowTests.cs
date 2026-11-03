@@ -3,6 +3,7 @@ using System.Text.Json.Serialization.Metadata;
 using Microsoft.Agents.AI.Workflows;
 using Microsoft.Agents.AI.Workflows.Checkpointing;
 using Microsoft.Extensions.AI;
+using Umbrine.Hiring.Contracts.Authoring;
 using Umbrine.Hiring.Contracts.Criteria;
 using Umbrine.Hiring.Criteria.Authoring;
 using Umbrine.InferenceEvals;
@@ -31,14 +32,13 @@ public sealed class CriterionAuthoringWorkflowTests
             await RunStageAsync(null, CriterionExamples.Draft, expectedCalls: 1);
             await RunStageAsync(
                 new(
-                    CriterionReviewDecision.Refine,
-                    "Mention error handling.",
-                    CriterionExamples.Draft
+                    AuthoringReviewDecision.Refine,
+                    new("Assess HTTP APIs", CriterionExamples.Draft, "Mention error handling.")
                 ),
                 refined,
                 expectedCalls: 1
             );
-            await RunStageAsync(new(CriterionReviewDecision.Accept), refined, expectedCalls: 0);
+            await RunStageAsync(new(AuthoringReviewDecision.Accept), refined, expectedCalls: 0);
         }
         finally
         {
@@ -47,7 +47,7 @@ public sealed class CriterionAuthoringWorkflowTests
         }
 
         async Task RunStageAsync(
-            CriterionReviewResponse? decision,
+            AuthoringReviewResponse<CriterionDraftInput>? decision,
             CriterionDraft proposal,
             int expectedCalls
         )
@@ -92,9 +92,9 @@ public sealed class CriterionAuthoringWorkflowTests
             }
 
             Assert.Equal(expectedCalls, client.Requests.Count);
-            if (decision?.Decision == CriterionReviewDecision.Accept)
+            if (decision?.Decision == AuthoringReviewDecision.Accept)
             {
-                var outcome = Assert.IsType<CriterionAuthoringOutcome>(
+                var outcome = Assert.IsType<AuthoringReviewOutcome<CriterionDraft>>(
                     events.OfType<WorkflowOutputEvent>().Single().Data
                 );
                 Assert.True(outcome.Accepted);
@@ -106,7 +106,7 @@ public sealed class CriterionAuthoringWorkflowTests
             requestId = request.RequestId;
             checkpoint = events.OfType<SuperStepCompletedEvent>().Last().CompletionInfo!.Checkpoint;
             Assert.NotNull(checkpoint);
-            if (decision?.Decision == CriterionReviewDecision.Refine)
+            if (decision?.Decision == AuthoringReviewDecision.Refine)
                 Assert.Contains(
                     Assert.Single(client.Requests),
                     message => message.Role == ChatRole.Assistant

@@ -352,6 +352,146 @@ namespace Umbrine.Hiring.Persistence.Migrations
                         .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
                 });
 
+            modelBuilder.Entity("Umbrine.Hiring.InterviewContent.InterviewContentItem", b =>
+                {
+                    b.Property<Guid>("OrganizationId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("DraftNumber")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("PublishedNumber")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .UseCollation("C");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.HasKey("OrganizationId", "Id");
+
+                    b.HasIndex("OrganizationId", "Slug")
+                        .IsUnique();
+
+                    b.ToTable("interview_content", "hiring");
+
+                    b
+                        .HasAnnotation("Gloaming:TenantContextMember", "Umbrine.Hiring.Persistence.HiringDbContext, Umbrine.Hiring, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null|Property|RequiredOrganization")
+                        .HasAnnotation("Gloaming:TenantOwnershipFilter", "OrganizationScope")
+                        .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
+                });
+
+            modelBuilder.Entity("Umbrine.Hiring.InterviewContent.InterviewContentRevisionRow", b =>
+                {
+                    b.Property<Guid>("OrganizationId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ItemId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Context")
+                        .IsRequired()
+                        .HasMaxLength(128000)
+                        .HasColumnType("character varying(128000)");
+
+                    b.Property<bool>("IsPublished")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .UseCollation("C");
+
+                    b.Property<DateTimeOffset?>("PublishedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Content", "Umbrine.Hiring.InterviewContent.InterviewContentRevisionRow.Content#InterviewContentDraft", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<string>("Kind")
+                                .IsRequired();
+
+                            b1.ComplexProperty(typeof(Dictionary<string, object>), "Text", "Umbrine.Hiring.InterviewContent.InterviewContentRevisionRow.Content#InterviewContentDraft.Text#InterviewContentText", b2 =>
+                                {
+                                    b2.IsRequired();
+
+                                    b2.Property<string>("Concepts")
+                                        .IsRequired();
+
+                                    b2.Property<string>("FollowUps")
+                                        .IsRequired();
+
+                                    b2.Property<string>("Name")
+                                        .IsRequired();
+
+                                    b2.Property<string>("PositiveSignals")
+                                        .IsRequired();
+
+                                    b2.Property<string>("Prompt")
+                                        .IsRequired();
+
+                                    b2.Property<string>("RedFlags")
+                                        .IsRequired();
+                                });
+
+                            b1.ComplexCollection(typeof(List<Dictionary<string, object>>), "criteria", "Umbrine.Hiring.InterviewContent.InterviewContentRevisionRow.Content#InterviewContentDraft.criteria#InterviewCriterionReference", b2 =>
+                                {
+                                    b2.IsRequired();
+
+                                    b2.Property<string>("CriterionSlug")
+                                        .IsRequired();
+
+                                    b2.Property<int>("Revision");
+
+                                    b2.ComplexCollection(typeof(List<Dictionary<string, object>>), "levelGuidance", "Umbrine.Hiring.InterviewContent.InterviewContentRevisionRow.Content#InterviewContentDraft.criteria#InterviewCriterionReference.levelGuidance#InterviewLevelGuidance", b3 =>
+                                        {
+                                            b3.IsRequired();
+
+                                            b3.Property<string>("FollowUps")
+                                                .IsRequired();
+
+                                            b3.Property<string>("LevelKey")
+                                                .IsRequired();
+
+                                            b3.Property<string>("Signals")
+                                                .IsRequired();
+
+                                            b3.HasJsonPropertyName("LevelGuidance");
+                                        });
+
+                                    b2.HasJsonPropertyName("Criteria");
+                                });
+
+                            b1
+                                .ToJson("ContentJson")
+                                .HasColumnType("jsonb");
+                        });
+
+                    b.HasKey("OrganizationId", "ItemId", "Number");
+
+                    b.ToTable("interview_content_revisions", "hiring");
+
+                    b
+                        .HasAnnotation("Gloaming:TenantContextMember", "Umbrine.Hiring.Persistence.HiringDbContext, Umbrine.Hiring, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null|Property|RequiredOrganization")
+                        .HasAnnotation("Gloaming:TenantOwnershipFilter", "OrganizationScope")
+                        .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
+                });
+
             modelBuilder.Entity("Umbrine.Hiring.Interviewers.InterviewerExpertise", b =>
                 {
                     b.Property<Guid>("OrganizationId")
@@ -798,6 +938,135 @@ namespace Umbrine.Hiring.Persistence.Migrations
                     b.HasIndex("OrganizationId", "CriterionId", "OwnerId", "UpdatedAt");
 
                     b.ToTable("criterion_conversations", "hiring");
+
+                    b
+                        .HasAnnotation("Gloaming:TenantContextMember", "Umbrine.Hiring.Persistence.HiringDbContext, Umbrine.Hiring, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null|Property|RequiredOrganization")
+                        .HasAnnotation("Gloaming:TenantOwnershipFilter", "OrganizationScope")
+                        .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
+                });
+
+            modelBuilder.Entity("Umbrine.Hiring.Persistence.InterviewContentConversationRow", b =>
+                {
+                    b.Property<Guid>("OrganizationId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("CheckpointId")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Deployment")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("InputSourceVersion")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<long>("InputVersion")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("ItemId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Model")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("RequestId")
+                        .HasColumnType("text");
+
+                    b.Property<string>("SessionId")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("WorkflowVersion")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Proposal", "Umbrine.Hiring.Persistence.InterviewContentConversationRow.Proposal#InterviewContentProposal", b1 =>
+                        {
+                            b1.ComplexProperty(typeof(Dictionary<string, object>), "Text", "Umbrine.Hiring.Persistence.InterviewContentConversationRow.Proposal#InterviewContentProposal.Text#InterviewContentText", b2 =>
+                                {
+                                    b2.IsRequired();
+
+                                    b2.Property<string>("Concepts")
+                                        .IsRequired();
+
+                                    b2.Property<string>("FollowUps")
+                                        .IsRequired();
+
+                                    b2.Property<string>("Name")
+                                        .IsRequired();
+
+                                    b2.Property<string>("PositiveSignals")
+                                        .IsRequired();
+
+                                    b2.Property<string>("Prompt")
+                                        .IsRequired();
+
+                                    b2.Property<string>("RedFlags")
+                                        .IsRequired();
+                                });
+
+                            b1.ComplexCollection(typeof(List<Dictionary<string, object>>), "criteria", "Umbrine.Hiring.Persistence.InterviewContentConversationRow.Proposal#InterviewContentProposal.criteria#InterviewCriterionReference", b2 =>
+                                {
+                                    b2.IsRequired();
+
+                                    b2.Property<string>("CriterionSlug")
+                                        .IsRequired();
+
+                                    b2.Property<int>("Revision");
+
+                                    b2.ComplexCollection(typeof(List<Dictionary<string, object>>), "levelGuidance", "Umbrine.Hiring.Persistence.InterviewContentConversationRow.Proposal#InterviewContentProposal.criteria#InterviewCriterionReference.levelGuidance#InterviewLevelGuidance", b3 =>
+                                        {
+                                            b3.IsRequired();
+
+                                            b3.Property<string>("FollowUps")
+                                                .IsRequired();
+
+                                            b3.Property<string>("LevelKey")
+                                                .IsRequired();
+
+                                            b3.Property<string>("Signals")
+                                                .IsRequired();
+
+                                            b3.HasJsonPropertyName("LevelGuidance");
+                                        });
+
+                                    b2.HasJsonPropertyName("Criteria");
+                                });
+
+                            b1
+                                .ToJson("ProposalJson")
+                                .HasColumnType("jsonb");
+                        });
+
+                    b.HasKey("OrganizationId", "Id");
+
+                    b.HasIndex("OrganizationId", "ItemId", "OwnerId", "UpdatedAt");
+
+                    b.ToTable("interview_content_conversations", "hiring");
 
                     b
                         .HasAnnotation("Gloaming:TenantContextMember", "Umbrine.Hiring.Persistence.HiringDbContext, Umbrine.Hiring, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null|Property|RequiredOrganization")
@@ -1364,6 +1633,15 @@ namespace Umbrine.Hiring.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Umbrine.Hiring.InterviewContent.InterviewContentRevisionRow", b =>
+                {
+                    b.HasOne("Umbrine.Hiring.InterviewContent.InterviewContentItem", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId", "ItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Umbrine.Hiring.Interviewers.OpeningInterviewerPool", b =>
                 {
                     b.HasOne("Umbrine.Hiring.Openings.Opening", null)
@@ -1411,6 +1689,15 @@ namespace Umbrine.Hiring.Persistence.Migrations
                     b.HasOne("Umbrine.Hiring.Criteria.AssessmentCriterion", null)
                         .WithMany()
                         .HasForeignKey("OrganizationId", "CriterionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Umbrine.Hiring.Persistence.InterviewContentConversationRow", b =>
+                {
+                    b.HasOne("Umbrine.Hiring.InterviewContent.InterviewContentItem", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId", "ItemId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

@@ -131,6 +131,17 @@ test('Opening preparation tailors selected revisions and applies private assista
     .fill('Backend');
   await hiring.getByRole('option', { name: 'Backend type', exact: true }).click();
   await definition.getByRole('button', { name: 'Use selected revision', exact: true }).click();
+  await expect(
+    definition.getByRole('combobox', { name: 'Find an opening type', exact: true }),
+  ).toHaveCount(0);
+  await definition.getByRole('button', { name: 'Change opening type', exact: true }).click();
+  await expect(
+    definition.getByRole('combobox', { name: 'Find an opening type', exact: true }),
+  ).toBeVisible();
+  await definition.getByRole('button', { name: 'Cancel type change', exact: true }).click();
+  await expect(
+    definition.getByRole('combobox', { name: 'Find an opening type', exact: true }),
+  ).toHaveCount(0);
   const testingSection = definition.getByRole('region', { name: 'Testing', exact: true });
   await expect(testingSection).toBeVisible();
   await expect(testingSection.getByLabel('Assessment notes', { exact: true })).toHaveCSS(

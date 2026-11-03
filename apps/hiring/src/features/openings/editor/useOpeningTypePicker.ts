@@ -1,8 +1,9 @@
+import { defaultRevisionNumber } from '@/shared/revisions/defaultRevision';
 import { useState } from 'react';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useAccount } from '@umbrine/auth';
 import { useDebouncedValue } from '@umbrine/ui/hooks/use-debounced-value';
-import { openingTypesApi, type OpeningType } from '../../opening-types/api';
+import { openingTypesApi } from '../../opening-types/api';
 import type { components } from '@umbrine/api-client/schema';
 type Summary = components['schemas']['OpeningTypeSummary'];
 export function useOpeningTypePicker(organizationSlug: string, disabled: boolean) {
@@ -40,13 +41,7 @@ export function useOpeningTypePicker(organizationSlug: string, disabled: boolean
     typeDetailsQuery.data?.draft,
     ...(typeDetailsQuery.data?.publishedRevisions ?? []),
   ].filter((x): x is NonNullable<typeof x> => !!x);
-  const selectedRevision =
-    revisionNumber ||
-    String(
-      (typeDetailsQuery.data as OpeningType | undefined)?.draft?.number ??
-        typeDetailsQuery.data?.published?.number ??
-        '',
-    );
+  const selectedRevision = revisionNumber || defaultRevisionNumber(typeDetailsQuery.data);
   const revisionPreviewQuery = useQuery({
     queryKey: [
       'opening-type-revision',
