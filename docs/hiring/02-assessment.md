@@ -90,25 +90,109 @@ Availability, workload and requested participant counts can extend that assistan
 are not prerequisites for manually choosing participants. Intended coverage is a preparation aid,
 not proof that a criterion was actually assessed. Unassessed criteria retain their ordinary meaning.
 
+### Technology scope for assessment qualifications
+
+The 4 November simplification retains a common Backend Engineering rubric and records optional
+multiline technology/specialism context per qualification, such as "Node.js backend; not
+Python/Java/.NET" or "Cloud engineering: Kubernetes (k8s) operations". The selected rubric level
+remains the explicit criterion qualification. The text is context for humans and later assistant
+suggestions; it does not claim expertise in every implementation of that criterion. Missing text
+means unspecified context, not universal stack coverage. Profile-wide specialism notes remain
+available for broader context.
+
+Context is retained in profile/history and displayed alongside Opening pool coverage. The current
+pool compares criterion, rubric revision/fingerprint and target level; its count is not a
+candidate-specific stack suitability check. There is no exact-tag technology matching or alias
+catalogue. Future assistance should interpret Opening requirements, candidate narrative evidence
+and per-criterion context, explain proposed matches and gaps, and leave participant/content
+selection to a human. Accepting .NET or Java/Spring Boot or Python differs from requiring all
+three. A separate .NET criterion is useful when it adds distinct assessment meaning rather than
+copying the general backend rubric.
+
+The [implementation](03-interview-content-timing-and-scope.md) owns nullable JSON persistence
+and verification. Editing context, notes or willingness does not reconfirm a stale rubric;
+changing the actual criterion/revision/maximum-level assertion requires current source validation.
+
 ### During-interview workspace
 
 Hiring provides a practical during-interview workspace with relevant Opening/candidate context, prepared questions or work samples, note-taking and evidence capture. Interviewers can use it to support the conversation without following a mandatory script or timer. Interviews natively support multiple participants. A shared interview may have individual preparation, focus, notes and attributable feedback. Interview plans are optional preparation aids; separate personal plans must not be the mechanism for representing multiple participants.
 
 ### Reusable plans and candidate briefs
 
-An interview plan is reusable across candidates. Its primary basis is the Opening's requirements, the interviewer's intended focus and available time, with prepared questions or exercises. Preparing another candidate does not require generating a new plan.
+Clarified 3 November 2026: the Opening interview plan is a reusable **blueprint of assessment
+areas and time**, prepared independently of the eventual candidate and interview participants.
+It describes an explicit overall interview time budget and a time budget for each ordered
+section, with intended criterion coverage and participant responsibilities such as PM or technical
+interviewer. Section budgets are planned allocations, distinct from estimated question durations. Named participants
+and concrete questions/exercises are selected during interview preparation, not fixed by the
+blueprint. This supersedes the earlier description of selected questions on the Opening plan.
 
-Clarified 3 November 2026: the Opening interview plan is the reusable blueprint for one or more
-interviewers. It supports an overall time budget and ordered topic sections, each with assigned
-interviewer(s), suggested duration and selected questions or exercises with interviewer guidance.
-Several interviewers share the plan while retaining independent assessment contributions. The plan
-remains an adaptable guide, not a mandatory script or timer. Reusable content authoring precedes
-this plan-building slice; candidate-specific briefs remain separate.
+Section boundaries also define expected handoffs when the active interviewer changes. The
+blueprint identifies the responsible role for each section; preparation maps those responsibilities
+to actual participants. Show section allocations against the overall budget, including unallocated
+or overallocated time, and make the expected handoff points visible. Changing a section's budget
+must expose the effect on later handoffs and the total; a conversational method does not silently
+borrow another interviewer's allocation. This does not introduce automatic speaker switching,
+mandatory timers or calendar scheduling.
 
+**Interview preparation** adapts that blueprint for the actual candidate and participating
+interviewers. It selects suitable reusable questions/exercises, optional conversation prompts,
+follow-ups and participant responsibilities. Selection considers the Opening's effective scope,
+candidate context, interviewer qualifications, technology applicability, personal exclusions,
+available time and the [interview method](#interview-method-and-personal-style). The same question
+may be unsuitable for one interviewer but available to another; exclusions are personal, not a
+blanket exclusion for the whole panel. Manual selection remains fully usable. Preparation does
+not implicitly draft new shared library content; authors can explicitly use the ordinary authoring
+flow to fill a gap. Both blueprint and prepared material remain adaptable guides rather than a
+mandatory question checklist, script or timer. Assessment contributions remain independent.
 
-A candidate brief examines the particular candidate's permitted CV and selected notes against the Opening's requirements. It highlights relevant background, claims and apparent gaps or uncertainty to verify during the interview. Distinguish missing or unclear evidence in that background from an assessed lack of ability; a preparation brief does not itself establish proficiency or a hiring recommendation.
+### Preparation feasibility
 
-Both outputs can be drafted with AI and remain subject to human review and adoption. Their selected v1 depth and the plan-context boundary for briefs live in [Hiring v1 scope](02-v1-scope.md#preparation-outputs).
+Questions and exercises have [estimated interview duration](02-definitions.md#questions-exercises-and-interviewer-guidance).
+Preparation checks the available eligible material against section budgets and intended coverage.
+Structural sections such as introductions and candidate questions can reserve time without a
+library-content requirement; feasibility checks apply where assessment material is expected.
+For example, a 15-minute backend section with only 9 minutes of eligible, distinct material should
+show a shortfall and offer explicit selection/authoring or plan adjustment. One item linked to
+several criteria must not inflate the available time by counting once per link. Missing duration
+estimates are uncertainty, not zero-duration material or proof that preparation fits.
+
+The working recommendation is an advisory warning, consistent with the optional preparation aids;
+there is no selected hard gate. Estimated time is a planning aid, not proof of assessment coverage:
+conversation depth, follow-ups and overlap affect actual duration. Expose why content is unavailable
+without leaking private reasons from another interviewer's exclusions. Detailed duration shape,
+packing/coverage rules and warning thresholds remain focused design. Estimated duration is delivered; these preparation checks are not yet implemented.
+
+### Interview method and personal style
+
+Optional **interview method** instructions guide how preparation is structured. Organization
+instructions can describe a common flow, for example PM introduction → technical discussion →
+PM questions → candidate questions. An interviewer's **personal method** can describe their
+preferred delivery, such as exploring each technical area as a conversation rather than a
+sequence of isolated questions and answers. A conversational method can still use prepared prompts,
+exercises and follow-ups; it does not require scripting or assessing every library item.
+
+Organization structure and personal style can inform the same preparation. Only selected,
+permitted instructions enter assistant context; applying personal guidance must preserve the
+Opening's assessment scope, authorization, independent-feedback rules and human judgment. A shared
+blueprint must not silently publish private personal instructions. Department-specific inheritance
+is future scope; no department model is required for initial organization/user instructions.
+Instruction precedence, visibility, sharing and handling conflicting methods require focused
+design. The method capability is recorded for later delivery, not implemented by the current
+question-drafting assistant.
+
+### Candidate brief
+
+A candidate brief examines the particular candidate's permitted CV and selected notes against the
+Opening's requirements. It highlights relevant background, claims and apparent gaps or uncertainty
+to verify during the interview. Distinguish missing or unclear evidence in that background from
+an assessed lack of ability; a preparation brief does not itself establish proficiency or a hiring
+recommendation. It is source material for interview preparation, not the prepared question selection.
+Use “candidate brief” for this pre-interview summary; “debrief” is not its name.
+
+Blueprints, briefs and interview preparation can receive AI assistance and remain subject to human
+review and adoption. Their selected v1 depth and the brief-generator boundary live in
+[Hiring v1 scope](02-v1-scope.md#preparation-outputs).
 
 ## Assessment drafting inputs
 

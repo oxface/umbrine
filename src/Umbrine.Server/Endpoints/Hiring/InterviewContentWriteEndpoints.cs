@@ -9,13 +9,67 @@ internal static class InterviewContentWriteEndpoints
     {
         writes
             .MapPost(
+                "/{itemSlug}/remove",
+                (
+                    string organizationSlug,
+                    string itemSlug,
+                    InterviewContentVersion request,
+                    IInterviewContentService service,
+                    CancellationToken cancellationToken
+                ) => service.RemoveAsync(itemSlug, request.ExpectedVersion, cancellationToken)
+            )
+            .WithName("RemoveInterviewContent");
+        writes
+            .MapPost(
+                "/{itemSlug}/restore",
+                (
+                    string organizationSlug,
+                    string itemSlug,
+                    InterviewContentVersion request,
+                    IInterviewContentService service,
+                    CancellationToken cancellationToken
+                ) => service.RestoreAsync(itemSlug, request.ExpectedVersion, cancellationToken)
+            )
+            .WithName("RestoreInterviewContent");
+        writes
+            .MapPost(
+                "/{itemSlug}/exclusion",
+                (
+                    string organizationSlug,
+                    string itemSlug,
+                    ExcludeInterviewContent request,
+                    IInterviewContentExclusions exclusions,
+                    CancellationToken cancellationToken
+                ) => exclusions.ExcludeAsync(itemSlug, request, cancellationToken)
+            )
+            .WithName("ExcludeInterviewContent");
+        writes
+            .MapDelete(
+                "/exclusions/{exclusionId:guid}",
+                (
+                    string organizationSlug,
+                    Guid exclusionId,
+                    IInterviewContentExclusions exclusions,
+                    CancellationToken cancellationToken
+                ) => exclusions.RestoreAsync(exclusionId, cancellationToken)
+            )
+            .WithName("RestoreInterviewContentExclusion");
+        writes
+            .MapPost(
                 "",
                 (
                     string organizationSlug,
                     InterviewContentKind kind,
+                    string? criterionSlug,
+                    int? revision,
                     IInterviewContentService service,
                     CancellationToken cancellationToken
-                ) => service.CreateAsync(kind, cancellationToken)
+                ) =>
+                    service.CreateAsync(
+                        kind,
+                        cancellationToken,
+                        criterionSlug is null ? null : new(criterionSlug, revision ?? 0, [])
+                    )
             )
             .WithName("CreateInterviewContent");
         writes

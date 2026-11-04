@@ -12,6 +12,7 @@ import { useHiringPermissions } from '../../../shared/access/useHiringPermission
 import { useInterviewContentEditor } from './useInterviewContentEditor';
 import { InterviewContentDefinition } from './InterviewContentDefinition';
 import { InterviewContentAssistant } from './InterviewContentAssistant';
+import { InterviewContentActions } from './InterviewContentActions';
 import { InterviewContentHistory } from './InterviewContentHistory';
 import { InterviewContentRevisions } from '../revisions/InterviewContentRevisions';
 
@@ -80,21 +81,39 @@ function InterviewContentRecord({
               : t(($) => $['publishedStatus'], { number: record.published?.number ?? 0 })}
           </p>
         </div>
-        {canMaintain &&
-          (record.draft ? (
-            <Button
-              disabled={editor.dirty || editor.pending || !!editor.save.error}
-              onClick={() => editor.publish.mutate()}
-            >
-              {t(($) => $['publish'])}
-            </Button>
-          ) : (
-            <Button disabled={editor.pending} onClick={() => editor.revise.mutate()}>
-              {t(($) => $['revise'])}
-            </Button>
-          ))}
+        <div className="flex flex-wrap items-start gap-3">
+          <InterviewContentActions
+            organizationSlug={organizationSlug}
+            editor={editor}
+            canMaintain={canMaintain}
+          />
+          {canMaintain &&
+            !record.isArchived &&
+            (record.draft ? (
+              <Button
+                disabled={editor.dirty || editor.pending || !!editor.save.error}
+                onClick={() => editor.publish.mutate()}
+              >
+                {t(($) => $['publish'])}
+              </Button>
+            ) : (
+              <Button disabled={editor.pending} onClick={() => editor.revise.mutate()}>
+                {t(($) => $['revise'])}
+              </Button>
+            ))}
+        </div>
       </div>
       <ErrorMessage error={editor.publish.error ?? editor.revise.error} />
+      {record.isArchived && (
+        <p role="status" className="rounded-lg bg-muted p-4 text-sm">
+          {t(($) => $['content.archivedHelp'])}
+        </p>
+      )}
+      {record.isExcluded && (
+        <p role="status" className="rounded-lg bg-muted p-4 text-sm">
+          {t(($) => $['content.excludedHelp'])}
+        </p>
+      )}
       {!record.draft && (
         <p className="rounded-lg bg-muted p-4 text-sm">
           {t(($) => $['content.publishedImmutable'])}
@@ -107,26 +126,19 @@ function InterviewContentRecord({
           {
             value: 'definition',
             label: t(($) => $['editor']),
-            content:
-              canMaintain && record.draft ? (
-                <AssistantWorkspace
-                  definitionLabel={t(($) => $['editor'])}
-                  definition={
-                    <InterviewContentDefinition
-                      organizationSlug={organizationSlug}
-                      editor={editor}
-                    />
-                  }
-                  assistant={
-                    <InterviewContentAssistant
-                      organizationSlug={organizationSlug}
-                      editor={editor}
-                    />
-                  }
-                />
-              ) : (
-                <InterviewContentDefinition organizationSlug={organizationSlug} editor={editor} />
-              ),
+            content: editor.editable ? (
+              <AssistantWorkspace
+                definitionLabel={t(($) => $['editor'])}
+                definition={
+                  <InterviewContentDefinition organizationSlug={organizationSlug} editor={editor} />
+                }
+                assistant={
+                  <InterviewContentAssistant organizationSlug={organizationSlug} editor={editor} />
+                }
+              />
+            ) : (
+              <InterviewContentDefinition organizationSlug={organizationSlug} editor={editor} />
+            ),
           },
           {
             value: 'history',

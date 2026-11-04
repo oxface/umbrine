@@ -135,7 +135,11 @@ internal sealed partial class InterviewersService(
         );
         if (!available)
             throw new HiringValidationException("hiring.interviewer.member-unavailable");
-        foreach (var qualification in request.Qualifications.Except(profile.Qualifications))
+        foreach (
+            var qualification in request.Qualifications.Where(qualification =>
+                !profile.ContainsQualification(qualification)
+            )
+        )
         {
             var source = await GetQualificationSourceAsync(
                 qualification.CriterionSlug,
@@ -256,7 +260,11 @@ internal sealed partial class InterviewersService(
                 ' ',
                 new[] { profile.DisplayName, profile.Notes }
                     .Concat(profile.Technologies)
-                    .Concat(profile.Criteria.Select(x => x.Name))
+                    .Concat(
+                        profile.Criteria.Select(x =>
+                            x.Name + " " + x.Qualification.TechnologyContext
+                        )
+                    )
             )
             .Contains(search.Trim(), StringComparison.OrdinalIgnoreCase);
 

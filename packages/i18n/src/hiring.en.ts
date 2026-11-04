@@ -1,4 +1,49 @@
 export default {
+  'content.estimatedMinutes': 'Estimated interview time (minutes)',
+  'content.durationHelp':
+    'Active discussion or exercise time, including likely follow-ups. Leave blank if unknown.',
+  'content.durationUnknown': 'Interview time not estimated',
+  'content.duration': 'About {{minutes}} minutes',
+  'technology.context': 'Technology context',
+  'technology.contentHelp':
+    'Optional technologies, frameworks and limits for examples and AI drafting. Descriptive context, not a qualification rule.',
+  'technology.qualificationContext': 'Technologies and specialisms for this criterion',
+  'technology.qualificationHelp':
+    'Describe what you can assess, for example Node.js backend; not Python/Java/.NET. Used as context for people and later assistant suggestions.',
+  'technology.unspecified': 'Technology context not specified',
+
+  'content.actions': 'Actions',
+  'content.questions': 'Questions',
+  'content.exercises': 'Exercises',
+  'content.browseCriteria':
+    'Choose an assessment criterion to browse or draft its questions and exercises.',
+  'content.allContent': 'Browse all content',
+  'content.library': 'Library',
+  'content.batch': 'Draft several items',
+  'content.batchHelp':
+    'Propose distinct items using this rubric, existing content and your personal exclusions. Apply creates only the selected drafts; unselected suggestions are remembered in your exclusions. Publication stays separate.',
+  'content.batchCount': 'Number of items',
+  'content.createSelectedDraft': 'Create draft',
+  'content.createdDrafts': 'Created drafts',
+  'content.archived': 'Archived',
+  'content.archivedHelp':
+    'This content is archived. Its history remains available; restore it before editing or making new selections.',
+  'content.excludedHelp':
+    'This content is in your personal exclusions. Manage your exclusions to suggest it again; other members can continue using it.',
+  'content.remove': 'Remove content',
+  'content.removeHelp':
+    'Unused drafts are deleted. Published content, retained authoring references and batch results are archived so their history remains available.',
+  'content.restore': 'Restore content',
+  'content.exclude': 'Don’t suggest to me',
+  'content.exclusions': 'My exclusions',
+  'content.exclusionsHelp':
+    'These preferences are private to you. Future drafting receives the rejected content and avoids equivalent suggestions. Restoring an exclusion permits suggestions again; it does not restore archived shared content.',
+  'content.exclusionReason': 'Reason (optional)',
+  'content.excludedAt': 'Excluded at',
+  'content.noExclusions': 'No personal exclusions.',
+  'content.restoreSuggestion': 'Suggest again',
+  'content.history.archived': 'Interview content archived',
+  'content.history.restored': 'Interview content restored',
   'content.backToCurrent': 'Back to current interview content',
   'content.publishedImmutable':
     'Published revisions stay unchanged. Start a new revision to edit this content.',
@@ -145,7 +190,7 @@ export default {
   'pool.view': 'View expertise for {{name}}',
   'pool.coverage': 'Assessment coverage',
   'pool.coverageHelp':
-    'Coverage compares assessment qualifications with the selected rubric and target. Paused or unavailable interviewers are excluded; changed rubrics require review.',
+    'Coverage compares assessment qualifications with the selected rubric and target. Technology notes need separate review for the candidate’s stack. Paused or unavailable interviewers are excluded; changed rubrics require review.',
   'pool.noScope': 'Select assessment criteria on the Definition tab to see coverage.',
   'pool.criterion': 'Criterion',
   'pool.coveredBy': 'Available interviewers',

@@ -40,7 +40,7 @@ export function useInterviewerRegistry(organizationSlug: string) {
         row.criteria
           .map(
             (item) =>
-              `${item.name} · ${item.maximumLevelLabel}${item.needsReview ? ` · ${t(($) => $['registry.needsReview'])}` : ''}`,
+              `${item.name} · ${item.maximumLevelLabel} · ${item.qualification.technologyContext || t(($) => $['technology.unspecified'])}${item.needsReview ? ` · ${t(($) => $['registry.needsReview'])}` : ''}`,
           )
           .join(', '),
       cell: ({ getValue }) => (

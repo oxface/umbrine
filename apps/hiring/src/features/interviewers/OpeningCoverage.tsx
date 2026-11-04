@@ -54,7 +54,14 @@ export function OpeningCoverage({
         <div className="flex max-w-sm flex-col items-start gap-2 whitespace-normal wrap-break-word">
           {row.original.interviewerIds.length ? (
             row.original.interviewerIds
-              .map((id) => members.find((member) => member.personId === id)?.displayName ?? id)
+              .map((id) => {
+                const member = members.find((candidate) => candidate.personId === id);
+                const expertise = member?.expertise.criteria.find(
+                  (item) => item.qualification.criterionSlug === row.original.criterionSlug,
+                );
+                const context = expertise?.qualification.technologyContext;
+                return `${member?.displayName ?? id} · ${context || t(($) => $['technology.unspecified'])}`;
+              })
               .join(', ')
           ) : (
             <Badge variant="outline">{t(($) => $['pool.gap'])}</Badge>

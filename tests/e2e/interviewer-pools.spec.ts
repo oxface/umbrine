@@ -143,6 +143,9 @@ test('Opening interviewer pool selects Personnel registry qualifications and com
     await editor.getByLabel('Expertise notes', { exact: true }).fill(`Can assess ${criterion}.`);
     if (name === 'Technical interviewer') {
       await editor
+        .getByLabel('Technologies and specialisms for this criterion', { exact: true })
+        .fill('Node.js backend; not Python/Java/.NET.');
+      await editor
         .getByLabel('Technologies and specialisms', { exact: true })
         .fill('.NET\nReact\nAngular');
       await editor.getByRole('button', { name: 'Close', exact: true }).click();

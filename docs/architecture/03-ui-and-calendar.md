@@ -2,6 +2,19 @@
 
 [Shared product conventions](../platform/02-shared-conventions.md) own user-visible behavior. This document owns technical representations and pending validation.
 
+## Appearance and page layout
+
+All customer and workforce portals provide Light, Dark and System appearance from the shared
+shell. System is the default. Shared semantic tokens own both palettes; application styles must
+use those tokens rather than fixed light surfaces. The appearance choice is browser presentation,
+not an organization permission or an AI input.
+
+The shared bootstrap applies the saved mode before rendering, and System follows OS changes.
+A host-scoped preference cookie shares the choice across local portal ports; local storage and
+focus/storage notifications synchronize browser tabs. This is not an account preference service
+or a cross-device setting. The shell uses a full-viewport flex layout: its footer follows long
+content and reaches the viewport bottom on short pages without overlaying the main content.
+
 ## Frontend ownership and routing
 
 Use a feature-first structure in every portal. `src/app` composes its shell, router and

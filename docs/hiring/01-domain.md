@@ -86,7 +86,16 @@ A phase of one candidate's consideration for an Opening, with expected activitie
 A candidate conversation or assessment activity with one or more participants. Participants may retain their own preparation, focus, observations and feedback without following one mandatory script or timer.
 
 **Interview plan**:
-A reusable Opening-based guide to intended coverage and available time, with topic sections, assigned interviewer(s), questions or exercises and guidance. It can support a solo interviewer or a shared interview independently of a particular candidate. Folio's Opening interview blueprint describes this same concept.
+A reusable Opening-based blueprint of assessment areas, ordered sections, an overall interview budget, per-section budgets and participant handoffs, independent of a particular candidate or named interviewer. Concrete questions and exercises are selected during interview preparation.
+
+**Interview preparation**:
+The candidate- and participant-specific selection of assessment material, conversation prompts
+and responsibilities using an Opening's interview plan, candidate context and interviewer scope.
+It is distinct from the reusable blueprint and from the candidate brief.
+
+**Interview method**:
+Organization or interviewer instructions guiding the structure and delivery of an interview.
+A personal method expresses one interviewer's preferred style without changing assessment criteria.
 
 **Interview question**:
 A reusable prompt for gathering evidence about linked Hiring assessment criteria during an interview.

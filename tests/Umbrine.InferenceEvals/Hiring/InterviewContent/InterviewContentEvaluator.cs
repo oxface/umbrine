@@ -7,11 +7,15 @@ using Umbrine.Inference;
 
 namespace Umbrine.InferenceEvals.Hiring.InterviewContent;
 
-public sealed class InterviewContentEvaluator(InterviewContentDraftInput input, bool preservePrompt)
-    : IEvaluator
+public sealed class InterviewContentEvaluator(
+    InterviewContentDraftInput input,
+    bool preservePrompt,
+    int? expectedMinutes = null,
+    bool preserveDuration = false
+) : IEvaluator
 {
     public IReadOnlyCollection<string> EvaluationMetricNames =>
-        ["DomainValidity", "HumanFieldPreservation"];
+        ["DomainValidity", "HumanFieldPreservation", "DurationEstimate"];
 
     public async ValueTask<EvaluationResult> EvaluateAsync(
         IEnumerable<ChatMessage> messages,
@@ -27,7 +31,8 @@ public sealed class InterviewContentEvaluator(InterviewContentDraftInput input, 
             {
                 return InterviewContentDraftAgent.ReadProposal(
                     new AgentResponse(new ChatMessage(ChatRole.Assistant, text)),
-                    input.Criteria
+                    input.Criteria,
+                    input.Library
                 );
             }
             catch (InferenceException)
@@ -38,6 +43,15 @@ public sealed class InterviewContentEvaluator(InterviewContentDraftInput input, 
 
         var checks = new LocalEvaluator(
             FunctionEvaluator.Create("DomainValidity", (string text) => Read(text) is not null),
+            FunctionEvaluator.Create(
+                "DurationEstimate",
+                (string text) =>
+                    preserveDuration
+                        ? Read(text)?.Text.EstimatedMinutes
+                            == input.CurrentDraft.Text.EstimatedMinutes
+                        : expectedMinutes is null
+                            || Read(text)?.Text.EstimatedMinutes == expectedMinutes
+            ),
             FunctionEvaluator.Create(
                 "HumanFieldPreservation",
                 (string text) =>

@@ -36,3 +36,13 @@ Activity state is transient presentation, not durable process state or an audit 
 The indicator is in the desktop header and a compact floating status on narrow screens. Theme
 colors come from the shared UI semantic tokens. Keep domain validation and business decisions
 in the owning application/module.
+
+## Appearance and footer
+
+`AppShell` includes the shared Base UI Light/Dark/System menu, also on signed-out and workforce
+screens. `@umbrine/ui/lib/theme` owns the browser preference and OS-mode subscription; every
+portal's Vite HTML transform installs its pre-paint bootstrap. A host-scoped cookie shares the
+selection across local portal ports, while local storage/focus events update other tabs.
+The root `dark` class switches semantic palette tokens and Tailwind dark variants together.
+The shell's flex layout reserves the remaining viewport height for main content, keeping its
+footer below content at both short and long page heights.

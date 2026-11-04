@@ -350,6 +350,11 @@ records earlier native reports and verification limits; the [shared composition]
 records the current executor refactor. Offline fixtures exercise the production graph with distinct
 planner and specialist responses; calibration evaluates retained outputs.
 
+Interview content exposes `evals:interview-content:*` and `evals:interview-content-batches:*`
+for the same four profiles. Batch regression runs six cases with a twelve-call cap; generation uses
+the configured production Terra model and a separate Sol judge. The [library implementation](../../hiring/03-interview-content-library-implementation.md#verification)
+records semantic duplicate/exclusion controls. The [timing/scope increment](../../hiring/03-interview-content-timing-and-scope.md#verification-and-evaluation) adds metadata guards, current native report locations and the latest bounded run.
+
 `evals:config` resolves the saved key/resource/deployment parameters through the eval AppHost's
 normal configuration, including both model deployments. It neither starts the evaluator nor
 makes provider calls. It is an explicit local/credentialed-CI check, not part of the ordinary

@@ -6,9 +6,11 @@ import { useTranslation } from '@umbrine/i18n';
 import { useServerCollection } from '@umbrine/ui/hooks/use-server-collection';
 import { useLibraryTable } from '../../../shared/library/useLibraryTable';
 import { useHiringPermissions } from '../../../shared/access/useHiringPermissions';
+import { api as criteriaApi } from '@/features/criteria/api';
+import { defaultRevisionNumber } from '@/shared/revisions/defaultRevision';
 import { api, type Kind } from '../api';
 
-export function useInterviewContentList(organizationSlug: string) {
+export function useInterviewContentList(organizationSlug: string, criterionSlug?: string) {
   const account = useAccount();
   const { t } = useTranslation('hiring');
   const navigate = useNavigate();
@@ -16,18 +18,38 @@ export function useInterviewContentList(organizationSlug: string) {
   const list = useServerCollection();
   const [kind, setKind] = useState<Kind | ''>('');
   const query = useQuery({
-    queryKey: ['interview-content-list', account.user.id, organizationSlug, list.query, kind],
-    queryFn: () => api.list(organizationSlug, { ...list.query, kind: kind || undefined }),
+    queryKey: [
+      'interview-content-list',
+      account.user.id,
+      organizationSlug,
+      list.query,
+      kind,
+      criterionSlug,
+    ],
+    queryFn: () =>
+      api.list(organizationSlug, { ...list.query, kind: kind || undefined, criterionSlug }),
     meta: { errorDisplay: 'inline' },
   });
   const create = useMutation({
     meta: { errorDisplay: 'inline' },
-    mutationFn: (kind: Kind) => api.create(organizationSlug, kind),
-    onSuccess: (result) =>
-      navigate({
+    mutationFn: async (kind: Kind) => {
+      const criterion = criterionSlug
+        ? await criteriaApi.get(organizationSlug, criterionSlug)
+        : undefined;
+      return api.create(
+        organizationSlug,
+        kind,
+        criterionSlug && criterion
+          ? { criterionSlug, revision: Number(defaultRevisionNumber(criterion)) }
+          : undefined,
+      );
+    },
+    onSuccess: (result) => {
+      return navigate({
         to: '/organizations/$organizationSlug/interview-content/$itemSlug',
         params: { organizationSlug, itemSlug: result.slug },
-      }),
+      });
+    },
   });
   const collection = useLibraryTable({
     list,

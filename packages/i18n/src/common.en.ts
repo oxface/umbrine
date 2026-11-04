@@ -1,4 +1,8 @@
 export default {
+  'theme.appearance': 'Appearance',
+  'theme.light': 'Light',
+  'theme.dark': 'Dark',
+  'theme.system': 'System',
   'permission.hiring.interview-content.view': 'View Hiring interview content',
   'permission.hiring.interview-content.maintain':
     'Maintain Hiring interview content (includes publishing)',

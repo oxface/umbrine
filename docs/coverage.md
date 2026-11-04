@@ -13,7 +13,7 @@ assignments, calendar coordination and automated selection remain later work. Th
 [preparation review increment](hiring/03-opening-preparation-review-implementation.md) adds optional
 coordinator/reviewer assignments and attributed advisory review of an Opening's assessment setup.
 Its founder manual acceptance remains pending. The
-[interview-content increment](hiring/03-interview-content-implementation.md) adds reusable questions/exercises,
+[interview-content increment](hiring/03-interview-content-implementation.md) and [library extension](hiring/03-interview-content-library-implementation.md) and [timing/technology metadata](hiring/03-interview-content-timing-and-scope.md) adds reusable questions/exercises,
 selected rubric revisions and manual/AI authoring with explicit publication. Its founder manual
 acceptance remains pending; Opening plan assembly is subsequent work.
 [Opening type assistance](hiring/02-definitions.md#opening-type-assistance) now includes

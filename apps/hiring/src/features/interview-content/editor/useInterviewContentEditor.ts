@@ -85,6 +85,7 @@ export function useInterviewContentEditor(
       !dirty ||
       !canMaintain ||
       !record.draft ||
+      record.isArchived ||
       saving ||
       saveError ||
       publish.isPending ||
@@ -128,7 +129,7 @@ export function useInterviewContentEditor(
     save,
     publish,
     revise,
-    editable: canMaintain && record.draft !== null,
+    editable: canMaintain && !record.isArchived && record.draft !== null,
     update: (draft: Draft) => {
       setContent(draft);
       publish.reset();

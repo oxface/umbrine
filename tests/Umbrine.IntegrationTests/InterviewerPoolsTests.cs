@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Gloaming.Persistence.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -114,6 +115,118 @@ public sealed class InterviewerPoolsTests(FoundationFixture fixture)
             1,
             (highest ? source.Revision.Content.Levels[^1] : source.Revision.Content.Levels[0]).Key,
             source.RubricFingerprint
+        );
+    }
+
+    [Fact]
+    public async Task InterviewerQualification_MissingOptionalJsonContext_RetainsLevelAndFingerprint()
+    {
+        var data = await PrepareAsync();
+        var person = await RegisterAsync(data, "Existing interviewer");
+        await using var scope = fixture.Services(data.Owner, data.Organization);
+        var service = scope.GetRequiredService<IInterviewersService>();
+        var qualification = await QualifyAsync(service, data.Testing);
+        await service.SaveExpertiseAsync(
+            person.PersonSlug,
+            new(person.Version, true, [qualification], [], ""),
+            Token
+        );
+        await using (var connection = new Npgsql.NpgsqlConnection(fixture.SetupConnectionString))
+        {
+            await connection.OpenAsync(Token);
+            await using var command = new Npgsql.NpgsqlCommand(
+                """
+                UPDATE hiring.interviewers
+                SET "Qualifications" = (SELECT jsonb_agg(value - 'TechnologyContext' - 'TechnologyKeys')
+                    FROM jsonb_array_elements("Qualifications"))
+                WHERE "PersonId" = @id;
+                """,
+                connection
+            );
+            command.Parameters.AddWithValue("id", person.PersonId);
+            Assert.Equal(1, await command.ExecuteNonQueryAsync(Token));
+        }
+
+        await using var fresh = fixture.Services(data.Owner, data.Organization);
+        var restored = await fresh
+            .GetRequiredService<IInterviewersService>()
+            .GetExpertiseAsync(person.PersonSlug, Token);
+        var assertion = Assert.Single(restored.Criteria).Qualification;
+        Assert.Null(assertion.TechnologyContext);
+        Assert.Equal(qualification.MaximumLevelKey, assertion.MaximumLevelKey);
+        Assert.Equal(qualification.RubricFingerprint, assertion.RubricFingerprint);
+    }
+
+    [Fact]
+    public async Task InterviewerQualification_TechnologyContext_RetainsDescriptiveNotesInOpeningPool()
+    {
+        var data = await PrepareAsync();
+        var person = await RegisterAsync(data, ".NET interviewer");
+        await using var scope = fixture.Services(data.Owner, data.Organization);
+        var service = scope.GetRequiredService<IInterviewersService>();
+        var qualification = (await QualifyAsync(service, data.Testing)) with
+        {
+            TechnologyContext = "Node.js backend; not Python/Java/.NET.",
+        };
+        person = await service.SaveExpertiseAsync(
+            person.PersonSlug,
+            new(person.Version, true, [qualification], [], ""),
+            Token
+        );
+        Assert.Equal(
+            qualification.TechnologyContext,
+            Assert.Single(person.Criteria).Qualification.TechnologyContext
+        );
+        var pool = await service.SavePoolAsync(data.Opening.Slug, new(0, [person.PersonId]), Token);
+        Assert.Equal(
+            qualification.TechnologyContext,
+            Assert.Single(pool.Members).Expertise.Criteria[0].Qualification.TechnologyContext
+        );
+        await using var restarted = fixture.Services(data.Owner, data.Organization);
+        var restored = await restarted
+            .GetRequiredService<IInterviewersService>()
+            .GetExpertiseAsync(person.PersonSlug, Token);
+        Assert.Equal(
+            qualification.TechnologyContext,
+            Assert.Single(restored.Criteria).Qualification.TechnologyContext
+        );
+        var criteria = scope.GetRequiredService<ICriteriaService>();
+        var source = await criteria.GetAsync(data.Testing, Token);
+        await criteria.SaveDraftAsync(
+            data.Testing,
+            new(source.Draft!.Content with { Description = "Changed rubric" }, "", source.Version),
+            Token
+        );
+        var roundTripped = JsonSerializer.Deserialize<InterviewerQualification>(
+            JsonSerializer.Serialize(qualification)
+        )!;
+        person = await service.SaveExpertiseAsync(
+            person.PersonSlug,
+            new(person.Version, true, [roundTripped], [], "Updated notes only"),
+            Token
+        );
+        Assert.True(Assert.Single(person.Criteria).NeedsReview);
+        Assert.Equal(
+            qualification.RubricFingerprint,
+            Assert.Single(person.Criteria).Qualification.RubricFingerprint
+        );
+
+        // Editing context does not silently reconfirm a stale rubric assertion.
+        person = await service.SaveExpertiseAsync(
+            person.PersonSlug,
+            new(
+                person.Version,
+                true,
+                [roundTripped with { TechnologyContext = "NodeJS (Node.js), Express; not .NET." }],
+                [],
+                ""
+            ),
+            Token
+        );
+        Assert.True(Assert.Single(person.Criteria).NeedsReview);
+        Assert.Equal(
+            "NodeJS (Node.js), Express; not .NET.",
+            Assert.Single(person.Criteria).Qualification.TechnologyContext
         );
     }
 

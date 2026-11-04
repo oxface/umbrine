@@ -10,6 +10,8 @@ public static class InterviewContentRules
     {
         if (
             text is null
+            || text.EstimatedMinutes is <= 0 or > 1440
+            || text.TechnologyContext?.Length > 8000
             || text.Name is null
             || text.Name.Length > 200
             || new[]
@@ -73,7 +75,7 @@ public static class InterviewContentRules
             throw new HiringValidationException("hiring.content.level-invalid");
     }
 
-    private static void ValidateReferences(IReadOnlyList<InterviewCriterionReference> references)
+    internal static void ValidateReferences(IReadOnlyList<InterviewCriterionReference> references)
     {
         if (
             references is null

@@ -40,7 +40,7 @@ test('Interview content authors reusable questions and exercises with private du
   await expect(details.getByRole('status')).toContainText('Role membership updated.');
   await fundOrganization(browser, slug);
   const hiring = await context.newPage();
-  const libraryUrl = `${hiringOrigin}/organizations/${slug}/interview-content`;
+  const libraryUrl = `${hiringOrigin}/organizations/${slug}/interview-content/all`;
   await hiring.goto(libraryUrl);
   await expect(
     hiring.getByRole('heading', { name: 'Interview content', exact: true }),

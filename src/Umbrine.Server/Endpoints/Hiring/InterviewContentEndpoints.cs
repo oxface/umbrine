@@ -19,5 +19,6 @@ internal static class InterviewContentEndpoints
         InterviewContentReadEndpoints.Map(criteria);
         InterviewContentWriteEndpoints.Map(writes);
         InterviewContentConversationEndpoints.Map(criteria, writes);
+        InterviewContentBatchEndpoints.Map(criteria, writes);
     }
 }

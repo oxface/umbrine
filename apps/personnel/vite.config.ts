@@ -1,3 +1,4 @@
+import { themeInitializationScript } from '@umbrine/ui/lib/theme';
 import { defineConfig } from 'vite';
 import { tanstackRouter } from '@tanstack/router-plugin/vite';
 import react, { reactCompilerPreset } from '@vitejs/plugin-react';
@@ -24,6 +25,12 @@ export default defineConfig(() => {
     : undefined;
   return {
     plugins: [
+      {
+        name: 'umbrine-appearance',
+        transformIndexHtml: () => [
+          { tag: 'script', children: themeInitializationScript, injectTo: 'head-prepend' as const },
+        ],
+      },
       tanstackRouter({ target: 'react', autoCodeSplitting: true }),
       react(),
       babel({ presets: [reactCompilerPreset({ target: '19' })] }),

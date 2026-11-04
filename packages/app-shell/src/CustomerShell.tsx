@@ -54,9 +54,11 @@ export function CustomerShell({
               aria-label={t(($) => $['customerShell.apps'])}
             >
               <Grid2X2Icon aria-hidden="true" />
-              <span className="sm:hidden">{t(($) => $['customerShell.apps'])}</span>
+              <span className="hidden min-[375px]:inline sm:hidden">
+                {t(($) => $['customerShell.apps'])}
+              </span>
               <span className="hidden sm:inline">{application}</span>
-              <ChevronDownIcon aria-hidden="true" className="size-3" />
+              <ChevronDownIcon aria-hidden="true" className="hidden size-3 min-[375px]:block" />
             </DropdownMenuTrigger>
             <DropdownMenuContent className="w-64" align="start" sideOffset={8}>
               <DropdownMenuGroup>

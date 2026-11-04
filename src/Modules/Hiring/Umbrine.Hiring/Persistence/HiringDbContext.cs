@@ -43,6 +43,12 @@ public sealed class HiringDbContext(
     internal DbSet<InterviewContentConversationRow> InterviewContentConversations =>
         Set<InterviewContentConversationRow>();
 
+    internal DbSet<InterviewContentExclusionRow> InterviewContentExclusions =>
+        Set<InterviewContentExclusionRow>();
+
+    internal DbSet<InterviewContentBatchRow> InterviewContentBatches =>
+        Set<InterviewContentBatchRow>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema("hiring");
@@ -125,6 +131,20 @@ public sealed class HiringDbContext(
             );
         modelBuilder
             .Entity<InterviewContentConversationRow>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<InterviewContentExclusionRow>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<InterviewContentBatchRow>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,

@@ -1,7 +1,7 @@
 @import '@umbrine/ui/styles.css';
 
 .quiet-label {
-  color: #738078;
+  color: var(--muted-foreground);
   font-size: 0.83rem;
 }
 .page-heading {
@@ -18,7 +18,7 @@
   font-size: 0.67rem;
   letter-spacing: 0.13em;
   font-weight: 650;
-  color: #6c8273;
+  color: var(--muted-foreground);
   text-transform: uppercase;
 }
 .workspace-grid {
@@ -30,11 +30,11 @@
 .workspace-grid > section > h2 {
   margin: 1rem 0 1.2rem;
   font-size: 0.85rem;
-  color: #68756f;
+  color: var(--muted-foreground);
 }
 .panel {
-  background: #fff;
-  border: 1px solid #e0e6df;
+  background: var(--card);
+  border: 1px solid var(--border);
   border-radius: 12px;
   padding: 28px;
 }
@@ -53,7 +53,7 @@
   line-height: 1.7;
   margin-top: 20px;
   margin-bottom: 0;
-  color: #819087;
+  color: var(--muted-foreground);
 }
 .panel form > [data-slot='button'] {
   width: 100%;
@@ -63,14 +63,14 @@
   align-items: center;
   gap: 18px;
   padding: 23px;
-  background: white;
-  border: 1px solid #e0e6df;
+  background: var(--card);
+  border: 1px solid var(--border);
   border-radius: 10px;
   margin-bottom: 12px;
   transition: border-color 120ms;
 }
 .organization-card:hover {
-  border-color: #8ba996;
+  border-color: var(--ring);
 }
 .organization-card strong {
   font-size: 1rem;
@@ -82,29 +82,29 @@
   width: 43px;
   height: 43px;
   border-radius: 10px;
-  background: #e9eee2;
-  color: #506d40;
+  background: var(--secondary);
+  color: var(--secondary-foreground);
   font-weight: 550;
   font-size: 1.2rem;
 }
 small {
   display: block;
-  color: #819087;
+  color: var(--muted-foreground);
   font-size: 0.73rem;
 }
 .card-arrow {
   margin-left: auto;
-  color: #7e8d82;
+  color: var(--muted-foreground);
 }
 .empty-state {
   padding: 62px 20px;
   text-align: center;
-  border: 1px dashed #d4ddd2;
+  border: 1px dashed var(--border);
   border-radius: 12px;
 }
 .empty-symbol {
   font-size: 2rem;
-  color: #91a487;
+  color: var(--muted-foreground);
   margin-bottom: 17px;
 }
 .empty-state p {
@@ -113,7 +113,7 @@ small {
 }
 .back-link {
   display: inline-block;
-  color: #60796b;
+  color: var(--muted-foreground);
   font-size: 0.82rem;
   margin-bottom: 30px;
 }

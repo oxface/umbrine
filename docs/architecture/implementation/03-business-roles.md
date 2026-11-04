@@ -46,6 +46,11 @@ Organization's Permissions area opens on Roles. A searchable role list leads to 
 summary and assigned members. A responsive shadcn Base UI sheet edits the name, active flag
 and searchable permission groups; its close/navigation guard protects unsaved edits. Member
 selection uses the shared Base UI people picker, with configured-role filters and role badges. Several roles can be assigned independently.
+Permission groups have portal headings and functional subgroups: Hiring Openings/review,
+interviewers, criteria/defaults, Opening types and questions/exercises; Personnel profiles,
+account links and People Partner responsibility. Search matches subgroup/portal names as well
+as permission labels. This frontend taxonomy changes neither the server's stable keys nor grants.
+Unknown future permissions remain available under an Other subgroup.
 Direct grants remain in a secondary tab, showing contributing active roles alongside each member.
 Their checkboxes describe direct grants, rather than pretending a checked/unchecked value is the
 complete effective permission calculation.

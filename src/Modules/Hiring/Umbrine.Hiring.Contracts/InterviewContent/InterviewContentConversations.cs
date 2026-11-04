@@ -28,7 +28,10 @@ public sealed record RefineInterviewContentProposal(
 
 public sealed record ApplyInterviewContentProposal(long ExpectedVersion, long ConversationVersion);
 
-public sealed record CloseInterviewContentConversation(long ConversationVersion);
+public sealed record CloseInterviewContentConversation(
+    long ConversationVersion,
+    string Reason = ""
+);
 
 public sealed record InterviewContentAssistanceStatus(bool IsAvailable);
 
@@ -74,7 +77,8 @@ public sealed record InterviewContentDraftInput(
     InterviewContentKind Kind,
     InterviewContentProposal CurrentDraft,
     IReadOnlyList<InterviewCriterionSource> Criteria,
-    string Feedback
+    string Feedback,
+    InterviewContentAvoidanceContext? Library = null
 );
 
 public sealed record InterviewContentReviewRequest(InterviewContentProposal Proposal);

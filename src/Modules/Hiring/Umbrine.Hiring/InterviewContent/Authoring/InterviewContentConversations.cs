@@ -17,6 +17,8 @@ internal sealed class InterviewContentConversations(
     IInferenceAllowance allowance,
     TimeProvider clock,
     InterviewContentSources sources,
+    InterviewContentLibraryContext library,
+    InterviewContentLibraryLocks libraryLocks,
     InterviewContentWorkflowRunner workflow
 ) : IInterviewContentConversations
 {
@@ -64,6 +66,7 @@ internal sealed class InterviewContentConversations(
         var target = await authoring.GetTargetAsync(itemSlug, cancellationToken);
         var item = target.Item;
         item.EnsureVersionMatches(request.ExpectedVersion);
+        item.EnsureActive();
         var revision = target.CurrentDraft ?? throw new HiringConflictException();
         var input = await CreateDraftInputAsync(revision, request.Instruction, cancellationToken);
         // Validate size/scale before reserving quota or recording a conversation.
@@ -76,7 +79,10 @@ internal sealed class InterviewContentConversations(
             ItemId = item.Id,
             OwnerId = authorization.CurrentUserId,
             InputVersion = item.Version,
-            InputSourceVersion = InterviewContentSources.Version(input.Criteria),
+            InputSourceVersion = InterviewContentLibraryContext.Version(
+                input.Criteria,
+                input.Library!
+            ),
             WorkflowVersion = InterviewContentAuthoringWorkflow.DefinitionVersion,
             Model = InterviewContentDraftAgent.DefaultModel,
             UpdatedAt = clock.GetUtcNow(),
@@ -120,6 +126,7 @@ internal sealed class InterviewContentConversations(
         var target = await authoring.GetTargetAsync(itemSlug, cancellationToken);
         var item = target.Item;
         item.EnsureVersionMatches(request.ExpectedVersion);
+        item.EnsureActive();
         var revision = target.CurrentDraft ?? throw new HiringConflictException();
         var input = await CreateDraftInputAsync(revision, request.Instruction, cancellationToken);
         ValidateInput(input);
@@ -137,7 +144,10 @@ internal sealed class InterviewContentConversations(
         )
             throw new HiringValidationException("hiring.assistance.conversation-full");
         row.InputVersion = item.Version;
-        row.InputSourceVersion = InterviewContentSources.Version(input.Criteria);
+        row.InputSourceVersion = InterviewContentLibraryContext.Version(
+            input.Criteria,
+            input.Library!
+        );
         await AppendTranscriptEntryAsync(
             row,
             "instruction",
@@ -190,13 +200,15 @@ internal sealed class InterviewContentConversations(
         );
         if (row.InputVersion != item.Version || row.Proposal is null)
             throw new HiringConflictException();
+        item.EnsureActive();
         var revision = target.CurrentDraft ?? throw new HiringConflictException();
         await sources.LockAsync(revision.Content, cancellationToken);
+        await libraryLocks.LockAsync(cancellationToken);
+        var selected = await sources.ResolveAsync(revision.Content, cancellationToken);
+        var currentLibrary = await library.ReadAsync(selected, item.Id, cancellationToken);
         if (
             row.InputSourceVersion
-            != InterviewContentSources.Version(
-                await sources.ResolveAsync(revision.Content, cancellationToken)
-            )
+            != InterviewContentLibraryContext.Version(selected, currentLibrary)
         )
             throw new HiringConflictException();
         await workflow.RunDecisionAsync(
@@ -238,6 +250,18 @@ internal sealed class InterviewContentConversations(
             request.ConversationVersion,
             cancellationToken
         );
+        await libraryLocks.LockAsync(cancellationToken);
+        if (row.Proposal is { } rejected)
+            db.InterviewContentExclusions.Add(
+                InterviewContentExclusionRow.Create(
+                    db.RequiredOrganization,
+                    authorization.CurrentUserId,
+                    null,
+                    rejected,
+                    request.Reason,
+                    clock.GetUtcNow()
+                )
+            );
         await workflow.RunDecisionAsync(
             row,
             new(AuthoringReviewDecision.Discard),
@@ -320,7 +344,8 @@ internal sealed class InterviewContentConversations(
             revision.Content.Kind,
             new(revision.Content.Text, revision.Content.Criteria),
             selected,
-            instruction
+            instruction,
+            await library.ReadAsync(selected, revision.ItemId, cancellationToken)
         );
     }
 
@@ -435,8 +460,10 @@ internal sealed class InterviewContentConversations(
             )
             .Select(row => row.Content)
             .SingleAsync(cancellationToken);
-        return InterviewContentSources.Version(
-            await sources.ResolveAsync(content, cancellationToken)
+        var selected = await sources.ResolveAsync(content, cancellationToken);
+        return InterviewContentLibraryContext.Version(
+            selected,
+            await library.ReadAsync(selected, itemId, cancellationToken)
         );
     }
 

@@ -23,6 +23,8 @@ export function InterviewContentHistory({
     meta: { errorDisplay: 'inline' },
   });
   const titles: Record<string, string> = {
+    'interview-content.archived': t(($) => $['content.history.archived']),
+    'interview-content.restored': t(($) => $['content.history.restored']),
     'interview-content.created': t(($) => $['content.history.created']),
     'interview-content.draft-saved': t(($) => $['content.history.draft-saved']),
     'interview-content.published': t(($) => $['content.history.published']),

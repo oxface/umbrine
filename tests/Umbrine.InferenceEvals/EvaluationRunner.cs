@@ -15,6 +15,10 @@ public static partial class EvaluationRunner
 
         var suite = settings.Agent switch
         {
+            "hiring-interview-content-batch" =>
+                Hiring.InterviewContentBatches.InterviewContentBatchEvaluationSuite.Load(
+                    settings.Calibration
+                ),
             "hiring-interview-content" =>
                 Hiring.InterviewContent.InterviewContentEvaluationSuite.Load(settings.Calibration),
             "hiring-criterion" => await CriterionEvaluationSuite.LoadAsync(

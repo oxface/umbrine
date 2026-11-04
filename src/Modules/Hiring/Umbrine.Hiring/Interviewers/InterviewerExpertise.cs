@@ -28,6 +28,15 @@ internal sealed class InterviewerExpertise
             PersonSlug = personSlug,
         };
 
+    // Descriptive technology notes do not change the asserted rubric qualification.
+    internal bool ContainsQualification(InterviewerQualification qualification) =>
+        qualifications.Any(existing =>
+            existing.CriterionSlug == qualification.CriterionSlug
+            && existing.Revision == qualification.Revision
+            && existing.MaximumLevelKey == qualification.MaximumLevelKey
+            && existing.RubricFingerprint == qualification.RubricFingerprint
+        );
+
     internal void UpdateExpertise(SaveInterviewerExpertise request)
     {
         if (Version != request.ExpectedVersion)
@@ -59,6 +68,7 @@ internal sealed class InterviewerExpertise
                 || x.MaximumLevelKey.Length > 100
                 || x.RubricFingerprint is null
                 || x.RubricFingerprint.Length != 64
+                || x.TechnologyContext?.Length > 8000
             )
             || request.Qualifications.DistinctBy(x => x.CriterionSlug).Count()
                 != request.Qualifications.Count

@@ -1,3 +1,5 @@
+import { useId } from 'react';
+import { Textarea } from '@umbrine/ui/components/textarea';
 import { useQuery } from '@tanstack/react-query';
 import { useAccount } from '@umbrine/auth';
 import { useTranslation } from '@umbrine/i18n';
@@ -29,6 +31,7 @@ export function InterviewerQualificationEditor({
   onRemove: () => void;
 }) {
   const account = useAccount();
+  const contextId = useId();
   const { t } = useTranslation('hiring');
   const revisions = useCriterionRevisions(organizationSlug, qualification.criterionSlug);
   const query = useQuery({
@@ -129,6 +132,23 @@ export function InterviewerQualificationEditor({
                     ],
                 )}
               </p>
+              <div className="grid gap-2">
+                <label htmlFor={contextId}>{t(($) => $['technology.qualificationContext'])}</label>
+                <Textarea
+                  id={contextId}
+                  rows={3}
+                  maxLength={8000}
+                  value={qualification.technologyContext ?? ''}
+                  disabled={disabled}
+                  onChange={(event) =>
+                    onChange({ ...qualification, technologyContext: event.currentTarget.value })
+                  }
+                  aria-describedby={`${contextId}-help`}
+                />
+                <p id={`${contextId}-help`} className="m-0 text-xs text-muted-foreground">
+                  {t(($) => $['technology.qualificationHelp'])}
+                </p>
+              </div>
               <Collapsible
                 key={String(qualification.revision)}
                 defaultOpen={stale || !qualification.maximumLevelKey}

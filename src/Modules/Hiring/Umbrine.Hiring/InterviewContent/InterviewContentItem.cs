@@ -10,6 +10,7 @@ internal sealed class InterviewContentItem
     public Guid Id { get; private set; }
     public string Slug { get; private set; } = "";
     public long Version { get; private set; } = 1;
+    public bool IsArchived { get; private set; }
     public int? DraftNumber { get; private set; } = 1;
     public int? PublishedNumber { get; private set; }
 
@@ -20,6 +21,27 @@ internal sealed class InterviewContentItem
             Id = Guid.CreateVersion7(now),
             Slug = "content-" + Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(8)),
         };
+
+    internal void Archive()
+    {
+        EnsureActive();
+        IsArchived = true;
+        Version++;
+    }
+
+    internal void Restore()
+    {
+        if (!IsArchived)
+            throw new HiringConflictException();
+        IsArchived = false;
+        Version++;
+    }
+
+    internal void EnsureActive()
+    {
+        if (IsArchived)
+            throw new HiringConflictException();
+    }
 
     internal void EnsureVersionMatches(long expected)
     {
@@ -49,6 +71,7 @@ internal sealed class InterviewContentItem
 
     internal InterviewContentRevisionRow Revise(InterviewContentRevisionRow published)
     {
+        EnsureActive();
         if (
             DraftNumber is not null
             || published.Number != PublishedNumber
@@ -67,6 +90,7 @@ internal sealed class InterviewContentItem
 
     private void RequireDraft(InterviewContentRevisionRow revision)
     {
+        EnsureActive();
         if (
             revision.OrganizationId != OrganizationId
             || revision.ItemId != Id

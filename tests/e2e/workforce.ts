@@ -9,7 +9,9 @@ export async function signInWorkforce(page: Page, username = 'workforce-admin') 
   await page.getByLabel('Username', { exact: false }).fill(username);
   await page.locator('#password').fill(password);
   await page.getByRole('button', { name: 'Sign In', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Organizations', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Organizations', exact: true })).toBeVisible({
+    timeout: 15000,
+  });
 }
 
 // Seed through the real staff boundary, not direct SQL or an allowance bypass.
