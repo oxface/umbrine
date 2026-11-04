@@ -1,5 +1,7 @@
 export default {
   'hiring.content.not-found': 'This interview content is unavailable.',
+  'hiring.content.duplicate':
+    'This repeats existing or excluded content. Refine the proposal to use a distinct assessment angle.',
   'hiring.content.invalid': 'Check the content fields, criterion references and field lengths.',
   'hiring.content.criteria-required': 'Select at least one assessment criterion.',
   'hiring.content.unpublished-source':

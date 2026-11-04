@@ -2,6 +2,7 @@ import { PortalActivityIndicator } from './portal-activity';
 import { useTranslation } from '@umbrine/i18n';
 import type { ReactNode } from 'react';
 import './style.css';
+import { ThemeSwitcher } from './ThemeSwitcher';
 
 export function AppShell({
   brand,
@@ -37,6 +38,7 @@ export function AppShell({
         )}
         <div className="account flex items-center gap-3">
           <PortalActivityIndicator />
+          <ThemeSwitcher />
           {account}
         </div>
       </header>

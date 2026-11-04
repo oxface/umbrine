@@ -11,7 +11,7 @@ Company-side coordination and assessment, informed by Folio. Hiring is [prioriti
 | [02-v1-scope.md](02-v1-scope.md) | Agreed v1 authoring/library, interviewer/team loop, Opening pipeline, Personnel handoff, Folio transfer, plans/briefs, assessment, AI workflows and focused design |
 | [02-v1-acceptance.md](02-v1-acceptance.md) | Testable business cases for Folio transfer, manual/AI authoring and revisions, plans/briefs, independent feedback, clarification, decisions/material corrections, cross-Opening reuse and Personnel handoff |
 | [02-definitions.md](02-definitions.md) | Assessment scope, Opening-specific expectations, library/publication, rubric-level answer guidance, AI selection and assisted authoring |
-| [02-assessment.md](02-assessment.md) | Interviews, reusable plans versus candidate briefs, notes/transcript inputs, individual report content, independent feedback, approver decisions/material correction reviews, edit history, pipeline, candidates and handoff |
+| [02-assessment.md](02-assessment.md) | Interviews, reusable blueprints versus participant preparation and candidate briefs, method/style instructions, notes/transcript inputs, individual report content, independent feedback, approver decisions/material correction reviews, edit history, pipeline, candidates and handoff |
 | [03-folio-integration.md](03-folio-integration.md) | Pinned source, adoptable assets and unresolved migration boundaries |
 | [03-criterion-authoring-implementation.md](03-criterion-authoring-implementation.md) | Delivered criterion library/editor, shared assistant, native private checkpoint storage, publication, pagination and allowance configuration |
 | [03-openings-implementation.md](03-openings-implementation.md) | Delivered Opening preparation, selected source revisions, tailored expectations, private assistance and source-change guards |
@@ -20,6 +20,8 @@ Company-side coordination and assessment, informed by Folio. Hiring is [prioriti
 | [03-opening-types-implementation.md](03-opening-types-implementation.md) | Delivered reusable assessment scopes, criterion revision links, publication, private catalogue-aware assistance, permissions and verification |
 | [03-authoring-composition.md](03-authoring-composition.md) | Shared typed Criterion sub-workflow, planner ownership, native batch recovery and evaluation targets |
 | [03-interview-content-implementation.md](03-interview-content-implementation.md) | Delivered questions/exercises, rubric links, manual/AI authoring, publication and verification |
+| [03-interview-content-library-implementation.md](03-interview-content-library-implementation.md) | Criterion-first browsing, bulk native drafting, private exclusions and removal lifecycle |
+| [03-interview-content-timing-and-scope.md](03-interview-content-timing-and-scope.md) | Estimated interview minutes, technology applicability/vocabulary and scoped interviewer qualifications |
 | [03-first-authoring-design.md](03-first-authoring-design.md) | Working first-increment proposal: criterion/rubric authoring, editor-local assistance, model evals and native Aspire secret configuration |
 
 ## Ownership and dependencies

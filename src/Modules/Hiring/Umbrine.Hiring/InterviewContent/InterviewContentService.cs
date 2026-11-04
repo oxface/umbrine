@@ -11,11 +11,13 @@ using Umbrine.Hiring.Persistence;
 
 namespace Umbrine.Hiring.InterviewContent;
 
-internal sealed class InterviewContentService(
+internal sealed partial class InterviewContentService(
     HiringDbContext db,
     InterviewContentAuthorization authorization,
     CriterionAuthorization criterionAuthorization,
+    ICriteriaService criteria,
     InterviewContentSources sources,
+    InterviewContentLibraryLocks libraryLocks,
     IActorContextAccessor actors,
     TimeProvider clock
 ) : IInterviewContentService, IInterviewContentAuthoring
@@ -27,13 +29,14 @@ internal sealed class InterviewContentService(
         InterviewContentKind? kind,
         string? sort,
         bool descending,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        string? criterionSlug = null
     )
     {
         await authorization.EnsureCanViewContentAsync(cancellationToken);
         var offset = page.Offset;
         var query = InterviewContentFilters.Apply(
-            InterviewContentQueries.Current(db),
+            InterviewContentQueries.Current(db, authorization.CurrentUserId, criterionSlug),
             search,
             state,
             kind
@@ -58,26 +61,102 @@ internal sealed class InterviewContentService(
                 item.Name,
                 item.Kind,
                 item.HasDraft,
-                item.PublishedRevision
+                item.PublishedRevision,
+                item.IsArchived
             ))
             .ToArrayAsync(cancellationToken);
         return new(items, page.PageIndex, page.PageSize, count);
     }
 
-    public async Task<InterviewContentDetail> CreateAsync(
-        InterviewContentKind kind,
+    public async Task<InterviewContentRemoval> RemoveAsync(
+        string slug,
+        long expectedVersion,
         CancellationToken cancellationToken
     )
     {
         await authorization.EnsureCanMaintainContentAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var item = InterviewContentItem.Create(db.RequiredOrganization, clock.GetUtcNow());
-        var revision = InterviewContentRevisionRow.Create(
-            item,
-            1,
-            new(kind, new("", "", "", "", "", ""), []),
-            ""
+        await libraryLocks.LockAsync(cancellationToken);
+        var item = await GetRequiredItemAsync(slug, cancellationToken);
+        item.EnsureVersionMatches(expectedVersion);
+        var revisions = await db
+            .InterviewContentRevisions.Where(x => x.ItemId == item.Id)
+            .ToArrayAsync(cancellationToken);
+        // Published snapshots and durable authoring references are retained. Future plan references must also block deletion.
+        var retained =
+            item.PublishedNumber is not null
+            || await db.InterviewContentConversations.AnyAsync(
+                x => x.ItemId == item.Id,
+                cancellationToken
+            )
+            || await db.InterviewContentBatches.AnyAsync(
+                x => x.CreatedSlugs.Contains(item.Slug),
+                cancellationToken
+            );
+        var revision = revisions.Single(x =>
+            x.Number == (item.DraftNumber ?? item.PublishedNumber)
         );
+        if (retained)
+        {
+            item.Archive();
+            StageHistory(item, revision, "interview-content.archived");
+        }
+        else
+        {
+            StageHistory(item, revision, "interview-content.deleted");
+            db.InterviewContentRevisions.RemoveRange(revisions);
+            db.InterviewContent.Remove(item);
+        }
+
+        await SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return new(
+            retained ? InterviewContentRemovalKind.Archived : InterviewContentRemovalKind.Deleted
+        );
+    }
+
+    public async Task<InterviewContentDetail> RestoreAsync(
+        string slug,
+        long expectedVersion,
+        CancellationToken cancellationToken
+    )
+    {
+        await authorization.EnsureCanMaintainContentAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await libraryLocks.LockAsync(cancellationToken);
+        var item = await GetRequiredItemAsync(slug, cancellationToken);
+        item.EnsureVersionMatches(expectedVersion);
+        if (!item.IsArchived)
+            throw new HiringConflictException();
+        item.Restore();
+        var revision = await db.InterviewContentRevisions.SingleAsync(
+            x => x.ItemId == item.Id && x.Number == (item.DraftNumber ?? item.PublishedNumber),
+            cancellationToken
+        );
+        StageHistory(item, revision, "interview-content.restored");
+        await SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return await GetDetailAsync(item, cancellationToken);
+    }
+
+    public async Task<InterviewContentDetail> CreateAsync(
+        InterviewContentKind kind,
+        CancellationToken cancellationToken,
+        InterviewCriterionReference? criterion = null
+    )
+    {
+        await authorization.EnsureCanMaintainContentAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await libraryLocks.LockAsync(cancellationToken);
+        var content = new InterviewContentDraft(
+            kind,
+            new("", "", "", "", "", ""),
+            criterion is null ? [] : [criterion]
+        );
+        InterviewContentRules.ValidateDraft(content, "");
+        await sources.ResolveAsync(content, cancellationToken);
+        var item = InterviewContentItem.Create(db.RequiredOrganization, clock.GetUtcNow());
+        var revision = InterviewContentRevisionRow.Create(item, 1, content, "");
         db.InterviewContent.Add(item);
         db.InterviewContentRevisions.Add(revision);
         StageHistory(item, revision, "interview-content.created");
@@ -127,6 +206,7 @@ internal sealed class InterviewContentService(
         await authorization.EnsureCanMaintainContentAsync(cancellationToken);
         InterviewContentRules.ValidateDraft(request.Content, request.Context);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await libraryLocks.LockAsync(cancellationToken);
         var target = await GetTargetAsync(slug, cancellationToken);
         target.Item.EnsureVersionMatches(request.ExpectedVersion);
         await sources.ResolveAsync(request.Content, cancellationToken);
@@ -149,6 +229,7 @@ internal sealed class InterviewContentService(
     {
         await authorization.EnsureCanMaintainContentAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await libraryLocks.LockAsync(cancellationToken);
         var target = await GetTargetAsync(slug, cancellationToken);
         target.Item.EnsureVersionMatches(request.ExpectedVersion);
         var revision = target.CurrentDraft ?? throw new HiringConflictException();
@@ -172,6 +253,7 @@ internal sealed class InterviewContentService(
     {
         await authorization.EnsureCanMaintainContentAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await libraryLocks.LockAsync(cancellationToken);
         var item = await GetRequiredItemAsync(slug, cancellationToken);
         item.EnsureVersionMatches(expectedVersion);
         var published =
@@ -201,6 +283,33 @@ internal sealed class InterviewContentService(
                 cancellationToken
             )
         );
+    }
+
+    public async Task<InterviewContentDetail> CreateDraftFromProposalAsync(
+        InterviewContentKind kind,
+        InterviewContentProposal proposal,
+        string notes,
+        Guid batchId,
+        CancellationToken cancellationToken
+    )
+    {
+        await authorization.EnsureCanMaintainContentAsync(cancellationToken);
+        if (db.Database.CurrentTransaction is null)
+            throw new InvalidOperationException(
+                "Bulk draft adoption requires the caller's transaction."
+            );
+        var content = new InterviewContentDraft(kind, proposal.Text, proposal.Criteria);
+        InterviewContentRules.ValidateProposal(
+            proposal,
+            await sources.ResolveAsync(content, cancellationToken)
+        );
+        var item = InterviewContentItem.Create(db.RequiredOrganization, clock.GetUtcNow());
+        var revision = InterviewContentRevisionRow.Create(item, 1, content, notes);
+        db.InterviewContent.Add(item);
+        db.InterviewContentRevisions.Add(revision);
+        StageHistory(item, revision, "interview-content.proposal-applied", batchId);
+        await SaveChangesAsync(cancellationToken);
+        return await GetDetailAsync(item, cancellationToken);
     }
 
     public async Task<InterviewContentDetail> ApplyProposalAsync(
@@ -306,7 +415,12 @@ internal sealed class InterviewContentService(
                 ))
                 .ToArray(),
             InterviewContentSources.Version(selected),
-            selected
+            selected,
+            item.IsArchived,
+            await db.InterviewContentExclusions.AnyAsync(
+                x => x.OwnerId == authorization.CurrentUserId && x.ItemId == item.Id,
+                cancellationToken
+            )
         );
     }
 

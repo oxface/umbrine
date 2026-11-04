@@ -25,7 +25,14 @@ public sealed record InterviewContentText(
     string PositiveSignals,
     string RedFlags,
     string FollowUps
-);
+)
+{
+    /// <summary>Estimated active discussion/exercise minutes; null means unknown, not zero.</summary>
+    public int? EstimatedMinutes { get; init; }
+
+    /// <summary>Optional implementation context, such as .NET or Kubernetes; descriptive, not a qualification rule.</summary>
+    public string? TechnologyContext { get; init; }
+}
 
 /// <summary>Answer evidence and follow-up probes for one rubric level; never a question score.</summary>
 public sealed record InterviewLevelGuidance(string LevelKey, string Signals, string FollowUps);
@@ -117,7 +124,18 @@ public sealed record InterviewContentSummary(
     string Name,
     InterviewContentKind Kind,
     bool HasDraft,
-    int? PublishedRevision
+    int? PublishedRevision,
+    bool IsArchived
+);
+
+/// <summary>A criterion with counts of its current visible content items, irrespective of linked rubric revision.</summary>
+public sealed record InterviewContentCriterionSummary(
+    string Slug,
+    string Name,
+    bool HasDraft,
+    int? PublishedRevision,
+    int QuestionCount,
+    int ExerciseCount
 );
 
 public sealed record InterviewContentDetail(
@@ -128,7 +146,9 @@ public sealed record InterviewContentDetail(
     InterviewContentRevision? Published,
     IReadOnlyList<PublishedInterviewContentRevision> PublishedRevisions,
     string SourceVersion,
-    IReadOnlyList<InterviewCriterionSource> Sources
+    IReadOnlyList<InterviewCriterionSource> Sources,
+    bool IsArchived,
+    bool IsExcluded
 );
 
 public sealed record SaveInterviewContentDraft(
@@ -156,6 +176,16 @@ public sealed record InterviewContentHistoryEntry(
 /// Published revisions are immutable. Creating a revision never changes a consumer's selected revision.</remarks>
 public interface IInterviewContentService
 {
+    /// <summary>Lists criteria with active question/exercise counts, excluding the current author's hidden content.</summary>
+    /// <remarks>Each content item counts once using its working revision; drafts and published items are included.</remarks>
+    Task<PagedResult<InterviewContentCriterionSummary>> ListCriteriaAsync(
+        PageRequest page,
+        string? search,
+        string? state,
+        string? sort,
+        bool descending,
+        CancellationToken cancellationToken
+    );
     Task<PagedResult<InterviewContentSummary>> ListAsync(
         PageRequest page,
         string? search,
@@ -163,11 +193,23 @@ public interface IInterviewContentService
         InterviewContentKind? kind,
         string? sort,
         bool descending,
+        CancellationToken cancellationToken,
+        string? criterionSlug = null
+    );
+    Task<InterviewContentRemoval> RemoveAsync(
+        string slug,
+        long expectedVersion,
+        CancellationToken cancellationToken
+    );
+    Task<InterviewContentDetail> RestoreAsync(
+        string slug,
+        long expectedVersion,
         CancellationToken cancellationToken
     );
     Task<InterviewContentDetail> CreateAsync(
         InterviewContentKind kind,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        InterviewCriterionReference? criterion = null
     );
     Task<InterviewContentDetail> GetAsync(string slug, CancellationToken cancellationToken);
     Task<InterviewContentRevision> GetRevisionAsync(
@@ -198,3 +240,50 @@ public interface IInterviewContentService
 }
 
 public sealed class InterviewContentNotFoundException : Exception;
+
+[JsonConverter(typeof(JsonStringEnumConverter<InterviewContentRemovalKind>))]
+public enum InterviewContentRemovalKind
+{
+    Deleted = 1,
+    Archived = 2,
+}
+
+public sealed record InterviewContentRemoval(InterviewContentRemovalKind Kind);
+
+public sealed record InterviewContentExclusion(
+    Guid Id,
+    InterviewContentProposal Content,
+    string Reason,
+    DateTimeOffset CreatedAt
+);
+
+public sealed record ExcludeInterviewContent(long ExpectedVersion, string Reason);
+
+/// <summary>Owns reversible private exclusions for the current human in this organization.</summary>
+/// <remarks>Viewing authority is required. Reads and restoration never expose another author's entries.
+/// Saved content remains shared; exclusion records retain rejected content even when an unused item is removed.</remarks>
+public interface IInterviewContentExclusions
+{
+    Task<PagedResult<InterviewContentExclusion>> ListAsync(
+        PageRequest page,
+        string? criterionSlug,
+        CancellationToken cancellationToken
+    );
+    Task ExcludeAsync(
+        string slug,
+        ExcludeInterviewContent request,
+        CancellationToken cancellationToken
+    );
+    Task RestoreAsync(Guid exclusionId, CancellationToken cancellationToken);
+}
+
+public sealed record InterviewContentLibraryEntry(
+    string Slug,
+    InterviewContentProposal Content,
+    bool IsArchived = false
+);
+
+public sealed record InterviewContentAvoidanceContext(
+    IReadOnlyList<InterviewContentLibraryEntry> Existing,
+    IReadOnlyList<InterviewContentExclusion> Excluded
+);

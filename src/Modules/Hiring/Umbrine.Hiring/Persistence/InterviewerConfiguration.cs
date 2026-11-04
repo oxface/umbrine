@@ -20,7 +20,11 @@ internal sealed class InterviewerExpertiseConfiguration
         builder.Ignore(x => x.Qualifications);
         builder.ComplexCollection<List<InterviewerQualification>, InterviewerQualification>(
             "qualifications",
-            values => values.ToJson("Qualifications")
+            values =>
+            {
+                values.ToJson("Qualifications");
+                values.Property(x => x.TechnologyContext).IsRequired(false);
+            }
         );
         builder.Ignore(x => x.Technologies);
         builder.Property<string[]>("technologies").HasColumnName("Technologies");

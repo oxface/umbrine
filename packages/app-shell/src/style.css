@@ -1,3 +1,8 @@
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
 .topbar {
   min-height: 76px;
   border-bottom: 1px solid var(--border);
@@ -43,9 +48,11 @@
 .app-shell__content {
   width: min(1200px, calc(100% - 2rem));
   margin: 36px auto 64px;
-  min-height: calc(100vh - 320px);
+  flex: 1;
+  min-height: 0;
 }
 .app-shell > footer {
+  flex-shrink: 0;
   display: flex;
   gap: 30px;
   padding: 24px max(1rem, calc((100vw - 1200px) / 2));

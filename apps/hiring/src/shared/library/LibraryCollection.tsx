@@ -16,6 +16,7 @@ export function LibraryCollection({
   labels: { title, description, search, loading, empty },
   recordLink,
   filters,
+  stateOptions,
 }: {
   collection: LibraryTable;
   query: {
@@ -25,6 +26,7 @@ export function LibraryCollection({
   };
   labels: { title: string; description: string; search: string; loading: string; empty: string };
   filters?: ReactNode;
+  stateOptions?: { value: string; label: string }[];
   recordLink: (record: LibrarySummary) => ReactElement<AnchorHTMLAttributes<HTMLAnchorElement>>;
 }) {
   const { t } = useTranslation('hiring');
@@ -43,11 +45,13 @@ export function LibraryCollection({
         <FieldSelect
           label={labels.state}
           value={list.state}
-          options={[
-            { value: '', label: t(($) => $['anyState']) },
-            { value: 'draft', label: t(($) => $['hasDraft']) },
-            { value: 'published', label: t(($) => $['hasPublished']) },
-          ]}
+          options={
+            stateOptions ?? [
+              { value: '', label: t(($) => $['anyState']) },
+              { value: 'draft', label: t(($) => $['hasDraft']) },
+              { value: 'published', label: t(($) => $['hasPublished']) },
+            ]
+          }
           className="min-w-44"
           onChange={list.setState}
         />

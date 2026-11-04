@@ -12,6 +12,15 @@ internal interface IInterviewContentAuthoring
     );
 
     /// <summary>Preserves kind, selected criterion identities/revisions and Background notes; flushes audit/business state without committing the caller's transaction.</summary>
+    /// <summary>Creates one unpublished proposal-backed draft and audit entry in the caller's locked transaction.</summary>
+    Task<InterviewContentDetail> CreateDraftFromProposalAsync(
+        InterviewContentKind kind,
+        InterviewContentProposal proposal,
+        string notes,
+        Guid batchId,
+        CancellationToken cancellationToken
+    );
+
     Task<InterviewContentDetail> ApplyProposalAsync(
         InterviewContentAuthoringTarget target,
         InterviewContentProposal proposal,

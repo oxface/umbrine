@@ -77,10 +77,10 @@ Manual selection and reviewed AI suggestions based on the Opening are both suppo
 
 V1 requires both a reusable interview plan and a candidate brief under the [owning behavior rules](02-assessment.md#reusable-plans-and-candidate-briefs):
 
-- **Plan:** editable suggested coverage, questions or exercises tailored primarily to the Opening's criteria, the interviewer's focus and available time. It can be prepared and reused independently of a candidate.
+- **Plan/blueprint:** editable assessment areas, ordered sections, an overall interview budget, per-section budgets and participant responsibilities/handoffs based on the Opening. It is reusable independently of candidates and named interviewers; concrete content selection belongs to interview preparation.
 - **Brief:** editable candidate-specific preparation relating the CV and selected notes to the Opening, including claims and gaps or uncertainty to verify.
 
-The Opening remains the reference for the candidate brief. Using a selected interview plan as context for AI brief generation is deferred beyond v1. Interviewers can record candidate-specific follow-up notes alongside the reusable plan. The plan's coverage and the candidate's evidence gaps remain distinct questions.
+The Opening remains the reference for the candidate brief. Using a selected interview plan as context for AI brief generation remains deferred beyond v1. This does not prevent interview preparation from using the blueprint: preparation selects concrete material for the actual candidate and participants, with estimated-duration and suitability warnings. The brief's evidence gaps and the blueprint's intended assessment coverage remain distinct. Estimated duration and descriptive technology context are delivered by the [library metadata increment](03-interview-content-timing-and-scope.md). Blueprint/preparation assembly, personal/organization methods and feasibility checks remain pending focused slices.
 
 ## Assessment inputs
 

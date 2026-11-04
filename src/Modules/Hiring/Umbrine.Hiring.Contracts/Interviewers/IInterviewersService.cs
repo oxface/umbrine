@@ -16,7 +16,11 @@ public sealed record InterviewerQualification(
     int Revision,
     string MaximumLevelKey,
     string RubricFingerprint
-);
+)
+{
+    /// <summary>Optional technologies and specialisms for this criterion, used as human/assistant context rather than deterministic coverage.</summary>
+    public string? TechnologyContext { get; init; }
+}
 
 public sealed record InterviewerCriterionExpertise(
     InterviewerQualification Qualification,

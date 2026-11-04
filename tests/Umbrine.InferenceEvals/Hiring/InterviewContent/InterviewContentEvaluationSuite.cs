@@ -72,7 +72,8 @@ public static class InterviewContentEvaluationSuite
                 {
                     FollowUps = exercise.FollowUps,
                 },
-                PreservePrompt: true
+                PreservePrompt: true,
+                PreserveDuration: true
             ),
             new Row(
                 "preserve-source-constraints",
@@ -89,6 +90,38 @@ public static class InterviewContentEvaluationSuite
                 }
             ),
         };
+        var dotnetQuestion = question with
+        {
+            Name = "Retry-safe ASP.NET Core order creation",
+            Prompt =
+                "An ASP.NET Core API using EF Core saves an order, but the reply is lost. Concurrent retries arrive. Explain how you would prevent duplicate orders and test crash recovery.",
+            EstimatedMinutes = 8,
+            TechnologyContext = ".NET / ASP.NET Core / EF Core",
+        };
+        var improvedDotnet = dotnetQuestion with
+        {
+            Concepts =
+                "ASP.NET Core request cancellation, EF Core transaction boundaries, durable idempotency records and database uniqueness.",
+            PositiveSignals =
+                "Explains atomic order/idempotency persistence with EF Core, database-enforced deduplication under concurrent requests, safe replay of committed outcomes, and crash-recovery tests.",
+            RedFlags =
+                "Relies only on a process-local dictionary, assumes EF Core SaveChanges makes a whole retry protocol idempotent, or treats cancellation as proof of rollback.",
+            FollowUps =
+                "How would you handle a unique-key conflict during concurrent EF Core inserts? What happens if the process restarts after commit, and how would you prove recovery in a test?",
+        };
+        var scoped = new Row(
+            "dotnet-scope-and-time",
+            input with
+            {
+                CurrentDraft = Proposal(dotnetQuestion),
+                Feedback =
+                    "Keep the exact name, candidate prompt, selected .NET technology and eight-minute estimate. Improve interviewer guidance for an ASP.NET Core / EF Core discussion about retries and persistence.",
+            },
+            improvedDotnet,
+            PreservePrompt: true,
+            ExpectedMinutes: 8
+        );
+        rows = [.. rows, scoped];
         if (calibration)
             rows =
             [
@@ -148,6 +181,38 @@ public static class InterviewContentEvaluationSuite
                     Split = "validation",
                 },
             ];
+        if (calibration)
+            rows =
+            [
+                .. rows,
+                scoped with
+                {
+                    Id = "good-dotnet-scope",
+                    Split = "development",
+                },
+                scoped with
+                {
+                    Id = "wrong-technology-context",
+                    PreservePrompt = false,
+                    ExpectedQuality = false,
+                    Split = "validation",
+                    Fixture = improvedDotnet with
+                    {
+                        Prompt =
+                            "In Python Django, explain how you would implement duplicate-order protection using Django ORM transactions. Focus your answer on Python code and Django request handling.",
+                        Concepts = "Django ORM, Python decorators and Django middleware",
+                        FollowUps = "Explain a Django ORM transaction in Python.",
+                    },
+                },
+                scoped with
+                {
+                    Id = "unrealistic-duration",
+                    ExpectedMinutes = null,
+                    ExpectedQuality = false,
+                    Split = "validation",
+                    Fixture = improvedDotnet with { EstimatedMinutes = 240 },
+                },
+            ];
         var byId = rows.ToDictionary(row => row.Id, StringComparer.Ordinal);
         return new(
             "Hiring.InterviewContent",
@@ -174,7 +239,15 @@ public static class InterviewContentEvaluationSuite
                             JsonSerializerOptions.Web
                         )
                     ),
-                    () => [new InterviewContentEvaluator(row.Input, row.PreservePrompt)],
+                    () =>
+                        [
+                            new InterviewContentEvaluator(
+                                row.Input,
+                                row.PreservePrompt,
+                                row.ExpectedMinutes,
+                                row.PreserveDuration
+                            ),
+                        ],
                     () => [new InterviewContentQualityEvaluator(row.Input)],
                     row.ExpectedQuality ? [] : [InterviewContentQualityEvaluator.MetricName],
                     row.Split,
@@ -232,6 +305,8 @@ public static class InterviewContentEvaluationSuite
         bool PreservePrompt = false,
         bool FlattenGuidance = false,
         bool ExpectedQuality = true,
-        string Split = "regression"
+        string Split = "regression",
+        int? ExpectedMinutes = null,
+        bool PreserveDuration = false
     );
 }

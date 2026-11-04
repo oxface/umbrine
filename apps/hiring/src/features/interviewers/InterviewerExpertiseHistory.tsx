@@ -76,6 +76,13 @@ function ExpertiseSnapshot({ payload }: { payload: unknown }) {
                 item.Name +
                   ('MaximumLevelLabel' in item && typeof item.MaximumLevelLabel === 'string'
                     ? ` · ${item.MaximumLevelLabel}`
+                    : '') +
+                  ('Qualification' in item &&
+                  item.Qualification &&
+                  typeof item.Qualification === 'object' &&
+                  'TechnologyContext' in item.Qualification &&
+                  typeof item.Qualification.TechnologyContext === 'string'
+                    ? ` · ${item.Qualification.TechnologyContext}`
                     : ''),
               ]
             : [],

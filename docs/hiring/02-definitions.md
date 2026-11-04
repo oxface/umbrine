@@ -140,7 +140,22 @@ Reusable questions and practical exercises identify the primary Hiring assessmen
 
 Guidance can include relevant concepts or keywords, positive signals, red flags and possible follow-up questions. These help the interviewer interpret and probe an answer; criterion judgments and the overall hiring recommendation retain their [human assessment meaning](02-assessment.md#pipeline-and-decisions).
 
-Content uses the [one authoring workflow](../platform/02-ai-assistance.md#one-authoring-workflow): complete manual entry, AI drafting, iterative prompts/notes and explicit application, followed by ordinary library publication. When preparing a plan, interviewers can select reusable content manually or use AI to suggest suitable items based on the Opening's requirements, their focus and available time. Suggested selections remain proposals for human review and application to the plan.
+Content uses the [one authoring workflow](../platform/02-ai-assistance.md#one-authoring-workflow): complete manual entry, AI drafting, iterative prompts/notes and explicit application, followed by ordinary library publication. During [interview preparation](02-assessment.md#reusable-plans-and-candidate-briefs), interviewers can select reusable content manually or use AI to suggest suitable items for the actual candidate and participants, within the Opening blueprint's assessment areas and time. Suggested selections remain proposals for human review; the reusable blueprint does not fix the questions.
+
+Questions and practical exercises carry an optional estimated active interview duration in
+minutes, including the main discussion and likely follow-ups. Unknown remains distinct from zero.
+Estimates are not mandatory timers, proof of criterion coverage or elapsed take-home assignment
+time. They remain editable and follow the content's revision/publication history. Draft assistance
+can suggest an estimate; a narrow edit preserves unrelated metadata, including an unknown estimate.
+[Preparation feasibility](02-assessment.md#preparation-feasibility) owns future budget warnings.
+
+Technology context is optional descriptive text for implementation examples, frameworks and limits.
+Authors may write .NET / ASP.NET Core, Kubernetes (k8s), or technology-neutral discussion. The
+assistant uses this context alongside the rubric and notes, preserving unrelated manual content
+during narrow edits. There is no controlled technology catalogue, alias administration or exact-tag
+suitability rule. Explicit technology assessment requirements can still be separate criteria.
+The [timing and scope implementation](03-interview-content-timing-and-scope.md) records delivered
+fields and verification; blueprint/preparation assembly remains later work.
 
 A question can probe several levels through answer depth. Each Criterion link can carry optional
 structured guidance per rubric level: observable answer evidence and follow-up probes. General
@@ -164,30 +179,33 @@ owns the delivered editor, source guards and verification.
 
 ### Library usability follow-up
 
-The 3 November acceptance feedback requests criterion-first browsing: select a criterion to see
-its linked questions/exercises, while keeping each content item independently owned and able to
-link several criteria. A flat content search can remain a secondary view. This browsing increment
-is pending implementation.
+The 3 November increment implements criterion-first browsing: select a criterion to see its
+linked questions/exercises, with a secondary flat library search. Content remains independently
+owned and can link several criteria. The [library implementation](03-interview-content-library-implementation.md)
+records delivery and verification.
 
-Bulk authoring should propose several distinct questions/exercises against the selected rubric
-and existing permitted library content. Reviewers can refine the batch before applying it into
-individual editable drafts, then finish and publish them one by one. Both existing content and
-other proposals in the batch inform overlap avoidance. Bulk generation and this additional
-retrieval context are pending; the current assistant authors one item at a time.
+Bulk authoring proposes 1–10 distinct questions or practical exercises against one selected rubric
+revision, saved Background notes and the permitted existing library. Reviewers can refine the batch
+in conversation, select items to apply into individual editable drafts, then finish and publish
+them separately. Generation and refinement create no business content. Apply is atomic and never
+publishes. Scope, kind, count and Background notes stay fixed for a conversation; start a new one
+to change them. Single-item drafting uses the same agent instructions and library context.
 
-Personal content exclusions persist across conversations. The founder confirmed that they should
-suppress equivalent questions, including close paraphrases, rather than only an exact saved item.
-Exclusions are reversible and separate from the organization's publication/archival decisions.
-Provide the rejected content and optional reason as context to future generation, enforce exact
-exclusions deterministically and evaluate semantic repetition. Personal favorites can later help
-selection; they are not a prerequisite or another publication approval. Exclusion persistence and
-semantic suppression are not yet implemented.
+Personal content exclusions persist across conversations. “Don't suggest to me”, discarding a
+proposal and leaving an item unselected at batch Apply retain private content snapshots with an
+optional rejection reason. “Suggest again” reverses an exclusion. Future generation receives
+those snapshots to avoid equivalent questions, including close paraphrases. Exact prompt repeats
+are rejected deterministically; semantic suppression is model behavior covered by judge evals,
+not a guarantee that every paraphrase will be detected. Exclusions are private to the author and
+separate from organization publication/archive decisions. Favorites remain later work.
 
 Content removal follows the [shared removal rules](../platform/02-data-and-content.md#historical-definitions-and-removal):
-delete unused/mistaken items when dependencies permit; otherwise archive. Archived entries leave
-normal browsing and new suggestions but remain resolvable through retained historical references.
-Hiring's current library aggregates do not yet expose this removal lifecycle; audit, concurrency,
-permissions and dependency checks must accompany its implementation.
+unused drafts can be deleted; published items or items with retained authoring/batch provenance
+are archived. Both paths require maintenance authority, an observed version and audit. Archived
+items leave normal browsing and suggestions but remain resolvable through retained references;
+maintainers can restore them. Personal exclusions do not prevent organizational removal. Future
+interview-plan references must join the dependency guard before plans adopt content. Other Hiring
+library aggregates do not yet expose this removal lifecycle.
 
 
 ## Source checklist examples

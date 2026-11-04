@@ -2,6 +2,8 @@ import { client, unwrap, parameters } from '@umbrine/api-client';
 import type { components } from '@umbrine/api-client/schema';
 export { ApiError } from '@umbrine/api-client';
 export type ContentItem = components['schemas']['InterviewContentDetail'];
+export type Batch = components['schemas']['InterviewContentBatch'];
+export type Exclusion = components['schemas']['InterviewContentExclusion'];
 export type Kind = components['schemas']['InterviewContentKind'];
 export type ContentText = components['schemas']['InterviewContentText'];
 export type Draft = components['schemas']['InterviewContentDraft'];
@@ -14,6 +16,22 @@ const conversationPath = (organizationSlug: string, itemSlug: string, conversati
   path: { organizationSlug, itemSlug, conversationId },
 });
 export const api = {
+  listCriteria: (
+    organizationSlug: string,
+    query: {
+      pageIndex: number;
+      pageSize: number;
+      search: string;
+      state: string;
+      sort: string;
+      descending: boolean;
+    },
+  ) =>
+    unwrap(
+      client.GET('/api/organizations/{organizationSlug}/hiring/interview-content/criteria', {
+        params: { ...parameters(organizationSlug), query },
+      }),
+    ),
   list: (
     organizationSlug: string,
     query: {
@@ -24,6 +42,7 @@ export const api = {
       kind?: Kind;
       sort: string;
       descending: boolean;
+      criterionSlug?: string;
     },
   ) =>
     unwrap(
@@ -31,10 +50,14 @@ export const api = {
         params: { ...parameters(organizationSlug), query },
       }),
     ),
-  create: (organizationSlug: string, kind: Kind) =>
+  create: (
+    organizationSlug: string,
+    kind: Kind,
+    criterion?: { criterionSlug: string; revision: number },
+  ) =>
     unwrap(
       client.POST('/api/organizations/{organizationSlug}/hiring/interview-content', {
-        params: { ...parameters(organizationSlug), query: { kind } },
+        params: { ...parameters(organizationSlug), query: { kind, ...criterion } },
       }),
     ),
   get: (organizationSlug: string, itemSlug: string) =>
@@ -102,6 +125,48 @@ export const api = {
         },
       ),
     ),
+  remove: (organizationSlug: string, itemSlug: string, expectedVersion: ContentItem['version']) =>
+    unwrap(
+      client.POST(
+        '/api/organizations/{organizationSlug}/hiring/interview-content/{itemSlug}/remove',
+        { params: path(organizationSlug, itemSlug), body: { expectedVersion } },
+      ),
+    ),
+  restore: (organizationSlug: string, itemSlug: string, expectedVersion: ContentItem['version']) =>
+    unwrap(
+      client.POST(
+        '/api/organizations/{organizationSlug}/hiring/interview-content/{itemSlug}/restore',
+        { params: path(organizationSlug, itemSlug), body: { expectedVersion } },
+      ),
+    ),
+  exclude: (
+    organizationSlug: string,
+    itemSlug: string,
+    expectedVersion: ContentItem['version'],
+    reason: string,
+  ) =>
+    unwrap(
+      client.POST(
+        '/api/organizations/{organizationSlug}/hiring/interview-content/{itemSlug}/exclusion',
+        { params: path(organizationSlug, itemSlug), body: { expectedVersion, reason } },
+      ),
+    ),
+  exclusions: (
+    organizationSlug: string,
+    query: { pageIndex: number; pageSize: number; criterionSlug?: string },
+  ) =>
+    unwrap(
+      client.GET('/api/organizations/{organizationSlug}/hiring/interview-content/exclusions', {
+        params: { ...parameters(organizationSlug), query },
+      }),
+    ),
+  restoreExclusion: (organizationSlug: string, exclusionId: string) =>
+    unwrap(
+      client.DELETE(
+        '/api/organizations/{organizationSlug}/hiring/interview-content/exclusions/{exclusionId}',
+        { params: { path: { organizationSlug, exclusionId } } },
+      ),
+    ),
   getAssistanceStatus: (organizationSlug: string) =>
     unwrap(
       client.GET('/api/organizations/{organizationSlug}/hiring/interview-content/assistance', {
@@ -167,7 +232,7 @@ export const api = {
         '/api/organizations/{organizationSlug}/hiring/interview-content/{itemSlug}/conversations/{conversationId}/discard',
         {
           params: conversationPath(organizationSlug, itemSlug, conversationId),
-          body: { conversationVersion },
+          body: { conversationVersion, reason: '' },
         },
       ),
     ),

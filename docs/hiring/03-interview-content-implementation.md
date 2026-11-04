@@ -36,7 +36,7 @@ rubrics also requires Criterion viewing. Assignment to an interviewer pool is no
 History retains accepted revision snapshots and source-conversation provenance. Private assistant
 conversations remain readable only by their author even when another maintainer can edit the item.
 
-Hiring owns the three `interview_content`, `interview_content_revisions` and
+The initial slice introduced `interview_content`, `interview_content_revisions` and
 `interview_content_conversations` tables. Module migrations/runtime grants provision them. Content
 and proposals use native EF complex JSONB mapping, including the read-only criterion collection;
 opaque MAF checkpoints and working-history snapshots use the Gloaming stores. Native tenant save
@@ -57,7 +57,7 @@ allowance. Provider configuration, timeout, organization allowance and working-c
 follow the [inference guide](../architecture/implementation/03-inference-evals-implementation.md).
 The graph is native input preparation → bound agent → typed response/domain validation → typed
 human-review port. Refine supplies current human edits and selected rubrics; Apply/discard resume
-the shared typed `AuthoringReviewExecutor<TInput, TProposal>`. All four authoring graphs use that
+the shared typed `AuthoringReviewExecutor<TInput, TProposal>`. The authoring graphs use that
 native executor; their graphs explicitly own whether Accept ends the run or loops back to review.
 MAF owns scheduling, request ports and state/checkpoints. Native graph versions change with these
 contracts; no legacy conversation bridge is supplied. Gloaming persists checkpoints, EF working
@@ -109,7 +109,7 @@ and Hiring portal are healthy with existing developer data. Founder manual accep
    revision. The old published content must remain unchanged. Editing a linked draft while a
    proposal awaits review should require refinement before Apply.
 
-Opening plan assembly, candidate briefs, candidate handling, bulk generation, Folio transfer,
+Opening plan assembly, candidate briefs, candidate handling, Folio transfer,
 file extraction, code execution/grading and scheduling remain later slices. The shared plan will
 arrange reusable items into timed topic sections for one or several interviewers; independent
 assessment contributions remain separate from that plan.
@@ -119,5 +119,5 @@ once a type is selected; cancelling leaves the saved reference intact. Proposal-
 come from authorized Criterion revision reads. The affected Opening and desktop/mobile content
 journeys passed, including a custom rubric label that differs from its stable key. Portal/E2E type
 checks, formatting and lint passed. Criterion-first browsing, bulk authoring with
-library context, personal exclusion persistence and removal remain the
-[documented follow-up](02-definitions.md#library-usability-follow-up).
+library context, personal exclusion persistence and removal are delivered in the
+[library increment](03-interview-content-library-implementation.md).

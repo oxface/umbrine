@@ -10,6 +10,7 @@ using Umbrine.Hiring.Criteria;
 using Umbrine.Hiring.Criteria.Authoring;
 using Umbrine.Hiring.InterviewContent;
 using Umbrine.Hiring.InterviewContent.Authoring;
+using Umbrine.Hiring.InterviewContent.BatchAuthoring;
 using Umbrine.Hiring.Interviewers;
 using Umbrine.Hiring.Openings;
 using Umbrine.Hiring.Openings.Authoring;
@@ -71,6 +72,11 @@ public static class HiringRegistration
         );
         services.AddScoped<InterviewContentAuthorization>();
         services.AddScoped<InterviewContentSources>();
+        services.AddScoped<InterviewContentLibraryLocks>();
+        services.AddScoped<InterviewContentBatchWorkflowRunner>();
+        services.AddScoped<IInterviewContentBatches, InterviewContentBatches>();
+        services.AddScoped<InterviewContentLibraryContext>();
+        services.AddScoped<IInterviewContentExclusions, InterviewContentExclusions>();
         services.AddScoped<InterviewContentService>();
         services.AddScoped<IInterviewContentService>(sp =>
             sp.GetRequiredService<InterviewContentService>()

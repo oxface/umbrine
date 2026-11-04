@@ -15,6 +15,7 @@ export function InterviewContentPreview({
 )) {
   const { t } = useTranslation('hiring');
   const sections = [
+    { label: t(($) => $['technology.context']), value: content.technologyContext },
     { label: t(($) => $['content.prompt']), value: content.prompt },
     { label: t(($) => $['content.concepts']), value: content.concepts },
     { label: t(($) => $['content.positiveSignals']), value: content.positiveSignals },
@@ -25,6 +26,11 @@ export function InterviewContentPreview({
   return (
     <div className="grid min-w-0 gap-5">
       <h2 className="m-0 text-base font-semibold wrap-break-word">{content.name}</h2>
+      <p className="m-0 text-xs text-muted-foreground">
+        {content.estimatedMinutes == null
+          ? t(($) => $['content.durationUnknown'])
+          : t(($) => $['content.duration'], { minutes: content.estimatedMinutes })}
+      </p>
       {sections
         .filter((section) => section.value)
         .map((section) => (

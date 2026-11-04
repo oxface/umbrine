@@ -16,14 +16,14 @@ public sealed class InterviewContentTests(FoundationFixture fixture)
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
-    private sealed record Workspace(
+    internal sealed record Workspace(
         Guid Owner,
         Guid Organization,
         CriterionDetail Criterion,
         InterviewContentDetail Item
     );
 
-    private async Task<Workspace> PrepareAsync()
+    internal async Task<Workspace> PrepareAsync()
     {
         var (owner, organization) = await new HiringCriteriaTests(fixture).Organization();
         await using var scope = fixture.Services(owner, organization);
@@ -108,7 +108,10 @@ public sealed class InterviewContentTests(FoundationFixture fixture)
         );
         Assert.Null(published.Draft);
         Assert.NotNull(published.Published!.PublishedAt);
-        Assert.Equal(data.Item.Draft!.Content.Text, published.Published.Content.Text);
+        Assert.Equal(
+            JsonSerializer.Serialize(data.Item.Draft!.Content.Text),
+            JsonSerializer.Serialize(published.Published.Content.Text)
+        );
         Assert.Equal(data.Item.Draft.Content.Kind, published.Published.Content.Kind);
         Assert.Equal(
             JsonSerializer.Serialize(data.Item.Draft.Content.Criteria),

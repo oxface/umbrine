@@ -9,28 +9,26 @@ export type LibrarySummary = {
   slug: string;
   name: string;
   hasDraft: boolean;
+  isArchived?: boolean;
+  questionCount?: number | string;
+  exerciseCount?: number | string;
   publishedRevision: number | string | null;
 };
-const defaultPreferences = {
-  order: ['name', 'state', 'published'],
-  visible: { name: true, state: true, published: true } as Record<string, boolean>,
-};
-function parsePreferences(value: unknown) {
-  if (!value || typeof value !== 'object') return defaultPreferences;
-  const record = value as Partial<typeof defaultPreferences>;
+type ColumnPreferences = { order: string[]; visible: Record<string, boolean> };
+function parsePreferences(value: unknown, defaults: ColumnPreferences): ColumnPreferences {
+  if (!value || typeof value !== 'object') return defaults;
+  const record = value as Partial<ColumnPreferences>;
   return {
     order:
       Array.isArray(record.order) &&
-      record.order.length === 3 &&
-      new Set(record.order).size === 3 &&
-      record.order.every((x) => defaultPreferences.order.includes(x))
+      record.order.length === defaults.order.length &&
+      new Set(record.order).size === defaults.order.length &&
+      record.order.every((id) => defaults.order.includes(id))
         ? record.order
-        : defaultPreferences.order,
-    visible: {
-      name: true,
-      state: record.visible?.state !== false,
-      published: record.visible?.published !== false,
-    },
+        : defaults.order,
+    visible: Object.fromEntries(
+      defaults.order.map((id) => [id, id === 'name' || record.visible?.[id] !== false]),
+    ),
   };
 }
 
@@ -40,24 +38,34 @@ export function useLibraryTable({
   total,
   preferenceKey,
   untitled,
+  additionalColumns = [],
 }: {
   list: ReturnType<typeof useServerCollection>;
   items: LibrarySummary[];
   total: number | string;
   preferenceKey: string;
   untitled: string;
+  additionalColumns?: (ColumnDef<typeof collectionTableFeatures, LibrarySummary> & {
+    id: string;
+    header: string;
+  })[];
 }) {
   const { t } = useTranslation('hiring');
-  const [preferences, setPreferences] = useLocalPreferences(
-    preferenceKey,
-    defaultPreferences,
-    parsePreferences,
-  );
-  const labels = {
+  const labels: Record<string, string> = {
     name: t(($) => $['name']),
     state: t(($) => $['state']),
     published: t(($) => $['published']),
+    ...Object.fromEntries(additionalColumns.map((column) => [column.id, column.header])),
   };
+  const defaultPreferences: ColumnPreferences = {
+    order: Object.keys(labels),
+    visible: Object.fromEntries(Object.keys(labels).map((id) => [id, true])),
+  };
+  const [preferences, setPreferences] = useLocalPreferences(
+    preferenceKey,
+    defaultPreferences,
+    (value) => parsePreferences(value, defaultPreferences),
+  );
   const name = (record: LibrarySummary) => record.name || untitled;
   const columns: ColumnDef<typeof collectionTableFeatures, LibrarySummary>[] = [
     {
@@ -70,10 +78,19 @@ export function useLibraryTable({
       id: 'state',
       header: labels.state,
       enableSorting: false,
-      accessorFn: (record) => (record.hasDraft ? t(($) => $['draft']) : t(($) => $['published'])),
+      accessorFn: (record) =>
+        record.isArchived
+          ? t(($) => $['content.archived'])
+          : record.hasDraft
+            ? t(($) => $['draft'])
+            : t(($) => $['published']),
       cell: ({ row }) => (
         <Badge variant="secondary">
-          {row.original.hasDraft ? t(($) => $['draft']) : t(($) => $['published'])}
+          {row.original.isArchived
+            ? t(($) => $['content.archived'])
+            : row.original.hasDraft
+              ? t(($) => $['draft'])
+              : t(($) => $['published'])}
         </Badge>
       ),
     },
@@ -86,6 +103,7 @@ export function useLibraryTable({
           ? t(($) => $['unpublished'])
           : t(($) => $['revision'], { number: row.original.publishedRevision }),
     },
+    ...additionalColumns,
   ];
   const table = useTable({
     features: collectionTableFeatures,

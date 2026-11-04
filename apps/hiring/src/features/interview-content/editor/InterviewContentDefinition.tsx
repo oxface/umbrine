@@ -1,3 +1,4 @@
+import { InterviewContentMetadataFields } from './InterviewContentMetadataFields';
 import { useTranslation } from '@umbrine/i18n';
 import { Card, CardHeader, CardContent } from '@umbrine/ui/components/card';
 import { FormTextField } from '@umbrine/ui/components/form-text-field';
@@ -81,6 +82,7 @@ export function InterviewContentDefinition({
             />
           )}
         </editor.form.Field>
+        <InterviewContentMetadataFields editor={editor} />
         <section className="grid gap-5" aria-label={t(($) => $['content.guidance'])}>
           <h3 className="m-0 text-sm font-semibold">{t(($) => $['content.guidance'])}</h3>
           {guidance.map((item) => (

@@ -13,12 +13,15 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as AuthenticatedOrganizationsOrganizationSlugCriteriaIndexRouteImport } from './routes/_authenticated/organizations/$organizationSlug/criteria/index'
 import { Route as AuthenticatedOrganizationsOrganizationSlugInterviewContentIndexRouteImport } from './routes/_authenticated/organizations/$organizationSlug/interview-content/index'
+import { Route as AuthenticatedOrganizationsOrganizationSlugInterviewContentAllRouteImport } from './routes/_authenticated/organizations/$organizationSlug/interview-content/all'
+import { Route as AuthenticatedOrganizationsOrganizationSlugInterviewContentExclusionsRouteImport } from './routes/_authenticated/organizations/$organizationSlug/interview-content/exclusions'
 import { Route as AuthenticatedOrganizationsOrganizationSlugInterviewersIndexRouteImport } from './routes/_authenticated/organizations/$organizationSlug/interviewers/index'
 import { Route as AuthenticatedOrganizationsOrganizationSlugOpeningTypesIndexRouteImport } from './routes/_authenticated/organizations/$organizationSlug/opening-types/index'
 import { Route as AuthenticatedOrganizationsOrganizationSlugOpeningsIndexRouteImport } from './routes/_authenticated/organizations/$organizationSlug/openings/index'
 import { Route as AuthenticatedOrganizationsOrganizationSlugSettingsCriteriaRouteImport } from './routes/_authenticated/organizations/$organizationSlug/settings/criteria'
 import { Route as AuthenticatedOrganizationsOrganizationSlugCriteriaCriterionSlugIndexRouteImport } from './routes/_authenticated/organizations/$organizationSlug/criteria/$criterionSlug/index'
 import { Route as AuthenticatedOrganizationsOrganizationSlugInterviewContentItemSlugIndexRouteImport } from './routes/_authenticated/organizations/$organizationSlug/interview-content/$itemSlug/index'
+import { Route as AuthenticatedOrganizationsOrganizationSlugInterviewContentCriteriaCriterionSlugRouteImport } from './routes/_authenticated/organizations/$organizationSlug/interview-content/criteria/$criterionSlug'
 import { Route as AuthenticatedOrganizationsOrganizationSlugOpeningTypesOpeningTypeSlugIndexRouteImport } from './routes/_authenticated/organizations/$organizationSlug/opening-types/$openingTypeSlug/index'
 import { Route as AuthenticatedOrganizationsOrganizationSlugOpeningsOpeningSlugIndexRouteImport } from './routes/_authenticated/organizations/$organizationSlug/openings/$openingSlug/index'
 import { Route as AuthenticatedOrganizationsOrganizationSlugCriteriaCriterionSlugRevisionsRevisionNumberRouteImport } from './routes/_authenticated/organizations/$organizationSlug/criteria/$criterionSlug/revisions/$revisionNumber'
@@ -45,6 +48,22 @@ const AuthenticatedOrganizationsOrganizationSlugInterviewContentIndexRoute =
     {
       id: '/organizations/$organizationSlug/interview-content/',
       path: '/organizations/$organizationSlug/interview-content/',
+      getParentRoute: () => AuthenticatedRoute,
+    } as any,
+  )
+const AuthenticatedOrganizationsOrganizationSlugInterviewContentAllRoute =
+  AuthenticatedOrganizationsOrganizationSlugInterviewContentAllRouteImport.update(
+    {
+      id: '/organizations/$organizationSlug/interview-content/all',
+      path: '/organizations/$organizationSlug/interview-content/all',
+      getParentRoute: () => AuthenticatedRoute,
+    } as any,
+  )
+const AuthenticatedOrganizationsOrganizationSlugInterviewContentExclusionsRoute =
+  AuthenticatedOrganizationsOrganizationSlugInterviewContentExclusionsRouteImport.update(
+    {
+      id: '/organizations/$organizationSlug/interview-content/exclusions',
+      path: '/organizations/$organizationSlug/interview-content/exclusions',
       getParentRoute: () => AuthenticatedRoute,
     } as any,
   )
@@ -92,6 +111,14 @@ const AuthenticatedOrganizationsOrganizationSlugInterviewContentItemSlugIndexRou
       getParentRoute: () => AuthenticatedRoute,
     } as any,
   )
+const AuthenticatedOrganizationsOrganizationSlugInterviewContentCriteriaCriterionSlugRoute =
+  AuthenticatedOrganizationsOrganizationSlugInterviewContentCriteriaCriterionSlugRouteImport.update(
+    {
+      id: '/organizations/$organizationSlug/interview-content/criteria/$criterionSlug',
+      path: '/organizations/$organizationSlug/interview-content/criteria/$criterionSlug',
+      getParentRoute: () => AuthenticatedRoute,
+    } as any,
+  )
 const AuthenticatedOrganizationsOrganizationSlugOpeningTypesOpeningTypeSlugIndexRoute =
   AuthenticatedOrganizationsOrganizationSlugOpeningTypesOpeningTypeSlugIndexRouteImport.update(
     {
@@ -135,12 +162,15 @@ const AuthenticatedOrganizationsOrganizationSlugOpeningTypesOpeningTypeSlugRevis
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/organizations/$organizationSlug/interview-content/all': typeof AuthenticatedOrganizationsOrganizationSlugInterviewContentAllRoute
+  '/organizations/$organizationSlug/interview-content/exclusions': typeof AuthenticatedOrganizationsOrganizationSlugInterviewContentExclusionsRoute
   '/organizations/$organizationSlug/settings/criteria': typeof AuthenticatedOrganizationsOrganizationSlugSettingsCriteriaRoute
   '/organizations/$organizationSlug/criteria/': typeof AuthenticatedOrganizationsOrganizationSlugCriteriaIndexRoute
   '/organizations/$organizationSlug/interview-content/': typeof AuthenticatedOrganizationsOrganizationSlugInterviewContentIndexRoute
   '/organizations/$organizationSlug/interviewers/': typeof AuthenticatedOrganizationsOrganizationSlugInterviewersIndexRoute
   '/organizations/$organizationSlug/opening-types/': typeof AuthenticatedOrganizationsOrganizationSlugOpeningTypesIndexRoute
   '/organizations/$organizationSlug/openings/': typeof AuthenticatedOrganizationsOrganizationSlugOpeningsIndexRoute
+  '/organizations/$organizationSlug/interview-content/criteria/$criterionSlug': typeof AuthenticatedOrganizationsOrganizationSlugInterviewContentCriteriaCriterionSlugRoute
   '/organizations/$organizationSlug/criteria/$criterionSlug/': typeof AuthenticatedOrganizationsOrganizationSlugCriteriaCriterionSlugIndexRoute
   '/organizations/$organizationSlug/interview-content/$itemSlug/': typeof AuthenticatedOrganizationsOrganizationSlugInterviewContentItemSlugIndexRoute
   '/organizations/$organizationSlug/opening-types/$openingTypeSlug/': typeof AuthenticatedOrganizationsOrganizationSlugOpeningTypesOpeningTypeSlugIndexRoute
@@ -151,12 +181,15 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/organizations/$organizationSlug/interview-content/all': typeof AuthenticatedOrganizationsOrganizationSlugInterviewContentAllRoute
+  '/organizations/$organizationSlug/interview-content/exclusions': typeof AuthenticatedOrganizationsOrganizationSlugInterviewContentExclusionsRoute
   '/organizations/$organizationSlug/settings/criteria': typeof AuthenticatedOrganizationsOrganizationSlugSettingsCriteriaRoute
   '/organizations/$organizationSlug/criteria': typeof AuthenticatedOrganizationsOrganizationSlugCriteriaIndexRoute
   '/organizations/$organizationSlug/interview-content': typeof AuthenticatedOrganizationsOrganizationSlugInterviewContentIndexRoute
   '/organizations/$organizationSlug/interviewers': typeof AuthenticatedOrganizationsOrganizationSlugInterviewersIndexRoute
   '/organizations/$organizationSlug/opening-types': typeof AuthenticatedOrganizationsOrganizationSlugOpeningTypesIndexRoute
   '/organizations/$organizationSlug/openings': typeof AuthenticatedOrganizationsOrganizationSlugOpeningsIndexRoute
+  '/organizations/$organizationSlug/interview-content/criteria/$criterionSlug': typeof AuthenticatedOrganizationsOrganizationSlugInterviewContentCriteriaCriterionSlugRoute
   '/organizations/$organizationSlug/criteria/$criterionSlug': typeof AuthenticatedOrganizationsOrganizationSlugCriteriaCriterionSlugIndexRoute
   '/organizations/$organizationSlug/interview-content/$itemSlug': typeof AuthenticatedOrganizationsOrganizationSlugInterviewContentItemSlugIndexRoute
   '/organizations/$organizationSlug/opening-types/$openingTypeSlug': typeof AuthenticatedOrganizationsOrganizationSlugOpeningTypesOpeningTypeSlugIndexRoute
@@ -169,12 +202,15 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteWithChildren
+  '/_authenticated/organizations/$organizationSlug/interview-content/all': typeof AuthenticatedOrganizationsOrganizationSlugInterviewContentAllRoute
+  '/_authenticated/organizations/$organizationSlug/interview-content/exclusions': typeof AuthenticatedOrganizationsOrganizationSlugInterviewContentExclusionsRoute
   '/_authenticated/organizations/$organizationSlug/settings/criteria': typeof AuthenticatedOrganizationsOrganizationSlugSettingsCriteriaRoute
   '/_authenticated/organizations/$organizationSlug/criteria/': typeof AuthenticatedOrganizationsOrganizationSlugCriteriaIndexRoute
   '/_authenticated/organizations/$organizationSlug/interview-content/': typeof AuthenticatedOrganizationsOrganizationSlugInterviewContentIndexRoute
   '/_authenticated/organizations/$organizationSlug/interviewers/': typeof AuthenticatedOrganizationsOrganizationSlugInterviewersIndexRoute
   '/_authenticated/organizations/$organizationSlug/opening-types/': typeof AuthenticatedOrganizationsOrganizationSlugOpeningTypesIndexRoute
   '/_authenticated/organizations/$organizationSlug/openings/': typeof AuthenticatedOrganizationsOrganizationSlugOpeningsIndexRoute
+  '/_authenticated/organizations/$organizationSlug/interview-content/criteria/$criterionSlug': typeof AuthenticatedOrganizationsOrganizationSlugInterviewContentCriteriaCriterionSlugRoute
   '/_authenticated/organizations/$organizationSlug/criteria/$criterionSlug/': typeof AuthenticatedOrganizationsOrganizationSlugCriteriaCriterionSlugIndexRoute
   '/_authenticated/organizations/$organizationSlug/interview-content/$itemSlug/': typeof AuthenticatedOrganizationsOrganizationSlugInterviewContentItemSlugIndexRoute
   '/_authenticated/organizations/$organizationSlug/opening-types/$openingTypeSlug/': typeof AuthenticatedOrganizationsOrganizationSlugOpeningTypesOpeningTypeSlugIndexRoute
@@ -187,12 +223,15 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/organizations/$organizationSlug/interview-content/all'
+    | '/organizations/$organizationSlug/interview-content/exclusions'
     | '/organizations/$organizationSlug/settings/criteria'
     | '/organizations/$organizationSlug/criteria/'
     | '/organizations/$organizationSlug/interview-content/'
     | '/organizations/$organizationSlug/interviewers/'
     | '/organizations/$organizationSlug/opening-types/'
     | '/organizations/$organizationSlug/openings/'
+    | '/organizations/$organizationSlug/interview-content/criteria/$criterionSlug'
     | '/organizations/$organizationSlug/criteria/$criterionSlug/'
     | '/organizations/$organizationSlug/interview-content/$itemSlug/'
     | '/organizations/$organizationSlug/opening-types/$openingTypeSlug/'
@@ -203,12 +242,15 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/organizations/$organizationSlug/interview-content/all'
+    | '/organizations/$organizationSlug/interview-content/exclusions'
     | '/organizations/$organizationSlug/settings/criteria'
     | '/organizations/$organizationSlug/criteria'
     | '/organizations/$organizationSlug/interview-content'
     | '/organizations/$organizationSlug/interviewers'
     | '/organizations/$organizationSlug/opening-types'
     | '/organizations/$organizationSlug/openings'
+    | '/organizations/$organizationSlug/interview-content/criteria/$criterionSlug'
     | '/organizations/$organizationSlug/criteria/$criterionSlug'
     | '/organizations/$organizationSlug/interview-content/$itemSlug'
     | '/organizations/$organizationSlug/opening-types/$openingTypeSlug'
@@ -220,12 +262,15 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/_authenticated'
+    | '/_authenticated/organizations/$organizationSlug/interview-content/all'
+    | '/_authenticated/organizations/$organizationSlug/interview-content/exclusions'
     | '/_authenticated/organizations/$organizationSlug/settings/criteria'
     | '/_authenticated/organizations/$organizationSlug/criteria/'
     | '/_authenticated/organizations/$organizationSlug/interview-content/'
     | '/_authenticated/organizations/$organizationSlug/interviewers/'
     | '/_authenticated/organizations/$organizationSlug/opening-types/'
     | '/_authenticated/organizations/$organizationSlug/openings/'
+    | '/_authenticated/organizations/$organizationSlug/interview-content/criteria/$criterionSlug'
     | '/_authenticated/organizations/$organizationSlug/criteria/$criterionSlug/'
     | '/_authenticated/organizations/$organizationSlug/interview-content/$itemSlug/'
     | '/_authenticated/organizations/$organizationSlug/opening-types/$openingTypeSlug/'
@@ -270,6 +315,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedOrganizationsOrganizationSlugInterviewContentIndexRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/organizations/$organizationSlug/interview-content/all': {
+      id: '/_authenticated/organizations/$organizationSlug/interview-content/all'
+      path: '/organizations/$organizationSlug/interview-content/all'
+      fullPath: '/organizations/$organizationSlug/interview-content/all'
+      preLoaderRoute: typeof AuthenticatedOrganizationsOrganizationSlugInterviewContentAllRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/organizations/$organizationSlug/interview-content/exclusions': {
+      id: '/_authenticated/organizations/$organizationSlug/interview-content/exclusions'
+      path: '/organizations/$organizationSlug/interview-content/exclusions'
+      fullPath: '/organizations/$organizationSlug/interview-content/exclusions'
+      preLoaderRoute: typeof AuthenticatedOrganizationsOrganizationSlugInterviewContentExclusionsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/organizations/$organizationSlug/interviewers/': {
       id: '/_authenticated/organizations/$organizationSlug/interviewers/'
       path: '/organizations/$organizationSlug/interviewers'
@@ -312,6 +371,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedOrganizationsOrganizationSlugInterviewContentItemSlugIndexRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/organizations/$organizationSlug/interview-content/criteria/$criterionSlug': {
+      id: '/_authenticated/organizations/$organizationSlug/interview-content/criteria/$criterionSlug'
+      path: '/organizations/$organizationSlug/interview-content/criteria/$criterionSlug'
+      fullPath: '/organizations/$organizationSlug/interview-content/criteria/$criterionSlug'
+      preLoaderRoute: typeof AuthenticatedOrganizationsOrganizationSlugInterviewContentCriteriaCriterionSlugRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/organizations/$organizationSlug/opening-types/$openingTypeSlug/': {
       id: '/_authenticated/organizations/$organizationSlug/opening-types/$openingTypeSlug/'
       path: '/organizations/$organizationSlug/opening-types/$openingTypeSlug'
@@ -351,12 +417,15 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedRouteChildren {
+  AuthenticatedOrganizationsOrganizationSlugInterviewContentAllRoute: typeof AuthenticatedOrganizationsOrganizationSlugInterviewContentAllRoute
+  AuthenticatedOrganizationsOrganizationSlugInterviewContentExclusionsRoute: typeof AuthenticatedOrganizationsOrganizationSlugInterviewContentExclusionsRoute
   AuthenticatedOrganizationsOrganizationSlugSettingsCriteriaRoute: typeof AuthenticatedOrganizationsOrganizationSlugSettingsCriteriaRoute
   AuthenticatedOrganizationsOrganizationSlugCriteriaIndexRoute: typeof AuthenticatedOrganizationsOrganizationSlugCriteriaIndexRoute
   AuthenticatedOrganizationsOrganizationSlugInterviewContentIndexRoute: typeof AuthenticatedOrganizationsOrganizationSlugInterviewContentIndexRoute
   AuthenticatedOrganizationsOrganizationSlugInterviewersIndexRoute: typeof AuthenticatedOrganizationsOrganizationSlugInterviewersIndexRoute
   AuthenticatedOrganizationsOrganizationSlugOpeningTypesIndexRoute: typeof AuthenticatedOrganizationsOrganizationSlugOpeningTypesIndexRoute
   AuthenticatedOrganizationsOrganizationSlugOpeningsIndexRoute: typeof AuthenticatedOrganizationsOrganizationSlugOpeningsIndexRoute
+  AuthenticatedOrganizationsOrganizationSlugInterviewContentCriteriaCriterionSlugRoute: typeof AuthenticatedOrganizationsOrganizationSlugInterviewContentCriteriaCriterionSlugRoute
   AuthenticatedOrganizationsOrganizationSlugCriteriaCriterionSlugIndexRoute: typeof AuthenticatedOrganizationsOrganizationSlugCriteriaCriterionSlugIndexRoute
   AuthenticatedOrganizationsOrganizationSlugInterviewContentItemSlugIndexRoute: typeof AuthenticatedOrganizationsOrganizationSlugInterviewContentItemSlugIndexRoute
   AuthenticatedOrganizationsOrganizationSlugOpeningTypesOpeningTypeSlugIndexRoute: typeof AuthenticatedOrganizationsOrganizationSlugOpeningTypesOpeningTypeSlugIndexRoute
@@ -367,6 +436,10 @@ interface AuthenticatedRouteChildren {
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
+  AuthenticatedOrganizationsOrganizationSlugInterviewContentAllRoute:
+    AuthenticatedOrganizationsOrganizationSlugInterviewContentAllRoute,
+  AuthenticatedOrganizationsOrganizationSlugInterviewContentExclusionsRoute:
+    AuthenticatedOrganizationsOrganizationSlugInterviewContentExclusionsRoute,
   AuthenticatedOrganizationsOrganizationSlugSettingsCriteriaRoute:
     AuthenticatedOrganizationsOrganizationSlugSettingsCriteriaRoute,
   AuthenticatedOrganizationsOrganizationSlugCriteriaIndexRoute:
@@ -379,6 +452,8 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
     AuthenticatedOrganizationsOrganizationSlugOpeningTypesIndexRoute,
   AuthenticatedOrganizationsOrganizationSlugOpeningsIndexRoute:
     AuthenticatedOrganizationsOrganizationSlugOpeningsIndexRoute,
+  AuthenticatedOrganizationsOrganizationSlugInterviewContentCriteriaCriterionSlugRoute:
+    AuthenticatedOrganizationsOrganizationSlugInterviewContentCriteriaCriterionSlugRoute,
   AuthenticatedOrganizationsOrganizationSlugCriteriaCriterionSlugIndexRoute:
     AuthenticatedOrganizationsOrganizationSlugCriteriaCriterionSlugIndexRoute,
   AuthenticatedOrganizationsOrganizationSlugInterviewContentItemSlugIndexRoute:

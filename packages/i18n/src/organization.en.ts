@@ -1,4 +1,13 @@
 export default {
+  'permissionGroup.openings': 'Openings and preparation review',
+  'permissionGroup.interviewers': 'Interviewer registry',
+  'permissionGroup.criteria': 'Assessment criteria and defaults',
+  'permissionGroup.openingTypes': 'Opening types',
+  'permissionGroup.interviewContent': 'Questions and exercises',
+  'permissionGroup.people': 'People profiles',
+  'permissionGroup.responsibility': 'People Partner responsibility',
+  'permissionGroup.accountLinks': 'Application account links',
+  'permissionGroup.other': 'Other permissions',
   'applicationShell.hiring': 'Hiring',
   'roles.moduleHiring': 'Hiring',
   'roles.modulePersonnel': 'Personnel',

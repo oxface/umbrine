@@ -9,7 +9,7 @@ internal static class InterviewContentJson
     internal static void ConfigureDraft(ComplexPropertyBuilder<InterviewContentDraft> draft)
     {
         draft.Property(value => value.Kind).HasConversion<string>();
-        draft.ComplexProperty(value => value.Text);
+        draft.ComplexProperty(value => value.Text, ConfigureText);
         draft.Ignore(value => value.Criteria);
         draft.ComplexCollection<List<InterviewCriterionReference>, InterviewCriterionReference>(
             "criteria",
@@ -21,7 +21,7 @@ internal static class InterviewContentJson
         ComplexPropertyBuilder<InterviewContentProposal> proposal
     )
     {
-        proposal.ComplexProperty(value => value.Text);
+        proposal.ComplexProperty(value => value.Text, ConfigureText);
         proposal.Ignore(value => value.Criteria);
         proposal.ComplexCollection<List<InterviewCriterionReference>, InterviewCriterionReference>(
             "criteria",
@@ -29,7 +29,12 @@ internal static class InterviewContentJson
         );
     }
 
-    private static void ConfigureReferences(
+    internal static void ConfigureText(ComplexPropertyBuilder<InterviewContentText> text)
+    {
+        text.Property(value => value.TechnologyContext).IsRequired(false);
+    }
+
+    internal static void ConfigureReferences(
         ComplexCollectionBuilder<InterviewCriterionReference> references
     )
     {

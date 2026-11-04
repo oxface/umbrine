@@ -1,5 +1,7 @@
 @import 'tailwindcss';
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 /* Tailwind normally skips dependencies. Include the shared workspace sources explicitly. */
 @source '../';
 @source '../../../app-shell/src';
@@ -50,6 +52,27 @@
   --border: #e0e6df;
   --input: #d4dcd6;
   --ring: #99c5a8;
+}
+
+.dark {
+  --background: #101916;
+  --foreground: #e4eee7;
+  --card: #17221d;
+  --card-foreground: #e4eee7;
+  --popover: #1c2b24;
+  --popover-foreground: #e4eee7;
+  --primary: #99c5a8;
+  --primary-foreground: #11251b;
+  --secondary: #243c2c;
+  --secondary-foreground: #b6cdaa;
+  --muted: #243129;
+  --muted-foreground: #a2b4a7;
+  --accent: #2a3d30;
+  --accent-foreground: #e4eee7;
+  --destructive: #ff9b94;
+  --border: #344439;
+  --input: #43584b;
+  --ring: #abdbbc;
 }
 
 @layer base {

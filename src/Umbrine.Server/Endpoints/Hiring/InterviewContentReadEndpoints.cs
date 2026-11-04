@@ -17,6 +17,7 @@ internal static class InterviewContentReadEndpoints
                     string? search,
                     string? state,
                     InterviewContentKind? kind,
+                    string? criterionSlug,
                     string? sort,
                     bool? descending,
                     IInterviewContentService service,
@@ -29,10 +30,53 @@ internal static class InterviewContentReadEndpoints
                         kind,
                         sort,
                         descending ?? false,
-                        cancellationToken
+                        cancellationToken,
+                        criterionSlug
                     )
             )
             .WithName("ListInterviewContent");
+        criteria
+            .MapGet(
+                "/criteria",
+                (
+                    string organizationSlug,
+                    int? pageIndex,
+                    int? pageSize,
+                    string? search,
+                    string? state,
+                    string? sort,
+                    bool? descending,
+                    IInterviewContentService service,
+                    CancellationToken cancellationToken
+                ) =>
+                    service.ListCriteriaAsync(
+                        new(pageIndex ?? 0, pageSize ?? 25),
+                        search,
+                        state,
+                        sort,
+                        descending ?? false,
+                        cancellationToken
+                    )
+            )
+            .WithName("ListInterviewContentCriteria");
+        criteria
+            .MapGet(
+                "/exclusions",
+                (
+                    string organizationSlug,
+                    int? pageIndex,
+                    int? pageSize,
+                    string? criterionSlug,
+                    IInterviewContentExclusions exclusions,
+                    CancellationToken cancellationToken
+                ) =>
+                    exclusions.ListAsync(
+                        new(pageIndex ?? 0, pageSize ?? 25),
+                        criterionSlug,
+                        cancellationToken
+                    )
+            )
+            .WithName("ListInterviewContentExclusions");
         criteria
             .MapGet(
                 "/{itemSlug}",

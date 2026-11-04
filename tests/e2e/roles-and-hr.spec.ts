@@ -24,10 +24,21 @@ test('organization roles and separate responsible-HR assignment across both port
     'true',
   );
   await page.getByRole('tab', { name: 'Direct grants', exact: true }).click();
+  await expect(page.getByRole('group', { name: 'People profiles', exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('group', { name: 'Questions and exercises', exact: true }),
+  ).toBeVisible();
   const directGrants = page.getByRole('region', { name: 'Business permissions', exact: true });
-  await expect(directGrants.getByRole('group', { name: 'Personnel', exact: true })).toBeVisible();
-  await expect(directGrants.getByRole('group', { name: 'Hiring', exact: true })).toBeVisible();
+  await expect(directGrants.getByRole('region', { name: 'Personnel', exact: true })).toBeVisible();
+  await expect(directGrants.getByRole('region', { name: 'Hiring', exact: true })).toBeVisible();
   await page.setViewportSize({ width: 320, height: 740 });
+  await expect
+    .poll(async () => {
+      const primary = await page.locator('.topbar__primary').boundingBox();
+      const account = await page.locator('.topbar .account').boundingBox();
+      return !!primary && !!account && primary.x + primary.width <= account.x;
+    })
+    .toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({
     path: '.artifacts/roles-and-hr/direct-grants-mobile.png',

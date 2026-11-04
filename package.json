@@ -61,8 +61,12 @@
     "evals:openings:calibrate": "pnpm evals:calibrate --environment Evaluation__Agent=hiring-opening --environment Evaluation__MaxCalls=6",
     "evals:interview-content:offline": "pnpm evals:offline --Evaluation:Agent=hiring-interview-content",
     "evals:interview-content:smoke": "pnpm evals:smoke --environment Evaluation__Agent=hiring-interview-content --environment Evaluation__Case=idempotency-question --environment Evaluation__MaxCalls=2",
-    "evals:interview-content:regression": "pnpm evals:regression --environment Evaluation__Agent=hiring-interview-content --environment Evaluation__MaxCalls=8",
-    "evals:interview-content:calibrate": "pnpm evals:calibrate --environment Evaluation__Agent=hiring-interview-content --environment Evaluation__MaxCalls=7"
+    "evals:interview-content:regression": "pnpm evals:regression --environment Evaluation__Agent=hiring-interview-content --environment Evaluation__MaxCalls=10",
+    "evals:interview-content:calibrate": "pnpm evals:calibrate --environment Evaluation__Agent=hiring-interview-content --environment Evaluation__MaxCalls=10",
+    "evals:interview-content-batches:offline": "pnpm evals:offline --Evaluation:Agent=hiring-interview-content-batch",
+    "evals:interview-content-batches:smoke": "pnpm evals:smoke --environment Evaluation__Agent=hiring-interview-content-batch --environment Evaluation__Case=distinct-three --environment Evaluation__MaxCalls=2",
+    "evals:interview-content-batches:regression": "pnpm evals:regression --environment Evaluation__Agent=hiring-interview-content-batch --environment Evaluation__MaxCalls=12",
+    "evals:interview-content-batches:calibrate": "pnpm evals:calibrate --environment Evaluation__Agent=hiring-interview-content-batch --environment Evaluation__MaxCalls=6"
   },
   "type": "module",
   "devDependencies": {
