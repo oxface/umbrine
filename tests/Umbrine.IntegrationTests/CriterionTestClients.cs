@@ -4,6 +4,7 @@ using Microsoft.Extensions.AI;
 using Umbrine.Hiring.Authoring;
 using Umbrine.Hiring.Contracts.Criteria;
 using Umbrine.Hiring.Criteria.Authoring;
+using Umbrine.Server.Testing;
 
 namespace Umbrine.IntegrationTests;
 
@@ -36,6 +37,8 @@ public sealed class CriterionTestClients : IHiringChatClientFactory
             owner.Requests.Enqueue(messages.ToArray());
             if (owner.BeforeResponse is { } before)
                 await before(cancellationToken);
+            if (OpeningBlueprintFixtureResponses.IsBlueprint(messages))
+                return OpeningBlueprintFixtureResponses.Respond(messages);
             if (Umbrine.Server.Testing.InterviewContentFixtureResponses.IsContent(messages))
                 return Umbrine.Server.Testing.InterviewContentFixtureResponses.Respond(messages);
             if (Umbrine.Server.Testing.OpeningFixtureResponses.IsOpening(messages))

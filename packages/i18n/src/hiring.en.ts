@@ -1,4 +1,63 @@
 export default {
+  'blueprint.reload': 'Discard unsaved changes',
+  'blueprint.reloadHelp':
+    'Replace this editor with the latest saved plan and Background notes. Unsaved blueprint changes will be discarded; the Opening definition stays separate.',
+  'blueprint.analysisPending': 'Showing the last saved analysis while changes are being saved.',
+  'blueprint.handoffUnknown': 'Handoff time not estimated → {{role}}',
+  'blueprint.title': 'Interview blueprint',
+  'blueprint.loading': 'Loading interview blueprint…',
+  'blueprint.plan': 'Plan',
+  'blueprint.help':
+    'A reusable structure for this Opening. Plan assessment areas, time and responsibility handoffs; select actual participants and questions during candidate preparation.',
+  'blueprint.name': 'Blueprint name',
+  'blueprint.description': 'Plan description',
+  'blueprint.totalBudget': 'Interview budget (minutes)',
+  'blueprint.sections': 'Interview sections',
+  'blueprint.section': 'Section',
+  'blueprint.sectionDetails': 'Section details',
+  'blueprint.addSection': 'Add section',
+  'blueprint.sectionTitle': 'Section title',
+  'blueprint.objective': 'Section objective',
+  'blueprint.responsibility': 'Responsible role',
+  'blueprint.responsibilityHelp':
+    'For example PM or technical interviewer. This describes a handoff, not permissions or a named participant.',
+  'blueprint.sectionBudget': 'Section budget (minutes)',
+  'blueprint.offset': 'Minute offsets',
+  'blueprint.criteria': 'Assessment areas',
+  'blueprint.criteriaHelp':
+    'Select included Opening criteria. Introductions and candidate questions can have no assessment criteria.',
+  'blueprint.structural': 'Structural section',
+  'blueprint.unknown': 'Not estimated',
+  'blueprint.unassigned': 'Role not specified',
+  'blueprint.untitled': 'Untitled section',
+  'blueprint.empty': 'Add a section manually or ask the assistant to propose a plan.',
+  'blueprint.moveUp': 'Move up',
+  'blueprint.moveDown': 'Move down',
+  'blueprint.removeSection': 'Remove section',
+  'blueprint.unavailableCriterion': 'No longer included in the Opening',
+  'blueprint.sourceChanged':
+    'The Opening requirements have changed since this plan was saved. Review the assessment areas and budgets; saving acknowledges the current source.',
+  'blueprint.budgetReview': 'Budget and coverage review',
+  'blueprint.allocation': '{{minutes}} minutes allocated; {{unknown}} sections not estimated.',
+  'blueprint.minutes': '{{count}} min',
+  'blueprint.handoff': 'Handoff at minute {{minute}} → {{role}}',
+  'blueprint.advisory':
+    'Planning warnings do not block saving. Unknown estimates do not prove that a plan fits. Actual question selection and feasibility checks come during candidate preparation.',
+  'blueprint.warning.budgetUnknown': 'Set an overall interview budget when known.',
+  'blueprint.warning.sectionsEmpty': 'No interview sections yet.',
+  'blueprint.warning.titleMissing': 'A section needs a title.',
+  'blueprint.warning.responsibilityMissing': 'A section has no responsible role.',
+  'blueprint.warning.sectionBudgetUnknown':
+    'A section has no time estimate; later handoff offsets may be unknown.',
+  'blueprint.warning.criterionUnavailable': 'Review a removed or excluded assessment area.',
+  'blueprint.warning.criterionUncovered':
+    'An included assessment area is not assigned to a section.',
+  'blueprint.warning.budgetExceeded':
+    'Known section allocations exceed the overall interview budget.',
+  'blueprint.warning.budgetUnallocated': 'Some interview time remains unallocated.',
+  'blueprint.history.saved': 'Blueprint saved',
+  'blueprint.history.applied': 'Blueprint proposal applied',
+
   'content.estimatedMinutes': 'Estimated interview time (minutes)',
   'content.durationHelp':
     'Active discussion or exercise time, including likely follow-ups. Leave blank if unknown.',

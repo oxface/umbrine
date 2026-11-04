@@ -4,12 +4,12 @@
     "net10.0": {
       "Gloaming.Auditing.EntityFrameworkCore": {
         "type": "Direct",
-        "requested": "[1.0.0-local.1793486474919.gc4525b63, 1.0.0-local.1793486474919.gc4525b63]",
-        "resolved": "1.0.0-local.1793486474919.gc4525b63",
-        "contentHash": "Q3kYXmV1xydgTe2ijVAcoMLzy5Wu9nBO8ucOp1GZx2GfS+9Bi1/h3eq4Va9mXKFrIbYE3vwEJk7xZNoCON5RmA==",
+        "requested": "[1.0.0-local.1793799717115.g3b793e78, 1.0.0-local.1793799717115.g3b793e78]",
+        "resolved": "1.0.0-local.1793799717115.g3b793e78",
+        "contentHash": "re+VqF5qva/y2EbH6BgO4MGt+TizFcJIq+zMbMcy3Y6L/nQf6DkerHoVwPUugcTTcR9XEjpyIN/La4LQ5S2orQ==",
         "dependencies": {
-          "Gloaming.ActorIdentity": "1.0.0-local.1793486474919.gc4525b63",
-          "Gloaming.EntityFrameworkCore": "1.0.0-local.1793486474919.gc4525b63",
+          "Gloaming.ActorIdentity": "1.0.0-local.1793799717115.g3b793e78",
+          "Gloaming.EntityFrameworkCore": "1.0.0-local.1793799717115.g3b793e78",
           "Microsoft.EntityFrameworkCore.Relational": "10.0.13"
         }
       },
@@ -76,8 +76,8 @@
       },
       "Gloaming.EntityFrameworkCore": {
         "type": "Transitive",
-        "resolved": "1.0.0-local.1793486474919.gc4525b63",
-        "contentHash": "rGNF287alIfocdE8uFWrb2ElUJBj5wSdT9DCgrh4zpIJTUxIXrsH79wdESmR5FqCR9Ws5BC53+jXEqS57fDKYw==",
+        "resolved": "1.0.0-local.1793799717115.g3b793e78",
+        "contentHash": "dWIzXEwPQQCtYLgT9a66ZfR0KJ6CC0TzrKsFQXIjRxWqXWNzFMus9DUBYcwlRi4Me0+TxB7N03ygkAe3QAJeRg==",
         "dependencies": {
           "Microsoft.EntityFrameworkCore": "10.0.13",
           "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.13"
@@ -476,9 +476,9 @@
       },
       "Gloaming.ActorIdentity": {
         "type": "CentralTransitive",
-        "requested": "[1.0.0-local.1793486474919.gc4525b63, 1.0.0-local.1793486474919.gc4525b63]",
-        "resolved": "1.0.0-local.1793486474919.gc4525b63",
-        "contentHash": "Ia39yXuq23ecJWvlutrGufCBUTrW3vIqMB1OhlNy+Q0aQHL/A7xfODcqOAxXGHpxsObXzD5DW/GUpvx3ZgQqqg=="
+        "requested": "[1.0.0-local.1793799717115.g3b793e78, 1.0.0-local.1793799717115.g3b793e78]",
+        "resolved": "1.0.0-local.1793799717115.g3b793e78",
+        "contentHash": "TztzzJ35slfMtLubVrD+DG7HoL+tNIzuibi/XDpyUHzEJ+djCHlkiTmwXUJTch9+OlhBH79qAl8L7wQynMgCwA=="
       },
       "Microsoft.Agents.AI": {
         "type": "CentralTransitive",

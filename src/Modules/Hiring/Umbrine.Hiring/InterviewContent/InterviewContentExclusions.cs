@@ -24,8 +24,7 @@ internal sealed class InterviewContentExclusions(
             .Where(x => x.OwnerId == authorization.CurrentUserId);
         if (!string.IsNullOrWhiteSpace(criterionSlug))
             query = query.Where(x =>
-                EF.Property<List<InterviewCriterionReference>>(x.Content, "criteria")
-                    .Any(reference => reference.CriterionSlug == criterionSlug)
+                x.Criteria.Any(reference => reference.CriterionSlug == criterionSlug)
             );
         var count = await query.CountAsync(cancellationToken);
         var rows = await query
@@ -65,7 +64,7 @@ internal sealed class InterviewContentExclusions(
                     db.RequiredOrganization,
                     authorization.CurrentUserId,
                     item.Id,
-                    new(revision.Content.Text, revision.Content.Criteria),
+                    revision.ToProposal(),
                     request.Reason,
                     clock.GetUtcNow()
                 )

@@ -246,7 +246,7 @@ public sealed class PersonnelTests(FoundationFixture fixture)
         entry.Property("OrganizationId").CurrentValue = Guid.NewGuid();
         entry.Property("Id").CurrentValue = Guid.NewGuid();
         entry.Property("Slug").CurrentValue = "foreign";
-        entry.Property("DraftName").CurrentValue = "Foreign";
+        entry.ComplexProperty("DraftProfile").CurrentValue = new PersonProfile("Foreign", null);
         if (asynchronous)
             await Assert.ThrowsAsync<TenantOwnershipException>(() => db.SaveChangesAsync(Token));
         else

@@ -4,17 +4,8 @@ using Microsoft.Extensions.Configuration;
 
 namespace Umbrine.Orchestration;
 
-public static class FoundryDevelopment
+internal static class FoundryDevelopment
 {
-    public static void ConfigureLocal(
-        IDistributedApplicationBuilder builder,
-        IResourceBuilder<ProjectResource> server
-    )
-    {
-        if (builder.Configuration.GetValue<bool>("Foundry:Enabled"))
-            ConfigureClient(builder, server);
-    }
-
     public static void ConfigureClient(
         IDistributedApplicationBuilder builder,
         IResourceBuilder<ProjectResource> resource,
@@ -25,24 +16,24 @@ public static class FoundryDevelopment
             .AddParameter("foundry-api-key", secret: true)
             .WithDescription("API key for the existing Azure Foundry resource.");
         resource
-            .WithEnvironment("Foundry__ApiKey", key)
+            .WithEnvironment("Inference__Foundry__ApiKey", key)
             .WithEnvironment("OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT", "false");
 
         foreach (var setting in new[] { "ResourceEndpoint", "OpenAIEndpoint" })
         {
-            if (builder.Configuration[$"Foundry:{setting}"] is { Length: > 0 } endpoint)
-                resource.WithEnvironment($"Foundry__{setting}", endpoint);
+            if (builder.Configuration[$"Inference:Foundry:{setting}"] is { Length: > 0 } endpoint)
+                resource.WithEnvironment($"Inference__Foundry__{setting}", endpoint);
         }
 
         if (
-            string.IsNullOrWhiteSpace(builder.Configuration["Foundry:ResourceEndpoint"])
-            || string.IsNullOrWhiteSpace(builder.Configuration["Foundry:OpenAIEndpoint"])
+            string.IsNullOrWhiteSpace(builder.Configuration["Inference:Foundry:ResourceEndpoint"])
+            || string.IsNullOrWhiteSpace(builder.Configuration["Inference:Foundry:OpenAIEndpoint"])
         )
         {
             var name = builder
                 .AddParameter("foundry-resource")
                 .WithDescription("Azure Foundry resource name, without a URL or project path.");
-            resource.WithEnvironment("Foundry__ResourceName", name);
+            resource.WithEnvironment("Inference__Foundry__ResourceName", name);
         }
 
         foreach (
@@ -60,7 +51,7 @@ public static class FoundryDevelopment
             var deployment = builder
                 .AddParameter(parameter)
                 .WithDescription($"Actual deployment name for {model} in your Foundry resource.");
-            resource.WithEnvironment($"Foundry__{setting}", deployment);
+            resource.WithEnvironment($"Inference__Foundry__{setting}", deployment);
         }
     }
 }

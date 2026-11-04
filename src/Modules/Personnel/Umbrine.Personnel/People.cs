@@ -52,8 +52,7 @@ internal sealed partial class People(
             OrganizationId = db.RequiredOrganization,
             Id = Guid.CreateVersion7(now),
             Slug = CreatePersonSlug(draft.DisplayName),
-            DraftName = draft.DisplayName,
-            DraftEmail = draft.ContactEmail,
+            DraftProfile = draft,
         };
         db.People.Add(row);
         StageHistoryEntry(row, "person.created", new PersonCreatedV1(row.Version, draft));
@@ -76,11 +75,10 @@ internal sealed partial class People(
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var row = await GetRequiredPersonAsync(slug, cancellationToken);
         EnsureVersionMatches(row, draft.ExpectedVersion);
-        if (row.DraftName == profile.DisplayName && row.DraftEmail == profile.ContactEmail)
+        if (row.DraftProfile == profile)
             return await GetPersonDetailAsync(row, cancellationToken);
 
-        row.DraftName = profile.DisplayName;
-        row.DraftEmail = profile.ContactEmail;
+        row.DraftProfile = profile;
         row.Version++;
         StageHistoryEntry(row, "person.draft-saved", new PersonDraftSavedV1(row.Version, profile));
 
@@ -100,8 +98,10 @@ internal sealed partial class People(
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var row = await GetRequiredPersonAsync(slug, cancellationToken);
         EnsureVersionMatches(row, expectedVersion);
-        var name = row.DraftName.Trim();
-        var email = string.IsNullOrWhiteSpace(row.DraftEmail) ? null : row.DraftEmail.Trim();
+        var name = row.DraftProfile.DisplayName.Trim();
+        var email = string.IsNullOrWhiteSpace(row.DraftProfile.ContactEmail)
+            ? null
+            : row.DraftProfile.ContactEmail.Trim();
         if (name.Length == 0)
             throw new PersonnelValidationException("personnel.profile.name-required");
         if (
@@ -113,16 +113,11 @@ internal sealed partial class People(
             )
         )
             throw new PersonnelValidationException("personnel.profile.email-invalid");
-        if (
-            row.RecordedName == name
-            && row.RecordedEmail == email
-            && row.DraftName == name
-            && row.DraftEmail == email
-        )
+        var profile = new PersonProfile(name, email);
+        if (row.RecordedProfile == profile && row.DraftProfile == profile)
             return await GetPersonDetailAsync(row, cancellationToken);
 
-        row.RecordedName = row.DraftName = name;
-        row.RecordedEmail = row.DraftEmail = email;
+        row.RecordedProfile = row.DraftProfile = profile;
         row.Version++;
         StageHistoryEntry(
             row,
@@ -268,10 +263,8 @@ internal sealed partial class People(
         return new(
             row.Id,
             row.Slug,
-            new PersonProfile(row.DraftName, row.DraftEmail),
-            row.RecordedName is null
-                ? null
-                : new PersonProfile(row.RecordedName, row.RecordedEmail),
+            row.DraftProfile,
+            row.RecordedProfile,
             link,
             responsibleHr
                 .OrderBy(x => x.DisplayName, StringComparer.Ordinal)

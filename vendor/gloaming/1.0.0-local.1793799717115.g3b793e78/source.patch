@@ -1,0 +1,2159 @@
+diff --git a/src/Gloaming.Persistence/Gloaming.Persistence.EntityFrameworkCore.Postgres/README.md b/src/Gloaming.Persistence/Gloaming.Persistence.EntityFrameworkCore.Postgres/README.md
+index 89dc7f8..cc4b1b4 100644
+--- a/src/Gloaming.Persistence/Gloaming.Persistence.EntityFrameworkCore.Postgres/README.md
++++ b/src/Gloaming.Persistence/Gloaming.Persistence.EntityFrameworkCore.Postgres/README.md
+@@ -24,11 +24,20 @@ with unconverted PostgreSQL `text` or `character varying` (`varchar`) ownership.
+ tracked-write validation stay in place. Static model validation is cached per completed
+ model; tenant values and services are resolved from the runtime scope.
+ 
+-An ordinary selected entity may contain native EF complex values/collections mapped into
+-JSON columns on its own table. JSON-only changes use the existing save validator, ownership
+-concurrency predicate and database policy. Non-JSON complex values and other excluded table
+-shapes remain rejected. The [base JSON contract](../Gloaming.Persistence.EntityFrameworkCore/README.md#native-json-value-setup-and-compatibility)
+-describes verified constructors/collections and consumer migration obligations.
++An ordinary selected entity may contain native EF scalar/nested/optional complex values in
++ordinary columns alongside JSON complex values/collections on its own table. Complex-only
++changes use the existing save validator, ownership concurrency predicate and database policy.
++Shared/inherited/split entity mappings and owned entities remain rejected. The
++[base relational contract](../Gloaming.Persistence.EntityFrameworkCore/README.md#native-relational-complex-value-setup)
++and [JSON contract](../Gloaming.Persistence.EntityFrameworkCore/README.md#native-json-value-setup-and-compatibility)
++describe verified shapes and consumer migration obligations. The
++[restricted relational proof](../tests/PostgresTests/RelationalRowSecurityTests.cs) exercises
++nested-only writes, guard rejection, database isolation without the guard, commit and rollback.
++The adapter shares the base package's table/graph classifier and checks selected completed
++models even when only a dependent entry changes. An owned dependent's separate table is
++not protected by declaring a policy only on its owner's table; such graphs remain rejected.
++Ordinary independently mapped relationship rows remain consumer-owned and need their own
++ownership declarations, tenant-bearing relationships and policy deployment where selected.
+ 
+ Register the capability and install its native interceptor:
+ 
+diff --git a/src/Gloaming.Persistence/Gloaming.Persistence.EntityFrameworkCore.Postgres/TenantRowSecurityExtensions.cs b/src/Gloaming.Persistence/Gloaming.Persistence.EntityFrameworkCore.Postgres/TenantRowSecurityExtensions.cs
+index f20f63a..9aab911 100644
+--- a/src/Gloaming.Persistence/Gloaming.Persistence.EntityFrameworkCore.Postgres/TenantRowSecurityExtensions.cs
++++ b/src/Gloaming.Persistence/Gloaming.Persistence.EntityFrameworkCore.Postgres/TenantRowSecurityExtensions.cs
+@@ -124,7 +124,6 @@ public static class TenantRowSecurityExtensions
+     private static void ValidateOwnership(IReadOnlyEntityType entity, bool runtime = false)
+     {
+         var property = entity.FindTenantOwnershipProperty();
+-        string? table = entity.GetTableName();
+         if (
+             property is null
+             || property.ClrType != typeof(string)
+@@ -133,20 +132,7 @@ public static class TenantRowSecurityExtensions
+             || property.ValueGenerated != ValueGenerated.Never
+             || property.GetValueConverter() is not null
+             || property.GetProviderClrType() is not null
+-            || table is null
+-            || entity.GetViewName() is not null
+-            || entity.BaseType is not null
+-            || entity.GetDerivedTypes().Any()
+-            || entity.IsOwned()
+-            || entity.GetComplexProperties().Any(value => !value.ComplexType.IsMappedToJson())
+-            || entity.GetMappingFragments().Any()
+-            || entity
+-                .Model.GetEntityTypes()
+-                .Any(other =>
+-                    other != entity
+-                    && other.GetTableName() == table
+-                    && other.GetSchema() == entity.GetSchema()
+-                )
++            || !TenantOwnershipShape.IsSupported(entity)
+         )
+             throw new InvalidOperationException(
+                 "RLS requires HasTenantOwnership on an ordinary, unshared text-key table without converters."
+diff --git a/src/Gloaming.Persistence/Gloaming.Persistence.EntityFrameworkCore/Gloaming.Persistence.EntityFrameworkCore.csproj b/src/Gloaming.Persistence/Gloaming.Persistence.EntityFrameworkCore/Gloaming.Persistence.EntityFrameworkCore.csproj
+index ae43b15..a8fd3be 100644
+--- a/src/Gloaming.Persistence/Gloaming.Persistence.EntityFrameworkCore/Gloaming.Persistence.EntityFrameworkCore.csproj
++++ b/src/Gloaming.Persistence/Gloaming.Persistence.EntityFrameworkCore/Gloaming.Persistence.EntityFrameworkCore.csproj
+@@ -1,5 +1,6 @@
+ <Project Sdk="Microsoft.NET.Sdk">
+   <ItemGroup>
++    <InternalsVisibleTo Include="Gloaming.Persistence.EntityFrameworkCore.Postgres" />
+     <ProjectReference Include="../../Gloaming.EntityFrameworkCore/Gloaming.EntityFrameworkCore/Gloaming.EntityFrameworkCore.csproj" />
+     <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+   </ItemGroup>
+diff --git a/src/Gloaming.Persistence/Gloaming.Persistence.EntityFrameworkCore/README.md b/src/Gloaming.Persistence/Gloaming.Persistence.EntityFrameworkCore/README.md
+index daa22af..95cb055 100644
+--- a/src/Gloaming.Persistence/Gloaming.Persistence.EntityFrameworkCore/README.md
++++ b/src/Gloaming.Persistence/Gloaming.Persistence.EntityFrameworkCore/README.md
+@@ -78,17 +78,78 @@ version when the consumer needs it.
+ ## Supported configuration and limits
+ 
+ The proofs cover native string and GUID keys and ordinary unshared single-table entities,
+-including native EF 10 complex values/collections mapped to JSON columns in their owner's
+-table. Every top-level complex value must use `ToJson`; nested objects, optional nested values
+-and collections inherit their JSON container. Ownership remains a direct CLR scalar property
+-on the entity, outside JSON. JSON-only edits retain ordinary change detection, ownership
+-validation and native concurrency predicates.
+-Ownership conversion, inheritance, owned entity mappings, non-JSON complex values, shared tables,
++including native EF 10 scalar, nested and optional complex values stored as ordinary columns
++in their owner's table, and complex values/collections mapped to JSON columns. Inline and
++JSON values may coexist. Inline complex leaves are checked recursively against the owner
++table; JSON members inherit their container. Ownership remains a directly mapped CLR scalar
++property on the entity, outside all complex values. Complex-only edits retain ordinary change
++detection, ownership validation and native concurrency predicates.
++Ownership conversion, inheritance, owned entity mappings, multiple entity types sharing a table,
+ entity splitting and view mappings are excluded. Registration and protected-write validation
+ reject the exercised unsupported configurations. Named-filter replacement, disabled tokens,
+ wrong key types, generated ownership and ignored insert ownership are rejected before
+ accepting protected writes.
+ 
++Both adapters use the same table/graph classification. Completed models are checked once
++before save-time entry-state filtering, without resolving the operation tenant. Unsupported
++owned dependents in separate tables and inheritance configured after ownership registration
++therefore fail even when only an unannotated child or derived entry changes. Owned mappings
++are excluded on the protected owner as well as on an explicitly selected owned entity.
++
++| Native shape | Ownership support |
++| --- | --- |
++| Inline class/record values, structs and nullable record structs | Supported when their scalar leaves map to the owner table. |
++| Primitive arrays/lists on the entity or inside an inline complex value | Supported as native PostgreSQL array columns; these are scalar properties, not EF complex collections. |
++| Root primitive collections explicitly mapped to `jsonb` | Supported with Npgsql 10. |
++| Converted non-tenant scalar leaves | Supported through native EF configuration; ownership scalar converters remain excluded. |
++| Optional inline values with required members or a native discriminator marker | Supported, including present values with all consumer leaves null when a marker is configured. |
++| Complex collections | Use JSON on relational EF 10; a separate collection table is an entity/relationship mapping. |
++| JSON complex subtree below an inline complex parent | Rejected by native EF 10; keep JSON as a separate root value or map the containing value to JSON. |
++| Owned entity graphs, inheritance, shared/split entity tables, view mappings | Deliberate unsupported ownership shapes, including native-valid variants. |
++
++The [positive value-shape journey](../tests/Fixtures/RelationalOwnership/ValueShapeJourney.cs)
++compares native and ownership-enabled DDL and exercises replacement, in-place collections,
++optional transitions and foreign-write/concurrency refusal on PostgreSQL. The
++[graph boundary regressions](../tests/EntityFrameworkCoreTests/MappingBoundaryTests.cs)
++distinguish native-valid excluded mappings from supported payload shapes. Native model
++validity alone does not establish a tenant predicate for every separately tracked row.
++
++### Native relational complex value setup
++
++```csharp
++row.ComplexProperty(x => x.Text, text =>
++{
++    text.Property(x => x.Name).HasColumnName("Name").HasMaxLength(200);
++    text.Property(x => x.TechnologyContext).HasColumnName("TechnologyContext").IsRequired(false);
++});
++row.HasTenantOwnership(x => x.OrganizationKey, () => RequiredOrganizationKey, "Scope");
++```
++
++Use native `ComplexProperty` configuration before or after ownership registration. No new
++ownership API, serializer or save path is required. A complex value has no separate entity
++identity; EF's term "table splitting" for its inline columns does not mean multiple entity
++types sharing a table, which remains unsupported. Nested required/optional values use the
++same mapping. An optional complex value needs a required member or native discriminator
++marker so EF 10 can distinguish absence from a present value; relational complex collections
++still require JSON. Entity
++navigations, keys/indexes into complex members and EF 11 features are outside this contract.
++See Microsoft's [complex-type guide](https://learn.microsoft.com/en-us/ef/core/modeling/complex-types)
++and [EF 10 release notes](https://learn.microsoft.com/en-us/ef/core/what-is-new/ef-core-10.0/whatsnew).
++
++The [independent relational consumer](../tests/Fixtures/RelationalOwnership/README.md) proves
++explicit column names/facets, null scalar leaves, replacement, nested-only updates, optional
++transitions and mixed JSON values with automatic change detection disabled through both
++native save paths. PostgreSQL proofs verify the actual columns, tenant guard failures and
++stored-owner concurrency refusal for detached nested-only updates/deletes. Registration
++ordering, filter/token tampering and unsupported entity shapes have separate model proofs.
++
++Applications own the persisted CLR property, native mapping, schema and migrations. Replacing
++a flattened projection requires a real persisted value; merely changing `Ignore` to
++`ComplexProperty` may not be sufficient. Preserve existing column names/facets and inspect
++migration SQL against retained data. This adapter neither changes schemas nor resets data.
++Relationships, collection rows, publication immutability and tenant admission remain consumer
++policy. This extends the existing ownership mechanism without introducing a new reusable API.
++
+ ### Native JSON value setup and compatibility
+ 
+ ```csharp
+@@ -155,7 +216,7 @@ See the [ownership consumer](../samples/PersistenceDemo/README.md) and [family c
+ Automatic trusted-owner assignment is not implemented; the current mechanism rejects absent,
+ foreign or changed ownership rather than filling it. Raw/bulk writes remain outside this
+ provider-independent adapter's tracked-save validation. Tenant transfer, additional providers
+-and non-JSON complex/shared/inherited mapping shapes need their own proofs.
++and shared/inherited/split entity mapping shapes need their own proofs.
+ 
+ ## Optional PostgreSQL row security
+ 
+diff --git a/src/Gloaming.Persistence/Gloaming.Persistence.EntityFrameworkCore/TenantOwnershipExtensions.cs b/src/Gloaming.Persistence/Gloaming.Persistence.EntityFrameworkCore/TenantOwnershipExtensions.cs
+index eea6371..7b47f89 100644
+--- a/src/Gloaming.Persistence/Gloaming.Persistence.EntityFrameworkCore/TenantOwnershipExtensions.cs
++++ b/src/Gloaming.Persistence/Gloaming.Persistence.EntityFrameworkCore/TenantOwnershipExtensions.cs
+@@ -97,8 +97,8 @@ public static class TenantOwnershipExtensions
+     }
+ 
+     /// <summary>
+-    /// Detects changes and validates registered tenant-owned tracked writes before the caller
+-    /// saves. It does not fill values, query stored ownership, save, commit or retry.
++    /// Checks registered model shapes, detects changes and validates tenant-owned tracked writes
++    /// before the caller saves. It does not fill values, query stored ownership, save, commit or retry.
+     /// </summary>
+     public static void ValidateTenantChanges<TTenant>(
+         this DbContext context,
+@@ -108,6 +108,7 @@ public static class TenantOwnershipExtensions
+     {
+         ArgumentNullException.ThrowIfNull(context);
+         ArgumentNullException.ThrowIfNull(requireTenant);
++        TenantOwnershipMetadata.ValidateModelShape(context.Model);
+         context.ChangeTracker.DetectChanges();
+         bool resolved = false;
+         TTenant tenant = default!;
+diff --git a/src/Gloaming.Persistence/Gloaming.Persistence.EntityFrameworkCore/TenantOwnershipMetadata.cs b/src/Gloaming.Persistence/Gloaming.Persistence.EntityFrameworkCore/TenantOwnershipMetadata.cs
+index cc94faf..1578319 100644
+--- a/src/Gloaming.Persistence/Gloaming.Persistence.EntityFrameworkCore/TenantOwnershipMetadata.cs
++++ b/src/Gloaming.Persistence/Gloaming.Persistence.EntityFrameworkCore/TenantOwnershipMetadata.cs
+@@ -1,5 +1,6 @@
+ using System.Linq.Expressions;
+ using System.Reflection;
++using System.Runtime.CompilerServices;
+ using Microsoft.EntityFrameworkCore;
+ using Microsoft.EntityFrameworkCore.Metadata;
+ 
+@@ -7,6 +8,7 @@ namespace Gloaming.Persistence.EntityFrameworkCore;
+ 
+ internal static class TenantOwnershipMetadata
+ {
++    private static readonly ConditionalWeakTable<IModel, object> ValidatedModels = new();
+     internal const string PropertyAnnotation = "Gloaming:TenantOwnershipProperty";
+     internal const string FilterAnnotation = "Gloaming:TenantOwnershipFilter";
+     internal const string ContextMemberAnnotation = "Gloaming:TenantContextMember";
+@@ -25,23 +27,7 @@ internal static class TenantOwnershipMetadata
+ 
+     internal static void ValidateTable(IReadOnlyEntityType entity, string property)
+     {
+-        string? table = entity.GetTableName();
+-        if (
+-            table is null
+-            || entity.GetViewName() is not null
+-            || entity.BaseType is not null
+-            || entity.GetDerivedTypes().Any()
+-            || entity.IsOwned()
+-            || entity.GetComplexProperties().Any(value => !value.ComplexType.IsMappedToJson())
+-            || entity.GetMappingFragments().Any()
+-            || entity
+-                .Model.GetEntityTypes()
+-                .Any(other =>
+-                    other != entity
+-                    && other.GetTableName() == table
+-                    && other.GetSchema() == entity.GetSchema()
+-                )
+-        )
++        if (!TenantOwnershipShape.IsSupported(entity))
+         {
+             throw Invalid(
+                 entity,
+@@ -51,10 +37,24 @@ internal static class TenantOwnershipMetadata
+         }
+     }
+ 
++    internal static void ValidateModelShape(IModel model) =>
++        ValidatedModels.GetValue(
++            model,
++            static value =>
++            {
++                foreach (var entity in value.GetEntityTypes())
++                {
++                    if (entity.FindAnnotation(PropertyAnnotation)?.Value is string property)
++                        ValidateTable(entity, property);
++                }
++
++                return new object();
++            }
++        );
++
+     internal static IProperty Validate<TEntityKey>(IEntityType entity, string propertyName)
+         where TEntityKey : notnull
+     {
+-        ValidateTable(entity, propertyName);
+         IProperty property =
+             entity.FindProperty(propertyName)
+             ?? throw Invalid(entity, propertyName, "The ownership property is not mapped.");
+diff --git a/src/Gloaming.Persistence/docs/capabilities.md b/src/Gloaming.Persistence/docs/capabilities.md
+index 96f6996..20e4593 100644
+--- a/src/Gloaming.Persistence/docs/capabilities.md
++++ b/src/Gloaming.Persistence/docs/capabilities.md
+@@ -8,9 +8,15 @@ HasTenantOwnership configures a consumer-populated ownership property and contex
+ filter. ValidateTenantChanges detects missing/foreign ownership and changes to ownership before
+ protected saves. Native ownership concurrency predicates also reject detached targeting of a foreign
+ stored row. The supported configuration covers ordinary unshared single-table entities with native
+-string/GUID ownership keys, including native EF JSON complex values/collections in the owner's
+-columns; PostgreSQL is the verified provider. JSON-only changes retain ordinary root ownership
+-validation and concurrency. See [JSON compatibility and proof](../Gloaming.Persistence.EntityFrameworkCore/README.md#native-json-value-setup-and-compatibility).
++string/GUID ownership keys, including native EF scalar, nested and optional complex values in
++ordinary owner-table columns, alongside JSON complex values/collections; PostgreSQL is the
++verified provider. Complex-only changes retain ordinary root ownership validation and concurrency.
++The payload proofs also include record structs, nullable structs, primitive arrays/lists,
++root primitive JSON collections, optional discriminator markers and converted non-tenant leaves.
++Completed-model shape validation rejects excluded owned/inherited graphs before changed-entry
++selection, including child-only writes. Both adapters share that classification.
++See [relational setup and proof](../Gloaming.Persistence.EntityFrameworkCore/README.md#native-relational-complex-value-setup)
++and [JSON compatibility](../Gloaming.Persistence.EntityFrameworkCore/README.md#native-json-value-setup-and-compatibility).
+ 
+ Select only the packages needed by the consumer:
+ 
+@@ -42,7 +48,7 @@ keys remain rejected. Default HTTP/AppHost/transport rollout remains separate.
+ ## Deferred context
+ 
+ Automatic stamping, automatic RLS policy scaffolding, tenant transfer, additional providers
+-and non-JSON complex/shared/inherited mappings remain unsupported. The optional PostgreSQL adapter
++and shared/inherited/split entity mappings remain unsupported. The optional PostgreSQL adapter
+ supplies explicit policy operations and bounded read/write isolation; it requires restricted
+ runtime credentials and deployed policies. An interceptor alone does not provide database enforcement.
+ 
+diff --git a/src/Gloaming.Persistence/tests/EntityFrameworkCoreTests/EntityFrameworkCoreTests.csproj b/src/Gloaming.Persistence/tests/EntityFrameworkCoreTests/EntityFrameworkCoreTests.csproj
+index 1cb0459..c835f82 100644
+--- a/src/Gloaming.Persistence/tests/EntityFrameworkCoreTests/EntityFrameworkCoreTests.csproj
++++ b/src/Gloaming.Persistence/tests/EntityFrameworkCoreTests/EntityFrameworkCoreTests.csproj
+@@ -14,5 +14,9 @@
+       Include="../Fixtures/JsonOwnership/JsonDocumentsContext.cs"
+       Link="JsonDocumentsContext.cs"
+     />
++    <Compile
++      Include="../Fixtures/RelationalOwnership/RelationalDocumentsContext.cs"
++      Link="RelationalDocumentsContext.cs"
++    />
+   </ItemGroup>
+ </Project>
+diff --git a/src/Gloaming.Persistence/tests/EntityFrameworkCoreTests/UnsupportedMappingTests.cs b/src/Gloaming.Persistence/tests/EntityFrameworkCoreTests/UnsupportedMappingTests.cs
+index fc935ff..676edaf 100644
+--- a/src/Gloaming.Persistence/tests/EntityFrameworkCoreTests/UnsupportedMappingTests.cs
++++ b/src/Gloaming.Persistence/tests/EntityFrameworkCoreTests/UnsupportedMappingTests.cs
+@@ -13,7 +13,15 @@ public sealed class UnsupportedMappingTests
+     public void SplitEntityOwnershipIsRejected() => AssertRejected(new SplitContext(Options()));
+ 
+     [Fact]
+-    public void ComplexEntityMappingIsRejected() => AssertRejected(new ComplexContext(Options()));
++    public void InlineComplexValueKeepsItsOrdinaryOwnerTableAndOwnershipToken()
++    {
++        using var context = new ComplexContext(Options());
++        var entity = Assert.Single(context.Model.GetEntityTypes());
++        Assert.Single(entity.GetComplexProperties());
++        Assert.True(entity.FindProperty(nameof(RootRow.Owner))!.IsConcurrencyToken);
++        context.Add(new RootRow { Id = Guid.NewGuid() });
++        context.ValidateTenantChanges(() => Guid.Empty);
++    }
+ 
+     [Fact]
+     public void JsonComplexValueKeepsItsOrdinaryOwnerTableAndOwnershipToken()
+@@ -26,8 +34,14 @@ public sealed class UnsupportedMappingTests
+     }
+ 
+     [Fact]
+-    public void JsonAndInlineComplexValuesRemainUnsupported() =>
+-        AssertRejected(new MixedComplexContext(Options()));
++    public void JsonAndInlineComplexValuesShareTheirOrdinaryOwnerTable()
++    {
++        using var context = new MixedComplexContext(Options());
++        var entity = Assert.Single(context.Model.GetEntityTypes());
++        Assert.Equal(2, entity.GetComplexProperties().Count());
++        context.Add(new MixedRow { Id = Guid.NewGuid() });
++        context.ValidateTenantChanges(() => Guid.Empty);
++    }
+ 
+     [Fact]
+     public void OwnedJsonEntityMappingRemainsUnsupported() =>
+@@ -79,14 +93,11 @@ public sealed class UnsupportedMappingTests
+     }
+ 
+     [Fact]
+-    public void AddingInlineComplexValuesAfterRegistrationIsRejectedAtValidation()
++    public void InlineComplexValuesCanBeConfiguredAfterOwnershipRegistration()
+     {
+         using var context = new LateComplexContext(Options());
+         context.Add(new RootRow { Id = Guid.NewGuid() });
+-        var error = Assert.Throws<TenantOwnershipException>(() =>
+-            context.ValidateTenantChanges(() => Guid.Empty)
+-        );
+-        Assert.Equal(TenantOwnershipFailure.InvalidConfiguration, error.Reason);
++        context.ValidateTenantChanges(() => Guid.Empty);
+     }
+ 
+     [Fact]
+diff --git a/src/Gloaming.Persistence/tests/Fixtures/JsonOwnership/README.md b/src/Gloaming.Persistence/tests/Fixtures/JsonOwnership/README.md
+index 25e247a..f674e82 100644
+--- a/src/Gloaming.Persistence/tests/Fixtures/JsonOwnership/README.md
++++ b/src/Gloaming.Persistence/tests/Fixtures/JsonOwnership/README.md
+@@ -10,7 +10,7 @@ Both native saves invoke `ValidateTenantChanges`. The
+ [provider tests](../../PersistenceTests/JsonOwnershipTests.cs) exercise replacement and in-place
+ JSON-only edits after reload, owner/key mutations, foreign tracked writes, forged detached IDs,
+ filter composition, deletes and rollback. The [model tests](../../EntityFrameworkCoreTests/UnsupportedMappingTests.cs)
+-retain inheritance/split/owned/non-JSON/mixed-shape rejection and prove native constructor and
++retain inheritance/split/owned rejection, allow inline values beside JSON, and prove native constructor and
+ read-only-collection limitations. The [RLS tests](../../PostgresTests/JsonRowSecurityTests.cs)
+ exercise nested JSON edits with restricted credentials, deployed policies and both native save paths.
+ 
+diff --git a/src/Gloaming.Persistence/tests/PersistenceTests/PersistenceTests.csproj b/src/Gloaming.Persistence/tests/PersistenceTests/PersistenceTests.csproj
+index 4e804f0..c03494d 100644
+--- a/src/Gloaming.Persistence/tests/PersistenceTests/PersistenceTests.csproj
++++ b/src/Gloaming.Persistence/tests/PersistenceTests/PersistenceTests.csproj
+@@ -24,5 +24,17 @@
+       Include="../Fixtures/JsonOwnership/JsonOwnershipJourney.cs"
+       Link="JsonOwnershipJourney.cs"
+     />
++    <Compile
++      Include="../Fixtures/RelationalOwnership/RelationalDocumentsContext.cs"
++      Link="RelationalDocumentsContext.cs"
++    />
++    <Compile
++      Include="../Fixtures/RelationalOwnership/RelationalOwnershipJourney.cs"
++      Link="RelationalOwnershipJourney.cs"
++    />
++    <Compile
++      Include="../Fixtures/RelationalOwnership/ValueShapeJourney.cs"
++      Link="ValueShapeJourney.cs"
++    />
+   </ItemGroup>
+ </Project>
+diff --git a/src/Gloaming.Persistence/tests/PostgresTests/ConsumerDatabase.cs b/src/Gloaming.Persistence/tests/PostgresTests/ConsumerDatabase.cs
+index 1b6703b..7f6cca6 100644
+--- a/src/Gloaming.Persistence/tests/PostgresTests/ConsumerDatabase.cs
++++ b/src/Gloaming.Persistence/tests/PostgresTests/ConsumerDatabase.cs
+@@ -25,6 +25,24 @@ internal sealed class ConsumerDatabase(
+         notes.Property(row => row.Partition).HasColumnName("Partition\"Key");
+         notes.Property(row => row.Body).HasColumnName("body");
+         notes.Property(row => row.Revision).HasColumnName("revision").HasDefaultValue(10);
++        notes.ComplexProperty(
++            row => row.Review,
++            review =>
++            {
++                review
++                    .Property(value => value.Summary)
++                    .HasColumnName("review_summary")
++                    .HasDefaultValue("Unreviewed");
++                review.ComplexProperty(
++                    value => value.Notes,
++                    notes =>
++                        notes
++                            .Property(value => value.Text)
++                            .HasColumnName("review_note")
++                            .HasDefaultValue("Original note")
++                );
++            }
++        );
+         notes.ComplexProperty(
+             row => row.Detail,
+             detail =>
+@@ -47,6 +65,18 @@ internal sealed class Note
+     public string Body { get; set; } = "";
+     public int Revision { get; set; }
+     public NoteDetail? Detail { get; set; }
++    public NoteReview Review { get; set; } = new();
++}
++
++internal sealed class NoteReview
++{
++    public string Summary { get; set; } = "Unreviewed";
++    public ReviewNotes Notes { get; set; } = new();
++}
++
++internal sealed class ReviewNotes
++{
++    public string Text { get; set; } = "Original note";
+ }
+ 
+ internal sealed record NoteDetail(string Title, List<NotePart> Parts)
+diff --git a/tests/README.md b/tests/README.md
+index 33c2c15..bb9b8c8 100644
+--- a/tests/README.md
++++ b/tests/README.md
+@@ -29,7 +29,7 @@ control test selection: the native solution and explicit CI commands do.
+ | Agents and Conversations | [Native persistence](../src/Gloaming.Agents/tests/AgentPersistenceTests/AgentPersistenceTests.csproj) | Exact checkpoint/history restoration, branches/isolation, native tool/reducer support, atomic rollback, append-only grants/guards, serialized writes, typed pending requests, failure and cancellation. |
+ | ActorIdentity | [Core](../src/Gloaming.ActorIdentity/tests/ActorIdentityTests/ActorIdentityTests.csproj), [HTTP](../src/Gloaming.ActorIdentity/tests/ActorIdentityAspNetCoreTests/ActorIdentityAspNetCoreTests.csproj) | Opaque identity/attribution and immutable establishment; effective native policy principal, schemes, challenges and anonymous paths. |
+ | Tenancy | [Core](../src/Gloaming.Tenancy/tests/TenantTests/TenantTests.csproj), [HTTP](../src/Gloaming.Tenancy/tests/TenancyAspNetCoreTests/TenancyAspNetCoreTests.csproj), [PostgreSQL](../src/Gloaming.Tenancy/tests/TenancyPostgresTests/TenancyPostgresTests.csproj) | Tenantless/missing distinction, independent admission/order, native transaction-local context and cleanup. |
+-| Persistence | [Model/write guards](../src/Gloaming.Persistence/tests/EntityFrameworkCoreTests/EntityFrameworkCoreTests.csproj), [GUID adopter](../src/Gloaming.Persistence/tests/PersistenceTests/PersistenceTests.csproj), [RLS](../src/Gloaming.Persistence/tests/PostgresTests/PostgresTests.csproj), [module adopter](../src/Gloaming.Persistence/tests/OwnershipAdoptionTests/PersistenceDemo.Tests.csproj) | Supported/rejected mappings, stored-owner predicates, detached writes, native policy/grants/lifecycle, independent migrations and transactions. |
++| Persistence | [Model/write guards](../src/Gloaming.Persistence/tests/EntityFrameworkCoreTests/EntityFrameworkCoreTests.csproj), [GUID/complex-value adopters](../src/Gloaming.Persistence/tests/PersistenceTests/PersistenceTests.csproj), [RLS](../src/Gloaming.Persistence/tests/PostgresTests/PostgresTests.csproj), [module adopter](../src/Gloaming.Persistence/tests/OwnershipAdoptionTests/PersistenceDemo.Tests.csproj) | Supported/rejected mappings, inline/nested/optional and JSON values, stored-owner predicates, detached writes, native policy/grants/lifecycle, independent migrations and transactions. |
+ | EntityFrameworkCore | [Save coordinator](../src/Gloaming.EntityFrameworkCore/tests/CapabilityTests/CapabilityTests.csproj) | Context/model selection, scoped execution, prepare/detect/validate ordering, idempotent installation, suppressed/nested saving, cancellation and failed-operation disposal. No feature-family or sample dependency. |
+ | CommandReceipts | [Independent provider/deployment adopter](../src/Gloaming.CommandReceipts/tests/CommandReceiptTests/CommandReceiptTests.csproj) | Public receipt API, transaction/immutable-proposal guards, concurrency, rollback/cancellation/uncertain commit, append-only lifetime and explicit removal; separately compiled old/new consumers, real process death and frozen lock-protocol compatibility. No Sales or Messaging dependency. |
+ | EventReactions | [Reactions](../src/Gloaming.EventReactions/tests/EventReactionsTests/EventReactionsTests.csproj), [native EF adopter](../src/Gloaming.EventReactions/tests/AdoptionTests/Consumer.Tests.csproj) | Ordered bounded capture, explicit source selection, immutable/package-free models, real EF save/rollback and reaction-created ownership/outbox validation. |
+diff --git a/tools/release/README.md b/tools/release/README.md
+index f37c146..cadebd8 100644
+--- a/tools/release/README.md
++++ b/tools/release/README.md
+@@ -101,6 +101,21 @@ References: [local feeds](https://learn.microsoft.com/en-us/nuget/hosting-packag
+ [cache behavior](https://learn.microsoft.com/en-us/nuget/consume-packages/managing-the-global-packages-and-cache-folders)
+ and [version normalization](https://learn.microsoft.com/en-us/nuget/concepts/package-versioning#normalized-version-numbers).
+ 
++## Native relational complex ownership
++
++The `relational-ownership` profile independently selects the base ownership package and Npgsql,
++then runs the [native consumer](../../src/Gloaming.Persistence/tests/Fixtures/RelationalOwnership/README.md)
++outside the checkout. Required, nested and optional inline values coexist with JSON. It proves
++both registration orders and native save paths, complex-only tracking with automatic detection
++disabled, tenant isolation, detached concurrency refusal and rollback. Its additional native
++value-shape journey compares DDL and exercises required/nullable record structs, primitive
++arrays/lists, primitive JSON collections, converted payload leaves and optional discriminator
++markers. Locked restore repeats
++into a second empty cache. Exact archives, lock, sources and source-mapped config are retained
++under `.artifacts/package-adoption/<version>/relational-ownership-consumer` alongside the full
++snapshot and JSON compatibility proof. Applications keep native mappings and own migration
++review; no additional guard registration, serializer or save path is required.
++
+ ## Native JSON ownership
+ 
+ The `json-ownership` profile independently selects the base ownership package and Npgsql,
+@@ -349,5 +364,5 @@ are written to configuration files. The index and staged snapshot are checked be
+ Source hashes describe the copied inputs used for compilation; a successful manifest is written
+ only after native outcomes, cleanup and index preservation pass.
+ The command does not publish remotely, stage files or modify a consuming application.
+-The ordinary `verify` command remains the separate twenty-five-profile proof, with PostgreSQL
++The ordinary `verify` command remains the separate twenty-six-profile proof, with PostgreSQL
+ as its only required external service.
+diff --git a/tools/release/verify.ts b/tools/release/verify.ts
+index b32a1df..4ed8405 100644
+--- a/tools/release/verify.ts
++++ b/tools/release/verify.ts
+@@ -313,6 +313,24 @@ try {
+     "Npgsql.EntityFrameworkCore.PostgreSQL",
+   );
+   const profiles: ConsumerProfile[] = [
++    {
++      name: "relational-ownership",
++      source: "RelationalOwnership.cs",
++      ids: ["Gloaming.Persistence.EntityFrameworkCore"],
++      external: [postgresProvider],
++      additionalSources: [
++        "RelationalDocumentsContext.cs",
++        "RelationalOwnershipJourney.cs",
++        "ValueShapeJourney.cs",
++      ].map(
++        (name) =>
++          `src/Gloaming.Persistence/tests/Fixtures/RelationalOwnership/${name}`,
++      ),
++      gloamingClosure: [
++        "Gloaming.EntityFrameworkCore",
++        "Gloaming.Persistence.EntityFrameworkCore",
++      ],
++    },
+     {
+       name: "json-ownership",
+       source: "JsonOwnership.cs",
+@@ -607,7 +625,8 @@ try {
+     if (
+       profile.name === "agent-persistence" ||
+       profile.name === "workflow-evaluations" ||
+-      profile.name === "json-ownership"
++      profile.name === "json-ownership" ||
++      profile.name === "relational-ownership"
+     ) {
+       const lockedCache = join(scratch, `${profile.name}-locked-packages`);
+       assert(
+@@ -735,6 +754,25 @@ try {
+     join(jsonConsumer, "NuGet.Config"),
+     readFileSync(join(retainedConsumer, "NuGet.Config")),
+   );
++  const relationalConsumer = join(retained, "relational-ownership-consumer");
++  mkdirSync(relationalConsumer, { recursive: true });
++  for (const file of [
++    "Program.cs",
++    "RelationalDocumentsContext.cs",
++    "RelationalOwnershipJourney.cs",
++    "ValueShapeJourney.cs",
++    "Consumer.csproj",
++    "packages.lock.json",
++  ]) {
++    writeFileSync(
++      join(relationalConsumer, file),
++      readFileSync(join(scratch, "consumers", "relational-ownership", file)),
++    );
++  }
++  writeFileSync(
++    join(relationalConsumer, "NuGet.Config"),
++    readFileSync(join(retainedConsumer, "NuGet.Config")),
++  );
+   writeFileSync(
+     join(retained, "manifest.json"),
+     JSON.stringify(
+@@ -746,6 +784,7 @@ try {
+           agents: retainedConsumer,
+           evaluations: evaluationConsumer,
+           jsonOwnership: jsonConsumer,
++          relationalOwnership: relationalConsumer,
+         },
+         source: (
+           JSON.parse(
+diff --git a/src/Gloaming.Persistence/Gloaming.Persistence.EntityFrameworkCore/TenantOwnershipShape.cs b/src/Gloaming.Persistence/Gloaming.Persistence.EntityFrameworkCore/TenantOwnershipShape.cs
+new file mode 100644
+index 0000000..745fe9b
+--- /dev/null
++++ b/src/Gloaming.Persistence/Gloaming.Persistence.EntityFrameworkCore/TenantOwnershipShape.cs
+@@ -0,0 +1,44 @@
++using Microsoft.EntityFrameworkCore;
++using Microsoft.EntityFrameworkCore.Metadata;
++
++namespace Gloaming.Persistence.EntityFrameworkCore;
++
++// Shared with the optional PostgreSQL adapter so registration and runtime checks cannot drift.
++internal static class TenantOwnershipShape
++{
++    internal static bool IsSupported(IReadOnlyEntityType entity)
++    {
++        string? table = entity.GetTableName();
++        return table is not null
++            && entity.GetViewName() is null
++            && entity.BaseType is null
++            && !entity.GetDerivedTypes().Any()
++            && !entity.IsOwned()
++            && !entity.GetReferencingForeignKeys().Any(relationship => relationship.IsOwnership)
++            && !entity.GetMappingFragments().Any()
++            && ComplexValuesUseTable(entity, StoreObjectIdentifier.Table(table, entity.GetSchema()))
++            && !entity
++                .Model.GetEntityTypes()
++                .Any(other =>
++                    other != entity
++                    && other.GetTableName() == table
++                    && other.GetSchema() == entity.GetSchema()
++                );
++    }
++
++    private static bool ComplexValuesUseTable(
++        IReadOnlyTypeBase type,
++        StoreObjectIdentifier table
++    ) =>
++        type.GetComplexProperties()
++            .All(value =>
++                value.ComplexType.IsMappedToJson()
++                || (
++                    !value.IsCollection
++                    && value
++                        .ComplexType.GetProperties()
++                        .All(leaf => leaf.GetColumnName(table) is not null)
++                    && ComplexValuesUseTable(value.ComplexType, table)
++                )
++            );
++}
+diff --git a/src/Gloaming.Persistence/tests/EntityFrameworkCoreTests/MappingBoundaryTests.cs b/src/Gloaming.Persistence/tests/EntityFrameworkCoreTests/MappingBoundaryTests.cs
+new file mode 100644
+index 0000000..30452a3
+--- /dev/null
++++ b/src/Gloaming.Persistence/tests/EntityFrameworkCoreTests/MappingBoundaryTests.cs
+@@ -0,0 +1,162 @@
++using Gloaming.Persistence.EntityFrameworkCore;
++using Microsoft.EntityFrameworkCore;
++
++namespace Gloaming.EntityFrameworkCoreTests;
++
++public sealed class MappingBoundaryTests
++{
++    [Theory]
++    [InlineData(GraphShape.OwnedReference)]
++    [InlineData(GraphShape.OwnedCollection)]
++    [InlineData(GraphShape.Inheritance)]
++    [InlineData(GraphShape.Tpt)]
++    [InlineData(GraphShape.Tpc)]
++    public void NativeEfAcceptsTheExcludedGraph(GraphShape shape)
++    {
++        using var context = new GraphContext(Options(), shape, protect: false);
++        Assert.Equal(2, context.Model.GetEntityTypes().Count());
++    }
++
++    [Theory]
++    [InlineData(GraphShape.OwnedReference, false)]
++    [InlineData(GraphShape.OwnedReference, true)]
++    [InlineData(GraphShape.OwnedCollection, false)]
++    [InlineData(GraphShape.OwnedCollection, true)]
++    [InlineData(GraphShape.Inheritance, false)]
++    [InlineData(GraphShape.Inheritance, true)]
++    [InlineData(GraphShape.Tpt, false)]
++    [InlineData(GraphShape.Tpt, true)]
++    [InlineData(GraphShape.Tpc, false)]
++    [InlineData(GraphShape.Tpc, true)]
++    public void ExcludedGraphCannotEscapeThroughAChangedDependentOrDerivedEntry(
++        GraphShape shape,
++        bool ownershipFirst
++    )
++    {
++        using var context = new GraphContext(Options(), shape, protect: true, ownershipFirst);
++        var failure = Assert.Throws<TenantOwnershipException>(() =>
++        {
++            GraphRow row = shape is GraphShape.Inheritance or GraphShape.Tpt or GraphShape.Tpc
++                ? new DerivedRow()
++                : new GraphRow();
++            row.Tenant = "beta";
++            if (shape == GraphShape.OwnedReference)
++                row.Detail = new();
++            else if (shape == GraphShape.OwnedCollection)
++                row.Children = [new()];
++
++            context.Attach(row);
++            context.ChangeTracker.AutoDetectChangesEnabled = false;
++            if (shape == GraphShape.OwnedReference)
++                row.Detail!.Label = "foreign child edit";
++            else if (shape == GraphShape.OwnedCollection)
++                row.Children[0].Label = "foreign child edit";
++            else
++                row.Label = "foreign derived edit";
++
++            context.ValidateTenantChanges(() => "alpha");
++        });
++        Assert.Equal(TenantOwnershipFailure.InvalidConfiguration, failure.Reason);
++    }
++
++    private static DbContextOptions Options() =>
++        new DbContextOptionsBuilder()
++            .UseNpgsql("Host=localhost;Database=not_opened;Username=not_used;Password=not_used")
++            .EnableServiceProviderCaching(false)
++            .Options;
++
++    public enum GraphShape
++    {
++        OwnedReference = 1,
++        OwnedCollection = 2,
++        Inheritance = 3,
++        Tpt = 4,
++        Tpc = 5,
++    }
++
++    private sealed class GraphContext(
++        DbContextOptions options,
++        GraphShape shape,
++        bool protect,
++        bool ownershipFirst = false
++    ) : DbContext(options)
++    {
++        private readonly string _tenant = "alpha";
++        private string RequiredTenant => _tenant;
++
++        protected override void OnModelCreating(ModelBuilder modelBuilder)
++        {
++            var row = modelBuilder.Entity<GraphRow>().ToTable("graph_roots");
++            row.HasKey(x => x.Id);
++            row.Ignore(x => x.Detail);
++            row.Ignore(x => x.Children);
++            if (protect && ownershipFirst)
++                row.HasTenantOwnership(x => x.Tenant, () => RequiredTenant, "Scope");
++
++            switch (shape)
++            {
++                case GraphShape.OwnedReference:
++                    row.OwnsOne(x => x.Detail, detail => detail.ToTable("graph_details"));
++                    break;
++                case GraphShape.OwnedCollection:
++                    row.OwnsMany(
++                        x => x.Children,
++                        children =>
++                        {
++                            children.ToTable("graph_children");
++                            children.HasKey(x => x.Id);
++                            children.Property(x => x.Id).ValueGeneratedNever();
++                        }
++                    );
++                    break;
++                case GraphShape.Inheritance:
++                    modelBuilder.Entity<DerivedRow>().HasBaseType<GraphRow>();
++                    break;
++                case GraphShape.Tpt:
++                    row.UseTptMappingStrategy();
++                    modelBuilder
++                        .Entity<DerivedRow>()
++                        .HasBaseType<GraphRow>()
++                        .ToTable("graph_derived");
++                    break;
++                case GraphShape.Tpc:
++                    row.UseTpcMappingStrategy();
++                    modelBuilder
++                        .Entity<DerivedRow>()
++                        .HasBaseType<GraphRow>()
++                        .ToTable("graph_derived");
++                    break;
++                default:
++                    throw new InvalidOperationException("Unknown graph shape.");
++            }
++
++            if (protect && !ownershipFirst)
++                row.HasTenantOwnership(x => x.Tenant, () => RequiredTenant, "Scope");
++        }
++    }
++
++    private class GraphRow
++    {
++        public Guid Id { get; set; } = Guid.NewGuid();
++        public string Tenant { get; set; } = "";
++        public string Label { get; set; } = "Original";
++        public DetailRow? Detail { get; set; }
++        public List<ChildRow> Children { get; set; } = [];
++    }
++
++    private sealed class DerivedRow : GraphRow
++    {
++        public string Extra { get; set; } = "Original";
++    }
++
++    private sealed class DetailRow
++    {
++        public string Label { get; set; } = "Original";
++    }
++
++    private sealed class ChildRow
++    {
++        public Guid Id { get; set; } = Guid.NewGuid();
++        public string Label { get; set; } = "Original";
++    }
++}
+diff --git a/src/Gloaming.Persistence/tests/EntityFrameworkCoreTests/NativeComplexLimitTests.cs b/src/Gloaming.Persistence/tests/EntityFrameworkCoreTests/NativeComplexLimitTests.cs
+new file mode 100644
+index 0000000..5ca5e56
+--- /dev/null
++++ b/src/Gloaming.Persistence/tests/EntityFrameworkCoreTests/NativeComplexLimitTests.cs
+@@ -0,0 +1,66 @@
++using Gloaming.Persistence.EntityFrameworkCore;
++using Microsoft.EntityFrameworkCore;
++
++namespace Gloaming.EntityFrameworkCoreTests;
++
++public sealed class NativeComplexLimitTests
++{
++    [Theory]
++    [InlineData(false, "must be mapped to a JSON column")]
++    [InlineData(true, "Map the root complex type to JSON")]
++    public void UnsupportedStorageCombinationFailsWithoutAnyOwnershipRegistration(
++        bool nestedJson,
++        string expectedMessage
++    )
++    {
++        var options = new DbContextOptionsBuilder()
++            .UseNpgsql("Host=localhost;Database=not_opened;Username=not_used;Password=not_used")
++            .EnableServiceProviderCaching(false)
++            .Options;
++        using var context = new NativeContext(options, nestedJson);
++        var failure = Assert.Throws<InvalidOperationException>(() => context.Model);
++        Assert.IsNotType<TenantOwnershipException>(failure);
++        Assert.Contains(expectedMessage, failure.Message, StringComparison.Ordinal);
++    }
++
++    private sealed class NativeContext(DbContextOptions options, bool nestedJson)
++        : DbContext(options)
++    {
++        protected override void OnModelCreating(ModelBuilder modelBuilder)
++        {
++            var row = modelBuilder.Entity<NativeRow>();
++            if (nestedJson)
++            {
++                row.Ignore(x => x.Values);
++                row.ComplexProperty(
++                    x => x.Inline,
++                    inline =>
++                        inline.ComplexProperty(x => x.Nested, nested => nested.ToJson("nested"))
++                );
++            }
++            else
++            {
++                row.Ignore(x => x.Inline);
++                row.ComplexCollection(x => x.Values);
++            }
++        }
++    }
++
++    private sealed class NativeRow
++    {
++        public Guid Id { get; set; }
++        public InlineValue Inline { get; set; } = new();
++        public List<NestedValue> Values { get; set; } = [];
++    }
++
++    private sealed class InlineValue
++    {
++        public string Label { get; set; } = "Original";
++        public NestedValue Nested { get; set; } = new();
++    }
++
++    private sealed class NestedValue
++    {
++        public string Text { get; set; } = "Original";
++    }
++}
+diff --git a/src/Gloaming.Persistence/tests/EntityFrameworkCoreTests/RelationalMappingTests.cs b/src/Gloaming.Persistence/tests/EntityFrameworkCoreTests/RelationalMappingTests.cs
+new file mode 100644
+index 0000000..7228eae
+--- /dev/null
++++ b/src/Gloaming.Persistence/tests/EntityFrameworkCoreTests/RelationalMappingTests.cs
+@@ -0,0 +1,150 @@
++using System.Linq.Expressions;
++using Gloaming.Persistence.EntityFrameworkCore;
++using Microsoft.EntityFrameworkCore;
++using RelationalOwnershipConsumer;
++
++namespace Gloaming.EntityFrameworkCoreTests;
++
++public sealed class RelationalMappingTests
++{
++    [Theory]
++    [InlineData(false)]
++    [InlineData(true)]
++    public void NestedOnlyForeignWriteIsDetectedForEitherRegistrationOrder(bool ownershipFirst)
++    {
++        using RelationalDocumentsContext context = ownershipFirst
++            ? new EarlyOwnershipContext(Options(), "alpha")
++            : new RelationalDocumentsContext(Options(), "alpha");
++        var row = new RelationalDocumentRow { Id = Guid.NewGuid(), Tenant = "beta" };
++        context.Attach(row);
++        context.ChangeTracker.AutoDetectChangesEnabled = false;
++        row.Review.Notes.Summary = "foreign nested change";
++        var failure = Assert.Throws<TenantOwnershipException>(() =>
++            context.ValidateTenantChanges(() => "alpha")
++        );
++        Assert.Equal(TenantOwnershipFailure.ForeignOwner, failure.Reason);
++        Assert.Equal(EntityState.Modified, context.Entry(row).State);
++        Assert.False(context.ChangeTracker.AutoDetectChangesEnabled);
++    }
++
++    [Theory]
++    [InlineData(ModelChange.RemovedFilter)]
++    [InlineData(ModelChange.ReplacedFilter)]
++    [InlineData(ModelChange.DisabledToken)]
++    [InlineData(ModelChange.View)]
++    [InlineData(ModelChange.Split)]
++    [InlineData(ModelChange.SharedTable)]
++    [InlineData(ModelChange.OwnedJson)]
++    public void AlteredInlineModelIsRejectedBeforeProtectedWrites(ModelChange change)
++    {
++        // Each variant owns a model source; no mutable test parameter enters a shared model cache.
++        using var context = new AlteredContext(Options(), change);
++        context.Add(new RelationalDocumentRow { Id = Guid.NewGuid(), Tenant = "alpha" });
++        var failure = Assert.Throws<TenantOwnershipException>(() =>
++            context.ValidateTenantChanges(() => "alpha")
++        );
++        Assert.Equal(TenantOwnershipFailure.InvalidConfiguration, failure.Reason);
++    }
++
++    [Fact]
++    public void OwnershipCannotMoveIntoAComplexMember()
++    {
++        using var context = new NestedOwnerContext(Options());
++        var failure = Assert.Throws<TenantOwnershipException>(() => context.Model);
++        Assert.Equal(TenantOwnershipFailure.InvalidConfiguration, failure.Reason);
++        Assert.Contains("directly mapped CLR property", failure.Message, StringComparison.Ordinal);
++    }
++
++    private static DbContextOptions Options() =>
++        new DbContextOptionsBuilder()
++            .UseNpgsql("Host=localhost;Database=not_opened;Username=not_used;Password=not_used")
++            .EnableServiceProviderCaching(false)
++            .Options;
++
++    public enum ModelChange
++    {
++        RemovedFilter = 1,
++        ReplacedFilter = 2,
++        DisabledToken = 3,
++        View = 4,
++        Split = 5,
++        SharedTable = 6,
++        OwnedJson = 7,
++    }
++
++    private sealed class AlteredContext(DbContextOptions options, ModelChange change)
++        : RelationalDocumentsContext(options, "alpha")
++    {
++        protected override void OnModelCreating(ModelBuilder modelBuilder)
++        {
++            base.OnModelCreating(modelBuilder);
++            var row = modelBuilder.Entity<RelationalDocumentRow>();
++            switch (change)
++            {
++                case ModelChange.RemovedFilter:
++                    row.HasQueryFilter(
++                        "TenantScope",
++                        (Expression<Func<RelationalDocumentRow, bool>>?)null
++                    );
++                    break;
++                case ModelChange.ReplacedFilter:
++                    row.HasQueryFilter("TenantScope", x => true);
++                    break;
++                case ModelChange.DisabledToken:
++                    row.Property(x => x.Tenant).IsConcurrencyToken(false);
++                    break;
++                case ModelChange.View:
++                    row.ToView("document_view", "inline_consumer");
++                    break;
++                case ModelChange.Split:
++                    row.SplitToTable(
++                        "document_details",
++                        "inline_consumer",
++                        table => table.Property(x => x.Marker)
++                    );
++                    break;
++                case ModelChange.SharedTable:
++                    var partner = modelBuilder
++                        .Entity<TablePartner>()
++                        .ToTable("documents", "inline_consumer");
++                    partner
++                        .HasOne<RelationalDocumentRow>()
++                        .WithOne()
++                        .HasForeignKey<TablePartner>(x => x.Id);
++                    partner
++                        .Property<string>("Tenant")
++                        .HasColumnName("tenant_key")
++                        .IsConcurrencyToken();
++                    break;
++                case ModelChange.OwnedJson:
++                    row.Ignore(x => x.Snapshot);
++                    row.OwnsOne(x => x.Snapshot, snapshot => snapshot.ToJson("SnapshotJson"));
++                    break;
++                default:
++                    throw new InvalidOperationException("Unknown model change.");
++            }
++        }
++    }
++
++    private sealed class TablePartner
++    {
++        public Guid Id { get; set; }
++    }
++
++    private sealed class NestedOwnerContext(DbContextOptions options) : DbContext(options)
++    {
++        private readonly string _tenant = "alpha";
++        public string RequiredTenant => _tenant;
++
++        protected override void OnModelCreating(ModelBuilder modelBuilder)
++        {
++            var row = modelBuilder.Entity<RelationalDocumentRow>();
++            row.Ignore(x => x.Review);
++            row.Ignore(x => x.Selection);
++            row.Ignore(x => x.Snapshot);
++            row.Ignore(x => x.Defaults);
++            row.ComplexProperty(x => x.Text);
++            row.HasTenantOwnership(x => x.Text.Name, () => RequiredTenant, "TenantScope");
++        }
++    }
++}
+diff --git a/src/Gloaming.Persistence/tests/Fixtures/RelationalOwnership/README.md b/src/Gloaming.Persistence/tests/Fixtures/RelationalOwnership/README.md
+new file mode 100644
+index 0000000..e4ee849
+--- /dev/null
++++ b/src/Gloaming.Persistence/tests/Fixtures/RelationalOwnership/README.md
+@@ -0,0 +1,57 @@
++# Native relational complex ownership consumer
++
++[RelationalDocumentsContext](RelationalDocumentsContext.cs) maps required scalar records,
++nested values and optional values to ordinary columns in one tenant-owned entity's table.
++It also maps a separate JSON value and root JSON collection. The tenant stays a directly
++mapped entity scalar; values have no entity identity or independent table. The alternate
++context configures ownership before all complex values, using the same public APIs.
++
++[RelationalOwnershipJourney](RelationalOwnershipJourney.cs) is an executable consumer with
++no test-framework dependency. Both native save paths run with automatic change detection
++disabled. It checks insert/reload/replacement, nullable leaves, nested-only edits, root/nested
++optional absence/presence/replacement/removal, mixed JSON and JSON-only edits, named filters,
++foreign insert/attached update/delete, loaded foreign nested-only edits, tenant-key mutation,
++forged detached nested-only update/delete, same-owner detached delete and rollback. Forged
++current-owner claims must fail through native ownership concurrency rather than an in-memory
++ownership mismatch.
++
++The [provider tests](../../PersistenceTests/RelationalOwnershipTests.cs) run the journey for
++both registration orders on EF 10.0.13, Npgsql 10.0.3 and PostgreSQL 18.6. They independently
++check model identity/table count and actual PostgreSQL column names, types, length and
++nullability. The [model tests](../../EntityFrameworkCoreTests/RelationalMappingTests.cs) cover
++nested-only detection, removed/replaced filters, disabled tokens, unsupported entity mappings
++and attempted ownership inside a complex member. Existing shape/JSON tests remain separate.
++The [restricted RLS tests](../../PostgresTests/RelationalRowSecurityTests.cs) cover nested-only
++inline writes on a mixed entity with deployed policies and runtime credentials.
++
++[ValueShapeJourney](ValueShapeJourney.cs) adds a native model/DDL control for required and
++nullable record structs, root/inline primitive arrays and lists, root primitive JSON
++collections, converted scalar payload leaves and optional values with a discriminator.
++The native and guarded DDL must match. PostgreSQL proofs check replacement, in-place
++mutations, optional presence/removal and foreign-write/concurrency refusal with automatic
++detection disabled through both save paths and both registration orders.
++
++[Graph regressions](../../EntityFrameworkCoreTests/MappingBoundaryTests.cs) prove that EF
++accepts separate-table owned references/collections and TPH/TPT/TPC, while ownership rejects
++them before or after registration, including child-only/derived-only changes. The
++[independent RLS boundary tests](../../PostgresTests/MappingBoundaryTests.cs) deliberately
++omit the base guard and require rejection before connection or tenant resolution. The
++[native-limit controls](../../EntityFrameworkCoreTests/NativeComplexLimitTests.cs) distinguish
++EF's inline-collection/nested-JSON limitations from library restrictions.
++
++```sh
++dotnet test --project src/Gloaming.Persistence/tests/EntityFrameworkCoreTests/EntityFrameworkCoreTests.csproj
++dotnet test --project src/Gloaming.Persistence/tests/PersistenceTests/PersistenceTests.csproj
++dotnet test --project src/Gloaming.Persistence/tests/PostgresTests/PostgresTests.csproj
++```
++
++Provider suites own disposable PostgreSQL containers/databases. `EnsureCreated` is proof setup;
++applications own migrations and preservation of developer/production records. No consumer
++schema or migration is changed by these fixtures. Optional complex values have required
++members or discriminator markers to distinguish presence; complex collections use JSON and relationships remain
++ordinary entities.
++
++The [package-only profile](../../../../../tools/release/README.md#native-relational-complex-ownership)
++copies this consumer outside the checkout and runs it against exact archives with zero
++ProjectReferences, including a locked restore into a second empty cache. The delivery retains
++the source, lock, source-mapped config, archive hashes and complete compatible package set.
+diff --git a/src/Gloaming.Persistence/tests/Fixtures/RelationalOwnership/RelationalDocumentsContext.cs b/src/Gloaming.Persistence/tests/Fixtures/RelationalOwnership/RelationalDocumentsContext.cs
+new file mode 100644
+index 0000000..989586a
+--- /dev/null
++++ b/src/Gloaming.Persistence/tests/Fixtures/RelationalOwnership/RelationalDocumentsContext.cs
+@@ -0,0 +1,135 @@
++using Gloaming.Persistence.EntityFrameworkCore;
++using Microsoft.EntityFrameworkCore;
++
++namespace RelationalOwnershipConsumer;
++
++// Independent native consumer: the tenant stays on the entity; values have no entity identity.
++public class RelationalDocumentsContext(DbContextOptions options, string tenant)
++    : DbContext(options)
++{
++    public string RequiredTenant => tenant;
++    public DbSet<RelationalDocumentRow> Documents => Set<RelationalDocumentRow>();
++    protected virtual bool RegisterOwnershipFirst => false;
++
++    protected override void OnModelCreating(ModelBuilder modelBuilder)
++    {
++        var row = modelBuilder
++            .Entity<RelationalDocumentRow>()
++            .ToTable("documents", "inline_consumer");
++        row.HasKey(x => x.Id);
++        row.Property(x => x.Id).ValueGeneratedNever();
++        row.Property(x => x.Tenant).HasColumnName("tenant_key");
++        row.HasQueryFilter("Archived", x => !x.Archived);
++        if (RegisterOwnershipFirst)
++            row.HasTenantOwnership(x => x.Tenant, () => RequiredTenant, "TenantScope");
++
++        row.ComplexProperty(
++            x => x.Text,
++            text =>
++            {
++                text.IsRequired();
++                text.Property(x => x.Name).HasColumnName("Name").HasMaxLength(200).IsRequired();
++                text.Property(x => x.TechnologyContext)
++                    .HasColumnName("TechnologyContext")
++                    .IsRequired(false);
++            }
++        );
++        row.ComplexProperty(
++            x => x.Review,
++            review =>
++            {
++                review.IsRequired();
++                review.Property(x => x.Status).HasColumnName("ReviewStatus").IsRequired();
++                review.ComplexProperty(
++                    x => x.Notes,
++                    notes =>
++                    {
++                        notes.IsRequired();
++                        notes.Property(x => x.Summary).HasColumnName("ReviewSummary").IsRequired();
++                        notes
++                            .Property(x => x.Comment)
++                            .HasColumnName("ReviewComment")
++                            .IsRequired(false);
++                    }
++                );
++                review.ComplexProperty(
++                    x => x.SelectedType,
++                    selection =>
++                    {
++                        selection.IsRequired(false);
++                        selection.Property(x => x.Slug).HasColumnName("ReviewSlug").IsRequired();
++                        selection.Property(x => x.Revision).HasColumnName("ReviewRevision");
++                    }
++                );
++            }
++        );
++        row.ComplexProperty(
++            x => x.Selection,
++            selection =>
++            {
++                selection.IsRequired(false);
++                selection.Property(x => x.Slug).HasColumnName("SelectionSlug").IsRequired();
++                selection.Property(x => x.Revision).HasColumnName("SelectionRevision");
++            }
++        );
++        row.ComplexProperty(x => x.Snapshot, snapshot => snapshot.ToJson("SnapshotJson"));
++        row.ComplexCollection(x => x.Defaults).ToJson("DefaultsJson");
++        if (!RegisterOwnershipFirst)
++            row.HasTenantOwnership(x => x.Tenant, () => RequiredTenant, "TenantScope");
++    }
++
++    public override int SaveChanges(bool acceptAllChangesOnSuccess)
++    {
++        this.ValidateTenantChanges(() => RequiredTenant);
++        return base.SaveChanges(acceptAllChangesOnSuccess);
++    }
++
++    public override Task<int> SaveChangesAsync(
++        bool acceptAllChangesOnSuccess,
++        CancellationToken cancellationToken = default
++    )
++    {
++        this.ValidateTenantChanges(() => RequiredTenant);
++        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
++    }
++}
++
++public sealed class EarlyOwnershipContext(DbContextOptions options, string tenant)
++    : RelationalDocumentsContext(options, tenant)
++{
++    protected override bool RegisterOwnershipFirst => true;
++}
++
++public sealed class RelationalDocumentRow
++{
++    public Guid Id { get; set; }
++    public string Tenant { get; set; } = "";
++    public string Marker { get; set; } = "unchanged scalar";
++    public bool Archived { get; set; }
++    public TextValue Text { get; set; } = new("Original", null);
++    public ReviewValue Review { get; set; } = new();
++    public SelectionValue? Selection { get; set; }
++    public SnapshotValue Snapshot { get; set; } = new("Original JSON");
++    public List<ScaleValue> Defaults { get; set; } = [];
++}
++
++public sealed record TextValue(string Name, string? TechnologyContext);
++
++public sealed class ReviewValue
++{
++    public string Status { get; set; } = "draft";
++    public NotesValue Notes { get; set; } = new();
++    public SelectionValue? SelectedType { get; set; }
++}
++
++public sealed class NotesValue
++{
++    public string Summary { get; set; } = "Original summary";
++    public string? Comment { get; set; }
++}
++
++public sealed record SelectionValue(string Slug, int Revision);
++
++public sealed record SnapshotValue(string Label);
++
++public sealed record ScaleValue(string Key, string Label);
+diff --git a/src/Gloaming.Persistence/tests/Fixtures/RelationalOwnership/RelationalOwnershipJourney.cs b/src/Gloaming.Persistence/tests/Fixtures/RelationalOwnership/RelationalOwnershipJourney.cs
+new file mode 100644
+index 0000000..d223bc4
+--- /dev/null
++++ b/src/Gloaming.Persistence/tests/Fixtures/RelationalOwnership/RelationalOwnershipJourney.cs
+@@ -0,0 +1,289 @@
++using Gloaming.Persistence.EntityFrameworkCore;
++using Microsoft.EntityFrameworkCore;
++
++namespace RelationalOwnershipConsumer;
++
++// Linked into provider tests and copied outside the checkout for exact-package adoption.
++public static class RelationalOwnershipJourney
++{
++    public static async Task RunAsync(
++        string connection,
++        bool registerOwnershipFirst = false,
++        CancellationToken token = default
++    )
++    {
++        var alphaId = Guid.NewGuid();
++        var betaId = Guid.NewGuid();
++        foreach (var (tenant, id) in new[] { ("alpha", alphaId), ("beta", betaId) })
++        {
++            await using var context = Open(tenant);
++            await context.Database.EnsureCreatedAsync(token);
++            context.Add(
++                new RelationalDocumentRow
++                {
++                    Id = id,
++                    Tenant = tenant,
++                    Defaults = [new("basic", "Basic")],
++                }
++            );
++            await context.SaveChangesAsync(token);
++        }
++
++        await using (var context = Open("alpha"))
++        {
++            context.Add(
++                new RelationalDocumentRow
++                {
++                    Id = Guid.NewGuid(),
++                    Tenant = "alpha",
++                    Archived = true,
++                }
++            );
++            context.SaveChanges();
++            Require(await context.Documents.CountAsync(token) == 1, "Composed filters changed.");
++            Require(
++                await context.Documents.IgnoreQueryFilters(["Archived"]).CountAsync(token) == 2,
++                "Named filter composition changed."
++            );
++        }
++
++        foreach (var asynchronous in new[] { false, true })
++        {
++            var label = asynchronous ? "async" : "sync";
++            await using (var context = Open("alpha"))
++            {
++                var row = await context.Documents.SingleAsync(token);
++                Require(row.Text.TechnologyContext is null, "Null scalar leaf did not round trip.");
++                row.Text = new(label, "PostgreSQL");
++                await Save(context, asynchronous);
++            }
++
++            // The next save changes only a leaf two complex levels below the root.
++            await using (var context = Open("alpha"))
++            {
++                var row = await context.Documents.SingleAsync(token);
++                Require(
++                    row.Text == new TextValue(label, "PostgreSQL"),
++                    "Scalar complex replacement was lost."
++                );
++                row.Review.Notes.Summary = label;
++                await Save(context, asynchronous);
++                Require(
++                    !context.ChangeTracker.AutoDetectChangesEnabled,
++                    "Save changed the caller's detection setting."
++                );
++            }
++
++            await using (var context = Open("alpha"))
++            {
++                var row = await context.Documents.SingleAsync(token);
++                Require(row.Review.Notes.Summary == label, "Nested-only update was lost.");
++                Require(
++                    row.Selection is null && row.Review.SelectedType is null,
++                    "Optional complex absence was lost."
++                );
++                row.Selection = new(label, 2);
++                row.Review.SelectedType = new(label, 3);
++                await Save(context, asynchronous);
++            }
++
++            await using (var context = Open("alpha"))
++            {
++                var row = await context.Documents.SingleAsync(token);
++                Require(
++                    row.Selection == new SelectionValue(label, 2)
++                        && row.Review.SelectedType == new SelectionValue(label, 3),
++                    "Optional complex presence was lost."
++                );
++                row.Selection = row.Selection! with { Revision = 4 };
++                row.Review.SelectedType = row.Review.SelectedType! with { Revision = 5 };
++                await Save(context, asynchronous);
++            }
++
++            await using (var context = Open("alpha"))
++            {
++                var row = await context.Documents.SingleAsync(token);
++                Require(
++                    row.Selection?.Revision == 4 && row.Review.SelectedType?.Revision == 5,
++                    "Optional complex replacement was lost."
++                );
++                row.Selection = null;
++                row.Review.SelectedType = null;
++                row.Text = row.Text with { TechnologyContext = null };
++                row.Snapshot = new(label);
++                row.Defaults[0] = new("basic", label);
++                await Save(context, asynchronous);
++            }
++
++            // A JSON-only save on a mixed entity still follows the same owner guard.
++            await using (var context = Open("alpha"))
++            {
++                var row = await context.Documents.SingleAsync(token);
++                Require(
++                    row.Snapshot.Label == label && row.Defaults[0].Label == label,
++                    "Mixed JSON round trip failed."
++                );
++                row.Snapshot = new(label + " JSON only");
++                await Save(context, asynchronous);
++            }
++
++            await using (var context = Open("alpha"))
++            {
++                context.Add(new RelationalDocumentRow { Id = Guid.NewGuid(), Tenant = "beta" });
++                await Guarded(context, asynchronous, TenantOwnershipFailure.ForeignOwner);
++            }
++
++            foreach (var deleting in new[] { false, true })
++            {
++                await using (var context = Open("alpha"))
++                {
++                    var foreign = new RelationalDocumentRow { Id = betaId, Tenant = "beta" };
++                    context.Attach(foreign);
++                    if (deleting)
++                        context.Remove(foreign);
++                    else
++                        foreign.Review.Notes.Summary = "foreign nested edit";
++
++                    await Guarded(context, asynchronous, TenantOwnershipFailure.ForeignOwner);
++                }
++
++                // In-memory ownership matches alpha; the stored-row predicate must refuse beta.
++                await using (var context = Open("alpha"))
++                {
++                    var forged = new RelationalDocumentRow { Id = betaId, Tenant = "alpha" };
++                    context.Attach(forged);
++                    if (deleting)
++                        context.Remove(forged);
++                    else
++                        forged.Review.Notes.Summary = "forged nested edit";
++
++                    await Rejected<DbUpdateConcurrencyException>(() => Save(context, asynchronous));
++                }
++            }
++
++            await using (var context = Open("alpha"))
++            {
++                var foreign = await context
++                    .Documents.IgnoreQueryFilters()
++                    .SingleAsync(x => x.Id == betaId, token);
++                foreign.Review.Notes.Comment = "foreign tracked edit";
++                await Guarded(context, asynchronous, TenantOwnershipFailure.ForeignOwner);
++            }
++
++            await using (var context = Open("alpha"))
++            {
++                var row = await context.Documents.SingleAsync(token);
++                row.Tenant = "beta";
++                row.Review.Notes.Comment = "changed owner";
++                await Guarded(context, asynchronous, TenantOwnershipFailure.OwnershipChanged);
++            }
++
++            await using (var context = Open("alpha"))
++            {
++                await using var transaction = await context.Database.BeginTransactionAsync(token);
++                var row = await context.Documents.SingleAsync(token);
++                row.Review.Notes.Summary = "rolled back";
++                await Save(context, asynchronous);
++                await transaction.RollbackAsync(token);
++            }
++
++            await using (var fresh = Open("alpha"))
++            {
++                var saved = await fresh.Documents.SingleAsync(token);
++                Require(
++                    saved.Id == alphaId && saved.Marker == "unchanged scalar",
++                    "Root identity/scalar changed."
++                );
++                Require(
++                    saved.Selection is null
++                        && saved.Review.SelectedType is null
++                        && saved.Text.TechnologyContext is null,
++                    "Optional complex/leaf removal was lost."
++                );
++                Require(saved.Review.Notes.Summary == label, "Nested rollback failed.");
++                Require(
++                    saved.Snapshot.Label == label + " JSON only",
++                    "Mixed JSON-only save was lost."
++                );
++            }
++
++            await using (var fresh = Open("beta"))
++            {
++                var saved = await fresh.Documents.SingleAsync(token);
++                Require(
++                    saved.Text.Name == "Original"
++                        && saved.Review.Notes.Summary == "Original summary"
++                        && saved.Review.Notes.Comment is null,
++                    "Foreign row was changed or deleted."
++                );
++            }
++
++            var deleteId = Guid.NewGuid();
++            await using (var context = Open("alpha"))
++            {
++                context.Add(new RelationalDocumentRow { Id = deleteId, Tenant = "alpha" });
++                await Save(context, asynchronous);
++            }
++
++            await using (var context = Open("alpha"))
++            {
++                context.Remove(new RelationalDocumentRow { Id = deleteId, Tenant = "alpha" });
++                await Save(context, asynchronous);
++            }
++
++            await using var afterDelete = Open("alpha");
++            Require(
++                !await afterDelete.Documents.AnyAsync(x => x.Id == deleteId, token),
++                "Same-owner detached delete failed."
++            );
++        }
++
++        RelationalDocumentsContext Open(string tenant)
++        {
++            var options = new DbContextOptionsBuilder().UseNpgsql(connection).Options;
++            RelationalDocumentsContext context = registerOwnershipFirst
++                ? new EarlyOwnershipContext(options, tenant)
++                : new RelationalDocumentsContext(options, tenant);
++            context.ChangeTracker.AutoDetectChangesEnabled = false;
++            return context;
++        }
++
++        Task<int> Save(RelationalDocumentsContext context, bool asynchronous) =>
++            asynchronous ? context.SaveChangesAsync(token) : Task.FromResult(context.SaveChanges());
++
++        async Task Guarded(
++            RelationalDocumentsContext context,
++            bool asynchronous,
++            TenantOwnershipFailure reason
++        )
++        {
++            var failure = await Rejected<TenantOwnershipException>(() =>
++                Save(context, asynchronous)
++            );
++            Require(failure.Reason == reason, "Unexpected tenant guard failure.");
++        }
++    }
++
++    private static void Require(bool condition, string message)
++    {
++        if (!condition)
++            throw new InvalidOperationException(message);
++    }
++
++    private static async Task<T> Rejected<T>(Func<Task<int>> operation)
++        where T : Exception
++    {
++        try
++        {
++            await operation();
++        }
++        catch (T failure)
++        {
++            return failure;
++        }
++
++        throw new InvalidOperationException(
++            "The invalid consumer operation unexpectedly succeeded."
++        );
++    }
++}
+diff --git a/src/Gloaming.Persistence/tests/Fixtures/RelationalOwnership/ValueShapeJourney.cs b/src/Gloaming.Persistence/tests/Fixtures/RelationalOwnership/ValueShapeJourney.cs
+new file mode 100644
+index 0000000..331142f
+--- /dev/null
++++ b/src/Gloaming.Persistence/tests/Fixtures/RelationalOwnership/ValueShapeJourney.cs
+@@ -0,0 +1,265 @@
++using Gloaming.Persistence.EntityFrameworkCore;
++using Microsoft.EntityFrameworkCore;
++
++namespace RelationalOwnershipConsumer;
++
++public class ValueShapesContext(DbContextOptions options, string tenant) : DbContext(options)
++{
++    public string RequiredTenant => tenant;
++    public DbSet<ValueShapesRow> Rows => Set<ValueShapesRow>();
++    protected virtual bool ProtectWrites => true;
++    protected virtual bool RegisterOwnershipFirst => false;
++
++    protected override void OnModelCreating(ModelBuilder modelBuilder)
++    {
++        var row = modelBuilder.Entity<ValueShapesRow>().ToTable("rows", "value_shapes");
++        row.Property(x => x.Id).ValueGeneratedNever();
++        if (ProtectWrites && RegisterOwnershipFirst)
++            row.HasTenantOwnership(x => x.Tenant, () => RequiredTenant, "Scope");
++
++        row.ComplexProperty(x => x.Position);
++        row.ComplexProperty(x => x.OptionalPosition).IsRequired(false);
++        row.ComplexProperty(
++            x => x.Data,
++            data =>
++                data.Property(x => x.Code)
++                    .HasConversion(value => value.Value, value => new ReferenceCode(value))
++        );
++        row.ComplexProperty(
++            x => x.OptionalData,
++            optional =>
++            {
++                optional.IsRequired(false);
++                optional.HasDiscriminator();
++            }
++        );
++        row.Property(x => x.JsonArray).HasColumnType("jsonb");
++        if (ProtectWrites && !RegisterOwnershipFirst)
++            row.HasTenantOwnership(x => x.Tenant, () => RequiredTenant, "Scope");
++        else if (!ProtectWrites)
++            row.HasQueryFilter("Scope", x => x.Tenant == RequiredTenant);
++    }
++
++    public override int SaveChanges(bool acceptAllChangesOnSuccess)
++    {
++        if (ProtectWrites)
++            this.ValidateTenantChanges(() => RequiredTenant);
++
++        return base.SaveChanges(acceptAllChangesOnSuccess);
++    }
++
++    public override Task<int> SaveChangesAsync(
++        bool acceptAllChangesOnSuccess,
++        CancellationToken cancellationToken = default
++    )
++    {
++        if (ProtectWrites)
++            this.ValidateTenantChanges(() => RequiredTenant);
++
++        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
++    }
++}
++
++public sealed class NativeValueShapesContext(DbContextOptions options, string tenant)
++    : ValueShapesContext(options, tenant)
++{
++    protected override bool ProtectWrites => false;
++}
++
++public sealed class EarlyValueShapesContext(DbContextOptions options, string tenant)
++    : ValueShapesContext(options, tenant)
++{
++    protected override bool RegisterOwnershipFirst => true;
++}
++
++public sealed class ValueShapesRow
++{
++    public Guid Id { get; set; }
++    public string Tenant { get; set; } = "";
++    public Coordinate Position { get; set; } = new(1, 2);
++    public Coordinate? OptionalPosition { get; set; }
++    public ArrayData Data { get; set; } = new();
++    public OptionalValue? OptionalData { get; set; }
++    public string[] RootArray { get; set; } = ["Original"];
++    public List<string> RootList { get; set; } = ["Original"];
++    public string[] JsonArray { get; set; } = ["Original"];
++}
++
++public readonly record struct Coordinate(double Latitude, double Longitude);
++
++public readonly record struct ReferenceCode(string Value);
++
++public sealed class ArrayData
++{
++    public int[] Numbers { get; set; } = [1];
++    public List<string> Names { get; set; } = ["Original"];
++    public ReferenceCode Code { get; set; } = new("Original");
++}
++
++public sealed class OptionalValue
++{
++    public string? Text { get; set; }
++}
++
++// A native model control plus provider journey: no test framework or copied guard implementation.
++public static class ValueShapeJourney
++{
++    public static async Task RunAsync(
++        string connection,
++        bool ownershipFirst = false,
++        CancellationToken token = default
++    )
++    {
++        var options = new DbContextOptionsBuilder().UseNpgsql(connection).Options;
++        var alphaId = Guid.NewGuid();
++        var betaId = Guid.NewGuid();
++        await using (var native = new NativeValueShapesContext(options, "alpha"))
++        await using (var guarded = Open("alpha"))
++        {
++            Require(
++                native.Database.GenerateCreateScript() == guarded.Database.GenerateCreateScript(),
++                "Ownership changed native value storage."
++            );
++            await native.Database.EnsureCreatedAsync(token);
++            native.AddRange(
++                new ValueShapesRow { Id = alphaId, Tenant = "alpha" },
++                new ValueShapesRow { Id = betaId, Tenant = "beta" }
++            );
++            await native.SaveChangesAsync(token);
++        }
++
++        foreach (var asynchronous in new[] { false, true })
++        {
++            var label = asynchronous ? "async" : "sync";
++            await using (var context = Open("alpha"))
++            {
++                var row = await context.Rows.SingleAsync(token);
++                row.Position = new(3, 4);
++                row.OptionalPosition = new(5, 6);
++                row.OptionalData = new() { Text = null };
++                row.RootArray[0] = label;
++                row.RootList.Add(label);
++                row.Data.Numbers[0]++;
++                row.Data.Names[0] = label;
++                row.Data.Code = new(label);
++                row.JsonArray[0] = label;
++                await Save(context, asynchronous);
++            }
++
++            await using (var context = Open("alpha"))
++            {
++                var row = await context.Rows.SingleAsync(token);
++                Require(
++                    row.Id == alphaId && row.Position == new Coordinate(3, 4),
++                    "Required record struct did not round trip."
++                );
++                Require(
++                    row.OptionalPosition == new Coordinate(5, 6),
++                    "Nullable record struct did not round trip."
++                );
++                Require(
++                    row.OptionalData is { Text: null },
++                    "Optional all-null value lost its discriminator."
++                );
++                Require(
++                    row.RootArray[0] == label && row.RootList[^1] == label,
++                    "Root primitive collections did not round trip."
++                );
++                Require(
++                    row.Data.Names[0] == label && row.Data.Numbers[0] == (asynchronous ? 4 : 2),
++                    "Inline primitive collections did not round trip."
++                );
++                Require(
++                    row.Data.Code == new ReferenceCode(label) && row.JsonArray[0] == label,
++                    "Converted leaf or root JSON primitive collection did not round trip."
++                );
++                row.OptionalPosition = null;
++                row.OptionalData = null;
++                await Save(context, asynchronous);
++            }
++
++            await using (var context = Open("alpha"))
++            {
++                var row = await context.Rows.SingleAsync(token);
++                Require(
++                    row.OptionalPosition is null && row.OptionalData is null,
++                    "Nullable complex removal was lost."
++                );
++                row.Data.Numbers[0]++;
++                await Save(context, asynchronous);
++            }
++
++            await using (var afterCollectionEdit = Open("alpha"))
++                Require(
++                    (await afterCollectionEdit.Rows.SingleAsync(token)).Data.Numbers[0]
++                        == (asynchronous ? 5 : 3),
++                    "Inline primitive-collection-only update was lost."
++                );
++
++            await using (var context = Open("alpha"))
++            {
++                var foreign = await context
++                    .Rows.IgnoreQueryFilters()
++                    .SingleAsync(x => x.Id == betaId, token);
++                foreign.Data.Numbers[0] = 100;
++                var failure = await Rejected<TenantOwnershipException>(() =>
++                    Save(context, asynchronous)
++                );
++                Require(
++                    failure.Reason == TenantOwnershipFailure.ForeignOwner,
++                    "Primitive-collection-only change bypassed ownership."
++                );
++            }
++
++            await using (var context = Open("alpha"))
++            {
++                var forged = new ValueShapesRow { Id = betaId, Tenant = "alpha" };
++                context.Attach(forged);
++                forged.RootArray[0] = "forged";
++                await Rejected<DbUpdateConcurrencyException>(() => Save(context, asynchronous));
++            }
++
++            await using var fresh = Open("beta");
++            var saved = await fresh.Rows.SingleAsync(token);
++            Require(
++                saved.RootArray[0] == "Original" && saved.Data.Numbers[0] == 1,
++                "Foreign primitive collection was changed."
++            );
++        }
++
++        ValueShapesContext Open(string tenant)
++        {
++            ValueShapesContext context = ownershipFirst
++                ? new EarlyValueShapesContext(options, tenant)
++                : new ValueShapesContext(options, tenant);
++            context.ChangeTracker.AutoDetectChangesEnabled = false;
++            return context;
++        }
++
++        Task<int> Save(ValueShapesContext context, bool asynchronous) =>
++            asynchronous ? context.SaveChangesAsync(token) : Task.FromResult(context.SaveChanges());
++    }
++
++    private static void Require(bool condition, string message)
++    {
++        if (!condition)
++            throw new InvalidOperationException(message);
++    }
++
++    private static async Task<T> Rejected<T>(Func<Task<int>> operation)
++        where T : Exception
++    {
++        try
++        {
++            await operation();
++        }
++        catch (T failure)
++        {
++            return failure;
++        }
++
++        throw new InvalidOperationException(
++            "The invalid value-shape operation unexpectedly succeeded."
++        );
++    }
++}
+diff --git a/src/Gloaming.Persistence/tests/PersistenceTests/RelationalOwnershipTests.cs b/src/Gloaming.Persistence/tests/PersistenceTests/RelationalOwnershipTests.cs
+new file mode 100644
+index 0000000..8f2f831
+--- /dev/null
++++ b/src/Gloaming.Persistence/tests/PersistenceTests/RelationalOwnershipTests.cs
+@@ -0,0 +1,96 @@
++using Gloaming.Tests.Infrastructure;
++using Microsoft.EntityFrameworkCore;
++using Npgsql;
++using RelationalOwnershipConsumer;
++
++namespace Gloaming.PersistenceTests;
++
++public sealed class RelationalOwnershipTests(PostgreSqlFixture postgres)
++    : IClassFixture<PostgreSqlFixture>
++{
++    private static readonly string[] ExpectedColumns =
++    [
++        "Archived",
++        "DefaultsJson",
++        "Id",
++        "Marker",
++        "Name",
++        "ReviewComment",
++        "ReviewRevision",
++        "ReviewSlug",
++        "ReviewStatus",
++        "ReviewSummary",
++        "SelectionRevision",
++        "SelectionSlug",
++        "SnapshotJson",
++        "TechnologyContext",
++        "tenant_key",
++    ];
++
++    [Theory]
++    [InlineData(false)]
++    [InlineData(true)]
++    public async Task NativeValueShapesRemainCompatibleWithOwnership(bool ownershipFirst) =>
++        await ValueShapeJourney.RunAsync(
++            await postgres.CreateDatabaseAsync(Token),
++            ownershipFirst,
++            Token
++        );
++
++    [Theory]
++    [InlineData(false)]
++    [InlineData(true)]
++    public async Task NativeRelationalValues_PreserveTrackingIsolationAndConcurrency(
++        bool registerOwnershipFirst
++    )
++    {
++        var connection = await postgres.CreateDatabaseAsync(Token);
++        await RelationalOwnershipJourney.RunAsync(connection, registerOwnershipFirst, Token);
++        await using var context = new RelationalDocumentsContext(
++            new DbContextOptionsBuilder().UseNpgsql(connection).Options,
++            "alpha"
++        );
++        var entity = Assert.Single(context.Model.GetEntityTypes());
++        var table = Assert.Single(context.Model.GetRelationalModel().Tables);
++        Assert.Equal("documents", table.Name);
++        Assert.Equal("inline_consumer", table.Schema);
++        Assert.True(entity.FindProperty(nameof(RelationalDocumentRow.Tenant))!.IsConcurrencyToken);
++
++        await using var native = new NpgsqlConnection(connection);
++        await native.OpenAsync(Token);
++        await using var command = new NpgsqlCommand(
++            """
++            SELECT column_name, data_type, is_nullable, character_maximum_length
++            FROM information_schema.columns
++            WHERE table_schema = 'inline_consumer' AND table_name = 'documents'
++            ORDER BY column_name
++            """,
++            native
++        );
++        await using var reader = await command.ExecuteReaderAsync(Token);
++        var columns = new Dictionary<string, (string Type, string Nullable, int? Length)>();
++        while (await reader.ReadAsync(Token))
++            columns.Add(
++                reader.GetString(0),
++                (
++                    reader.GetString(1),
++                    reader.GetString(2),
++                    reader.IsDBNull(3) ? null : reader.GetInt32(3)
++                )
++            );
++
++        Assert.Equal(
++            ExpectedColumns.Order(StringComparer.Ordinal),
++            columns.Keys.Order(StringComparer.Ordinal)
++        );
++        Assert.Equal(("character varying", "NO", (int?)200), columns["Name"]);
++        Assert.Equal(("text", "YES", (int?)null), columns["TechnologyContext"]);
++        Assert.Equal("YES", columns["SelectionSlug"].Nullable);
++        Assert.Equal("YES", columns["ReviewSlug"].Nullable);
++        Assert.Equal("NO", columns["ReviewSummary"].Nullable);
++        Assert.Equal("jsonb", columns["SnapshotJson"].Type);
++        Assert.Equal("jsonb", columns["DefaultsJson"].Type);
++    }
++
++    private static CancellationToken Token => TestContext.Current.CancellationToken;
++}
+diff --git a/src/Gloaming.Persistence/tests/PostgresTests/MappingBoundaryTests.cs b/src/Gloaming.Persistence/tests/PostgresTests/MappingBoundaryTests.cs
+new file mode 100644
+index 0000000..47dc7d4
+--- /dev/null
++++ b/src/Gloaming.Persistence/tests/PostgresTests/MappingBoundaryTests.cs
+@@ -0,0 +1,110 @@
++using System.Data;
++using Gloaming.EntityFrameworkCore;
++using Gloaming.Persistence.EntityFrameworkCore;
++using Gloaming.Persistence.EntityFrameworkCore.Postgres;
++using Microsoft.EntityFrameworkCore;
++using Microsoft.Extensions.DependencyInjection;
++using Npgsql;
++
++namespace Gloaming.Persistence.Postgres.Tests;
++
++public sealed class MappingBoundaryTests
++{
++    [Theory]
++    [InlineData(false, false, false)]
++    [InlineData(false, false, true)]
++    [InlineData(false, true, false)]
++    [InlineData(false, true, true)]
++    [InlineData(true, false, false)]
++    [InlineData(true, false, true)]
++    [InlineData(true, true, false)]
++    [InlineData(true, true, true)]
++    public async Task RlsRejectsSeparateOwnedTablesBeforeConnectionOrTenantResolution(
++        bool collection,
++        bool selectRlsFirst,
++        bool asynchronous
++    )
++    {
++        var services = new ServiceCollection();
++        // Deliberately omit the base guard: the RLS adapter must enforce its own model boundary.
++        services.TryAddGloamingCapability<GraphContext>(
++            "tenant-ownership",
++            CapabilityPhase.Validate,
++            (_, _) => { }
++        );
++        services.AddPostgresTenantRowSecurity<GraphContext>();
++        using var provider = services.BuildServiceProvider();
++        using var connection = new NpgsqlConnection("Host=127.0.0.1;Port=1;Database=unused");
++        var options = new DbContextOptionsBuilder()
++            .UseNpgsql(connection)
++            .EnableServiceProviderCaching(false);
++        options.UseRls<GraphContext>(provider);
++        await using var context = new GraphContext(options.Options, collection, selectRlsFirst);
++        var failure = await Assert.ThrowsAsync<InvalidOperationException>(() =>
++            asynchronous
++                ? context.SaveChangesAsync(TestContext.Current.CancellationToken)
++                : Task.FromResult(context.SaveChanges())
++        );
++        Assert.Contains(
++            "RLS requires HasTenantOwnership",
++            failure.Message,
++            StringComparison.Ordinal
++        );
++        Assert.Equal(ConnectionState.Closed, connection.State);
++    }
++
++    private sealed class GraphContext(
++        DbContextOptions options,
++        bool collection,
++        bool selectRlsFirst
++    ) : DbContext(options)
++    {
++        private readonly string _tenant = "alpha";
++        private string RequiredTenant => _tenant;
++
++        protected override void OnModelCreating(ModelBuilder modelBuilder)
++        {
++            var row = modelBuilder.Entity<GraphRow>().ToTable("graph_roots");
++            row.Ignore(x => x.Detail);
++            row.Ignore(x => x.Children);
++            row.HasTenantOwnership(x => x.Tenant, () => RequiredTenant, "Scope");
++            if (selectRlsFirst)
++                row.WithRls("graph.tenant");
++
++            if (collection)
++                row.OwnsMany(
++                    x => x.Children,
++                    children =>
++                    {
++                        children.ToTable("graph_children");
++                        children.HasKey(x => x.Id);
++                        children.Property(x => x.Id).ValueGeneratedNever();
++                    }
++                );
++            else
++                row.OwnsOne(x => x.Detail, detail => detail.ToTable("graph_details"));
++
++            if (!selectRlsFirst)
++                row.WithRls("graph.tenant");
++        }
++    }
++
++    private sealed class GraphRow
++    {
++        public Guid Id { get; set; }
++        public string Tenant { get; set; } = "";
++        public DetailRow? Detail { get; set; }
++        public List<ChildRow> Children { get; set; } = [];
++    }
++
++    private sealed class DetailRow
++    {
++        public string Label { get; set; } = "Original";
++    }
++
++    private sealed class ChildRow
++    {
++        public Guid Id { get; set; }
++        public string Label { get; set; } = "Original";
++    }
++}
+diff --git a/src/Gloaming.Persistence/tests/PostgresTests/RelationalRowSecurityTests.cs b/src/Gloaming.Persistence/tests/PostgresTests/RelationalRowSecurityTests.cs
+new file mode 100644
+index 0000000..f22b4d0
+--- /dev/null
++++ b/src/Gloaming.Persistence/tests/PostgresTests/RelationalRowSecurityTests.cs
+@@ -0,0 +1,100 @@
++using Gloaming.Persistence.EntityFrameworkCore;
++using Gloaming.Tests.Infrastructure;
++using Microsoft.EntityFrameworkCore;
++
++namespace Gloaming.Persistence.Postgres.Tests;
++
++public sealed class RelationalRowSecurityTests(PostgreSqlFixture postgres)
++    : IClassFixture<PostgreSqlFixture>
++{
++    [Theory]
++    [InlineData(false)]
++    [InlineData(true)]
++    public async Task NestedInlineOnlyWritesRetainOwnershipAndRestrictedRowSecurity(
++        bool asynchronous
++    )
++    {
++        await using var proof = await ProofDatabase.CreateAsync(postgres, Token);
++        await using (var alpha = new Operation(proof.Runtime, ProofDatabase.Alpha))
++        {
++            await using var transaction = await alpha.Database.Database.BeginTransactionAsync(
++                Token
++            );
++            var row = await alpha.Database.Notes.IgnoreQueryFilters().SingleAsync(Token);
++            Assert.Equal(proof.AlphaId, row.Id);
++            alpha.Database.ChangeTracker.AutoDetectChangesEnabled = false;
++            row.Review.Notes.Text = "Changed nested inline leaf";
++            await Save(alpha.Database);
++            await transaction.CommitAsync(Token);
++        }
++
++        await using (var alpha = new Operation(proof.Runtime, ProofDatabase.Alpha))
++        {
++            await using var transaction = await alpha.Database.Database.BeginTransactionAsync(
++                Token
++            );
++            var foreign = new Note { Id = proof.BetaId, Partition = ProofDatabase.Beta };
++            alpha.Database.Attach(foreign);
++            alpha.Database.ChangeTracker.AutoDetectChangesEnabled = false;
++            foreign.Review.Notes.Text = "Foreign nested inline edit";
++            var failure = await Assert.ThrowsAsync<TenantOwnershipException>(() =>
++                Save(alpha.Database)
++            );
++            Assert.Equal(TenantOwnershipFailure.ForeignOwner, failure.Reason);
++            await transaction.RollbackAsync(Token);
++        }
++
++        // Without the EF guard, RLS must still hide the stored foreign row with its real owner.
++        await using (
++            var faulty = new Operation(proof.Runtime, ProofDatabase.Alpha, validateWrites: false)
++        )
++        {
++            await using var transaction = await faulty.Database.Database.BeginTransactionAsync(
++                Token
++            );
++            var foreign = new Note { Id = proof.BetaId, Partition = ProofDatabase.Beta };
++            faulty.Database.Attach(foreign);
++            foreign.Review.Notes.Text = "Bypassed guard";
++            await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => Save(faulty.Database));
++            await transaction.RollbackAsync(Token);
++        }
++
++        await using (var fresh = new Operation(proof.Runtime, ProofDatabase.Alpha))
++        {
++            await using var transaction = await fresh.Database.Database.BeginTransactionAsync(
++                Token
++            );
++            var row = await fresh.Database.Notes.SingleAsync(Token);
++            Assert.Equal("Changed nested inline leaf", row.Review.Notes.Text);
++            Assert.Equal("Unreviewed", row.Review.Summary);
++            row.Review.Notes.Text = "Rolled back nested inline leaf";
++            await Save(fresh.Database);
++            await transaction.RollbackAsync(Token);
++        }
++
++        await using (var fresh = new Operation(proof.Runtime, ProofDatabase.Alpha))
++        {
++            await using var transaction = await fresh.Database.Database.BeginTransactionAsync(
++                Token
++            );
++            Assert.Equal(
++                "Changed nested inline leaf",
++                (await fresh.Database.Notes.SingleAsync(Token)).Review.Notes.Text
++            );
++            await transaction.CommitAsync(Token);
++        }
++
++        await using var beta = new Operation(proof.Runtime, ProofDatabase.Beta);
++        await using var read = await beta.Database.Database.BeginTransactionAsync(Token);
++        Assert.Equal(
++            "Original note",
++            (await beta.Database.Notes.SingleAsync(Token)).Review.Notes.Text
++        );
++        await read.CommitAsync(Token);
++
++        Task<int> Save(ConsumerDatabase context) =>
++            asynchronous ? context.SaveChangesAsync(Token) : Task.FromResult(context.SaveChanges());
++    }
++
++    private static CancellationToken Token => TestContext.Current.CancellationToken;
++}
+diff --git a/tools/release/consumers/RelationalOwnership.cs b/tools/release/consumers/RelationalOwnership.cs
+new file mode 100644
+index 0000000..be69d52
+--- /dev/null
++++ b/tools/release/consumers/RelationalOwnership.cs
+@@ -0,0 +1,44 @@
++using Npgsql;
++using RelationalOwnershipConsumer;
++
++var supplied =
++    Environment.GetEnvironmentVariable("GLOAMING_PACKAGE_TEST_CONNECTION_STRING")
++    ?? throw new InvalidOperationException(
++        "Configure the disposable package-proof PostgreSQL server."
++    );
++await using var setup = new NpgsqlConnection(supplied);
++await setup.OpenAsync();
++foreach (var valueShapes in new[] { false, true })
++{
++    foreach (var ownershipFirst in new[] { false, true })
++    {
++        var name = "inline_ownership_" + Guid.NewGuid().ToString("N");
++        await using (var create = new NpgsqlCommand($"CREATE DATABASE {name}", setup))
++            await create.ExecuteNonQueryAsync();
++
++        try
++        {
++            var isolated = new NpgsqlConnectionStringBuilder(supplied)
++            {
++                Database = name,
++                Pooling = false,
++            };
++            if (valueShapes)
++                await ValueShapeJourney.RunAsync(isolated.ConnectionString, ownershipFirst);
++            else
++                await RelationalOwnershipJourney.RunAsync(
++                    isolated.ConnectionString,
++                    ownershipFirst
++                );
++        }
++        finally
++        {
++            await using var drop = new NpgsqlCommand($"DROP DATABASE {name} WITH (FORCE)", setup);
++            await drop.ExecuteNonQueryAsync();
++        }
++    }
++}
++
++Console.WriteLine(
++    "PASS tenant-owned inline/nested/optional values, structs, primitive collections, JSON, both registration orders, sync/async saves, isolation, concurrency and rollback"
++);

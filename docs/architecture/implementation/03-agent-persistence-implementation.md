@@ -4,7 +4,9 @@ Implemented 29 October 2026 against the pinned MAF 1.26.0 APIs in the
 [API research](../research/03-agent-framework-research.md). After the
 [delivery review](../../handoffs/2026-10-29-gloaming-delivery-review.md), the approved working tree
 adopted Gloaming `1.0.0-local.1793290091091.g33d5e5a9`; the 1 November JSON compatibility follow-up
-updates selected roots together to `1.0.0-local.1793486474919.gc4525b63`. Local checkpoint/history/transcript stores
+updated selected roots together to `1.0.0-local.1793486474919.gc4525b63`. The 4 November
+relational-value adoption updates them to `1.0.0-local.1793799717115.g3b793e78`.
+Local checkpoint/history/transcript stores
 and lifecycle helpers have been removed. [Package distribution](03-foundation-implementation.md#package-distribution-and-ci)
 owns the retained archives and locked restores. This record describes the current consumer composition.
 

@@ -27,6 +27,9 @@ export function useOpeningEditor(organizationSlug: string, initial: Opening, can
     setRecord(result);
     setSaved(next);
     await Promise.all([
+      client.invalidateQueries({
+        queryKey: ['opening-blueprint', account.user.id, organizationSlug, initial.slug],
+      }),
       client.invalidateQueries({ queryKey: ['openings', account.user.id, organizationSlug] }),
       client.invalidateQueries({
         queryKey: ['opening-preparation', account.user.id, organizationSlug, initial.slug],

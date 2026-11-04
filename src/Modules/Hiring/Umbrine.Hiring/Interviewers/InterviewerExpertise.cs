@@ -5,14 +5,15 @@ namespace Umbrine.Hiring.Interviewers;
 
 internal sealed class InterviewerExpertise
 {
-    private List<InterviewerQualification> qualifications = [];
+    private List<InterviewerQualificationEntry> qualifications = [];
     private string[] technologies = [];
     public Guid OrganizationId { get; private set; }
     public Guid PersonId { get; private set; }
     public string PersonSlug { get; private set; } = "";
     public long Version { get; private set; } = 1;
     public bool IsAcceptingInterviews { get; private set; } = true;
-    public IReadOnlyList<InterviewerQualification> Qualifications => qualifications.AsReadOnly();
+    public IReadOnlyList<InterviewerQualificationEntry> Qualifications =>
+        qualifications.AsReadOnly();
     public IReadOnlyList<string> Technologies => Array.AsReadOnly(technologies);
     public string Notes { get; private set; } = "";
 
@@ -43,8 +44,11 @@ internal sealed class InterviewerExpertise
             throw new HiringConflictException();
         Validate(request);
         qualifications = request
-            .Qualifications.OrderBy(x => x.CriterionSlug, StringComparer.Ordinal)
+            .Qualifications.Select(qualification =>
+                InterviewerQualificationEntry.Create(OrganizationId, PersonId, qualification)
+            )
             .ToList();
+
         technologies = request
             .Technologies.Select(x => x.Trim())
             .Order(StringComparer.OrdinalIgnoreCase)

@@ -78,7 +78,7 @@ internal sealed class CriterionSuggestionApplication(
                             || target.DraftNumber is not null
                         )
                             throw new HiringConflictException();
-                        revision = target.Revise(source);
+                        revision = target.Revise(source, source.ToDraft());
                         db.Revisions.Add(revision);
                     }
                     else

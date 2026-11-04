@@ -146,6 +146,10 @@ not implicitly draft new shared library content; authors can explicitly use the 
 flow to fill a gap. Both blueprint and prepared material remain adaptable guides rather than a
 mandatory question checklist, script or timer. Assessment contributions remain independent.
 
+The [4 November blueprint increment](03-opening-interview-blueprint-implementation.md) implements
+manual/native AI planning, section budgets, handoffs and advisory allocation/coverage warnings.
+Concrete candidate/participant preparation and content selection remain subsequent work.
+
 ### Preparation feasibility
 
 Questions and exercises have [estimated interview duration](02-definitions.md#questions-exercises-and-interviewer-guidance).

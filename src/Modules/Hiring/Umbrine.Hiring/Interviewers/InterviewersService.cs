@@ -182,7 +182,7 @@ internal sealed partial class InterviewersService(
                 .Select(x => x.Revision)
                 .SingleOrDefaultAsync(cancellationToken)
             ?? throw new HiringValidationException("hiring.interviewer.criterion-unavailable");
-        return new(criterionSlug, row.ToDetail(), InterviewerCoverage.Fingerprint(row.Content));
+        return new(criterionSlug, row.ToDetail(), InterviewerCoverage.Fingerprint(row.ToDraft()));
     }
 
     private async Task<InterviewerExpertise> GetRequiredProfileAsync(
@@ -220,21 +220,22 @@ internal sealed partial class InterviewersService(
             {
                 var person = directory.GetValueOrDefault(profile.PersonId);
                 var criteria = profile
-                    .Qualifications.Select(qualification =>
+                    .ToQualifications()
+                    .Select(qualification =>
                     {
                         var revision = lookup.GetValueOrDefault(
                             (qualification.CriterionSlug, qualification.Revision)
                         );
-                        var level = revision?.Content.Levels.SingleOrDefault(x =>
-                            x.Key == qualification.MaximumLevelKey
-                        );
+                        var level = revision
+                            ?.ToDraft()
+                            .Levels.SingleOrDefault(x => x.Key == qualification.MaximumLevelKey);
                         return new InterviewerCriterionExpertise(
                             qualification,
                             revision?.Name ?? qualification.CriterionSlug,
                             level?.Label ?? qualification.MaximumLevelKey,
                             revision is null
                                 || level is null
-                                || InterviewerCoverage.Fingerprint(revision.Content)
+                                || InterviewerCoverage.Fingerprint(revision.ToDraft())
                                     != qualification.RubricFingerprint
                         );
                     })

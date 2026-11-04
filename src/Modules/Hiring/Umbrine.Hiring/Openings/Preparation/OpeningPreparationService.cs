@@ -127,7 +127,7 @@ internal sealed class OpeningPreparationService(
         );
         if (reviewer is null)
             throw new AccessDeniedException();
-        await sources.LockAsync([opening.Draft], cancellationToken);
+        await sources.LockAsync([opening.ToDraft()], cancellationToken);
         var basis = await ResolveOpeningAsync(opening, cancellationToken);
         var fingerprint = OpeningPreparationBasis.Fingerprint(basis, preparation.ReviewerPersonId);
         if (
@@ -187,11 +187,11 @@ internal sealed class OpeningPreparationService(
         CancellationToken cancellationToken
     )
     {
-        var source = await sources.ResolveAsync(opening.Draft, cancellationToken);
+        var source = await sources.ResolveAsync(opening.ToDraft(), cancellationToken);
         return new(
             opening.Slug,
             opening.Version,
-            opening.Draft,
+            opening.ToDraft(),
             OpeningSources.Version(source),
             source
         );

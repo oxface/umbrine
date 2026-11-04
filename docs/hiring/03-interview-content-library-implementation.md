@@ -70,7 +70,7 @@ to the proposal source fingerprint. Apply locks sources and library writes, relo
 context and rejects stale proposals before adopting anything. Refinement refreshes those inputs.
 The library lock serializes short business/exclusion writes, not model generation.
 
-Hiring owns typed complex JSONB proposal/exclusion mappings and the additional
+Hiring owns typed JSONB proposal documents, [relational exclusion snapshots](03-relational-business-state.md) and the additional
 `interview_content_batches` and `interview_content_exclusions` tables. Both native save paths
 apply tenant guards. Batch reads/resumes and exclusions filter by owner in addition to tenant.
 A batch Apply commits native review completion, selected drafts, audits, exclusions and its selected

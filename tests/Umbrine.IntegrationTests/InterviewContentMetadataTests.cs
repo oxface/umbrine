@@ -10,33 +10,13 @@ public sealed class InterviewContentMetadataTests(FoundationFixture fixture)
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task InterviewContent_MissingOptionalJsonMetadata_ReadsDraftAndExclusion()
+    public async Task InterviewContent_NullOptionalMetadata_ReadsDraftAndExclusion()
     {
         var data = await new InterviewContentTests(fixture).PrepareAsync();
         await using var scope = fixture.Services(data.Owner, data.Organization);
         await scope
             .GetRequiredService<IInterviewContentExclusions>()
             .ExcludeAsync(data.Item.Slug, new(data.Item.Version, "Prefer another question"), Token);
-        await using (var connection = new Npgsql.NpgsqlConnection(fixture.SetupConnectionString))
-        {
-            await connection.OpenAsync(Token);
-            await using var command = new Npgsql.NpgsqlCommand(
-                """
-                UPDATE hiring.interview_content_revisions
-                SET "ContentJson" = jsonb_set("ContentJson", '{Text}',
-                    ("ContentJson"->'Text') - 'EstimatedMinutes' - 'TechnologyContext' - 'TechnologyKeys')
-                WHERE "ItemId" = @id;
-                UPDATE hiring.interview_content_exclusions
-                SET "ContentJson" = jsonb_set("ContentJson", '{Text}',
-                    ("ContentJson"->'Text') - 'EstimatedMinutes' - 'TechnologyContext' - 'TechnologyKeys')
-                WHERE "ItemId" = @id;
-                """,
-                connection
-            );
-            command.Parameters.AddWithValue("id", data.Item.Id);
-            Assert.Equal(2, await command.ExecuteNonQueryAsync(Token));
-        }
-
         await using var fresh = fixture.Services(data.Owner, data.Organization);
         var restored = await fresh
             .GetRequiredService<IInterviewContentService>()

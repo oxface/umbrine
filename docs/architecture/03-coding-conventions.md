@@ -49,9 +49,15 @@ implementations only when a concrete member conflict requires them. Aggregate me
 free of database access. Module persistence collaborators own reusable definition-lock SQL;
 application services coordinate their use.
 
-Map compatible JSON-shaped records directly with native EF JSON configuration. Avoid duplicate
-content types solely to adapt collection interfaces. When mapped records are also service contracts,
-copy incoming and outgoing collections so callers cannot mutate tracked aggregate state.
+Persist fixed-shape business state in ordinary relational columns and child/association tables.
+Use tenant-scoped keys and foreign keys for owned records, and explicit positions where order matters.
+Keep request/response projections at the feature's application boundary. Aggregates expose their
+own state and invariants, rather than computed DTO-shaped `Content`/`Draft` views. Copy collections
+at read/write boundaries so callers cannot mutate tracked state through DTOs. For privately owned
+authoring snapshot lists, prefer replacing the private backing list through small child factories
+over hand-written key reconciliation. Preserve explicit ordering and tenant/publication guards;
+map read-only domain navigation views through native EF backing fields. Independently referenced
+entities keep their own lifecycle. Do not add persistence-only copies solely to serialize JSON.
 
 Hosts and module endpoint mappers compose selected feature mappers. Feature mappers create
 shared route/security groups and delegate endpoint declarations to logical read, write,
@@ -63,6 +69,14 @@ queries/commands into native tool contracts. Keep source-observation/version adm
 when it is also needed by business Apply. Use native MAF tools, history, checkpointing and
 workflow execution as described in the [inference guide](implementation/03-inference-evals-implementation.md).
 Add tools to a workflow when it needs retrieval/actions, rather than to make every agent look alike.
+
+## Migration lifecycle
+
+Once a migration has run against a persistent database, retain its ID and operations. Add a new
+forward migration for subsequent model changes. Before removing or regenerating a supposedly
+unapplied migration, inspect the actual persistent migration history and schema; disposable test
+success does not establish local migration state. Keep regression coverage for a populated
+upgrade path as well as fresh database creation when changing the migration sequence.
 
 ## Documentation and tests
 
@@ -77,10 +91,16 @@ Exercise authorization, tenant/owner isolation, transaction rollback, locking an
 through integration tests. Browser journeys cover meaningful user flows. Native eval fixtures
 and paid judges have separate purposes; passing fixtures alone is not quality evidence.
 
-For known structured JSON state, use EF complex properties/collections mapped with `ToJson`.
-Keep tracked values typed and copy mutable collections at application read/write boundaries.
-Opaque framework checkpoints/history and heterogeneous versioned envelopes retain their owning
-serializer; do not model their internals as business complex properties.
+Reserve JSONB for documents that need a flexible/versioned shape in the same table, such as
+workflow proposals/source observations across definition versions and heterogeneous audit payloads.
+Where a document version has a known shape, use native typed EF JSON mappings rather than application
+serialization proxies. Opaque framework checkpoints/history retain their owning serializer.
+The [Hiring relational increment](../hiring/03-relational-business-state.md) records the current
+mapping boundary and adoption of Gloaming's native inline complex-value support. Use native
+`ComplexProperty` for existing scalar value objects, with explicit column names/facets where needed;
+keep identity, ownership and relationships on entities. Complex collections on EF 10 relational
+providers need JSON or ordinary related entity rows; avoid duplicate persistence DTOs and artificial
+value types just to use a mapping API.
 
 ## Frontend behavior
 

@@ -3,18 +3,18 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Options;
 using Umbrine.Hiring.Authoring;
 using Umbrine.Hiring.Criteria.Authoring;
-using Umbrine.Inference.Foundry;
+using Umbrine.Inference;
 
 namespace Umbrine.Server.Inference;
 
-internal sealed class HiringChatClientFactory(IOptions<FoundryOptions> options)
+internal sealed class HiringChatClientFactory(IOptions<InferenceClientOptions> options)
     : IHiringChatClientFactory
 {
     public bool IsAvailable => !string.IsNullOrWhiteSpace(options.Value.ApiKey);
 
     public IChatClient Create(string model) =>
         IsAvailable
-            ? FoundryChatClientFactory.Create(options.Value, model)
+            ? InferenceChatClientFactory.Create(options.Value, model)
             : new UnavailableChatClient();
 
     private sealed class UnavailableChatClient : IChatClient

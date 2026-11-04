@@ -2,6 +2,7 @@ using Gloaming.Auditing.EntityFrameworkCore;
 using Gloaming.Persistence.EntityFrameworkCore;
 using Gloaming.Tenancy;
 using Microsoft.EntityFrameworkCore;
+using Umbrine.Personnel.Contracts;
 
 namespace Umbrine.Personnel.Persistence;
 
@@ -53,10 +54,8 @@ internal sealed class PersonRow
     public Guid OrganizationId { get; init; }
     public Guid Id { get; init; }
     public required string Slug { get; init; }
-    public required string DraftName { get; set; }
-    public string? DraftEmail { get; set; }
-    public string? RecordedName { get; set; }
-    public string? RecordedEmail { get; set; }
+    public required PersonProfile DraftProfile { get; set; }
+    public PersonProfile? RecordedProfile { get; set; }
     public Guid? LinkedUserId { get; set; }
     public Guid[] ResponsibleHrUserIds { get; set; } = [];
     public long Version { get; set; } = 1;

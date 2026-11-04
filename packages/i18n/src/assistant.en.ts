@@ -24,6 +24,7 @@ export default {
   discard: 'Discard proposal',
   scope: 'Change scope',
   instruction: 'Instructions',
+  instructionOptional: 'Additional instructions (optional)',
   placeholder: 'Describe what you want to draft or change…',
   contextUnchanged:
     'These instructions apply to this generation. Background notes change only when you edit them explicitly.',

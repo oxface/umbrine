@@ -42,7 +42,7 @@ internal sealed class AssessmentCriterion
         Version++;
     }
 
-    internal CriterionRevisionRow Revise(CriterionRevisionRow published)
+    internal CriterionRevisionRow Revise(CriterionRevisionRow published, CriterionDraft content)
     {
         if (
             DraftNumber is not null
@@ -52,12 +52,7 @@ internal sealed class AssessmentCriterion
             throw new HiringConflictException();
         DraftNumber = published.Number + 1;
         Version++;
-        return CriterionRevisionRow.Create(
-            this,
-            DraftNumber.Value,
-            published.Content,
-            published.Context
-        );
+        return CriterionRevisionRow.Create(this, DraftNumber.Value, content, published.Context);
     }
 
     private void RequireDraft(CriterionRevisionRow revision)
@@ -77,7 +72,9 @@ internal sealed class CriterionRevisionRow
     public Guid CriterionId { get; private set; }
     public int Number { get; private set; }
     public string Name { get; private set; } = "";
-    public CriterionDraft Content { get; private set; } = new("", "", []);
+    public string Description { get; private set; } = "";
+    private List<CriterionRubricLevel> levels = [];
+    public IReadOnlyList<CriterionRubricLevel> Levels => levels.AsReadOnly();
     public string Context { get; private set; } = "";
     public bool IsPublished { get; private set; }
 
@@ -104,7 +101,20 @@ internal sealed class CriterionRevisionRow
             throw new HiringConflictException();
         CriterionContentPolicy.Validate(content, context, complete: false);
         Name = content.Name;
-        Content = content;
+        Description = content.Description;
+        levels = content
+            .Levels.Select(
+                (level, position) =>
+                    CriterionRubricLevel.Create(
+                        OrganizationId,
+                        CriterionId,
+                        Number,
+                        level,
+                        position
+                    )
+            )
+            .ToList();
+
         Context = context;
     }
 
@@ -112,9 +122,7 @@ internal sealed class CriterionRevisionRow
     {
         if (IsPublished)
             throw new HiringConflictException();
-        CriterionContentPolicy.Validate(Content, Context, complete: true);
+        CriterionContentPolicy.ValidatePublished(this);
         IsPublished = true;
     }
-
-    internal CriterionRevision ToDetail() => new(Number, Content, Context, IsPublished);
 }

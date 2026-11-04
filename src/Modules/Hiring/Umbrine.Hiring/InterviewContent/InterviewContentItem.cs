@@ -69,7 +69,10 @@ internal sealed class InterviewContentItem
         Version++;
     }
 
-    internal InterviewContentRevisionRow Revise(InterviewContentRevisionRow published)
+    internal InterviewContentRevisionRow Revise(
+        InterviewContentRevisionRow published,
+        InterviewContentDraft content
+    )
     {
         EnsureActive();
         if (
@@ -83,7 +86,7 @@ internal sealed class InterviewContentItem
         return InterviewContentRevisionRow.Create(
             this,
             DraftNumber.Value,
-            published.Content,
+            content,
             published.Context
         );
     }
@@ -105,9 +108,10 @@ internal sealed class InterviewContentRevisionRow
     public Guid OrganizationId { get; private set; }
     public Guid ItemId { get; private set; }
     public int Number { get; private set; }
-    public string Name { get; private set; } = "";
-    public InterviewContentDraft Content { get; private set; } =
-        new(InterviewContentKind.Question, new("", "", "", "", "", ""), []);
+    public InterviewContentKind Kind { get; private set; } = InterviewContentKind.Question;
+    public InterviewContentText Text { get; private set; } = new("", "", "", "", "", "");
+    private List<ContentCriterion> criteria = [];
+    public IReadOnlyList<ContentCriterion> Criteria => criteria.AsReadOnly();
     public string Context { get; private set; } = "";
     public bool IsPublished { get; private set; }
     public DateTimeOffset? PublishedAt { get; private set; }
@@ -134,8 +138,15 @@ internal sealed class InterviewContentRevisionRow
         if (IsPublished)
             throw new HiringConflictException();
         InterviewContentRules.ValidateDraft(content, context);
-        Name = content.Text.Name;
-        Content = content;
+        Kind = content.Kind;
+        Text = content.Text;
+        criteria = content
+            .Criteria.Select(
+                (criterion, position) =>
+                    ContentCriterion.Create(OrganizationId, ItemId, Number, criterion, position)
+            )
+            .ToList();
+
         Context = context;
     }
 
@@ -143,11 +154,10 @@ internal sealed class InterviewContentRevisionRow
     {
         if (IsPublished)
             throw new HiringConflictException();
-        InterviewContentRules.ValidatePublished(Content);
+        InterviewContentRules.ValidateText(Text, complete: true);
+        if (criteria.Count == 0)
+            throw new HiringValidationException("hiring.content.criteria-required");
         IsPublished = true;
         PublishedAt = now;
     }
-
-    internal InterviewContentRevision ToDetail() =>
-        new(Number, Content, Context, IsPublished, PublishedAt);
 }

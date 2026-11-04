@@ -119,7 +119,7 @@ public sealed class InterviewerPoolsTests(FoundationFixture fixture)
     }
 
     [Fact]
-    public async Task InterviewerQualification_MissingOptionalJsonContext_RetainsLevelAndFingerprint()
+    public async Task InterviewerQualification_NullOptionalContext_RetainsLevelAndFingerprint()
     {
         var data = await PrepareAsync();
         var person = await RegisterAsync(data, "Existing interviewer");
@@ -131,22 +131,6 @@ public sealed class InterviewerPoolsTests(FoundationFixture fixture)
             new(person.Version, true, [qualification], [], ""),
             Token
         );
-        await using (var connection = new Npgsql.NpgsqlConnection(fixture.SetupConnectionString))
-        {
-            await connection.OpenAsync(Token);
-            await using var command = new Npgsql.NpgsqlCommand(
-                """
-                UPDATE hiring.interviewers
-                SET "Qualifications" = (SELECT jsonb_agg(value - 'TechnologyContext' - 'TechnologyKeys')
-                    FROM jsonb_array_elements("Qualifications"))
-                WHERE "PersonId" = @id;
-                """,
-                connection
-            );
-            command.Parameters.AddWithValue("id", person.PersonId);
-            Assert.Equal(1, await command.ExecuteNonQueryAsync(Token));
-        }
-
         await using var fresh = fixture.Services(data.Owner, data.Organization);
         var restored = await fresh
             .GetRequiredService<IInterviewersService>()

@@ -37,8 +37,8 @@ History retains accepted revision snapshots and source-conversation provenance. 
 conversations remain readable only by their author even when another maintainer can edit the item.
 
 The initial slice introduced `interview_content`, `interview_content_revisions` and
-`interview_content_conversations` tables. Module migrations/runtime grants provision them. Content
-and proposals use native EF complex JSONB mapping, including the read-only criterion collection;
+`interview_content_conversations` tables. Module migrations/runtime grants provision them. Content revisions
+use [relational business storage](03-relational-business-state.md), while versioned proposals retain native EF JSONB mapping;
 opaque MAF checkpoints and working-history snapshots use the Gloaming stores. Native tenant save
 guards cover both save paths, and published revision changes are rejected before persistence.
 No compatibility bridge, backfill or developer data reset is required.

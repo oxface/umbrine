@@ -298,14 +298,17 @@ the immutable Gloaming archive verifier; see its [inventory](../../../eng/README
 
 ## Package distribution and CI
 
-`eng/gloaming.json` pins package version `1.0.0-local.1793486474919.gc4525b63`, its retained
-manifest hash and package-time source fingerprint. This 1 November delivery uses source baseline
-`9ea41deb47abe5baba17a45df1a69a70877eaf9d` plus the uncommitted tenant/JSON compatibility fix;
-the baseline commit alone does not contain the fix. `source.json` identifies the exact 1,249-file
-snapshot, with SHA256 `c118f4af1c1e67e22dfb4bec5b20cfe690f7b6eef8405d915a42f6859dbdfbf9`.
-All 29 exact archives are retained under `vendor/gloaming/`, so clean runners require no sibling
-checkout or Gloaming repository token. The previous delivery is also retained. Do not rebuild,
-normalize or replace archives under either version. The old source-packing bridge was removed.
+`eng/gloaming.json` pins package version `1.0.0-local.1793799717115.g3b793e78`, its retained
+manifest hash and package-time source fingerprint. This 4 November delivery uses source baseline
+`0a48dc9b2bafb16e229cf6912f40681ebd682ab9` plus the retained `source.patch`; the patch was
+subsequently committed as `f7a998ae352542b8cddb858e7a167178e0e4acd2` and reverse-checks against
+that source. The manifest identifies the 1,261-file package-time fingerprint
+`d6803acd91d75d868ccd292b5e93c53ef5d5d877c06e1935c0036794ea8c38e6`.
+All 29 exact archives, upstream proof results and audit are retained under `vendor/gloaming/`,
+so clean runners require no sibling checkout or Gloaming repository token. Earlier deliveries
+are retained too. Do not rebuild, normalize or replace archives under an existing version.
+The old source-packing bridge was removed. [Relational value adoption](../../hiring/03-relational-business-state.md)
+records current consumer mappings and their verification.
 
 `pnpm prepare:gloaming` verifies the manifest and every package's SHA256 before restore.
 `NuGet.Config` maps `Gloaming.*` directly to that retained feed and third-party dependencies to

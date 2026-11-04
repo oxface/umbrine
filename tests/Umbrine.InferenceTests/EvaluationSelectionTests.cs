@@ -1,6 +1,6 @@
 using System.Text.Json;
 using Microsoft.Extensions.Configuration;
-using Umbrine.Inference.Foundry;
+using Umbrine.Inference;
 using Umbrine.InferenceEvals;
 using Umbrine.InferenceEvals.Hiring.Criteria;
 
@@ -108,7 +108,7 @@ public sealed class EvaluationSelectionTests
                 Judge = true,
                 Calibration = calibration,
             },
-            new FoundryOptions(),
+            new InferenceClientOptions(),
             stop
         );
         var judge = Assert.Single(

@@ -219,7 +219,7 @@ internal sealed class OpeningConversations(
             throw new HiringConflictException();
         if (row.Status != "review")
             throw new HiringConflictException();
-        await sources.LockAsync([target.Opening.Draft], cancellationToken);
+        await sources.LockAsync([target.Opening.ToDraft()], cancellationToken);
         target = await authoring.GetTargetAsync(slug, cancellationToken);
         if (target.Detail.SourceVersion != row.SourceVersion)
             throw new HiringConflictException();
@@ -477,7 +477,7 @@ internal sealed class OpeningConversations(
         var opening = await db
             .Openings.AsNoTracking()
             .SingleAsync(x => x.Id == row.OpeningId, cancellationToken);
-        var source = await sources.ResolveAsync(opening.Draft, cancellationToken);
+        var source = await sources.ResolveAsync(opening.ToDraft(), cancellationToken);
         return new(
             row.Id,
             row.Version,

@@ -81,7 +81,7 @@ internal sealed class OpeningsService(
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var opening = await GetRequiredOpeningAsync(slug, cancellationToken);
         opening.EnsureVersionMatches(request.ExpectedVersion);
-        await sources.LockAsync([opening.Draft, request.Content], cancellationToken);
+        await sources.LockAsync([opening.ToDraft(), request.Content], cancellationToken);
         var previous = await GetDetailAsync(opening, cancellationToken);
         if (previous.SourceVersion != request.ExpectedSourceVersion)
             throw new HiringConflictException();
@@ -165,7 +165,9 @@ internal sealed class OpeningsService(
         string slug,
         CancellationToken cancellationToken
     ) =>
-        await db.Openings.SingleOrDefaultAsync(x => x.Slug == slug, cancellationToken)
+        await db
+            .Openings.AsSplitQuery()
+            .SingleOrDefaultAsync(x => x.Slug == slug, cancellationToken)
         ?? throw new OpeningNotFoundException();
 
     private async Task<OpeningDetail> GetDetailAsync(
@@ -173,7 +175,7 @@ internal sealed class OpeningsService(
         CancellationToken cancellationToken
     )
     {
-        var source = await sources.ResolveAsync(opening.Draft, cancellationToken);
+        var source = await sources.ResolveAsync(opening.ToDraft(), cancellationToken);
         return ToDetail(opening, source);
     }
 
@@ -181,11 +183,7 @@ internal sealed class OpeningsService(
         new(
             opening.Slug,
             opening.Version,
-            opening.Draft with
-            {
-                AdditionalCriteria = opening.Draft.AdditionalCriteria.ToArray(),
-                Requirements = opening.Draft.Requirements.ToArray(),
-            },
+            opening.ToDraft(),
             OpeningSources.Version(source),
             source
         );

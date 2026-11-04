@@ -24,6 +24,7 @@ import { OpeningAssistant } from './OpeningAssistant';
 import { OpeningHistory } from './OpeningHistory';
 import { OpeningPreparationView } from '../preparation/OpeningPreparationView';
 import { OpeningPreparationSummary } from '../preparation/OpeningPreparationSummary';
+import { OpeningBlueprintView } from '../blueprint/OpeningBlueprintView';
 import { OpeningInterviewerPool } from '../../interviewers/OpeningInterviewerPool';
 export function OpeningView({
   organizationSlug,
@@ -147,6 +148,18 @@ function OpeningRecord({
                 organizationSlug={organizationSlug}
                 openingSlug={editor.record.slug}
                 canMaintain={canMaintain}
+              />
+            ),
+          },
+          {
+            value: 'blueprint',
+            label: t(($) => $['blueprint.title']),
+            content: (
+              <OpeningBlueprintView
+                organizationSlug={organizationSlug}
+                openingSlug={editor.record.slug}
+                canMaintain={canMaintain}
+                authoringPending={editor.dirty || editor.pending}
               />
             ),
           },

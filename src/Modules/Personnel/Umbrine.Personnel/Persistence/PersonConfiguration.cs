@@ -12,10 +12,29 @@ internal sealed class PersonConfiguration : IEntityTypeConfiguration<PersonRow>
         builder.Property(x => x.Id).ValueGeneratedNever();
         builder.Property(x => x.Slug).HasMaxLength(110).UseCollation("C");
         builder.HasIndex(x => new { x.OrganizationId, x.Slug }).IsUnique();
-        builder.Property(x => x.DraftName).HasMaxLength(200);
-        builder.Property(x => x.RecordedName).HasMaxLength(200);
-        builder.Property(x => x.DraftEmail).HasMaxLength(254);
-        builder.Property(x => x.RecordedEmail).HasMaxLength(254);
+        builder.ComplexProperty(
+            x => x.DraftProfile,
+            profile =>
+            {
+                profile.Property(x => x.DisplayName).HasColumnName("DraftName").HasMaxLength(200);
+                profile.Property(x => x.ContactEmail).HasColumnName("DraftEmail").HasMaxLength(254);
+            }
+        );
+        builder.ComplexProperty(
+            x => x.RecordedProfile,
+            profile =>
+            {
+                profile.IsRequired(false);
+                profile
+                    .Property(x => x.DisplayName)
+                    .HasColumnName("RecordedName")
+                    .HasMaxLength(200);
+                profile
+                    .Property(x => x.ContactEmail)
+                    .HasColumnName("RecordedEmail")
+                    .HasMaxLength(254);
+            }
+        );
         builder
             .HasIndex(x => new { x.OrganizationId, x.LinkedUserId })
             .IsUnique()

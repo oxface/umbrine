@@ -1,9 +1,6 @@
 import { useState } from 'react';
-import {
-  Collapsible,
-  CollapsibleTrigger,
-  CollapsibleContent,
-} from '@umbrine/ui/components/collapsible';
+import { PencilIcon, XIcon } from 'lucide-react';
+import { Collapsible, CollapsibleContent } from '@umbrine/ui/components/collapsible';
 import { useTranslation } from '@umbrine/i18n';
 import { FormTextField } from '@umbrine/ui/components/form-text-field';
 import { Button } from '@umbrine/ui/components/button';
@@ -99,28 +96,31 @@ export function OpeningDefinition({
       )}
       <div className="grid gap-3">
         <h3 className="m-0 text-sm font-semibold">{t(($) => $['openings.type'])}</h3>
-        <p className="m-0 text-sm">
-          {source.typeName
-            ? `${source.typeName} · ${t(($) => $['revision'], { number: source.typeRevision ?? 0 })} · ${t(($) => $[source.typeIsPublished ? 'published' : 'draft'])}`
-            : t(($) => $['openings.noType'])}
-        </p>
+        <div className="flex items-center gap-2">
+          <p className="m-0 text-sm">
+            {source.typeName
+              ? `${source.typeName} · ${t(($) => $['revision'], { number: source.typeRevision ?? 0 })} · ${t(($) => $[source.typeIsPublished ? 'published' : 'draft'])}`
+              : t(($) => $['openings.noType'])}
+          </p>
+          {editor.editable && content.openingType && (
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={t(
+                ($) => $[changingType ? 'openings.cancelTypeChange' : 'openings.changeType'],
+              )}
+              title={t(
+                ($) => $[changingType ? 'openings.cancelTypeChange' : 'openings.changeType'],
+              )}
+              disabled={editor.pending || !canViewSources}
+              onClick={() => setChangingType((current) => !current)}
+            >
+              {changingType ? <XIcon aria-hidden="true" /> : <PencilIcon aria-hidden="true" />}
+            </Button>
+          )}
+        </div>
         {editor.editable && (
           <Collapsible open={!content.openingType || changingType} onOpenChange={setChangingType}>
-            {content.openingType && (
-              <CollapsibleTrigger
-                render={
-                  <Button
-                    variant="outline"
-                    className="justify-self-start"
-                    disabled={editor.pending || !canViewSources}
-                  />
-                }
-              >
-                {changingType
-                  ? t(($) => $['openings.cancelTypeChange'])
-                  : t(($) => $['openings.changeType'])}
-              </CollapsibleTrigger>
-            )}
             <CollapsibleContent className="grid gap-3 data-open:pt-3">
               <OpeningTypePicker
                 organizationSlug={organizationSlug}

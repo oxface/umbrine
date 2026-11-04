@@ -23,13 +23,15 @@ public sealed class FoundryOptions
 
         if (resource.Length == 0 && (ResourceEndpoint.Length == 0 || OpenAIEndpoint.Length == 0))
             throw new ArgumentException(
-                "Configure Foundry:ResourceName or both endpoint overrides."
+                "Configure Inference:Foundry:ResourceName or both endpoint overrides."
             );
 
         var root = Endpoint(ResourceEndpoint, $"https://{resource}.services.ai.azure.com/");
         var openAi = Endpoint(OpenAIEndpoint, $"https://{resource}.openai.azure.com/openai/v1/");
         if (!openAi.AbsolutePath.EndsWith("/openai/v1/", StringComparison.Ordinal))
-            throw new ArgumentException("Foundry:OpenAIEndpoint must end with /openai/v1/.");
+            throw new ArgumentException(
+                "Inference:Foundry:OpenAIEndpoint must end with /openai/v1/."
+            );
 
         return new(root, openAi);
     }

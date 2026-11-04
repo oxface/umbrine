@@ -193,7 +193,7 @@ internal sealed partial class InterviewContentService(
                     cancellationToken
                 )
             ?? throw new InterviewContentNotFoundException();
-        await sources.ResolveAsync(revision.Content, cancellationToken);
+        await sources.ResolveAsync(revision.ToDraft(), cancellationToken);
         return revision.ToDetail();
     }
 
@@ -233,8 +233,8 @@ internal sealed partial class InterviewContentService(
         var target = await GetTargetAsync(slug, cancellationToken);
         target.Item.EnsureVersionMatches(request.ExpectedVersion);
         var revision = target.CurrentDraft ?? throw new HiringConflictException();
-        await sources.LockAsync(revision.Content, cancellationToken);
-        var selected = await sources.ResolveAsync(revision.Content, cancellationToken);
+        await sources.LockAsync(revision.ToDraft(), cancellationToken);
+        var selected = await sources.ResolveAsync(revision.ToDraft(), cancellationToken);
         if (InterviewContentSources.Version(selected) != request.ExpectedSourceVersion)
             throw new HiringConflictException();
         InterviewContentSources.EnsurePublishable(selected);
@@ -261,7 +261,7 @@ internal sealed partial class InterviewContentService(
                 row => row.ItemId == item.Id && row.Number == item.PublishedNumber,
                 cancellationToken
             ) ?? throw new HiringConflictException();
-        var revision = item.Revise(published);
+        var revision = item.Revise(published, published.ToDraft());
         db.InterviewContentRevisions.Add(revision);
         StageHistory(item, revision, "interview-content.revision-started");
         await SaveChangesAsync(cancellationToken);
@@ -327,11 +327,11 @@ internal sealed partial class InterviewContentService(
         var revision = target.CurrentDraft ?? throw new HiringConflictException();
         InterviewContentRules.ValidateProposal(
             proposal,
-            await sources.ResolveAsync(revision.Content, cancellationToken)
+            await sources.ResolveAsync(revision.ToDraft(), cancellationToken)
         );
         target.Item.Save(
             revision,
-            revision.Content with
+            revision.ToDraft() with
             {
                 Text = proposal.Text,
                 Criteria = proposal.Criteria,
@@ -399,7 +399,10 @@ internal sealed partial class InterviewContentService(
             .ToArrayAsync(cancellationToken);
         var draft = revisions.SingleOrDefault(row => row.Number == item.DraftNumber);
         var published = revisions.SingleOrDefault(row => row.Number == item.PublishedNumber);
-        var selected = await sources.ResolveAsync((draft ?? published)!.Content, cancellationToken);
+        var selected = await sources.ResolveAsync(
+            (draft ?? published)!.ToDraft(),
+            cancellationToken
+        );
         return new(
             item.Id,
             item.Slug,
@@ -410,7 +413,7 @@ internal sealed partial class InterviewContentService(
                 .Where(row => row.IsPublished)
                 .Select(row => new PublishedInterviewContentRevision(
                     row.Number,
-                    row.Name,
+                    row.Text.Name,
                     row.PublishedAt
                 ))
                 .ToArray(),

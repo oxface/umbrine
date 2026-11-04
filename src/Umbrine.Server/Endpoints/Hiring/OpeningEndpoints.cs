@@ -21,5 +21,6 @@ internal static class OpeningEndpoints
         OpeningConversationEndpoints.Map(openings, writes);
         OpeningInterviewerEndpoints.Map(openings, writes);
         OpeningPreparationEndpoints.Map(openings, writes);
+        OpeningBlueprintEndpoints.Map(openings, writes);
     }
 }

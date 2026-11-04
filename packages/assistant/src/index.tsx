@@ -24,6 +24,7 @@ export function AssistantPanel({
   stale,
   blocked,
   applyBlocked = false,
+  allowEmptyInitialInstruction = false,
   scope,
   scopes = [],
   onScopeChange,
@@ -41,6 +42,7 @@ export function AssistantPanel({
   stale: boolean;
   blocked: boolean;
   applyBlocked?: boolean;
+  allowEmptyInitialInstruction?: boolean;
   scope?: string;
   scopes?: AssistantScope[];
   onScopeChange?: (value: string) => void;
@@ -53,6 +55,7 @@ export function AssistantPanel({
   const inputId = useId();
   const [instruction, setInstruction] = useState('');
   useUnsavedChanges(instruction.trim().length > 0);
+  const instructionRequired = reviewing || !allowEmptyInitialInstruction;
 
   return (
     <Card role="region" aria-label={t(($) => $['title'])} className="min-w-0">
@@ -103,7 +106,8 @@ export function AssistantPanel({
           className="grid gap-4"
           onSubmit={(event) => {
             event.preventDefault();
-            if (!instruction.trim() || pending || blocked || !available) return;
+            if ((instructionRequired && !instruction.trim()) || pending || blocked || !available)
+              return;
             const submitted = instruction;
             void onSend(submitted)
               .then(() => setInstruction((current) => (current === submitted ? '' : current)))
@@ -120,7 +124,7 @@ export function AssistantPanel({
             />
           )}
           <label htmlFor={inputId} className="block text-sm font-medium">
-            {t(($) => $['instruction'])}
+            {t(($) => $[instructionRequired ? 'instruction' : 'instructionOptional'])}
           </label>
           <Textarea
             id={inputId}
@@ -132,7 +136,12 @@ export function AssistantPanel({
             placeholder={t(($) => $['placeholder'])}
           />
           <p className="m-0 text-xs text-muted-foreground">{t(($) => $['contextUnchanged'])}</p>
-          <Button type="submit" disabled={pending || blocked || !available || !instruction.trim()}>
+          <Button
+            type="submit"
+            disabled={
+              pending || blocked || !available || (instructionRequired && !instruction.trim())
+            }
+          >
             <SendIcon aria-hidden="true" className="size-4" />
             {pending
               ? t(($) => $['working'])

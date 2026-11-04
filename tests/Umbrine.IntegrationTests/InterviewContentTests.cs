@@ -509,7 +509,7 @@ public sealed class InterviewContentTests(FoundationFixture fixture)
         var revision = db
             .ChangeTracker.Entries()
             .Single(row => row.Metadata.ClrType.Name == "InterviewContentRevisionRow");
-        revision.Property("Name").CurrentValue = "Tampered";
+        revision.ComplexProperty("Text").Property("Name").CurrentValue = "Tampered";
         if (asynchronous)
             await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync(Token));
         else

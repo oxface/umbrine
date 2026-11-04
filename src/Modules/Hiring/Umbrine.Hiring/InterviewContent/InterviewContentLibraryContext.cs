@@ -31,14 +31,13 @@ internal sealed class InterviewContentLibraryContext(
                 } equals new { revision.ItemId, Number = (int?)revision.Number }
             where
                 item.Id != editingItemId
-                && EF.Property<List<InterviewCriterionReference>>(revision.Content, "criteria")
-                    .Any(reference => slugs.Contains(reference.CriterionSlug))
+                && revision.Criteria.Any(reference => slugs.Contains(reference.CriterionSlug))
             orderby item.Id
             select new
             {
                 item.Slug,
                 item.IsArchived,
-                revision.Content,
+                Revision = revision,
             }
         )
             .Take(201)
@@ -48,8 +47,7 @@ internal sealed class InterviewContentLibraryContext(
             .Where(x =>
                 x.OwnerId == authorization.CurrentUserId
                 && (editingItemId == null || x.ItemId != editingItemId)
-                && EF.Property<List<InterviewCriterionReference>>(x.Content, "criteria")
-                    .Any(reference => slugs.Contains(reference.CriterionSlug))
+                && x.Criteria.Any(reference => slugs.Contains(reference.CriterionSlug))
             )
             .OrderBy(x => x.Id)
             .Take(201)
@@ -60,7 +58,7 @@ internal sealed class InterviewContentLibraryContext(
             entries
                 .Select(x => new InterviewContentLibraryEntry(
                     x.Slug,
-                    new(x.Content.Text, x.Content.Criteria),
+                    x.Revision.ToProposal(),
                     x.IsArchived
                 ))
                 .ToArray(),

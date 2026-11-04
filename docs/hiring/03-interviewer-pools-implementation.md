@@ -80,7 +80,7 @@ through the existing administration UI. Technical administration and registry me
 files. The aggregate mutates through `UpdateExpertise` and the pool through `ReplaceMembers`;
 application services own persistence. The owning Hiring context maps `interviewers` and
 `opening_interviewer_pools` with organization keys, tenant save guards and version checks.
-Qualifications map directly as a native EF complex JSON collection; technology and person-ID
+Qualifications now use [relational child rows](03-relational-business-state.md); technology and person-ID
 arrays have read-only public views. Opaque agent history/checkpoints are unaffected.
 
 Writes commit business state and typed audit snapshots in the same transaction. Duplicate

@@ -4,7 +4,7 @@ For prepared interactive E2E Playwright accounts and requested local review with
 the [browser review workflow](../docs/architecture/implementation/03-browser-review-workflow.md).
 Automated regression journeys continue to use only the disposable E2E AppHost.
 
-The [Foundry/eval guide](../docs/architecture/implementation/03-inference-evals-implementation.md) covers the
+The [Inference/eval guide](../docs/architecture/implementation/03-inference-evals-implementation.md) covers the
 separate `evals` AppHost, native per-AppHost parameters and explicitly started offline/live
 runs with optional model judges and Microsoft HTML/JSON reports.
 
@@ -198,7 +198,10 @@ pgAdmin or a read-only database check. Verify the affected queries using the cus
 login so schema grants are checked as well. The backend's connection health check only proves
 database connectivity; it does not certify that all module migrations have been applied.
 Fresh-database integration/E2E success does not prove a running persistent local database was
-updated. Never delete developer volumes as a migration fix.
+updated. Never delete developer volumes as a migration fix. Once any persistent database records
+a migration, retain its ID and operations; make subsequent changes in a new forward migration.
+Before replacing a supposedly unapplied migration, inspect the actual history and schema of the
+persistent local database. A fresh test database cannot establish that it is unapplied elsewhere.
 
 A separate failure observed on 1 November 2026 left a restarted resource at `Starting` with PID
 zero, then `FailedToStart`: its log timed out waiting for `/run_session` after 120 seconds.
@@ -295,9 +298,11 @@ all three public origins to their application menus. E2E readiness includes the 
 The finite Playwright resource receives its native endpoint reference.
 
 E2E explicitly selects a deterministic inference transport with real persisted allowance enforcement, restricted to
-Development. It receives no Foundry credentials and makes no paid calls. Local does not select
-this mode. Real manual assistance needs `Foundry:Enabled=true`, the existing local Aspire
-Foundry parameters and an explicit Server organization allowance, as described in
+Development. It receives no provider credentials and makes no paid calls. Local does not select
+this mode. Real manual assistance uses OpenAI by default, with the `openai-api-key` Aspire
+secret parameter and an explicit Server organization allowance. `Inference:Enabled=false`
+disables local credential injection; `Inference:Provider=Foundry` selects the retained Azure path,
+as described in
 [criterion authoring](../docs/hiring/03-criterion-authoring-implementation.md#inference-configuration-and-allowances).
 Use the documented finite-migrator execution when updating an existing developer database;
 building the migrator alone does not apply the new Hiring/inference schemas.

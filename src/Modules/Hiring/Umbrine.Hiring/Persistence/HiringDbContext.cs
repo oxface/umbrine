@@ -9,6 +9,7 @@ using Umbrine.Hiring.Criteria;
 using Umbrine.Hiring.InterviewContent;
 using Umbrine.Hiring.Interviewers;
 using Umbrine.Hiring.Openings;
+using Umbrine.Hiring.Openings.Blueprints;
 using Umbrine.Hiring.Openings.Preparation;
 using Umbrine.Hiring.OpeningTypes;
 
@@ -49,9 +50,105 @@ public sealed class HiringDbContext(
     internal DbSet<InterviewContentBatchRow> InterviewContentBatches =>
         Set<InterviewContentBatchRow>();
 
+    internal DbSet<OpeningBlueprint> OpeningBlueprints => Set<OpeningBlueprint>();
+    internal DbSet<OpeningBlueprintConversationRow> OpeningBlueprintConversations =>
+        Set<OpeningBlueprintConversationRow>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema("hiring");
+        modelBuilder
+            .Entity<ExcludedContentCriterion>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<ExcludedContentGuidance>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<CriterionRubricLevel>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<CriterionDefaultLevel>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<OpeningAdditionalCriterion>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<OpeningRequirement>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<ContentCriterion>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<ContentLevelGuidance>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<InterviewerQualificationEntry>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<BlueprintSection>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<BlueprintSectionCriterion>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<OpeningBlueprint>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<OpeningBlueprintConversationRow>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+
         modelBuilder
             .Entity<Opening>()
             .HasTenantOwnership(
@@ -201,6 +298,7 @@ public sealed class HiringDbContext(
         Guard();
         if (ChangedAssociations().Length > 0)
             GuardAssociations(PublishedAssociationOwners().ToArray());
+        GuardPublishedChildren();
         return base.SaveChanges(acceptAllChangesOnSuccess);
     }
 
@@ -212,6 +310,7 @@ public sealed class HiringDbContext(
         Guard();
         if (ChangedAssociations().Length > 0)
             GuardAssociations(await PublishedAssociationOwners().ToArrayAsync(cancellationToken));
+        await GuardPublishedChildrenAsync(cancellationToken);
         return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
     }
 
@@ -256,6 +355,100 @@ public sealed class HiringDbContext(
         )
             if (entry.OriginalValues.GetValue<bool>(nameof(CriterionRevisionRow.IsPublished)))
                 throw new InvalidOperationException("Published criterion revisions are immutable.");
+    }
+
+    private void GuardPublishedChildren()
+    {
+        var criteria = ChangedRubricRevisions();
+        if (criteria.Length > 0)
+            RejectPublishedRubricChanges(criteria, PublishedRubricOwners(criteria).ToArray());
+        var content = ChangedContentRevisions();
+        if (content.Length > 0)
+            RejectPublishedContentChanges(content, PublishedContentOwners(content).ToArray());
+    }
+
+    private async Task GuardPublishedChildrenAsync(CancellationToken cancellationToken)
+    {
+        var criteria = ChangedRubricRevisions();
+        if (criteria.Length > 0)
+            RejectPublishedRubricChanges(
+                criteria,
+                await PublishedRubricOwners(criteria).ToArrayAsync(cancellationToken)
+            );
+        var content = ChangedContentRevisions();
+        if (content.Length > 0)
+            RejectPublishedContentChanges(
+                content,
+                await PublishedContentOwners(content).ToArrayAsync(cancellationToken)
+            );
+    }
+
+    private (Guid Id, int Revision)[] ChangedRubricRevisions() =>
+        ChangeTracker
+            .Entries<CriterionRubricLevel>()
+            .Where(x => x.State is EntityState.Added or EntityState.Modified or EntityState.Deleted)
+            .Select(x => (x.Entity.CriterionId, x.Entity.Revision))
+            .Distinct()
+            .ToArray();
+
+    private (Guid Id, int Revision)[] ChangedContentRevisions() =>
+        ChangeTracker
+            .Entries<ContentCriterion>()
+            .Where(x => x.State is EntityState.Added or EntityState.Modified or EntityState.Deleted)
+            .Select(x => (x.Entity.ItemId, x.Entity.ContentRevision))
+            .Concat(
+                ChangeTracker
+                    .Entries<ContentLevelGuidance>()
+                    .Where(x =>
+                        x.State is EntityState.Added or EntityState.Modified or EntityState.Deleted
+                    )
+                    .Select(x => (x.Entity.ItemId, x.Entity.ContentRevision))
+            )
+            .Distinct()
+            .ToArray();
+
+    private IQueryable<CriterionRevisionRow> PublishedRubricOwners(
+        (Guid Id, int Revision)[] changed
+    )
+    {
+        var ids = changed.Select(x => x.Id).Distinct().ToArray();
+        return Revisions
+            .AsNoTracking()
+            .IgnoreAutoIncludes()
+            .Where(x => ids.Contains(x.CriterionId) && x.IsPublished);
+    }
+
+    private IQueryable<InterviewContentRevisionRow> PublishedContentOwners(
+        (Guid Id, int Revision)[] changed
+    )
+    {
+        var ids = changed.Select(x => x.Id).Distinct().ToArray();
+        return InterviewContentRevisions
+            .AsNoTracking()
+            .IgnoreAutoIncludes()
+            .Where(x => ids.Contains(x.ItemId) && x.IsPublished);
+    }
+
+    private static void RejectPublishedRubricChanges(
+        (Guid Id, int Revision)[] changed,
+        CriterionRevisionRow[] published
+    )
+    {
+        var keys = published.Select(x => (x.CriterionId, x.Number)).ToHashSet();
+        if (changed.Any(keys.Contains))
+            throw new InvalidOperationException("Published criterion revisions are immutable.");
+    }
+
+    private static void RejectPublishedContentChanges(
+        (Guid Id, int Revision)[] changed,
+        InterviewContentRevisionRow[] published
+    )
+    {
+        var keys = published.Select(x => (x.ItemId, x.Number)).ToHashSet();
+        if (changed.Any(keys.Contains))
+            throw new InvalidOperationException(
+                "Published interview-content revisions are immutable."
+            );
     }
 
     private OpeningTypeCriterionRow[] ChangedAssociations() =>

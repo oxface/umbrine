@@ -29,14 +29,11 @@ with Hiring assessment qualification.
 
 ## Persistence and missing metadata
 
-Content text and qualifications remain native EF complex JSON mappings. Optional context is a
-nullable scalar, so older JSON with no such member remains readable. The earlier required
-`technologyKeys` backing collection caused EF materialization to fail on older batch proposals;
-a schema migration alone did not add that nested JSON member. Removing that required collection
-fixes the read path without backfilling JSON, rewriting old proposals or resetting the database.
-Duration remains nullable too. The same mapping is used in revisions, conversations, exclusions
-and nested batch proposals. The database regression deliberately removes the optional metadata
-from persisted JSON, then reads it through ordinary service operations.
+Content text, qualifications and personal exclusions now use [relational storage](03-relational-business-state.md).
+Duration and technology context remain nullable columns. Versioned conversation and batch proposals
+retain typed JSON documents. The earlier required `technologyKeys` collection/materialization issue
+is historical; no legacy shape reader or backfill is added. Current database regressions verify null
+optional metadata, round trips and unchanged qualification fingerprints.
 
 Descriptive context changes do not change the asserted rubric qualification. Saving context or
 unrelated notes therefore retains an unchanged historical fingerprint and does not accidentally

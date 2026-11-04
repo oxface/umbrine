@@ -138,7 +138,7 @@ internal sealed class CriteriaService(
                 x => x.CriterionId == criterion.Id && x.Number == criterion.PublishedNumber,
                 cancellationToken
             ) ?? throw new HiringConflictException();
-        var revision = criterion.Revise(published);
+        var revision = criterion.Revise(published, published.ToDraft());
         db.Revisions.Add(revision);
         audit.StageRevisionChange(criterion, "criterion.revision-started", revision);
         await SaveChangesAsync(cancellationToken);
