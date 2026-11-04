@@ -15,7 +15,7 @@ coordinator/reviewer assignments and attributed advisory review of an Opening's 
 Its founder manual acceptance remains pending. The
 [interview-content increment](hiring/03-interview-content-implementation.md) and [library extension](hiring/03-interview-content-library-implementation.md) and [timing/technology metadata](hiring/03-interview-content-timing-and-scope.md) adds reusable questions/exercises,
 selected rubric revisions and manual/AI authoring with explicit publication. Its founder manual
-acceptance remains pending; Opening plan assembly is subsequent work.
+acceptance remains pending. The [Opening blueprint increment](hiring/03-opening-interview-blueprint-implementation.md) adds manual/AI section planning, independent budgets, handoffs and audit; combined founder acceptance is pending. Candidate-specific preparation remains subsequent work.
 [Opening type assistance](hiring/02-definitions.md#opening-type-assistance) now includes
 conversational reuse/create/extend decisions, atomic draft updates and source-preserving evals.
 On 31 October 2026, the founder confirmed publishing an Opening type with its related criterion
@@ -97,6 +97,13 @@ Growth's employee–mentor journey and its [core development rules](growth/02-de
 Fresh-context cross-slice and assessment-consistency checks found no foundational contradiction in the documented [core journeys](#core-journey-coverage). The [18 October release business-path sweep](release-scope.md#completion-review-and-scope-changes) also checked the administration journeys and eight AI workflows then included. Following Hiring's promotion, its bounded [v1 feature selection](hiring/02-v1-scope.md) and fresh-context [business-example consistency check](hiring/02-v1-acceptance.md) were completed on 21 October. These checks establish business-document coverage and consistency; focused design and implementation validation remain outstanding. The [Growth journey](growth/02-first-internal-journey.md#remaining-focused-design) and each owning document retain their remaining questions.
 
 ## Latest Hiring technical verification
+
+The 4 November [blueprint checkpoint](hiring/03-opening-interview-blueprint-implementation.md#founder-checkpoint-4-november-2026)
+includes founder acceptance of a first assistant proposal from limited instructions and Apply to a
+real Opening, followed by code approval. The [relational storage repair](hiring/03-relational-business-state.md#approved-persistent-local-application)
+passes 233 integration cases and has been applied to the persistent local database with successful
+runtime-role queries. This acceptance covers initial blueprint generation/adoption; the remaining
+combined manual scenarios and real checklist overlap/conflict cases retain their existing scope.
 
 The [independent-agent follow-up](hiring/03-openings-implementation.md#independent-agent-verification-1-november)
 uses the existing Criterion agent for bounded rubric tasks, preserves exact specialist results,

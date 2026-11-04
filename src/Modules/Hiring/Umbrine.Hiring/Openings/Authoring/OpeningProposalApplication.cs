@@ -21,7 +21,7 @@ internal sealed class OpeningProposalApplication(
     )
     {
         var proposal = conversation.Proposal ?? throw new HiringConflictException();
-        var draft = target.Opening.Draft;
+        var draft = target.Opening.ToDraft();
         var requirements = proposal.Requirements.ToList();
         var source = target.Detail.Source;
         if (proposal.Scope is { } scope)

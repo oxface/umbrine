@@ -49,14 +49,12 @@ internal static class InterviewContentQueries
             .Select(criterion => new CriterionCounts(
                 criterion.Slug,
                 visible.Count(x =>
-                    x.Content.Kind == InterviewContentKind.Question
-                    && EF.Property<List<InterviewCriterionReference>>(x.Content, "criteria")
-                        .Any(link => link.CriterionSlug == criterion.Slug)
+                    x.Kind == InterviewContentKind.Question
+                    && x.Criteria.Any(link => link.CriterionSlug == criterion.Slug)
                 ),
                 visible.Count(x =>
-                    x.Content.Kind == InterviewContentKind.PracticalExercise
-                    && EF.Property<List<InterviewCriterionReference>>(x.Content, "criteria")
-                        .Any(link => link.CriterionSlug == criterion.Slug)
+                    x.Kind == InterviewContentKind.PracticalExercise
+                    && x.Criteria.Any(link => link.CriterionSlug == criterion.Slug)
                 )
             ));
     }
@@ -75,14 +73,13 @@ internal static class InterviewContentQueries
             } equals new { revision.ItemId, Number = (int?)revision.Number }
         where
             criterionSlug == null
-            || EF.Property<List<InterviewCriterionReference>>(revision.Content, "criteria")
-                .Any(reference => reference.CriterionSlug == criterionSlug)
+            || revision.Criteria.Any(reference => reference.CriterionSlug == criterionSlug)
         select new InterviewContentListRow
         {
             Id = item.Id,
             Slug = item.Slug,
-            Name = revision.Name,
-            Kind = revision.Content.Kind,
+            Name = revision.Text.Name,
+            Kind = revision.Kind,
             IsArchived = item.IsArchived,
             IsExcluded = db.InterviewContentExclusions.Any(exclusion =>
                 exclusion.OwnerId == owner && exclusion.ItemId == item.Id

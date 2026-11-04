@@ -8,6 +8,6 @@ var operations = builder.AddProject<Projects.Umbrine_Operator>("operator", launc
 var worker = builder.AddProject<Projects.Umbrine_Worker>("worker", launchProfileName: null);
 var migrator = builder.AddProject<Projects.Umbrine_Migrator>("migrator", launchProfileName: null);
 
-FoundryDevelopment.ConfigureLocal(builder, server);
+InferenceDevelopment.ConfigureLocal(builder, server);
 UmbrineTopology.Configure(builder, AppHostProfile.Local, server, migrator, worker, operations);
 await builder.Build().RunAsync();

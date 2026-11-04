@@ -25,13 +25,65 @@ internal sealed class InterviewContentExclusionConfiguration
             x.ItemId,
         });
         builder.Property(x => x.Reason).HasMaxLength(8000);
-        builder.ComplexProperty(
-            x => x.Content,
-            proposal =>
+        builder.ComplexProperty(x => x.Text, InterviewContentTextMapping.Configure);
+        builder
+            .HasMany(x => x.Criteria)
+            .WithOne()
+            .HasForeignKey(x => new { x.OrganizationId, x.ExclusionId })
+            .OnDelete(DeleteBehavior.Cascade);
+        builder
+            .Navigation(x => x.Criteria)
+            .HasField("criteria")
+            .UsePropertyAccessMode(PropertyAccessMode.Field)
+            .AutoInclude();
+    }
+}
+
+internal sealed class ExcludedContentCriterionConfiguration
+    : IEntityTypeConfiguration<ExcludedContentCriterion>
+{
+    public void Configure(EntityTypeBuilder<ExcludedContentCriterion> builder)
+    {
+        builder.ToTable("interview_content_exclusion_criteria");
+        builder.HasKey(x => new
+        {
+            x.OrganizationId,
+            x.ExclusionId,
+            x.CriterionSlug,
+        });
+        builder.Property(x => x.CriterionSlug).HasMaxLength(100);
+        builder
+            .HasMany(x => x.LevelGuidance)
+            .WithOne()
+            .HasForeignKey(x => new
             {
-                proposal.ToJson("ContentJson");
-                InterviewContentJson.ConfigureProposal(proposal);
-            }
-        );
+                x.OrganizationId,
+                x.ExclusionId,
+                x.CriterionSlug,
+            })
+            .OnDelete(DeleteBehavior.Cascade);
+        builder
+            .Navigation(x => x.LevelGuidance)
+            .HasField("guidance")
+            .UsePropertyAccessMode(PropertyAccessMode.Field)
+            .AutoInclude();
+    }
+}
+
+internal sealed class ExcludedContentGuidanceConfiguration
+    : IEntityTypeConfiguration<ExcludedContentGuidance>
+{
+    public void Configure(EntityTypeBuilder<ExcludedContentGuidance> builder)
+    {
+        builder.ToTable("interview_content_exclusion_guidance");
+        builder.HasKey(x => new
+        {
+            x.OrganizationId,
+            x.ExclusionId,
+            x.CriterionSlug,
+            x.LevelKey,
+        });
+        builder.Property(x => x.CriterionSlug).HasMaxLength(100);
+        builder.Property(x => x.LevelKey).HasMaxLength(100);
     }
 }

@@ -33,9 +33,9 @@ These changes use ordinary autosave, authorization, optimistic/source-version ch
 AI-generated requirements cannot set `RevisionOverride`; adoption preserves the human's existing
 selection. A scoped proposal compares its observed type against the unmodified reusable type,
 then resolves the Opening's effective rubric under the existing source locks. Overrides do not
-change shared definitions or bypass source viewing. The native complex-JSON mapping stores the
-optional revision scalar directly; `OpeningCriterionRevisionOverrides` records that metadata change
-with no schema DDL or data backfill.
+change shared definitions or bypass source viewing. The optional revision scalar now lives on the
+relational requirement row. `OpeningCriterionRevisionOverrides` remains the earlier metadata-only
+change in migration history.
 
 Each criterion has an optional target level key, optional Low/Normal/High emphasis, assessment
 notes and an exclusion flag. No target differs from a deliberate None target; priorities do not
@@ -44,22 +44,13 @@ requirement settings remain visible until deliberately removed and survive assis
 The source remains authoritative for the rubric, rather than copying a mutable Opening-specific
 rubric that could silently change assessment meanings.
 
-The aggregate stores its versioned editable payload as JSONB, following the existing draft-payload
-pattern. Source references are authorized/resolved by Hiring application services, not supplied
-as trusted client content. No source deletion operation is exposed in this increment. A later
-query/retention increment may normalize references if it needs database-level relationship queries.
-The 1 November follow-up adopts native EF complex-JSON mappings for Opening drafts, criterion
-revisions and rating defaults using the [repaired Gloaming delivery](../handoffs/2026-11-01-gloaming-tenant-json.md).
-Aggregates map `OpeningDraft` and `CriterionDraft` directly instead of serializing/deserializing
-JSON strings or duplicating the records in persistence-only content types. Opening payloads copy
-editable collections at adoption and transport boundaries. Criterion values expose read-only
-collections backed by directly mapped private lists, as described in the
-[composition guide](03-authoring-composition.md#values-and-persistence). Private materialization
-constructors support nested EF values; JSON/API fields remain unchanged.
-The existing `DraftJson`, `ContentJson` and `LevelsJson` columns and their JSON member/string-enum
-representation stay unchanged. The
-`TypedHiringJson` migration updates EF metadata with empty Up/Down operations. Shared tenant
-guards remain enabled; opaque native agent history/checkpoint serialization is unchanged.
+The current [relational storage increment](03-relational-business-state.md) keeps Opening fields
+in columns and requirements/additional criterion references in tenant-owned child tables. Criterion
+rubrics and rating defaults follow the same relational pattern. Transport values copy collections;
+no DTO mutation changes tracked state. Source references remain authorized/resolved by Hiring
+application services. Earlier JSON mapping migrations remain historical; runtime business reads
+and writes use only the relational model. Opaque native history/checkpoints and versioned authoring
+proposals/source snapshots retain their document storage.
 
 ## Permissions, concurrency and history
 

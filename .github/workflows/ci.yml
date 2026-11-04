@@ -46,6 +46,7 @@ jobs:
       - run: pnpm build:web
       - run: pnpm test --configuration Release --no-build --no-restore
       - run: pnpm evals:offline
+      - run: pnpm evals:blueprints:offline
       - run: pnpm evals:offline:aspire --configuration Release --no-build
       - run: pnpm check:web
       - run: pnpm test:web:unit

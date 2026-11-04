@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using Umbrine.Hiring.Contracts.Interviewers;
 using Umbrine.Hiring.Interviewers;
 using Umbrine.Hiring.Openings;
 
@@ -17,15 +16,16 @@ internal sealed class InterviewerExpertiseConfiguration
         builder.Property(x => x.Notes).HasMaxLength(8000);
         builder.Property(x => x.PersonSlug).HasMaxLength(120);
         builder.HasIndex(x => new { x.OrganizationId, x.PersonSlug }).IsUnique();
-        builder.Ignore(x => x.Qualifications);
-        builder.ComplexCollection<List<InterviewerQualification>, InterviewerQualification>(
-            "qualifications",
-            values =>
-            {
-                values.ToJson("Qualifications");
-                values.Property(x => x.TechnologyContext).IsRequired(false);
-            }
-        );
+        builder
+            .HasMany(x => x.Qualifications)
+            .WithOne()
+            .HasForeignKey(x => new { x.OrganizationId, x.PersonId })
+            .OnDelete(DeleteBehavior.Cascade);
+        builder
+            .Navigation(x => x.Qualifications)
+            .HasField("qualifications")
+            .UsePropertyAccessMode(PropertyAccessMode.Field)
+            .AutoInclude();
         builder.Ignore(x => x.Technologies);
         builder.Property<string[]>("technologies").HasColumnName("Technologies");
     }
@@ -46,5 +46,24 @@ internal sealed class OpeningInterviewerPoolConfiguration
             .WithMany()
             .HasForeignKey(x => new { x.OrganizationId, x.OpeningId })
             .OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+internal sealed class InterviewerQualificationEntryConfiguration
+    : IEntityTypeConfiguration<InterviewerQualificationEntry>
+{
+    public void Configure(EntityTypeBuilder<InterviewerQualificationEntry> builder)
+    {
+        builder.ToTable("interviewer_qualifications");
+        builder.HasKey(x => new
+        {
+            x.OrganizationId,
+            x.PersonId,
+            x.CriterionSlug,
+        });
+        builder.Property(x => x.CriterionSlug).HasMaxLength(100);
+        builder.Property(x => x.MaximumLevelKey).HasMaxLength(100);
+        builder.Property(x => x.RubricFingerprint).HasMaxLength(64);
+        builder.Property(x => x.TechnologyContext).HasMaxLength(8000);
     }
 }

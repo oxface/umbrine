@@ -15,6 +15,9 @@ public static partial class EvaluationRunner
 
         var suite = settings.Agent switch
         {
+            "hiring-opening-blueprint" => Hiring.Blueprints.OpeningBlueprintEvaluationSuite.Load(
+                settings.Calibration
+            ),
             "hiring-interview-content-batch" =>
                 Hiring.InterviewContentBatches.InterviewContentBatchEvaluationSuite.Load(
                     settings.Calibration

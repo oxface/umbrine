@@ -11,7 +11,7 @@ instructions; this guide owns setup and implementation details.
 | --- | --- | --- | --- |
 | Automated regression | Disposable E2E database/realm; individual journeys create their own data | Deterministic transport; real allowance | `pnpm test:e2e`; native Aspire test hosting owns cleanup |
 | Interactive E2E | Same E2E topology with prepared review accounts and sample workspace | Deterministic | Manually started E2E AppHost; retained until explicitly stopped |
-| Requested local review | Existing local data; founder enters credentials in the review browser | Existing configured Foundry provider and allowance | Normal local AppHost; no login/bootstrap resource |
+| Requested local review | Existing local data; founder enters credentials in the review browser | Configured OpenAI/Foundry provider and allowance | Normal local AppHost; no login/bootstrap resource |
 
 All three use real browser sign-in, application cookies, CSRF, authorization, module persistence
 and business operations. E2E's deterministic client replaces inference transport while retaining

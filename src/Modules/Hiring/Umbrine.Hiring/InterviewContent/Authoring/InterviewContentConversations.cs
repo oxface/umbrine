@@ -202,9 +202,9 @@ internal sealed class InterviewContentConversations(
             throw new HiringConflictException();
         item.EnsureActive();
         var revision = target.CurrentDraft ?? throw new HiringConflictException();
-        await sources.LockAsync(revision.Content, cancellationToken);
+        await sources.LockAsync(revision.ToDraft(), cancellationToken);
         await libraryLocks.LockAsync(cancellationToken);
-        var selected = await sources.ResolveAsync(revision.Content, cancellationToken);
+        var selected = await sources.ResolveAsync(revision.ToDraft(), cancellationToken);
         var currentLibrary = await library.ReadAsync(selected, item.Id, cancellationToken);
         if (
             row.InputSourceVersion
@@ -335,14 +335,14 @@ internal sealed class InterviewContentConversations(
         CancellationToken cancellationToken
     )
     {
-        var selected = await sources.ResolveAsync(revision.Content, cancellationToken);
+        var selected = await sources.ResolveAsync(revision.ToDraft(), cancellationToken);
         if (selected.Length == 0)
             throw new HiringValidationException("hiring.content.criteria-required");
         InterviewContentSources.EnsureValidGuidance(selected);
         return new(
             revision.Context,
-            revision.Content.Kind,
-            new(revision.Content.Text, revision.Content.Criteria),
+            revision.Kind,
+            revision.ToProposal(),
             selected,
             instruction,
             await library.ReadAsync(selected, revision.ItemId, cancellationToken)
@@ -458,9 +458,8 @@ internal sealed class InterviewContentConversations(
                         .Select(item => item.DraftNumber ?? item.PublishedNumber)
                         .Single()
             )
-            .Select(row => row.Content)
             .SingleAsync(cancellationToken);
-        var selected = await sources.ResolveAsync(content, cancellationToken);
+        var selected = await sources.ResolveAsync(content.ToDraft(), cancellationToken);
         return InterviewContentLibraryContext.Version(
             selected,
             await library.ReadAsync(selected, itemId, cancellationToken)

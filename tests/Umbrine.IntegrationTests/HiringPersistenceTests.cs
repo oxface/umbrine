@@ -1,11 +1,12 @@
+using System.Collections;
 using System.Reflection;
-using System.Text.Json;
 using Gloaming.Persistence.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.Extensions.DependencyInjection;
 using Umbrine.Access.Contracts;
 using Umbrine.Hiring.Contracts.Criteria;
+using Umbrine.Hiring.Contracts.InterviewContent;
 using Umbrine.Hiring.Contracts.Openings;
 using Umbrine.Hiring.Contracts.OpeningTypes;
 using Umbrine.Hiring.Persistence;
@@ -13,7 +14,7 @@ using Umbrine.Hiring.Persistence;
 namespace Umbrine.IntegrationTests;
 
 [Collection("Foundation")]
-public sealed class HiringJsonPersistenceTests(FoundationFixture fixture)
+public sealed class HiringPersistenceTests(FoundationFixture fixture)
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -90,29 +91,11 @@ public sealed class HiringJsonPersistenceTests(FoundationFixture fixture)
     }
 
     [Fact]
-    public async Task HiringJson_RetainedDocuments_RoundTripWithoutChangingShapeOrSharingCollections()
+    public async Task HiringRelational_BusinessState_RoundTripsWithoutSharingCollections()
     {
         var data = await PrepareAsync();
         await using var scope = fixture.Services(data.Owner, data.Organization);
         var db = scope.GetRequiredService<HiringDbContext>();
-        // Seed the prior serializer's exact representation in this disposable test database.
-        var openingJson = JsonSerializer.Serialize(data.Opening.Draft);
-        var criterionJson = JsonSerializer.Serialize(data.Criterion.Draft!.Content);
-        var levelsJson = JsonSerializer.Serialize(
-            new RatingScaleLevel[] { new("basic", "Basic"), new("expert", "Expert") }
-        );
-        await db.Database.ExecuteSqlInterpolatedAsync(
-            $"UPDATE hiring.openings SET \"DraftJson\" = {openingJson}::jsonb WHERE \"OrganizationId\" = {data.Organization} AND \"Slug\" = {data.Opening.Slug}",
-            Token
-        );
-        await db.Database.ExecuteSqlInterpolatedAsync(
-            $"UPDATE hiring.criterion_revisions SET \"ContentJson\" = {criterionJson}::jsonb WHERE \"OrganizationId\" = {data.Organization} AND \"CriterionId\" = {data.Criterion.Id} AND \"Number\" = 1",
-            Token
-        );
-        await db.Database.ExecuteSqlInterpolatedAsync(
-            $"UPDATE hiring.criterion_defaults SET \"LevelsJson\" = {levelsJson}::jsonb WHERE \"OrganizationId\" = {data.Organization}",
-            Token
-        );
         var openings = scope.GetRequiredService<IOpeningsService>();
         var criteria = scope.GetRequiredService<ICriteriaService>();
         var current = await openings.GetAsync(data.Opening.Slug, Token);
@@ -163,24 +146,16 @@ public sealed class HiringJsonPersistenceTests(FoundationFixture fixture)
         Assert.Equal(data.Opening.Draft.OpeningType, current.Draft.OpeningType);
         Assert.Single(current.Draft.AdditionalCriteria);
         Assert.Equal(2, current.Draft.Requirements.Count);
-        var retained = await db
+        var priorities = await db
             .Database.SqlQuery<string>(
-                $"SELECT \"DraftJson\"::text AS \"Value\" FROM hiring.openings WHERE \"OrganizationId\" = {data.Organization} AND \"Slug\" = {current.Slug}"
+                $"SELECT r.\"Priority\" AS \"Value\" FROM hiring.opening_requirements r JOIN hiring.openings o ON o.\"OrganizationId\" = r.\"OrganizationId\" AND o.\"Id\" = r.\"OpeningId\" WHERE o.\"OrganizationId\" = {data.Organization} AND o.\"Slug\" = {current.Slug} AND r.\"Priority\" IS NOT NULL"
             )
-            .SingleAsync(Token);
-        using var document = JsonDocument.Parse(retained);
-        Assert.Equal(
-            "High",
-            document.RootElement.GetProperty("Requirements")[0].GetProperty("Priority").GetString()
-        );
-        Assert.Equal(
-            JsonValueKind.Null,
-            document.RootElement.GetProperty("Requirements")[1].GetProperty("Priority").ValueKind
-        );
+            .ToArrayAsync(Token);
+        Assert.Equal("High", Assert.Single(priorities));
     }
 
     [Fact]
-    public async Task HiringJson_RequestAndResponseCollections_CannotMutateTrackedContent()
+    public async Task HiringRelational_RequestAndResponseCollections_CannotMutateTrackedContent()
     {
         var data = await PrepareAsync();
         await using var scope = fixture.Services(data.Owner, data.Organization);
@@ -203,16 +178,37 @@ public sealed class HiringJsonPersistenceTests(FoundationFixture fixture)
         {
             AssessmentNotes = "Unadopted response edit",
         };
-        var trackedOpening = Assert.IsType<OpeningDraft>(
-            Entry(db, "Opening").ComplexProperty("Draft").CurrentValue
-        );
-        Assert.Single(trackedOpening.AdditionalCriteria);
-        Assert.Equal(2, trackedOpening.Requirements.Count);
+        var trackedOpening = Entry(db, "Opening");
+        var references = trackedOpening
+            .Collection("AdditionalCriteria")
+            .CurrentValue!.Cast<object>()
+            .ToArray();
+        var requirements = trackedOpening
+            .Collection("Requirements")
+            .CurrentValue!.Cast<object>()
+            .ToArray();
+        var reference = Assert.Single(references);
         Assert.Equal(
-            data.Opening.Draft.AdditionalCriteria[0],
-            trackedOpening.AdditionalCriteria[0]
+            data.Opening.Draft.AdditionalCriteria[0].CriterionSlug,
+            db.Entry(reference).Property("CriterionSlug").CurrentValue
         );
-        Assert.Equal("Interview evidence", trackedOpening.Requirements[0].AssessmentNotes);
+        Assert.Equal(2, requirements.Length);
+        Assert.Contains(
+            requirements,
+            requirement =>
+                Equals(
+                    db.Entry(requirement).Property("AssessmentNotes").CurrentValue,
+                    "Interview evidence"
+                )
+        );
+        Assert.DoesNotContain(
+            requirements,
+            requirement =>
+                Equals(
+                    db.Entry(requirement).Property("AssessmentNotes").CurrentValue,
+                    "Unadopted response edit"
+                )
+        );
 
         var criteria = scope.GetRequiredService<ICriteriaService>();
         var requestedLevels = data.Criterion.Draft!.Content.Levels.ToList();
@@ -230,12 +226,19 @@ public sealed class HiringJsonPersistenceTests(FoundationFixture fixture)
                 "Not adopted"
             )
         );
-        var trackedCriterion = GetList<RubricLevelDraft>(
-            Entry(db, "CriterionRevisionRow").ComplexProperty("Content").CurrentValue!,
-            "Levels"
+        var trackedRevision = Entry(db, "CriterionRevisionRow");
+        var levels = trackedRevision.Collection("Levels").CurrentValue!.Cast<object>().ToArray();
+        Assert.Equal(2, levels.Length);
+        Assert.Contains(
+            levels,
+            level => Equals(db.Entry(level).Property("Key").CurrentValue, "basic")
         );
-        Assert.Equal(2, trackedCriterion.Count);
-        Assert.Equal("basic", trackedCriterion[0].Key);
+        var readOnlyLevels = (IList)
+            trackedRevision
+                .Entity.GetType()
+                .GetProperty("Levels")!
+                .GetValue(trackedRevision.Entity)!;
+        Assert.Throws<NotSupportedException>(() => readOnlyLevels.Clear());
         db.ChangeTracker.DetectChanges();
         Assert.Equal(EntityState.Unchanged, Entry(db, "Opening").State);
         Assert.Equal(EntityState.Unchanged, Entry(db, "CriterionRevisionRow").State);
@@ -244,7 +247,9 @@ public sealed class HiringJsonPersistenceTests(FoundationFixture fixture)
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task HiringJson_NestedOnlyChanges_PersistThroughBothSaveGuards(bool asynchronous)
+    public async Task HiringRelational_NestedOnlyChanges_PersistThroughBothSaveGuards(
+        bool asynchronous
+    )
     {
         var data = await PrepareAsync();
         await using var scope = fixture.Services(data.Owner, data.Organization);
@@ -269,37 +274,30 @@ public sealed class HiringJsonPersistenceTests(FoundationFixture fixture)
             .ClrType;
         await db.FindAsync(defaultsType, [data.Organization], Token);
         db.ChangeTracker.AutoDetectChangesEnabled = false;
-        SetValue(
-            Entry(db, "Opening").ComplexProperty("Draft").CurrentValue!,
-            "BackgroundNotes",
-            "Native JSON-only edit"
-        );
-        var content = Entry(db, "CriterionRevisionRow").ComplexProperty("Content").CurrentValue!;
-        GetList<RubricLevelDraft>(content, "Levels")
-            .Add(new("advanced", "Advanced", "Added evidence"));
-        GetList<RatingScaleLevel>(Entry(db, "CriterionDefaultsRow").Entity, "Levels")
-            .Add(new("advanced", "Advanced"));
+        SetValue(Entry(db, "Opening").Entity, "BackgroundNotes", "Relational-only edit");
+        SetValue(Entry(db, "CriterionRubricLevel").Entity, "Label", "Updated rubric level");
+        SetValue(Entry(db, "CriterionDefaultLevel").Entity, "Label", "Updated default level");
         await SaveAsync(db, asynchronous);
         db.ChangeTracker.Clear();
         db.ChangeTracker.AutoDetectChangesEnabled = true;
         var opening = await openings.GetAsync(data.Opening.Slug, Token);
-        Assert.Equal("Native JSON-only edit", opening.Draft.BackgroundNotes);
+        Assert.Equal("Relational-only edit", opening.Draft.BackgroundNotes);
         Assert.Equal(data.Opening.Version, opening.Version);
         Assert.Equal(data.Opening.Draft.Name, opening.Draft.Name);
-        Assert.Equal(
-            3,
-            (await criteria.GetAsync(data.Criterion.Slug, Token)).Draft!.Content.Levels.Count
+        Assert.Contains(
+            (await criteria.GetAsync(data.Criterion.Slug, Token)).Draft!.Content.Levels,
+            level => level.Label == "Updated rubric level"
         );
-        Assert.Equal(
-            3,
-            (await scope.GetRequiredService<ICriterionDefaults>().GetAsync(Token)).Levels.Count
+        Assert.Contains(
+            (await scope.GetRequiredService<ICriterionDefaults>().GetAsync(Token)).Levels,
+            level => level.Label == "Updated default level"
         );
     }
 
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task HiringJson_PublishedNestedCollectionEdit_IsRejected(bool asynchronous)
+    public async Task HiringRelational_PublishedNestedCollectionEdit_IsRejected(bool asynchronous)
     {
         var data = await PrepareAsync();
         await using var scope = fixture.Services(data.Owner, data.Organization);
@@ -307,15 +305,18 @@ public sealed class HiringJsonPersistenceTests(FoundationFixture fixture)
         await criteria.PublishAsync(data.Criterion.Slug, data.Criterion.Version, Token);
         var db = scope.GetRequiredService<HiringDbContext>();
         db.ChangeTracker.AutoDetectChangesEnabled = false;
-        var content = Entry(db, "CriterionRevisionRow").ComplexProperty("Content").CurrentValue!;
-        GetList<RubricLevelDraft>(content, "Levels").Clear();
+        SetValue(
+            Entry(db, "CriterionRubricLevel").Entity,
+            "Label",
+            "Cannot change published evidence"
+        );
         await Assert.ThrowsAsync<InvalidOperationException>(() => SaveAsync(db, asynchronous));
     }
 
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task HiringJson_ForeignTenantNestedEdit_IsRejected(bool asynchronous)
+    public async Task HiringRelational_ForeignTenantNestedEdit_IsRejected(bool asynchronous)
     {
         var data = await PrepareAsync();
         object opening;
@@ -330,11 +331,7 @@ public sealed class HiringJsonPersistenceTests(FoundationFixture fixture)
         var db = target.GetRequiredService<HiringDbContext>();
         db.Attach(opening);
         db.ChangeTracker.AutoDetectChangesEnabled = false;
-        SetValue(
-            Entry(db, "Opening").ComplexProperty("Draft").CurrentValue!,
-            "BackgroundNotes",
-            "Foreign edit"
-        );
+        SetValue(Entry(db, "OpeningRequirement").Entity, "AssessmentNotes", "Foreign edit");
         await Assert.ThrowsAsync<TenantOwnershipException>(() => SaveAsync(db, asynchronous));
     }
 
@@ -395,8 +392,259 @@ public sealed class HiringJsonPersistenceTests(FoundationFixture fixture)
         );
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task HiringComplex_TextOnlyChange_PersistsWithoutChangingExclusion(
+        bool asynchronous
+    )
+    {
+        var data = await new InterviewContentTests(fixture).PrepareAsync();
+        await using var scope = fixture.Services(data.Owner, data.Organization);
+        var content = scope.GetRequiredService<IInterviewContentService>();
+        var exclusions = scope.GetRequiredService<IInterviewContentExclusions>();
+        await exclusions.ExcludeAsync(
+            data.Item.Slug,
+            new(data.Item.Version, "Keep original"),
+            Token
+        );
+        var original = (await content.GetAsync(data.Item.Slug, Token)).Draft!.Content.Text;
+        var db = scope.GetRequiredService<HiringDbContext>();
+        db.ChangeTracker.AutoDetectChangesEnabled = false;
+        SetValue(
+            Entry(db, "InterviewContentRevisionRow").Entity,
+            "Text",
+            original with
+            {
+                Prompt = "Changed inline text",
+                EstimatedMinutes = 9,
+            }
+        );
+        await SaveAsync(db, asynchronous);
+
+        await using var reader = fixture.Services(data.Owner, data.Organization);
+        var restored = await reader
+            .GetRequiredService<IInterviewContentService>()
+            .GetAsync(data.Item.Slug, Token);
+        Assert.Equal("Changed inline text", restored.Draft!.Content.Text.Prompt);
+        Assert.Equal(9, restored.Draft.Content.Text.EstimatedMinutes);
+        Assert.Null(restored.Draft.Content.Text.TechnologyContext);
+        var excluded = Assert.Single(
+            (
+                await reader
+                    .GetRequiredService<IInterviewContentExclusions>()
+                    .ListAsync(new(), null, Token)
+            ).Items
+        );
+        Assert.Equal(original, excluded.Content.Text);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task HiringComplex_ForeignTextOnlyChange_IsRejected(bool asynchronous)
+    {
+        var data = await new InterviewContentTests(fixture).PrepareAsync();
+        object revision;
+        await using (var source = fixture.Services(data.Owner, data.Organization))
+        {
+            await source
+                .GetRequiredService<IInterviewContentService>()
+                .GetAsync(data.Item.Slug, Token);
+            var sourceDb = source.GetRequiredService<HiringDbContext>();
+            var type = sourceDb
+                .Model.GetEntityTypes()
+                .Single(x => x.ClrType.Name == "InterviewContentRevisionRow")
+                .ClrType;
+            revision = (
+                await sourceDb.FindAsync(type, [data.Organization, data.Item.Id, 1], Token)
+            )!;
+        }
+
+        var other = await new HiringCriteriaTests(fixture).Organization();
+        await using var target = fixture.Services(other.Owner, other.Organization);
+        var db = target.GetRequiredService<HiringDbContext>();
+        db.Attach(revision);
+        db.ChangeTracker.AutoDetectChangesEnabled = false;
+        SetValue(
+            revision,
+            "Text",
+            data.Item.Draft!.Content.Text with
+            {
+                Prompt = "Foreign text edit",
+            }
+        );
+        await Assert.ThrowsAsync<TenantOwnershipException>(() => SaveAsync(db, asynchronous));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task HiringComplex_PublishedTextOnlyChange_IsRejected(bool asynchronous)
+    {
+        var data = await new InterviewContentTests(fixture).PrepareAsync();
+        await using var scope = fixture.Services(data.Owner, data.Organization);
+        await scope
+            .GetRequiredService<ICriteriaService>()
+            .PublishAsync(data.Criterion.Slug, data.Criterion.Version, Token);
+        var content = scope.GetRequiredService<IInterviewContentService>();
+        var item = await content.GetAsync(data.Item.Slug, Token);
+        await content.PublishAsync(item.Slug, new(item.Version, item.SourceVersion), Token);
+        var db = scope.GetRequiredService<HiringDbContext>();
+        db.ChangeTracker.AutoDetectChangesEnabled = false;
+        SetValue(
+            Entry(db, "InterviewContentRevisionRow").Entity,
+            "Text",
+            item.Draft!.Content.Text with
+            {
+                Prompt = "Published text edit",
+            }
+        );
+        await Assert.ThrowsAsync<InvalidOperationException>(() => SaveAsync(db, asynchronous));
+    }
+
+    [Fact]
+    public async Task HiringCollections_RepeatedLevelReplacement_PreservesOrderChangesAndRemovals()
+    {
+        var data = await PrepareAsync();
+        await using var scope = fixture.Services(data.Owner, data.Organization);
+        var criteria = scope.GetRequiredService<ICriteriaService>();
+        var db = scope.GetRequiredService<HiringDbContext>();
+        var criterion = data.Criterion;
+        RubricLevelDraft[][] changes =
+        [
+            [
+                new("expert", "Expert updated", "New evidence"),
+                new("basic", "Basic", "Basic evidence"),
+                new("strong", "Strong", "Strong evidence"),
+            ],
+            [
+                new("strong", "Strong updated", "More evidence"),
+                new("expert", "Expert final", "Final evidence"),
+            ],
+        ];
+        foreach (var levels in changes)
+        {
+            criterion = await criteria.SaveDraftAsync(
+                criterion.Slug,
+                new(
+                    criterion.Draft!.Content with
+                    {
+                        Levels = levels,
+                    },
+                    criterion.Draft.Context,
+                    criterion.Version
+                ),
+                Token
+            );
+            db.ChangeTracker.Clear();
+            criterion = await criteria.GetAsync(criterion.Slug, Token);
+            Assert.Equal(levels, criterion.Draft!.Content.Levels);
+        }
+    }
+
+    [Fact]
+    public async Task HiringCollections_RepeatedGuidanceReplacement_PreservesNestedChangesAndRemovals()
+    {
+        var data = await new InterviewContentTests(fixture).PrepareAsync();
+        await using var scope = fixture.Services(data.Owner, data.Organization);
+        var content = scope.GetRequiredService<IInterviewContentService>();
+        var db = scope.GetRequiredService<HiringDbContext>();
+        var item = data.Item;
+        InterviewLevelGuidance[][] changes =
+        [
+            [
+                new("strong", "Updated evidence", "First probe"),
+                new("basic", "New evidence", "Second probe"),
+            ],
+            [new("basic", "Final evidence", "Final probe")],
+        ];
+        foreach (var guidance in changes)
+        {
+            var reference = Assert.Single(item.Draft!.Content.Criteria) with
+            {
+                LevelGuidance = guidance,
+            };
+            item = await content.SaveDraftAsync(
+                item.Slug,
+                new(
+                    item.Draft.Content with
+                    {
+                        Criteria = [reference],
+                    },
+                    item.Draft.Context,
+                    item.Version
+                ),
+                Token
+            );
+            db.ChangeTracker.Clear();
+            item = await content.GetAsync(item.Slug, Token);
+            Assert.Equal(guidance, Assert.Single(item.Draft!.Content.Criteria).LevelGuidance);
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task HiringCollections_PublishedLevelReplacement_IsRejected(bool asynchronous)
+    {
+        var data = await PrepareAsync();
+        await using var scope = fixture.Services(data.Owner, data.Organization);
+        await scope
+            .GetRequiredService<ICriteriaService>()
+            .PublishAsync(data.Criterion.Slug, data.Criterion.Version, Token);
+        var db = scope.GetRequiredService<HiringDbContext>();
+        db.ChangeTracker.AutoDetectChangesEnabled = false;
+        ReplaceRubricLevels(Entry(db, "CriterionRevisionRow"));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => SaveAsync(db, asynchronous));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task HiringCollections_ForeignLevelReplacement_IsRejected(bool asynchronous)
+    {
+        var data = await PrepareAsync();
+        object revision;
+        await using (var source = fixture.Services(data.Owner, data.Organization))
+        {
+            var sourceDb = source.GetRequiredService<HiringDbContext>();
+            var type = sourceDb
+                .Model.GetEntityTypes()
+                .Single(x => x.ClrType.Name == "CriterionRevisionRow")
+                .ClrType;
+            revision = (
+                await sourceDb.FindAsync(type, [data.Organization, data.Criterion.Id, 1], Token)
+            )!;
+        }
+
+        var other = await new HiringCriteriaTests(fixture).Organization();
+        await using var target = fixture.Services(other.Owner, other.Organization);
+        var db = target.GetRequiredService<HiringDbContext>();
+        db.Attach(revision);
+        db.ChangeTracker.AutoDetectChangesEnabled = false;
+        ReplaceRubricLevels(db.Entry(revision));
+        await Assert.ThrowsAsync<TenantOwnershipException>(() => SaveAsync(db, asynchronous));
+    }
+
+    private static void ReplaceRubricLevels(EntityEntry revision)
+    {
+        var field = revision.Metadata.FindNavigation("Levels")!.FieldInfo!;
+        var replacement = (IList)Activator.CreateInstance(field.FieldType)!;
+        foreach (var level in revision.Collection("Levels").CurrentValue!.Cast<object>())
+        {
+            var copy = Activator.CreateInstance(level.GetType(), nonPublic: true)!;
+            foreach (var property in level.GetType().GetProperties())
+                property.SetValue(copy, property.GetValue(level));
+            SetValue(copy, "Label", "Replacement edit");
+            replacement.Add(copy);
+        }
+
+        field.SetValue(revision.Entity, replacement);
+    }
+
     private static EntityEntry Entry(HiringDbContext db, string name) =>
-        db.ChangeTracker.Entries().Single(x => x.Metadata.ClrType.Name == name);
+        db.ChangeTracker.Entries().First(x => x.Metadata.ClrType.Name == name);
 
     private static List<T> GetList<T>(object value, string property) =>
         (List<T>)
@@ -411,7 +659,7 @@ public sealed class HiringJsonPersistenceTests(FoundationFixture fixture)
                 ?? value.GetType().GetProperty(property)!.GetValue(value)
             )!;
 
-    private static void SetValue(object value, string property, string content) =>
+    private static void SetValue(object value, string property, object content) =>
         value.GetType().GetProperty(property)!.SetValue(value, content);
 
     private static async Task SaveAsync(HiringDbContext db, bool asynchronous)

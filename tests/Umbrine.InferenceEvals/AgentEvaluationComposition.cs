@@ -6,7 +6,6 @@ using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.AI.Evaluation;
 using Umbrine.Inference;
-using Umbrine.Inference.Foundry;
 
 namespace Umbrine.InferenceEvals;
 
@@ -16,7 +15,7 @@ public sealed record AgentEvaluationOutput(ChatResponse Response, string Deploym
 internal sealed class AgentEvaluationComposition(
     AgentEvaluationSuite source,
     EvaluationOptions settings,
-    FoundryOptions foundry,
+    InferenceClientOptions provider,
     CancellationTokenSource stop
 )
 {
@@ -99,7 +98,7 @@ internal sealed class AgentEvaluationComposition(
         if (settings.ReasoningEffort is { } reasoning)
             options.Reasoning = new() { Effort = EvaluationJudges.ParseReasoning(reasoning) };
         var deployment =
-            settings.Live && !settings.Calibration ? foundry.Deployment(model) : "offline-fixture";
+            settings.Live && !settings.Calibration ? provider.Model(model) : "offline-fixture";
         return new(
             model,
             string.Join(';', source.VersionTags),
@@ -115,7 +114,7 @@ internal sealed class AgentEvaluationComposition(
                     );
                 using var client = settings.Live
                     ? execution.WrapChatClient(
-                        FoundryChatClientFactory.Create(foundry, model, settings.TimeoutSeconds)
+                        InferenceChatClientFactory.Create(provider, model, settings.TimeoutSeconds)
                     )
                     : source.CreateFixtureClient?.Invoke(input)
                         ?? new FixtureChatClient(input.Item.Response);
@@ -143,6 +142,7 @@ internal sealed class AgentEvaluationComposition(
             },
             new Dictionary<string, string>
             {
+                ["provider"] = settings.Live ? provider.Provider : "fixture",
                 ["deployment"] = deployment,
                 ["reasoning"] = options.Reasoning?.Effort.ToString() ?? "unspecified",
                 ["max-output"] =
@@ -167,7 +167,7 @@ internal sealed class AgentEvaluationComposition(
     {
         var scenario = observation.Input;
         using var client = execution.WrapChatClient(
-            EvaluationJudges.CreateClient(foundry, settings)
+            EvaluationJudges.CreateClient(provider, settings)
         );
         var judges = scenario.CreateJudges();
         EvaluationResult raw;

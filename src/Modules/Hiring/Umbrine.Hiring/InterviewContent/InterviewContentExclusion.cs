@@ -9,8 +9,9 @@ internal sealed class InterviewContentExclusionRow
     public Guid Id { get; private set; }
     public Guid OwnerId { get; private set; }
     public Guid? ItemId { get; private set; }
-    public InterviewContentProposal Content { get; private set; } =
-        new(new("", "", "", "", "", ""), []);
+    public InterviewContentText Text { get; private set; } = new("", "", "", "", "", "");
+    private readonly List<ExcludedContentCriterion> criteria = [];
+    public IReadOnlyList<ExcludedContentCriterion> Criteria => criteria.AsReadOnly();
     public string Reason { get; private set; } = "";
     public DateTimeOffset CreatedAt { get; private set; }
 
@@ -27,17 +28,22 @@ internal sealed class InterviewContentExclusionRow
         InterviewContentRules.ValidateReferences(content.Criteria);
         if (reason is null || reason.Length > 8000)
             throw new HiringValidationException("hiring.content.invalid");
-        return new()
+        var exclusion = new InterviewContentExclusionRow
         {
             OrganizationId = organization,
             Id = Guid.CreateVersion7(now),
             OwnerId = owner,
             ItemId = itemId,
-            Content = content,
+            Text = content.Text,
             Reason = reason,
             CreatedAt = now,
         };
+        exclusion.criteria.AddRange(
+            content.Criteria.Select(
+                (criterion, position) =>
+                    ExcludedContentCriterion.Create(organization, exclusion.Id, criterion, position)
+            )
+        );
+        return exclusion;
     }
-
-    internal InterviewContentExclusion ToDetail() => new(Id, Content, Reason, CreatedAt);
 }

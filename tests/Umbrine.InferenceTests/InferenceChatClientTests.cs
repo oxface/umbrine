@@ -3,19 +3,20 @@ using System.Net;
 using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.AI;
+using Umbrine.Inference;
 using Umbrine.Inference.Foundry;
 
 namespace Umbrine.InferenceTests;
 
-public sealed class FoundryChatClientTests
+public sealed class InferenceChatClientTests
 {
     [Fact]
-    public async Task FoundryChatClientFactory_CallerGenerationOptions_PreservesOptionsAndDisablesStorage()
+    public async Task InferenceChatClientFactory_CallerGenerationOptions_PreservesOptionsAndDisablesStorage()
     {
         using var handler = new ProviderHandler(HttpStatusCode.OK);
         using var http = new HttpClient(handler);
-        using var client = FoundryChatClientFactory.Create(
-            Options(),
+        using var client = InferenceChatClientFactory.Create(
+            new() { Provider = "Foundry", Foundry = Options() },
             "gpt-6.1-terra",
             timeoutSeconds: 1800,
             transport: http
@@ -48,12 +49,12 @@ public sealed class FoundryChatClientTests
     }
 
     [Fact]
-    public async Task FoundryChatClientFactory_RateLimitedRequest_DoesNotRetry()
+    public async Task InferenceChatClientFactory_RateLimitedRequest_DoesNotRetry()
     {
         using var handler = new ProviderHandler(HttpStatusCode.TooManyRequests);
         using var http = new HttpClient(handler);
-        using var client = FoundryChatClientFactory.Create(
-            Options(),
+        using var client = InferenceChatClientFactory.Create(
+            new() { Provider = "Foundry", Foundry = Options() },
             "gpt-6.1-terra",
             transport: http
         );
@@ -90,6 +91,46 @@ public sealed class FoundryChatClientTests
         Assert.Throws<ArgumentException>(() => options.ResolveEndpoints());
     }
 
+    [Theory]
+    [InlineData("gpt-6.1-terra")]
+    [InlineData("gpt-6.1-sol")]
+    public async Task InferenceChatClientFactory_OpenAI_UsesDirectEndpointAndNativeStatelessAdapter(
+        string model
+    )
+    {
+        using var handler = new ProviderHandler(HttpStatusCode.OK);
+        using var http = new HttpClient(handler);
+        using var client = InferenceChatClientFactory.Create(
+            new() { OpenAI = new() { ApiKey = "TEST-OPENAI-CREDENTIAL" } },
+            model,
+            transport: http
+        );
+        await client.GetResponseAsync(
+            "Test",
+            cancellationToken: TestContext.Current.CancellationToken
+        );
+        Assert.Equal("https://api.openai.com/v1/responses", handler.RequestUri!.AbsoluteUri);
+        Assert.Equal("Bearer TEST-OPENAI-CREDENTIAL", handler.Authorization);
+        using var body = JsonDocument.Parse(handler.Body!);
+        Assert.Equal(model, body.RootElement.GetProperty("model").GetString());
+        Assert.False(body.RootElement.GetProperty("store").GetBoolean());
+    }
+
+    [Fact]
+    public void InferenceClientOptions_ProviderSelection_DoesNotUseOtherProvidersCredential()
+    {
+        var options = new InferenceClientOptions { Foundry = Options() };
+        Assert.Empty(options.ApiKey);
+        options.OpenAI.ApiKey = "TEST-OPENAI-CREDENTIAL";
+        options.OpenAI.TerraModel = "pinned-terra-model";
+        Assert.Equal("pinned-terra-model", options.Model("gpt-6.1-terra"));
+        options.Provider = "Foundry";
+        Assert.Equal("TEST-CREDENTIAL", options.ApiKey);
+        Assert.Equal("terra-deployment", options.Model("gpt-6.1-terra"));
+        options.Provider = "unknown";
+        Assert.Throws<ArgumentException>(() => options.ApiKey);
+    }
+
     private static FoundryOptions Options() =>
         new()
         {
@@ -104,6 +145,7 @@ public sealed class FoundryChatClientTests
         public Uri? RequestUri { get; private set; }
         public string? Body { get; private set; }
         public int Calls { get; private set; }
+        public string? Authorization { get; private set; }
 
         protected override async Task<HttpResponseMessage> SendAsync(
             HttpRequestMessage request,
@@ -111,6 +153,7 @@ public sealed class FoundryChatClientTests
         )
         {
             Calls++;
+            Authorization = request.Headers.Authorization?.ToString();
             RequestUri = request.RequestUri;
             Body = await request.Content!.ReadAsStringAsync(cancellationToken);
             var content =

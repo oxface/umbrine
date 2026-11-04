@@ -13,19 +13,23 @@ internal sealed class CriterionDefaultsRow
 {
     public Guid OrganizationId { get; private set; }
     public long Version { get; private set; }
-    public List<RatingScaleLevel> Levels { get; private set; } = [];
+    private List<CriterionDefaultLevel> levels = [];
+    public IReadOnlyList<CriterionDefaultLevel> Levels => levels.AsReadOnly();
 
     internal static CriterionDefaultsRow Create(Guid organization) =>
         new() { OrganizationId = organization };
-
-    internal CriterionScaleDefaults ToDetail() => new(Version, Levels.ToArray());
 
     internal void Change(SaveCriterionScaleDefaults request)
     {
         if (Version != request.ExpectedVersion)
             throw new HiringConflictException();
         CriterionContentPolicy.ValidateScale(request.Levels);
-        Levels = request.Levels.ToList();
+        levels = request
+            .Levels.Select(
+                (level, position) => CriterionDefaultLevel.Create(OrganizationId, level, position)
+            )
+            .ToList();
+
         Version++;
     }
 }
@@ -100,4 +104,25 @@ internal sealed class CriterionDefaults(
         await transaction.CommitAsync(cancellationToken);
         return result;
     }
+}
+
+internal sealed class CriterionDefaultLevel
+{
+    public Guid OrganizationId { get; private set; }
+    public string Key { get; private set; } = "";
+    public string Label { get; private set; } = "";
+    public int Position { get; private set; }
+
+    internal static CriterionDefaultLevel Create(
+        Guid organization,
+        RatingScaleLevel content,
+        int position
+    ) =>
+        new()
+        {
+            OrganizationId = organization,
+            Key = content.Key,
+            Label = content.Label,
+            Position = position,
+        };
 }

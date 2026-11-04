@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using Umbrine.Hiring.Contracts.Criteria;
 using Umbrine.Hiring.Contracts.Openings;
+using Umbrine.Hiring.Contracts.OpeningTypes;
 
 namespace Umbrine.Hiring.Openings;
 
@@ -11,7 +12,14 @@ internal sealed class Opening
     public string Slug { get; private set; } = "";
     public long Version { get; private set; } = 1;
     public string Name { get; private set; } = "";
-    public OpeningDraft Draft { get; private set; } = new("", "", "", null, [], []);
+    public string Description { get; private set; } = "";
+    public string BackgroundNotes { get; private set; } = "";
+    public OpeningTypeSelection? OpeningType { get; private set; }
+    private List<OpeningAdditionalCriterion> additionalCriteria = [];
+    private List<OpeningRequirement> requirements = [];
+    public IReadOnlyList<OpeningAdditionalCriterion> AdditionalCriteria =>
+        additionalCriteria.AsReadOnly();
+    public IReadOnlyList<OpeningRequirement> Requirements => requirements.AsReadOnly();
 
     internal static Opening Create(Guid organization, DateTimeOffset now) =>
         new()
@@ -31,11 +39,22 @@ internal sealed class Opening
     {
         Validate(content);
         Name = content.Name;
-        Draft = content with
-        {
-            AdditionalCriteria = content.AdditionalCriteria.ToArray(),
-            Requirements = content.Requirements.ToArray(),
-        };
+        Description = content.Description;
+        BackgroundNotes = content.BackgroundNotes;
+        OpeningType = content.OpeningType;
+        additionalCriteria = content
+            .AdditionalCriteria.Select(
+                (reference, position) =>
+                    OpeningAdditionalCriterion.Create(OrganizationId, Id, reference, position)
+            )
+            .ToList();
+        requirements = content
+            .Requirements.Select(
+                (requirement, position) =>
+                    OpeningRequirement.Create(OrganizationId, Id, requirement, position)
+            )
+            .ToList();
+
         Version++;
     }
 

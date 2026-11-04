@@ -1,0 +1,494 @@
+{
+  "version": "1.0.0-local.1793799717115.g3b793e78",
+  "feed": "/home/oxface/repos/modulith-foundry/.artifacts/package-adoption/1.0.0-local.1793799717115.g3b793e78/feed",
+  "evidence": "/home/oxface/.cache/tmp/gloaming-package-proof-crvNUA/manifest.json",
+  "consumers": {
+    "agents": "/home/oxface/repos/modulith-foundry/.artifacts/package-adoption/1.0.0-local.1793799717115.g3b793e78/agent-consumer",
+    "evaluations": "/home/oxface/repos/modulith-foundry/.artifacts/package-adoption/1.0.0-local.1793799717115.g3b793e78/evaluation-consumer",
+    "jsonOwnership": "/home/oxface/repos/modulith-foundry/.artifacts/package-adoption/1.0.0-local.1793799717115.g3b793e78/json-ownership-consumer",
+    "relationalOwnership": "/home/oxface/repos/modulith-foundry/.artifacts/package-adoption/1.0.0-local.1793799717115.g3b793e78/relational-ownership-consumer"
+  },
+  "source": {
+    "revision": "0a48dc9b2bafb16e229cf6912f40681ebd682ab9",
+    "sha256": "d6803acd91d75d868ccd292b5e93c53ef5d5d877c06e1935c0036794ea8c38e6",
+    "files": 1261
+  },
+  "packages": [
+    {
+      "id": "Gloaming.ActorIdentity",
+      "version": "1.0.0-local.1793799717115.g3b793e78",
+      "sha256": "809547567b098e9b67ad63ebd9df3b7bfc9b05c9963633670b72848add7a84df",
+      "dependencies": []
+    },
+    {
+      "id": "Gloaming.ActorIdentity.AspNetCore",
+      "version": "1.0.0-local.1793799717115.g3b793e78",
+      "sha256": "b7bd41f4d7c49bf50c6c195a39de32d069e5cedf9f1a0e7a9db4cb02b10061e9",
+      "dependencies": [
+        {
+          "id": "Gloaming.ActorIdentity",
+          "version": "1.0.0-local.1793799717115.g3b793e78",
+          "exclude": "Build,Analyzers"
+        }
+      ]
+    },
+    {
+      "id": "Gloaming.Agents.EntityFrameworkCore",
+      "version": "1.0.0-local.1793799717115.g3b793e78",
+      "sha256": "bdc3f194eb1aff414343213f0a164a45f6b85c1ea2bbf1cebbfd595a07f5d854",
+      "dependencies": [
+        {
+          "id": "Microsoft.Agents.AI.Abstractions",
+          "version": "1.26.0",
+          "exclude": "Build,Analyzers"
+        },
+        {
+          "id": "Microsoft.EntityFrameworkCore.Relational",
+          "version": "10.0.13",
+          "exclude": "Build,Analyzers"
+        }
+      ]
+    },
+    {
+      "id": "Gloaming.Agents.Workflows",
+      "version": "1.0.0-local.1793799717115.g3b793e78",
+      "sha256": "b5a358b46aafe338852a9d98e8c58163f4fecca89bebca68d99aeb1c4d842aa8",
+      "dependencies": [
+        {
+          "id": "Microsoft.Agents.AI.Workflows",
+          "version": "1.26.0",
+          "exclude": "Build,Analyzers"
+        }
+      ]
+    },
+    {
+      "id": "Gloaming.Agents.Workflows.EntityFrameworkCore",
+      "version": "1.0.0-local.1793799717115.g3b793e78",
+      "sha256": "89a46dc941f529c7fb25f66e01443f3ac5782c7774a327797dd04d55d8443fe6",
+      "dependencies": [
+        {
+          "id": "Microsoft.Agents.AI.Workflows",
+          "version": "1.26.0",
+          "exclude": "Build,Analyzers"
+        },
+        {
+          "id": "Microsoft.EntityFrameworkCore.Relational",
+          "version": "10.0.13",
+          "exclude": "Build,Analyzers"
+        }
+      ]
+    },
+    {
+      "id": "Gloaming.Auditing.EntityFrameworkCore",
+      "version": "1.0.0-local.1793799717115.g3b793e78",
+      "sha256": "2b46dc6c9a06316c02e8b6eb0e873197a9a7590620951132022477e81b2a5e8d",
+      "dependencies": [
+        {
+          "id": "Gloaming.ActorIdentity",
+          "version": "1.0.0-local.1793799717115.g3b793e78",
+          "exclude": "Build,Analyzers"
+        },
+        {
+          "id": "Gloaming.EntityFrameworkCore",
+          "version": "1.0.0-local.1793799717115.g3b793e78",
+          "exclude": "Build,Analyzers"
+        },
+        {
+          "id": "Microsoft.EntityFrameworkCore.Relational",
+          "version": "10.0.13",
+          "exclude": "Build,Analyzers"
+        }
+      ]
+    },
+    {
+      "id": "Gloaming.CommandReceipts.EntityFrameworkCore.Postgres",
+      "version": "1.0.0-local.1793799717115.g3b793e78",
+      "sha256": "d802c3c3e92188757ee44d23ab29aa5d886a5751f45c471eedf5dbcb5c3f04a4",
+      "dependencies": [
+        {
+          "id": "Gloaming.EntityFrameworkCore",
+          "version": "1.0.0-local.1793799717115.g3b793e78",
+          "exclude": "Build,Analyzers"
+        },
+        {
+          "id": "Npgsql.EntityFrameworkCore.PostgreSQL",
+          "version": "10.0.3",
+          "exclude": "Build,Analyzers"
+        }
+      ]
+    },
+    {
+      "id": "Gloaming.Conversations.EntityFrameworkCore",
+      "version": "1.0.0-local.1793799717115.g3b793e78",
+      "sha256": "dd7a7a13e7d06e6637c6874696f828c5a2b9e02d1a86cccca1bfa18c33a0e40f",
+      "dependencies": [
+        {
+          "id": "Microsoft.EntityFrameworkCore.Relational",
+          "version": "10.0.13",
+          "exclude": "Build,Analyzers"
+        }
+      ]
+    },
+    {
+      "id": "Gloaming.EntityFrameworkCore",
+      "version": "1.0.0-local.1793799717115.g3b793e78",
+      "sha256": "52233a95177e95676c562b85ad3eead65db66af1f3ceee89c7c640168b197721",
+      "dependencies": [
+        {
+          "id": "Microsoft.EntityFrameworkCore",
+          "version": "10.0.13",
+          "exclude": "Build,Analyzers"
+        },
+        {
+          "id": "Microsoft.Extensions.DependencyInjection.Abstractions",
+          "version": "10.0.13",
+          "exclude": "Build,Analyzers"
+        }
+      ]
+    },
+    {
+      "id": "Gloaming.Evaluations",
+      "version": "1.0.0-local.1793799717115.g3b793e78",
+      "sha256": "e8a22381cb36036f42a6317f2666397ec452180babd05f5925df8ba891311130",
+      "dependencies": [
+        {
+          "id": "Microsoft.Extensions.AI.Evaluation",
+          "version": "10.11.0",
+          "exclude": "Build,Analyzers"
+        }
+      ]
+    },
+    {
+      "id": "Gloaming.EventReactions",
+      "version": "1.0.0-local.1793799717115.g3b793e78",
+      "sha256": "7ed7cef5322100d9e4453955a1b6f7fc60daae8fd9114b7514df80f78163fec8",
+      "dependencies": []
+    },
+    {
+      "id": "Gloaming.EventReactions.EntityFrameworkCore",
+      "version": "1.0.0-local.1793799717115.g3b793e78",
+      "sha256": "4f29c3aa4717b4bfbdc2c863ccd404698e857bfceb30e1cac54c038c848eeb8a",
+      "dependencies": [
+        {
+          "id": "Gloaming.EntityFrameworkCore",
+          "version": "1.0.0-local.1793799717115.g3b793e78",
+          "exclude": "Build,Analyzers"
+        },
+        {
+          "id": "Gloaming.EventReactions",
+          "version": "1.0.0-local.1793799717115.g3b793e78",
+          "exclude": "Build,Analyzers"
+        },
+        {
+          "id": "Microsoft.EntityFrameworkCore.Relational",
+          "version": "10.0.13",
+          "exclude": "Build,Analyzers"
+        },
+        {
+          "id": "Microsoft.Extensions.DependencyInjection.Abstractions",
+          "version": "10.0.13",
+          "exclude": "Build,Analyzers"
+        }
+      ]
+    },
+    {
+      "id": "Gloaming.Events.History",
+      "version": "1.0.0-local.1793799717115.g3b793e78",
+      "sha256": "ce72550bc7b77945eaf7be4ba7af8bcb8fc735519c2f362d5c8a19ca0e0d1d8d",
+      "dependencies": []
+    },
+    {
+      "id": "Gloaming.Events.Serialization",
+      "version": "1.0.0-local.1793799717115.g3b793e78",
+      "sha256": "e6a5add3bff51d52e364f812dd5eb0d505193c2c22fbbf0dce66c2cd86aef086",
+      "dependencies": []
+    },
+    {
+      "id": "Gloaming.EventSourcing",
+      "version": "1.0.0-local.1793799717115.g3b793e78",
+      "sha256": "86b1aaefbb765b595e28dd1519d5df36ab53776939c6bd95bccccd7afe4cffaf",
+      "dependencies": []
+    },
+    {
+      "id": "Gloaming.EventSourcing.EntityFrameworkCore",
+      "version": "1.0.0-local.1793799717115.g3b793e78",
+      "sha256": "9bca615c26d721a9082c80f8d9aa0dfcfcc4e2aed87210eea437896f8a66a6f7",
+      "dependencies": [
+        {
+          "id": "Gloaming.EntityFrameworkCore",
+          "version": "1.0.0-local.1793799717115.g3b793e78",
+          "exclude": "Build,Analyzers"
+        },
+        {
+          "id": "Gloaming.EventSourcing",
+          "version": "1.0.0-local.1793799717115.g3b793e78",
+          "exclude": "Build,Analyzers"
+        },
+        {
+          "id": "Gloaming.Events.History",
+          "version": "1.0.0-local.1793799717115.g3b793e78",
+          "exclude": "Build,Analyzers"
+        },
+        {
+          "id": "Microsoft.EntityFrameworkCore.Relational",
+          "version": "10.0.13",
+          "exclude": "Build,Analyzers"
+        },
+        {
+          "id": "Microsoft.Extensions.DependencyInjection.Abstractions",
+          "version": "10.0.13",
+          "exclude": "Build,Analyzers"
+        }
+      ]
+    },
+    {
+      "id": "Gloaming.EventSourcing.EntityFrameworkCore.Postgres",
+      "version": "1.0.0-local.1793799717115.g3b793e78",
+      "sha256": "08444e6fe4750696703e4935318544f3b62100c4092f427a1d827715c7c74e98",
+      "dependencies": [
+        {
+          "id": "Microsoft.Extensions.DependencyInjection.Abstractions",
+          "version": "10.0.13",
+          "exclude": "Build,Analyzers"
+        },
+        {
+          "id": "Npgsql.EntityFrameworkCore.PostgreSQL",
+          "version": "10.0.3",
+          "exclude": "Build,Analyzers"
+        }
+      ]
+    },
+    {
+      "id": "Gloaming.Messaging",
+      "version": "1.0.0-local.1793799717115.g3b793e78",
+      "sha256": "8991c237cddc30200147106fd2478790346b3490fe031af0350a04e9f20fb066",
+      "dependencies": []
+    },
+    {
+      "id": "Gloaming.Messaging.EntityFrameworkCore",
+      "version": "1.0.0-local.1793799717115.g3b793e78",
+      "sha256": "1419c9eb0576247b59aaa400e8a4c961756020a089a74bc400eeb395c0c83016",
+      "dependencies": [
+        {
+          "id": "Gloaming.EntityFrameworkCore",
+          "version": "1.0.0-local.1793799717115.g3b793e78",
+          "exclude": "Build,Analyzers"
+        },
+        {
+          "id": "Gloaming.Messaging",
+          "version": "1.0.0-local.1793799717115.g3b793e78",
+          "exclude": "Build,Analyzers"
+        },
+        {
+          "id": "Microsoft.EntityFrameworkCore.Relational",
+          "version": "10.0.13",
+          "exclude": "Build,Analyzers"
+        },
+        {
+          "id": "Microsoft.Extensions.DependencyInjection.Abstractions",
+          "version": "10.0.13",
+          "exclude": "Build,Analyzers"
+        }
+      ]
+    },
+    {
+      "id": "Gloaming.Messaging.EntityFrameworkCore.Hosting",
+      "version": "1.0.0-local.1793799717115.g3b793e78",
+      "sha256": "baf3e983ff43417752c27db4465d68016c71af34af186fb09c4317496d839e4e",
+      "dependencies": [
+        {
+          "id": "Gloaming.Messaging.EntityFrameworkCore",
+          "version": "1.0.0-local.1793799717115.g3b793e78",
+          "exclude": "Build,Analyzers"
+        },
+        {
+          "id": "Microsoft.EntityFrameworkCore",
+          "version": "10.0.13",
+          "exclude": "Build,Analyzers"
+        },
+        {
+          "id": "Microsoft.Extensions.DependencyInjection.Abstractions",
+          "version": "10.0.13",
+          "exclude": "Build,Analyzers"
+        },
+        {
+          "id": "Microsoft.Extensions.Hosting.Abstractions",
+          "version": "10.0.13",
+          "exclude": "Build,Analyzers"
+        },
+        {
+          "id": "Microsoft.Extensions.Logging.Abstractions",
+          "version": "10.0.13",
+          "exclude": "Build,Analyzers"
+        }
+      ]
+    },
+    {
+      "id": "Gloaming.Messaging.EntityFrameworkCore.Postgres",
+      "version": "1.0.0-local.1793799717115.g3b793e78",
+      "sha256": "0e844c89f31350747b399cb1aa84c1ba16d55b675ffcd5370cd80722af0f7afb",
+      "dependencies": [
+        {
+          "id": "Gloaming.Messaging.EntityFrameworkCore",
+          "version": "1.0.0-local.1793799717115.g3b793e78",
+          "exclude": "Build,Analyzers"
+        },
+        {
+          "id": "Microsoft.Extensions.Logging.Abstractions",
+          "version": "10.0.13",
+          "exclude": "Build,Analyzers"
+        },
+        {
+          "id": "Npgsql.EntityFrameworkCore.PostgreSQL",
+          "version": "10.0.3",
+          "exclude": "Build,Analyzers"
+        }
+      ]
+    },
+    {
+      "id": "Gloaming.Messaging.RabbitMQ",
+      "version": "1.0.0-local.1793799717115.g3b793e78",
+      "sha256": "1e840c5aa7e0ce7d9ff24be45e9a2dfcb799a3ad07d6d2459087f36bf8373820",
+      "dependencies": [
+        {
+          "id": "Microsoft.Extensions.Logging.Abstractions",
+          "version": "10.0.13",
+          "exclude": "Build,Analyzers"
+        },
+        {
+          "id": "RabbitMQ.Client",
+          "version": "7.2.2",
+          "exclude": "Build,Analyzers"
+        }
+      ]
+    },
+    {
+      "id": "Gloaming.Messaging.Recurrence.EntityFrameworkCore.Postgres",
+      "version": "1.0.0-local.1793799717115.g3b793e78",
+      "sha256": "82235e36c631cbcd022bcc9e5caf8aa6cc2b59fa4db1865fff498a3a88b92df9",
+      "dependencies": [
+        {
+          "id": "Gloaming.Messaging.EntityFrameworkCore.Postgres",
+          "version": "1.0.0-local.1793799717115.g3b793e78",
+          "exclude": "Build,Analyzers"
+        },
+        {
+          "id": "Cronos",
+          "version": "0.13.0",
+          "exclude": "Build,Analyzers"
+        }
+      ]
+    },
+    {
+      "id": "Gloaming.Messaging.Workflows.EntityFrameworkCore",
+      "version": "1.0.0-local.1793799717115.g3b793e78",
+      "sha256": "b555b5f82db51e3e73bcd3febc81badf5052a56f9e15abb24486311aa1e47890",
+      "dependencies": [
+        {
+          "id": "Gloaming.EntityFrameworkCore",
+          "version": "1.0.0-local.1793799717115.g3b793e78",
+          "exclude": "Build,Analyzers"
+        },
+        {
+          "id": "Gloaming.Messaging.EntityFrameworkCore",
+          "version": "1.0.0-local.1793799717115.g3b793e78",
+          "exclude": "Build,Analyzers"
+        },
+        {
+          "id": "Gloaming.Messaging",
+          "version": "1.0.0-local.1793799717115.g3b793e78",
+          "exclude": "Build,Analyzers"
+        },
+        {
+          "id": "Microsoft.EntityFrameworkCore.Relational",
+          "version": "10.0.13",
+          "exclude": "Build,Analyzers"
+        },
+        {
+          "id": "Microsoft.Extensions.DependencyInjection.Abstractions",
+          "version": "10.0.13",
+          "exclude": "Build,Analyzers"
+        }
+      ]
+    },
+    {
+      "id": "Gloaming.Persistence.EntityFrameworkCore",
+      "version": "1.0.0-local.1793799717115.g3b793e78",
+      "sha256": "796739f604b20d2d0bda7574573284ddf301a7fbe32e0ee87103cf7e3102d472",
+      "dependencies": [
+        {
+          "id": "Gloaming.EntityFrameworkCore",
+          "version": "1.0.0-local.1793799717115.g3b793e78",
+          "exclude": "Build,Analyzers"
+        },
+        {
+          "id": "Microsoft.EntityFrameworkCore.Relational",
+          "version": "10.0.13",
+          "exclude": "Build,Analyzers"
+        }
+      ]
+    },
+    {
+      "id": "Gloaming.Persistence.EntityFrameworkCore.Postgres",
+      "version": "1.0.0-local.1793799717115.g3b793e78",
+      "sha256": "e450daf8a76b54dc9cda81022eb770755c9787fe4c8351b809a146e2baa4b97e",
+      "dependencies": [
+        {
+          "id": "Gloaming.Persistence.EntityFrameworkCore",
+          "version": "1.0.0-local.1793799717115.g3b793e78",
+          "exclude": "Build,Analyzers"
+        },
+        {
+          "id": "Gloaming.Tenancy",
+          "version": "1.0.0-local.1793799717115.g3b793e78",
+          "exclude": "Build,Analyzers"
+        },
+        {
+          "id": "Npgsql",
+          "version": "10.0.3",
+          "exclude": "Build,Analyzers"
+        }
+      ]
+    },
+    {
+      "id": "Gloaming.Tenancy",
+      "version": "1.0.0-local.1793799717115.g3b793e78",
+      "sha256": "1a99e0e2dee6298dcb08f3272e4ea898ec36b26bbda43000a025ee0dcfc07d32",
+      "dependencies": []
+    },
+    {
+      "id": "Gloaming.Tenancy.AspNetCore",
+      "version": "1.0.0-local.1793799717115.g3b793e78",
+      "sha256": "9938147455b95ffe94067d7b92b600efe21fabce0e7b68bae2fe80a302e5f813",
+      "dependencies": [
+        {
+          "id": "Gloaming.Tenancy",
+          "version": "1.0.0-local.1793799717115.g3b793e78",
+          "exclude": "Build,Analyzers"
+        }
+      ]
+    },
+    {
+      "id": "Gloaming.Tenancy.EntityFrameworkCore.Postgres",
+      "version": "1.0.0-local.1793799717115.g3b793e78",
+      "sha256": "7bdaa107f30dd1bc50ff6bfaad872062efc4f266764970863562a6377728b12d",
+      "dependencies": [
+        {
+          "id": "Gloaming.Tenancy",
+          "version": "1.0.0-local.1793799717115.g3b793e78",
+          "exclude": "Build,Analyzers"
+        },
+        {
+          "id": "Microsoft.EntityFrameworkCore.Relational",
+          "version": "10.0.13",
+          "exclude": "Build,Analyzers"
+        },
+        {
+          "id": "Npgsql",
+          "version": "10.0.3",
+          "exclude": "Build,Analyzers"
+        }
+      ]
+    }
+  ]
+}

@@ -22,13 +22,17 @@ internal static class OpeningPreparationQueries
             throw new InvalidOperationException("Opening review requires a transaction.");
         try
         {
-            return await db
-                    .Openings.FromSqlInterpolated(
-                        $"SELECT * FROM hiring.openings WHERE \"OrganizationId\" = {db.RequiredOrganization} AND \"Slug\" = {slug} FOR SHARE NOWAIT"
+            var id =
+                await db
+                    .Database.SqlQuery<Guid?>(
+                        $"SELECT \"Id\" AS \"Value\" FROM hiring.openings WHERE \"OrganizationId\" = {db.RequiredOrganization} AND \"Slug\" = {slug} FOR SHARE NOWAIT"
                     )
-                    .AsNoTracking()
                     .SingleOrDefaultAsync(cancellationToken)
                 ?? throw new OpeningNotFoundException();
+            return await db
+                .Openings.AsNoTracking()
+                .AsSplitQuery()
+                .SingleAsync(x => x.Id == id, cancellationToken);
         }
         catch (Exception error)
             when (error.GetBaseException()

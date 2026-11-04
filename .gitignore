@@ -455,6 +455,7 @@ src/Umbrine.Server/wwwroot/
 # Retained immutable Gloaming delivery for locked local and CI restores.
 !/vendor/gloaming/1.0.0-local.1793290091091.g33d5e5a9/feed/*.nupkg
 !/vendor/gloaming/1.0.0-local.1793486474919.gc4525b63/feed/*.nupkg
+!/vendor/gloaming/1.0.0-local.1793799717115.g3b793e78/feed/*.nupkg
 
 # TanStack Router generation cache.
 **/.tanstack/

@@ -134,7 +134,7 @@ public sealed class InterviewerCoverageTests
         Assert.Equal("Notes", profile.Notes);
         Assert.False(profile.IsAcceptingInterviews);
         Assert.Throws<NotSupportedException>(() =>
-            ((IList<InterviewerQualification>)profile.Qualifications).Clear()
+            ((IList<InterviewerQualificationEntry>)profile.Qualifications).Clear()
         );
         Assert.Throws<NotSupportedException>(() => ((IList<string>)profile.Technologies).Clear());
         Assert.Throws<HiringConflictException>(() =>

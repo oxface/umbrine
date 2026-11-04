@@ -1,8 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Umbrine.Hiring.Authoring;
 using Umbrine.Hiring.Criteria.Authoring;
+using Umbrine.Inference;
 using Umbrine.Inference.Allowance;
-using Umbrine.Inference.Foundry;
 using Umbrine.Server.Testing;
 
 namespace Umbrine.Server.Inference;
@@ -14,7 +14,9 @@ internal static class InferenceRegistration
         string connectionString
     )
     {
-        builder.Services.Configure<FoundryOptions>(builder.Configuration.GetSection("Foundry"));
+        builder.Services.Configure<InferenceClientOptions>(
+            builder.Configuration.GetSection("Inference")
+        );
         builder.Services.AddDbContext<InferenceUsageDbContext>(options =>
             options.UseNpgsql(
                 connectionString,

@@ -21,11 +21,14 @@ public static class HiringDatabaseSetup
         await using var grants = new NpgsqlCommand(
             """
             GRANT USAGE ON SCHEMA hiring TO umbrine_customer;
+            GRANT SELECT, INSERT, UPDATE, DELETE ON hiring.criterion_rubric_levels, hiring.criterion_default_levels, hiring.opening_requirements, hiring.opening_additional_criteria, hiring.interview_content_criteria, hiring.interview_content_level_guidance, hiring.interviewer_qualifications TO umbrine_customer;
             GRANT SELECT, INSERT, UPDATE ON hiring.criteria, hiring.criterion_revisions, hiring.criterion_conversations, hiring.criterion_defaults TO umbrine_customer;
+            GRANT SELECT, INSERT, UPDATE ON hiring.opening_blueprints, hiring.opening_blueprint_conversations TO umbrine_customer;
+            GRANT SELECT, INSERT, UPDATE, DELETE ON hiring.opening_blueprint_sections, hiring.opening_blueprint_section_criteria TO umbrine_customer;
             GRANT SELECT, INSERT, UPDATE ON hiring.openings, hiring.opening_conversations, hiring.opening_preparations TO umbrine_customer;
             GRANT SELECT, INSERT, UPDATE, DELETE ON hiring.interview_content, hiring.interview_content_revisions TO umbrine_customer;
             GRANT SELECT, INSERT, UPDATE ON hiring.interview_content_conversations, hiring.interview_content_batches TO umbrine_customer;
-            GRANT SELECT, INSERT, DELETE ON hiring.interview_content_exclusions TO umbrine_customer;
+            GRANT SELECT, INSERT, DELETE ON hiring.interview_content_exclusions, hiring.interview_content_exclusion_criteria, hiring.interview_content_exclusion_guidance TO umbrine_customer;
             GRANT SELECT, INSERT, UPDATE ON hiring.interviewers, hiring.opening_interviewer_pools TO umbrine_customer;
             GRANT SELECT, INSERT, UPDATE ON hiring.opening_types, hiring.opening_type_revisions, hiring.opening_type_conversations TO umbrine_customer;
             GRANT SELECT, INSERT, UPDATE, DELETE ON hiring.opening_type_criteria TO umbrine_customer;

@@ -24,6 +24,16 @@ public sealed class HostedEvaluationTests(ITestOutputHelper output)
                 profile.Arguments,
                 token
             );
+        // Native test hosting isolates configuration. Opt in to the eval AppHost's credential store,
+        // then allow CI environment parameters to override it. No other AppHost's secrets are loaded.
+        var savedParameters = new ConfigurationBuilder()
+            .AddUserSecrets("umbrine-evals-apphost", reloadOnChange: false)
+            .AddEnvironmentVariables()
+            .Build()
+            .GetSection("Parameters")
+            .AsEnumerable()
+            .Where(setting => setting.Value is not null);
+        builder.Configuration.AddInMemoryCollection(savedParameters);
         await using var app = await builder.BuildAsync(token);
         await app.StartAsync(token);
         await FiniteResource.RunAsync(app, "inference-evals", output, token);

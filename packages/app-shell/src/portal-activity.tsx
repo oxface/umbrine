@@ -50,7 +50,8 @@ export function PortalActivityIndicator() {
   const activity = useSyncExternalStore(subscribe, current, current);
   const saving = useIsMutating({ predicate: (mutation) => mutation.meta?.activity !== 'work' });
   const working = useIsMutating({ predicate: (mutation) => mutation.meta?.activity === 'work' });
-  const fetching = useIsFetching();
+  // Background refreshes keep their existing content and should not announce page loading.
+  const fetching = useIsFetching({ predicate: (query) => query.state.data === undefined });
   const unsaved = useHasUnsavedChanges();
   const busy = saving + working + activity.jobs > 0 || (!unsaved && fetching > 0);
   const state = saving

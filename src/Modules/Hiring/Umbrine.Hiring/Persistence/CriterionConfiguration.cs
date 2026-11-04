@@ -30,19 +30,46 @@ internal sealed class CriterionRevisionConfiguration
             x.Number,
         });
         builder.Property(x => x.Name).HasMaxLength(200).UseCollation("C");
-        builder.ComplexProperty(
-            x => x.Content,
-            content =>
+        builder.Property(x => x.Description).HasMaxLength(8000);
+        builder
+            .HasMany(x => x.Levels)
+            .WithOne()
+            .HasForeignKey(x => new
             {
-                content.ToJson("ContentJson");
-                HiringConversationJson.ConfigureContent(content);
-            }
-        );
+                x.OrganizationId,
+                x.CriterionId,
+                x.Revision,
+            })
+            .OnDelete(DeleteBehavior.Cascade);
+        builder
+            .Navigation(x => x.Levels)
+            .HasField("levels")
+            .UsePropertyAccessMode(PropertyAccessMode.Field)
+            .AutoInclude();
         builder.Property(x => x.Context).HasMaxLength(16000);
         builder
             .HasOne<AssessmentCriterion>()
             .WithMany()
             .HasForeignKey(x => new { x.OrganizationId, x.CriterionId })
             .OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+internal sealed class CriterionRubricLevelConfiguration
+    : IEntityTypeConfiguration<CriterionRubricLevel>
+{
+    public void Configure(EntityTypeBuilder<CriterionRubricLevel> builder)
+    {
+        builder.ToTable("criterion_rubric_levels");
+        builder.HasKey(x => new
+        {
+            x.OrganizationId,
+            x.CriterionId,
+            x.Revision,
+            x.Key,
+        });
+        builder.Property(x => x.Key).HasMaxLength(100);
+        builder.Property(x => x.Label).HasMaxLength(100);
+        builder.Property(x => x.Description).HasMaxLength(16000);
     }
 }

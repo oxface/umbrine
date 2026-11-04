@@ -92,7 +92,7 @@ internal sealed class CriterionConversations(
         await RunProposalAsync(
             row,
             request.Instruction,
-            () => workflow.StartAsync(row, input, revision.Content, cancellationToken),
+            () => workflow.StartAsync(row, input, revision.ToDraft(), cancellationToken),
             cancellationToken
         );
         await AppendProposalForReviewAsync(row, cancellationToken);
@@ -151,7 +151,7 @@ internal sealed class CriterionConversations(
                 workflow.RunDecisionAsync(
                     row,
                     new(AuthoringReviewDecision.Refine, input),
-                    revision.Content,
+                    revision.ToDraft(),
                     cancellationToken
                 ),
             cancellationToken
@@ -193,7 +193,7 @@ internal sealed class CriterionConversations(
         await workflow.RunDecisionAsync(
             row,
             new(AuthoringReviewDecision.Accept),
-            revision.Content,
+            revision.ToDraft(),
             cancellationToken
         );
         var proposal = row.Proposal ?? throw new HiringConflictException();
@@ -308,9 +308,12 @@ internal sealed class CriterionConversations(
     ) =>
         new(
             revision.Context,
-            revision.Content,
+            revision.ToDraft(),
             instruction,
-            revision.Content.Levels.Select(x => new RatingScaleLevel(x.Key, x.Label)).ToArray(),
+            revision
+                .Levels.OrderBy(level => level.Position)
+                .Select(level => new RatingScaleLevel(level.Key, level.Label))
+                .ToArray(),
             scope
         );
 

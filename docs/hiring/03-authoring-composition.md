@@ -103,9 +103,9 @@ records and Apply calls no models.
 
 Authoring proposals and rubric collections copy incoming lists on construction and `with`
 assignment, and expose read-only views. They are mapped directly as EF complex JSON values:
-conversation rows own `Proposal`, `Catalogue` and `TypeCatalogue`; criterion revisions own
-`Content`. There are no converting proxy properties, mirrored `*Data` records, `Copy()` or
-`ToContract()` methods.
+conversation rows own `Proposal`, `Catalogue` and `TypeCatalogue`. Static business revisions now
+use [relational columns and child tables](03-relational-business-state.md); their transport views
+project aggregate state. There are no application JSON-serialization proxies.
 
 EF 10 rejects an `IReadOnlyList<T>` complex-collection property even when `HasField` points to
 an actual `List<T>`. The mapping therefore ignores only each public collection view and maps its
@@ -115,9 +115,9 @@ application logic or substitute a second payload model. EF uses its native track
 materialization; no value converter or manual JSON serializer is involved. Ordinary callers cannot
 mutate tracked content through returned collections. Both save guards still inspect nested edits.
 
-`DirectAuthoringValues` updates model metadata with empty Up/Down operations. Existing JSONB
-columns and field shapes are retained, without rewriting or backfilling developer records. The
-earlier metadata migrations remain in history.
+The earlier `DirectAuthoringValues` metadata migration remains in history. The later relational
+business migration changes business storage; conversation document mappings retain the native
+encapsulated-collection pattern described here.
 
 Current workflow definitions are `criterion-authoring-v8`, `opening-type-authoring-v4` and
 `opening-authoring-v5`. The parent versions changed because assembly now sends directly to the

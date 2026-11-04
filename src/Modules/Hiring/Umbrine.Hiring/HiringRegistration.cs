@@ -5,6 +5,7 @@ using Umbrine.Hiring.Contracts.Criteria;
 using Umbrine.Hiring.Contracts.InterviewContent;
 using Umbrine.Hiring.Contracts.Interviewers;
 using Umbrine.Hiring.Contracts.Openings;
+using Umbrine.Hiring.Contracts.Openings.Blueprints;
 using Umbrine.Hiring.Contracts.OpeningTypes;
 using Umbrine.Hiring.Criteria;
 using Umbrine.Hiring.Criteria.Authoring;
@@ -14,6 +15,8 @@ using Umbrine.Hiring.InterviewContent.BatchAuthoring;
 using Umbrine.Hiring.Interviewers;
 using Umbrine.Hiring.Openings;
 using Umbrine.Hiring.Openings.Authoring;
+using Umbrine.Hiring.Openings.Blueprints;
+using Umbrine.Hiring.Openings.Blueprints.Authoring;
 using Umbrine.Hiring.Openings.Preparation;
 using Umbrine.Hiring.OpeningTypes;
 using Umbrine.Hiring.OpeningTypes.Authoring;
@@ -38,6 +41,17 @@ public static class HiringRegistration
         services.AddSingleton(new BusinessPermissionDefinition(InterviewerPermissions.Maintain));
         services.AddScoped<InterviewerAuthorization>();
         services.AddScoped<OpeningAuthorization>();
+        services.AddScoped<OpeningBlueprintService>();
+        services.AddScoped<IOpeningBlueprintService>(sp =>
+            sp.GetRequiredService<OpeningBlueprintService>()
+        );
+        services.AddScoped<IOpeningBlueprintAuthoring>(sp =>
+            sp.GetRequiredService<OpeningBlueprintService>()
+        );
+        services.AddScoped<OpeningBlueprintAuthorization>();
+        services.AddScoped<OpeningBlueprintWorkflowRunner>();
+        services.AddScoped<IOpeningBlueprintConversations, OpeningBlueprintConversations>();
+
         services.AddScoped<IOpeningPreparationService, OpeningPreparationService>();
         services.AddSingleton(new BusinessPermissionDefinition(OpeningPermissions.Review));
         services.AddScoped<IInterviewersService, InterviewersService>();

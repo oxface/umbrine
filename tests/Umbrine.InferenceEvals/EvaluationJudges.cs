@@ -1,17 +1,20 @@
 using Microsoft.Extensions.AI;
-using Umbrine.Inference.Foundry;
+using Umbrine.Inference;
 
 namespace Umbrine.InferenceEvals;
 
 public static class EvaluationJudges
 {
-    public static IChatClient CreateClient(FoundryOptions foundry, EvaluationOptions settings) =>
-        FoundryChatClientFactory
-            .Create(foundry, settings.JudgeModel, settings.TimeoutSeconds)
+    public static IChatClient CreateClient(
+        InferenceClientOptions provider,
+        EvaluationOptions settings
+    ) =>
+        InferenceChatClientFactory
+            .Create(provider, settings.JudgeModel, settings.TimeoutSeconds)
             .AsBuilder()
             .ConfigureOptions(options =>
             {
-                options.ModelId = foundry.Deployment(settings.JudgeModel);
+                options.ModelId = provider.Model(settings.JudgeModel);
                 options.MaxOutputTokens = settings.JudgeMaxOutputTokens;
                 options.Reasoning = new()
                 {

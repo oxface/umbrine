@@ -21,7 +21,8 @@ Company-side coordination and assessment, informed by Folio. Hiring is [prioriti
 | [03-authoring-composition.md](03-authoring-composition.md) | Shared typed Criterion sub-workflow, planner ownership, native batch recovery and evaluation targets |
 | [03-interview-content-implementation.md](03-interview-content-implementation.md) | Delivered questions/exercises, rubric links, manual/AI authoring, publication and verification |
 | [03-interview-content-library-implementation.md](03-interview-content-library-implementation.md) | Criterion-first browsing, bulk native drafting, private exclusions and removal lifecycle |
-| [03-interview-content-timing-and-scope.md](03-interview-content-timing-and-scope.md) | Estimated interview minutes, technology applicability/vocabulary and scoped interviewer qualifications |
+| [03-interview-content-timing-and-scope.md](03-interview-content-timing-and-scope.md) | Estimated interview minutes and descriptive technology context on content and criterion qualifications |
+| [03-opening-interview-blueprint-implementation.md](03-opening-interview-blueprint-implementation.md) | Ordered Opening interview sections, independent budgets/history, role handoffs, manual/native AI authoring and source guards |
 | [03-first-authoring-design.md](03-first-authoring-design.md) | Working first-increment proposal: criterion/rubric authoring, editor-local assistance, model evals and native Aspire secret configuration |
 
 ## Ownership and dependencies
@@ -34,3 +35,6 @@ Dependencies: [Personnel](../personnel/index.md), [Projects](../projects/index.m
 - [0002: Share candidate profiles while scoping consideration history](adr/0002-shared-candidates-scoped-considerations.md)
 
 These are retrospective records of existing decisions. Rationale sources and later confirmations are recorded in each ADR.
+
+The [relational business-state increment](03-relational-business-state.md) records current columns,
+child tables, migration/security boundaries and the retained JSON document use cases.

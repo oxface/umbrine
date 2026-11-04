@@ -1,6 +1,6 @@
 using Gloaming.Evaluations;
 using Microsoft.Extensions.Configuration;
-using Umbrine.Inference.Foundry;
+using Umbrine.Inference;
 
 namespace Umbrine.InferenceEvals;
 
@@ -54,7 +54,7 @@ public static partial class EvaluationRunner
                 "The selected matrix exceeds Evaluation:MaxCalls, including judges."
             );
 
-        var foundry = configuration.GetSection("Foundry").Get<FoundryOptions>() ?? new();
+        var provider = configuration.GetSection("Inference").Get<InferenceClientOptions>() ?? new();
         foreach (
             var model in (settings.Calibration ? [] : models).Concat(
                 settings.Judge ? [settings.JudgeModel] : []
@@ -64,11 +64,11 @@ public static partial class EvaluationRunner
             if (model is not ("gpt-6.1-terra" or "gpt-6.1-sol"))
                 throw new ArgumentException("Unknown evaluation model.");
             if (settings.Live)
-                _ = foundry.Deployment(model);
+                _ = provider.Model(model);
         }
 
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        var composition = new AgentEvaluationComposition(suite, settings, foundry, stop);
+        var composition = new AgentEvaluationComposition(suite, settings, provider, stop);
         Console.WriteLine(
             $"{(settings.Calibration ? "LIVE JUDGE CALIBRATION" : settings.Live ? "LIVE" : "OFFLINE FIXTURES")}: {operations} operations; up to {expectedCalls} provider calls including judges; retries=0."
         );

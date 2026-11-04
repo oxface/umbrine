@@ -304,7 +304,7 @@ internal sealed class OpeningTypesService(
                     x.CriterionSlug,
                     x.CriterionRevision,
                     criterion.IsPublished,
-                    criterion.Content
+                    criterion.ToDraft()
                 );
             })
             .ToArray();

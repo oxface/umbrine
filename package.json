@@ -66,7 +66,11 @@
     "evals:interview-content-batches:offline": "pnpm evals:offline --Evaluation:Agent=hiring-interview-content-batch",
     "evals:interview-content-batches:smoke": "pnpm evals:smoke --environment Evaluation__Agent=hiring-interview-content-batch --environment Evaluation__Case=distinct-three --environment Evaluation__MaxCalls=2",
     "evals:interview-content-batches:regression": "pnpm evals:regression --environment Evaluation__Agent=hiring-interview-content-batch --environment Evaluation__MaxCalls=12",
-    "evals:interview-content-batches:calibrate": "pnpm evals:calibrate --environment Evaluation__Agent=hiring-interview-content-batch --environment Evaluation__MaxCalls=6"
+    "evals:interview-content-batches:calibrate": "pnpm evals:calibrate --environment Evaluation__Agent=hiring-interview-content-batch --environment Evaluation__MaxCalls=6",
+    "evals:blueprints:offline": "pnpm evals:offline --Evaluation:Agent=hiring-opening-blueprint",
+    "evals:blueprints:smoke": "pnpm evals:smoke --environment Evaluation__Agent=hiring-opening-blueprint --environment Evaluation__Case=balanced-handoffs --environment Evaluation__MaxCalls=2",
+    "evals:blueprints:regression": "pnpm evals:regression --environment Evaluation__Agent=hiring-opening-blueprint --environment Evaluation__MaxCalls=8",
+    "evals:blueprints:calibrate": "pnpm evals:calibrate --environment Evaluation__Agent=hiring-opening-blueprint --environment Evaluation__MaxCalls=4"
   },
   "type": "module",
   "devDependencies": {

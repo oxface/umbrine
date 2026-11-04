@@ -117,9 +117,11 @@ failures never publish or automatically apply content.
 
 ## Inference configuration and allowances
 
-Foundry uses the existing shared client factory and the criterion agent's Terra/default generation
-settings. Conversations retain both the model selection and resolved deployment alias, and
-resume using that captured alias rather than substituting the model catalog name. Local Aspire only forwards credentials when `Foundry:Enabled=true`. Keep native Aspire
+OpenAI and Foundry use the shared native client factory and the criterion agent's Terra/default
+generation settings. Conversations retain the logical model and resolved provider model/deployment.
+The captured binding stays with that conversation; no provider-switch compatibility bridge is included.
+Apply/discard do not invoke a model.
+Local Aspire uses OpenAI by default; `Inference:Enabled=false` disables credential injection. Keep native Aspire
 parameters in the local AppHost's user-secret store as documented in the [inference guide](../architecture/implementation/03-inference-evals-implementation.md#provider-and-secret-setup).
 No provider key is forwarded to portals, invitation Worker or E2E.
 

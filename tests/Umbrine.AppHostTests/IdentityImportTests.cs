@@ -12,7 +12,7 @@ public sealed class IdentityImportTests
         // Inspect composition only: never start containers or open the developer database.
         await using var builder =
             await DistributedApplicationTestingBuilder.CreateAsync<Projects.Umbrine_Local_AppHost>(
-                ["--Foundry:Enabled=false"],
+                ["--Inference:Enabled=false"],
                 TestContext.Current.CancellationToken
             );
         var identity = Assert.Single(builder.Resources.OfType<KeycloakResource>());

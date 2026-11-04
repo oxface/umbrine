@@ -24,25 +24,52 @@ internal static class CriterionContentPolicy
 
     internal static void Validate(CriterionDraft draft, string context, bool complete)
     {
+        if (draft.Levels is null || draft.Levels.Any(level => level is null))
+            throw new HiringValidationException("hiring.criterion.too-long");
+        Validate(
+            draft.Name,
+            draft.Description,
+            context,
+            draft.Levels.Select(level => new RatingScaleLevel(level.Key, level.Label)).ToArray(),
+            draft.Levels.Select(level => level.Description).ToArray(),
+            complete
+        );
+    }
+
+    internal static void ValidatePublished(CriterionRevisionRow revision) =>
+        Validate(
+            revision.Name,
+            revision.Description,
+            revision.Context,
+            revision.Levels.Select(level => new RatingScaleLevel(level.Key, level.Label)).ToArray(),
+            revision.Levels.Select(level => level.Description).ToArray(),
+            complete: true
+        );
+
+    private static void Validate(
+        string name,
+        string description,
+        string context,
+        IReadOnlyList<RatingScaleLevel> scale,
+        IReadOnlyList<string> levelDescriptions,
+        bool complete
+    )
+    {
         if (
-            draft.Name.Length > 200
-            || draft.Description.Length > 8000
+            name.Length > 200
+            || description.Length > 8000
             || context.Length > 16000
-            || draft.Levels is null
-            || draft.Levels.Any(x => x is null || x.Description.Length > 8000)
+            || levelDescriptions.Any(value => value.Length > 8000)
         )
             throw new HiringValidationException("hiring.criterion.too-long");
 
-        ValidateScale(
-            draft.Levels.Select(x => new RatingScaleLevel(x.Key, x.Label)).ToArray(),
-            complete
-        );
+        ValidateScale(scale, complete);
         if (
             complete
             && (
-                string.IsNullOrWhiteSpace(draft.Name)
-                || string.IsNullOrWhiteSpace(draft.Description)
-                || draft.Levels.Any(x => string.IsNullOrWhiteSpace(x.Description))
+                string.IsNullOrWhiteSpace(name)
+                || string.IsNullOrWhiteSpace(description)
+                || levelDescriptions.Any(string.IsNullOrWhiteSpace)
             )
         )
             throw new HiringValidationException("hiring.criterion.incomplete");

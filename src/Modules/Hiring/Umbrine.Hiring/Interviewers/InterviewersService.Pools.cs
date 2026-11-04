@@ -34,7 +34,7 @@ internal sealed partial class InterviewersService
         await openingAuthorization.EnsureCanMaintainOpeningsAsync(cancellationToken);
         var current = await GetPoolAsync(openingSlug, cancellationToken);
         var opening = await GetRequiredOpeningAsync(openingSlug, cancellationToken);
-        var source = await sources.ResolveAsync(opening.Draft, cancellationToken);
+        var source = await sources.ResolveAsync(opening.ToDraft(), cancellationToken);
         var alreadyCovered = current
             .Coverage.Where(x => x.InterviewerIds.Count > 0)
             .Select(x => x.CriterionSlug)
@@ -49,7 +49,7 @@ internal sealed partial class InterviewersService
             .Select(profile =>
             {
                 var coverage = InterviewerCoverage.Resolve(
-                    opening.Draft,
+                    opening.ToDraft(),
                     source,
                     [ToMember(profile)]
                 );
@@ -131,7 +131,7 @@ internal sealed partial class InterviewersService
         CancellationToken cancellationToken
     )
     {
-        var source = await sources.ResolveAsync(opening.Draft, cancellationToken);
+        var source = await sources.ResolveAsync(opening.ToDraft(), cancellationToken);
         var profiles = await InterviewerQueries
             .ExpertiseFor(db, pool?.PersonIds ?? [])
             .ToArrayAsync(cancellationToken);
@@ -143,7 +143,7 @@ internal sealed partial class InterviewersService
         return new(
             pool?.Version ?? 0,
             members,
-            InterviewerCoverage.Resolve(opening.Draft, source, members)
+            InterviewerCoverage.Resolve(opening.ToDraft(), source, members)
         );
     }
 

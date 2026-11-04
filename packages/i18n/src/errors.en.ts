@@ -1,4 +1,8 @@
 export default {
+  'hiring.blueprint.invalid':
+    'Check blueprint fields, section identities and positive minute budgets.',
+  'hiring.blueprint.criterion-invalid':
+    'Select assessment areas from this Opening’s included criteria.',
   'hiring.content.not-found': 'This interview content is unavailable.',
   'hiring.content.duplicate':
     'This repeats existing or excluded content. Refine the proposal to use a distinct assessment angle.',

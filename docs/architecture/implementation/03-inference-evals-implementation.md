@@ -12,7 +12,7 @@ OpenAI transport **2.14.0**. NuGet locks retain the resolved dependency graph.
 
 | Owner | Responsibility |
 | --- | --- |
-| `Umbrine.Inference/Foundry/FoundryChatClientFactory.cs` | Endpoint/credential composition, configurable SDK timeout, zero SDK retries and native stateless `IChatClient` adapter |
+| `Umbrine.Inference/InferenceChatClientFactory.cs` | Endpoint/credential composition, configurable SDK timeout, zero SDK retries and native stateless `IChatClient` adapter |
 | `Hiring/Criteria/Authoring/CriterionDraftAgent.cs` | Agent identity, static instructions, native typed response conversion, generation defaults and session history |
 | `Hiring/Criteria/Authoring/CriterionAuthoringWorkflow.cs` | Native graph, agent binding, typed review port and accept/refine/discard decisions |
 | MAF runtime | Agent/session execution, history, native tool handling, graph routing, pending requests and checkpoint serialization/restoration |
@@ -22,7 +22,7 @@ OpenAI transport **2.14.0**. NuGet locks retain the resolved dependency graph.
 | `Gloaming.Evaluations` | Case/tag selection, bounded matrix, shared physical-call cap, strict metric gate, baseline comparisons and typed ledger |
 | Shared Umbrine eval helpers | Configuration, judge client options, expected-negative calibration policy and Microsoft native report writers |
 
-`IChatClient` is the vendor-neutral boundary consumed by the agent and graph. The Foundry
+`IChatClient` is the vendor-neutral boundary consumed by the agent and graph. The selected OpenAI/Foundry
 factory returns the official native adapter; it does not overwrite sampling/reasoning settings,
 inspect completion events, or translate every provider exception. The SDK timeout defaults to
 **900 seconds**, is configurable and has no five-minute ceiling. A caller can cancel earlier;
@@ -234,24 +234,39 @@ The [research](../research/03-agent-framework-research.md) records those boundar
 
 ## Provider and secret setup
 
-Foundry's OpenAI v1 Responses endpoint uses `AsIChatClientWithStoredOutputDisabled`. Response
-storage stays disabled; the native adapter retains reasoning continuity for client-managed
-sessions. Provider errors stay native inside the execution path. The eval runner records only
-sanitized classifications/types, never raw provider error text or credentials. Future customer
-endpoints must map failures at their application boundary.
+Direct OpenAI is the local/live-evaluation default as of 4 November 2026, following the
+end of the Azure trial. `Inference:Provider` selects `OpenAI` or `Foundry`; this changes only
+client composition. MAF agents, native graphs, durable history/checkpoints, allowance admission,
+Microsoft evaluators and native reports retain their existing ownership.
 
-Defaults derive from `Foundry:ResourceName`:
+Both providers use the official Responses SDK and `AsIChatClientWithStoredOutputDisabled`.
+Storage stays disabled, timeouts default to 900 seconds and SDK retries remain zero. Generation
+options still belong to agents/callers. Provider errors stay native internally; application/eval
+boundaries expose sanitized classifications, never raw provider responses or credentials.
 
-| Setting | Derived value |
-| --- | --- |
-| `Foundry:ResourceEndpoint` | `https://{resource}.services.ai.azure.com/` |
-| `Foundry:OpenAIEndpoint` | `https://{resource}.openai.azure.com/openai/v1/` |
+For OpenAI, the endpoint is `https://api.openai.com/v1/`. Logical Terra/Sol selections default
+to `gpt-6.1-terra` / `gpt-6.1-sol`; optional `Inference:OpenAI:TerraModel` and `SolModel` settings
+can pin concrete model IDs. The [official model catalogue](https://developers.openai.com/api/docs/models)
+and [API authentication reference](https://developers.openai.com/api/reference/overview) were checked
+on 4 November 2026. No Azure resource name or deployment alias is required.
 
-Explicit HTTPS overrides remain available; OpenAI paths include `/openai/v1/`. URL credentials,
-queries and fragments are rejected. Deployment aliases are independent of model catalog IDs.
-Only Responses is used now; transcription remains future work.
+Start the local or manual eval AppHost, then use dashboard
+**Enter values** and **Save to user secret** for **`openai-api-key`**. Only Server (local) or the
+evaluator (live evals) receives it, as `Inference__OpenAI__ApiKey`. Local injection can be disabled
+with `Inference:Enabled=false`. E2E stays deterministic and receives no provider credentials;
+portals, Operator and the email Worker receive none.
 
-Start the eval AppHost in live mode and use dashboard **Enter values** and **Save to user secret**:
+The manual eval AppHost exposes provider parameters by default; its evaluator still requires an
+explicit start. Offline profiles pass `Evaluation:Live=false` and need no key. Native hosted eval/config
+checks explicitly load the eval store and CI environment parameters; native test hosting otherwise
+isolates those inputs.
+
+Each AppHost keeps its own store: `umbrine-local-apphost` and `umbrine-evals-apphost`. Save the
+key in both dashboards for both workloads. Matching parameter names alone do not share secrets.
+Other projects under the same OS user can deliberately load a store by its `UserSecretsId`.
+Credentials are neither copied by scripts nor stored in the repository.
+
+Foundry remains an explicit alternative with `Inference:Provider=Foundry`:
 
 | Parameter | Value |
 | --- | --- |
@@ -260,10 +275,14 @@ Start the eval AppHost in live mode and use dashboard **Enter values** and **Sav
 | `foundry-terra-deployment` | Deployment alias when Terra is selected |
 | `foundry-sol-deployment` | Deployment alias when Sol is selected |
 
-Values persist under `Parameters:{parameter-name}` in `umbrine-evals-apphost` or
-`umbrine-local-apphost`. Each AppHost retains its own store; other projects under the same OS
-user can load it by `UserSecretsId`. Matching parameter names alone do not share secrets.
-Local startup forwards credentials only with `Foundry:Enabled=true`, only to Server. The Hiring criterion authoring handler now uses this configuration. E2E, portals and the email Worker receive none.
+Optional `Inference:Foundry:ResourceEndpoint` / `OpenAIEndpoint` override the derived
+`https://{resource}.services.ai.azure.com/` / `https://{resource}.openai.azure.com/openai/v1/`.
+Only HTTPS without URL credentials, queries or fragments is admitted. Deployment aliases remain
+independent from logical model IDs. Existing saved Foundry parameters remain unused under OpenAI.
+New conversations capture the selected provider's model/deployment binding. There is no provider-switch
+migration for pending conversations; start a new conversation if a captured deployment is unavailable.
+Apply/discard make no model call.
+Transcription is still future scope.
 
 ## Evaluation runners and commands
 
@@ -355,6 +374,11 @@ for the same four profiles. Batch regression runs six cases with a twelve-call c
 the configured production Terra model and a separate Sol judge. The [library implementation](../../hiring/03-interview-content-library-implementation.md#verification)
 records semantic duplicate/exclusion controls. The [timing/scope increment](../../hiring/03-interview-content-timing-and-scope.md#verification-and-evaluation) adds metadata guards, current native report locations and the latest bounded run.
 
+`evals:blueprints:{offline,smoke,regression,calibrate}` selects `hiring-opening-blueprint`.
+The four-case regression cap is eight provider calls; four fixed judge controls use four calls.
+The [blueprint implementation](../../hiring/03-opening-interview-blueprint-implementation.md#evaluation-and-verification)
+records native report evidence, protected-section/budget checks and the synthetic-data boundary.
+
 `evals:config` resolves the saved key/resource/deployment parameters through the eval AppHost's
 normal configuration, including both model deployments. It neither starts the evaluator nor
 makes provider calls. It is an explicit local/credentialed-CI check, not part of the ordinary
@@ -384,9 +408,8 @@ copying script or additional secret store is introduced. Native test disposal re
 resources; result artifacts are retained.
 
 CI invokes the same pnpm commands after pinned npm CLI and .NET setup. Provide live credentials
-as environment-backed Aspire parameters (`Parameters__foundry-api-key`,
-`Parameters__foundry-resource`, `Parameters__foundry-terra-deployment` and
-`Parameters__foundry-sol-deployment`) from CI secrets; a hosted runner does not inherit the VM's
+as environment-backed Aspire parameters (`Parameters__openai-api-key` for OpenAI, or the
+Foundry parameters above when explicitly selected) from CI secrets; a hosted runner does not inherit the VM's
 user-secret store. No key goes to ordinary E2E. Current CI exercises profile tests, offline fixtures,
 the offline hosted evaluator and the native-hosted Playwright suite. Paid runs remain explicit;
 no nightly job is configured.

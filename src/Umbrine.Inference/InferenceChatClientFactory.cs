@@ -4,12 +4,12 @@ using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
 using OpenAI.Responses;
 
-namespace Umbrine.Inference.Foundry;
+namespace Umbrine.Inference;
 
-public static class FoundryChatClientFactory
+public static class InferenceChatClientFactory
 {
     public static IChatClient Create(
-        FoundryOptions options,
+        InferenceClientOptions options,
         string model,
         int timeoutSeconds = 900,
         HttpClient? transport = null
@@ -22,7 +22,7 @@ public static class FoundryChatClientFactory
 #pragma warning disable OPENAI001, MAAI001
         var settings = new ResponsesClientOptions
         {
-            Endpoint = options.ResolveEndpoints().OpenAI,
+            Endpoint = options.Endpoint,
             RetryPolicy = new ClientRetryPolicy(maxRetries: 0),
             NetworkTimeout = TimeSpan.FromSeconds(timeoutSeconds),
         };
@@ -30,7 +30,7 @@ public static class FoundryChatClientFactory
             settings.Transport = new HttpClientPipelineTransport(transport);
 
         var client = new ResponsesClient(new ApiKeyCredential(options.ApiKey), settings);
-        return client.AsIChatClientWithStoredOutputDisabled(options.Deployment(model));
+        return client.AsIChatClientWithStoredOutputDisabled(options.Model(model));
 #pragma warning restore OPENAI001, MAAI001
     }
 }

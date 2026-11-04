@@ -21,14 +21,14 @@ internal sealed class PersonnelDirectory(
         return (
             await db
                 .People.AsNoTracking()
-                .Where(x => x.RecordedName != null)
-                .OrderBy(x => x.RecordedName)
+                .Where(x => x.RecordedProfile != null)
+                .OrderBy(x => x.RecordedProfile!.DisplayName)
                 .ThenBy(x => x.Id)
                 .Select(x => new
                 {
                     x.Id,
                     x.Slug,
-                    x.RecordedName,
+                    RecordedName = x.RecordedProfile!.DisplayName,
                     x.LinkedUserId,
                 })
                 .ToArrayAsync(cancellationToken)

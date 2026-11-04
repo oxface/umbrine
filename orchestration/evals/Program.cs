@@ -4,7 +4,7 @@ using Umbrine.Orchestration;
 var builder = DistributedApplication.CreateBuilder(args);
 builder.Configuration["ASPIRE_PROXYLESS_ENDPOINT_PORT_RANGE"] ??= "27000-27999";
 
-var live = builder.Configuration.GetValue<bool>("Evaluation:Live");
+var live = builder.Configuration.GetValue("Evaluation:Live", true);
 var evaluator = builder
     .AddProject<Projects.Umbrine_InferenceEvals>("inference-evals", launchProfileName: null)
     .WithEnvironment("Evaluation__Live", live ? "true" : "false")
@@ -48,7 +48,7 @@ if (live)
     if (builder.Configuration.GetValue<bool>("Evaluation:Judge"))
         models += "," + (builder.Configuration["Evaluation:JudgeModel"] ?? "gpt-6.1-sol");
 
-    FoundryDevelopment.ConfigureClient(builder, evaluator, models);
+    InferenceDevelopment.ConfigureClient(builder, evaluator, models);
 }
 
 await builder.Build().RunAsync();
