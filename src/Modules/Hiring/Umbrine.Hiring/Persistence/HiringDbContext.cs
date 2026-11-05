@@ -7,6 +7,7 @@ using Gloaming.Tenancy;
 using Microsoft.EntityFrameworkCore;
 using Umbrine.Hiring.Candidates;
 using Umbrine.Hiring.Considerations;
+using Umbrine.Hiring.Considerations.Preparation;
 using Umbrine.Hiring.Criteria;
 using Umbrine.Hiring.InterviewContent;
 using Umbrine.Hiring.Interviewers;
@@ -58,12 +59,34 @@ public sealed class HiringDbContext(
 
     internal DbSet<Candidate> Candidates => Set<Candidate>();
     internal DbSet<Consideration> Considerations => Set<Consideration>();
+    internal DbSet<InterviewPreparation> InterviewPreparations => Set<InterviewPreparation>();
     internal DbSet<CandidateBriefConversationRow> CandidateBriefConversations =>
         Set<CandidateBriefConversationRow>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema("hiring");
+        modelBuilder
+            .Entity<InterviewPreparation>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<PreparedSection>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<PreparedMaterialRow>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
         modelBuilder
             .Entity<Candidate>()
             .HasTenantOwnership(

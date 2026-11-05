@@ -1,3 +1,4 @@
+import { InterviewPreparationView } from './preparation/InterviewPreparationView';
 import { useState } from 'react';
 import { ArrowUpRightIcon, FileTextIcon } from 'lucide-react';
 import { Button } from '@umbrine/ui/components/button';
@@ -258,6 +259,21 @@ function ConsiderationRecord({
               />
             ),
           },
+          ...(permissions.canViewContent && permissions.canViewInterviewers
+            ? [
+                {
+                  value: 'preparation',
+                  label: t(($) => $['interviewPreparation.title']),
+                  content: (
+                    <InterviewPreparationView
+                      organizationSlug={organizationSlug}
+                      considerationSlug={initial.slug}
+                      editable={canMaintain && !briefPending && !editor.dirty && !editor.pending}
+                    />
+                  ),
+                },
+              ]
+            : []),
           {
             value: 'history',
             label: t(($) => $['history']),

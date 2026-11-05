@@ -6,10 +6,12 @@ using Umbrine.Hiring.Candidates;
 using Umbrine.Hiring.Considerations;
 using Umbrine.Hiring.Considerations.Briefs;
 using Umbrine.Hiring.Considerations.Briefs.Authoring;
+using Umbrine.Hiring.Considerations.Preparation;
 using Umbrine.Hiring.Contracts.Authoring;
 using Umbrine.Hiring.Contracts.Candidates;
 using Umbrine.Hiring.Contracts.Considerations;
 using Umbrine.Hiring.Contracts.Considerations.Briefs;
+using Umbrine.Hiring.Contracts.Considerations.Preparation;
 using Umbrine.Hiring.Contracts.Criteria;
 using Umbrine.Hiring.Contracts.InterviewContent;
 using Umbrine.Hiring.Contracts.Interviewers;
@@ -50,6 +52,7 @@ public static class HiringRegistration
         services.AddScoped<CandidateAudit>();
         services.AddScoped<ICandidatesService, CandidatesService>();
         services.AddScoped<IConsiderationsService, ConsiderationsService>();
+        services.AddScoped<IInterviewPreparationService, InterviewPreparationService>();
         services.AddScoped<CandidateBriefService>();
         services.AddScoped<ICandidateBriefService>(sp =>
             sp.GetRequiredService<CandidateBriefService>()

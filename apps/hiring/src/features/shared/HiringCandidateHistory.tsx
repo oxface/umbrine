@@ -1,3 +1,4 @@
+import { PreparationHistorySnapshot } from '../considerations/preparation/PreparationHistorySnapshot';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useAccount } from '@umbrine/auth';
@@ -21,6 +22,7 @@ const eventKeys = {
   'consideration.context-saved': 'cases.saved',
   'consideration.archived': 'cases.archived',
   'consideration.restored': 'cases.restored',
+  'consideration.interview-prepared': 'interviewPreparation.saved',
   'consideration.brief-saved': 'brief.saved',
   'consideration.brief-applied': 'brief.applied',
 } as const;
@@ -76,6 +78,7 @@ function CandidateHistorySnapshot({ payload }: { payload: unknown }) {
   const { t } = useTranslation('hiring');
   if (!payload || typeof payload !== 'object') return null;
   const data = payload as Record<string, unknown>;
+  if (data.Preparation) return <PreparationHistorySnapshot payload={data.Preparation} />;
   const sources = (data.Sources ?? {}) as Record<string, unknown>;
   const profile = (data.Profile ?? {}) as Record<string, unknown>;
   const context = (data.Context ?? {}) as Record<string, unknown>;

@@ -1332,6 +1332,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/organizations/{organizationSlug}/hiring/considerations/{considerationSlug}/interview-preparation': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['GetInterviewPreparation'];
+    put: operations['SaveInterviewPreparation'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/organizations/{organizationSlug}/hiring/considerations/{considerationSlug}': {
     parameters: {
       query?: never;
@@ -1388,6 +1404,22 @@ export interface paths {
       cookie?: never;
     };
     get: operations['GetCandidateBriefConversation'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/hiring/considerations/{considerationSlug}/interview-preparation/materials': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['ListInterviewPreparationMaterials'];
     put?: never;
     post?: never;
     delete?: never;
@@ -2936,6 +2968,38 @@ export interface components {
       signals: string;
       followUps: string;
     };
+    InterviewPreparationDetail: {
+      considerationSlug: string;
+      /** Format: int64 */
+      version: number | string;
+      sourceVersion: string;
+      isSourceChanged: boolean;
+      name: string;
+      /** Format: int32 */
+      totalMinutes: null | number | string;
+      sections: components['schemas']['PreparedInterviewSection'][];
+      selectedMaterials: components['schemas']['PreparationMaterial'][];
+      analysis: components['schemas']['InterviewSectionFeasibility'][];
+      blueprint: components['schemas']['OpeningBlueprintDetail'];
+      pool: components['schemas']['OpeningInterviewerPoolDetail'];
+    };
+    InterviewSectionFeasibility: {
+      sectionKey: string;
+      /** Format: int32 */
+      availableKnownMinutes: number | string;
+      /** Format: int32 */
+      availableUnknownDurations: number | string;
+      /** Format: int32 */
+      selectedKnownMinutes: number | string;
+      /** Format: int32 */
+      selectedUnknownDurations: number | string;
+      warningCodes: string[];
+    };
+    InterviewSectionSelection: {
+      sectionKey: string;
+      participantIds: string[];
+      materials: components['schemas']['PreparedMaterial'][];
+    };
     InvitationPreview: {
       organizationName: string;
       organizationSlug: string;
@@ -3507,6 +3571,15 @@ export interface components {
       /** Format: int32 */
       totalCount: number | string;
     };
+    PagedResultOfPreparationMaterial: {
+      items: components['schemas']['PreparationMaterial'][];
+      /** Format: int32 */
+      pageIndex: number | string;
+      /** Format: int32 */
+      pageSize: number | string;
+      /** Format: int32 */
+      totalCount: number | string;
+    };
     PersonAccountLink: {
       /** Format: uuid */
       userId: string;
@@ -3632,6 +3705,28 @@ export interface components {
       hasUnappliedChanges: boolean;
       /** Format: int64 */
       version: number | string;
+    };
+    PreparationMaterial: {
+      slug: string;
+      /** Format: int32 */
+      revision: number | string;
+      kind: components['schemas']['InterviewContentKind'];
+      name: string;
+      /** Format: int32 */
+      estimatedMinutes: null | number | string;
+      technologyContext: null | string;
+      criterionSlugs: string[];
+    };
+    PreparedInterviewSection: {
+      section: components['schemas']['OpeningBlueprintSection'];
+      selection: components['schemas']['InterviewSectionSelection'];
+    };
+    PreparedMaterial: {
+      slug: string;
+      /** Format: int32 */
+      revision: number | string;
+      /** Format: uuid */
+      personId: string;
     };
     ProblemDetails: {
       type?: null | string;
@@ -3799,6 +3894,12 @@ export interface components {
       qualifications: components['schemas']['InterviewerQualification'][];
       technologies: string[];
       notes: string;
+    };
+    SaveInterviewPreparation: {
+      sections: components['schemas']['InterviewSectionSelection'][];
+      /** Format: int64 */
+      expectedVersion: number | string;
+      expectedSourceVersion: string;
     };
     SaveOpeningBlueprint: {
       content: components['schemas']['OpeningBlueprintContent'];
@@ -11140,6 +11241,146 @@ export interface operations {
       };
     };
   };
+  GetInterviewPreparation: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        considerationSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['InterviewPreparationDetail'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  SaveInterviewPreparation: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        considerationSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SaveInterviewPreparation'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['InterviewPreparationDetail'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
   GetHiringConsideration: {
     parameters: {
       query?: never;
@@ -11338,6 +11579,71 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['CandidateBriefConversation'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ListInterviewPreparationMaterials: {
+    parameters: {
+      query: {
+        sectionKey: string;
+        personId: string;
+        PageIndex?: number | string;
+        PageSize?: number | string;
+        search?: string;
+      };
+      header?: never;
+      path: {
+        organizationSlug: string;
+        considerationSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PagedResultOfPreparationMaterial'];
         };
       };
       /** @description Unauthorized */

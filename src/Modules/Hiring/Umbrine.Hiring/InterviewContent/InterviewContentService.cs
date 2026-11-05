@@ -82,7 +82,7 @@ internal sealed partial class InterviewContentService(
         var revisions = await db
             .InterviewContentRevisions.Where(x => x.ItemId == item.Id)
             .ToArrayAsync(cancellationToken);
-        // Published snapshots and durable authoring references are retained. Future plan references must also block deletion.
+        // Preparation selects only published snapshots, which are retained together with authoring references.
         var retained =
             item.PublishedNumber is not null
             || await db.InterviewContentConversations.AnyAsync(

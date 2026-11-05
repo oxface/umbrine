@@ -1,4 +1,11 @@
 export default {
+  'hiring.preparation.invalid':
+    'Review section assignments and selected material against the current blueprint.',
+  'hiring.preparation.participant-unavailable':
+    'Choose an available interviewer from this Opening’s pool.',
+  'hiring.preparation.material-unavailable':
+    'This material is unavailable for the selected person and section. Review qualifications, revisions or choose another item.',
+
   'text-formatting.input-invalid':
     'Enter text within the formatting input limit. Nothing was truncated.',
   'hiring.candidate.invalid': 'Check candidate profile values and field limits.',
