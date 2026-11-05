@@ -25,10 +25,28 @@ public static class CandidateBriefFixtureResponses
             !string.IsNullOrWhiteSpace(input.Sources.CvText) ? new[] { "cv" }
             : !string.IsNullOrWhiteSpace(input.Sources.ScreeningNotes) ? new[] { "screening-notes" }
             : [];
+        if (!string.IsNullOrWhiteSpace(input.Sources.BackgroundNotes))
+            sources = [.. sources, "candidate-background"];
         var content = input.PreviousProposal is { } previous
             ? previous with
             {
                 Summary = previous.Summary + " Verify the reported experience through discussion.",
+                Findings = previous
+                    .Findings.Select(f =>
+                        f with
+                        {
+                            SourceKeys = f.SourceKeys.Where(sources.Contains).ToArray(),
+                            Warnings = f
+                                .Warnings.Select(w =>
+                                    w with
+                                    {
+                                        SourceKeys = w.SourceKeys.Where(sources.Contains).ToArray(),
+                                    }
+                                )
+                                .ToArray(),
+                        }
+                    )
+                    .ToArray(),
             }
             : new CandidateBriefContent(
                 "Source claims are unverified preparation context; confirm relevant experience in the interview.",
@@ -39,7 +57,17 @@ public static class CandidateBriefFixtureResponses
                         "",
                         "The supplied sources do not establish proficiency; ask for concrete examples.",
                         sources
-                    ))
+                    )
+                    {
+                        Warnings =
+                        [
+                            new(
+                                CandidateBriefWarningKind.MissingEvidence,
+                                "The sources do not describe a concrete failure-recovery example; clarify this in the interview.",
+                                sources
+                            ),
+                        ],
+                    })
                     .ToArray()
             );
         return new(

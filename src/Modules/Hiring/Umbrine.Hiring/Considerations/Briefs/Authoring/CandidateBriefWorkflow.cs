@@ -8,7 +8,7 @@ namespace Umbrine.Hiring.Considerations.Briefs.Authoring;
 
 public static class CandidateBriefWorkflow
 {
-    public const string DefinitionVersion = "candidate-brief-authoring-v1";
+    public const string DefinitionVersion = "candidate-brief-authoring-v3";
 
     public static Workflow Build(
         IChatClient client,

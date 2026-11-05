@@ -25,6 +25,7 @@ internal sealed class ConsiderationConfiguration : IEntityTypeConfiguration<Cons
         builder.Property(x => x.Slug).HasMaxLength(100);
         builder.Property(x => x.Version).IsConcurrencyToken();
         builder.Property(x => x.CvText).HasMaxLength(250000);
+        builder.Property(x => x.BackgroundNotes).HasMaxLength(128000);
         builder.Property(x => x.ScreeningNotes).HasMaxLength(128000);
         builder.Property(x => x.BriefSummary).HasMaxLength(32000);
         builder.Property(x => x.BriefSourceVersion).HasMaxLength(64);
@@ -68,5 +69,20 @@ internal sealed class CandidateBriefFindingConfiguration
         builder.Property(x => x.ToVerify).HasMaxLength(16000);
         builder.Ignore(x => x.SourceKeys);
         builder.PrimitiveCollection<string[]>("sourceKeys").HasColumnName("SourceKeys");
+        builder
+            .HasMany(x => x.Warnings)
+            .WithOne()
+            .HasForeignKey(x => new
+            {
+                x.OrganizationId,
+                x.ConsiderationId,
+                x.CriterionSlug,
+            })
+            .OnDelete(DeleteBehavior.Cascade);
+        builder
+            .Navigation(x => x.Warnings)
+            .HasField("warnings")
+            .UsePropertyAccessMode(PropertyAccessMode.Field)
+            .AutoInclude();
     }
 }

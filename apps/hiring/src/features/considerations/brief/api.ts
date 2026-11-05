@@ -2,6 +2,8 @@ import { client, unwrap } from '@umbrine/api-client';
 import type { components } from '@umbrine/api-client/schema';
 export type CandidateBrief = components['schemas']['CandidateBriefDetail'];
 export type CandidateBriefContent = components['schemas']['CandidateBriefContent'];
+export type CandidateBriefWarning = components['schemas']['CandidateBriefWarning'];
+export type CandidateBriefWarningKind = components['schemas']['CandidateBriefWarningKind'];
 export type CandidateBriefConversation = components['schemas']['CandidateBriefConversation'];
 const path = (organizationSlug: string, considerationSlug: string) => ({
   path: { organizationSlug, considerationSlug },

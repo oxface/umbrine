@@ -90,6 +90,7 @@ export function useHiringRecordEditor<
       save.reset();
       mutate(values);
     },
+    acknowledgeSavedRecord: acknowledge,
     replaceFromSavedRecord,
   };
 }

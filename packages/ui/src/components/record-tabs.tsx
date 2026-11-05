@@ -5,13 +5,15 @@ export function RecordTabs({
   label,
   items,
   keepMounted = false,
+  defaultValue,
 }: {
   label: string;
   keepMounted?: boolean;
+  defaultValue?: string;
   items: { value: string; label: string; content: ReactNode }[];
 }) {
   return (
-    <Tabs defaultValue={items[0]?.value} className="min-w-0 gap-6">
+    <Tabs defaultValue={defaultValue ?? items[0]?.value} className="min-w-0 gap-6">
       <TabsList
         aria-label={label}
         variant="line"

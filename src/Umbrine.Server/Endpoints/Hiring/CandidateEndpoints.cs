@@ -34,6 +34,38 @@ internal static class CandidateEndpoints
             .WithName("ListHiringCandidates");
         candidates
             .MapGet(
+                "/matches",
+                (
+                    string organizationSlug,
+                    ICandidatesService service,
+                    CancellationToken cancellationToken,
+                    string? email = null,
+                    string? externalSystem = null,
+                    string? externalReference = null
+                ) =>
+                    service.FindMatchesAsync(
+                        email,
+                        externalSystem,
+                        externalReference,
+                        cancellationToken
+                    )
+            )
+            .WithName("FindHiringCandidateMatches");
+        writes
+            .MapPut(
+                "/{candidateSlug}/sources",
+                (
+                    string organizationSlug,
+                    string candidateSlug,
+                    SaveCandidateSources request,
+                    ICandidatesService service,
+                    CancellationToken cancellationToken
+                ) => service.SaveSourcesAsync(candidateSlug, request, cancellationToken)
+            )
+            .WithName("SaveHiringCandidateSources");
+        TextFormattingEndpoints.MapCandidates(writes);
+        candidates
+            .MapGet(
                 "/{candidateSlug}",
                 (
                     string organizationSlug,

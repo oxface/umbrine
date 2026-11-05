@@ -43,9 +43,15 @@ internal static class CandidateQueries
         new(
             candidate.Slug,
             candidate.Version,
-            new(candidate.Name, candidate.Email, candidate.ExternalReference),
+            new(candidate.Name, candidate.Email, candidate.ExternalReference)
+            {
+                ExternalSystem = candidate.ExternalSystem,
+            },
             candidate.IsArchived
-        );
+        )
+        {
+            Sources = new(candidate.CvText, candidate.BackgroundNotes),
+        };
 
     internal static CandidateSummary ToSummary(this Candidate candidate) =>
         new(candidate.Slug, candidate.Name, candidate.Email, candidate.IsArchived);
@@ -82,6 +88,7 @@ internal static class CandidateFilters
                 EF.Functions.ILike(x.Name, pattern, "\\")
                 || EF.Functions.ILike(x.Email, pattern, "\\")
                 || EF.Functions.ILike(x.ExternalReference, pattern, "\\")
+                || EF.Functions.ILike(x.ExternalSystem, pattern, "\\")
             );
         }
 

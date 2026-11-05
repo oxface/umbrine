@@ -17,7 +17,11 @@ export function CandidateBriefAssistant({
       messages={(conversation?.messages ?? []).map((message) => ({
         ...message,
         content: message.proposal ? (
-          <CandidateBriefPreview content={message.proposal} opening={editor.record.opening} />
+          <CandidateBriefPreview
+            content={message.proposal}
+            opening={editor.record.opening}
+            context={editor.record.context}
+          />
         ) : undefined,
       }))}
       pending={assistant.pending}
@@ -29,7 +33,11 @@ export function CandidateBriefAssistant({
       proposal={
         conversation?.status === 'review' &&
         conversation.proposal && (
-          <CandidateBriefPreview content={conversation.proposal} opening={editor.record.opening} />
+          <CandidateBriefPreview
+            content={conversation.proposal}
+            opening={editor.record.opening}
+            context={editor.record.context}
+          />
         )
       }
       onSend={assistant.send}

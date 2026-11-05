@@ -17,5 +17,8 @@ internal sealed class CandidateConfiguration : IEntityTypeConfiguration<Candidat
         builder.Property(x => x.Name).HasMaxLength(200).UseCollation("C");
         builder.Property(x => x.Email).HasMaxLength(320);
         builder.Property(x => x.ExternalReference).HasMaxLength(2000);
+        builder.Property(x => x.ExternalSystem).HasMaxLength(100);
+        builder.Property(x => x.CvText).HasMaxLength(250000);
+        builder.Property(x => x.BackgroundNotes).HasMaxLength(128000);
     }
 }

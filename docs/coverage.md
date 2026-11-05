@@ -98,15 +98,22 @@ Fresh-context cross-slice and assessment-consistency checks found no foundationa
 
 ## Latest Hiring technical verification
 
-The 4 November [candidate/context/brief increment](hiring/03-candidates-and-briefs-implementation.md)
-adds shared candidate profiles, private Opening considerations, manual/native briefs and source
-change checks. Its 240 integration, 196 unit and three architecture cases pass, alongside the
-desktop/mobile and prepared-account browser journeys. Four live synthetic cases and four judge
-controls use twelve calls total with native reports retained. The additive local migration is
-recorded and the Server/Hiring portal are healthy; founder acceptance remains pending. Named
-participants, selected questions, capture, independent feedback and progression remain subsequent
-work. Existing customer roles require explicit new grants; maintenance does not imply view-all.
+The [candidate/context/brief increment](hiring/03-candidates-and-briefs-implementation.md) adds
+shared profiles, private Opening considerations, manual/native briefs and source-change checks.
+The founder accepted the initial generation/Apply and shared formatting/focus UI. Its 5 November
+[structured source-warning extension](hiring/03-candidates-and-briefs-implementation.md#structured-source-warnings-5-november-2026)
+adds editable missing-evidence, reported-mismatch and conflicting-source warnings. All 249
+integration and 215 unit/policy cases, the isolated desktop/mobile browser journey, nine live
+synthetic cases and eight judge controls pass; native reports are retained. The founder accepted the warning UI on a real brief. Named participants, selected questions, capture, independent
+feedback and progression remain subsequent work. Customer roles require explicit grants;
+maintenance does not imply view-all, and source warnings imply no assessment or hiring decision.
 
+The [candidate source-reuse follow-up](hiring/03-candidates-and-briefs-implementation.md#candidate-source-reuse-and-opening-first-entry-5-november-2026)
+adds shared CV/background notes, explicit per-Opening CV refresh, advisory identity hints and
+Opening-first candidate registration. The [explicit background-source follow-up](hiring/03-candidates-and-briefs-implementation.md#explicit-background-note-context-5-november-2026)
+keeps optional candidate background separate from screening and requires an explicit source
+selection before the brief assistant receives it. The implementation record owns verification
+and acceptance.
 
 The 4 November [blueprint checkpoint](hiring/03-opening-interview-blueprint-implementation.md#founder-checkpoint-4-november-2026)
 includes founder acceptance of a first assistant proposal from limited instructions and Apply to a

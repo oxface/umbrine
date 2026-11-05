@@ -7,6 +7,12 @@ namespace Umbrine.Hiring.Contracts.Authoring;
 /// version checks, business audit and dependent-source invalidation remain authoritative.</remarks>
 public interface IHiringTextFormatting
 {
+    Task<FormattedText> FormatCandidateTextAsync(
+        string candidateSlug,
+        TextFormattingRequest request,
+        CancellationToken cancellationToken
+    );
+
     Task<FormattedText> FormatConsiderationTextAsync(
         string considerationSlug,
         TextFormattingRequest request,

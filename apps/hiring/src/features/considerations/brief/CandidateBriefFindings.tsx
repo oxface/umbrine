@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { candidateBriefSources } from './candidate-brief-sources';
+import { useEffect, useRef, useState } from 'react';
 import { useTable, type ColumnDef } from '@tanstack/react-table';
 import { PlusIcon, Trash2Icon } from 'lucide-react';
 import { useTranslation } from '@umbrine/i18n';
@@ -17,11 +18,26 @@ import { TextField } from '@umbrine/ui/components/text-field';
 import { Checkbox } from '@umbrine/ui/components/checkbox';
 import type { CandidateBriefEditor } from './useCandidateBriefEditor';
 import type { CandidateBriefContent, CandidateBrief } from './api';
+import { CandidateBriefWarningEditor } from './CandidateBriefWarningEditor';
 type Finding = CandidateBriefContent['findings'][number];
 type Criterion = CandidateBrief['opening']['source']['criteria'][number];
-export function CandidateBriefFindings({ editor }: { editor: CandidateBriefEditor }) {
+export function CandidateBriefFindings({
+  editor,
+  selected,
+  onSelectedChange: setSelected,
+}: {
+  editor: CandidateBriefEditor;
+  selected: string | null;
+  onSelectedChange: (slug: string | null) => void;
+}) {
   const { t } = useTranslation('hiring');
-  const [selected, setSelected] = useState<string | null>(null);
+  const findingElement = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (selected) {
+      findingElement.current?.focus({ preventScroll: true });
+      findingElement.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    }
+  }, [selected]);
   const [addition, setAddition] = useState<Criterion | null>(null);
   const findings = editor.content.findings;
   const index = findings.findIndex((f) => f.criterionSlug === selected);
@@ -55,6 +71,12 @@ export function CandidateBriefFindings({ editor }: { editor: CandidateBriefEdito
       header: t(($) => $['brief.verify']),
       accessorFn: (row) =>
         t(($) => $[row.toVerify.trim() ? 'brief.recorded' : 'brief.notRecorded']),
+      enableSorting: false,
+    },
+    {
+      id: 'warnings',
+      header: t(($) => $['brief.warnings']),
+      accessorFn: (row) => row.warnings.length,
       enableSorting: false,
     },
   ];
@@ -112,6 +134,7 @@ export function CandidateBriefFindings({ editor }: { editor: CandidateBriefEdito
                   evidence: '',
                   toVerify: '',
                   sourceKeys: [],
+                  warnings: [],
                 },
               ]);
               setSelected(addition.criterionSlug);
@@ -124,7 +147,11 @@ export function CandidateBriefFindings({ editor }: { editor: CandidateBriefEdito
         </div>
       )}
       {finding && (
-        <section className="grid gap-4 rounded-lg border border-border p-4">
+        <section
+          ref={findingElement}
+          tabIndex={-1}
+          className="grid gap-4 rounded-lg border border-border p-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
           <div className="flex items-start justify-between gap-3">
             <h4 className="m-0 text-sm font-semibold">{name(finding.criterionSlug)}</h4>
             {editor.editable && (
@@ -163,17 +190,12 @@ export function CandidateBriefFindings({ editor }: { editor: CandidateBriefEdito
             }
           />
           <div className="flex flex-wrap gap-4">
-            {(['cv', 'screening-notes'] as const).map((source) => (
+            {candidateBriefSources.map(({ key: source, field, label }) => (
               <label key={source} className="flex min-h-10 items-center gap-2 text-sm">
                 <Checkbox
                   disabled={
                     !editor.editable ||
-                    (!finding.sourceKeys.includes(source) &&
-                      !(
-                        source === 'cv'
-                          ? editor.record.context.cvText
-                          : editor.record.context.screeningNotes
-                      ).trim())
+                    (!finding.sourceKeys.includes(source) && !editor.record.context[field].trim())
                   }
                   checked={finding.sourceKeys.includes(source)}
                   onCheckedChange={(checked) =>
@@ -185,10 +207,11 @@ export function CandidateBriefFindings({ editor }: { editor: CandidateBriefEdito
                     )
                   }
                 />
-                {t(($) => $[source === 'cv' ? 'cases.cv' : 'cases.screening'])}
+                {t(($) => $[label])}
               </label>
             ))}
           </div>
+          <CandidateBriefWarningEditor editor={editor} findingIndex={index} />
         </section>
       )}
     </section>

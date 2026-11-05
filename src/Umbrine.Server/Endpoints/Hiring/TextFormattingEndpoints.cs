@@ -5,6 +5,20 @@ namespace Umbrine.Server.Endpoints.Hiring;
 
 internal static class TextFormattingEndpoints
 {
+    internal static void MapCandidates(RouteGroupBuilder writes) =>
+        writes
+            .MapPost(
+                "/{candidateSlug}/text-formatting",
+                (
+                    string organizationSlug,
+                    string candidateSlug,
+                    TextFormattingRequest request,
+                    IHiringTextFormatting service,
+                    CancellationToken cancellationToken
+                ) => service.FormatCandidateTextAsync(candidateSlug, request, cancellationToken)
+            )
+            .WithName("FormatCandidateText");
+
     internal static void MapConsiderations(RouteGroupBuilder writes) =>
         writes
             .MapPost(

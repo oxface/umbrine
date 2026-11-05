@@ -76,6 +76,19 @@ internal static class CandidateBriefJson
                 findings
                     .PrimitiveCollection<List<string>>("sourceKeys")
                     .HasJsonPropertyName(nameof(CandidateBriefFinding.SourceKeys));
+                findings.Ignore(x => x.Warnings);
+                findings.ComplexCollection<List<CandidateBriefWarning>, CandidateBriefWarning>(
+                    "warnings",
+                    warnings =>
+                    {
+                        warnings.HasJsonPropertyName(nameof(CandidateBriefFinding.Warnings));
+                        warnings.Property(x => x.Kind).HasConversion<string>();
+                        warnings.Ignore(x => x.SourceKeys);
+                        warnings
+                            .PrimitiveCollection<List<string>>("sourceKeys")
+                            .HasJsonPropertyName(nameof(CandidateBriefWarning.SourceKeys));
+                    }
+                );
             }
         );
     }

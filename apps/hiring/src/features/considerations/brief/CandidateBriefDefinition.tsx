@@ -1,4 +1,6 @@
 import { CandidateBriefFindings } from './CandidateBriefFindings';
+import { useState } from 'react';
+import { CandidateBriefWarningsSummary } from './CandidateBriefWarningsSummary';
 import { useTranslation } from '@umbrine/i18n';
 import { Card, CardHeader, CardContent } from '@umbrine/ui/components/card';
 import { FormTextField } from '@umbrine/ui/components/form-text-field';
@@ -7,8 +9,9 @@ import { HiringSaveControls } from '../../shared/HiringSaveControls';
 import type { CandidateBriefEditor } from './useCandidateBriefEditor';
 export function CandidateBriefDefinition({ editor }: { editor: CandidateBriefEditor }) {
   const { t } = useTranslation('hiring');
+  const [selectedFinding, setSelectedFinding] = useState<string | null>(null);
   return (
-    <Card className="min-w-0">
+    <Card className="min-w-0" role="region" aria-label={t(($) => $['brief.definition'])}>
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
         <h2 className="m-0 text-base font-semibold">{t(($) => $['brief.title'])}</h2>
         {editor.editable && (
@@ -38,7 +41,17 @@ export function CandidateBriefDefinition({ editor }: { editor: CandidateBriefEdi
             />
           )}
         </editor.form.Field>
-        <CandidateBriefFindings editor={editor} />
+        <CandidateBriefWarningsSummary
+          content={editor.content}
+          opening={editor.record.opening}
+          context={editor.record.context}
+          onOpenFinding={setSelectedFinding}
+        />
+        <CandidateBriefFindings
+          editor={editor}
+          selected={selectedFinding}
+          onSelectedChange={setSelectedFinding}
+        />
       </CardContent>
     </Card>
   );

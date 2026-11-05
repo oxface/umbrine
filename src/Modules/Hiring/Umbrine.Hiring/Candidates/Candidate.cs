@@ -13,6 +13,9 @@ internal sealed class Candidate
     public string Name { get; private set; } = "";
     public string Email { get; private set; } = "";
     public string ExternalReference { get; private set; } = "";
+    public string ExternalSystem { get; private set; } = "";
+    public string CvText { get; private set; } = "";
+    public string BackgroundNotes { get; private set; } = "";
     public bool IsArchived { get; private set; }
 
     internal static Candidate Create(Guid organizationId, DateTimeOffset now) =>
@@ -32,6 +35,25 @@ internal sealed class Candidate
         Name = request.Profile.Name;
         Email = request.Profile.Email;
         ExternalReference = request.Profile.ExternalReference;
+        ExternalSystem = request.Profile.ExternalSystem;
+        Version++;
+    }
+
+    internal void SaveSources(SaveCandidateSources request)
+    {
+        EnsureVersion(request.ExpectedVersion);
+        if (IsArchived)
+            throw new HiringConflictException();
+        if (
+            request.Sources is null
+            || request.Sources.CvText is null
+            || request.Sources.CvText.Length > 250000
+            || request.Sources.BackgroundNotes is null
+            || request.Sources.BackgroundNotes.Length > 128000
+        )
+            throw new HiringValidationException("hiring.candidate.invalid");
+        CvText = request.Sources.CvText;
+        BackgroundNotes = request.Sources.BackgroundNotes;
         Version++;
     }
 
@@ -58,6 +80,8 @@ internal sealed class Candidate
             || profile.Email.Length > 320
             || profile.ExternalReference is null
             || profile.ExternalReference.Length > 2000
+            || profile.ExternalSystem is null
+            || profile.ExternalSystem.Length > 100
         )
             throw new HiringValidationException("hiring.candidate.invalid");
     }

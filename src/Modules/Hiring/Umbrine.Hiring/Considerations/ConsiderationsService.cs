@@ -88,8 +88,10 @@ internal sealed class ConsiderationsService(
 
         var count = await query.CountAsync(cancellationToken);
         var ordered = descending
-            ? query.OrderByDescending(x => x.Candidate.Name)
-            : query.OrderBy(x => x.Candidate.Name);
+            ? query.OrderByDescending(x =>
+                candidateSlug != null ? x.Opening.Name : x.Candidate.Name
+            )
+            : query.OrderBy(x => candidateSlug != null ? x.Opening.Name : x.Candidate.Name);
         var rows = await ordered
             .ThenBy(x => x.Item.Id)
             .Skip(offset)
@@ -130,7 +132,10 @@ internal sealed class ConsiderationsService(
             candidate.Id,
             opening.Id,
             authorization.CurrentUserId,
-            clock.GetUtcNow()
+            clock.GetUtcNow(),
+            candidate.CvText,
+            request.IncludeBackgroundNotes,
+            candidate.BackgroundNotes
         );
         db.Considerations.Add(row);
         var result = ToDetail(row, candidate, opening);
@@ -151,6 +156,120 @@ internal sealed class ConsiderationsService(
         return result;
     }
 
+    public async Task<ConsiderationDetail> RegisterCandidateAsync(
+        RegisterCandidateForOpening request,
+        CancellationToken cancellationToken
+    )
+    {
+        await authorization.EnsureCanMaintainCandidatesAsync(cancellationToken);
+        await authorization.EnsureCanMaintainConsiderationsAsync(cancellationToken);
+        await openingAuthorization.EnsureCanViewOpeningsAsync(cancellationToken);
+        if (string.IsNullOrWhiteSpace(request.Profile?.Name))
+            throw new HiringValidationException("hiring.candidate.invalid");
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var opening =
+            await db
+                .Openings.IgnoreAutoIncludes()
+                .SingleOrDefaultAsync(x => x.Slug == request.OpeningSlug, cancellationToken)
+            ?? throw new OpeningNotFoundException();
+        var candidate = Candidate.Create(db.RequiredOrganization, clock.GetUtcNow());
+        candidate.Save(new(request.Profile, candidate.Version));
+        candidate.SaveSources(new(request.Sources, candidate.Version));
+        var row = Consideration.Create(
+            db.RequiredOrganization,
+            candidate.Id,
+            opening.Id,
+            authorization.CurrentUserId,
+            clock.GetUtcNow(),
+            candidate.CvText,
+            request.IncludeBackgroundNotes,
+            candidate.BackgroundNotes
+        );
+        db.Candidates.Add(candidate);
+        db.Considerations.Add(row);
+        var result = ToDetail(row, candidate, opening);
+        audit.Stage("candidate", candidate.Id, "candidate.created", candidate.ToDetail());
+        audit.Stage("consideration", row.Id, "consideration.created", result);
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return result;
+    }
+
+    public async Task<ConsiderationDetail> RefreshCvAsync(
+        string considerationSlug,
+        RefreshCandidateCv request,
+        CancellationToken cancellationToken
+    )
+    {
+        await authorization.EnsureCanMaintainConsiderationsAsync(cancellationToken);
+        var row = await GetVisibleAsync(considerationSlug, cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var candidateSlug = await db
+            .Candidates.Where(x => x.Id == row.CandidateId)
+            .Select(x => x.Slug)
+            .SingleAsync(cancellationToken);
+        await CandidateQueries.LockAsync(db, candidateSlug, cancellationToken);
+        var candidate = await db
+            .Candidates.AsNoTracking()
+            .SingleAsync(x => x.Id == row.CandidateId, cancellationToken);
+        candidate.EnsureVersion(request.ExpectedCandidateVersion);
+        row.RefreshCv(candidate.CvText, request.ExpectedVersion);
+        var result = await ToDetailAsync(row, cancellationToken);
+        audit.Stage("consideration", row.Id, "consideration.cv-refreshed", result);
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new HiringConflictException();
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+        return result;
+    }
+
+    public async Task<ConsiderationDetail> SelectBackgroundAsync(
+        string considerationSlug,
+        SelectCandidateBackground request,
+        CancellationToken cancellationToken
+    )
+    {
+        await authorization.EnsureCanMaintainConsiderationsAsync(cancellationToken);
+        var row = await GetVisibleAsync(considerationSlug, cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var candidateSlug = await db
+            .Candidates.Where(x => x.Id == row.CandidateId)
+            .Select(x => x.Slug)
+            .SingleAsync(cancellationToken);
+        await CandidateQueries.LockAsync(db, candidateSlug, cancellationToken);
+        var candidate = await db
+            .Candidates.AsNoTracking()
+            .SingleAsync(x => x.Id == row.CandidateId, cancellationToken);
+        candidate.EnsureVersion(request.ExpectedCandidateVersion);
+        row.SelectBackground(request.Include, candidate.BackgroundNotes, request.ExpectedVersion);
+        var result = await ToDetailAsync(row, cancellationToken);
+        audit.Stage(
+            "consideration",
+            row.Id,
+            request.Include
+                ? "consideration.background-selected"
+                : "consideration.background-removed",
+            result
+        );
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new HiringConflictException();
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+        return result;
+    }
+
     public async Task<ConsiderationDetail> GetAsync(
         string considerationSlug,
         CancellationToken cancellationToken
@@ -160,15 +279,15 @@ internal sealed class ConsiderationsService(
         return await ToDetailAsync(row, cancellationToken);
     }
 
-    public async Task<ConsiderationDetail> SaveContextAsync(
+    public async Task<ConsiderationDetail> SaveScreeningNotesAsync(
         string considerationSlug,
-        SaveCandidateContext request,
+        SaveScreeningNotes request,
         CancellationToken cancellationToken
     )
     {
         await authorization.EnsureCanMaintainConsiderationsAsync(cancellationToken);
         var row = await GetVisibleAsync(considerationSlug, cancellationToken);
-        row.SaveContext(request);
+        row.SaveScreeningNotes(request);
         return await PersistAsync(row, "consideration.context-saved", cancellationToken);
     }
 
@@ -244,7 +363,9 @@ internal sealed class ConsiderationsService(
     ) =>
         ToDetail(
             row,
-            await db.Candidates.SingleAsync(x => x.Id == row.CandidateId, cancellationToken),
+            await db
+                .Candidates.AsNoTracking()
+                .SingleAsync(x => x.Id == row.CandidateId, cancellationToken),
             await db
                 .Openings.IgnoreAutoIncludes()
                 .SingleAsync(x => x.Id == row.OpeningId, cancellationToken)
@@ -260,7 +381,12 @@ internal sealed class ConsiderationsService(
             row.Version,
             candidate.ToSummary(),
             new(opening.Slug, opening.Name),
-            new(row.CvText, row.ScreeningNotes),
+            new(row.CvText, row.ScreeningNotes) { BackgroundNotes = row.BackgroundNotes },
             row.IsArchived
-        );
+        )
+        {
+            UsesCandidateBackgroundNotes = row.UsesCandidateBackgroundNotes,
+            HasDifferentCandidateCv = row.CvText != candidate.CvText,
+            CandidateVersion = candidate.Version,
+        };
 }

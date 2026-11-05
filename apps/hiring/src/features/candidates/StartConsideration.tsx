@@ -12,6 +12,7 @@ import {
   ComboboxItem,
   ComboboxEmpty,
 } from '@umbrine/ui/components/combobox';
+import { Checkbox } from '@umbrine/ui/components/checkbox';
 import { Button } from '@umbrine/ui/components/button';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
 import { PlusIcon } from 'lucide-react';
@@ -32,6 +33,7 @@ export function StartConsideration({
   const account = useAccount();
   const navigate = useNavigate();
   const list = useServerCollection();
+  const [includeBackgroundNotes, setIncludeBackgroundNotes] = useState(false);
   const [selected, setSelected] = useState<Opening | null>(null);
   const query = useInfiniteQuery({
     queryKey: ['candidate-opening-options', account.user.id, organizationSlug, list.query.search],
@@ -48,7 +50,11 @@ export function StartConsideration({
   const create = useMutation({
     meta: { errorDisplay: 'inline' },
     mutationFn: () =>
-      considerationsApi.create(organizationSlug, { candidateSlug, openingSlug: selected!.slug }),
+      considerationsApi.create(organizationSlug, {
+        candidateSlug,
+        openingSlug: selected!.slug,
+        includeBackgroundNotes,
+      }),
     onSuccess: (result) =>
       navigate({
         to: '/organizations/$organizationSlug/considerations/$considerationSlug',
@@ -98,6 +104,13 @@ export function StartConsideration({
           )}
         </ComboboxContent>
       </Combobox>
+      <label className="flex items-center gap-2 text-sm">
+        <Checkbox
+          checked={includeBackgroundNotes}
+          onCheckedChange={(value) => setIncludeBackgroundNotes(value === true)}
+        />
+        {t(($) => $['cases.includeBackgroundNotes'])}
+      </label>
       <Button
         className="justify-self-start"
         disabled={!selected || disabled || create.isPending}

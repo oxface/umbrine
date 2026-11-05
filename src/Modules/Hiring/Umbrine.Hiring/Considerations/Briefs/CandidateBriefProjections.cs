@@ -13,7 +13,17 @@ internal static class CandidateBriefProjections
                     x.Evidence,
                     x.ToVerify,
                     x.SourceKeys.ToArray()
-                ))
+                )
+                {
+                    Warnings = x
+                        .Warnings.OrderBy(w => w.Position)
+                        .Select(w => new CandidateBriefWarning(
+                            w.Kind,
+                            w.Message,
+                            w.SourceKeys.ToArray()
+                        ))
+                        .ToArray(),
+                })
                 .ToArray()
         );
 }

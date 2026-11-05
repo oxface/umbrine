@@ -11,6 +11,17 @@ function useFormattingMutation(format: FormatText): FormatText {
   return (input, signal) => request.mutateAsync({ input, signal });
 }
 
+export function useCandidateTextFormatting(organizationSlug: string, candidateSlug: string) {
+  return useFormattingMutation((body, signal) =>
+    unwrap(
+      client.POST(
+        '/api/organizations/{organizationSlug}/hiring/candidates/{candidateSlug}/text-formatting',
+        { params: { path: { organizationSlug, candidateSlug } }, body, signal },
+      ),
+    ),
+  );
+}
+
 export function useConsiderationTextFormatting(
   organizationSlug: string,
   considerationSlug: string,

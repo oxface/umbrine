@@ -15,19 +15,24 @@ import { HiringCandidateHistory } from '../shared/HiringCandidateHistory';
 import { useHiringRecordEditor } from '../shared/useHiringRecordEditor';
 import { ConsiderationsList } from '../considerations/ConsiderationsList';
 import { StartConsideration } from './StartConsideration';
+import { CandidateIdentityMatches } from './CandidateIdentityMatches';
+import { CandidateSourcesEditor } from './CandidateSourcesEditor';
 import { candidatesApi, type CandidateDetail } from './api';
 export function CandidateView({
   organizationSlug,
   candidateSlug,
+  initialTab,
 }: {
   organizationSlug: string;
   candidateSlug: string;
+  initialTab?: string;
 }) {
   const account = useAccount();
   const { t } = useTranslation('hiring');
   const query = useQuery({
     queryKey: ['candidate', account.user.id, organizationSlug, candidateSlug],
     queryFn: () => candidatesApi.get(organizationSlug, candidateSlug),
+    refetchInterval: 15000,
     meta: { errorDisplay: 'inline' },
   });
   return (
@@ -40,7 +45,13 @@ export function CandidateView({
         ← {t(($) => $['candidate.title'])}
       </Link>
       <QueryContent state={query} loading={t(($) => $['candidate.loading'])}>
-        {(record) => <CandidateRecord organizationSlug={organizationSlug} initial={record} />}
+        {(record) => (
+          <CandidateRecord
+            organizationSlug={organizationSlug}
+            initial={record}
+            initialTab={initialTab}
+          />
+        )}
       </QueryContent>
     </div>
   );
@@ -48,9 +59,11 @@ export function CandidateView({
 function CandidateRecord({
   organizationSlug,
   initial,
+  initialTab,
 }: {
   organizationSlug: string;
   initial: CandidateDetail;
+  initialTab?: string;
 }) {
   const account = useAccount();
   const { t } = useTranslation('hiring');
@@ -100,6 +113,7 @@ function CandidateRecord({
       </header>
       <ErrorMessage error={archive.error ?? permissions.error} />
       <RecordTabs
+        defaultValue={initialTab}
         keepMounted
         label={t(($) => $['candidate.title'])}
         items={[
@@ -146,6 +160,16 @@ function CandidateRecord({
                       />
                     )}
                   </editor.form.Field>
+                  <editor.form.Field name="profile.externalSystem">
+                    {(field) => (
+                      <FormTextField
+                        field={field}
+                        label={t(($) => $['candidate.externalSystem'])}
+                        disabled={!editor.editable}
+                        maxLength={100}
+                      />
+                    )}
+                  </editor.form.Field>
                   <editor.form.Field name="profile.externalReference">
                     {(field) => (
                       <FormTextField
@@ -156,8 +180,24 @@ function CandidateRecord({
                       />
                     )}
                   </editor.form.Field>
+                  <CandidateIdentityMatches
+                    organizationSlug={organizationSlug}
+                    identity={editor.values.profile}
+                    excludeSlug={initial.slug}
+                  />
                 </CardContent>
               </Card>
+            ),
+          },
+          {
+            value: 'sources',
+            label: t(($) => $['candidate.sources']),
+            content: (
+              <CandidateSourcesEditor
+                organizationSlug={organizationSlug}
+                initial={editor.record}
+                editable={editor.editable && !editor.dirty && !editor.pending}
+              />
             ),
           },
           {

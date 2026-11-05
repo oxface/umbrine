@@ -4,6 +4,7 @@ using Umbrine.Contracts;
 using Umbrine.Hiring.Candidates;
 using Umbrine.Hiring.Considerations;
 using Umbrine.Hiring.Contracts.Authoring;
+using Umbrine.Hiring.Contracts.Candidates;
 using Umbrine.Hiring.Contracts.Considerations;
 using Umbrine.Hiring.Contracts.Criteria;
 using Umbrine.Hiring.Contracts.Openings;
@@ -23,6 +24,35 @@ internal sealed partial class HiringTextFormatting(
     ILogger<HiringTextFormatting> logger
 ) : IHiringTextFormatting
 {
+    public async Task<FormattedText> FormatCandidateTextAsync(
+        string candidateSlug,
+        TextFormattingRequest request,
+        CancellationToken cancellationToken
+    )
+    {
+        await EnsureCanFormatCandidateAsync(candidateSlug, cancellationToken);
+        var proposal = await GenerateProposalAsync(request, cancellationToken);
+        await EnsureCanFormatCandidateAsync(candidateSlug, cancellationToken);
+        return proposal;
+    }
+
+    private async Task EnsureCanFormatCandidateAsync(
+        string candidateSlug,
+        CancellationToken cancellationToken
+    )
+    {
+        await candidates.EnsureCanMaintainCandidatesAsync(cancellationToken);
+        var archived =
+            await db
+                .Candidates.AsNoTracking()
+                .Where(x => x.Slug == candidateSlug)
+                .Select(x => (bool?)x.IsArchived)
+                .SingleOrDefaultAsync(cancellationToken)
+            ?? throw new CandidateNotFoundException();
+        if (archived)
+            throw new HiringConflictException();
+    }
+
     public async Task<FormattedText> FormatConsiderationTextAsync(
         string considerationSlug,
         TextFormattingRequest request,

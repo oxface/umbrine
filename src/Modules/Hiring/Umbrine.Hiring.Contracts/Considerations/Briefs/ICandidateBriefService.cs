@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Umbrine.Hiring.Contracts.Candidates;
 using Umbrine.Hiring.Contracts.Openings;
 
@@ -11,6 +12,7 @@ public sealed record CandidateBriefFinding(
 )
 {
     private readonly List<string> sourceKeys = SourceKeys is null ? null! : SourceKeys.ToList();
+    private readonly List<CandidateBriefWarning> warnings = [];
 
     private CandidateBriefFinding()
         : this("", "", "", []) { }
@@ -19,6 +21,13 @@ public sealed record CandidateBriefFinding(
     {
         get => sourceKeys?.AsReadOnly()!;
         init => sourceKeys = value is null ? null! : value.ToList();
+    }
+
+    [JsonRequired]
+    public IReadOnlyList<CandidateBriefWarning> Warnings
+    {
+        get => warnings?.AsReadOnly()!;
+        init => warnings = value is null ? null! : value.ToList();
     }
 }
 
