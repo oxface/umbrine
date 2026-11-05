@@ -62,6 +62,12 @@ without waiting for another staging request. Staging is not authorization to com
   complete working tree can pass checks while the review ledger is not independently buildable;
   inspect the actual staged snapshot before an authorized commit.
 
+Serialize resource-heavy verification on this shared VM: run solution builds, Roslyn formatting,
+integration suites and Aspire-hosted E2E/evals one at a time. Finish compilation before starting
+hosted tests; use `-m:1` for builds and `--no-build` for tests after the matching build. Follow
+[shared-VM resource guidance](orchestration/README.md#shared-vm-verification-resources) for pressure
+checks and attribution. Preserve unrelated projects and the user's running developer host.
+
 Run `pnpm format:check`, `pnpm lint` and relevant build/test checks. Automated browser journeys
 use Playwright Test with the isolated E2E AppHost. For interactive verification, prepared test
 accounts or requested local review with manual sign-in, read the

@@ -19,6 +19,8 @@ export function useHiringPermissions(organizationSlug: string) {
       (has('hiring.considerations.view') || has('hiring.considerations.maintain')),
 
     canMaintainContent: has('hiring.interview-content.maintain'),
+    canViewContent:
+      has('hiring.interview-content.view') || has('hiring.interview-content.maintain'),
     canMaintainInterviewers: has('hiring.interviewers.maintain'),
     canViewInterviewers: has('hiring.interviewers.view') || has('hiring.interviewers.maintain'),
     canMaintain: has('hiring.criteria.maintain'),

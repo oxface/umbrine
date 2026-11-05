@@ -148,7 +148,7 @@ mandatory question checklist, script or timer. Assessment contributions remain i
 
 The [4 November blueprint increment](03-opening-interview-blueprint-implementation.md) implements
 manual/native AI planning, section budgets, handoffs and advisory allocation/coverage warnings.
-Concrete candidate/participant preparation and content selection remain subsequent work.
+The [5 November manual preparation increment](03-interview-preparation-implementation.md) adds candidate-specific participant/material selection and saved-source checks. Native assisted selection and participant sharing remain subsequent work.
 
 ### Preparation feasibility
 
@@ -164,8 +164,7 @@ estimates are uncertainty, not zero-duration material or proof that preparation 
 The working recommendation is an advisory warning, consistent with the optional preparation aids;
 there is no selected hard gate. Estimated time is a planning aid, not proof of assessment coverage:
 conversation depth, follow-ups and overlap affect actual duration. Expose why content is unavailable
-without leaking private reasons from another interviewer's exclusions. Detailed duration shape,
-packing/coverage rules and warning thresholds remain focused design. Estimated duration is delivered; these preparation checks are not yet implemented.
+without leaking private reasons from another interviewer's exclusions. The [manual preparation increment](03-interview-preparation-implementation.md#selection-and-feasibility) implements advisory distinct-item time, unknown-estimate and qualification/material coverage checks. Globally optimal packing and automatic selection remain outside this increment.
 
 ### Interview method and personal style
 

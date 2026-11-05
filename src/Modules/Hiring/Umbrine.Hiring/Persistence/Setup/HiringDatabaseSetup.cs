@@ -21,6 +21,8 @@ public static class HiringDatabaseSetup
         await using var grants = new NpgsqlCommand(
             """
             GRANT USAGE ON SCHEMA hiring TO umbrine_customer;
+            GRANT SELECT, INSERT, UPDATE ON hiring.interview_preparations TO umbrine_customer;
+            GRANT SELECT, INSERT, UPDATE, DELETE ON hiring.interview_preparation_sections, hiring.interview_preparation_materials TO umbrine_customer;
             GRANT SELECT, INSERT, UPDATE ON hiring.candidates, hiring.considerations, hiring.candidate_brief_conversations TO umbrine_customer;
             GRANT SELECT, INSERT, UPDATE, DELETE ON hiring.candidate_brief_findings, hiring.candidate_brief_warnings TO umbrine_customer;
             GRANT SELECT, INSERT, UPDATE, DELETE ON hiring.criterion_rubric_levels, hiring.criterion_default_levels, hiring.opening_requirements, hiring.opening_additional_criteria, hiring.interview_content_criteria, hiring.interview_content_level_guidance, hiring.interviewer_qualifications TO umbrine_customer;

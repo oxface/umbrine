@@ -171,6 +171,46 @@ If `dotnet watch` reports that the inotify-instance limit was reached on a share
 it does not raise machine limits or require stopping unrelated projects. Observed on
 1 November 2026 with the default-watch local AppHost.
 
+## Shared-VM verification resources
+
+Run one resource-heavy verification operation at a time. Solution compilation, Roslyn formatting,
+full integration suites and Aspire-hosted browser/evaluation tests share the VM's task and memory
+budget with developer hosts, language servers and other repositories. Finish a build before
+starting hosted tests so their running binaries also remain stable. Use `-m:1` for solution builds
+and `--no-build` for test runs after the corresponding build. Independent lightweight reads can
+still run together. Check active hosts before starting another temporary stack, preserve other
+projects and dispose the temporary host owned by a completed test.
+
+On 5 November 2026, the user slice had `TasksMax=3746`, a peak of 3747 tasks, and a cumulative
+`pids.events` maximum counter of 779. The same slice recorded no memory-cgroup OOM events or
+OOM kills, and the readable kernel journal had no OOM-killer entry. The Aspire extension log
+at 09:55:39 UTC recorded `System.OutOfMemoryException` in `Thread.StartCore` for a Full Party
+E2E `describe --follow` process. An Aspire guest-host log at 09:52:48 UTC also recorded
+`Out of memory` and `Win32Exception (11)` while starting npm (`Resource temporarily unavailable`).
+These are consistent with the observed shared task-limit exhaustion, not evidence of an
+Umbrine business-process heap leak. Umbrine verification overlapped other work during that window.
+The user later stopped the local VS Code debug session; its disappearance was not a confirmed
+kernel kill.
+
+Memory pressure was substantial too: the user slice's recorded memory peak was about 22.4 GiB
+on a VM with 23.3 GiB RAM; almost all 3.8 GiB swap remained occupied after the incident. These
+are host-wide/slice observations, not measured memory attribution to a single test or application.
+
+Read current limits/counters and the debug exception before treating an OOM report as heap growth:
+
+```bash
+systemctl show user-1000.slice -p TasksCurrent -p TasksMax -p MemoryCurrent -p MemoryPeak
+cat /sys/fs/cgroup/user.slice/user-1000.slice/pids.events
+cat /sys/fs/cgroup/user.slice/user-1000.slice/memory.events
+free -h
+```
+
+Counters are cumulative; compare before/after values when investigating a later occurrence.
+VS Code/Aspire logs distinguish thread-creation failures from managed heap allocation failures.
+Reduce overlapping verification first. Coordinate any machine-limit changes or shared compiler
+shutdown with the user; those affect other repositories. A managed `OutOfMemoryException` alone
+does not establish that the kernel killed an application.
+
 ## Applying new migrations to a running local stack
 
 The commands below run from the repository root; npm resolves the AppHost relative to

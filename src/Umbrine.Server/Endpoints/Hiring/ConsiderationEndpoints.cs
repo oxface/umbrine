@@ -140,5 +140,6 @@ internal static class ConsiderationEndpoints
             )
             .WithName("SelectHiringCandidateBackground");
         CandidateBriefEndpoints.Map(considerations, writes);
+        InterviewPreparationEndpoints.Map(considerations, writes);
     }
 }

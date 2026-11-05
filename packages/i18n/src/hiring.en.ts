@@ -1,4 +1,72 @@
 export default {
+  'interviewPreparation.blueprintChanged':
+    'The reusable blueprint was prepared against an earlier Opening scope. Review it in the Opening; this preparation does not change the blueprint.',
+  'interviewPreparation.title': 'Interview preparation',
+  'interviewPreparation.loading': 'Loading interview preparation…',
+  'interviewPreparation.help':
+    'Assign people from this Opening’s pool and select published questions or exercises. This guide stays private to this candidate case; selecting a participant does not share the case or send an invitation.',
+  'interviewPreparation.save': 'Save preparation',
+  'interviewPreparation.saved': 'Interview preparation saved',
+  'interviewPreparation.discard': 'Discard unsaved changes',
+  'interviewPreparation.discardHelp':
+    'Replace your unsaved preparation with the last saved version and current source information.',
+  'interviewPreparation.openBlueprint': 'View Opening blueprint and interviewer pool',
+  'interviewPreparation.sourcesChanged':
+    'The candidate case, blueprint, pool or available material has changed. The saved preparation is retained. Review the current blueprint before saving; matching sections retain their selections and removed sections are dropped.',
+  'interviewPreparation.reviewSources': 'Use current blueprint and review selections',
+  'interviewPreparation.empty':
+    'Create sections in this Opening’s interview blueprint to start preparing.',
+  'interviewPreparation.participants': 'Section participants',
+  'interviewPreparation.noParticipants':
+    'No available interviewers in this Opening’s pool. Add people to the Opening first.',
+  'interviewPreparation.unavailable': 'Unavailable',
+  'interviewPreparation.unknown': 'Duration unknown',
+  'interviewPreparation.budget': '{{minutes}} min',
+  'interviewPreparation.materials': 'Selected questions and exercises',
+  'interviewPreparation.addMaterial': 'Add material',
+  'interviewPreparation.removeMaterial': 'Remove {{name}}',
+  'interviewPreparation.selectFor': 'Select material for',
+  'interviewPreparation.chooseParticipant': 'Choose a section participant',
+  'interviewPreparation.materialHelp':
+    'Published material matching this section and the selected person’s current qualifications. Technology notes are context, not automatic eligibility rules. Personal exclusions apply only to that person. Create missing material in the interview library.',
+  'interviewPreparation.findMaterial': 'Find eligible questions or exercises',
+  'interviewPreparation.noMaterial':
+    'No eligible published material. Check qualifications and revisions, choose another participant, or explicitly author material in the library.',
+  'interviewPreparation.materialName': 'Material',
+  'interviewPreparation.technology': 'Technology context',
+  'interviewPreparation.minutes': 'Estimated minutes',
+  'interviewPreparation.feasibility': 'Preparation checks',
+  'interviewPreparation.feasibilityHelp':
+    'Advisory planning estimates for the saved preparation. Available material is not a timed script or proof of complete assessment coverage. Structural sections do not require questions.',
+  'interviewPreparation.saveToAnalyze': 'Save to update these checks for your selections.',
+  'interviewPreparation.selectedTime':
+    'Selected: {{minutes}} min known · {{unknown}} unknown estimates',
+  'interviewPreparation.availableTime':
+    'Eligible library: {{minutes}} min known · {{unknown}} unknown estimates',
+  'interviewPreparation.auditCounts':
+    '{{participants}} participants · {{materials}} selected items',
+  'interviewPreparation.warning.participantsMissing': 'Assign a participant to this section.',
+  'interviewPreparation.warning.participantUnavailable':
+    'A selected participant is no longer available in the Opening’s pool.',
+  'interviewPreparation.warning.qualificationGap':
+    'The selected participants do not have confirmed coverage for every criterion in this section.',
+  'interviewPreparation.warning.availableShortfall':
+    'Known eligible library time is below the section budget. Add material, review unknown estimates or adjust the blueprint.',
+  'interviewPreparation.warning.availableDurationUnknown':
+    'Some eligible material has no duration estimate. Available time is uncertain.',
+  'interviewPreparation.warning.materialUnavailable':
+    'Selected material needs review for its assigned participant. Check availability, qualification and revision alignment or choose alternative material.',
+  'interviewPreparation.warning.duplicateMaterial':
+    'An item is selected in an earlier section. Its time is counted there only.',
+  'interviewPreparation.warning.materialCoverageGap':
+    'Some intended criteria have no selected material. Conversation prompts can cover them; review deliberately.',
+  'interviewPreparation.warning.selectedDurationUnknown':
+    'Some selected material has no duration estimate. Its time is unknown, not zero.',
+  'interviewPreparation.warning.selectedOverBudget':
+    'Selected estimated time exceeds this section’s budget.',
+  'interviewPreparation.warning.selectedUnderBudget':
+    'Selected known time is below the section budget. Review conversation time and unknown estimates.',
+  'interviewPreparation.warning.unknown': 'Review this preparation warning.',
   'brief.warnings': 'Source warnings',
   'brief.definition': 'Candidate brief definition',
   'brief.warningItem': 'Source warning {{number}}',

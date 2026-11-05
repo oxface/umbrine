@@ -387,3 +387,11 @@ staged review snapshot.
    or remove it; screening must remain unchanged and pending drafts must require refinement.
 4. Add the candidate to another Opening with background inclusion off/on. Confirm each case keeps
    its own choice and snapshot. Inspect source-selection history on desktop and mobile.
+
+
+## Founder checkpoint, 5 November 2026
+
+The founder approved the candidate-source and brief-warning slice and explicitly waived another
+manual testing round before checkpoint. Commit `8dc6c36` retains its automated verification
+evidence separately from founder manual acceptance. Subsequent work starts with
+[candidate-specific interview preparation](03-interview-preparation-implementation.md).

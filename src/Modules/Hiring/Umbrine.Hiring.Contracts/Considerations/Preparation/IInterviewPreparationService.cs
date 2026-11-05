@@ -1,0 +1,87 @@
+using Umbrine.Contracts;
+using Umbrine.Hiring.Contracts.InterviewContent;
+using Umbrine.Hiring.Contracts.Interviewers;
+using Umbrine.Hiring.Contracts.Openings.Blueprints;
+
+namespace Umbrine.Hiring.Contracts.Considerations.Preparation;
+
+public sealed record PreparedMaterial(string Slug, int Revision, Guid PersonId);
+
+public sealed record InterviewSectionSelection(
+    string SectionKey,
+    IReadOnlyList<Guid> ParticipantIds,
+    IReadOnlyList<PreparedMaterial> Materials
+);
+
+public sealed record PreparedInterviewSection(
+    OpeningBlueprintSection Section,
+    InterviewSectionSelection Selection
+);
+
+public sealed record PreparationMaterial(
+    string Slug,
+    int Revision,
+    InterviewContentKind Kind,
+    string Name,
+    int? EstimatedMinutes,
+    string? TechnologyContext,
+    IReadOnlyList<string> CriterionSlugs
+);
+
+public sealed record InterviewSectionFeasibility(
+    string SectionKey,
+    int AvailableKnownMinutes,
+    int AvailableUnknownDurations,
+    int SelectedKnownMinutes,
+    int SelectedUnknownDurations,
+    IReadOnlyList<string> WarningCodes
+);
+
+public sealed record InterviewPreparationDetail(
+    string ConsiderationSlug,
+    long Version,
+    string SourceVersion,
+    bool IsSourceChanged,
+    string Name,
+    int? TotalMinutes,
+    IReadOnlyList<PreparedInterviewSection> Sections,
+    IReadOnlyList<PreparationMaterial> SelectedMaterials,
+    IReadOnlyList<InterviewSectionFeasibility> Analysis,
+    OpeningBlueprintDetail Blueprint,
+    OpeningInterviewerPoolDetail Pool
+);
+
+public sealed record SaveInterviewPreparation(
+    IReadOnlyList<InterviewSectionSelection> Sections,
+    long ExpectedVersion,
+    string ExpectedSourceVersion
+);
+
+/// <summary>Prepares a private candidate case using named Opening-pool participants and published library material.</summary>
+/// <remarks>Case visibility, Opening/criterion, pool and library viewing are required. Writes also require case maintenance,
+/// check preparation/source versions and atomically commit snapshots and case audit. Selecting participants grants no access.
+/// Personal exclusions affect only the corresponding participant; their private reasons are never returned. Feasibility is advisory.
+/// The preparation retains its selected revisions and blueprint snapshot until explicitly saved against current sources.</remarks>
+public interface IInterviewPreparationService
+{
+    Task<InterviewPreparationDetail> GetAsync(
+        string considerationSlug,
+        CancellationToken cancellationToken
+    );
+
+    Task<InterviewPreparationDetail> SaveAsync(
+        string considerationSlug,
+        SaveInterviewPreparation request,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Lists current published, matching material eligible for one assigned participant in a current blueprint section.</summary>
+    Task<PagedResult<PreparationMaterial>> ListMaterialsAsync(
+        string considerationSlug,
+        string sectionKey,
+        Guid personId,
+        PageRequest page,
+        string? search,
+        CancellationToken cancellationToken
+    );
+}
