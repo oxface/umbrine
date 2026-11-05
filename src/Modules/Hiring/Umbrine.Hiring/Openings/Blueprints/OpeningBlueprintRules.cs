@@ -44,16 +44,6 @@ public static class OpeningBlueprintRules
             throw new HiringValidationException("hiring.blueprint.invalid");
     }
 
-    public static string[] IncludedCriteria(OpeningDetail opening) =>
-        opening
-            .Source.Criteria.Where(criterion =>
-                !opening.Draft.Requirements.Any(requirement =>
-                    requirement.CriterionSlug == criterion.CriterionSlug && requirement.IsExcluded
-                )
-            )
-            .Select(criterion => criterion.CriterionSlug)
-            .ToArray();
-
     /// <summary>New references must belong to the current included Opening scope; a manual draft may retain previously saved references for explicit repair.</summary>
     public static void ValidateReferences(
         OpeningBlueprintContent content,
@@ -61,7 +51,8 @@ public static class OpeningBlueprintRules
         OpeningBlueprintContent? previous = null
     )
     {
-        var allowed = IncludedCriteria(opening)
+        var allowed = OpeningAssessmentScope
+            .IncludedCriteria(opening)
             .Concat(previous?.Sections.SelectMany(section => section.CriterionSlugs) ?? [])
             .ToHashSet(StringComparer.Ordinal);
         if (
@@ -79,7 +70,9 @@ public static class OpeningBlueprintRules
     {
         var warnings = new List<OpeningBlueprintWarning>();
         var timings = new List<OpeningBlueprintTiming>();
-        var included = IncludedCriteria(opening).ToHashSet(StringComparer.Ordinal);
+        var included = OpeningAssessmentScope
+            .IncludedCriteria(opening)
+            .ToHashSet(StringComparer.Ordinal);
         if (content.TotalMinutes is null)
             warnings.Add(new("budget-unknown"));
         if (content.Sections.Count == 0)

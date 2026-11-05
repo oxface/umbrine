@@ -6,6 +6,7 @@ import {
   ListChecksIcon,
   Settings2Icon,
   UsersIcon,
+  UserSearchIcon,
 } from 'lucide-react';
 import type { TFunction } from '@umbrine/i18n';
 import { isPortalNavigationPath, type PortalNavigationItem } from '@umbrine/app-shell/portal-menu';
@@ -16,6 +17,13 @@ export const navigationDefinitions = [
     labelKey: 'openings.title',
     icon: BriefcaseBusinessIcon,
     to: '/organizations/$organizationSlug/openings',
+  },
+  {
+    id: 'candidates',
+    labelKey: 'candidate.title',
+    icon: UserSearchIcon,
+    to: '/organizations/$organizationSlug/candidates',
+    relatedPaths: ['/organizations/$organizationSlug/considerations'],
   },
   {
     id: 'interviewers',
@@ -59,22 +67,28 @@ export function hiringNavigation(
     label: t(($) => $[definition.labelKey]),
     icon: <definition.icon aria-hidden="true" className="size-4" />,
     link: <Link to={definition.to} params={{ organizationSlug }} />,
-    current: isPortalNavigationPath(
-      pathname,
-      definition.to.replace('$organizationSlug', encodeURIComponent(organizationSlug)),
-    ),
+    current: matchesNavigation(definition, organizationSlug, pathname),
   }));
 }
 
 export function hiringOrganizationDestination(pathname: string, currentSlug?: string) {
   return (
     navigationDefinitions.find(
-      (definition) =>
-        currentSlug &&
-        isPortalNavigationPath(
-          pathname,
-          definition.to.replace('$organizationSlug', encodeURIComponent(currentSlug)),
-        ),
+      (definition) => currentSlug && matchesNavigation(definition, currentSlug, pathname),
     )?.to ?? navigationDefinitions[0].to
+  );
+}
+
+function matchesNavigation(
+  definition: (typeof navigationDefinitions)[number],
+  organizationSlug: string,
+  pathname: string,
+) {
+  const paths = [definition.to, ...('relatedPaths' in definition ? definition.relatedPaths : [])];
+  return paths.some((path) =>
+    isPortalNavigationPath(
+      pathname,
+      path.replace('$organizationSlug', encodeURIComponent(organizationSlug)),
+    ),
   );
 }

@@ -1,13 +1,32 @@
 export default {
+  'formatting.action': 'Format with AI',
+  'formatting.title': 'Format {{field}}',
+  'formatting.description':
+    'Organize the text as Markdown while preserving its facts, wording and detail. Review and edit the proposal before applying it.',
+  'formatting.original': 'View original text',
+  'formatting.proposal': 'Formatting proposal',
+  'formatting.instructions': 'Formatting instructions (optional)',
+  'formatting.generate': 'Format text',
+  'formatting.refine': 'Refine formatting',
+  'formatting.apply': 'Apply formatting',
+  'formatting.discard': 'Discard formatting',
+  'formatting.working': 'Formatting text…',
+  'formatting.stale':
+    'The field changed while this proposal was open. Discard it and start again from the current text.',
+  'formatting.tooLong':
+    'The proposal exceeds this field’s {{count}} character limit. Edit or refine it before applying.',
+  'formatting.retention':
+    'Proposals stay in this dialog until applied. Closing or reloading discards them. Apply updates the field through its usual save flow.',
   title: 'Drafting assistant',
   private: 'This conversation is private to you. Applied content follows the record’s permissions.',
   fresh: 'New conversation',
-  unavailable:
-    'AI assistance is not enabled for this organization. You can still edit and publish manually.',
+  unavailable: 'AI assistance is not enabled for this organization. You can still edit manually.',
   conversation: 'Drafting conversation',
   you: 'You',
   assistant: 'Assistant',
   workspace: 'Authoring workspace',
+  'workspace.layout': 'Authoring layout',
+  'workspace.split': 'Split view',
   proposalReady: 'Generated proposal',
   viewProposal: 'View this proposal',
   'activity.preparing': 'Input prepared',
@@ -18,7 +37,7 @@ export default {
   'activity.failed': 'The request failed. You can try again.',
   'activity.updated': 'Conversation updated',
   stale:
-    'The draft, background notes or selected source definitions have changed. Refine this proposal using the latest saved content before applying it.',
+    'The draft or its saved sources have changed. Refine this proposal using the latest saved content before applying it.',
   proposal: 'Proposed changes',
   apply: 'Apply proposal',
   discard: 'Discard proposal',
@@ -27,7 +46,7 @@ export default {
   instructionOptional: 'Additional instructions (optional)',
   placeholder: 'Describe what you want to draft or change…',
   contextUnchanged:
-    'These instructions apply to this generation. Background notes change only when you edit them explicitly.',
+    'These instructions apply to this generation. Saved source material changes only when you edit it explicitly.',
   working: 'Preparing proposal…',
   refine: 'Refine proposal',
   generate: 'Draft with AI',

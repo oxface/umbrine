@@ -1,6 +1,7 @@
 using Microsoft.Agents.AI;
 using Microsoft.Agents.AI.Compaction;
 using Microsoft.Extensions.AI;
+using Umbrine.Inference;
 
 namespace Umbrine.Hiring.Authoring;
 
@@ -14,17 +15,8 @@ internal static class AuthoringHistoryPolicy
 
     /// <summary>Admits the complete current input using the same native token estimate as history compaction.</summary>
     /// <remarks>Rejects oversized input without truncating it. This estimate excludes retained history, static instructions and tool schemas.</remarks>
-    internal static ChatMessage CreateInputMessage(string serializedInput)
-    {
-        var message = new ChatMessage(ChatRole.User, serializedInput);
-#pragma warning disable MAAI001 // Use the pinned native compaction estimator for consistent input admission.
-        var index = new CompactionMessageIndex([]);
-        index.AddGroup(CompactionGroupKind.User, [message]);
-        if (index.TotalTokenCount > MaximumWorkingTokens)
-            throw new ArgumentException("Combined authoring input exceeds 128K estimated tokens.");
-#pragma warning restore MAAI001
-        return message;
-    }
+    internal static ChatMessage CreateInputMessage(string serializedInput) =>
+        AgentInputAdmission.CreateMessage(serializedInput);
 
     /// <summary>Creates a native reducer that retains recent complete user turns, including their tool exchanges.</summary>
     /// <remarks>

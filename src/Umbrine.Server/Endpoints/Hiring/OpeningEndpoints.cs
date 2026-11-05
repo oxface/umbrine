@@ -17,6 +17,7 @@ internal static class OpeningEndpoints
             .ProducesProblem(409)
             .ProducesProblem(422);
         OpeningReadEndpoints.Map(openings);
+        TextFormattingEndpoints.MapOpenings(writes);
         OpeningWriteEndpoints.Map(writes);
         OpeningConversationEndpoints.Map(openings, writes);
         OpeningInterviewerEndpoints.Map(openings, writes);

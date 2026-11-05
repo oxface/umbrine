@@ -3,6 +3,8 @@ import { PencilIcon, XIcon } from 'lucide-react';
 import { Collapsible, CollapsibleContent } from '@umbrine/ui/components/collapsible';
 import { useTranslation } from '@umbrine/i18n';
 import { FormTextField } from '@umbrine/ui/components/form-text-field';
+import { FormattableMarkdownField } from '@umbrine/assistant';
+import { useOpeningTextFormatting } from '../../shared/useHiringTextFormatting';
 import { Button } from '@umbrine/ui/components/button';
 import { SaveStatus } from '@umbrine/ui/components/save-status';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
@@ -21,6 +23,7 @@ export function OpeningDefinition({
 }) {
   const { t } = useTranslation('hiring');
   const [changingType, setChangingType] = useState(false);
+  const formatText = useOpeningTextFormatting(organizationSlug, editor.record.slug);
   const content = editor.content;
   const source = editor.record.source;
   const unused = content.requirements.filter(
@@ -70,21 +73,27 @@ export function OpeningDefinition({
       </editor.form.Field>
       <editor.form.Field name="content.description">
         {(field) => (
-          <FormTextField
+          <FormattableMarkdownField
             field={field}
+            onFormat={formatText}
+            formattingDisabled={editor.dirty || editor.pending || !!editor.error}
             label={t(($) => $['description'])}
             rows={4}
+            maxLength={8000}
             disabled={!editor.editable}
           />
         )}
       </editor.form.Field>
       <editor.form.Field name="content.backgroundNotes">
         {(field) => (
-          <FormTextField
+          <FormattableMarkdownField
             field={field}
+            onFormat={formatText}
+            formattingDisabled={editor.dirty || editor.pending || !!editor.error}
             label={t(($) => $['context'])}
             description={t(($) => $['contextHelp'])}
             rows={4}
+            maxLength={16000}
             disabled={!editor.editable}
           />
         )}

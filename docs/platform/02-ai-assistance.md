@@ -40,6 +40,21 @@ the author's private chat, which is not automatically copied into a shared field
 history must retain adopted context changes without exposing private conversation content.
 Context follows the owning feature's draft, revision and publication rules.
 
+### Formatting existing text
+
+An explicit **Format with AI** action can organize saved text as readable Markdown. It preserves
+facts, wording, qualifications, dates, numbers, examples, links and source language; formatting
+does not request summarization or new business content. Users can refine or manually edit the
+proposal, preview it and explicitly Apply it to the owning field. The owning form's ordinary
+save, authorization, audit and dependent-source rules still apply. Generation never silently
+rewrites source material while preparing a brief or another business draft.
+
+The initial action is available for consideration CV text and screening notes, plus Opening
+description and Background notes. Edit/Preview remains usable without inference. Formatting
+preferences can be supplied for the current request; organization-wide formatting presets remain
+later work. The [implementation record](../architecture/implementation/03-text-formatting.md)
+describes the shared agent, rendering and deliberately transient field-level proposal.
+
 Each drafting feature selects the structured records and permitted context it needs. For
 example, question authoring can use a criterion/rubric and its context; plan authoring can use
 the selected Opening type revision, Opening-specific requirements and their context. Approved

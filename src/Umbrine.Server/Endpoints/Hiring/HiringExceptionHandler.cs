@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.Diagnostics;
+using Umbrine.Hiring.Contracts.Candidates;
+using Umbrine.Hiring.Contracts.Considerations;
 using Umbrine.Hiring.Contracts.Criteria;
 using Umbrine.Hiring.Contracts.InterviewContent;
 using Umbrine.Hiring.Contracts.Openings;
@@ -17,6 +19,8 @@ internal sealed class HiringExceptionHandler : IExceptionHandler
     {
         (int Status, string Code)? problem = exception switch
         {
+            CandidateNotFoundException => (404, "hiring.candidate.not-found"),
+            ConsiderationNotFoundException => (404, "hiring.consideration.not-found"),
             HiringConflictException => (409, "record.conflict"),
             HiringValidationException validation => (422, validation.Code),
             InterviewContentNotFoundException => (404, "hiring.content.not-found"),

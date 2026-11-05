@@ -1,4 +1,7 @@
 export default {
+  'permissionGroup.candidates': 'Candidates',
+  'permissionGroup.considerations': 'Candidate considerations',
+
   'permissionGroup.openings': 'Openings and preparation review',
   'permissionGroup.interviewers': 'Interviewer registry',
   'permissionGroup.criteria': 'Assessment criteria and defaults',

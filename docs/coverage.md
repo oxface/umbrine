@@ -6,7 +6,7 @@ The delivered [criterion authoring](hiring/03-criterion-authoring-implementation
 [workforce allowance administration](operator/03-first-administration-slice.md) increments now
 support manual/assisted rubric preparation and staff-controlled inference grants. The
 [Opening type increment](hiring/03-opening-types-implementation.md) adds reusable assessment scopes
-with explicit criterion revision links and publication checks. [Opening preparation](hiring/03-openings-implementation.md) now adds selected type revisions, Opening-specific requirements and private assistance; candidate and pipeline workflows remain subsequent work.
+with explicit criterion revision links and publication checks. [Opening preparation](hiring/03-openings-implementation.md) now adds selected type revisions, Opening-specific requirements and private assistance; candidate pipeline workflows remain subsequent work.
 The [interviewer pool increment](hiring/03-interviewer-pools-implementation.md) adds a Personnel-backed registry,
 qualification levels, willingness, Opening selection and deterministic coverage suggestions. Candidate interview
 assignments, calendar coordination and automated selection remain later work. The
@@ -15,7 +15,7 @@ coordinator/reviewer assignments and attributed advisory review of an Opening's 
 Its founder manual acceptance remains pending. The
 [interview-content increment](hiring/03-interview-content-implementation.md) and [library extension](hiring/03-interview-content-library-implementation.md) and [timing/technology metadata](hiring/03-interview-content-timing-and-scope.md) adds reusable questions/exercises,
 selected rubric revisions and manual/AI authoring with explicit publication. Its founder manual
-acceptance remains pending. The [Opening blueprint increment](hiring/03-opening-interview-blueprint-implementation.md) adds manual/AI section planning, independent budgets, handoffs and audit; combined founder acceptance is pending. Candidate-specific preparation remains subsequent work.
+acceptance remains pending. The [Opening blueprint increment](hiring/03-opening-interview-blueprint-implementation.md) adds manual/AI section planning, independent budgets, handoffs and audit; initial founder generation/Apply acceptance is recorded in its implementation document. The [candidate increment](hiring/03-candidates-and-briefs-implementation.md) adds context and briefs; named-participant/content preparation remains subsequent work.
 [Opening type assistance](hiring/02-definitions.md#opening-type-assistance) now includes
 conversational reuse/create/extend decisions, atomic draft updates and source-preserving evals.
 On 31 October 2026, the founder confirmed publishing an Opening type with its related criterion
@@ -97,6 +97,16 @@ Growth's employee–mentor journey and its [core development rules](growth/02-de
 Fresh-context cross-slice and assessment-consistency checks found no foundational contradiction in the documented [core journeys](#core-journey-coverage). The [18 October release business-path sweep](release-scope.md#completion-review-and-scope-changes) also checked the administration journeys and eight AI workflows then included. Following Hiring's promotion, its bounded [v1 feature selection](hiring/02-v1-scope.md) and fresh-context [business-example consistency check](hiring/02-v1-acceptance.md) were completed on 21 October. These checks establish business-document coverage and consistency; focused design and implementation validation remain outstanding. The [Growth journey](growth/02-first-internal-journey.md#remaining-focused-design) and each owning document retain their remaining questions.
 
 ## Latest Hiring technical verification
+
+The 4 November [candidate/context/brief increment](hiring/03-candidates-and-briefs-implementation.md)
+adds shared candidate profiles, private Opening considerations, manual/native briefs and source
+change checks. Its 240 integration, 196 unit and three architecture cases pass, alongside the
+desktop/mobile and prepared-account browser journeys. Four live synthetic cases and four judge
+controls use twelve calls total with native reports retained. The additive local migration is
+recorded and the Server/Hiring portal are healthy; founder acceptance remains pending. Named
+participants, selected questions, capture, independent feedback and progression remain subsequent
+work. Existing customer roles require explicit new grants; maintenance does not imply view-all.
+
 
 The 4 November [blueprint checkpoint](hiring/03-opening-interview-blueprint-implementation.md#founder-checkpoint-4-november-2026)
 includes founder acceptance of a first assistant proposal from limited instructions and Apply to a

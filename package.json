@@ -6,6 +6,10 @@
     "node": ">=24.21.0 <25"
   },
   "scripts": {
+    "evals:text-formatting:offline": "pnpm evals:offline --Evaluation:Agent=text-formatting",
+    "evals:text-formatting:smoke": "pnpm evals:smoke --environment Evaluation__Agent=text-formatting --environment Evaluation__Case=pdf-cv --environment Evaluation__JudgeModel=gpt-6.1-terra --environment Evaluation__MaxCalls=2",
+    "evals:text-formatting:regression": "pnpm evals:regression --environment Evaluation__Agent=text-formatting --environment Evaluation__JudgeModel=gpt-6.1-terra --environment Evaluation__MaxCalls=8",
+    "evals:text-formatting:calibrate": "pnpm evals:calibrate --environment Evaluation__Agent=text-formatting --environment Evaluation__JudgeModel=gpt-6.1-terra --environment Evaluation__MaxCalls=4",
     "browser:e2e:start": "npm --prefix orchestration/local run aspire -- start --apphost ../e2e/Umbrine.E2E.AppHost.csproj --non-interactive -- --BrowserReview:Seed=true",
     "browser:e2e:seed": "npm --prefix orchestration/local run aspire -- resource browser-review start --apphost ../e2e/Umbrine.E2E.AppHost.csproj --non-interactive",
     "browser:e2e:stop": "npm --prefix orchestration/local run aspire -- stop --apphost ../e2e/Umbrine.E2E.AppHost.csproj --non-interactive",
@@ -70,7 +74,11 @@
     "evals:blueprints:offline": "pnpm evals:offline --Evaluation:Agent=hiring-opening-blueprint",
     "evals:blueprints:smoke": "pnpm evals:smoke --environment Evaluation__Agent=hiring-opening-blueprint --environment Evaluation__Case=balanced-handoffs --environment Evaluation__MaxCalls=2",
     "evals:blueprints:regression": "pnpm evals:regression --environment Evaluation__Agent=hiring-opening-blueprint --environment Evaluation__MaxCalls=8",
-    "evals:blueprints:calibrate": "pnpm evals:calibrate --environment Evaluation__Agent=hiring-opening-blueprint --environment Evaluation__MaxCalls=4"
+    "evals:blueprints:calibrate": "pnpm evals:calibrate --environment Evaluation__Agent=hiring-opening-blueprint --environment Evaluation__MaxCalls=4",
+    "evals:candidate-briefs:offline": "pnpm evals:offline --Evaluation:Agent=hiring-candidate-brief",
+    "evals:candidate-briefs:smoke": "pnpm evals:smoke --environment Evaluation__Agent=hiring-candidate-brief --environment Evaluation__Case=cv-claims --environment Evaluation__MaxCalls=2",
+    "evals:candidate-briefs:regression": "pnpm evals:regression --environment Evaluation__Agent=hiring-candidate-brief --environment Evaluation__MaxCalls=8",
+    "evals:candidate-briefs:calibrate": "pnpm evals:calibrate --environment Evaluation__Agent=hiring-candidate-brief --environment Evaluation__MaxCalls=4"
   },
   "type": "module",
   "devDependencies": {

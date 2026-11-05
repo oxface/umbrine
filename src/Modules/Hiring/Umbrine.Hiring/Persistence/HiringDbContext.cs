@@ -5,6 +5,8 @@ using Gloaming.Conversations.EntityFrameworkCore;
 using Gloaming.Persistence.EntityFrameworkCore;
 using Gloaming.Tenancy;
 using Microsoft.EntityFrameworkCore;
+using Umbrine.Hiring.Candidates;
+using Umbrine.Hiring.Considerations;
 using Umbrine.Hiring.Criteria;
 using Umbrine.Hiring.InterviewContent;
 using Umbrine.Hiring.Interviewers;
@@ -54,9 +56,42 @@ public sealed class HiringDbContext(
     internal DbSet<OpeningBlueprintConversationRow> OpeningBlueprintConversations =>
         Set<OpeningBlueprintConversationRow>();
 
+    internal DbSet<Candidate> Candidates => Set<Candidate>();
+    internal DbSet<Consideration> Considerations => Set<Consideration>();
+    internal DbSet<CandidateBriefConversationRow> CandidateBriefConversations =>
+        Set<CandidateBriefConversationRow>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema("hiring");
+        modelBuilder
+            .Entity<Candidate>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<Consideration>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<CandidateBriefFindingRow>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<CandidateBriefConversationRow>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
         modelBuilder
             .Entity<ExcludedContentCriterion>()
             .HasTenantOwnership(

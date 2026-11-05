@@ -11,6 +11,8 @@ import { Card, CardHeader, CardContent } from '@umbrine/ui/components/card';
 import { AssistantTimeline, type AssistantMessage } from './AssistantTimeline';
 export type { AssistantMessage } from './AssistantTimeline';
 export { AssistantWorkspace } from './AssistantWorkspace';
+export { FormattableMarkdownField } from './formatting/FormattableMarkdownField';
+export type { FormatText, TextFormattingInput } from './formatting/useTextFormatting';
 export type AssistantScope = { value: string; label: string };
 
 // Presentation only: the feature owns queries, provider execution, proposal shape and adoption.
@@ -56,6 +58,13 @@ export function AssistantPanel({
   const [instruction, setInstruction] = useState('');
   useUnsavedChanges(instruction.trim().length > 0);
   const instructionRequired = reviewing || !allowEmptyInitialInstruction;
+  // The active proposal has its own review area; earlier proposals stay in history.
+  const activeProposalMessageId = proposal
+    ? messages.filter((message) => message.role === 'assistant' && message.content).at(-1)?.id
+    : undefined;
+  const timelineMessages = activeProposalMessageId
+    ? messages.filter((message) => message.id !== activeProposalMessageId)
+    : messages;
 
   return (
     <Card role="region" aria-label={t(($) => $['title'])} className="min-w-0">
@@ -77,7 +86,7 @@ export function AssistantPanel({
         {!available && (
           <p className="text-sm text-muted-foreground">{t(($) => $['unavailable'])}</p>
         )}
-        <AssistantTimeline messages={messages} pending={pending} failed={!!error} />
+        <AssistantTimeline messages={timelineMessages} pending={pending} failed={!!error} />
         <ErrorMessage error={error} />
         {stale && (
           <p role="status" className="rounded-md bg-muted p-3 text-sm">
