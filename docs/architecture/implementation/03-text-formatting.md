@@ -107,3 +107,7 @@ Organization style presets, rich-text/WYSIWYG editing, bulk formatting, file ext
 formatting conversations are not included. This increment adds no candidate-gap classification or
 screening/progression decision workflow. The existing candidate brief can still be refined and
 applied independently.
+
+The subsequent [candidate source-reuse increment](../../hiring/03-candidates-and-briefs-implementation.md#candidate-source-reuse-and-opening-first-entry-5-november-2026)
+places reusable CV/background-note formatting under candidate maintenance. Opening-specific screening
+retains its own formatter boundary. It reuses this same agent and explicit editable proposal flow.

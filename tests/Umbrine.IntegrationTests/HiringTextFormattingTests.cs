@@ -43,15 +43,19 @@ public sealed class HiringTextFormattingTests(FoundationFixture fixture)
         )
             await permissions.ChangeAsync(owner.Id, new(permission, true, 0), Token);
         var candidate = await scope.GetRequiredService<ICandidatesService>().CreateAsync(Token);
+        candidate = await scope
+            .GetRequiredService<ICandidatesService>()
+            .SaveSourcesAsync(
+                candidate.Slug,
+                new(new("Original CV: 2 years of .NET. No Java.", ""), candidate.Version),
+                Token
+            );
         var opening = await scope.GetRequiredService<IOpeningsService>().CreateAsync(Token);
         var considerations = scope.GetRequiredService<IConsiderationsService>();
         var item = await considerations.CreateAsync(new(candidate.Slug, opening.Slug), Token);
-        item = await considerations.SaveContextAsync(
+        item = await considerations.SaveScreeningNotesAsync(
             item.Slug,
-            new(
-                new("Original CV: 2 years of .NET. No Java.", "Screening unchanged."),
-                item.Version
-            ),
+            new("Screening unchanged.", item.Version),
             Token
         );
         await fixture.SetInferenceLimit(organization.Id.ToString("D"), 100, 10000000);
@@ -65,9 +69,13 @@ public sealed class HiringTextFormattingTests(FoundationFixture fixture)
         await using var scope = fixture.Services(data.Owner, data.Organization.Id);
         var formatter = scope.GetRequiredService<IHiringTextFormatting>();
         var input = new TextFormattingRequest(data.Case.Context.CvText);
-        var proposal = await formatter.FormatConsiderationTextAsync(data.Case.Slug, input, Token);
-        var refined = await formatter.FormatConsiderationTextAsync(
-            data.Case.Slug,
+        var proposal = await formatter.FormatCandidateTextAsync(
+            data.Case.Candidate.Slug,
+            input,
+            Token
+        );
+        var refined = await formatter.FormatCandidateTextAsync(
+            data.Case.Candidate.Slug,
             input with
             {
                 Instruction = "Use headings.",
@@ -82,13 +90,15 @@ public sealed class HiringTextFormattingTests(FoundationFixture fixture)
         var unchanged = await cases.GetAsync(data.Case.Slug, Token);
         Assert.Equal(data.Case.Version, unchanged.Version);
         Assert.Equal(data.Case.Context, unchanged.Context);
-        var applied = await cases.SaveContextAsync(
-            data.Case.Slug,
-            new(data.Case.Context with { CvText = refined.Markdown }, unchanged.Version),
+        var candidates = fresh.GetRequiredService<ICandidatesService>();
+        var profile = await candidates.GetAsync(data.Case.Candidate.Slug, Token);
+        var applied = await candidates.SaveSourcesAsync(
+            profile.Slug,
+            new(profile.Sources with { CvText = refined.Markdown }, profile.Version),
             Token
         );
-        Assert.Equal(refined.Markdown, applied.Context.CvText);
-        Assert.Equal(data.Case.Context.ScreeningNotes, applied.Context.ScreeningNotes);
+        Assert.Equal(refined.Markdown, applied.Sources.CvText);
+        Assert.Equal(data.Case.Context, (await cases.GetAsync(data.Case.Slug, Token)).Context);
         var openingBefore = await fresh
             .GetRequiredService<IOpeningsService>()
             .GetAsync(data.Opening.Slug, Token);

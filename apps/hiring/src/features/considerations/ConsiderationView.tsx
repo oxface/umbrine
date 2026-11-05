@@ -1,4 +1,7 @@
 import { useState } from 'react';
+import { ArrowUpRightIcon, FileTextIcon } from 'lucide-react';
+import { Button } from '@umbrine/ui/components/button';
+import { Markdown } from '@umbrine/ui/components/markdown';
 import { Link } from '@tanstack/react-router';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAccount } from '@umbrine/auth';
@@ -15,6 +18,7 @@ import { HiringArchiveButton } from '../shared/HiringArchiveButton';
 import { HiringCandidateHistory } from '../shared/HiringCandidateHistory';
 import { useHiringRecordEditor } from '../shared/useHiringRecordEditor';
 import { useConsiderationTextFormatting } from '../shared/useHiringTextFormatting';
+import { CandidateBackgroundSource } from './CandidateBackgroundSource';
 import { CandidateBriefView } from './brief/CandidateBriefView';
 import { considerationsApi, type ConsiderationDetail } from './api';
 export function ConsiderationView({
@@ -57,7 +61,7 @@ function ConsiderationRecord({
     editable: canMaintain && !briefPending,
     queryKey: ['consideration', account.user.id, organizationSlug, initial.slug],
     historyKey: ['consideration-history', account.user.id, organizationSlug, initial.slug],
-    valuesOf: (record: ConsiderationDetail) => ({ context: record.context }),
+    valuesOf: (record: ConsiderationDetail) => ({ screeningNotes: record.context.screeningNotes }),
     saveRecord: (values, record) =>
       considerationsApi.save(organizationSlug, initial.slug, {
         ...values,
@@ -68,6 +72,20 @@ function ConsiderationRecord({
       client.invalidateQueries({
         queryKey: ['candidate-brief', account.user.id, organizationSlug, initial.slug],
       }),
+  });
+  const refreshCv = useMutation({
+    meta: { errorDisplay: 'inline' },
+    mutationFn: () =>
+      considerationsApi.refreshCv(organizationSlug, initial.slug, {
+        expectedVersion: editor.record.version,
+        expectedCandidateVersion: editor.record.candidateVersion,
+      }),
+    onSuccess: async (result) => {
+      await editor.acknowledgeSavedRecord(result);
+      await client.invalidateQueries({
+        queryKey: ['candidate-brief', account.user.id, organizationSlug, initial.slug],
+      });
+    },
   });
   const archive = useMutation({
     meta: { errorDisplay: 'inline' },
@@ -102,7 +120,9 @@ function ConsiderationRecord({
             to="/organizations/$organizationSlug/openings/$openingSlug"
             params={{ organizationSlug, openingSlug: initial.opening.slug }}
           >
-            {initial.opening.name || t(($) => $['openings.untitled'])}
+            {t(($) => $['cases.openOpening'])}:{' '}
+            {initial.opening.name || t(($) => $['openings.untitled'])}{' '}
+            <ArrowUpRightIcon aria-hidden="true" className="inline size-4" />
           </Link>
           {editor.record.isArchived && <Badge>{t(($) => $['record.archived'])}</Badge>}
         </div>
@@ -115,7 +135,8 @@ function ConsiderationRecord({
           />
         )}
       </header>
-      <ErrorMessage error={archive.error ?? permissions.error} />
+      <p className="m-0 text-sm text-muted-foreground">{t(($) => $['cases.caseHelp'])}</p>
+      <ErrorMessage error={archive.error ?? refreshCv.error ?? permissions.error} />
       <RecordTabs
         keepMounted
         label={t(($) => $['cases.title'])}
@@ -146,20 +167,68 @@ function ConsiderationRecord({
                     {t(($) => $['cases.contextHelp'])}
                   </p>
                   <ErrorMessage error={editor.save.error ?? editor.reload.error} />
-                  <editor.form.Field name="context.cvText">
-                    {(field) => (
-                      <FormattableMarkdownField
-                        field={field}
-                        onFormat={formatText}
-                        formattingDisabled={editor.dirty || editor.pending || !!editor.save.error}
-                        label={t(($) => $['cases.cv'])}
-                        rows={12}
-                        maxLength={250000}
-                        disabled={!editor.editable}
-                      />
+                  <section
+                    aria-label={t(($) => $['cases.cv'])}
+                    className="grid gap-3 rounded-lg border border-border p-4"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <h3 className="m-0 flex items-center gap-2 text-sm font-semibold">
+                        <FileTextIcon aria-hidden="true" className="size-4" />
+                        {t(($) => $['cases.cv'])}
+                      </h3>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        render={
+                          <Link
+                            to="/organizations/$organizationSlug/candidates/$candidateSlug"
+                            params={{ organizationSlug, candidateSlug: initial.candidate.slug }}
+                            search={{ tab: 'sources' }}
+                          />
+                        }
+                      >
+                        {t(($) => $['cases.editProfileCv'])}
+                      </Button>
+                    </div>
+                    <p className="m-0 text-xs text-muted-foreground">
+                      {t(($) => $['cases.cvSnapshotHelp'])}
+                    </p>
+                    {editor.record.hasDifferentCandidateCv && (
+                      <div className="grid gap-3 rounded-md bg-muted p-3" role="status">
+                        <p className="m-0 text-sm">{t(($) => $['cases.cvUpdateAvailable'])}</p>
+                        {canMaintain && (
+                          <Button
+                            className="justify-self-start"
+                            variant="outline"
+                            disabled={
+                              editor.dirty || editor.pending || briefPending || refreshCv.isPending
+                            }
+                            onClick={() => refreshCv.mutate()}
+                          >
+                            {t(($) => $['cases.refreshCv'])}
+                          </Button>
+                        )}
+                      </div>
                     )}
-                  </editor.form.Field>
-                  <editor.form.Field name="context.screeningNotes">
+                    <div className="max-h-96 overflow-y-auto">
+                      <Markdown>
+                        {editor.record.context.cvText || t(($) => $['cases.emptyCv'])}
+                      </Markdown>
+                    </div>
+                  </section>
+                  <CandidateBackgroundSource
+                    organizationSlug={organizationSlug}
+                    record={editor.record}
+                    disabled={
+                      !canMaintain ||
+                      editor.dirty ||
+                      editor.pending ||
+                      briefPending ||
+                      !!editor.save.error
+                    }
+                    onChanged={(result) => editor.acknowledgeSavedRecord(result)}
+                  />
+                  <editor.form.Field name="screeningNotes">
                     {(field) => (
                       <FormattableMarkdownField
                         field={field}

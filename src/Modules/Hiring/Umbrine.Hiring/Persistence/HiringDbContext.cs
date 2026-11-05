@@ -86,6 +86,13 @@ public sealed class HiringDbContext(
                 "OrganizationScope"
             );
         modelBuilder
+            .Entity<CandidateBriefWarningRow>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
             .Entity<CandidateBriefConversationRow>()
             .HasTenantOwnership(
                 x => x.OrganizationId,

@@ -30,6 +30,26 @@ export const candidatesApi = {
         },
       }),
     ),
+  matches: (
+    organizationSlug: string,
+    query: { email: string; externalSystem: string; externalReference: string },
+  ) =>
+    unwrap(
+      client.GET('/api/organizations/{organizationSlug}/hiring/candidates/matches', {
+        params: { path: { organizationSlug }, query },
+      }),
+    ),
+  saveSources: (
+    organizationSlug: string,
+    candidateSlug: string,
+    body: components['schemas']['SaveCandidateSources'],
+  ) =>
+    unwrap(
+      client.PUT(
+        '/api/organizations/{organizationSlug}/hiring/candidates/{candidateSlug}/sources',
+        { params: { path: { organizationSlug, candidateSlug } }, body },
+      ),
+    ),
   get: (organizationSlug: string, candidateSlug: string) =>
     unwrap(
       client.GET('/api/organizations/{organizationSlug}/hiring/candidates/{candidateSlug}', {

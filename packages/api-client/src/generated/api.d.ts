@@ -1028,6 +1028,38 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/organizations/{organizationSlug}/hiring/candidates/{candidateSlug}/sources': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations['SaveHiringCandidateSources'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/hiring/candidates/{candidateSlug}/text-formatting': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['FormatCandidateText'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/organizations/{organizationSlug}/hiring/candidates': {
     parameters: {
       query?: never;
@@ -1069,6 +1101,22 @@ export interface paths {
     };
     get?: never;
     put: operations['ArchiveHiringCandidate'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/hiring/candidates/matches': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['FindHiringCandidateMatches'];
+    put?: never;
     post?: never;
     delete?: never;
     options?: never;
@@ -1149,6 +1197,54 @@ export interface paths {
     };
     get?: never;
     put: operations['ArchiveHiringConsideration'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/hiring/considerations/register-candidate': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['RegisterHiringCandidateForOpening'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/hiring/considerations/{considerationSlug}/cv': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations['RefreshHiringCandidateCv'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/hiring/considerations/{considerationSlug}/background-source': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations['SelectHiringCandidateBackground'];
     post?: never;
     delete?: never;
     options?: never;
@@ -2296,6 +2392,7 @@ export interface components {
       evidence: string;
       toVerify: string;
       sourceKeys: string[];
+      warnings: components['schemas']['CandidateBriefWarning'][];
     };
     CandidateBriefMessage: {
       /** Format: uuid */
@@ -2306,9 +2403,17 @@ export interface components {
       at: string;
       proposal: null | components['schemas']['CandidateBriefContent'];
     };
+    CandidateBriefWarning: {
+      kind: components['schemas']['CandidateBriefWarningKind'];
+      message: string;
+      sourceKeys: string[];
+    };
+    /** @enum {unknown} */
+    CandidateBriefWarningKind: 'MissingEvidence' | 'ReportedMismatch' | 'ConflictingSources';
     CandidateContext: {
       cvText: string;
       screeningNotes: string;
+      backgroundNotes: string;
     };
     CandidateDetail: {
       slug: string;
@@ -2316,6 +2421,7 @@ export interface components {
       version: number | string;
       profile: components['schemas']['CandidateProfile'];
       isArchived: boolean;
+      sources: components['schemas']['CandidateSources'];
     };
     CandidateHistoryEntry: {
       /** Format: uuid */
@@ -2328,10 +2434,20 @@ export interface components {
       schemaVersion: number | string;
       details: components['schemas']['JsonElement'];
     };
+    CandidateMatch: {
+      candidate: components['schemas']['CandidateSummary'];
+      emailMatches: boolean;
+      externalIdentityMatches: boolean;
+    };
     CandidateProfile: {
       name: string;
       email: string;
       externalReference: string;
+      externalSystem: string;
+    };
+    CandidateSources: {
+      cvText: string;
+      backgroundNotes: string;
     };
     CandidateSummary: {
       slug: string;
@@ -2402,6 +2518,10 @@ export interface components {
       opening: components['schemas']['OpeningSummary'];
       context: components['schemas']['CandidateContext'];
       isArchived: boolean;
+      usesCandidateBackgroundNotes: boolean;
+      hasDifferentCandidateCv: boolean;
+      /** Format: int64 */
+      candidateVersion: number | string;
     };
     ConsiderationSummary: {
       slug: string;
@@ -2427,6 +2547,7 @@ export interface components {
     CreateConsideration: {
       candidateSlug: string;
       openingSlug: string;
+      includeBackgroundNotes?: boolean;
     };
     CreatedInvitation: {
       invitation: components['schemas']['InvitationSummary'];
@@ -3608,6 +3729,18 @@ export interface components {
       conversationVersion: number | string;
       instruction: string;
     };
+    RefreshCandidateCv: {
+      /** Format: int64 */
+      expectedVersion: number | string;
+      /** Format: int64 */
+      expectedCandidateVersion: number | string;
+    };
+    RegisterCandidateForOpening: {
+      openingSlug: string;
+      profile: components['schemas']['CandidateProfile'];
+      sources: components['schemas']['CandidateSources'];
+      includeBackgroundNotes: boolean;
+    };
     RegisterInterviewer: {
       /** Format: uuid */
       personId: string;
@@ -3637,8 +3770,8 @@ export interface components {
       expectedVersion: number | string;
       expectedSourceVersion: string;
     };
-    SaveCandidateContext: {
-      context: components['schemas']['CandidateContext'];
+    SaveCandidateSources: {
+      sources: components['schemas']['CandidateSources'];
       /** Format: int64 */
       expectedVersion: number | string;
     };
@@ -3702,6 +3835,18 @@ export interface components {
       profile: components['schemas']['PersonProfile'];
       /** Format: int64 */
       expectedVersion: number | string;
+    };
+    SaveScreeningNotes: {
+      screeningNotes: string;
+      /** Format: int64 */
+      expectedVersion: number | string;
+    };
+    SelectCandidateBackground: {
+      include: boolean;
+      /** Format: int64 */
+      expectedVersion: number | string;
+      /** Format: int64 */
+      expectedCandidateVersion: number | string;
     };
     SessionResponse: {
       user: components['schemas']['ApplicationUser'];
@@ -9248,6 +9393,168 @@ export interface operations {
       };
     };
   };
+  SaveHiringCandidateSources: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        candidateSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SaveCandidateSources'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CandidateDetail'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  FormatCandidateText: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        candidateSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['TextFormattingRequest'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['FormattedText'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
   ListHiringCandidates: {
     parameters: {
       query?: {
@@ -9610,6 +9917,68 @@ export interface operations {
       };
     };
   };
+  FindHiringCandidateMatches: {
+    parameters: {
+      query?: {
+        email?: string;
+        externalSystem?: string;
+        externalReference?: string;
+      };
+      header?: never;
+      path: {
+        organizationSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CandidateMatch'][];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
   GetHiringCandidateHistory: {
     parameters: {
       query?: {
@@ -9912,7 +10281,7 @@ export interface operations {
     };
     requestBody: {
       content: {
-        'application/json': components['schemas']['SaveCandidateContext'];
+        'application/json': components['schemas']['SaveScreeningNotes'];
       };
     };
     responses: {
@@ -9994,6 +10363,248 @@ export interface operations {
     requestBody: {
       content: {
         'application/json': components['schemas']['ArchiveHiringRecord'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ConsiderationDetail'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  RegisterHiringCandidateForOpening: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RegisterCandidateForOpening'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ConsiderationDetail'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  RefreshHiringCandidateCv: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        considerationSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RefreshCandidateCv'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ConsiderationDetail'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  SelectHiringCandidateBackground: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        considerationSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SelectCandidateBackground'];
       };
     };
     responses: {

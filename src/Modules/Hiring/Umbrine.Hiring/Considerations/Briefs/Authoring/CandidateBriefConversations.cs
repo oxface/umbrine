@@ -280,7 +280,7 @@ internal sealed class CandidateBriefConversations(
             row =
                 await db
                     .CandidateBriefConversations.FromSqlInterpolated(
-                        $"SELECT * FROM hiring.candidate_brief_conversations WHERE \"OrganizationId\" = {db.RequiredOrganization} AND \"Id\" = {conversationId} AND \"ConsiderationId\" = {considerationId} AND \"OwnerId\" = {owner} FOR UPDATE NOWAIT"
+                        $"SELECT * FROM hiring.candidate_brief_conversations WHERE \"OrganizationId\" = {db.RequiredOrganization} AND \"Id\" = {conversationId} AND \"ConsiderationId\" = {considerationId} AND \"OwnerId\" = {owner} AND \"WorkflowVersion\" = {CandidateBriefWorkflow.DefinitionVersion} FOR UPDATE NOWAIT"
                     )
                     .SingleOrDefaultAsync(cancellationToken)
                 ?? throw new ConsiderationNotFoundException();

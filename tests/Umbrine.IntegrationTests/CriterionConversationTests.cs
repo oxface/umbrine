@@ -231,7 +231,7 @@ public sealed class CriterionConversationTests(FoundationFixture fixture)
             );
             Assert.Equal(calls + 2, fixture.InferenceClients.Calls);
             Assert.All(
-                fixture.InferenceClients.Models,
+                fixture.InferenceClients.Models.Skip(calls),
                 model => Assert.Equal("fixture-deployment", model)
             );
             Assert.Equal("Human name", proposal.Proposal!.Name);
@@ -253,7 +253,7 @@ public sealed class CriterionConversationTests(FoundationFixture fixture)
             );
             Assert.Equal(calls + 2, fixture.InferenceClients.Calls);
             Assert.All(
-                fixture.InferenceClients.Models,
+                fixture.InferenceClients.Models.Skip(calls),
                 model => Assert.Equal("fixture-deployment", model)
             );
             Assert.Equal("Use .NET 8 initially.", adopted.Draft!.Context);

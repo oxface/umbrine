@@ -39,6 +39,66 @@ internal sealed class CandidatesService(
         return new(rows.Select(x => x.ToSummary()).ToArray(), page.PageIndex, page.PageSize, count);
     }
 
+    public async Task<IReadOnlyList<CandidateMatch>> FindMatchesAsync(
+        string? email,
+        string? externalSystem,
+        string? externalReference,
+        CancellationToken cancellationToken
+    )
+    {
+        await authorization.EnsureCanViewCandidatesAsync(cancellationToken);
+        if (email?.Length > 320 || externalSystem?.Length > 100 || externalReference?.Length > 2000)
+            throw new HiringValidationException("hiring.candidate.invalid");
+        var normalizedEmail = email?.Trim().ToLowerInvariant() ?? "";
+        var system = externalSystem?.Trim().ToLowerInvariant() ?? "";
+        var reference = externalReference?.Trim() ?? "";
+        if (normalizedEmail.Length == 0 && (system.Length == 0 || reference.Length == 0))
+            return [];
+        var emailPattern = EscapeIdentityPattern(normalizedEmail);
+        var systemPattern = EscapeIdentityPattern(system);
+        return await CandidateQueries
+            .Current(db)
+            .Where(x =>
+                (normalizedEmail != "" && EF.Functions.ILike(x.Email.Trim(), emailPattern, "\\"))
+                || (
+                    system != ""
+                    && reference != ""
+                    && EF.Functions.ILike(x.ExternalSystem.Trim(), systemPattern, "\\")
+                    && x.ExternalReference.Trim() == reference
+                )
+            )
+            .OrderBy(x => x.Name)
+            .ThenBy(x => x.Id)
+            .Take(20)
+            .Select(x => new CandidateMatch(
+                new(x.Slug, x.Name, x.Email, x.IsArchived),
+                normalizedEmail != "" && EF.Functions.ILike(x.Email.Trim(), emailPattern, "\\"),
+                system != ""
+                    && reference != ""
+                    && EF.Functions.ILike(x.ExternalSystem.Trim(), systemPattern, "\\")
+                    && x.ExternalReference.Trim() == reference
+            ))
+            .ToArrayAsync(cancellationToken);
+    }
+
+    private static string EscapeIdentityPattern(string value) =>
+        value
+            .Replace("\\", "\\\\", StringComparison.Ordinal)
+            .Replace("%", "\\%", StringComparison.Ordinal)
+            .Replace("_", "\\_", StringComparison.Ordinal);
+
+    public async Task<CandidateDetail> SaveSourcesAsync(
+        string candidateSlug,
+        SaveCandidateSources request,
+        CancellationToken cancellationToken
+    )
+    {
+        await authorization.EnsureCanMaintainCandidatesAsync(cancellationToken);
+        var row = await CandidateQueries.GetRequiredAsync(db, candidateSlug, cancellationToken);
+        row.SaveSources(request);
+        return await PersistAsync(row, "candidate.sources-saved", cancellationToken);
+    }
+
     public async Task<CandidateDetail> CreateAsync(CancellationToken cancellationToken)
     {
         await authorization.EnsureCanMaintainCandidatesAsync(cancellationToken);

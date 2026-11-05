@@ -26,11 +26,11 @@ internal sealed class CandidateBriefTranscript(
         CancellationToken cancellationToken
     )
     {
-        Validate(type, 1);
+        Validate(type, 3);
         await store.AppendAsync(
             Guid.CreateVersion7(at),
             type,
-            1,
+            3,
             JsonSerializer.SerializeToElement(
                 new Payload(text, proposal),
                 JsonSerializerOptions.Web
@@ -77,7 +77,7 @@ internal sealed class CandidateBriefTranscript(
 
     private static void Validate(string type, int version)
     {
-        if (version != 1 || type is not ("instruction" or "proposal" or "activity"))
+        if (version != 3 || type is not ("instruction" or "proposal" or "activity"))
             throw new InvalidOperationException("Unsupported candidate-brief transcript entry.");
     }
 

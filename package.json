@@ -77,8 +77,9 @@
     "evals:blueprints:calibrate": "pnpm evals:calibrate --environment Evaluation__Agent=hiring-opening-blueprint --environment Evaluation__MaxCalls=4",
     "evals:candidate-briefs:offline": "pnpm evals:offline --Evaluation:Agent=hiring-candidate-brief",
     "evals:candidate-briefs:smoke": "pnpm evals:smoke --environment Evaluation__Agent=hiring-candidate-brief --environment Evaluation__Case=cv-claims --environment Evaluation__MaxCalls=2",
-    "evals:candidate-briefs:regression": "pnpm evals:regression --environment Evaluation__Agent=hiring-candidate-brief --environment Evaluation__MaxCalls=8",
-    "evals:candidate-briefs:calibrate": "pnpm evals:calibrate --environment Evaluation__Agent=hiring-candidate-brief --environment Evaluation__MaxCalls=4"
+    "evals:candidate-briefs:regression": "pnpm evals:regression --environment Evaluation__Agent=hiring-candidate-brief --environment Evaluation__MaxCalls=24",
+    "evals:candidate-briefs:calibrate": "pnpm evals:calibrate --environment Evaluation__Agent=hiring-candidate-brief --environment Evaluation__MaxCalls=10",
+    "evals:candidate-briefs:background": "pnpm evals:regression --environment Evaluation__Agent=hiring-candidate-brief --environment Evaluation__Tags=candidate-background --environment Evaluation__MaxCalls=6"
   },
   "type": "module",
   "devDependencies": {

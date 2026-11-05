@@ -49,11 +49,43 @@ export const considerationsApi = {
   save: (
     organizationSlug: string,
     considerationSlug: string,
-    body: components['schemas']['SaveCandidateContext'],
+    body: components['schemas']['SaveScreeningNotes'],
   ) =>
     unwrap(
       client.PUT(
         '/api/organizations/{organizationSlug}/hiring/considerations/{considerationSlug}/context',
+        { params: { path: { organizationSlug, considerationSlug } }, body },
+      ),
+    ),
+  registerCandidate: (
+    organizationSlug: string,
+    body: components['schemas']['RegisterCandidateForOpening'],
+  ) =>
+    unwrap(
+      client.POST(
+        '/api/organizations/{organizationSlug}/hiring/considerations/register-candidate',
+        { params: { path: { organizationSlug } }, body },
+      ),
+    ),
+  selectBackground: (
+    organizationSlug: string,
+    considerationSlug: string,
+    body: components['schemas']['SelectCandidateBackground'],
+  ) =>
+    unwrap(
+      client.PUT(
+        '/api/organizations/{organizationSlug}/hiring/considerations/{considerationSlug}/background-source',
+        { params: { path: { organizationSlug, considerationSlug } }, body },
+      ),
+    ),
+  refreshCv: (
+    organizationSlug: string,
+    considerationSlug: string,
+    body: components['schemas']['RefreshCandidateCv'],
+  ) =>
+    unwrap(
+      client.PUT(
+        '/api/organizations/{organizationSlug}/hiring/considerations/{considerationSlug}/cv',
         { params: { path: { organizationSlug, considerationSlug } }, body },
       ),
     ),

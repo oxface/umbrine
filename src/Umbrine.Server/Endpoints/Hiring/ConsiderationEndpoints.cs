@@ -86,10 +86,10 @@ internal static class ConsiderationEndpoints
                 (
                     string organizationSlug,
                     string considerationSlug,
-                    SaveCandidateContext request,
+                    SaveScreeningNotes request,
                     IConsiderationsService service,
                     CancellationToken cancellationToken
-                ) => service.SaveContextAsync(considerationSlug, request, cancellationToken)
+                ) => service.SaveScreeningNotesAsync(considerationSlug, request, cancellationToken)
             )
             .WithName("SaveHiringCandidateContext");
         writes
@@ -104,6 +104,41 @@ internal static class ConsiderationEndpoints
                 ) => service.SetArchivedAsync(considerationSlug, request, cancellationToken)
             )
             .WithName("ArchiveHiringConsideration");
+        writes
+            .MapPost(
+                "/register-candidate",
+                (
+                    string organizationSlug,
+                    RegisterCandidateForOpening request,
+                    IConsiderationsService service,
+                    CancellationToken cancellationToken
+                ) => service.RegisterCandidateAsync(request, cancellationToken)
+            )
+            .WithName("RegisterHiringCandidateForOpening");
+        writes
+            .MapPut(
+                "/{considerationSlug}/cv",
+                (
+                    string organizationSlug,
+                    string considerationSlug,
+                    RefreshCandidateCv request,
+                    IConsiderationsService service,
+                    CancellationToken cancellationToken
+                ) => service.RefreshCvAsync(considerationSlug, request, cancellationToken)
+            )
+            .WithName("RefreshHiringCandidateCv");
+        writes
+            .MapPut(
+                "/{considerationSlug}/background-source",
+                (
+                    string organizationSlug,
+                    string considerationSlug,
+                    SelectCandidateBackground request,
+                    IConsiderationsService service,
+                    CancellationToken cancellationToken
+                ) => service.SelectBackgroundAsync(considerationSlug, request, cancellationToken)
+            )
+            .WithName("SelectHiringCandidateBackground");
         CandidateBriefEndpoints.Map(considerations, writes);
     }
 }

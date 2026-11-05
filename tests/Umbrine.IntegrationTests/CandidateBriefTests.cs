@@ -1,3 +1,4 @@
+using Gloaming.Persistence.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Umbrine.Access.Contracts;
@@ -8,6 +9,7 @@ using Umbrine.Hiring.Contracts.Considerations.Briefs;
 using Umbrine.Hiring.Contracts.Criteria;
 using Umbrine.Hiring.Contracts.Openings;
 using Umbrine.Hiring.Contracts.OpeningTypes;
+using Umbrine.Hiring.Persistence;
 
 namespace Umbrine.IntegrationTests;
 
@@ -24,7 +26,7 @@ public sealed class CandidateBriefTests(FoundationFixture fixture)
         HiringPermissions.View,
     ];
 
-    private async Task<(
+    internal async Task<(
         Guid Owner,
         Guid Organization,
         CandidateDetail Candidate,
@@ -59,17 +61,19 @@ public sealed class CandidateBriefTests(FoundationFixture fixture)
             new(new("Synthetic developer", "candidate@example.test", "ATS-42"), candidate.Version),
             Token
         );
+        candidate = await candidates.SaveSourcesAsync(
+            candidate.Slug,
+            new(
+                new("The candidate reports building HTTP APIs.", "General recruiter background."),
+                candidate.Version
+            ),
+            Token
+        );
         var cases = scope.GetRequiredService<IConsiderationsService>();
         var item = await cases.CreateAsync(new(candidate.Slug, opening.Slug), Token);
-        item = await cases.SaveContextAsync(
+        item = await cases.SaveScreeningNotesAsync(
             item.Slug,
-            new(
-                new(
-                    "The candidate reports building HTTP APIs.",
-                    "Ask for examples of failure testing."
-                ),
-                item.Version
-            ),
+            new("Ask for examples of failure testing.", item.Version),
             Token
         );
         return (data.Owner, data.Organization, candidate, opening, item);
@@ -118,10 +122,10 @@ public sealed class CandidateBriefTests(FoundationFixture fixture)
         var another = await openings.CreateAsync(Token);
         var cases = scope.GetRequiredService<IConsiderationsService>();
         var second = await cases.CreateAsync(new(data.Candidate.Slug, another.Slug), Token);
-        Assert.Equal("", second.Context.CvText);
-        second = await cases.SaveContextAsync(
+        Assert.Equal(data.Candidate.Sources.CvText, second.Context.CvText);
+        second = await cases.SaveScreeningNotesAsync(
             second.Slug,
-            new(new("A different source", "Private screening"), second.Version),
+            new("Private screening", second.Version),
             Token
         );
 
@@ -169,6 +173,10 @@ public sealed class CandidateBriefTests(FoundationFixture fixture)
             Assert.NotNull(conversation.Proposal);
             Assert.Single(conversation.Proposal.Findings);
             Assert.Equal(
+                CandidateBriefWarningKind.MissingEvidence,
+                Assert.Single(conversation.Proposal.Findings[0].Warnings).Kind
+            );
+            Assert.Equal(
                 "",
                 (
                     await scope
@@ -184,6 +192,10 @@ public sealed class CandidateBriefTests(FoundationFixture fixture)
         var conversations = restored.GetRequiredService<ICandidateBriefConversations>();
         var retained = await conversations.GetLatestConversationAsync(data.Case.Slug, Token);
         Assert.Equal(conversation.Id, retained!.Id);
+        Assert.Equal(
+            CandidateBriefWarningKind.MissingEvidence,
+            Assert.Single(retained.Proposal!.Findings[0].Warnings).Kind
+        );
         conversation = await conversations.RefineProposalAsync(
             data.Case.Slug,
             conversation.Id,
@@ -222,6 +234,13 @@ public sealed class CandidateBriefTests(FoundationFixture fixture)
             .GetRequiredService<ICandidateBriefService>()
             .GetAsync(data.Case.Slug, Token);
         Assert.Equal(result.Content.Summary, read.Content.Summary);
+        Assert.Equal(
+            CandidateBriefWarningKind.MissingEvidence,
+            Assert.Single(read.Content.Findings[0].Warnings).Kind
+        );
+        Assert.Throws<NotSupportedException>(() =>
+            ((IList<CandidateBriefWarning>)read.Content.Findings[0].Warnings).Clear()
+        );
         Assert.Throws<NotSupportedException>(() =>
             ((IList<CandidateBriefFinding>)read.Content.Findings).Clear()
         );
@@ -236,6 +255,189 @@ public sealed class CandidateBriefTests(FoundationFixture fixture)
             ).Items,
             x => x.Action == "consideration.brief-applied"
         );
+    }
+
+    [Fact]
+    public async Task CandidateBrief_ManualWarningReplacement_PersistsOrderedRowsAndAuditWithoutChangingSources()
+    {
+        var data = await PrepareAsync();
+        var criterion = data.Opening.Source.Criteria[0].CriterionSlug;
+        await using var scope = fixture.Services(data.Owner, data.Organization);
+        var service = scope.GetRequiredService<ICandidateBriefService>();
+        var initial = await service.GetAsync(data.Case.Slug, Token);
+        var incomplete = new CandidateBriefContent(
+            "Human preparation.",
+            [
+                new(criterion, "Reported APIs", "Clarify details", ["cv"])
+                {
+                    Warnings = [new(CandidateBriefWarningKind.MissingEvidence, "", [])],
+                },
+            ]
+        );
+        var first = await service.SaveAsync(
+            data.Case.Slug,
+            new(incomplete, initial.Version, initial.SourceVersion),
+            Token
+        );
+        Assert.Equal("", Assert.Single(first.Content.Findings[0].Warnings).Message);
+        var complete = incomplete with
+        {
+            Findings =
+            [
+                incomplete.Findings[0] with
+                {
+                    Warnings =
+                    [
+                        new(
+                            CandidateBriefWarningKind.MissingEvidence,
+                            "Clarify failure recovery.",
+                            ["cv"]
+                        ),
+                        new(
+                            CandidateBriefWarningKind.MissingEvidence,
+                            "Ask for testing examples.",
+                            ["screening-notes"]
+                        ),
+                    ],
+                },
+            ],
+        };
+        var saved = await service.SaveAsync(
+            data.Case.Slug,
+            new(complete, first.Version, first.SourceVersion),
+            Token
+        );
+        await using var fresh = fixture.Services(data.Owner, data.Organization);
+        var restored = await fresh
+            .GetRequiredService<ICandidateBriefService>()
+            .GetAsync(data.Case.Slug, Token);
+        Assert.Collection(
+            restored.Content.Findings[0].Warnings,
+            warning => Assert.Equal("Clarify failure recovery.", warning.Message),
+            warning => Assert.Equal("Ask for testing examples.", warning.Message)
+        );
+        Assert.Equal(
+            "screening-notes",
+            Assert.Single(restored.Content.Findings[0].Warnings[1].SourceKeys)
+        );
+        Assert.Equal(data.Case.Context, restored.Context);
+        var history = await fresh
+            .GetRequiredService<IConsiderationsService>()
+            .GetHistoryAsync(data.Case.Slug, new(), Token);
+        Assert.Contains(
+            history.Items,
+            entry =>
+                entry.Action == "consideration.brief-saved"
+                && entry
+                    .Details.ToString()
+                    .Contains("Clarify failure recovery.", StringComparison.Ordinal)
+        );
+        var removed = await service.SaveAsync(
+            data.Case.Slug,
+            new(
+                complete with
+                {
+                    Findings = [complete.Findings[0] with { Warnings = [] }],
+                },
+                saved.Version,
+                saved.SourceVersion
+            ),
+            Token
+        );
+        Assert.Empty(removed.Content.Findings[0].Warnings);
+        var db = scope.GetRequiredService<HiringDbContext>();
+        var count = await db
+            .Database.SqlQuery<int>(
+                $"SELECT count(*)::integer AS \"Value\" FROM hiring.candidate_brief_warnings w JOIN hiring.considerations c ON w.\"OrganizationId\" = c.\"OrganizationId\" AND w.\"ConsiderationId\" = c.\"Id\" WHERE c.\"OrganizationId\" = {data.Organization} AND c.\"Slug\" = {data.Case.Slug}"
+            )
+            .SingleAsync(Token);
+        Assert.Equal(0, count);
+    }
+
+    [Fact]
+    public async Task CandidateBrief_IncompatibleWorkflowVersion_RejectsResumeBeforeInference()
+    {
+        var data = await PrepareAsync();
+        CandidateBriefConversation conversation;
+        await using (var scope = fixture.Services(data.Owner, data.Organization))
+        {
+            conversation = await scope
+                .GetRequiredService<ICandidateBriefConversations>()
+                .GenerateProposalAsync(data.Case.Slug, new(data.Case.Version, ""), Token);
+            var db = scope.GetRequiredService<HiringDbContext>();
+            await db.Database.ExecuteSqlInterpolatedAsync(
+                $"UPDATE hiring.candidate_brief_conversations SET \"WorkflowVersion\" = {"unsupported-definition"} WHERE \"OrganizationId\" = {data.Organization} AND \"Id\" = {conversation.Id}",
+                Token
+            );
+        }
+
+        var calls = fixture.InferenceClients.Calls;
+        await using var fresh = fixture.Services(data.Owner, data.Organization);
+        var service = fresh.GetRequiredService<ICandidateBriefConversations>();
+        Assert.Null(await service.GetLatestConversationAsync(data.Case.Slug, Token));
+        await Assert.ThrowsAsync<ConsiderationNotFoundException>(() =>
+            service.RefineProposalAsync(
+                data.Case.Slug,
+                conversation.Id,
+                new(data.Case.Version, conversation.Version, "Refine"),
+                Token
+            )
+        );
+        Assert.Equal(calls, fixture.InferenceClients.Calls);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CandidateBrief_ForeignTenantWarningEdit_RejectsNestedWrite(bool asynchronous)
+    {
+        var data = await PrepareAsync();
+        object warning;
+        await using (var source = fixture.Services(data.Owner, data.Organization))
+        {
+            var service = source.GetRequiredService<ICandidateBriefService>();
+            var brief = await service.GetAsync(data.Case.Slug, Token);
+            await service.SaveAsync(
+                data.Case.Slug,
+                new(
+                    new(
+                        "Prepare",
+                        [
+                            new(data.Opening.Source.Criteria[0].CriterionSlug, "", "Clarify", [])
+                            {
+                                Warnings =
+                                [
+                                    new(
+                                        CandidateBriefWarningKind.MissingEvidence,
+                                        "Clarify evidence.",
+                                        []
+                                    ),
+                                ],
+                            },
+                        ]
+                    ),
+                    brief.Version,
+                    brief.SourceVersion
+                ),
+                Token
+            );
+            warning = source
+                .GetRequiredService<HiringDbContext>()
+                .ChangeTracker.Entries()
+                .Single(e => e.Metadata.ClrType.Name == "CandidateBriefWarningRow")
+                .Entity;
+        }
+
+        var other = await PrepareAsync();
+        await using var target = fixture.Services(other.Owner, other.Organization);
+        var db = target.GetRequiredService<HiringDbContext>();
+        db.Attach(warning);
+        db.Entry(warning).Property("Message").CurrentValue = "Foreign edit";
+        db.Entry(warning).State = EntityState.Modified;
+        if (asynchronous)
+            await Assert.ThrowsAsync<TenantOwnershipException>(() => db.SaveChangesAsync(Token));
+        else
+            Assert.Throws<TenantOwnershipException>(() => db.SaveChanges());
     }
 
     [Fact]
@@ -267,15 +469,9 @@ public sealed class CandidateBriefTests(FoundationFixture fixture)
             )
         );
         var cases = scope.GetRequiredService<IConsiderationsService>();
-        var updated = await cases.SaveContextAsync(
+        var updated = await cases.SaveScreeningNotesAsync(
             data.Case.Slug,
-            new(
-                data.Case.Context with
-                {
-                    ScreeningNotes = "Revised screening evidence.",
-                },
-                data.Case.Version
-            ),
+            new("Revised screening evidence.", data.Case.Version),
             Token
         );
         conversation = await conversations.RefineProposalAsync(
@@ -432,7 +628,11 @@ public sealed class CandidateBriefTests(FoundationFixture fixture)
             );
         Assert.Equal(2, revised.Content.Findings[0].SourceKeys.Count);
         await Assert.ThrowsAsync<HiringConflictException>(() =>
-            cases.SaveContextAsync(restored.Slug, new(restored.Context, restored.Version), Token)
+            cases.SaveScreeningNotesAsync(
+                restored.Slug,
+                new(restored.Context.ScreeningNotes, restored.Version),
+                Token
+            )
         );
     }
 

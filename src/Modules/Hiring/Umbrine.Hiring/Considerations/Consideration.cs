@@ -18,6 +18,8 @@ internal sealed class Consideration
     public long Version { get; private set; } = 1;
     public bool IsArchived { get; private set; }
     public string CvText { get; private set; } = "";
+    public bool UsesCandidateBackgroundNotes { get; private set; }
+    public string BackgroundNotes { get; private set; } = "";
     public string ScreeningNotes { get; private set; } = "";
     public string BriefSummary { get; private set; } = "";
     public string BriefSourceVersion { get; private set; } = "";
@@ -29,7 +31,10 @@ internal sealed class Consideration
         Guid candidateId,
         Guid openingId,
         Guid ownerId,
-        DateTimeOffset now
+        DateTimeOffset now,
+        string cvText = "",
+        bool includeBackgroundNotes = false,
+        string backgroundNotes = ""
     ) =>
         new()
         {
@@ -39,21 +44,32 @@ internal sealed class Consideration
             CandidateId = candidateId,
             OpeningId = openingId,
             OwnerId = ownerId,
+            CvText = cvText,
+            UsesCandidateBackgroundNotes = includeBackgroundNotes,
+            BackgroundNotes = includeBackgroundNotes ? backgroundNotes : "",
         };
 
-    internal void SaveContext(SaveCandidateContext request)
+    internal void SaveScreeningNotes(SaveScreeningNotes request)
     {
         EnsureEditable(request.ExpectedVersion);
-        if (
-            request.Context is null
-            || request.Context.CvText is null
-            || request.Context.CvText.Length > 250000
-            || request.Context.ScreeningNotes is null
-            || request.Context.ScreeningNotes.Length > 128000
-        )
+        if (request.ScreeningNotes is null || request.ScreeningNotes.Length > 128000)
             throw new HiringValidationException("hiring.consideration.invalid");
-        CvText = request.Context.CvText;
-        ScreeningNotes = request.Context.ScreeningNotes;
+        ScreeningNotes = request.ScreeningNotes;
+        Version++;
+    }
+
+    internal void RefreshCv(string cvText, long expectedVersion)
+    {
+        EnsureEditable(expectedVersion);
+        CvText = cvText;
+        Version++;
+    }
+
+    internal void SelectBackground(bool include, string notes, long expectedVersion)
+    {
+        EnsureEditable(expectedVersion);
+        UsesCandidateBackgroundNotes = include;
+        BackgroundNotes = include ? notes : "";
         Version++;
     }
 
@@ -104,6 +120,8 @@ internal sealed class CandidateBriefFindingRow
     public int Position { get; private set; }
     private string[] sourceKeys = [];
     public IReadOnlyList<string> SourceKeys => Array.AsReadOnly(sourceKeys);
+    private List<CandidateBriefWarningRow> warnings = [];
+    public IReadOnlyList<CandidateBriefWarningRow> Warnings => warnings.AsReadOnly();
 
     internal static CandidateBriefFindingRow Create(
         Guid organizationId,
@@ -119,6 +137,48 @@ internal sealed class CandidateBriefFindingRow
             Evidence = finding.Evidence,
             ToVerify = finding.ToVerify,
             sourceKeys = finding.SourceKeys.ToArray(),
+            warnings = finding
+                .Warnings.Select(
+                    (x, i) =>
+                        CandidateBriefWarningRow.Create(
+                            organizationId,
+                            considerationId,
+                            finding.CriterionSlug,
+                            x,
+                            i
+                        )
+                )
+                .ToList(),
             Position = position,
+        };
+}
+
+internal sealed class CandidateBriefWarningRow
+{
+    public Guid OrganizationId { get; private set; }
+    public Guid ConsiderationId { get; private set; }
+    public string CriterionSlug { get; private set; } = "";
+    public int Position { get; private set; }
+    public CandidateBriefWarningKind Kind { get; private set; }
+    public string Message { get; private set; } = "";
+    private string[] sourceKeys = [];
+    public IReadOnlyList<string> SourceKeys => Array.AsReadOnly(sourceKeys);
+
+    internal static CandidateBriefWarningRow Create(
+        Guid organizationId,
+        Guid considerationId,
+        string criterionSlug,
+        CandidateBriefWarning warning,
+        int position
+    ) =>
+        new()
+        {
+            OrganizationId = organizationId,
+            ConsiderationId = considerationId,
+            CriterionSlug = criterionSlug,
+            Position = position,
+            Kind = warning.Kind,
+            Message = warning.Message,
+            sourceKeys = warning.SourceKeys.ToArray(),
         };
 }

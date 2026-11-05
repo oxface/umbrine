@@ -32,7 +32,11 @@ internal sealed record CandidateBriefTarget(
 {
     internal Guid ConsiderationId => Consideration.Id;
     internal long Version => Consideration.Version;
-    internal CandidateContext Sources => new(Consideration.CvText, Consideration.ScreeningNotes);
+    internal CandidateContext Sources =>
+        new(Consideration.CvText, Consideration.ScreeningNotes)
+        {
+            BackgroundNotes = Consideration.BackgroundNotes,
+        };
     internal CandidateBriefContent Content => Consideration.ToBrief();
     internal string SourceVersion =>
         Convert.ToHexStringLower(
@@ -40,7 +44,7 @@ internal sealed record CandidateBriefTarget(
                 JsonSerializer.SerializeToUtf8Bytes(
                     new
                     {
-                        Candidate,
+                        Candidate = new { Candidate.Slug, Candidate.Profile.Name },
                         Opening,
                         Sources,
                     }

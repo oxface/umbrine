@@ -16,7 +16,7 @@ test('Candidate context and brief support manual authoring, native refinement, h
   context,
   browser,
 }) => {
-  test.setTimeout(240000);
+  test.setTimeout(360000);
   await mkdir('.artifacts/hiring/candidates', { recursive: true });
   const stamp = Date.now();
   const username = `candidate-owner-${stamp}`;
@@ -85,6 +85,15 @@ test('Candidate context and brief support manual authoring, native refinement, h
           ...opening.draft,
           name: 'Backend engineer',
           additionalCriteria: [{ criterionSlug: criterion.slug, revision: 1 }],
+          requirements: [
+            {
+              criterionSlug: criterion.slug,
+              targetLevelKey: null,
+              priority: 'High',
+              assessmentNotes: 'Explore failure recovery.',
+              isExcluded: false,
+            },
+          ],
         },
       },
     })
@@ -98,27 +107,16 @@ test('Candidate context and brief support manual authoring, native refinement, h
   const getCandidate = async () =>
     (await (await hiring.request.get(`${root}/candidates/${candidateSlug}`)).json()) as Candidate;
   await expect.poll(async () => (await getCandidate()).profile.externalReference).toBe('ATS-42');
-  await hiring.getByRole('tab', { name: 'Opening considerations', exact: true }).click();
-  await hiring
-    .getByRole('combobox', { name: 'Find an Opening', exact: true })
-    .fill('Backend engineer');
-  await hiring.getByRole('option', { name: 'Backend engineer', exact: true }).click();
-  await hiring.getByRole('button', { name: 'Create consideration', exact: true }).click();
-  await expect(hiring).toHaveURL(/\/considerations\/case-/);
-  const caseSlug = new URL(hiring.url()).pathname.split('/').at(-1)!;
-  const endpoint = `${root}/considerations/${caseSlug}`;
-  const getCase = async () => (await (await hiring.request.get(endpoint)).json()) as Consideration;
-  const getBrief = async () =>
-    (await (await hiring.request.get(`${endpoint}/brief`)).json()) as Brief;
   const cv =
     'I have two years building .NET HTTP APIs. I have not described failure recovery work yet.';
-  await hiring.getByLabel('CV text', { exact: true }).fill(cv);
+  await hiring.getByRole('tab', { name: 'CV and general notes', exact: true }).click();
+  await hiring.getByRole('textbox', { name: 'CV text', exact: true }).fill(cv);
   await hiring
-    .getByLabel('Screening notes', { exact: true })
-    .fill('Ask for concrete recovery examples.');
+    .getByLabel('Candidate background notes', { exact: true })
+    .fill('Reusable recruiter background.');
   await expect
-    .poll(async () => (await getCase()).context.screeningNotes)
-    .toBe('Ask for concrete recovery examples.');
+    .poll(async () => (await getCandidate()).sources.backgroundNotes)
+    .toBe('Reusable recruiter background.');
   const cvControls = hiring.getByRole('group', {
     name: 'CV text display and formatting',
     exact: true,
@@ -129,7 +127,7 @@ test('Candidate context and brief support manual authoring, native refinement, h
   await expect(
     formatting.getByRole('button', { name: 'Apply formatting', exact: true }),
   ).toBeEnabled();
-  expect((await getCase()).context.cvText).toBe(cv);
+  expect((await getCandidate()).sources.cvText).toBe(cv);
   await formatting
     .getByLabel('Formatting instructions (optional)', { exact: true })
     .fill('Keep all detail; use headings.');
@@ -139,7 +137,7 @@ test('Candidate context and brief support manual authoring, native refinement, h
   ).toBeVisible();
   await formatting.getByRole('button', { name: 'Apply formatting', exact: true }).click();
   let formattedCv = `## Formatted source\n\n${cv}`;
-  await expect.poll(async () => (await getCase()).context.cvText).toBe(formattedCv);
+  await expect.poll(async () => (await getCandidate()).sources.cvText).toBe(formattedCv);
   await cvControls.getByRole('button', { name: 'Preview', exact: true }).click();
   await expect(
     hiring
@@ -153,12 +151,12 @@ test('Candidate context and brief support manual authoring, native refinement, h
   await expect(
     formatting.getByRole('button', { name: 'Apply formatting', exact: true }),
   ).toBeEnabled();
-  const beforeChange = await getCase();
+  const beforeChange = await getCandidate();
   formattedCv += '\n\nRecruiter added a newer source note.';
-  const changed = await hiring.request.put(`${endpoint}/context`, {
+  const changed = await hiring.request.put(`${root}/candidates/${candidateSlug}/sources`, {
     headers,
     data: {
-      context: { ...beforeChange.context, cvText: formattedCv },
+      sources: { ...beforeChange.sources, cvText: formattedCv },
       expectedVersion: beforeChange.version,
     },
   });
@@ -170,7 +168,79 @@ test('Candidate context and brief support manual authoring, native refinement, h
     formatting.getByRole('button', { name: 'Apply formatting', exact: true }),
   ).toBeDisabled();
   await formatting.getByRole('button', { name: 'Discard formatting', exact: true }).click();
-  expect((await getCase()).context.cvText).toBe(formattedCv);
+  expect((await getCandidate()).sources.cvText).toBe(formattedCv);
+  await expect.poll(async () => (await getCandidate()).sources.cvText).toBe(formattedCv);
+  await hiring.getByRole('tab', { name: 'Openings', exact: true }).click();
+  await hiring
+    .getByRole('combobox', { name: 'Find an Opening', exact: true })
+    .fill('Backend engineer');
+  await hiring.getByRole('option', { name: 'Backend engineer', exact: true }).click();
+  await hiring.getByRole('button', { name: 'Add to Opening', exact: true }).click();
+  await expect(hiring).toHaveURL(/\/considerations\/case-/);
+  const caseSlug = new URL(hiring.url()).pathname.split('/').at(-1)!;
+  const endpoint = `${root}/considerations/${caseSlug}`;
+  const getCase = async () => (await (await hiring.request.get(endpoint)).json()) as Consideration;
+  const getBrief = async () =>
+    (await (await hiring.request.get(`${endpoint}/brief`)).json()) as Brief;
+  await expect(hiring.getByRole('link', { name: /Open Opening: Backend engineer/ })).toBeVisible();
+  await expect(hiring.getByRole('region', { name: 'CV text', exact: true })).toContainText(
+    'Recruiter added a newer source note.',
+  );
+  await hiring
+    .getByLabel('Screening notes', { exact: true })
+    .fill('Ask for concrete recovery examples.');
+  await expect
+    .poll(async () => (await getCase()).context.screeningNotes)
+    .toBe('Ask for concrete recovery examples.');
+  const background = hiring.getByRole('region', {
+    name: 'Candidate background notes',
+    exact: true,
+  });
+  await expect(background).toContainText('Not included in brief context');
+  expect((await getCase()).context.backgroundNotes).toBe('');
+  await hiring.route('**/background-source', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    await route.continue();
+  });
+  await background
+    .getByRole('checkbox', {
+      name: 'Use candidate background notes in this Opening’s brief',
+      exact: true,
+    })
+    .check();
+  await hiring
+    .getByLabel('Screening notes', { exact: true })
+    .fill('Ask for concrete recovery examples; preserve this newer edit.');
+  await expect
+    .poll(async () => (await getCase()).context.backgroundNotes)
+    .toBe('Reusable recruiter background.');
+  await expect
+    .poll(async () => (await getCase()).context.screeningNotes)
+    .toBe('Ask for concrete recovery examples; preserve this newer edit.');
+  await hiring
+    .getByLabel('Screening notes', { exact: true })
+    .fill('Ask for concrete recovery examples.');
+  await expect
+    .poll(async () => (await getCase()).context.screeningNotes)
+    .toBe('Ask for concrete recovery examples.');
+  await hiring.unroute('**/background-source');
+
+  await background
+    .getByRole('checkbox', {
+      name: 'Use candidate background notes in this Opening’s brief',
+      exact: true,
+    })
+    .uncheck();
+  await expect.poll(async () => (await getCase()).context.backgroundNotes).toBe('');
+  await background
+    .getByRole('checkbox', {
+      name: 'Use candidate background notes in this Opening’s brief',
+      exact: true,
+    })
+    .check();
+  await expect
+    .poll(async () => (await getCase()).context.backgroundNotes)
+    .toBe('Reusable recruiter background.');
   await hiring.getByRole('tab', { name: 'Candidate brief', exact: true }).click();
   const assistant = hiring.getByRole('region', { name: 'Drafting assistant', exact: true });
   const layout = hiring.getByRole('group', { name: 'Authoring layout', exact: true });
@@ -195,6 +265,25 @@ test('Candidate context and brief support manual authoring, native refinement, h
   await expect(
     assistant.getByRole('button', { name: 'View this proposal', exact: true }),
   ).toHaveCount(0);
+  const proposedWarnings = assistant.getByRole('region', { name: 'Source warnings', exact: true });
+  await expect(
+    proposedWarnings.getByRole('cell', { name: 'Missing evidence', exact: true }),
+  ).toBeVisible();
+  await expect(proposedWarnings.getByRole('cell', { name: 'High', exact: true })).toBeVisible();
+  await proposedWarnings.getByRole('button', { name: 'CV text', exact: true }).click();
+  const source = hiring.getByRole('dialog', { name: 'CV text', exact: true });
+  await expect(source).toContainText('Recruiter added a newer source note.');
+  await source.getByRole('button', { name: 'Close', exact: true }).click();
+  await proposedWarnings
+    .getByRole('button', { name: 'Candidate background notes', exact: true })
+    .click();
+  const backgroundSource = hiring.getByRole('dialog', {
+    name: 'Candidate background notes',
+    exact: true,
+  });
+  await expect(backgroundSource).toContainText('Reusable recruiter background.');
+  await backgroundSource.getByRole('button', { name: 'Close', exact: true }).click();
+
   expect((await getBrief()).content.summary).toBe('');
   await hiring.reload();
   await hiring.getByRole('tab', { name: 'Candidate brief', exact: true }).click();
@@ -235,6 +324,44 @@ test('Candidate context and brief support manual authoring, native refinement, h
       { exact: true },
     ),
   ).toBeVisible();
+  await previousProposals.first().click();
+  const definition = hiring.getByRole('region', {
+    name: 'Candidate brief definition',
+    exact: true,
+  });
+  const warningSummary = definition.getByRole('region', { name: 'Source warnings', exact: true });
+  await warningSummary.getByRole('button', { name: 'Backend engineering', exact: true }).click();
+  const warningEditor = definition.getByRole('region', {
+    name: 'Edit source warnings',
+    exact: true,
+  });
+  await warningEditor
+    .getByLabel('Issue to clarify', { exact: true })
+    .fill('My warning: clarify recovery testing.');
+  await expect
+    .poll(async () => (await getBrief()).content.findings[0].warnings[0].message)
+    .toBe('My warning: clarify recovery testing.');
+  await warningEditor.getByRole('button', { name: 'Add warning', exact: true }).click();
+  const secondWarning = warningEditor.getByRole('group', { name: 'Source warning 2', exact: true });
+  await secondWarning
+    .getByLabel('Issue to clarify', { exact: true })
+    .fill('My warning: request a concrete screening example.');
+  await secondWarning.getByRole('checkbox', { name: 'Screening notes', exact: true }).check();
+  await expect.poll(async () => (await getBrief()).content.findings[0].warnings.length).toBe(2);
+  await warningEditor
+    .getByRole('group', { name: 'Source warning 1', exact: true })
+    .getByRole('button', { name: 'Remove warning', exact: true })
+    .click();
+  await expect
+    .poll(async () =>
+      (await getBrief()).content.findings[0].warnings.map((warning) => warning.message),
+    )
+    .toEqual(['My warning: request a concrete screening example.']);
+  await hiring.reload();
+  await hiring.getByRole('tab', { name: 'Candidate brief', exact: true }).click();
+  await expect(
+    warningSummary.getByRole('cell', { name: 'My warning: request a concrete screening example.' }),
+  ).toBeVisible();
   expect((await getCase()).context.cvText).toBe(formattedCv);
   await hiring
     .getByLabel('Preparation summary', { exact: true })
@@ -250,11 +377,21 @@ test('Candidate context and brief support manual authoring, native refinement, h
   await expect(
     hiring.getByRole('heading', { name: 'Candidate brief proposal applied', exact: true }),
   ).toBeVisible();
+  await expect(
+    hiring
+      .getByRole('region', { name: 'History', exact: true })
+      .getByText('My warning: request a concrete screening example.')
+      .first(),
+  ).toBeVisible();
   await hiring.setViewportSize({ width: 390, height: 844 });
   await hiring.getByRole('tab', { name: 'Candidate brief', exact: true }).click();
   await expect(hiring.getByLabel('Preparation summary', { exact: true })).toHaveValue(
     'My reviewed preparation summary.',
   );
+  await hiring.screenshot({
+    path: '.artifacts/hiring/candidates/mobile-warnings.png',
+    fullPage: true,
+  });
   await hiring
     .getByRole('group', { name: 'Authoring workspace', exact: true })
     .getByRole('button', { name: 'Assistant', exact: true })
@@ -320,4 +457,91 @@ test('Candidate context and brief support manual authoring, native refinement, h
   await expect(descriptionPreview.locator('script, img, [href^="javascript:"]')).toHaveCount(0);
   await hiring.getByRole('tab', { name: 'Candidates', exact: true }).click();
   await expect(hiring.getByRole('link', { name: 'Morgan Rivera', exact: true })).toBeVisible();
+  await hiring.getByRole('button', { name: 'Add candidate', exact: true }).click();
+  const add = hiring.getByRole('dialog', { name: 'Add candidate', exact: true });
+  await add.getByRole('tab', { name: 'New candidate', exact: true }).click();
+  await add.getByLabel('Candidate name', { exact: true }).fill('Taylor Quinn');
+  await add.getByLabel('Contact email', { exact: true }).fill('morgan@example.test');
+  await expect(
+    add.getByRole('region', { name: 'Possible existing candidates', exact: true }),
+  ).toContainText('Morgan Rivera');
+  await add.getByLabel('Contact email', { exact: true }).fill('taylor@example.test');
+  await add.getByLabel('Recruiting system (optional)', { exact: true }).fill('Test ATS');
+  await add.getByLabel('External recruiting reference', { exact: true }).fill('taylor-42');
+  await add.getByLabel('CV text', { exact: true }).fill('Taylor reports Python API work.');
+  await add
+    .getByLabel('Candidate background notes', { exact: true })
+    .fill('Shared recruiter background for Taylor.');
+  await add
+    .getByRole('checkbox', {
+      name: 'Use candidate background notes in this Opening’s brief',
+      exact: true,
+    })
+    .check();
+  await hiring.screenshot({
+    path: '.artifacts/hiring/candidates/mobile-add-candidate.png',
+    fullPage: true,
+  });
+  await add
+    .getByRole('button', { name: 'Create candidate and add to Opening', exact: true })
+    .click();
+  await expect(hiring.getByRole('heading', { name: 'Taylor Quinn', exact: true })).toBeVisible();
+  await expect(hiring.getByLabel('Screening notes', { exact: true })).toHaveValue('');
+  await expect(
+    hiring.getByRole('region', { name: 'Candidate background notes', exact: true }),
+  ).toContainText('Shared recruiter background for Taylor.');
+  const taylorCaseSlug = new URL(hiring.url()).pathname.split('/').at(-1)!;
+  const taylorCase = (await (
+    await hiring.request.get(`${root}/considerations/${taylorCaseSlug}`)
+  ).json()) as Consideration;
+  await hiring.getByRole('link', { name: 'Edit candidate CV', exact: true }).click();
+  await expect(hiring).toHaveURL(/\/candidates\/candidate-.*tab=sources/);
+  await expect(hiring.getByRole('textbox', { name: 'CV text', exact: true })).toHaveValue(
+    'Taylor reports Python API work.',
+  );
+  await hiring
+    .getByLabel('CV text', { exact: true })
+    .fill('Taylor reports Python API work and queue delivery.');
+  const getTaylor = async () =>
+    (await (
+      await hiring.request.get(`${root}/candidates/${taylorCase.candidate.slug}`)
+    ).json()) as Candidate;
+  await expect.poll(async () => (await getTaylor()).sources.cvText).toContain('queue delivery');
+  await hiring.goto(`${hiringOrigin}/organizations/${slug}/considerations/${taylorCaseSlug}`);
+  await expect(hiring.getByRole('region', { name: 'CV text', exact: true })).not.toContainText(
+    'queue delivery',
+  );
+  await hiring.getByRole('button', { name: 'Use current candidate CV', exact: true }).click();
+  await expect(hiring.getByRole('region', { name: 'CV text', exact: true })).toContainText(
+    'queue delivery',
+  );
+  await expect(hiring.getByLabel('Screening notes', { exact: true })).toHaveValue('');
+  await expect(
+    hiring.getByRole('region', { name: 'Candidate background notes', exact: true }),
+  ).toContainText('Shared recruiter background for Taylor.');
+
+  const another = (await (
+    await hiring.request.post(`${root}/openings`, { headers })
+  ).json()) as Opening;
+  await hiring.goto(`${hiringOrigin}/organizations/${slug}/openings/${another.slug}`);
+  await hiring.getByRole('tab', { name: 'Candidates', exact: true }).click();
+  await hiring.getByRole('button', { name: 'Add candidate', exact: true }).click();
+  await add.getByRole('combobox', { name: 'Find a candidate', exact: true }).fill('Morgan');
+  await hiring.getByRole('option', { name: /Morgan Rivera/ }).click();
+  await add
+    .getByRole('checkbox', {
+      name: 'Use candidate background notes in this Opening’s brief',
+      exact: true,
+    })
+    .check();
+  await add.getByRole('button', { name: 'Add to Opening', exact: true }).click();
+  await expect(hiring.getByRole('heading', { name: 'Morgan Rivera', exact: true })).toBeVisible();
+  await expect(hiring.getByRole('region', { name: 'CV text', exact: true })).toContainText(
+    'Recruiter added a newer source note.',
+  );
+  await expect(hiring.getByLabel('Screening notes', { exact: true })).toHaveValue('');
+  await expect(
+    hiring.getByRole('region', { name: 'Candidate background notes', exact: true }),
+  ).toContainText('Reusable recruiter background.');
+  expect((await getCase()).context.screeningNotes).toBe('Ask for concrete recovery examples.');
 });

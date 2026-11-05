@@ -5,7 +5,13 @@ Hiring language describes candidate assessment independently of Growth's interna
 ## Language
 
 **Candidate profile**:
-An organization's shared record of a person considered for hiring, independent of any one Opening and of an application user account. Opening-specific interviews, assessments and decisions belong to separate consideration records.
+An organization's shared record of a person considered for hiring, independent of any one Opening and of an application user account. It owns reusable CV text and candidate background notes; each Opening case retains its selected CV copy and private screening. Opening-specific interviews, assessments and decisions belong to separate consideration records.
+
+**Candidate background notes**:
+Optional reusable candidate information, such as role preferences, availability or clarifications
+about their CV. They are source claims, separate from Opening screening and interviewer judgments.
+An Opening can explicitly select a background snapshot for brief context; the shared field is not
+included automatically and is never copied into screening.
 
 **Assessment criterion**:
 Something evaluated when considering a candidate, such as knowledge, practical experience or professional independence. Hiring criteria need not share Growth's skill list or definitions.

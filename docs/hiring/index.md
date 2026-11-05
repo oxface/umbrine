@@ -23,7 +23,7 @@ Company-side coordination and assessment, informed by Folio. Hiring is [prioriti
 | [03-interview-content-library-implementation.md](03-interview-content-library-implementation.md) | Criterion-first browsing, bulk native drafting, private exclusions and removal lifecycle |
 | [03-interview-content-timing-and-scope.md](03-interview-content-timing-and-scope.md) | Estimated interview minutes and descriptive technology context on content and criterion qualifications |
 | [03-opening-interview-blueprint-implementation.md](03-opening-interview-blueprint-implementation.md) | Ordered Opening interview sections, independent budgets/history, role handoffs, manual/native AI authoring and source guards |
-| [03-candidates-and-briefs-implementation.md](03-candidates-and-briefs-implementation.md) | Shared profiles, private Opening considerations, manual/native candidate briefs, source admission, access and verification |
+| [03-candidates-and-briefs-implementation.md](03-candidates-and-briefs-implementation.md) | Shared profiles, private Opening considerations, manual/native candidate briefs, editable source warnings, source admission, access and verification |
 | [03-first-authoring-design.md](03-first-authoring-design.md) | Working first-increment proposal: criterion/rubric authoring, editor-local assistance, model evals and native Aspire secret configuration |
 
 ## Ownership and dependencies

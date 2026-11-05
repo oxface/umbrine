@@ -194,6 +194,24 @@ an assessed lack of ability; a preparation brief does not itself establish profi
 recommendation. It is source material for interview preparation, not the prepared question selection.
 Use “candidate brief” for this pre-interview summary; “debrief” is not its name.
 
+The brief records advisory source warnings against individual included criteria:
+
+- **Missing evidence:** the supplied sources do not establish a requirement; this means unknown,
+  not lack of ability.
+- **Reported mismatch:** a source explicitly describes something that conflicts with an actual
+  Opening requirement. An accepted technology alternative or an optional requirement is not a
+  mismatch merely because it differs from one interviewer's expertise.
+- **Conflicting sources:** supplied sources make unresolved, incompatible claims.
+  Attribute the conflicting claims and their sources; an explicit correction that supersedes an earlier claim is not itself
+  an unresolved conflict.
+
+Warnings retain their source-field references and can be edited, added or removed through the
+ordinary brief authoring process. A compact summary shows the associated criterion and Opening
+priority. Priority describes the Opening's requirement, not candidate proficiency or a rejection
+threshold. No warnings is not proof that all requirements are met. A brief never advances or
+rejects a candidate automatically. CV text, selected candidate background and screening notes remain separate, optional inputs;
+this does not prescribe when external recruiting or screening must happen.
+
 Blueprints, briefs and interview preparation can receive AI assistance and remain subject to human
 review and adoption. Their selected v1 depth and the brief-generator boundary live in
 [Hiring v1 scope](02-v1-scope.md#preparation-outputs).
@@ -251,7 +269,25 @@ Detailed materiality handling, review assignment when the original approver is u
 
 ## Candidates across Openings
 
-Use an organization-owned shared candidate profile with separate consideration records for each Opening. The profile holds common candidate information; interviews, assessments and progression decisions retain their Opening-specific context. Access to one consideration does not automatically expose every other one, and reuse of prior material must respect source permissions. Candidates need no application user account. Exact names and matching/deduplication rules await focused design.
+Use an organization-owned shared candidate profile with separate consideration records for each Opening. The profile holds common candidate identity, its reusable CV and candidate background notes; screening, briefs, interviews, assessments and progression decisions retain their Opening-specific context. Access to one consideration does not automatically expose every other one, and reuse of prior material must respect source permissions. Candidates need no application user account. The UI calls these records Candidates within an Opening and Openings within a candidate profile; consideration remains the internal relationship name. Automatic matching/merging and detailed deduplication remain deferred.
+
+A new Opening case selects the current candidate CV automatically. It retains that copy when the
+shared CV changes. The case offers an explicit refresh, preserving earlier source/audit snapshots
+and leaving its screening notes unchanged; an adopted brief then needs review against the changed
+source. Candidate background notes are a separate, optional source: reusable role preferences,
+availability or attributed clarifications about the CV. They are not Opening screening, private
+interviewer feedback or assessed proficiency. An author explicitly selects them for an Opening,
+which saves a separate copy. They are never copied into screening. Selecting or refreshing this
+copy and removing it from brief context are attributable changes; each affects only that case.
+Shared profile edits do not silently replace the selected copy. Unselected background is visible
+as shared candidate information to authorized viewers, but is not supplied as a brief source.
+Private Opening screening never flows back into the shared profile or another case automatically.
+
+An Opening can add an existing candidate or register a candidate and their first case together.
+Email and a recruiting-system name plus external candidate ID provide advisory match suggestions,
+including archived profiles. Email is changeable and not unique identity; keep an internal identity
+and require explicit reuse. External IDs are compared within their named system, not across systems.
+Neither suggested matches nor identical emails merge records or grant access to private cases.
 
 Prior interviews and assessments can be used as attributed historical inputs for human candidate shortlisting/prioritization and assessment alongside CVs and screening notes. Keep the source Opening, assessment date and original requirements/rubric context visible wherever that history is used, under the source permissions. The new Opening records its own judgment of fit and progression decision against its requirements; a previous hiring recommendation does not automatically determine the new outcome. This use case does not select an automatic candidate-ranking or matching engine. Detailed history discovery, selection and adoption behavior remain for focused design.
 
@@ -267,4 +303,4 @@ Hiring retains its notes and history under appropriate permissions; employee sta
 
 ## Open questions
 
-Detailed coordinator/approver permissions, clarification/resubmission mechanics, pipeline template versioning/change rules, candidate matching/deduplication, final consideration terminology and detailed history discovery/selection/adoption behavior require focused design. Access to a shared profile and access to each consideration must be resolved without exposing unrelated private material. Automatic collection closure, approver clarification requests, mandatory approver review of [material post-decision corrections](#post-decision-corrections) with further progression held in that consideration, attributed cross-Opening context reuse with a separate current-Opening judgment, and explicit successful-hire Personnel handoff are agreed. The correction section retains materiality, reassignment and post-handoff questions. Handoff field selection/linking details, interviewer eligibility, assignment assistance and exact operational views remain focused design.
+Detailed coordinator/approver permissions, clarification/resubmission mechanics, pipeline template versioning/change rules, automatic candidate matching/merging, final consideration terminology and detailed history discovery/selection/adoption behavior require focused design. Access to a shared profile and access to each consideration must be resolved without exposing unrelated private material. Automatic collection closure, approver clarification requests, mandatory approver review of [material post-decision corrections](#post-decision-corrections) with further progression held in that consideration, attributed cross-Opening context reuse with a separate current-Opening judgment, and explicit successful-hire Personnel handoff are agreed. The correction section retains materiality, reassignment and post-handoff questions. Handoff field selection/linking details, interviewer eligibility, assignment assistance and exact operational views remain focused design.

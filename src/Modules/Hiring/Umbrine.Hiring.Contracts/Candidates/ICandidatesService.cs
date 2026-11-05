@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Umbrine.Contracts;
 
 namespace Umbrine.Hiring.Contracts.Candidates;
@@ -9,7 +10,21 @@ public static class CandidatePermissions
     public const string Maintain = "hiring.candidates.maintain";
 }
 
-public sealed record CandidateProfile(string Name, string Email, string ExternalReference);
+public sealed record CandidateProfile(string Name, string Email, string ExternalReference)
+{
+    [JsonRequired]
+    public string ExternalSystem { get; init; } = "";
+}
+
+public sealed record CandidateSources(string CvText, string BackgroundNotes);
+
+public sealed record SaveCandidateSources(CandidateSources Sources, long ExpectedVersion);
+
+public sealed record CandidateMatch(
+    CandidateSummary Candidate,
+    bool EmailMatches,
+    bool ExternalIdentityMatches
+);
 
 public sealed record CandidateSummary(string Slug, string Name, string Email, bool IsArchived);
 
@@ -18,7 +33,11 @@ public sealed record CandidateDetail(
     long Version,
     CandidateProfile Profile,
     bool IsArchived
-);
+)
+{
+    [JsonRequired]
+    public CandidateSources Sources { get; init; } = new("", "");
+}
 
 public sealed record SaveCandidate(CandidateProfile Profile, long ExpectedVersion);
 
@@ -43,6 +62,21 @@ public interface ICandidatesService
         string? state,
         string? sort,
         bool descending,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Suggests same-organization identity matches, including archived profiles. Never merges or exposes consideration data.</summary>
+    Task<IReadOnlyList<CandidateMatch>> FindMatchesAsync(
+        string? email,
+        string? externalSystem,
+        string? externalReference,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Saves shared source material without changing the snapshots already used in Openings.</summary>
+    Task<CandidateDetail> SaveSourcesAsync(
+        string candidateSlug,
+        SaveCandidateSources request,
         CancellationToken cancellationToken
     );
     Task<CandidateDetail> CreateAsync(CancellationToken cancellationToken);

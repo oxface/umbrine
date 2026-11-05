@@ -11,6 +11,7 @@ import { TextField } from '@umbrine/ui/components/text-field';
 import { FieldSelect } from '@umbrine/ui/components/field-select';
 import { QueryContent } from '@umbrine/ui/components/query-content';
 import { useHiringPermissions } from '@/shared/access/useHiringPermissions';
+import { AddCandidateToOpening } from '../candidates/AddCandidateToOpening';
 import { considerationsApi } from './api';
 import type { components } from '@umbrine/api-client/schema';
 type Row = components['schemas']['ConsiderationSummary'];
@@ -41,17 +42,15 @@ export function ConsiderationsList({
     enabled: permissions.canViewConsiderations,
     meta: { errorDisplay: 'inline' },
   });
+  const title = openingSlug ? t(($) => $['candidate.title']) : t(($) => $['cases.title']);
   const columns: ColumnDef<typeof collectionTableFeatures, Row>[] = [
     {
       id: 'name',
-      header: t(($) => $['candidate.name']),
-      accessorFn: (row) => row.candidateName || t(($) => $['candidate.untitled']),
-    },
-    {
-      id: 'opening',
-      header: t(($) => $['openings.name']),
-      accessorFn: (row) => row.openingName || t(($) => $['openings.untitled']),
-      enableSorting: false,
+      header: candidateSlug ? t(($) => $['openings.name']) : t(($) => $['candidate.name']),
+      accessorFn: (row) =>
+        candidateSlug
+          ? row.openingName || t(($) => $['openings.untitled'])
+          : row.candidateName || t(($) => $['candidate.untitled']),
     },
   ];
   const table = useTable({
@@ -71,8 +70,13 @@ export function ConsiderationsList({
   if (!permissions.isPending && !permissions.canViewConsiderations)
     return <p>{t(($) => $['cases.accessNeeded'])}</p>;
   return (
-    <section className="grid gap-4" aria-label={t(($) => $['cases.title'])}>
-      <h2 className="m-0 text-base font-semibold">{t(($) => $['cases.title'])}</h2>
+    <section className="grid gap-4" aria-label={title}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="m-0 text-base font-semibold">{title}</h2>
+        {openingSlug && permissions.canMaintainConsiderations && (
+          <AddCandidateToOpening organizationSlug={organizationSlug} openingSlug={openingSlug} />
+        )}
+      </div>
       <p className="m-0 text-sm text-muted-foreground">{t(($) => $['cases.visibility'])}</p>
       <div className="grid gap-3 sm:grid-cols-[1fr_12rem]">
         <TextField
@@ -107,7 +111,11 @@ export function ConsiderationsList({
                 table={table}
                 label={t(($) => $['cases.title'])}
                 identityColumn="name"
-                recordLabel={(row) => row.candidateName || t(($) => $['candidate.untitled'])}
+                recordLabel={(row) =>
+                  candidateSlug
+                    ? row.openingName || t(($) => $['openings.untitled'])
+                    : row.candidateName || t(($) => $['candidate.untitled'])
+                }
                 recordLink={(row) => (
                   <Link
                     to="/organizations/$organizationSlug/considerations/$considerationSlug"
@@ -127,15 +135,6 @@ export function ConsiderationsList({
           onPageSizeChange={list.setPageSize}
         />
       </div>
-      {openingSlug && (
-        <Link
-          to="/organizations/$organizationSlug/candidates"
-          params={{ organizationSlug }}
-          className="text-sm underline"
-        >
-          {t(($) => $['cases.chooseCandidate'])}
-        </Link>
-      )}
     </section>
   );
 }
