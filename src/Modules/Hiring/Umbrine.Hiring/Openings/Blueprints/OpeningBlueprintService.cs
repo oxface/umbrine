@@ -6,6 +6,7 @@ using Umbrine.Contracts;
 using Umbrine.Hiring.Contracts.Criteria;
 using Umbrine.Hiring.Contracts.Openings;
 using Umbrine.Hiring.Contracts.Openings.Blueprints;
+using Umbrine.Hiring.Openings;
 using Umbrine.Hiring.Openings.Blueprints.Authoring;
 using Umbrine.Hiring.Persistence;
 
@@ -34,7 +35,7 @@ internal sealed class OpeningBlueprintService(
         await authorization.EnsureCanMaintainOpeningsAsync(cancellationToken);
         OpeningBlueprintRules.Validate(request.Content, request.Context);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        await OpeningBlueprintQueries.LockOpeningAsync(db, openingSlug, cancellationToken);
+        await OpeningsQueries.LockAsync(db, openingSlug, cancellationToken);
         var target = await GetTargetAsync(openingSlug, cancellationToken);
         await sources.LockAsync([target.Opening.Draft], cancellationToken);
         target = await ReadTargetAsync(openingSlug, cancellationToken);

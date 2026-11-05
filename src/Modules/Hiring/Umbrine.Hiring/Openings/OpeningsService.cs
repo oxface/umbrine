@@ -65,7 +65,11 @@ internal sealed class OpeningsService(
     {
         await authorization.EnsureCanViewOpeningsAsync(cancellationToken);
         return await GetDetailAsync(
-            await GetRequiredOpeningAsync(slug, cancellationToken),
+            await db
+                .Openings.AsNoTracking()
+                .AsSplitQuery()
+                .SingleOrDefaultAsync(x => x.Slug == slug, cancellationToken)
+                ?? throw new OpeningNotFoundException(),
             cancellationToken
         );
     }

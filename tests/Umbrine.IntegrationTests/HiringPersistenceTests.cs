@@ -256,7 +256,7 @@ public sealed class HiringPersistenceTests(FoundationFixture fixture)
         var db = scope.GetRequiredService<HiringDbContext>();
         var openings = scope.GetRequiredService<IOpeningsService>();
         var criteria = scope.GetRequiredService<ICriteriaService>();
-        await openings.GetAsync(data.Opening.Slug, Token);
+        await LoadTrackedOpeningAsync(db, data.Organization, data.Opening.Slug);
         // Load the revision as tracked state without exposing internal model types to this assembly.
         var revisionType = db
             .Model.GetEntityTypes()
@@ -322,7 +322,11 @@ public sealed class HiringPersistenceTests(FoundationFixture fixture)
         object opening;
         await using (var source = fixture.Services(data.Owner, data.Organization))
         {
-            await source.GetRequiredService<IOpeningsService>().GetAsync(data.Opening.Slug, Token);
+            await LoadTrackedOpeningAsync(
+                source.GetRequiredService<HiringDbContext>(),
+                data.Organization,
+                data.Opening.Slug
+            );
             opening = Entry(source.GetRequiredService<HiringDbContext>(), "Opening").Entity;
         }
 
@@ -641,6 +645,22 @@ public sealed class HiringPersistenceTests(FoundationFixture fixture)
         }
 
         field.SetValue(revision.Entity, replacement);
+    }
+
+    private static async Task LoadTrackedOpeningAsync(
+        HiringDbContext db,
+        Guid organizationId,
+        string slug
+    )
+    {
+        // Persistence guards need tracked entities; DTO reads deliberately do not enroll them.
+        var type = db.Model.GetEntityTypes().Single(x => x.ClrType.Name == "Opening").ClrType;
+        var id = await db
+            .Database.SqlQuery<Guid>(
+                $"""SELECT "Id" AS "Value" FROM hiring.openings WHERE "OrganizationId" = {organizationId} AND "Slug" = {slug}"""
+            )
+            .SingleAsync(Token);
+        Assert.NotNull(await db.FindAsync(type, [organizationId, id], Token));
     }
 
     private static EntityEntry Entry(HiringDbContext db, string name) =>

@@ -13,20 +13,4 @@ internal static class OpeningBlueprintQueries
 
     internal static string SourceVersion(OpeningDetail opening) =>
         Convert.ToHexStringLower(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(opening)));
-
-    /// <summary>Serializes blueprint insertion/adoption and prevents concurrent Opening edits in the caller's transaction.</summary>
-    internal static async Task LockOpeningAsync(
-        HiringDbContext db,
-        string slug,
-        CancellationToken cancellationToken
-    )
-    {
-        _ =
-            await db
-                .Database.SqlQuery<Guid?>(
-                    $"SELECT \"Id\" AS \"Value\" FROM hiring.openings WHERE \"OrganizationId\" = {db.RequiredOrganization} AND \"Slug\" = {slug} FOR UPDATE"
-                )
-                .SingleOrDefaultAsync(cancellationToken)
-            ?? throw new OpeningNotFoundException();
-    }
 }

@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.Extensions.AI;
 using Umbrine.Hiring.Contracts.Openings.Blueprints;
+using Umbrine.Hiring.Openings;
 using Umbrine.Hiring.Openings.Blueprints;
 
 namespace Umbrine.Server.Testing;
@@ -23,7 +24,7 @@ public static class OpeningBlueprintFixtureResponses
         )!;
         var current = input.PreviousProposal ?? input.CurrentDraft;
         var total = current.TotalMinutes ?? 60;
-        var criteria = OpeningBlueprintRules.IncludedCriteria(input.Opening);
+        var criteria = OpeningAssessmentScope.IncludedCriteria(input.Opening);
         var content =
             current.Sections.Count > 0
                 ? current with

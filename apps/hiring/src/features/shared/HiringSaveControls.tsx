@@ -1,0 +1,62 @@
+import { useState } from 'react';
+import { useTranslation } from '@umbrine/i18n';
+import { SaveStatus } from '@umbrine/ui/components/save-status';
+import { Button } from '@umbrine/ui/components/button';
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogCancel,
+  AlertDialogAction,
+} from '@umbrine/ui/components/alert-dialog';
+export function HiringSaveControls({
+  dirty,
+  pending,
+  error,
+  onDiscard,
+  onRetry,
+}: {
+  dirty: boolean;
+  pending: boolean;
+  error: unknown;
+  onDiscard: () => void;
+  onRetry: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const { t } = useTranslation('hiring');
+  const { t: common } = useTranslation('common');
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <SaveStatus state={error ? 'error' : pending ? 'saving' : dirty ? 'unsaved' : 'saved'} />
+      {!!error && (
+        <Button variant="outline" size="sm" disabled={pending} onClick={onRetry}>
+          {t(($) => $['saveAgain'])}
+        </Button>
+      )}
+      {(dirty || !!error) && (
+        <Button variant="ghost" size="sm" disabled={pending} onClick={() => setOpen(true)}>
+          {t(($) => $['record.discard'])}
+        </Button>
+      )}
+      <AlertDialog open={open} onOpenChange={setOpen}>
+        <AlertDialogContent>
+          <AlertDialogTitle>{t(($) => $['record.discard'])}</AlertDialogTitle>
+          <AlertDialogDescription>{t(($) => $['record.discardHelp'])}</AlertDialogDescription>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{common(($) => $['actions.cancel'])}</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                setOpen(false);
+                onDiscard();
+              }}
+            >
+              {t(($) => $['record.discard'])}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}

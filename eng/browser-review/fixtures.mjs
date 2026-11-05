@@ -34,9 +34,20 @@ export async function seedWorkspace(actors, origins) {
       ['reader'],
     ],
   ]) {
-    const role =
+    let role =
       grants.roles.find((item) => item.name === name) ??
       (await api(owner, base, `${prefix}/business-roles`, 'POST', { name, permissions }));
+    if (
+      role.permissions.length !== permissions.length ||
+      permissions.some((permission) => !role.permissions.includes(permission)) ||
+      !role.isActive
+    )
+      role = await api(owner, base, `${prefix}/business-roles/${role.slug}`, 'PUT', {
+        name,
+        permissions,
+        isActive: true,
+        expectedVersion: role.version,
+      });
     for (const key of assigned) {
       const userId = actors[key].session.user.id;
       const membership = grants.roleMemberships.find(

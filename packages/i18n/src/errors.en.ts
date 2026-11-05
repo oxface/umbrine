@@ -1,4 +1,12 @@
 export default {
+  'text-formatting.input-invalid':
+    'Enter text within the formatting input limit. Nothing was truncated.',
+  'hiring.candidate.invalid': 'Check candidate profile values and field limits.',
+  'hiring.candidate.not-found': 'This candidate is unavailable in the current organization.',
+  'hiring.consideration.invalid': 'Check the supplied candidate context and field limits.',
+  'hiring.consideration.not-found': 'This consideration is unavailable or you do not have access.',
+  'hiring.brief.invalid': 'Check the brief findings, current criteria and source references.',
+
   'hiring.blueprint.invalid':
     'Check blueprint fields, section identities and positive minute budgets.',
   'hiring.blueprint.criterion-invalid':

@@ -25,6 +25,7 @@ import { OpeningHistory } from './OpeningHistory';
 import { OpeningPreparationView } from '../preparation/OpeningPreparationView';
 import { OpeningPreparationSummary } from '../preparation/OpeningPreparationSummary';
 import { OpeningBlueprintView } from '../blueprint/OpeningBlueprintView';
+import { ConsiderationsList } from '../../considerations/ConsiderationsList';
 import { OpeningInterviewerPool } from '../../interviewers/OpeningInterviewerPool';
 export function OpeningView({
   organizationSlug,
@@ -160,6 +161,16 @@ function OpeningRecord({
                 openingSlug={editor.record.slug}
                 canMaintain={canMaintain}
                 authoringPending={editor.dirty || editor.pending}
+              />
+            ),
+          },
+          {
+            value: 'candidates',
+            label: t(($) => $['candidate.title']),
+            content: (
+              <ConsiderationsList
+                organizationSlug={organizationSlug}
+                openingSlug={editor.record.slug}
               />
             ),
           },

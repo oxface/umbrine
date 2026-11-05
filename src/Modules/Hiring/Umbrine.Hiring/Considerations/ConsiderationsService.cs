@@ -1,0 +1,266 @@
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+using Umbrine.Contracts;
+using Umbrine.Hiring.Candidates;
+using Umbrine.Hiring.Contracts.Candidates;
+using Umbrine.Hiring.Contracts.Considerations;
+using Umbrine.Hiring.Contracts.Criteria;
+using Umbrine.Hiring.Contracts.Openings;
+using Umbrine.Hiring.Criteria;
+using Umbrine.Hiring.Openings;
+using Umbrine.Hiring.OpeningTypes;
+using Umbrine.Hiring.Persistence;
+
+namespace Umbrine.Hiring.Considerations;
+
+internal sealed class ConsiderationsService(
+    HiringDbContext db,
+    CandidateAuthorization authorization,
+    OpeningAuthorization openingAuthorization,
+    CandidateAudit audit,
+    CriterionAuthorization criteriaAuthorization,
+    OpeningTypeAuthorization typeAuthorization,
+    TimeProvider clock
+) : IConsiderationsService
+{
+    public async Task<PagedResult<ConsiderationSummary>> ListAsync(
+        PageRequest page,
+        string? search,
+        string? candidateSlug,
+        string? openingSlug,
+        string? state,
+        string? sort,
+        bool descending,
+        CancellationToken cancellationToken
+    )
+    {
+        await authorization.EnsureCanViewConsiderationsAsync(cancellationToken);
+        await openingAuthorization.EnsureCanViewOpeningsAsync(cancellationToken);
+        var offset = page.Offset;
+        if (sort is not (null or "" or "name"))
+            throw new HiringValidationException("collection.sort.invalid");
+        var visible = ConsiderationQueries
+            .Visible(
+                db,
+                authorization.CurrentUserId,
+                await authorization.CanViewAllConsiderationsAsync(cancellationToken)
+            )
+            .AsNoTracking()
+            .IgnoreAutoIncludes();
+        visible = state switch
+        {
+            null or "" or "active" => visible.Where(x => !x.IsArchived),
+            "archived" => visible.Where(x => x.IsArchived),
+            "all" => visible,
+            _ => throw new HiringValidationException("collection.filter.invalid"),
+        };
+        var query =
+            from item in visible
+            join candidate in db.Candidates on item.CandidateId equals candidate.Id
+            join opening in db.Openings.IgnoreAutoIncludes() on item.OpeningId equals opening.Id
+            select new
+            {
+                Item = item,
+                Candidate = candidate,
+                Opening = opening,
+            };
+        if (!string.IsNullOrEmpty(candidateSlug))
+            query = query.Where(x => x.Candidate.Slug == candidateSlug);
+        if (!string.IsNullOrEmpty(openingSlug))
+            query = query.Where(x => x.Opening.Slug == openingSlug);
+        if (search?.Length > 200)
+            throw new HiringValidationException("collection.search.too-long");
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var pattern =
+                "%"
+                + search
+                    .Trim()
+                    .Replace("\\", "\\\\", StringComparison.Ordinal)
+                    .Replace("%", "\\%", StringComparison.Ordinal)
+                    .Replace("_", "\\_", StringComparison.Ordinal)
+                + "%";
+            query = query.Where(x =>
+                EF.Functions.ILike(x.Candidate.Name, pattern, "\\")
+                || EF.Functions.ILike(x.Opening.Name, pattern, "\\")
+            );
+        }
+
+        var count = await query.CountAsync(cancellationToken);
+        var ordered = descending
+            ? query.OrderByDescending(x => x.Candidate.Name)
+            : query.OrderBy(x => x.Candidate.Name);
+        var rows = await ordered
+            .ThenBy(x => x.Item.Id)
+            .Skip(offset)
+            .Take(page.PageSize)
+            .Select(x => new ConsiderationSummary(
+                x.Item.Slug,
+                x.Candidate.Name,
+                x.Candidate.Slug,
+                x.Opening.Name,
+                x.Opening.Slug,
+                x.Item.IsArchived
+            ))
+            .ToArrayAsync(cancellationToken);
+        return new(rows, page.PageIndex, page.PageSize, count);
+    }
+
+    public async Task<ConsiderationDetail> CreateAsync(
+        CreateConsideration request,
+        CancellationToken cancellationToken
+    )
+    {
+        await authorization.EnsureCanMaintainConsiderationsAsync(cancellationToken);
+        await openingAuthorization.EnsureCanViewOpeningsAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await CandidateQueries.LockAsync(db, request.CandidateSlug, cancellationToken);
+        var candidate = await db
+            .Candidates.AsNoTracking()
+            .SingleAsync(x => x.Slug == request.CandidateSlug, cancellationToken);
+        if (candidate.IsArchived)
+            throw new HiringConflictException();
+        var opening =
+            await db.Openings.SingleOrDefaultAsync(
+                x => x.Slug == request.OpeningSlug,
+                cancellationToken
+            ) ?? throw new OpeningNotFoundException();
+        var row = Consideration.Create(
+            db.RequiredOrganization,
+            candidate.Id,
+            opening.Id,
+            authorization.CurrentUserId,
+            clock.GetUtcNow()
+        );
+        db.Considerations.Add(row);
+        var result = ToDetail(row, candidate, opening);
+        audit.Stage("consideration", row.Id, "consideration.created", result);
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+        }
+        catch (DbUpdateException error)
+            when (error.GetBaseException()
+                    is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation }
+            )
+        {
+            throw new HiringConflictException();
+        }
+
+        return result;
+    }
+
+    public async Task<ConsiderationDetail> GetAsync(
+        string considerationSlug,
+        CancellationToken cancellationToken
+    )
+    {
+        var row = await GetVisibleAsync(considerationSlug, cancellationToken);
+        return await ToDetailAsync(row, cancellationToken);
+    }
+
+    public async Task<ConsiderationDetail> SaveContextAsync(
+        string considerationSlug,
+        SaveCandidateContext request,
+        CancellationToken cancellationToken
+    )
+    {
+        await authorization.EnsureCanMaintainConsiderationsAsync(cancellationToken);
+        var row = await GetVisibleAsync(considerationSlug, cancellationToken);
+        row.SaveContext(request);
+        return await PersistAsync(row, "consideration.context-saved", cancellationToken);
+    }
+
+    public async Task<ConsiderationDetail> SetArchivedAsync(
+        string considerationSlug,
+        ArchiveHiringRecord request,
+        CancellationToken cancellationToken
+    )
+    {
+        await authorization.EnsureCanMaintainConsiderationsAsync(cancellationToken);
+        var row = await GetVisibleAsync(considerationSlug, cancellationToken);
+        row.SetArchived(request);
+        return await PersistAsync(
+            row,
+            request.IsArchived ? "consideration.archived" : "consideration.restored",
+            cancellationToken
+        );
+    }
+
+    public async Task<PagedResult<CandidateHistoryEntry>> GetHistoryAsync(
+        string considerationSlug,
+        PageRequest page,
+        CancellationToken cancellationToken
+    )
+    {
+        var row = await GetVisibleAsync(considerationSlug, cancellationToken);
+        await criteriaAuthorization.EnsureCanViewCriteriaAsync(cancellationToken);
+        await typeAuthorization.EnsureCanViewOpeningTypesAsync(cancellationToken);
+        return await audit.ReadAsync("consideration", row.Id, page, cancellationToken);
+    }
+
+    private async Task<Consideration> GetVisibleAsync(
+        string slug,
+        CancellationToken cancellationToken
+    )
+    {
+        await authorization.EnsureCanViewConsiderationsAsync(cancellationToken);
+        await openingAuthorization.EnsureCanViewOpeningsAsync(cancellationToken);
+        return await ConsiderationQueries.GetRequiredAsync(
+            db,
+            slug,
+            authorization.CurrentUserId,
+            await authorization.CanViewAllConsiderationsAsync(cancellationToken),
+            cancellationToken
+        );
+    }
+
+    private async Task<ConsiderationDetail> PersistAsync(
+        Consideration row,
+        string action,
+        CancellationToken cancellationToken
+    )
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var result = await ToDetailAsync(row, cancellationToken);
+        audit.Stage("consideration", row.Id, action, result);
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new HiringConflictException();
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+        return result;
+    }
+
+    private async Task<ConsiderationDetail> ToDetailAsync(
+        Consideration row,
+        CancellationToken cancellationToken
+    ) =>
+        ToDetail(
+            row,
+            await db.Candidates.SingleAsync(x => x.Id == row.CandidateId, cancellationToken),
+            await db
+                .Openings.IgnoreAutoIncludes()
+                .SingleAsync(x => x.Id == row.OpeningId, cancellationToken)
+        );
+
+    private static ConsiderationDetail ToDetail(
+        Consideration row,
+        Candidate candidate,
+        Opening opening
+    ) =>
+        new(
+            row.Slug,
+            row.Version,
+            candidate.ToSummary(),
+            new(opening.Slug, opening.Name),
+            new(row.CvText, row.ScreeningNotes),
+            row.IsArchived
+        );
+}

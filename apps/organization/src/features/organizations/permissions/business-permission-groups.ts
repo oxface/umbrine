@@ -3,6 +3,8 @@ const hiringGroups = {
   openings: 'permissionGroup.openings',
   interviewers: 'permissionGroup.interviewers',
   criteria: 'permissionGroup.criteria',
+  candidates: 'permissionGroup.candidates',
+  considerations: 'permissionGroup.considerations',
   'opening-types': 'permissionGroup.openingTypes',
   'interview-content': 'permissionGroup.interviewContent',
 } as const;

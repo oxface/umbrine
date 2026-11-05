@@ -379,6 +379,11 @@ The four-case regression cap is eight provider calls; four fixed judge controls 
 The [blueprint implementation](../../hiring/03-opening-interview-blueprint-implementation.md#evaluation-and-verification)
 records native report evidence, protected-section/budget checks and the synthetic-data boundary.
 
+`evals:candidate-briefs:{offline,smoke,regression,calibrate}` selects `hiring-candidate-brief`.
+Four synthetic regression cases use the production Terra generator and a Sol task judge, with an
+eight-call cap; four fixed calibration controls use four judge calls. The [candidate increment](../../hiring/03-candidates-and-briefs-implementation.md#verification-and-evaluation)
+owns source-faithfulness and uncertainty checks. Automated runs contain no real candidate data.
+
 `evals:config` resolves the saved key/resource/deployment parameters through the eval AppHost's
 normal configuration, including both model deployments. It neither starts the evaluator nor
 makes provider calls. It is an explicit local/credentialed-CI check, not part of the ordinary

@@ -15,10 +15,12 @@
   "dependencies": {
     "@base-ui/react": "1.9.0",
     "@tanstack/react-table": "9.3.1",
+    "@umbrine/i18n": "workspace:*",
     "class-variance-authority": "0.7.1",
     "cn": "0.2.4",
     "lucide-react": "1.62.0",
-    "@umbrine/i18n": "workspace:*"
+    "react-markdown": "10.1.0",
+    "remark-gfm": "4.0.1"
   },
   "peerDependencies": {
     "react": "19.3.1",

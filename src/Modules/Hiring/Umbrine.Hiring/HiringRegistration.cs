@@ -1,6 +1,15 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Umbrine.Access.Contracts;
+using Umbrine.Hiring.Authoring;
+using Umbrine.Hiring.Candidates;
+using Umbrine.Hiring.Considerations;
+using Umbrine.Hiring.Considerations.Briefs;
+using Umbrine.Hiring.Considerations.Briefs.Authoring;
+using Umbrine.Hiring.Contracts.Authoring;
+using Umbrine.Hiring.Contracts.Candidates;
+using Umbrine.Hiring.Contracts.Considerations;
+using Umbrine.Hiring.Contracts.Considerations.Briefs;
 using Umbrine.Hiring.Contracts.Criteria;
 using Umbrine.Hiring.Contracts.InterviewContent;
 using Umbrine.Hiring.Contracts.Interviewers;
@@ -31,6 +40,26 @@ public static class HiringRegistration
         string connectionString
     )
     {
+        services.AddScoped<IHiringTextFormatting, HiringTextFormatting>();
+        services.AddSingleton(new BusinessPermissionDefinition(CandidatePermissions.View));
+        services.AddSingleton(new BusinessPermissionDefinition(CandidatePermissions.Maintain));
+        services.AddSingleton(new BusinessPermissionDefinition(ConsiderationPermissions.View));
+        services.AddSingleton(new BusinessPermissionDefinition(ConsiderationPermissions.Maintain));
+        services.AddSingleton(new BusinessPermissionDefinition(ConsiderationPermissions.ViewAll));
+        services.AddScoped<CandidateAuthorization>();
+        services.AddScoped<CandidateAudit>();
+        services.AddScoped<ICandidatesService, CandidatesService>();
+        services.AddScoped<IConsiderationsService, ConsiderationsService>();
+        services.AddScoped<CandidateBriefService>();
+        services.AddScoped<ICandidateBriefService>(sp =>
+            sp.GetRequiredService<CandidateBriefService>()
+        );
+        services.AddScoped<ICandidateBriefAuthoring>(sp =>
+            sp.GetRequiredService<CandidateBriefService>()
+        );
+        services.AddScoped<CandidateBriefAuthorization>();
+        services.AddScoped<CandidateBriefWorkflowRunner>();
+        services.AddScoped<ICandidateBriefConversations, CandidateBriefConversations>();
         services.AddSingleton(new BusinessPermissionDefinition(HiringPermissions.View));
         services.AddSingleton(new BusinessPermissionDefinition(HiringPermissions.Maintain));
         services.AddSingleton(new BusinessPermissionDefinition(OpeningTypePermissions.View));

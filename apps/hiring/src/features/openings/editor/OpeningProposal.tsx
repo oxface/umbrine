@@ -1,6 +1,7 @@
 import { useTranslation } from '@umbrine/i18n';
 import { CriterionSuggestionCard } from '../../../shared/criteria/CriterionSuggestionCard';
 import { Badge } from '@umbrine/ui/components/badge';
+import { Markdown } from '@umbrine/ui/components/markdown';
 import type { components } from '@umbrine/api-client/schema';
 import type { OpeningProposal as Proposal } from '../api';
 export function OpeningProposal({
@@ -17,7 +18,7 @@ export function OpeningProposal({
     <div className="grid gap-4">
       <div>
         <h3 className="m-0 text-base font-semibold">{proposal.name}</h3>
-        <p className="whitespace-pre-wrap">{proposal.description}</p>
+        <Markdown className="mt-3">{proposal.description}</Markdown>
       </div>
       <p className="m-0 text-xs text-muted-foreground">{t(($) => $['openings.proposalHelp'])}</p>
       {proposal.scope && (

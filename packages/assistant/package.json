@@ -10,8 +10,9 @@
     "check": "tsc --noEmit"
   },
   "dependencies": {
-    "@umbrine/ui": "workspace:*",
+    "@tanstack/react-form": "1.33.5",
     "@umbrine/i18n": "workspace:*",
+    "@umbrine/ui": "workspace:*",
     "lucide-react": "1.62.0"
   },
   "peerDependencies": {

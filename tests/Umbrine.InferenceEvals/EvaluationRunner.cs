@@ -15,6 +15,12 @@ public static partial class EvaluationRunner
 
         var suite = settings.Agent switch
         {
+            "text-formatting" => TextFormatting.TextFormattingEvaluationSuite.Load(
+                settings.Calibration
+            ),
+            "hiring-candidate-brief" => Hiring.Briefs.CandidateBriefEvaluationSuite.Load(
+                settings.Calibration
+            ),
             "hiring-opening-blueprint" => Hiring.Blueprints.OpeningBlueprintEvaluationSuite.Load(
                 settings.Calibration
             ),
