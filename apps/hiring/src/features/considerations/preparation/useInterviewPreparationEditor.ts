@@ -9,6 +9,7 @@ export function useInterviewPreparationEditor(
   organizationSlug: string,
   initial: InterviewPreparation,
   editable: boolean,
+  assistantPending = false,
 ) {
   const account = useAccount();
   const client = useQueryClient();
@@ -60,7 +61,7 @@ export function useInterviewPreparationEditor(
       save.reset();
     },
   });
-  const pending = save.isPending || discard.isPending;
+  const pending = save.isPending || discard.isPending || assistantPending;
   useEffect(() => {
     form.reset({ sections: replacement });
   }, [form, replacement]);
@@ -80,6 +81,18 @@ export function useInterviewPreparationEditor(
   const update = (index: number, next: PreparedSection) =>
     form.setFieldValue('sections', (previous) => previous.map((x, i) => (i === index ? next : x)));
   return {
+    replaceFromSavedRecord: async (result: InterviewPreparation) => {
+      replace(result);
+      save.reset();
+      await client.invalidateQueries({
+        queryKey: [
+          'consideration-history',
+          account.user.id,
+          organizationSlug,
+          initial.considerationSlug,
+        ],
+      });
+    },
     record,
     sections,
     dirty,
@@ -98,6 +111,7 @@ export function useInterviewPreparationEditor(
             sectionKey: section.key,
             participantIds: [],
             materials: [],
+            deliveryNotes: '',
           },
         })),
       );

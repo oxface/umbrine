@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using Umbrine.Contracts;
 using Umbrine.Hiring.Contracts.Candidates;
+using Umbrine.Hiring.Contracts.Considerations.Screening;
 using Umbrine.Hiring.Contracts.Openings;
 
 namespace Umbrine.Hiring.Contracts.Considerations;
@@ -9,6 +10,7 @@ public static class ConsiderationPermissions
 {
     public const string View = "hiring.considerations.view";
     public const string Maintain = "hiring.considerations.maintain";
+    public const string Decide = "hiring.considerations.decide";
     public const string ViewAll = "hiring.considerations.view-all";
 }
 
@@ -47,7 +49,10 @@ public sealed record ConsiderationSummary(
     string OpeningName,
     string OpeningSlug,
     bool IsArchived
-);
+)
+{
+    public ScreeningOutcome? ScreeningOutcome { get; init; }
+}
 
 public sealed record ConsiderationDetail(
     string Slug,
@@ -58,6 +63,8 @@ public sealed record ConsiderationDetail(
     bool IsArchived
 )
 {
+    public ScreeningOutcome? ScreeningOutcome { get; init; }
+
     [JsonRequired]
     public bool UsesCandidateBackgroundNotes { get; init; }
 

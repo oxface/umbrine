@@ -96,7 +96,7 @@ public static class InterviewContentDraftAgent
             client,
             new ChatClientAgentOptions
             {
-                // Stable identities allow MAF to reconstruct the same checkpointed executor.
+                // Checkpoint identity: keep stable across compatible code and prompt revisions.
                 Id = "hiring-interview-content-v5",
                 Name = "HiringInterviewContent",
                 ChatHistoryProvider = history ?? AuthoringHistoryPolicy.CreateInMemoryProvider(),
@@ -129,6 +129,7 @@ public static class InterviewContentDraftAgent
             client,
             new ChatClientAgentOptions
             {
+                // Checkpoint identity: keep stable across compatible code and prompt revisions.
                 Id = "hiring-interview-content-batch-v2",
                 Name = "HiringInterviewContentBatch",
                 ChatOptions = request,

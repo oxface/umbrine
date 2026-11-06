@@ -79,7 +79,7 @@ public static class CriterionDraftAgent
             client,
             new ChatClientAgentOptions
             {
-                // Stable identities allow MAF to reconstruct the same checkpointed executor.
+                // Checkpoint identity: keep stable across compatible code and prompt revisions.
                 Id = "hiring-criterion-v5",
                 Name = "HiringCriterion",
                 ChatHistoryProvider = history ?? AuthoringHistoryPolicy.CreateInMemoryProvider(),

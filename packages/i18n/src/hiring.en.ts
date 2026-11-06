@@ -1,4 +1,40 @@
 export default {
+  'screening.title': 'Screening decision',
+  'screening.help':
+    'A human decision for this Opening only. It does not contact the candidate or update an external recruiting system. Previous decisions remain in History.',
+  'screening.ProceedToInterview': 'Proceed to interview',
+  'screening.Reject': 'Reject for this Opening',
+  'screening.awaiting': 'Awaiting screening decision',
+  'screening.reason': 'Decision reason',
+  'screening.reasonRequired': 'A reason is required for rejection or any subsequent decision.',
+  'screening.reasonOptional': 'Optional context for this decision.',
+  'screening.confirm': 'Record decision',
+  'screening.recording': 'Recording…',
+  'screening.confirmHelp':
+    'Record your decision against the currently saved brief and sources. A later decision requires a reason and preserves this history.',
+  'screening.basisChanged':
+    'The brief or sources have changed since this decision. Review them before recording another decision; the previous decision remains unchanged.',
+  'screening.briefStale':
+    'The saved brief is based on earlier sources. Review current evidence before deciding.',
+  'screening.noBrief':
+    'No brief has been saved. You can still decide manually from the available sources.',
+  'screening.refreshFirst':
+    'The displayed brief and decision evidence are refreshing. Review the updated brief before deciding.',
+  'screening.saveFirst': 'Save or discard pending edits before recording a decision.',
+  'screening.permissionNeeded': 'Recording a decision requires screening decision permission.',
+  'screening.history': 'Screening decision recorded',
+  'materialHandoff.prepare': 'Prepare material',
+  'materialHandoff.help':
+    'Review saved drafts and pending proposals before drafting more reusable questions or exercises.',
+  'materialHandoff.return': 'Return to interview preparation',
+  'materialHandoff.reviewFirst':
+    'Check the Library tab for drafts and this assistant for earlier proposals. Apply creates drafts; review and publish them individually, then return to preparation and refresh or refine your selection.',
+  'materialHandoff.prefillHelp':
+    'Start a new conversation with the exact criterion revision, target, shared section budget and interviewer technology context. Candidate-private notes are excluded. Existing proposals remain saved; starting here makes no model call.',
+  'materialHandoff.useSettings': 'Use preparation settings in a new conversation',
+  'materialHandoff.unavailable':
+    'This criterion is no longer part of the selected preparation section. Return to preparation and refresh the sources.',
+
   'interviewPreparation.blueprintChanged':
     'The reusable blueprint was prepared against an earlier Opening scope. Review it in the Opening; this preparation does not change the blueprint.',
   'interviewPreparation.title': 'Interview preparation',
@@ -24,7 +60,24 @@ export default {
   'interviewPreparation.budget': '{{minutes}} min',
   'interviewPreparation.materials': 'Selected questions and exercises',
   'interviewPreparation.addMaterial': 'Add material',
+  'interviewPreparation.materialAdded': 'Added',
+  'interviewPreparation.sectionCoverage': 'Section coverage',
+  'interviewPreparation.structuralSection':
+    'Conversation section: questions and exercises are not required.',
+  'interviewPreparation.plannedTime': 'Planned material: {{minutes}} / {{budget}} min',
+  'interviewPreparation.contentCoverage': 'Criteria covered by material: {{covered}} / {{total}}',
+  'interviewPreparation.timeRemaining':
+    '{{minutes}} min not yet covered by known material estimates.',
+  'interviewPreparation.timeOver': '{{minutes}} min over the section budget.',
+  'interviewPreparation.timeMatched': 'Known material estimates match the section budget.',
+  'interviewPreparation.uncoveredCriteria': 'No eligible planned material for: {{names}}.',
+  'interviewPreparation.coverageHelp':
+    'Saved checks exclude backups and repeated material. Coverage means an eligible question is linked to the criterion; it does not guarantee sufficient depth or an exact interview duration.',
   'interviewPreparation.removeMaterial': 'Remove {{name}}',
+  'interviewPreparation.assignedTo': 'Material assigned to {{name}}',
+  'interviewPreparation.gapSummary': 'Sections with saved preparation warnings: {{count}}',
+  'interviewPreparation.noWarnings': 'No warnings in the saved preparation checks.',
+  'interviewPreparation.viewChecks': 'View preparation checks',
   'interviewPreparation.selectFor': 'Select material for',
   'interviewPreparation.chooseParticipant': 'Choose a section participant',
   'interviewPreparation.materialHelp':
@@ -325,6 +378,7 @@ export default {
   'content.publishedImmutable':
     'Published revisions stay unchanged. Start a new revision to edit this content.',
   'content.unknownEvent': 'Interview content changed',
+  'content.returnToCriteria': 'Return to criterion interview content',
   'content.title': 'Interview content',
   'content.description':
     'Reusable questions, practical exercises and interviewer guidance linked to assessment rubrics.',
@@ -502,9 +556,12 @@ export default {
   'openings.title': 'Openings',
   'openings.description': 'Prepare specific hiring needs and their assessment expectations.',
   'openings.new': 'New opening',
+  'openings.code': 'Opening code',
+  'openings.codeHelp':
+    'Optional reference, such as EG4090. Used in the link where possible; previous links keep working.',
   'openings.name': 'Opening name',
   'openings.untitled': 'Untitled opening',
-  'openings.search': 'Search openings',
+  'openings.search': 'Search openings by name or code',
   'openings.loading': 'Loading opening\u2026',
   'openings.empty': 'No openings match this search.',
   'openings.preparation': 'Opening preparation \u00b7 Draft',
@@ -695,4 +752,25 @@ export default {
   backToCurrent: 'Back to current criterion',
   loadingHistory: 'Loading history…',
   latestInputs: 'Proposals use the latest saved draft and background notes.',
+  'interviewPreparation.attendeesChanged':
+    'Refine the proposal to use your updated attendee selection.',
+  'interviewPreparation.attendees': 'Attending interviewers',
+  'interviewPreparation.attendeesHelp':
+    'Choose who will attend once; the assistant assigns them to sections. Leave empty to suggest people from this Opening’s pool. This does not invite them or grant candidate access.',
+  'interviewPreparation.deliveryNotes': 'Delivery notes',
+  'interviewPreparation.rationale': 'Selection notes',
+  'interviewPreparation.rationaleHelp':
+    'Why this item was selected and how to use it in this interview. These notes do not change the shared question or exercise.',
+  'interviewPreparation.plannedMaterial': 'Planned material',
+  'interviewPreparation.backupMaterial': 'Backup material',
+  'interviewPreparation.plannedHelp':
+    'Questions and exercises planned for this section. These count toward its time and criterion coverage.',
+  'interviewPreparation.noPlannedMaterial': 'No planned material selected.',
+  'interviewPreparation.noBackupMaterial': 'No backup material selected.',
+  'interviewPreparation.moveToPlan': 'Move to plan',
+  'interviewPreparation.moveToBackup': 'Move to backup',
+  'interviewPreparation.backupHelp':
+    'Alternatives to draw from if the conversation changes. Backups do not count toward planned time or coverage until moved into the plan.',
+  'interviewPreparation.assistantHelp':
+    'Select existing published material and assign interviewers using the blueprint, candidate context and your instructions. Missing material is reported; shared questions are never created automatically.',
 } as const;

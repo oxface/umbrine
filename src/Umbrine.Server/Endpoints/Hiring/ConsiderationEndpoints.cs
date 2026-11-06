@@ -139,6 +139,7 @@ internal static class ConsiderationEndpoints
                 ) => service.SelectBackgroundAsync(considerationSlug, request, cancellationToken)
             )
             .WithName("SelectHiringCandidateBackground");
+        ScreeningDecisionEndpoints.Map(considerations, writes);
         CandidateBriefEndpoints.Map(considerations, writes);
         InterviewPreparationEndpoints.Map(considerations, writes);
     }

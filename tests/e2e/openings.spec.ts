@@ -12,7 +12,7 @@ test('Opening preparation tailors selected revisions and applies private assista
   context,
   browser,
 }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(300_000);
   await mkdir('.artifacts/hiring', { recursive: true });
   const stamp = Date.now();
   const username = `opening-owner-${stamp}`;
@@ -113,6 +113,7 @@ test('Opening preparation tailors selected revisions and applies private assista
   for (const label of ['Opening name', 'Description', 'Background notes']) {
     await expect(definition.getByLabel(label, { exact: true })).toHaveCSS('font-weight', '400');
   }
+  await definition.getByLabel('Opening code', { exact: true }).fill('EG4090');
   await definition.getByLabel('Opening name', { exact: true }).fill('Backend engineer');
   await definition.getByLabel('Description', { exact: true }).fill('Human project description');
   await definition.getByLabel('Background notes', { exact: true }).fill('Keep this saved context');
@@ -239,6 +240,8 @@ test('Opening preparation tailors selected revisions and applies private assista
     await hiring.request.get(`${prefix}/openings/${openingSlug}`)
   ).json()) as components['schemas']['OpeningDetail'];
   expect(after.draft.backgroundNotes).toBe('Keep this saved context');
+  expect(after.draft.code).toBe('EG4090');
+  expect(after.slug).toBe('eg4090');
   expect(
     after.draft.requirements.find((item) => item.criterionSlug === testing.slug),
   ).toMatchObject({
@@ -271,6 +274,47 @@ test('Opening preparation tailors selected revisions and applies private assista
   expect(await hiring.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
     true,
   );
+  await hiring.goto(`${hiringOrigin}/organizations/${slug}/openings`);
+  await hiring.getByLabel('Search openings by name or code', { exact: true }).fill('EG4090');
+  await hiring.getByRole('row', { name: /EG4090.*Backend engineer/ }).click();
+  await expect(hiring).toHaveURL(`${hiringOrigin}/organizations/${slug}/openings/eg4090`);
+  await expect(hiring.getByLabel('Opening code', { exact: true })).toHaveValue('EG4090');
+  expect((await hiring.request.get(`${prefix}/openings/eg4090/blueprint`)).ok()).toBe(true);
+  await hiring.getByLabel('Opening code', { exact: true }).fill('EG4091');
+  await expect
+    .poll(
+      async () =>
+        (
+          (await (
+            await hiring.request.get(`${prefix}/openings/eg4090`)
+          ).json()) as components['schemas']['OpeningDetail']
+        ).slug,
+    )
+    .toBe('eg4091');
+  await hiring.reload();
+  await expect(hiring.getByLabel('Opening code', { exact: true })).toHaveValue('EG4091');
+  const clearedCode = hiring.waitForResponse(
+    (response) =>
+      response.request().method() === 'PUT' &&
+      response.url().endsWith('/openings/eg4090/draft') &&
+      response.request().postDataJSON().content.code === '',
+    { timeout: 30_000 },
+  );
+  await hiring.getByLabel('Opening code', { exact: true }).fill('');
+  expect((await clearedCode).ok()).toBe(true);
+  await expect
+    .poll(
+      async () =>
+        (
+          (await (
+            await hiring.request.get(`${prefix}/openings/eg4090`)
+          ).json()) as components['schemas']['OpeningDetail']
+        ).slug,
+    )
+    .toBe(openingSlug);
+  await hiring.reload();
+  await expect(hiring.getByLabel('Opening code', { exact: true })).toHaveValue('');
+
   // Infer a type and missing coverage from an unlinked Opening; decisions stay reviewable.
   await createCriterion('AI-augmented development');
   await hiring.goto(`${hiringOrigin}/organizations/${slug}/openings`);

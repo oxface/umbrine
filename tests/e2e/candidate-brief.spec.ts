@@ -287,6 +287,7 @@ test('Candidate context and brief support manual authoring, native refinement, h
   expect((await getBrief()).content.summary).toBe('');
   await hiring.reload();
   await hiring.getByRole('tab', { name: 'Candidate brief', exact: true }).click();
+  await layout.getByRole('button', { name: 'Split view', exact: true }).click();
   await expect(
     assistant.getByRole('button', { name: 'Apply proposal', exact: true }),
   ).toBeEnabled();

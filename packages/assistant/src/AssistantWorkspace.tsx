@@ -24,7 +24,7 @@ export function AssistantWorkspace({
 }) {
   const { t } = useTranslation('assistant');
   const [active, setActive] = useState('definition');
-  const [desktopView, setDesktopView] = useState('split');
+  const [desktopView, setDesktopView] = useState('definition');
   const wide = useSyncExternalStore(subscribe, isWide, () => false);
   const id = useId();
   const views = [

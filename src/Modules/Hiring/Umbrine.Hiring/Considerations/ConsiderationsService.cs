@@ -67,7 +67,11 @@ internal sealed class ConsiderationsService(
         if (!string.IsNullOrEmpty(candidateSlug))
             query = query.Where(x => x.Candidate.Slug == candidateSlug);
         if (!string.IsNullOrEmpty(openingSlug))
-            query = query.Where(x => x.Opening.Slug == openingSlug);
+        {
+            var matchingOpenings = OpeningsQueries.ForSlug(db, openingSlug).Select(x => x.Id);
+            query = query.Where(x => matchingOpenings.Contains(x.Opening.Id));
+        }
+
         if (search?.Length > 200)
             throw new HiringValidationException("collection.search.too-long");
         if (!string.IsNullOrWhiteSpace(search))
@@ -101,9 +105,13 @@ internal sealed class ConsiderationsService(
                 x.Candidate.Name,
                 x.Candidate.Slug,
                 x.Opening.Name,
-                x.Opening.Slug,
+                x.Opening.CodeSlug ?? x.Opening.Slug,
                 x.Item.IsArchived
-            ))
+            )
+            {
+                ScreeningOutcome =
+                    x.Item.ScreeningDecision == null ? null : x.Item.ScreeningDecision.Outcome,
+            })
             .ToArrayAsync(cancellationToken);
         return new(rows, page.PageIndex, page.PageSize, count);
     }
@@ -123,10 +131,11 @@ internal sealed class ConsiderationsService(
         if (candidate.IsArchived)
             throw new HiringConflictException();
         var opening =
-            await db.Openings.SingleOrDefaultAsync(
-                x => x.Slug == request.OpeningSlug,
-                cancellationToken
-            ) ?? throw new OpeningNotFoundException();
+            await OpeningsQueries
+                .ForSlug(db, request.OpeningSlug)
+                .AsSplitQuery()
+                .SingleOrDefaultAsync(cancellationToken)
+            ?? throw new OpeningNotFoundException();
         var row = Consideration.Create(
             db.RequiredOrganization,
             candidate.Id,
@@ -168,9 +177,10 @@ internal sealed class ConsiderationsService(
             throw new HiringValidationException("hiring.candidate.invalid");
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var opening =
-            await db
-                .Openings.IgnoreAutoIncludes()
-                .SingleOrDefaultAsync(x => x.Slug == request.OpeningSlug, cancellationToken)
+            await OpeningsQueries
+                .ForSlug(db, request.OpeningSlug)
+                .IgnoreAutoIncludes()
+                .SingleOrDefaultAsync(cancellationToken)
             ?? throw new OpeningNotFoundException();
         var candidate = Candidate.Create(db.RequiredOrganization, clock.GetUtcNow());
         candidate.Save(new(request.Profile, candidate.Version));
@@ -380,11 +390,12 @@ internal sealed class ConsiderationsService(
             row.Slug,
             row.Version,
             candidate.ToSummary(),
-            new(opening.Slug, opening.Name),
+            new(opening.UrlSlug, opening.Name) { Code = opening.Code },
             new(row.CvText, row.ScreeningNotes) { BackgroundNotes = row.BackgroundNotes },
             row.IsArchived
         )
         {
+            ScreeningOutcome = row.ScreeningDecision?.Outcome,
             UsesCandidateBackgroundNotes = row.UsesCandidateBackgroundNotes,
             HasDifferentCandidateCv = row.CvText != candidate.CvText,
             CandidateVersion = candidate.Version,

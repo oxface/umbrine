@@ -164,9 +164,11 @@ internal sealed class OpeningPreparationService(
             : throw new AccessDeniedException();
 
     private async Task<Opening> GetOpeningAsync(string slug, CancellationToken cancellationToken) =>
-        await db
-            .Openings.AsNoTracking()
-            .SingleOrDefaultAsync(opening => opening.Slug == slug, cancellationToken)
+        await OpeningsQueries
+            .ForSlug(db, slug)
+            .AsNoTracking()
+            .AsSplitQuery()
+            .SingleOrDefaultAsync(cancellationToken)
         ?? throw new OpeningNotFoundException();
 
     private async Task<OpeningPreparation> GetPreparationAsync(
@@ -189,7 +191,7 @@ internal sealed class OpeningPreparationService(
     {
         var source = await sources.ResolveAsync(opening.ToDraft(), cancellationToken);
         return new(
-            opening.Slug,
+            opening.UrlSlug,
             opening.Version,
             opening.ToDraft(),
             OpeningSources.Version(source),

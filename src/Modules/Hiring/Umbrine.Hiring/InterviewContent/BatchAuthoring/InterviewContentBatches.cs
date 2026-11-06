@@ -61,6 +61,12 @@ internal sealed class InterviewContentBatches(
     )
     {
         await authorization.EnsureCanMaintainContentAsync(cancellationToken);
+        if (string.IsNullOrWhiteSpace(request.Instruction))
+            request = request with
+            {
+                Instruction =
+                    "Draft the requested number and kind of interview items from the selected criterion rubric, Background notes and technology context. Use the library context to avoid equivalent questions and respect personal exclusions.",
+            };
         if (!clients.IsAvailable)
             throw new AuthoringUnavailableException("inference.unavailable");
         if (
@@ -83,7 +89,7 @@ internal sealed class InterviewContentBatches(
             Count = request.Count,
             Notes = request.Notes,
             TechnologyContext = request.TechnologyContext,
-            WorkflowVersion = InterviewContentBatchWorkflow.DefinitionVersion,
+            WorkflowVersion = InterviewContentBatchWorkflow.CheckpointVersion,
             Model = InterviewContentDraftAgent.DefaultModel,
             UpdatedAt = clock.GetUtcNow(),
         };
@@ -215,11 +221,8 @@ internal sealed class InterviewContentBatches(
         await libraryLocks.LockAsync(cancellationToken);
         foreach (var item in row.Proposal?.Items ?? [])
             RememberExclusion(item, request.Reason);
-        await workflow.RunDecisionAsync(
-            row,
-            new(AuthoringReviewDecision.Discard),
-            cancellationToken
-        );
+        // Discard closes the application review; it does not advance its retained checkpoint.
+        // Source changes, workflow deployments or provider availability must not prevent cancellation.
         row.Status = "discarded";
         await AppendActivityAsync(row, "discarded", cancellationToken);
         await SaveCompletionAsync(row, cancellationToken);

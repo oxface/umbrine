@@ -82,6 +82,11 @@ test('Hiring criterion authoring, private checkpoint resumption, explicit applic
   await expect(hiring.getByRole('alert')).toContainText('description for every level');
 
   const assistant = hiring.getByRole('region', { name: 'Drafting assistant', exact: true });
+  await expect(assistant).toBeHidden();
+  await hiring
+    .getByRole('group', { name: 'Authoring layout', exact: true })
+    .getByRole('button', { name: 'Split view', exact: true })
+    .click();
   await assistant
     .getByLabel('Instructions', { exact: true })
     .fill('Draft a complete HTTP API rubric from my background notes.');
@@ -133,6 +138,10 @@ test('Hiring criterion authoring, private checkpoint resumption, explicit applic
   ).toBeEnabled();
   await expect(definition.getByLabel('Description', { exact: true })).toHaveValue('');
   await hiring.reload();
+  await hiring
+    .getByRole('group', { name: 'Authoring layout', exact: true })
+    .getByRole('button', { name: 'Split view', exact: true })
+    .click();
   await expect(
     assistant.getByRole('button', { name: 'Apply proposal', exact: true }),
   ).toBeEnabled();
@@ -150,17 +159,21 @@ test('Hiring criterion authoring, private checkpoint resumption, explicit applic
   await expect(transcript.getByText('Awaiting your review', { exact: true })).toHaveCount(2);
   await expect(
     transcript.getByRole('button', { name: 'View this proposal', exact: true }),
-  ).toHaveCount(2);
+  ).toHaveCount(1);
   await transcript.getByRole('button', { name: 'View this proposal', exact: true }).first().click();
   await expect(
     transcript.getByText('Design and maintain HTTP APIs.', { exact: true }),
   ).toBeVisible();
   await hiring.reload();
+  await hiring
+    .getByRole('group', { name: 'Authoring layout', exact: true })
+    .getByRole('button', { name: 'Split view', exact: true })
+    .click();
   await expect(
     assistant
       .getByLabel('Drafting conversation')
       .getByRole('button', { name: 'View this proposal', exact: true }),
-  ).toHaveCount(2);
+  ).toHaveCount(1);
   await assistant.getByRole('button', { name: 'Apply proposal', exact: true }).click();
   await expect(definition.getByLabel('Description', { exact: true })).toHaveValue(
     'Design HTTP APIs with explicit error handling.',
@@ -205,11 +218,15 @@ test('Hiring criterion authoring, private checkpoint resumption, explicit applic
   );
   expect(intervening.ok()).toBe(true);
   await hiring.reload();
+  await hiring
+    .getByRole('group', { name: 'Authoring layout', exact: true })
+    .getByRole('button', { name: 'Split view', exact: true })
+    .click();
   await expect(
     assistant.getByRole('button', { name: 'Apply proposal', exact: true }),
   ).toBeDisabled();
   await expect(assistant.getByRole('status')).toContainText(
-    'background notes or selected source definitions have changed',
+    'The draft or its saved sources have changed.',
   );
   await assistant
     .getByLabel('Instructions', { exact: true })
@@ -323,6 +340,11 @@ test('Hiring criterion authoring, private checkpoint resumption, explicit applic
   );
   await hiring.setViewportSize({ width: 1280, height: 900 });
   await expect(definition).toBeVisible();
+  await expect(assistant).toBeHidden();
+  await hiring
+    .getByRole('group', { name: 'Authoring layout', exact: true })
+    .getByRole('button', { name: 'Split view', exact: true })
+    .click();
   await expect(assistant.getByLabel('Instructions', { exact: true })).toHaveValue(
     'Keep this unsent instruction.',
   );

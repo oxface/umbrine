@@ -8,9 +8,20 @@ adds preparation-level people selection and declared coverage; interview assignm
 
 ## Manual authoring and sources
 
-Openings have organization-owned opaque slugs, optimistic versions, name, description, saved
+Openings have organization-owned immutable identities and opaque fallback addresses, optional
+human-assigned codes, optimistic versions, name, description, saved
 Background notes, a selected Opening type revision, additional criterion revision references
 and Opening-specific requirement settings. The first save can be incomplete and unlinked.
+Codes such as `EG4090` appear in lists and the editor header, support search and sorting, and
+produce a normalized preferred URL alias such as `eg4090`. Changing or clearing a code retains
+all earlier aliases in `hiring.opening_addresses`; an alias cannot be reassigned to another Opening
+in the same organization. The opaque address continues to work. Aliases resolve at the application
+query boundary for authoring, preparations, blueprints, interviewer pools and candidate links;
+relationships and private conversations retain the immutable Opening ID. Codes without usable
+ASCII letters/numbers keep the opaque fallback; reserved route/opaque-address prefixes receive
+`code-`. The shared form field uses ordinary autosave, version checking and audit. Assistants
+preserve the human-assigned code during proposal adoption.
+
 The type picker defaults to the current working revision, including drafts, previews its scope,
 and permits an explicit selection of older published revisions. A new type revision is never
 adopted automatically.
@@ -57,7 +68,7 @@ proposals/source snapshots retain their document storage.
 `hiring.openings.view` and `hiring.openings.maintain` are independent business permissions registered
 with Access. Maintenance includes viewing. Source reads retain their existing criterion/type
 viewing boundaries. Technical organization administration does not grant Opening authority.
-Lists use shared server pagination, escaped case-insensitive name search and sortable name headers.
+Lists use shared server pagination, escaped case-insensitive name/code search and sortable name/code headers.
 The portal reuses TanStack collection results/cards, pagination, feedback, tabs and global dirty-state
 handling. Editor autosave acknowledges submitted values without replacing newer unsaved edits.
 

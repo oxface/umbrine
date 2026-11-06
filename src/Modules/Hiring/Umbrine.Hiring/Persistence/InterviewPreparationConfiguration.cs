@@ -48,6 +48,7 @@ internal sealed class PreparedSectionConfiguration : IEntityTypeConfiguration<Pr
         builder.Property(x => x.Title).HasMaxLength(200);
         builder.Property(x => x.Objective).HasMaxLength(8000);
         builder.Property(x => x.Responsibility).HasMaxLength(200);
+        builder.Property(x => x.DeliveryNotes).HasMaxLength(8000);
         builder.Ignore(x => x.CriterionSlugs);
         builder.PrimitiveCollection<string[]>("criterionSlugs").HasColumnName("CriterionSlugs");
         builder.Ignore(x => x.ParticipantIds);
@@ -84,5 +85,6 @@ internal sealed class PreparedMaterialConfiguration : IEntityTypeConfiguration<P
         });
         builder.Property(x => x.SectionKey).HasMaxLength(100);
         builder.Property(x => x.Slug).HasMaxLength(100);
+        builder.Property(x => x.Rationale).HasMaxLength(4000);
     }
 }

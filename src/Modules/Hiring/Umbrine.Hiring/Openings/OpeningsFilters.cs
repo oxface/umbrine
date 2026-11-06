@@ -19,7 +19,10 @@ internal static class OpeningsFilters
                     .Replace("%", "\\%", StringComparison.Ordinal)
                     .Replace("_", "\\_", StringComparison.Ordinal)
                 + "%";
-            query = query.Where(x => EF.Functions.ILike(x.Name, pattern, "\\"));
+            query = query.Where(x =>
+                EF.Functions.ILike(x.Name, pattern, "\\")
+                || EF.Functions.ILike(x.Code, pattern, "\\")
+            );
         }
 
         return query;

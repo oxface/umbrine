@@ -75,7 +75,7 @@ internal sealed class CriterionConversations(
             OwnerId = authorization.CurrentUserId,
             InputVersion = criterion.Version,
             Scope = request.Scope,
-            WorkflowVersion = CriterionAuthoringWorkflow.DefinitionVersion,
+            WorkflowVersion = CriterionAuthoringWorkflow.CheckpointVersion,
             Model = CriterionDraftAgent.DefaultModel,
             UpdatedAt = clock.GetUtcNow(),
         };

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Gloaming.Conversations.EntityFrameworkCore;
+using Umbrine.Hiring.Authoring;
 using Umbrine.Hiring.Contracts.Criteria;
 using Umbrine.Hiring.Persistence;
 
@@ -32,7 +33,13 @@ internal sealed class CriterionTranscript(
             type,
             1,
             JsonSerializer.SerializeToElement(
-                new Payload(text, proposal),
+                new Payload(
+                    text,
+                    proposal,
+                    type is "instruction" or "proposal"
+                        ? CriterionAuthoringWorkflow.ExecutionRevision
+                        : null
+                ),
                 JsonSerializerOptions.Web
             ),
             at,
@@ -79,5 +86,9 @@ internal sealed class CriterionTranscript(
             throw new InvalidOperationException("Unsupported criterion transcript entry.");
     }
 
-    private sealed record Payload(string Text, CriterionDraft? Proposal);
+    private sealed record Payload(
+        string Text,
+        CriterionDraft? Proposal,
+        AuthoringExecutionRevision? ExecutionRevision = null
+    );
 }

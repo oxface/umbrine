@@ -8,5 +8,6 @@
     <ProjectReference Include="../Umbrine.InferenceEvals/Umbrine.InferenceEvals.csproj" />
     <ProjectReference Include="../../orchestration/shared/Umbrine.Orchestration.csproj" />
     <Using Include="Xunit" />
+    <None Update="Fixtures/Checkpoints/*.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

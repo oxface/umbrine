@@ -7,6 +7,7 @@ internal static class InterviewPreparationEndpoints
 {
     internal static void Map(RouteGroupBuilder considerations, RouteGroupBuilder writes)
     {
+        InterviewPreparationConversationEndpoints.Map(considerations, writes);
         considerations
             .MapGet(
                 "/{considerationSlug}/interview-preparation",

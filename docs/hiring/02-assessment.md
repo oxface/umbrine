@@ -148,7 +148,7 @@ mandatory question checklist, script or timer. Assessment contributions remain i
 
 The [4 November blueprint increment](03-opening-interview-blueprint-implementation.md) implements
 manual/native AI planning, section budgets, handoffs and advisory allocation/coverage warnings.
-The [5 November manual preparation increment](03-interview-preparation-implementation.md) adds candidate-specific participant/material selection and saved-source checks. Native assisted selection and participant sharing remain subsequent work.
+The [5 November preparation increment](03-interview-preparation-implementation.md) adds candidate-specific participant/material selection, saved-source checks and native private Draft/Refine/Apply assistance. Participant sharing remains subsequent work.
 
 ### Preparation feasibility
 
@@ -164,7 +164,7 @@ estimates are uncertainty, not zero-duration material or proof that preparation 
 The working recommendation is an advisory warning, consistent with the optional preparation aids;
 there is no selected hard gate. Estimated time is a planning aid, not proof of assessment coverage:
 conversation depth, follow-ups and overlap affect actual duration. Expose why content is unavailable
-without leaking private reasons from another interviewer's exclusions. The [manual preparation increment](03-interview-preparation-implementation.md#selection-and-feasibility) implements advisory distinct-item time, unknown-estimate and qualification/material coverage checks. Globally optimal packing and automatic selection remain outside this increment.
+without leaking private reasons from another interviewer's exclusions. The [manual preparation increment](03-interview-preparation-implementation.md#selection-and-feasibility) implements advisory distinct-item time, unknown-estimate and qualification/material coverage checks. Native assistance proposes selections with explicit human adoption; globally optimal packing is not claimed.
 
 ### Interview method and personal style
 
@@ -229,6 +229,23 @@ Each interviewer's assessment contains both:
 - Criterion-by-criterion findings against the Opening's assessment rubrics, with supporting evidence and clearly marked unassessed areas. A participant who cannot judge a criterion can leave it unassessed under the [shared contribution rules](../platform/02-shared-conventions.md#independent-assessment-contributions).
 
 AI drafts editable content for both parts; the interviewer reviews and adopts it through the ordinary contribution process. The report remains that interviewer's individual contribution. The configured Hiring approver's comment and progression decision remain separate under the [decision-review rules](#independent-contributions-and-decision-review).
+
+## Screening decisions for an Opening
+
+An authorized human can record **Proceed to interview** or **Reject for this Opening** beside
+its candidate brief. This is separate from interview assessment and the later Hiring approver's
+progression decision. A rejection requires a reason; every subsequent decision also requires
+one. Reconsideration records a new decision without erasing the previous decision or evidence.
+
+The decision belongs to one Opening consideration. It does not change the shared Candidate,
+other considerations, an external recruiting system or interview assignments. Archiving is a
+separate administrative operation. AI can highlight source gaps but cannot take this decision.
+A saved brief is optional for manual screening; missing or stale evidence remains visible.
+
+Retain the human actor, time, reviewed brief and source versions and evidence with each decision.
+Changes to the brief or its sources flag the previous decision for review without silently
+changing its outcome. Explicit decision authority does not grant access to otherwise hidden
+candidate cases or their sources.
 
 ## Independent contributions and decision review
 

@@ -11,6 +11,11 @@ internal sealed class Opening
     public Guid Id { get; private set; }
     public string Slug { get; private set; } = "";
     public long Version { get; private set; } = 1;
+    public string Code { get; private set; } = "";
+    public string? CodeSlug { get; private set; }
+    public string UrlSlug => CodeSlug ?? Slug;
+    private readonly List<OpeningAddress> addresses = [];
+    public IReadOnlyList<OpeningAddress> Addresses => addresses.AsReadOnly();
     public string Name { get; private set; } = "";
     public string Description { get; private set; } = "";
     public string BackgroundNotes { get; private set; } = "";
@@ -38,6 +43,10 @@ internal sealed class Opening
     internal void Save(OpeningDraft content)
     {
         Validate(content);
+        Code = content.Code;
+        CodeSlug = OpeningCode.ToAlias(Code);
+        if (CodeSlug is { } alias && !addresses.Any(x => x.Slug == alias))
+            addresses.Add(OpeningAddress.Create(OrganizationId, Id, alias));
         Name = content.Name;
         Description = content.Description;
         BackgroundNotes = content.BackgroundNotes;
@@ -60,6 +69,15 @@ internal sealed class Opening
 
     internal static void Validate(OpeningDraft content)
     {
+        if (
+            content is not null
+            && (
+                content.Code is null
+                || content.Code.Length > 100
+                || content.Code.Any(char.IsControl)
+            )
+        )
+            throw new HiringValidationException("hiring.opening.code-invalid");
         if (
             content is null
             || content.Name is null

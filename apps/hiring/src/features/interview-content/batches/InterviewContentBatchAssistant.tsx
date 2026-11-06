@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react';
+import { Button } from '@umbrine/ui/components/button';
+import type { PreparationMaterialSettings } from './preparation-material-settings';
+import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useForm, useSelector } from '@tanstack/react-form';
 import { useTranslation } from '@umbrine/i18n';
@@ -15,21 +17,26 @@ import type { Kind } from '../api';
 export function InterviewContentBatchAssistant({
   organizationSlug,
   criterionSlug,
+  preparationSettings,
 }: {
   organizationSlug: string;
   criterionSlug: string;
+  preparationSettings?: PreparationMaterialSettings;
 }) {
   const { t } = useTranslation('hiring');
   const revisions = useCriterionRevisions(organizationSlug, criterionSlug);
-  const form = useForm({
-    defaultValues: {
-      revision: '',
-      count: '3',
-      kind: 'Question' as Kind,
-      notes: '',
-      technologyContext: '',
-    },
-  });
+  const assistant = useInterviewContentBatch(organizationSlug, criterionSlug, true);
+  const batch = assistant.batch;
+  const [preparationDefaults, setPreparationDefaults] =
+    useState<PreparationMaterialSettings | null>(null);
+  const defaults = preparationDefaults ?? {
+    revision: batch ? String(batch.revision) : '',
+    count: batch ? String(batch.count) : '3',
+    kind: batch?.kind ?? ('Question' as Kind),
+    notes: batch?.notes ?? '',
+    technologyContext: batch?.technologyContext ?? '',
+  };
+  const form = useForm({ defaultValues: defaults });
   const values = useSelector(form.store, (state) => state.values);
   const settings = {
     revision: Number(values.revision || defaultRevisionNumber(revisions.query.data)),
@@ -38,19 +45,7 @@ export function InterviewContentBatchAssistant({
     notes: values.notes,
     technologyContext: values.technologyContext,
   };
-  const assistant = useInterviewContentBatch(organizationSlug, criterionSlug, settings, true);
-  const batch = assistant.batch;
   const settingsDirty = useSelector(form.store, (state) => state.isDirty);
-  useEffect(() => {
-    if (batch && !form.state.isDirty)
-      form.reset({
-        revision: String(batch.revision),
-        count: String(batch.count),
-        kind: batch.kind,
-        notes: batch.notes,
-        technologyContext: batch.technologyContext ?? '',
-      });
-  }, [batch, form]);
   useUnsavedChanges(
     settingsDirty &&
       (values.notes !== (batch?.notes ?? '') ||
@@ -69,6 +64,22 @@ export function InterviewContentBatchAssistant({
     [];
   return (
     <div className="grid gap-6">
+      {preparationSettings && (
+        <div className="grid gap-3 rounded-lg border border-border p-4">
+          <p className="m-0 text-sm">{t(($) => $['materialHandoff.prefillHelp'])}</p>
+          <Button
+            variant="outline"
+            disabled={assistant.pending || assistant.loading || settingsDirty}
+            onClick={() => {
+              assistant.startFresh();
+              setPreparationDefaults(preparationSettings);
+              form.reset(preparationSettings);
+            }}
+          >
+            {t(($) => $['materialHandoff.useSettings'])}
+          </Button>
+        </div>
+      )}
       <div className="grid gap-4 rounded-lg border border-border bg-card p-4">
         <p className="m-0 text-sm text-muted-foreground">{t(($) => $['content.batchHelp'])}</p>
         <form.Field name="revision">
@@ -157,6 +168,7 @@ export function InterviewContentBatchAssistant({
               key={item.slug}
               to="/organizations/$organizationSlug/interview-content/$itemSlug"
               params={{ organizationSlug, itemSlug: item.slug }}
+              search={{ fromCriterion: criterionSlug }}
               className="text-sm text-primary underline"
             >
               {item.name || t(($) => $['content.untitled'])}
@@ -165,6 +177,7 @@ export function InterviewContentBatchAssistant({
         </section>
       )}
       <AssistantPanel
+        allowEmptyInitialInstruction
         messages={(batch?.messages ?? []).map((message) => ({
           ...message,
           content: message.proposal ? (
@@ -197,7 +210,7 @@ export function InterviewContentBatchAssistant({
             />
           ) : undefined
         }
-        onSend={assistant.send}
+        onSend={(instruction) => assistant.send(instruction, settings)}
         onApply={() => assistant.apply(selected)}
         onDiscard={assistant.discard}
         onStartFresh={assistant.startFresh}

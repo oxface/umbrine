@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { AssistantWorkspace } from '@umbrine/assistant';
+import { InterviewPreparationAssistant } from './InterviewPreparationAssistant';
+import { useId, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useAccount } from '@umbrine/auth';
@@ -6,7 +8,7 @@ import { useTranslation } from '@umbrine/i18n';
 import { SaveIcon } from 'lucide-react';
 import { QueryContent } from '@umbrine/ui/components/query-content';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
-import { Button } from '@umbrine/ui/components/button';
+import { Button, buttonVariants } from '@umbrine/ui/components/button';
 import { SaveStatus } from '@umbrine/ui/components/save-status';
 import {
   AlertDialog,
@@ -63,9 +65,19 @@ function PreparationRecord({
 }) {
   const { t } = useTranslation('hiring');
   const { t: common } = useTranslation('common');
-  const editor = useInterviewPreparationEditor(organizationSlug, initial, editable);
+  const [assistantPending, setAssistantPending] = useState(false);
+  const editor = useInterviewPreparationEditor(
+    organizationSlug,
+    initial,
+    editable,
+    assistantPending,
+  );
   const [discarding, setDiscarding] = useState(false);
-  return (
+  const checksId = useId();
+  const warningSections = editor.record.analysis.filter(
+    (section) => section.warningCodes.length > 0,
+  ).length;
+  const definition = (
     <div className="grid min-w-0 gap-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h2 className="m-0 text-lg font-semibold">{t(($) => $['interviewPreparation.title'])}</h2>
@@ -138,6 +150,18 @@ function PreparationRecord({
           {t(($) => $['interviewPreparation.empty'])}
         </p>
       )}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-muted p-4">
+        <p className="m-0 text-sm" role="status">
+          {editor.dirty
+            ? t(($) => $['interviewPreparation.saveToAnalyze'])
+            : warningSections > 0
+              ? t(($) => $['interviewPreparation.gapSummary'], { count: warningSections })
+              : t(($) => $['interviewPreparation.noWarnings'])}
+        </p>
+        <a href={`#${checksId}`} className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+          {t(($) => $['interviewPreparation.viewChecks'])}
+        </a>
+      </div>
       {editor.sections.map((section, index) => (
         <PreparationSection
           key={section.section.key}
@@ -145,10 +169,17 @@ function PreparationRecord({
           record={editor.record}
           value={section}
           editable={editor.editable}
+          checksPending={editor.dirty}
           onChange={(next) => editor.update(index, next)}
         />
       ))}
-      <PreparationFeasibility record={editor.record} pending={editor.dirty} />
+      <div id={checksId} className="scroll-mt-4">
+        <PreparationFeasibility
+          organizationSlug={organizationSlug}
+          record={editor.record}
+          pending={editor.dirty}
+        />
+      </div>
       <AlertDialog open={discarding} onOpenChange={setDiscarding}>
         <AlertDialogContent>
           <AlertDialogTitle>{t(($) => $['interviewPreparation.discard'])}</AlertDialogTitle>
@@ -169,5 +200,20 @@ function PreparationRecord({
         </AlertDialogContent>
       </AlertDialog>
     </div>
+  );
+  return editable ? (
+    <AssistantWorkspace
+      definitionLabel={t(($) => $['interviewPreparation.title'])}
+      definition={definition}
+      assistant={
+        <InterviewPreparationAssistant
+          organizationSlug={organizationSlug}
+          editor={editor}
+          onPendingChange={setAssistantPending}
+        />
+      }
+    />
+  ) : (
+    definition
   );
 }

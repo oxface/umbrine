@@ -61,6 +61,22 @@ export function OpeningDefinition({
           {t(($) => $['openings.retrySave'])}
         </Button>
       )}
+      <editor.form.Field name="content.code">
+        {(field) => (
+          <FormTextField
+            field={{
+              name: field.name,
+              state: { ...field.state, value: field.state.value ?? '' },
+              handleChange: field.handleChange,
+              handleBlur: field.handleBlur,
+            }}
+            label={t(($) => $['openings.code'])}
+            description={t(($) => $['openings.codeHelp'])}
+            disabled={!editor.editable}
+            maxLength={100}
+          />
+        )}
+      </editor.form.Field>
       <editor.form.Field name="content.name">
         {(field) => (
           <FormTextField

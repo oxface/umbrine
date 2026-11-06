@@ -1,3 +1,4 @@
+import { ScreeningDecisionPanel } from '../screening/ScreeningDecisionPanel';
 import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useAccount } from '@umbrine/auth';
@@ -42,6 +43,7 @@ export function CandidateBriefView({
             organizationSlug={organizationSlug}
             initial={record}
             editable={editable && !record.isArchived && !contextPending}
+            contextPending={contextPending}
             onPendingChange={onPendingChange}
           />
         )}
@@ -53,11 +55,13 @@ function BriefRecord({
   organizationSlug,
   initial,
   editable,
+  contextPending,
   onPendingChange,
 }: {
   organizationSlug: string;
   initial: CandidateBrief;
   editable: boolean;
+  contextPending: boolean;
   onPendingChange: (pending: boolean) => void;
 }) {
   const { t } = useTranslation('hiring');
@@ -66,13 +70,26 @@ function BriefRecord({
     onPendingChange(editor.dirty || editor.pending || !!editor.save.error);
   }, [editor.dirty, editor.pending, editor.save.error, onPendingChange]);
   const definition = <CandidateBriefDefinition editor={editor} />;
-  return editable ? (
-    <AssistantWorkspace
-      definitionLabel={t(($) => $['brief.title'])}
-      definition={definition}
-      assistant={<CandidateBriefAssistant organizationSlug={organizationSlug} editor={editor} />}
-    />
-  ) : (
-    definition
+  return (
+    <div className="grid gap-6">
+      <ScreeningDecisionPanel
+        organizationSlug={organizationSlug}
+        considerationSlug={initial.considerationSlug}
+        briefVersion={editor.record.version}
+        briefSourceVersion={editor.record.sourceVersion}
+        blocked={contextPending || editor.dirty || editor.pending || !!editor.save.error}
+      />
+      {editable ? (
+        <AssistantWorkspace
+          definitionLabel={t(($) => $['brief.title'])}
+          definition={definition}
+          assistant={
+            <CandidateBriefAssistant organizationSlug={organizationSlug} editor={editor} />
+          }
+        />
+      ) : (
+        definition
+      )}
+    </div>
   );
 }

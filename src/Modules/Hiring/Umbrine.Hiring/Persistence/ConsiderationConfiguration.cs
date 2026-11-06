@@ -24,6 +24,17 @@ internal sealed class ConsiderationConfiguration : IEntityTypeConfiguration<Cons
             .IsUnique();
         builder.Property(x => x.Slug).HasMaxLength(100);
         builder.Property(x => x.Version).IsConcurrencyToken();
+        builder.ComplexProperty(
+            x => x.ScreeningDecision,
+            decision =>
+            {
+                decision.IsRequired(false);
+                decision.Property(x => x.Outcome).HasConversion<string>().HasMaxLength(50);
+                decision.Property(x => x.Reason).HasMaxLength(8000);
+                decision.Property(x => x.BasisVersion).HasMaxLength(64);
+                decision.Property(x => x.BriefSourceVersion).HasMaxLength(64);
+            }
+        );
         builder.Property(x => x.CvText).HasMaxLength(250000);
         builder.Property(x => x.BackgroundNotes).HasMaxLength(128000);
         builder.Property(x => x.ScreeningNotes).HasMaxLength(128000);

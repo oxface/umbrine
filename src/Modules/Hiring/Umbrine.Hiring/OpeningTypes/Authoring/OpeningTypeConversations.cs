@@ -49,7 +49,7 @@ internal sealed class OpeningTypeConversations(
             .Where(x =>
                 x.OpeningTypeId == type.Id
                 && x.OwnerId == owner
-                && x.WorkflowVersion == OpeningTypeAuthoringWorkflow.DefinitionVersion
+                && x.WorkflowVersion == OpeningTypeAuthoringWorkflow.CheckpointVersion
             )
             .OrderByDescending(x => x.UpdatedAt)
             .ThenByDescending(x => x.Id)
@@ -89,7 +89,7 @@ internal sealed class OpeningTypeConversations(
             OpeningTypeId = type.Id,
             OwnerId = authorization.CurrentUserId,
             InputVersion = type.Version,
-            WorkflowVersion = OpeningTypeAuthoringWorkflow.DefinitionVersion,
+            WorkflowVersion = OpeningTypeAuthoringWorkflow.CheckpointVersion,
             Model = OpeningTypeDraftAgent.DefaultModel,
             UpdatedAt = clock.GetUtcNow(),
         };
@@ -276,7 +276,7 @@ internal sealed class OpeningTypeConversations(
             row =
                 await db
                     .OpeningTypeConversations.FromSqlInterpolated(
-                        $"SELECT * FROM hiring.opening_type_conversations WHERE \"OrganizationId\" = {db.RequiredOrganization} AND \"Id\" = {conversationId} AND \"OpeningTypeId\" = {openingTypeId} AND \"OwnerId\" = {owner} AND \"WorkflowVersion\" = {OpeningTypeAuthoringWorkflow.DefinitionVersion} FOR UPDATE NOWAIT"
+                        $"SELECT * FROM hiring.opening_type_conversations WHERE \"OrganizationId\" = {db.RequiredOrganization} AND \"Id\" = {conversationId} AND \"OpeningTypeId\" = {openingTypeId} AND \"OwnerId\" = {owner} AND \"WorkflowVersion\" = {OpeningTypeAuthoringWorkflow.CheckpointVersion} FOR UPDATE NOWAIT"
                     )
                     .SingleOrDefaultAsync(cancellationToken)
                 ?? throw new OpeningTypeNotFoundException();

@@ -28,9 +28,13 @@ export function useCandidateBriefEditor(
       }),
     loadRecord: () => briefApi.get(organizationSlug, initial.considerationSlug),
     onSaved: () =>
-      client.invalidateQueries({
-        queryKey: ['consideration', account.user.id, organizationSlug, initial.considerationSlug],
-      }),
+      Promise.all(
+        ['consideration', 'screening-decision'].map((key) =>
+          client.invalidateQueries({
+            queryKey: [key, account.user.id, organizationSlug, initial.considerationSlug],
+          }),
+        ),
+      ),
   });
   return { ...editor, content: editor.values.content };
 }

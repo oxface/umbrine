@@ -118,9 +118,9 @@ test('Criterion content library creates reviewed batches, remembers personal exc
   await hiring.getByRole('tab', { name: 'Draft several items', exact: true }).click();
   const assistant = hiring.getByRole('region', { name: 'Drafting assistant', exact: true });
   await hiring.getByLabel('Technology context', { exact: true }).fill('.NET / ASP.NET Core');
-  await assistant
-    .getByLabel('Instructions', { exact: true })
-    .fill('Draft three distinct API interview questions.');
+  await expect(
+    assistant.getByLabel('Additional instructions (optional)', { exact: true }),
+  ).toHaveValue('');
   await assistant.getByRole('button', { name: 'Draft with AI', exact: true }).click();
   const selected = assistant.getByRole('checkbox', { name: /^Create draft:/ });
   await expect(selected).toHaveCount(3);
@@ -135,6 +135,18 @@ test('Criterion content library creates reviewed batches, remembers personal exc
     ).json()) as Batch;
   const applied = await latest();
   expect(applied.createdDrafts).toHaveLength(2);
+  await hiring.getByRole('link', { name: applied.createdDrafts[0]!.name, exact: true }).click();
+  const returnLink = hiring
+    .getByRole('navigation', { name: 'Return to criterion interview content', exact: true })
+    .getByRole('link');
+  await expect(returnLink).toHaveAttribute(
+    'href',
+    `/organizations/${slug}/interview-content/criteria/${criterion.slug}`,
+  );
+  await returnLink.click();
+  await expect(hiring).toHaveURL(`${libraryUrl}/criteria/${criterion.slug}`);
+  await hiring.getByRole('tab', { name: 'Draft several items', exact: true }).click();
+
   expect(applied.technologyContext).toBe('.NET / ASP.NET Core');
   expect(applied.proposal?.items.every((item) => Number(item.text.estimatedMinutes) > 0)).toBe(
     true,
@@ -148,12 +160,23 @@ test('Criterion content library creates reviewed batches, remembers personal exc
   await expect.poll(async () => Number((await getExclusions()).totalCount)).toBe(1);
   await assistant.getByRole('button', { name: 'New conversation', exact: true }).click();
   await assistant
-    .getByLabel('Instructions', { exact: true })
+    .getByLabel('Additional instructions (optional)', { exact: true })
     .fill('Draft other questions, respecting existing content and my exclusions.');
   await assistant.getByRole('button', { name: 'Draft with AI', exact: true }).click();
   await expect(selected).toHaveCount(3);
+  // A failed Apply must not leave its error on screen after a successful Discard.
+  await hiring.route(
+    '**/interview-content/batches/*/apply',
+    (route) =>
+      route.fulfill({ status: 409, json: { type: 'urn:umbrine:problem:record.conflict' } }),
+    { times: 1 },
+  );
+  await assistant.getByRole('button', { name: 'Apply proposal', exact: true }).click();
+  await expect(assistant).toContainText('This record changed. Refresh before trying again.');
   await assistant.getByRole('button', { name: 'Discard proposal', exact: true }).click();
   await expect.poll(async () => Number((await getExclusions()).totalCount)).toBe(4);
+  await expect(assistant).not.toContainText('This record changed. Refresh before trying again.');
+  expect((await latest()).status).toBe('discarded');
   await hiring.getByRole('tab', { name: 'My exclusions', exact: true }).click();
   await hiring.getByRole('button', { name: 'Suggest again', exact: true }).first().click();
   await expect.poll(async () => Number((await getExclusions()).totalCount)).toBe(3);

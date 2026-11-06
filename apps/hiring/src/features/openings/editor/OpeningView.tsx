@@ -61,6 +61,7 @@ export function OpeningView({
           <OpeningRecord
             key={`${organizationSlug}:${openingSlug}`}
             organizationSlug={organizationSlug}
+            openingSlug={openingSlug}
             initial={record}
             canMaintain={permissions.canMaintainOpenings}
             canViewSources={permissions.canViewCriteria && permissions.canViewTypes}
@@ -72,18 +73,20 @@ export function OpeningView({
 }
 function OpeningRecord({
   organizationSlug,
+  openingSlug,
   initial,
   canMaintain,
   canViewSources,
 }: {
   organizationSlug: string;
+  openingSlug: string;
   initial: Opening;
   canMaintain: boolean;
   canViewSources: boolean;
 }) {
   const { t } = useTranslation('hiring');
   const { t: common } = useTranslation('common');
-  const editor = useOpeningEditor(organizationSlug, initial, canMaintain);
+  const editor = useOpeningEditor(organizationSlug, openingSlug, initial, canMaintain);
   const [confirmReload, setConfirmReload] = useState(false);
   const definition = (
     <OpeningDefinition
@@ -96,6 +99,9 @@ function OpeningRecord({
     <div className="grid min-w-0 gap-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
+          {editor.record.draft.code && (
+            <p className="mb-2 text-sm text-muted-foreground">{editor.record.draft.code}</p>
+          )}
           <h1 className="mb-2 wrap-break-word">
             {editor.content.name || t(($) => $['openings.untitled'])}
           </h1>

@@ -29,6 +29,7 @@ public sealed class HiringDbContext(
     internal DbSet<AssessmentCriterion> Criteria => Set<AssessmentCriterion>();
     internal DbSet<CriterionRevisionRow> Revisions => Set<CriterionRevisionRow>();
     internal DbSet<CriterionConversationRow> Conversations => Set<CriterionConversationRow>();
+    internal DbSet<OpeningAddress> OpeningAddresses => Set<OpeningAddress>();
     internal DbSet<Opening> Openings => Set<Opening>();
     internal DbSet<OpeningPreparation> OpeningPreparations => Set<OpeningPreparation>();
     internal DbSet<InterviewerExpertise> InterviewerExpertise => Set<InterviewerExpertise>();
@@ -60,12 +61,28 @@ public sealed class HiringDbContext(
     internal DbSet<Candidate> Candidates => Set<Candidate>();
     internal DbSet<Consideration> Considerations => Set<Consideration>();
     internal DbSet<InterviewPreparation> InterviewPreparations => Set<InterviewPreparation>();
+    internal DbSet<InterviewPreparationConversationRow> InterviewPreparationConversations =>
+        Set<InterviewPreparationConversationRow>();
     internal DbSet<CandidateBriefConversationRow> CandidateBriefConversations =>
         Set<CandidateBriefConversationRow>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema("hiring");
+        modelBuilder
+            .Entity<OpeningAddress>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<InterviewPreparationConversationRow>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
         modelBuilder
             .Entity<InterviewPreparation>()
             .HasTenantOwnership(

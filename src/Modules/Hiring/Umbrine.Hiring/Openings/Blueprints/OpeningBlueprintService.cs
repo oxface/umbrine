@@ -139,8 +139,8 @@ internal sealed class OpeningBlueprintService(
     )
     {
         var opening = await openings.GetAsync(slug, cancellationToken);
-        var id = await db
-            .Openings.Where(x => x.Slug == slug)
+        var id = await OpeningsQueries
+            .ForSlug(db, slug)
             .Select(x => x.Id)
             .SingleAsync(cancellationToken);
         return new(

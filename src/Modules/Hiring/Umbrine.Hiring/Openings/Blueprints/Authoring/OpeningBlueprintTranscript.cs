@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Gloaming.Conversations.EntityFrameworkCore;
+using Umbrine.Hiring.Authoring;
 using Umbrine.Hiring.Contracts.Openings.Blueprints;
 using Umbrine.Hiring.Persistence;
 
@@ -32,7 +33,13 @@ internal sealed class OpeningBlueprintTranscript(
             type,
             1,
             JsonSerializer.SerializeToElement(
-                new Payload(text, proposal),
+                new Payload(
+                    text,
+                    proposal,
+                    type is "instruction" or "proposal"
+                        ? OpeningBlueprintWorkflow.ExecutionRevision
+                        : null
+                ),
                 JsonSerializerOptions.Web
             ),
             at,
@@ -81,5 +88,9 @@ internal sealed class OpeningBlueprintTranscript(
             throw new InvalidOperationException("Unsupported opening-blueprint transcript entry.");
     }
 
-    private sealed record Payload(string Text, OpeningBlueprintContent? Proposal);
+    private sealed record Payload(
+        string Text,
+        OpeningBlueprintContent? Proposal,
+        AuthoringExecutionRevision? ExecutionRevision = null
+    );
 }

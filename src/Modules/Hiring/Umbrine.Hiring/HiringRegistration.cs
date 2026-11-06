@@ -7,11 +7,14 @@ using Umbrine.Hiring.Considerations;
 using Umbrine.Hiring.Considerations.Briefs;
 using Umbrine.Hiring.Considerations.Briefs.Authoring;
 using Umbrine.Hiring.Considerations.Preparation;
+using Umbrine.Hiring.Considerations.Preparation.Authoring;
+using Umbrine.Hiring.Considerations.Screening;
 using Umbrine.Hiring.Contracts.Authoring;
 using Umbrine.Hiring.Contracts.Candidates;
 using Umbrine.Hiring.Contracts.Considerations;
 using Umbrine.Hiring.Contracts.Considerations.Briefs;
 using Umbrine.Hiring.Contracts.Considerations.Preparation;
+using Umbrine.Hiring.Contracts.Considerations.Screening;
 using Umbrine.Hiring.Contracts.Criteria;
 using Umbrine.Hiring.Contracts.InterviewContent;
 using Umbrine.Hiring.Contracts.Interviewers;
@@ -47,12 +50,22 @@ public static class HiringRegistration
         services.AddSingleton(new BusinessPermissionDefinition(CandidatePermissions.Maintain));
         services.AddSingleton(new BusinessPermissionDefinition(ConsiderationPermissions.View));
         services.AddSingleton(new BusinessPermissionDefinition(ConsiderationPermissions.Maintain));
+        services.AddSingleton(new BusinessPermissionDefinition(ConsiderationPermissions.Decide));
         services.AddSingleton(new BusinessPermissionDefinition(ConsiderationPermissions.ViewAll));
         services.AddScoped<CandidateAuthorization>();
         services.AddScoped<CandidateAudit>();
         services.AddScoped<ICandidatesService, CandidatesService>();
         services.AddScoped<IConsiderationsService, ConsiderationsService>();
-        services.AddScoped<IInterviewPreparationService, InterviewPreparationService>();
+        services.AddScoped<IScreeningDecisions, ScreeningDecisions>();
+        services.AddScoped<InterviewPreparationService>();
+        services.AddScoped<IInterviewPreparationService>(sp =>
+            sp.GetRequiredService<InterviewPreparationService>()
+        );
+        services.AddScoped<IInterviewPreparationAuthoring>(sp =>
+            sp.GetRequiredService<InterviewPreparationService>()
+        );
+        services.AddScoped<InterviewPreparationWorkflowRunner>();
+        services.AddScoped<IInterviewPreparationConversations, InterviewPreparationConversations>();
         services.AddScoped<CandidateBriefService>();
         services.AddScoped<ICandidateBriefService>(sp =>
             sp.GetRequiredService<CandidateBriefService>()

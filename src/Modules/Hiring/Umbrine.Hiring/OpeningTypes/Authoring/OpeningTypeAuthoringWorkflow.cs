@@ -11,8 +11,16 @@ namespace Umbrine.Hiring.OpeningTypes.Authoring;
 /// <summary>Composes planning, shared criterion drafting and native human review in one checkpointed graph.</summary>
 internal static partial class OpeningTypeAuthoringWorkflow
 {
-    public const string DefinitionVersion = "opening-type-authoring-v5";
-    private const string StateScope = DefinitionVersion;
+    public const string CheckpointVersion = "opening-type-authoring-v5";
+    private const string StateScope = CheckpointVersion;
+
+    /// <summary>Provenance for new operations; compatible edits must not change CheckpointVersion or executor identities.</summary>
+    public static AuthoringExecutionRevision ExecutionRevision { get; } =
+        new(
+            CheckpointVersion,
+            1,
+            [OpeningTypeDraftAgent.PromptVersion, CriterionDraftAgent.PromptVersion]
+        );
 
     public static Workflow Build(
         IChatClient client,
@@ -55,7 +63,7 @@ internal static partial class OpeningTypeAuthoringWorkflow
         var continueReview = new ContinueReview();
         var builder = criteria
             .AddTo(new WorkflowBuilder(prepare))
-            .WithName(DefinitionVersion)
+            .WithName(CheckpointVersion)
             .AddEdge(prepare, planner)
             .AddEdge(planner, plan)
             .AddEdge(plan, criteria.Input);

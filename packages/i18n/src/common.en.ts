@@ -6,6 +6,7 @@ export default {
   'markdown.empty': 'No text yet.',
   'permission.hiring.candidates.view': 'View Hiring candidate profiles',
   'permission.hiring.candidates.maintain': 'Maintain Hiring candidate profiles',
+  'permission.hiring.considerations.decide': 'Record Hiring screening decisions',
   'permission.hiring.considerations.view': 'View own Hiring considerations',
   'permission.hiring.considerations.maintain': 'Maintain accessible Hiring considerations',
   'permission.hiring.considerations.view-all': 'View all Hiring considerations',

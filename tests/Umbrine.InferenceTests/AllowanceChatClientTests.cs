@@ -46,7 +46,8 @@ public sealed class AllowanceChatClientTests
         }
         else
         {
-            await Assert.ThrowsAsync<InferenceAllowanceException>(InvokeAsync);
+            var error = await Assert.ThrowsAsync<InferenceAllowanceException>(InvokeAsync);
+            Assert.Equal("inference.input-too-large", error.Code);
             Assert.Empty(allowance.Reservations);
             Assert.Empty(transport.Options);
         }

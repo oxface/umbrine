@@ -77,6 +77,7 @@ public static class OpeningBlueprintDraftAgent
             client,
             new ChatClientAgentOptions
             {
+                // Checkpoint identity: keep stable across compatible code and prompt revisions.
                 Id = "hiring-opening-blueprint-v1",
                 Name = "HiringOpeningBlueprint",
                 ChatOptions = request,

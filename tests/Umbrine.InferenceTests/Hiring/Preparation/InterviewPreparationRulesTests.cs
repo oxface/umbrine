@@ -70,6 +70,34 @@ public sealed class InterviewPreparationRulesTests
     ) => new(section ?? Section(), new((section ?? Section()).Key, [First], items ?? []));
 
     [Fact]
+    public void PreparationFeasibility_BackupMaterial_DoesNotInflatePlannedTimeOrCoverage()
+    {
+        var result = Assert.Single(
+            InterviewPreparationRules.Analyze(
+                [
+                    Prepared(
+                        items:
+                        [
+                            new("one", 1, First)
+                            {
+                                IsBackup = true,
+                                Rationale = "Optional follow-up",
+                            },
+                        ]
+                    ),
+                ],
+                Pool(),
+                [Material()]
+            )
+        );
+        Assert.Equal(9, result.AvailableKnownMinutes);
+        Assert.Equal(0, result.SelectedKnownMinutes);
+        Assert.Empty(result.CoveredCriterionSlugs);
+        Assert.Contains("material-coverage-gap", result.WarningCodes);
+        Assert.Contains("selected-under-budget", result.WarningCodes);
+    }
+
+    [Fact]
     public void PreparationFeasibility_MultiCriterionItem_CountsDurationOnce()
     {
         var result = Assert.Single(
@@ -77,6 +105,44 @@ public sealed class InterviewPreparationRulesTests
         );
         Assert.Equal(9, result.AvailableKnownMinutes);
         Assert.Contains("available-shortfall", result.WarningCodes);
+    }
+
+    [Fact]
+    public void PreparationFeasibility_SelectedMultiCriterionItem_ReportsEachCoveredCriterion()
+    {
+        var result = Assert.Single(
+            InterviewPreparationRules.Analyze(
+                [Prepared(items: [new("one", 1, First)])],
+                Pool(),
+                [Material()]
+            )
+        );
+        Assert.Equal(9, result.SelectedKnownMinutes);
+        Assert.Equal(["backend", "testing"], result.CoveredCriterionSlugs);
+        Assert.DoesNotContain("material-coverage-gap", result.WarningCodes);
+    }
+
+    [Fact]
+    public void PreparationFeasibility_PartialQualificationOrRevisionMatch_LeavesOtherCriterionUncovered()
+    {
+        var result = Assert.Single(
+            InterviewPreparationRules.Analyze(
+                [Prepared(items: [new("one", 1, First)])],
+                Pool(),
+                [
+                    Material() with
+                    {
+                        CriterionRevisions = new Dictionary<string, int>
+                        {
+                            ["backend"] = 1,
+                            ["testing"] = 2,
+                        },
+                    },
+                ]
+            )
+        );
+        Assert.Equal(["backend"], result.CoveredCriterionSlugs);
+        Assert.Contains("material-coverage-gap", result.WarningCodes);
     }
 
     [Fact]
@@ -137,6 +203,7 @@ public sealed class InterviewPreparationRulesTests
         );
         Assert.Equal(9, results.Sum(x => x.SelectedKnownMinutes));
         Assert.Contains("duplicate-material", results[1].WarningCodes);
+        Assert.Empty(results[1].CoveredCriterionSlugs);
     }
 
     [Fact]
@@ -150,6 +217,8 @@ public sealed class InterviewPreparationRulesTests
             )
         );
         Assert.Contains("material-unavailable", result.WarningCodes);
+        Assert.Empty(result.CoveredCriterionSlugs);
+        Assert.Contains("material-coverage-gap", result.WarningCodes);
     }
 
     [Fact]

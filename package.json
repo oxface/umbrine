@@ -19,6 +19,7 @@
     "check:web": "pnpm --filter @umbrine/i18n check && pnpm --filter @umbrine/auth check && pnpm --filter @umbrine/ui check && pnpm --filter @umbrine/app-shell check && pnpm --filter @umbrine/organization check && pnpm --filter @umbrine/personnel check && pnpm --filter @umbrine/assistant check && pnpm --filter @umbrine/hiring check && pnpm --filter @umbrine/operator check && pnpm check:editor",
     "build": "dotnet build Umbrine.slnx && pnpm generate:api && pnpm build:web",
     "test": "dotnet test --solution Umbrine.slnx",
+    "test:workflow-compatibility": "dotnet test --project tests/Umbrine.InferenceTests/Umbrine.InferenceTests.csproj --filter-class Umbrine.InferenceTests.Hiring.CheckpointCompatibilityTests",
     "test:unit": "dotnet test --project tests/Umbrine.InferenceTests/Umbrine.InferenceTests.csproj",
     "test:architecture": "dotnet test --project tests/Umbrine.ArchitectureTests/Umbrine.ArchitectureTests.csproj",
     "test:integration": "node eng/test-integration.mjs --project tests/Umbrine.IntegrationTests/Umbrine.IntegrationTests.csproj",
@@ -79,7 +80,11 @@
     "evals:candidate-briefs:smoke": "pnpm evals:smoke --environment Evaluation__Agent=hiring-candidate-brief --environment Evaluation__Case=cv-claims --environment Evaluation__MaxCalls=2",
     "evals:candidate-briefs:regression": "pnpm evals:regression --environment Evaluation__Agent=hiring-candidate-brief --environment Evaluation__MaxCalls=24",
     "evals:candidate-briefs:calibrate": "pnpm evals:calibrate --environment Evaluation__Agent=hiring-candidate-brief --environment Evaluation__MaxCalls=10",
-    "evals:candidate-briefs:background": "pnpm evals:regression --environment Evaluation__Agent=hiring-candidate-brief --environment Evaluation__Tags=candidate-background --environment Evaluation__MaxCalls=6"
+    "evals:candidate-briefs:background": "pnpm evals:regression --environment Evaluation__Agent=hiring-candidate-brief --environment Evaluation__Tags=candidate-background --environment Evaluation__MaxCalls=6",
+    "evals:preparation:offline": "pnpm evals:offline --Evaluation:Agent=hiring-interview-preparation",
+    "evals:preparation:smoke": "pnpm evals:smoke --environment Evaluation__Agent=hiring-interview-preparation --environment Evaluation__Case=known-shortfall --environment Evaluation__MaxCalls=11",
+    "evals:preparation:regression": "pnpm evals:regression --environment Evaluation__Agent=hiring-interview-preparation --environment Evaluation__MaxCalls=88",
+    "evals:preparation:calibrate": "pnpm evals:calibrate --environment Evaluation__Agent=hiring-interview-preparation --environment Evaluation__MaxCalls=6"
   },
   "type": "module",
   "devDependencies": {

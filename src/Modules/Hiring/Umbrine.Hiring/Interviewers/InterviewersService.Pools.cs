@@ -120,9 +120,11 @@ internal sealed partial class InterviewersService
         string slug,
         CancellationToken cancellationToken
     ) =>
-        await db
-            .Openings.AsNoTracking()
-            .SingleOrDefaultAsync(x => x.Slug == slug, cancellationToken)
+        await OpeningsQueries
+            .ForSlug(db, slug)
+            .AsNoTracking()
+            .AsSplitQuery()
+            .SingleOrDefaultAsync(cancellationToken)
         ?? throw new OpeningNotFoundException();
 
     private async Task<OpeningInterviewerPoolDetail> GetPoolDetailAsync(

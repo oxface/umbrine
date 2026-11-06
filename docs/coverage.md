@@ -9,13 +9,14 @@ support manual/assisted rubric preparation and staff-controlled inference grants
 with explicit criterion revision links and publication checks. [Opening preparation](hiring/03-openings-implementation.md) now adds selected type revisions, Opening-specific requirements and private assistance; candidate pipeline workflows remain subsequent work.
 The [interviewer pool increment](hiring/03-interviewer-pools-implementation.md) adds a Personnel-backed registry,
 qualification levels, willingness, Opening selection and deterministic coverage suggestions. Candidate interview
-assignments, calendar coordination and automated selection remain later work. The
+preparation now uses that pool as described below; calendar coordination and participant
+contributions remain later work. The
 [preparation review increment](hiring/03-opening-preparation-review-implementation.md) adds optional
 coordinator/reviewer assignments and attributed advisory review of an Opening's assessment setup.
 Its founder manual acceptance remains pending. The
 [interview-content increment](hiring/03-interview-content-implementation.md) and [library extension](hiring/03-interview-content-library-implementation.md) and [timing/technology metadata](hiring/03-interview-content-timing-and-scope.md) adds reusable questions/exercises,
 selected rubric revisions and manual/AI authoring with explicit publication. Its founder manual
-acceptance remains pending. The [Opening blueprint increment](hiring/03-opening-interview-blueprint-implementation.md) adds manual/AI section planning, independent budgets, handoffs and audit; initial founder generation/Apply acceptance is recorded in its implementation document. The [candidate increment](hiring/03-candidates-and-briefs-implementation.md) adds context and briefs; the [manual interview preparation increment](hiring/03-interview-preparation-implementation.md) now adds named participants, existing published material and advisory feasibility checks. Assisted selection and participant sharing remain subsequent work.
+acceptance remains pending. The [Opening blueprint increment](hiring/03-opening-interview-blueprint-implementation.md) adds manual/AI section planning, independent budgets, handoffs and audit; initial founder generation/Apply acceptance is recorded in its implementation document. The [candidate increment](hiring/03-candidates-and-briefs-implementation.md) adds context and briefs; the [interview preparation increment](hiring/03-interview-preparation-implementation.md) adds named participants, existing published material and advisory feasibility checks, with native private Draft/Refine/Apply assistance. Preparation gaps now link explicitly to existing material drafts/proposals and the reusable bulk assistant, with candidate-private inputs excluded. Human screening decisions beside the brief record Opening-scoped proceed/reject outcomes and immutable reviewed evidence. Participant sharing and during-interview work remain subsequent work.
 [Opening type assistance](hiring/02-definitions.md#opening-type-assistance) now includes
 conversational reuse/create/extend decisions, atomic draft updates and source-preserving evals.
 On 31 October 2026, the founder confirmed publishing an Opening type with its related criterion

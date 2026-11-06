@@ -77,7 +77,7 @@ Standalone Criterion refinement keeps its stable session key and native conversa
 
 Production supplies Gloaming's EF history provider to both planner and specialist with distinct
 provider keys. MAF checkpoints the agent sessions, batch state and pending requests in one flat
-graph. Gloaming owns opaque storage and native start/resume; Umbrine retains tenant/owner checks, workflow-version
+graph. Gloaming owns opaque storage and native start/resume; Umbrine retains tenant/owner checks, [checkpoint-contract](../architecture/implementation/03-inference-evals-implementation.md#checkpoint-compatibility-and-execution-revisions)
 admission, selected heads and transaction ownership. Completed state is durable only after the
 caller's transaction commits. Uncommitted provider work can repeat after rollback; checkpointing
 does not make provider calls exactly once. A failed scoped execution is discarded.

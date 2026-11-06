@@ -62,9 +62,13 @@ head or synthesize a new human-input protocol. An observer receives native event
 maps failures and can record diagnostics. MAF owns routing, scheduling, serialization and request
 correlation. This is an in-process helper, not background hosting or a workflow scheduler.
 
-Hiring rebuilds its graph with the EF provider before restoration. The current Criterion workflow uses
-the Gloaming history state key; older local checkpoints are not resumed through compatibility
-readers. Start a new conversation for old pre-v1 authoring sessions. The module-owned
+Hiring rebuilds its graph with the EF provider before restoration. Recovery is admitted by a stable
+checkpoint contract, independently of implementation/prompt provenance; compatible code changes
+keep existing runs resumable. The [compatibility policy and retained-checkpoint tests](03-inference-evals-implementation.md#checkpoint-compatibility-and-execution-revisions)
+own when contracts change and how new transcript entries retain execution revisions.
+The current Criterion workflow uses the Gloaming history state key. Earlier pre-adoption
+checkpoints with incompatible identities/state still require a fresh conversation; no state
+rewriting or legacy reader is supplied. The module-owned
 `GloamingAgentPersistence` migration renames `At` to `OccurredAt` and widens `SessionKey`; it
 neither drops retained tables nor rewrites history. Developer data has not been reset or migrated
 by this adoption work.

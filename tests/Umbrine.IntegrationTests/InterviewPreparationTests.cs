@@ -16,7 +16,7 @@ public sealed class InterviewPreparationTests(FoundationFixture fixture)
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
-    private sealed record Workspace(
+    internal sealed record Workspace(
         Guid Owner,
         Guid Organization,
         string CaseSlug,
@@ -26,7 +26,7 @@ public sealed class InterviewPreparationTests(FoundationFixture fixture)
         InterviewContentDetail Item
     );
 
-    private async Task<Workspace> PrepareAsync()
+    internal async Task<Workspace> PrepareAsync()
     {
         var data = await new CandidateBriefTests(fixture).PrepareAsync();
         await using var scope = fixture.Services(data.Owner, data.Organization);

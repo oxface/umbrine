@@ -6,7 +6,12 @@ import { useUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
 import { openingsApi, type Opening, type OpeningDraft } from '../api';
 import type { components } from '@umbrine/api-client/schema';
 
-export function useOpeningEditor(organizationSlug: string, initial: Opening, canMaintain: boolean) {
+export function useOpeningEditor(
+  organizationSlug: string,
+  openingSlug: string,
+  initial: Opening,
+  canMaintain: boolean,
+) {
   const account = useAccount();
   const client = useQueryClient();
   const [record, setRecord] = useState(initial);
@@ -19,7 +24,7 @@ export function useOpeningEditor(organizationSlug: string, initial: Opening, can
     form.reset(replacement);
   }, [form, replacement]);
   const dirty = JSON.stringify(content) !== JSON.stringify(saved);
-  const key = ['opening', account.user.id, organizationSlug, initial.slug];
+  const key = ['opening', account.user.id, organizationSlug, openingSlug];
   const recordSavedRevision = async (result: Opening) => {
     await client.cancelQueries({ queryKey: key });
     client.setQueryData(key, result);
@@ -28,20 +33,20 @@ export function useOpeningEditor(organizationSlug: string, initial: Opening, can
     setSaved(next);
     await Promise.all([
       client.invalidateQueries({
-        queryKey: ['opening-blueprint', account.user.id, organizationSlug, initial.slug],
+        queryKey: ['opening-blueprint', account.user.id, organizationSlug],
       }),
       client.invalidateQueries({ queryKey: ['openings', account.user.id, organizationSlug] }),
       client.invalidateQueries({
-        queryKey: ['opening-preparation', account.user.id, organizationSlug, initial.slug],
+        queryKey: ['opening-preparation', account.user.id, organizationSlug],
       }),
       client.invalidateQueries({
-        queryKey: ['opening-history', account.user.id, organizationSlug, initial.slug],
+        queryKey: ['opening-history', account.user.id, organizationSlug],
       }),
       client.invalidateQueries({
-        queryKey: ['opening-interviewer-pool', account.user.id, organizationSlug, initial.slug],
+        queryKey: ['opening-interviewer-pool', account.user.id, organizationSlug],
       }),
       client.invalidateQueries({
-        queryKey: ['interviewer-candidates', account.user.id, organizationSlug, initial.slug],
+        queryKey: ['interviewer-candidates', account.user.id, organizationSlug],
       }),
     ]);
   };
@@ -55,12 +60,12 @@ export function useOpeningEditor(organizationSlug: string, initial: Opening, can
       content: OpeningDraft;
       expectedVersion: Opening['version'];
       expectedSourceVersion: string;
-    }) => openingsApi.saveDraft(organizationSlug, initial.slug, request),
+    }) => openingsApi.saveDraft(organizationSlug, openingSlug, request),
     onSuccess: (result) => recordSavedRevision(result),
   });
   const reload = useMutation({
     meta: { errorDisplay: 'inline' },
-    mutationFn: () => openingsApi.get(organizationSlug, initial.slug),
+    mutationFn: () => openingsApi.get(organizationSlug, openingSlug),
     onSuccess: async (result) => {
       await replaceFromSavedRecord(result);
       save.reset();

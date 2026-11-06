@@ -5,13 +5,43 @@ using Umbrine.Hiring.Contracts.Openings.Blueprints;
 
 namespace Umbrine.Hiring.Contracts.Considerations.Preparation;
 
-public sealed record PreparedMaterial(string Slug, int Revision, Guid PersonId);
+public sealed record PreparedMaterial(string Slug, int Revision, Guid PersonId)
+{
+    public bool IsBackup { get; init; }
+    public string Rationale { get; init; } = "";
+
+    private PreparedMaterial()
+        : this("", 1, Guid.Empty) { }
+}
 
 public sealed record InterviewSectionSelection(
     string SectionKey,
     IReadOnlyList<Guid> ParticipantIds,
     IReadOnlyList<PreparedMaterial> Materials
-);
+)
+{
+    private readonly List<Guid> participantIds = ParticipantIds is null
+        ? null!
+        : ParticipantIds.ToList();
+    private readonly List<PreparedMaterial> materials = Materials is null
+        ? null!
+        : Materials.ToList();
+
+    private InterviewSectionSelection()
+        : this("", [], []) { }
+
+    public IReadOnlyList<Guid> ParticipantIds
+    {
+        get => participantIds?.AsReadOnly()!;
+        init => participantIds = value is null ? null! : value.ToList();
+    }
+    public IReadOnlyList<PreparedMaterial> Materials
+    {
+        get => materials?.AsReadOnly()!;
+        init => materials = value is null ? null! : value.ToList();
+    }
+    public string DeliveryNotes { get; init; } = "";
+}
 
 public sealed record PreparedInterviewSection(
     OpeningBlueprintSection Section,
@@ -34,7 +64,8 @@ public sealed record InterviewSectionFeasibility(
     int AvailableUnknownDurations,
     int SelectedKnownMinutes,
     int SelectedUnknownDurations,
-    IReadOnlyList<string> WarningCodes
+    IReadOnlyList<string> WarningCodes,
+    IReadOnlyList<string> CoveredCriterionSlugs
 );
 
 public sealed record InterviewPreparationDetail(

@@ -2,7 +2,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Umbrine.Inference.Allowance;
 
-public sealed class InferenceAllowanceException : Exception;
+public sealed class InferenceAllowanceException(string code) : Exception(code)
+{
+    public string Code { get; } = code;
+}
 
 // Policy ceilings and usage are persisted independently of provider configuration.
 // Reservation is committed before provider execution and never refunded on uncertain failure.
@@ -32,7 +35,7 @@ public sealed class InferenceAllowance(InferenceUsageDbContext db, TimeProvider 
     public async Task ReserveAsync(Guid organization, long tokens, CancellationToken token)
     {
         if (tokens < 1)
-            throw new InferenceAllowanceException();
+            throw new InferenceAllowanceException("inference.reservation-invalid");
 
         try
         {
@@ -47,9 +50,9 @@ public sealed class InferenceAllowance(InferenceUsageDbContext db, TimeProvider 
                 .ToArrayAsync(token);
             if (
                 ceilings.Length != 2
-                || ceilings.Any(x => x.MonthlyCalls < 1 || x.MonthlyTokens < tokens)
+                || ceilings.Any(x => x.MonthlyCalls < 1 || x.MonthlyTokens < 1)
             )
-                throw new InferenceAllowanceException();
+                throw new InferenceAllowanceException("inference.allowance-unconfigured");
 
             var month = clock
                 .GetUtcNow()
@@ -67,11 +70,11 @@ public sealed class InferenceAllowance(InferenceUsageDbContext db, TimeProvider 
                     db.Usage.Add(row);
                 }
 
-                if (
-                    row.Calls >= ceiling.MonthlyCalls
-                    || row.Tokens > ceiling.MonthlyTokens - tokens
-                )
-                    throw new InferenceAllowanceException();
+                var policy = scope == "installation" ? "installation" : "organization";
+                if (row.Calls >= ceiling.MonthlyCalls)
+                    throw new InferenceAllowanceException($"inference.{policy}-call-limit");
+                if (tokens > ceiling.MonthlyTokens || row.Tokens > ceiling.MonthlyTokens - tokens)
+                    throw new InferenceAllowanceException($"inference.{policy}-token-limit");
                 row.Calls++;
                 row.Tokens += tokens;
             }

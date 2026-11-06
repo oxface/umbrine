@@ -18,6 +18,7 @@ const eventKeys = {
   'consideration.background-removed': 'cases.backgroundRemovedEvent',
   'candidate.archived': 'candidate.archived',
   'candidate.restored': 'candidate.restored',
+  'consideration.screening-decided': 'screening.history',
   'consideration.created': 'cases.created',
   'consideration.context-saved': 'cases.saved',
   'consideration.archived': 'cases.archived',
@@ -82,6 +83,7 @@ function CandidateHistorySnapshot({ payload }: { payload: unknown }) {
   const sources = (data.Sources ?? {}) as Record<string, unknown>;
   const profile = (data.Profile ?? {}) as Record<string, unknown>;
   const context = (data.Context ?? {}) as Record<string, unknown>;
+  const decision = data.ScreeningDecision as { Outcome?: unknown; Reason?: unknown } | undefined;
   const brief = (data.Brief ?? {}) as Record<string, unknown>;
   const warnings = (Array.isArray(brief.Findings) ? brief.Findings : []).flatMap(
     (finding: unknown) => {
@@ -113,11 +115,28 @@ function CandidateHistorySnapshot({ payload }: { payload: unknown }) {
     ['candidate.external', profile.ExternalReference],
     ['candidate.backgroundNotes', sources.BackgroundNotes ?? context.BackgroundNotes],
     ['cases.cv', sources.CvText ?? context.CvText],
-    ['cases.screening', context.ScreeningNotes],
+    ['cases.screening', sources.ScreeningNotes ?? context.ScreeningNotes],
     ['brief.summary', brief.Summary],
   ] as const;
   return (
     <dl className="grid gap-3">
+      {decision && (decision.Outcome === 'ProceedToInterview' || decision.Outcome === 'Reject') && (
+        <div>
+          <dt className="text-sm font-medium">
+            {t(
+              ($) =>
+                $[
+                  decision.Outcome === 'Reject'
+                    ? 'screening.Reject'
+                    : 'screening.ProceedToInterview'
+                ],
+            )}
+          </dt>
+          <dd className="m-0 whitespace-pre-wrap text-sm">
+            {typeof decision.Reason === 'string' ? decision.Reason : ''}
+          </dd>
+        </div>
+      )}
       {rows
         .filter(([, value]) => typeof value === 'string' && value)
         .map(([key, value]) => (

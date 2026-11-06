@@ -6,6 +6,7 @@ using Umbrine.Hiring.Contracts.Openings;
 using Umbrine.Hiring.Contracts.OpeningTypes;
 using Umbrine.Hiring.Criteria;
 using Umbrine.Hiring.Persistence;
+using Umbrine.Inference.Allowance;
 
 namespace Umbrine.IntegrationTests;
 
@@ -1085,6 +1086,33 @@ public sealed class OpeningsTests(FoundationFixture fixture)
                 .GetRequiredService<IOpeningsService>()
                 .GetHistoryAsync(opening.Slug, new(), Token)
         );
+    }
+
+    [Fact]
+    public async Task OpeningConversation_AllowanceFailure_PreservesSpecificPolicyCode()
+    {
+        var data = await PrepareAsync();
+        await using var scope = fixture.Services(data.Owner, data.Organization);
+        var opening = await CreateAsync(scope, data.Type);
+        fixture.InferenceClients.BeforeResponse = _ =>
+            throw new InferenceAllowanceException("inference.installation-token-limit");
+        try
+        {
+            var error = await Assert.ThrowsAsync<InferenceAllowanceException>(() =>
+                scope
+                    .GetRequiredService<IOpeningConversations>()
+                    .GenerateProposalAsync(
+                        opening.Slug,
+                        new(opening.Version, opening.SourceVersion, "Improve description only"),
+                        Token
+                    )
+            );
+            Assert.Equal("inference.installation-token-limit", error.Code);
+        }
+        finally
+        {
+            fixture.InferenceClients.BeforeResponse = null;
+        }
     }
 
     private async Task ChangeCriterionAsync(Guid owner, Guid organization, string slug)

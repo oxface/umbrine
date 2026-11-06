@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Umbrine.Access.Contracts;
 using Umbrine.Hiring.Contracts.Criteria;
+using Umbrine.Hiring.Criteria.Authoring;
 using Umbrine.Hiring.Persistence;
 
 namespace Umbrine.IntegrationTests;
@@ -14,6 +15,81 @@ namespace Umbrine.IntegrationTests;
 public sealed class CriterionConversationTests(FoundationFixture fixture)
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task CriterionConversation_ExecutionRevisions_PreservesHistoricalProvenanceAcrossRefinement()
+    {
+        var (owner, organization) = await new HiringCriteriaTests(fixture).Organization();
+        await using var scope = fixture.Services(owner, organization);
+        var criterion = await scope.GetRequiredService<ICriteriaService>().CreateAsync(Token);
+        var conversations = scope.GetRequiredService<ICriterionConversations>();
+        var original = await conversations.GenerateProposalAsync(
+            criterion.Slug,
+            new(criterion.Version, "Create a draft", CriterionProposalScope.WholeCriterion),
+            Token
+        );
+        var db = scope.GetRequiredService<HiringDbContext>();
+        var transcript = new EfConversationTranscript<HiringDbContext>(
+            db,
+            organization.ToString("D"),
+            original.Id.ToString("D")
+        );
+        var initial = await transcript.ReadAsync(cancellationToken: Token);
+        var generations = initial
+            .Where(entry => entry.Type is "instruction" or "proposal")
+            .ToArray();
+        Assert.NotEmpty(generations);
+        Assert.All(
+            generations,
+            entry =>
+            {
+                using var payload = JsonDocument.Parse(entry.Payload);
+                var revision = payload.RootElement.GetProperty("executionRevision");
+                Assert.Equal(
+                    CriterionAuthoringWorkflow.CheckpointVersion,
+                    revision.GetProperty("checkpointVersion").GetString()
+                );
+                Assert.Equal(
+                    CriterionAuthoringWorkflow.ExecutionRevision.ImplementationRevision,
+                    revision.GetProperty("implementationRevision").GetInt32()
+                );
+                Assert.Contains(
+                    CriterionDraftAgent.PromptVersion,
+                    revision
+                        .GetProperty("promptVersions")
+                        .EnumerateArray()
+                        .Select(x => x.GetString())
+                );
+            }
+        );
+        var retained = initial.Select(entry => (entry.Id, Payload: entry.Payload)).ToArray();
+        await using var fresh = fixture.Services(owner, organization);
+        await fresh
+            .GetRequiredService<ICriterionConversations>()
+            .RefineProposalAsync(
+                criterion.Slug,
+                original.Id,
+                new(
+                    criterion.Version,
+                    original.Version,
+                    "Mention error handling.",
+                    CriterionProposalScope.WholeCriterion
+                ),
+                Token
+            );
+        var restored = new EfConversationTranscript<HiringDbContext>(
+            fresh.GetRequiredService<HiringDbContext>(),
+            organization.ToString("D"),
+            original.Id.ToString("D")
+        );
+        var entries = await restored.ReadAsync(cancellationToken: Token);
+        Assert.True(entries.Count > retained.Length);
+        foreach (var previous in retained)
+            Assert.Equal(
+                previous.Payload,
+                entries.Single(entry => entry.Id == previous.Id).Payload
+            );
+    }
 
     [Fact]
     public async Task CriterionConversation_PagedTranscript_PreservesAllMessagesAndTimestamps()

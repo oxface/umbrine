@@ -1,3 +1,4 @@
+import { PreparationMaterialHandoff } from './PreparationMaterialHandoff';
 import { Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useAccount } from '@umbrine/auth';
@@ -13,9 +14,13 @@ import { InterviewContentBatchAssistant } from '../batches/InterviewContentBatch
 export function CriterionInterviewContentView({
   organizationSlug,
   criterionSlug,
+  fromCase,
+  sectionKey,
 }: {
   organizationSlug: string;
   criterionSlug: string;
+  fromCase?: string;
+  sectionKey?: string;
 }) {
   const { t } = useTranslation('hiring');
   const account = useAccount();
@@ -40,6 +45,19 @@ export function CriterionInterviewContentView({
             <h1>
               {(criterion.draft ?? criterion.published)?.content.name || t(($) => $['untitled'])}
             </h1>
+            {fromCase && sectionKey && (
+              <div className="grid gap-3 rounded-lg border border-border bg-muted p-4">
+                <Link
+                  className="text-sm underline"
+                  to="/organizations/$organizationSlug/considerations/$considerationSlug"
+                  params={{ organizationSlug, considerationSlug: fromCase }}
+                  search={{ tab: 'preparation' }}
+                >
+                  ← {t(($) => $['materialHandoff.return'])}
+                </Link>
+                <p className="m-0 text-sm">{t(($) => $['materialHandoff.reviewFirst'])}</p>
+              </div>
+            )}
             <RecordTabs
               keepMounted
               label={t(($) => $['content.title'])}
@@ -59,12 +77,20 @@ export function CriterionInterviewContentView({
                       {
                         value: 'assistant',
                         label: t(($) => $['content.batch']),
-                        content: (
-                          <InterviewContentBatchAssistant
-                            organizationSlug={organizationSlug}
-                            criterionSlug={criterionSlug}
-                          />
-                        ),
+                        content:
+                          fromCase && sectionKey ? (
+                            <PreparationMaterialHandoff
+                              organizationSlug={organizationSlug}
+                              criterionSlug={criterionSlug}
+                              fromCase={fromCase}
+                              sectionKey={sectionKey}
+                            />
+                          ) : (
+                            <InterviewContentBatchAssistant
+                              organizationSlug={organizationSlug}
+                              criterionSlug={criterionSlug}
+                            />
+                          ),
                       },
                     ]
                   : []),

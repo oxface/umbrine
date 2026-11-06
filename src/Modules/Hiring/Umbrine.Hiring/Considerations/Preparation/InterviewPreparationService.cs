@@ -5,7 +5,9 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Umbrine.Contracts;
 using Umbrine.Hiring.Candidates;
+using Umbrine.Hiring.Considerations.Preparation.Authoring;
 using Umbrine.Hiring.Contracts.Considerations;
+using Umbrine.Hiring.Contracts.Considerations.Briefs;
 using Umbrine.Hiring.Contracts.Considerations.Preparation;
 using Umbrine.Hiring.Contracts.Criteria;
 using Umbrine.Hiring.Contracts.Interviewers;
@@ -24,8 +26,9 @@ internal sealed class InterviewPreparationService(
     IPersonnelDirectory people,
     CandidateAuthorization authorization,
     InterviewContentAuthorization contentAuthorization,
-    CandidateAudit audit
-) : IInterviewPreparationService
+    CandidateAudit audit,
+    ICandidateBriefService briefs
+) : IInterviewPreparationService, IInterviewPreparationAuthoring
 {
     public async Task<InterviewPreparationDetail> GetAsync(
         string considerationSlug,
@@ -88,45 +91,7 @@ internal sealed class InterviewPreparationService(
             var target = await ReadTargetAsync(considerationSlug, cancellationToken);
             if (target.Case.IsArchived || target.SourceVersion != request.ExpectedSourceVersion)
                 throw new HiringConflictException();
-            ValidateReferences(request, target);
-            var row =
-                target.Preparation
-                ?? InterviewPreparation.Create(db.RequiredOrganization, target.ConsiderationId);
-            if (target.Preparation is null)
-                db.InterviewPreparations.Add(row);
-            row.Save(request, target.Blueprint.Content);
-            var result = ToDetail(target with { Preparation = row });
-            audit.Stage(
-                "consideration",
-                target.ConsiderationId,
-                "consideration.interview-prepared",
-                new
-                {
-                    Preparation = new
-                    {
-                        result.Name,
-                        result.TotalMinutes,
-                        result.Sections,
-                        result.SelectedMaterials,
-                        Participants = target
-                            .Pool.Members.Where(member =>
-                                result.Sections.Any(section =>
-                                    section.Selection.ParticipantIds.Contains(member.PersonId)
-                                )
-                            )
-                            .Select(member => new
-                            {
-                                member.PersonId,
-                                member.PersonSlug,
-                                member.DisplayName,
-                            })
-                            .ToArray(),
-                    },
-                    result.Version,
-                    result.SourceVersion,
-                }
-            );
-            await db.SaveChangesAsync(cancellationToken);
+            var result = await SaveContentAsync(target, request, null, cancellationToken);
             await transaction.CommitAsync(cancellationToken);
             return result;
         }
@@ -152,9 +117,89 @@ internal sealed class InterviewPreparationService(
         }
     }
 
+    public async Task<InterviewPreparationTarget> GetTargetAsync(
+        string considerationSlug,
+        CancellationToken cancellationToken
+    )
+    {
+        await authorization.EnsureCanMaintainConsiderationsAsync(cancellationToken);
+        var target = await ReadTargetAsync(considerationSlug, cancellationToken);
+        if (target.Case.IsArchived)
+            throw new HiringConflictException();
+        return target;
+    }
+
+    public async Task<InterviewPreparationDetail> ApplyProposalAsync(
+        InterviewPreparationTarget target,
+        InterviewPreparationProposal proposal,
+        Guid conversationId,
+        CancellationToken cancellationToken
+    )
+    {
+        await authorization.EnsureCanMaintainConsiderationsAsync(cancellationToken);
+        if (db.Database.CurrentTransaction is null)
+            throw new InvalidOperationException("Preparation adoption requires a transaction.");
+        return await SaveContentAsync(
+            target,
+            new(proposal.Sections, target.Version, target.SourceVersion),
+            conversationId,
+            cancellationToken
+        );
+    }
+
+    private async Task<InterviewPreparationDetail> SaveContentAsync(
+        InterviewPreparationTarget target,
+        SaveInterviewPreparation request,
+        Guid? conversationId,
+        CancellationToken cancellationToken
+    )
+    {
+        ValidateReferences(request, target);
+        var row =
+            target.Preparation
+            ?? InterviewPreparation.Create(db.RequiredOrganization, target.ConsiderationId);
+        if (target.Preparation is null)
+            db.InterviewPreparations.Add(row);
+        row.Save(request, target.Blueprint.Content);
+        var result = ToDetail(target with { Preparation = row });
+        audit.Stage(
+            "consideration",
+            target.ConsiderationId,
+            "consideration.interview-prepared",
+            new
+            {
+                Preparation = new
+                {
+                    result.Name,
+                    result.TotalMinutes,
+                    result.Sections,
+                    result.SelectedMaterials,
+                    Participants = target
+                        .Pool.Members.Where(member =>
+                            result.Sections.Any(section =>
+                                section.Selection.ParticipantIds.Contains(member.PersonId)
+                            )
+                        )
+                        .Select(member => new
+                        {
+                            member.PersonId,
+                            member.PersonSlug,
+                            member.DisplayName,
+                        })
+                        .ToArray(),
+                },
+                result.Version,
+                result.SourceVersion,
+                ProposalSource = conversationId,
+            }
+        );
+        await db.SaveChangesAsync(cancellationToken);
+        return result;
+    }
+
     private static void ValidateReferences(
         SaveInterviewPreparation request,
-        PreparationTarget target
+        InterviewPreparationTarget target
     )
     {
         if (
@@ -207,7 +252,7 @@ internal sealed class InterviewPreparationService(
         }
     }
 
-    private async Task<PreparationTarget> ReadTargetAsync(
+    private async Task<InterviewPreparationTarget> ReadTargetAsync(
         string slug,
         CancellationToken cancellationToken
     )
@@ -281,7 +326,10 @@ internal sealed class InterviewPreparationService(
                     .Where(p => exclusions.Any(e => e.OwnerId == p.UserId && e.ItemId == x.Item.Id))
                     .Select(p => p.Id)
                     .ToHashSet()
-            ))
+            )
+            {
+                Content = x.Revision.ToDraft(),
+            })
             .ToArray();
         var sourceVersion = Convert.ToHexStringLower(
             SHA256.HashData(
@@ -289,6 +337,7 @@ internal sealed class InterviewPreparationService(
                     new
                     {
                         CaseVersion = record.Version,
+                        record.CandidateVersion,
                         Blueprint = blueprint,
                         Pool = pool,
                         Materials = material
@@ -305,10 +354,21 @@ internal sealed class InterviewPreparationService(
                 )
             )
         );
-        return new(record, id, preparation, blueprint, pool, material, sourceVersion);
+        var brief = await briefs.GetAsync(slug, cancellationToken);
+        return new(
+            record,
+            id,
+            preparation,
+            blueprint,
+            pool,
+            material,
+            sourceVersion,
+            brief.Content,
+            brief.IsSourceChanged
+        );
     }
 
-    private static InterviewPreparationDetail ToDetail(PreparationTarget target)
+    internal static InterviewPreparationDetail ToDetail(InterviewPreparationTarget target)
     {
         var sections = target.Preparation is { } preparation
             ? preparation
@@ -326,9 +386,16 @@ internal sealed class InterviewPreparationService(
                         x.Key,
                         x.ParticipantIds.ToArray(),
                         x.Materials.OrderBy(m => m.Position)
-                            .Select(m => new PreparedMaterial(m.Slug, m.Revision, m.PersonId))
+                            .Select(m => new PreparedMaterial(m.Slug, m.Revision, m.PersonId)
+                            {
+                                IsBackup = m.IsBackup,
+                                Rationale = m.Rationale,
+                            })
                             .ToArray()
                     )
+                    {
+                        DeliveryNotes = x.DeliveryNotes,
+                    }
                 ))
                 .ToArray()
             : target
@@ -359,14 +426,4 @@ internal sealed class InterviewPreparationService(
             target.Pool
         );
     }
-
-    private sealed record PreparationTarget(
-        ConsiderationDetail Case,
-        Guid ConsiderationId,
-        InterviewPreparation? Preparation,
-        OpeningBlueprintDetail Blueprint,
-        OpeningInterviewerPoolDetail Pool,
-        IReadOnlyList<PreparationMaterialSource> Materials,
-        string SourceVersion
-    );
 }

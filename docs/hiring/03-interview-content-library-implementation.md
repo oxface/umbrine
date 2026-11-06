@@ -132,3 +132,31 @@ and the Server, Hiring portal, identity provider and Worker are healthy; develop
 
 Opening interview plan assembly is the next preparation layer; candidate briefs, scheduling,
 favorites, content import and code execution/grading remain later work.
+
+
+Preparation shortfalls now offer an explicit [material-authoring handoff](03-interview-preparation-implementation.md#preparing-missing-reusable-material)
+into this existing library and bulk assistant. Review existing drafts/proposals first; publication
+and returning to preparation remain explicit human steps.
+
+## Discarding retained proposals
+
+Discard closes the author's application review in the same transaction as its transcript entry
+and reversible personal exclusions. It retains the proposal and checkpoint for inspection,
+without resuming or rewriting native workflow state. An older workflow definition, a missing
+checkpoint or changed sources therefore cannot prevent cancellation. Ownership, permissions,
+expected version and review-state checks still apply; a closed review cannot be resumed. Apply
+and refinement continue to require the matching native workflow definition and checkpoint.
+
+## Contextual generation and navigation
+
+Single-item and bulk generation accept an empty initial instruction. The application records an
+explicit default request and supplies saved content/Background notes, the selected rubric,
+kind/count, technology context and the existing library/exclusions through the normal workflow.
+Refinement still requires a message. Apply remains explicit; generation creates no shared drafts
+until adoption. These compatible defaults increment implementation provenance without changing
+native checkpoint identities.
+
+A question's return link leads to its criterion's interview-content workspace. Navigation from a
+criterion retains that origin through publication views. For a direct link to multi-criterion
+content, the editor offers each linked criterion rather than guessing an origin. Unlinked content
+returns to the general library.

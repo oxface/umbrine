@@ -47,7 +47,7 @@ internal sealed class OpeningBlueprintConversations(
             .Where(x =>
                 x.OpeningId == target.OpeningId
                 && x.OwnerId == owner
-                && x.WorkflowVersion == OpeningBlueprintWorkflow.DefinitionVersion
+                && x.WorkflowVersion == OpeningBlueprintWorkflow.CheckpointVersion
             )
             .OrderByDescending(x => x.UpdatedAt)
             .ThenByDescending(x => x.Id)
@@ -88,7 +88,7 @@ internal sealed class OpeningBlueprintConversations(
             OwnerId = authorization.CurrentUserId,
             InputVersion = version,
             InputSourceVersion = target.SourceVersion,
-            WorkflowVersion = OpeningBlueprintWorkflow.DefinitionVersion,
+            WorkflowVersion = OpeningBlueprintWorkflow.CheckpointVersion,
             Model = OpeningBlueprintDraftAgent.DefaultModel,
             UpdatedAt = clock.GetUtcNow(),
         };
@@ -426,7 +426,7 @@ internal sealed class OpeningBlueprintConversations(
         var source = await sources.ResolveAsync(opening.ToDraft(), cancellationToken);
         return OpeningBlueprintQueries.SourceVersion(
             new(
-                opening.Slug,
+                opening.UrlSlug,
                 opening.Version,
                 opening.ToDraft(),
                 OpeningSources.Version(source),

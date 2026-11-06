@@ -1,3 +1,5 @@
+import { PreparationMaterialGroup } from './PreparationMaterialGroup';
+import { Markdown } from '@umbrine/ui/components/markdown';
 import { useTranslation } from '@umbrine/i18n';
 
 type Snapshot = {
@@ -6,7 +8,11 @@ type Snapshot = {
   SelectedMaterials: { Slug: string; Revision: number; Name: string }[];
   Sections: {
     Section: { Key: string; Title: string; Minutes: number | null };
-    Selection: { ParticipantIds: string[]; Materials: { Slug: string; Revision: number }[] };
+    Selection: {
+      DeliveryNotes?: string;
+      ParticipantIds: string[];
+      Materials: { Slug: string; Revision: number; IsBackup?: boolean; Rationale?: string }[];
+    };
   }[];
 };
 
@@ -31,18 +37,32 @@ export function PreparationHistorySnapshot({ payload }: { payload: unknown }) {
                 t(($) => $['interviewPreparation.unavailable']),
             ).join(', ')}
           </p>
-          {item.Selection.Materials.length > 0 && (
-            <ul className="m-0 list-disc space-y-1 pl-5">
-              {item.Selection.Materials.map((material) => (
-                <li key={material.Slug}>
-                  {preparation.SelectedMaterials.find(
-                    (source) =>
-                      source.Slug === material.Slug && source.Revision === material.Revision,
-                  )?.Name ?? material.Slug}
-                </li>
-              ))}
-            </ul>
-          )}
+          {item.Selection.DeliveryNotes && <Markdown>{item.Selection.DeliveryNotes}</Markdown>}
+          {item.Selection.Materials.length > 0 &&
+            [false, true].map((isBackup) => {
+              const selected = item.Selection.Materials.filter(
+                (material) => Boolean(material.IsBackup) === isBackup,
+              );
+              return (
+                <PreparationMaterialGroup
+                  key={String(isBackup)}
+                  isBackup={isBackup}
+                  count={selected.length}
+                >
+                  <ul className="m-0 list-disc space-y-1 pl-5">
+                    {selected.map((material) => (
+                      <li key={material.Slug}>
+                        {preparation.SelectedMaterials.find(
+                          (source) =>
+                            source.Slug === material.Slug && source.Revision === material.Revision,
+                        )?.Name ?? material.Slug}
+                        {material.Rationale && <Markdown>{material.Rationale}</Markdown>}
+                      </li>
+                    ))}
+                  </ul>
+                </PreparationMaterialGroup>
+              );
+            })}
         </div>
       ))}
     </div>

@@ -211,6 +211,41 @@ Reduce overlapping verification first. Coordinate any machine-limit changes or s
 shutdown with the user; those affect other repositories. A managed `OutOfMemoryException` alone
 does not establish that the kernel killed an application.
 
+On 6 November, an agent-owned hosted browser run also aborted with `Out of memory`. A nearby
+snapshot showed about 19 GiB RAM in use, nearly full swap and 3467 tasks. The cumulative task-limit
+refusal counter was 3096, while memory-cgroup OOM/kill counters remained zero; these observations
+do not identify the exact allocation or thread creation that failed. Smaller browser selections
+with two-CPU affinity passed afterward. This is a mitigation, not evidence of a safe memory bound.
+The aborted run left an orphaned E2E Operator process, subsequently identified by its executable,
+E2E environment marker and endpoints, and terminated gracefully. Developer processes were retained.
+
+An OOM or task-limit refusal is a stop condition for further hosted verification. Inspect and
+clean up only the failed run's verified resources, then defer another stack until adequate
+headroom is established. Do not repeatedly retry full hosts alongside active developer stacks.
+Even a single serialized E2E run adds four Vite servers, APIs, a worker, identity/database/storage
+containers and Chromium. `DOTNET_PROCESSOR_COUNT=2` does not bound the whole stack's memory or its
+non-.NET processes. CPU affinity alone is not a resource-admission policy. Continue lightweight
+checks where safe and report deferred browser verification explicitly; never stop another
+project or the developer host to make room without authorization.
+
+A subsequent isolated preparation attempt enforced a transient test scope budget of 5 GiB RAM,
+no swap, 800 tasks and two CPUs. That budget was insufficient for the current full E2E stack:
+the scope reported `oom-kill` before the journey completed. Monitored VM-wide available memory
+stayed above 5.35 GiB and the developer stack was retained. The scope launcher nevertheless
+returned zero. Verification must require a completed native/browser test result and a successful
+scope result; a launcher's exit code alone cannot establish a pass. Record this attempt as failed,
+clean up the owned scope and defer further runs until a dedicated window or lighter profile is
+available. Do not raise budgets and repeat beside the same active developer stack.
+
+The preparation journey subsequently completed in a dedicated window after the user stopped
+Umbrine's local developer host. A transient scope enforced 8 GiB RAM, zero swap, 1000 tasks and
+two CPUs; the native test reported one success and zero failures. Its observed scope peak was
+5.41 GiB, monitored VM-wide available memory stayed above 11.71 GiB, and the user slice peaked at
+2087 tasks during monitoring. No scope OOM, task-limit refusal or pressure cancellation occurred.
+The test scope became inactive and temporary containers exited. Full Party was retained. This is
+one measured preparation journey, not a guaranteed budget for all E2E/evaluation suites. Retain
+VM-pressure monitoring and verify completed native results alongside scope status.
+
 ## Applying new migrations to a running local stack
 
 The commands below run from the repository root; npm resolves the AppHost relative to

@@ -55,7 +55,7 @@ internal sealed partial class InterviewContentWorkflowRunner(
     )
     {
         if (
-            conversation.WorkflowVersion != InterviewContentAuthoringWorkflow.DefinitionVersion
+            conversation.WorkflowVersion != InterviewContentAuthoringWorkflow.CheckpointVersion
             || conversation.CheckpointId is null
             || conversation.SessionId is null
         )
@@ -138,8 +138,8 @@ internal sealed partial class InterviewContentWorkflowRunner(
         {
             var failure =
                 (item as WorkflowErrorEvent)?.Exception ?? (item as ExecutorFailedEvent)?.Data;
-            if (failure?.GetBaseException() is InferenceAllowanceException)
-                throw new InferenceAllowanceException();
+            if (failure?.GetBaseException() is InferenceAllowanceException allowanceFailure)
+                throw allowanceFailure;
             LogWorkflowFailure(logger, item.GetType().Name);
             throw new AuthoringUnavailableException("inference.failed");
         }

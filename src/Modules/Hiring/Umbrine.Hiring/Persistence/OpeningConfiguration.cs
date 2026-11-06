@@ -14,6 +14,18 @@ internal sealed class OpeningConfiguration : IEntityTypeConfiguration<Opening>
         builder.Property(x => x.Slug).HasMaxLength(100).UseCollation("C");
         builder.HasIndex(x => new { x.OrganizationId, x.Slug }).IsUnique();
         builder.Property(x => x.Version).IsConcurrencyToken();
+        builder.Property(x => x.Code).HasMaxLength(100);
+        builder.Property(x => x.CodeSlug).HasMaxLength(100).UseCollation("C");
+        builder
+            .HasMany(x => x.Addresses)
+            .WithOne()
+            .HasForeignKey(x => new { x.OrganizationId, x.OpeningId })
+            .OnDelete(DeleteBehavior.Restrict);
+        builder
+            .Navigation(x => x.Addresses)
+            .HasField("addresses")
+            .UsePropertyAccessMode(PropertyAccessMode.Field)
+            .AutoInclude();
         builder.Property(x => x.Name).HasMaxLength(200).UseCollation("C");
         builder.Property(x => x.Description).HasMaxLength(8000);
         builder.Property(x => x.BackgroundNotes).HasMaxLength(16000);
@@ -80,5 +92,15 @@ internal sealed class OpeningAdditionalCriterionConfiguration
             x.CriterionSlug,
         });
         builder.Property(x => x.CriterionSlug).HasMaxLength(100);
+    }
+}
+
+internal sealed class OpeningAddressConfiguration : IEntityTypeConfiguration<OpeningAddress>
+{
+    public void Configure(EntityTypeBuilder<OpeningAddress> builder)
+    {
+        builder.ToTable("opening_addresses");
+        builder.HasKey(x => new { x.OrganizationId, x.Slug });
+        builder.Property(x => x.Slug).HasMaxLength(100).UseCollation("C");
     }
 }

@@ -61,7 +61,7 @@ internal sealed partial class OpeningTypeWorkflowRunner(
     )
     {
         if (
-            conversation.WorkflowVersion != OpeningTypeAuthoringWorkflow.DefinitionVersion
+            conversation.WorkflowVersion != OpeningTypeAuthoringWorkflow.CheckpointVersion
             || conversation.CheckpointId is null
             || conversation.SessionId is null
         )
@@ -166,8 +166,8 @@ internal sealed partial class OpeningTypeWorkflowRunner(
         {
             var failure =
                 (item as WorkflowErrorEvent)?.Exception ?? (item as ExecutorFailedEvent)?.Data;
-            if (failure?.GetBaseException() is InferenceAllowanceException)
-                throw new InferenceAllowanceException();
+            if (failure?.GetBaseException() is InferenceAllowanceException allowanceFailure)
+                throw allowanceFailure;
             LogWorkflowFailure(logger, item.GetType().Name);
             throw new AuthoringUnavailableException("inference.failed");
         }

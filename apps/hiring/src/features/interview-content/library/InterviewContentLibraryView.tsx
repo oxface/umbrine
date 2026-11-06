@@ -79,6 +79,7 @@ export function InterviewContentLibraryView({
           <Link
             to="/organizations/$organizationSlug/interview-content/$itemSlug"
             params={{ organizationSlug, itemSlug: record.slug }}
+            search={{ fromCriterion: criterionSlug }}
           />
         )}
       />

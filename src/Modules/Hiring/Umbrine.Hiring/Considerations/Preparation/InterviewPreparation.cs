@@ -58,6 +58,7 @@ internal sealed class PreparedSection
     public string Title { get; private set; } = "";
     public string Objective { get; private set; } = "";
     public string Responsibility { get; private set; } = "";
+    public string DeliveryNotes { get; private set; } = "";
     public int? Minutes { get; private set; }
     private string[] criterionSlugs = [];
     private Guid[] participantIds = [];
@@ -82,6 +83,7 @@ internal sealed class PreparedSection
             Title = section.Title,
             Objective = section.Objective,
             Responsibility = section.Responsibility,
+            DeliveryNotes = selection.DeliveryNotes,
             Minutes = section.Minutes,
             criterionSlugs = section.CriterionSlugs.ToArray(),
             participantIds = selection.ParticipantIds.ToArray(),
@@ -108,6 +110,8 @@ internal sealed class PreparedMaterialRow
     public string Slug { get; private set; } = "";
     public int Revision { get; private set; }
     public Guid PersonId { get; private set; }
+    public bool IsBackup { get; private set; }
+    public string Rationale { get; private set; } = "";
     public int Position { get; private set; }
 
     internal static PreparedMaterialRow Create(
@@ -125,6 +129,8 @@ internal sealed class PreparedMaterialRow
             Slug = item.Slug,
             Revision = item.Revision,
             PersonId = item.PersonId,
+            IsBackup = item.IsBackup,
+            Rationale = item.Rationale,
             Position = position,
         };
 }
