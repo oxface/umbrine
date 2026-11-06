@@ -1,6 +1,8 @@
 using System.Text.Json;
 using Gloaming.Conversations.EntityFrameworkCore;
+using Umbrine.Hiring.Authoring;
 using Umbrine.Hiring.Contracts.InterviewContent;
+using Umbrine.Hiring.InterviewContent.Authoring;
 using Umbrine.Hiring.Persistence;
 
 namespace Umbrine.Hiring.InterviewContent.BatchAuthoring;
@@ -32,7 +34,13 @@ internal sealed class InterviewContentBatchTranscript(
             type,
             1,
             JsonSerializer.SerializeToElement(
-                new Payload(text, proposal),
+                new Payload(
+                    text,
+                    proposal,
+                    type is "instruction" or "proposal"
+                        ? InterviewContentBatchWorkflow.ExecutionRevision
+                        : null
+                ),
                 JsonSerializerOptions.Web
             ),
             at,
@@ -83,5 +91,9 @@ internal sealed class InterviewContentBatchTranscript(
             throw new InvalidOperationException("Unsupported interview-content transcript entry.");
     }
 
-    private sealed record Payload(string Text, InterviewContentBatchProposal? Proposal);
+    private sealed record Payload(
+        string Text,
+        InterviewContentBatchProposal? Proposal,
+        AuthoringExecutionRevision? ExecutionRevision = null
+    );
 }

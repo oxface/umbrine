@@ -109,7 +109,7 @@ internal static class OpeningDraftAgent
             client,
             new ChatClientAgentOptions
             {
-                // Stable identities allow MAF to reconstruct the same checkpointed executor.
+                // Checkpoint identity: keep stable across compatible code and prompt revisions.
                 Id = "hiring-opening-v1",
                 Name = "HiringOpening",
                 ChatHistoryProvider = history ?? AuthoringHistoryPolicy.CreateInMemoryProvider(),

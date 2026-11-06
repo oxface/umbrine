@@ -56,8 +56,10 @@ The dedicated content author uses Terra by default, low reasoning and a 32,768 o
 allowance. Provider configuration, timeout, organization allowance and working-context retention
 follow the [inference guide](../architecture/implementation/03-inference-evals-implementation.md).
 The graph is native input preparation → bound agent → typed response/domain validation → typed
-human-review port. Refine supplies current human edits and selected rubrics; Apply/discard resume
-the shared typed `AuthoringReviewExecutor<TInput, TProposal>`. The authoring graphs use that
+human-review port. Refine supplies current human edits and selected rubrics; Apply and Refine
+resume the shared typed `AuthoringReviewExecutor<TInput, TProposal>`. Discard closes the application
+review without advancing the retained checkpoint, so changed sources, unavailable providers or
+a changed graph definition cannot block cancellation. The authoring graphs use that
 native executor; their graphs explicitly own whether Accept ends the run or loops back to review.
 MAF owns scheduling, request ports and state/checkpoints. Native graph versions change with these
 contracts; no legacy conversation bridge is supplied. Gloaming persists checkpoints, EF working

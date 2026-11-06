@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Gloaming.Conversations.EntityFrameworkCore;
+using Umbrine.Hiring.Authoring;
 using Umbrine.Hiring.Contracts.Considerations.Briefs;
 using Umbrine.Hiring.Persistence;
 
@@ -32,7 +33,13 @@ internal sealed class CandidateBriefTranscript(
             type,
             3,
             JsonSerializer.SerializeToElement(
-                new Payload(text, proposal),
+                new Payload(
+                    text,
+                    proposal,
+                    type is "instruction" or "proposal"
+                        ? CandidateBriefWorkflow.ExecutionRevision
+                        : null
+                ),
                 JsonSerializerOptions.Web
             ),
             at,
@@ -81,5 +88,9 @@ internal sealed class CandidateBriefTranscript(
             throw new InvalidOperationException("Unsupported candidate-brief transcript entry.");
     }
 
-    private sealed record Payload(string Text, CandidateBriefContent? Proposal);
+    private sealed record Payload(
+        string Text,
+        CandidateBriefContent? Proposal,
+        AuthoringExecutionRevision? ExecutionRevision = null
+    );
 }

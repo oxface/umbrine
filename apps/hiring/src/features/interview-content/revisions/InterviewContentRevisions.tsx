@@ -5,9 +5,11 @@ import { PublishedRevisions } from '../../../shared/revisions/PublishedRevisions
 export function InterviewContentRevisions({
   organizationSlug,
   record,
+  fromCriterion,
 }: {
   organizationSlug: string;
   record: ContentItem;
+  fromCriterion?: string;
 }) {
   return (
     <PublishedRevisions
@@ -15,6 +17,7 @@ export function InterviewContentRevisions({
       link={(revision) => (
         <Link
           to="/organizations/$organizationSlug/interview-content/$itemSlug/revisions/$revisionNumber"
+          search={{ fromCriterion }}
           params={{
             organizationSlug,
             itemSlug: record.slug,

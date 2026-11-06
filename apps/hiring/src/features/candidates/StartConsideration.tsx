@@ -89,6 +89,7 @@ export function StartConsideration({
           <ComboboxList>
             {(item: Opening) => (
               <ComboboxItem key={item.slug} value={item}>
+                {item.code && <span className="text-muted-foreground">{item.code} · </span>}
                 {item.name || t(($) => $['openings.untitled'])}
               </ComboboxItem>
             )}

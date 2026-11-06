@@ -28,7 +28,10 @@ internal sealed class HiringExceptionHandler : IExceptionHandler
             OpeningNotFoundException => (404, "hiring.opening.not-found"),
             OpeningTypeNotFoundException => (404, "hiring.opening-type.not-found"),
             AuthoringUnavailableException failure => (503, failure.Code),
-            InferenceAllowanceException => (429, "inference.allowance"),
+            InferenceAllowanceException failure => (
+                failure.Code == "inference.input-too-large" ? 422 : 429,
+                failure.Code
+            ),
             _ => null,
         };
         if (problem is not { } error)

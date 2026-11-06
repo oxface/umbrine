@@ -13,6 +13,7 @@ export function InterviewContentAssistant({
   const conversation = assistant.conversation;
   return (
     <AssistantPanel
+      allowEmptyInitialInstruction
       messages={(conversation?.messages ?? []).map((message) => ({
         ...message,
         content: message.proposal ? (

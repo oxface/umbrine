@@ -1,7 +1,7 @@
+import { TextField } from '@umbrine/ui/components/text-field';
 import { useState } from 'react';
-import { Link } from '@tanstack/react-router';
 import { useTranslation } from '@umbrine/i18n';
-import { PlusIcon, Trash2Icon } from 'lucide-react';
+import { PlusIcon } from 'lucide-react';
 import { Card, CardHeader, CardContent } from '@umbrine/ui/components/card';
 import { Checkbox } from '@umbrine/ui/components/checkbox';
 import { Button } from '@umbrine/ui/components/button';
@@ -14,6 +14,9 @@ import {
   SheetTitle,
   SheetDescription,
 } from '@umbrine/ui/components/sheet';
+import { PreparationMaterialCard } from './PreparationMaterialCard';
+import { PreparationMaterialGroup } from './PreparationMaterialGroup';
+import { PreparationSectionChecks } from './PreparationSectionChecks';
 import { PreparationMaterialPicker } from './PreparationMaterialPicker';
 import type { PreparedSection, InterviewPreparation, PreparationMaterial } from './api';
 
@@ -23,12 +26,14 @@ export function PreparationSection({
   value,
   onChange,
   editable,
+  checksPending,
 }: {
   organizationSlug: string;
   record: InterviewPreparation;
   value: PreparedSection;
   onChange: (next: PreparedSection) => void;
   editable: boolean;
+  checksPending: boolean;
 }) {
   const { t } = useTranslation('hiring');
   const [picking, setPicking] = useState(false);
@@ -38,11 +43,16 @@ export function PreparationSection({
   const participants = record.pool.members.filter(
     (x) => x.isActive || selectedIds.includes(x.personId),
   );
+  const assignable = participants.filter((x) => selectedIds.includes(x.personId) && x.isActive);
+  const materialPersonId =
+    assignable.length === 1
+      ? assignable[0]!.personId
+      : assignable.some((person) => person.personId === personId)
+        ? personId
+        : '';
   const assignmentOptions = [
     { value: '', label: t(($) => $['interviewPreparation.chooseParticipant']) },
-    ...participants
-      .filter((x) => selectedIds.includes(x.personId) && x.isActive)
-      .map((x) => ({ value: x.personId, label: x.displayName })),
+    ...assignable.map((x) => ({ value: x.personId, label: x.displayName })),
   ];
   const material = [...record.selectedMaterials, ...added];
   return (
@@ -68,6 +78,22 @@ export function PreparationSection({
         </div>
       </CardHeader>
       <CardContent className="grid min-w-0 gap-5">
+        <PreparationSectionChecks
+          record={record}
+          section={value.section}
+          analysis={record.analysis.find((x) => x.sectionKey === value.section.key)}
+          pending={checksPending}
+        />
+        <TextField
+          label={t(($) => $['interviewPreparation.deliveryNotes'])}
+          rows={3}
+          maxLength={8000}
+          value={value.selection.deliveryNotes ?? ''}
+          disabled={!editable}
+          onChange={(deliveryNotes) =>
+            onChange({ ...value, selection: { ...value.selection, deliveryNotes } })
+          }
+        />
         <fieldset className="grid gap-3">
           <legend className="mb-3 text-sm font-medium">
             {t(($) => $['interviewPreparation.participants'])}
@@ -108,81 +134,76 @@ export function PreparationSection({
             </p>
           )}
         </fieldset>
-        <section
-          aria-label={t(($) => $['interviewPreparation.materials'])}
-          className="grid min-w-0 gap-3"
-        >
-          <h4 className="m-0 text-sm font-medium">
-            {t(($) => $['interviewPreparation.materials'])}
-          </h4>
-          {value.selection.materials.map((item, index) => {
-            const content = material.find(
-              (x) => x.slug === item.slug && x.revision === item.revision,
-            );
-            return (
-              <div
-                key={item.slug}
-                className="flex min-w-0 items-start justify-between gap-3 rounded-lg border border-border p-4"
-              >
-                <div className="grid min-w-0 gap-1">
-                  <Link
-                    className="wrap-break-word text-sm font-medium underline"
-                    to="/organizations/$organizationSlug/interview-content/$itemSlug/revisions/$revisionNumber"
-                    params={{
-                      organizationSlug,
-                      itemSlug: item.slug,
-                      revisionNumber: String(item.revision),
-                    }}
-                  >
-                    {index + 1}. {content?.name ?? item.slug}
-                  </Link>
-                  <span className="text-xs text-muted-foreground">
-                    {participants.find((x) => x.personId === item.personId)?.displayName ??
-                      t(($) => $['interviewPreparation.unavailable'])}
-                    {' · '}
-                    {content?.estimatedMinutes == null
-                      ? t(($) => $['interviewPreparation.unknown'])
-                      : t(($) => $['interviewPreparation.budget'], {
-                          minutes: content.estimatedMinutes,
-                        })}
-                    {content?.technologyContext && ` · ${content.technologyContext}`}
-                  </span>
-                </div>
-                {editable && (
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label={t(($) => $['interviewPreparation.removeMaterial'], {
-                      name: content?.name ?? item.slug,
-                    })}
-                    onClick={() =>
-                      onChange({
-                        ...value,
-                        selection: {
-                          ...value.selection,
-                          materials: value.selection.materials.filter((x) => x.slug !== item.slug),
-                        },
-                      })
-                    }
-                  >
-                    <Trash2Icon aria-hidden="true" />
-                  </Button>
-                )}
-              </div>
-            );
-          })}
+        <div className="grid min-w-0 gap-6">
+          {(value.section.criterionSlugs.length > 0 || value.selection.materials.length > 0) &&
+            [false, true].map((isBackup) => {
+              const selected = value.selection.materials.filter(
+                (item) => Boolean(item.isBackup) === isBackup,
+              );
+              return (
+                <PreparationMaterialGroup
+                  key={String(isBackup)}
+                  isBackup={isBackup}
+                  count={selected.length}
+                >
+                  {selected.map((item, index) => (
+                    <PreparationMaterialCard
+                      key={item.slug}
+                      organizationSlug={organizationSlug}
+                      item={item}
+                      content={material.find(
+                        (source) => source.slug === item.slug && source.revision === item.revision,
+                      )}
+                      participants={participants}
+                      index={index}
+                      editable={editable}
+                      onChange={(next) =>
+                        onChange({
+                          ...value,
+                          selection: {
+                            ...value.selection,
+                            materials: value.selection.materials.map((source) =>
+                              source.slug === item.slug ? next : source,
+                            ),
+                          },
+                        })
+                      }
+                      onRemove={() =>
+                        onChange({
+                          ...value,
+                          selection: {
+                            ...value.selection,
+                            materials: value.selection.materials.filter(
+                              (source) => source.slug !== item.slug,
+                            ),
+                          },
+                        })
+                      }
+                    />
+                  ))}
+                </PreparationMaterialGroup>
+              );
+            })}
           {editable && value.section.criterionSlugs.length > 0 && (
             <div className="flex flex-wrap items-end gap-3">
-              <FieldSelect
-                className="min-w-0 flex-1"
-                label={t(($) => $['interviewPreparation.selectFor'])}
-                value={personId}
-                options={assignmentOptions}
-                onChange={setPersonId}
-              />
+              {assignable.length === 1 ? (
+                <p className="m-0 flex-1 text-sm text-muted-foreground">
+                  {t(($) => $['interviewPreparation.assignedTo'], {
+                    name: assignable[0]!.displayName,
+                  })}
+                </p>
+              ) : (
+                <FieldSelect
+                  className="min-w-0 flex-1"
+                  label={t(($) => $['interviewPreparation.selectFor'])}
+                  value={materialPersonId}
+                  options={assignmentOptions}
+                  onChange={setPersonId}
+                />
+              )}
               <Button
                 variant="outline"
-                disabled={!personId || !selectedIds.includes(personId)}
+                disabled={!materialPersonId}
                 onClick={() => setPicking(true)}
               >
                 <PlusIcon aria-hidden="true" />
@@ -190,22 +211,22 @@ export function PreparationSection({
               </Button>
             </div>
           )}
-        </section>
+        </div>
       </CardContent>
-      <Sheet open={picking && editable} onOpenChange={setPicking}>
-        <SheetContent className="w-full sm:max-w-3xl">
+      <Sheet open={picking && editable && Boolean(materialPersonId)} onOpenChange={setPicking}>
+        <SheetContent className="data-[side=right]:w-full data-[side=right]:sm:max-w-xl">
           <SheetHeader>
             <SheetTitle>{t(($) => $['interviewPreparation.addMaterial'])}</SheetTitle>
             <SheetDescription>{t(($) => $['interviewPreparation.materialHelp'])}</SheetDescription>
           </SheetHeader>
-          <div className="min-h-0 overflow-y-auto p-5">
-            {personId && (
+          <div className="flex min-h-0 flex-1 flex-col px-5 pb-5">
+            {materialPersonId && (
               <PreparationMaterialPicker
-                key={personId}
+                key={materialPersonId}
                 organizationSlug={organizationSlug}
                 considerationSlug={record.considerationSlug}
                 sectionKey={value.section.key}
-                personId={personId}
+                personId={materialPersonId}
                 selectedSlugs={value.selection.materials.map((x) => x.slug)}
                 onSelect={(item) => {
                   setAdded((previous) => [...previous.filter((x) => x.slug !== item.slug), item]);
@@ -215,7 +236,13 @@ export function PreparationSection({
                       ...value.selection,
                       materials: [
                         ...value.selection.materials,
-                        { slug: item.slug, revision: item.revision, personId },
+                        {
+                          slug: item.slug,
+                          revision: item.revision,
+                          personId: materialPersonId,
+                          isBackup: false,
+                          rationale: '',
+                        },
                       ],
                     },
                   });

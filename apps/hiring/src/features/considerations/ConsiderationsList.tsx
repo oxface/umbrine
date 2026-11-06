@@ -1,3 +1,4 @@
+import { screeningOutcomeKey } from './screening/api';
 import { Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTable, type ColumnDef } from '@tanstack/react-table';
@@ -51,6 +52,12 @@ export function ConsiderationsList({
         candidateSlug
           ? row.openingName || t(($) => $['openings.untitled'])
           : row.candidateName || t(($) => $['candidate.untitled']),
+    },
+    {
+      id: 'screening',
+      header: t(($) => $['screening.title']),
+      enableSorting: false,
+      accessorFn: (row) => t(($) => $[screeningOutcomeKey(row.screeningOutcome)]),
     },
   ];
   const table = useTable({

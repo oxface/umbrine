@@ -165,6 +165,11 @@ test('Opening interview blueprint supports manual budgets, native refinement and
   await hiring.reload();
   await hiring.getByRole('tab', { name: 'Interview blueprint', exact: true }).click();
   const assistant = hiring.getByRole('region', { name: 'Drafting assistant', exact: true });
+  await expect(assistant).toBeHidden();
+  await hiring
+    .getByRole('group', { name: 'Authoring layout', exact: true })
+    .getByRole('button', { name: 'Split view', exact: true })
+    .click();
   await expect(
     assistant.getByLabel('Additional instructions (optional)', { exact: true }),
   ).toBeEmpty();
@@ -175,6 +180,10 @@ test('Opening interview blueprint supports manual budgets, native refinement and
   expect((await getBlueprint()).content.sections).toHaveLength(0);
   await hiring.reload();
   await hiring.getByRole('tab', { name: 'Interview blueprint', exact: true }).click();
+  await hiring
+    .getByRole('group', { name: 'Authoring layout', exact: true })
+    .getByRole('button', { name: 'Split view', exact: true })
+    .click();
   await expect(
     assistant.getByRole('button', { name: 'Apply proposal', exact: true }),
   ).toBeEnabled();

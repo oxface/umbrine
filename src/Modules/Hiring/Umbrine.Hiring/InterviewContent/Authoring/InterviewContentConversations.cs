@@ -60,7 +60,12 @@ internal sealed class InterviewContentConversations(
     )
     {
         await authorization.EnsureCanMaintainContentAsync(cancellationToken);
-        ValidateInstruction(request.Instruction);
+        if (string.IsNullOrWhiteSpace(request.Instruction))
+            request = request with
+            {
+                Instruction =
+                    "Draft this interview item from its saved content, Background notes and linked criterion rubrics. Use the library context to avoid equivalent questions and respect personal exclusions.",
+            };
         if (!clients.IsAvailable)
             throw new AuthoringUnavailableException("inference.unavailable");
         var target = await authoring.GetTargetAsync(itemSlug, cancellationToken);
@@ -83,7 +88,7 @@ internal sealed class InterviewContentConversations(
                 input.Criteria,
                 input.Library!
             ),
-            WorkflowVersion = InterviewContentAuthoringWorkflow.DefinitionVersion,
+            WorkflowVersion = InterviewContentAuthoringWorkflow.CheckpointVersion,
             Model = InterviewContentDraftAgent.DefaultModel,
             UpdatedAt = clock.GetUtcNow(),
         };
@@ -262,11 +267,8 @@ internal sealed class InterviewContentConversations(
                     clock.GetUtcNow()
                 )
             );
-        await workflow.RunDecisionAsync(
-            row,
-            new(AuthoringReviewDecision.Discard),
-            cancellationToken
-        );
+        // Discard closes the application review; it does not advance its retained checkpoint.
+        // Source changes, workflow deployments or provider availability must not prevent cancellation.
         await AppendTranscriptEntryAsync(row, "activity", "discarded", cancellationToken);
         row.Status = "discarded";
         row.Version++;

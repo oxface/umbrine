@@ -65,9 +65,10 @@ public sealed class InferenceAllowanceTests(FoundationFixture fixture)
         await using var db = Context();
         var allowance = new InferenceAllowance(db, TimeProvider.System);
         await allowance.ReserveAsync(organization, 80, Token);
-        await Assert.ThrowsAsync<InferenceAllowanceException>(() =>
+        var error = await Assert.ThrowsAsync<InferenceAllowanceException>(() =>
             allowance.ReserveAsync(organization, 21, Token)
         );
+        Assert.Equal("inference.organization-token-limit", error.Code);
         // A rejected transaction must not leave a phantom reservation in the same context.
         await allowance.ReserveAsync(organization, 20, Token);
         await Assert.ThrowsAsync<InferenceAllowanceException>(() =>
@@ -112,6 +113,51 @@ public sealed class InferenceAllowanceTests(FoundationFixture fixture)
             await Assert.ThrowsAsync<InferenceAllowanceException>(() =>
                 allowance.ReserveAsync(organization, 100, Token)
             );
+        }
+        finally
+        {
+            await fixture.SetInferenceLimit("installation", 100000, 10000000000);
+        }
+    }
+
+    [Theory]
+    [InlineData(false, "inference.installation-token-limit")]
+    [InlineData(true, "inference.installation-call-limit")]
+    public async Task InferenceAllowance_InstallationCeiling_IdentifiesPolicyAndRetainsUsage(
+        bool calls,
+        string expectedCode
+    )
+    {
+        var organization = Guid.NewGuid();
+        await fixture.SetInferenceLimit(organization.ToString("D"), 10, 1000);
+        await using var db = Context();
+        var allowance = new InferenceAllowance(db, TimeProvider.System);
+        await allowance.ReserveAsync(organization, 1, Token);
+        var month = TimeProvider
+            .System.GetUtcNow()
+            .ToString("yyyy-MM", System.Globalization.CultureInfo.InvariantCulture);
+        async Task<AllowanceUsage> ReadUsageAsync(string scope) =>
+            await db
+                .Database.SqlQuery<AllowanceUsage>(
+                    $"SELECT \"Month\", \"Calls\", \"Tokens\" AS \"ReservedTokens\" FROM inference.usage WHERE \"Scope\" = {scope} AND \"Month\" = {month}"
+                )
+                .SingleAsync(Token);
+        var before = await ReadUsageAsync("installation");
+        await fixture.SetInferenceLimit(
+            "installation",
+            calls ? before.Calls : 100000,
+            before.ReservedTokens + 100
+        );
+        try
+        {
+            var error = await Assert.ThrowsAsync<InferenceAllowanceException>(() =>
+                allowance.ReserveAsync(organization, 101, Token)
+            );
+            Assert.Equal(expectedCode, error.Code);
+            var after = await ReadUsageAsync("installation");
+            Assert.Equal(before.Calls, after.Calls);
+            Assert.Equal(before.ReservedTokens, after.ReservedTokens);
+            Assert.Equal(1, (await ReadUsageAsync(organization.ToString("D"))).Calls);
         }
         finally
         {

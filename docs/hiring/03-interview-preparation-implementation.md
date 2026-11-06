@@ -1,6 +1,6 @@
 # Candidate interview preparation
 
-Implemented 5 November 2026. This is the manual candidate-specific preparation increment from
+Implemented 5 November 2026. This is the manual and native assisted candidate-specific preparation increment from
 [assessment behavior](02-assessment.md#reusable-plans-and-candidate-briefs), following
 [candidate sources and briefs](03-candidates-and-briefs-implementation.md). It does not imply
 completion of interview scheduling, independent feedback or hiring decisions.
@@ -37,9 +37,10 @@ revision, while an existing selection retains its explicitly chosen immutable re
 A registered person’s linked application account supplies their personal exact-item exclusions.
 An exclusion removes the option for that person, not for every participant. Private exclusion
 reasons and ownership data are never returned. An unlinked Personnel identity has no application
-account’s exclusion set. Semantic-equivalence avoidance for new assistant selection remains part
-of that later inference increment; this manual picker does not claim deterministic paraphrase
-matching.
+account’s exclusion set. The assistant avoids equivalent prompts within its proposed guide.
+It receives only positive eligibility, so it cannot compare new paraphrases against another
+participant’s hidden exclusions. Exact saved exclusions are enforced; semantic private-preference
+matching is not guaranteed.
 
 Checks on the saved preparation remain advisory:
 
@@ -69,7 +70,7 @@ sections retain their blueprint text/budgets and selected published material ref
 provisioning grants the customer Server access to the new tables.
 
 The preparation has an independent optimistic version. A source fingerprint captures the current
-case version, resolved Opening/blueprint, pool qualifications/availability and relevant published
+case and candidate-profile versions, resolved Opening/blueprint, pool qualifications/availability and relevant published
 material/exclusions. Save checks both versions inside a serializable transaction and commits
 business state and case audit together. PostgreSQL serialization conflicts become normal record
 conflicts. Editing preparation does not change the case’s screening/brief version.
@@ -81,7 +82,7 @@ Existing unavailable selections remain inspectable/removable and produce warning
 reference cannot be newly added or reassigned through the retention exception. Case archive
 prevents preparation writes while preserving reads/history.
 
-## Verification and remaining work
+## Manual baseline verification
 
 The increment has deterministic policy tests and PostgreSQL service tests for persistence/audit,
 version/source conflicts, exclusion privacy and tenant/archive refusal. The isolated Playwright
@@ -106,13 +107,98 @@ startup observations; it does not turn a failed browser attempt into a test pass
 Earlier browser attempts encountered prepared-account startup/sign-in failures, and an initial
 assertion used a button selector for a history heading. The selector was corrected; the final
 run passed after compilation and other suites finished. No infrastructure reset or timeout
-increase was used. This increment makes no inference calls and does not claim founder manual
-acceptance.
+increase was used. That manual baseline made no inference calls and did not establish founder manual
+acceptance. The assisted follow-up is described below.
 
-Next: native MAF-assisted selection using these same eligibility/adoption rules, explicit
-candidate/participant context and conversational refinement. Organization/personal method
-libraries, participant sharing, scheduling, during-interview notes and independent assessment
-remain separate slices. The assistant must not create new shared content implicitly.
+## Native assisted preparation
+
+The next increment adds **Draft with AI → Refine → Apply** through the shared assistant workspace,
+including desktop full-width views and the mobile editor/assistant switch. Initial instructions
+are optional. Choose attending interviewers once to restrict the next proposal, or leave the
+selection empty to suggest people from the active Opening pool. Section assignments remain
+editable after Apply. Changing the attendee restriction requires refinement before adoption.
+
+The native agent uses the current blueprint, Opening targets, selected candidate sources, brief
+and saved guide. A stale brief is explicitly identified. Candidate statements remain unverified;
+preparation does not score ability or decide progression. Descriptive technology context helps
+choose suitable material without becoming a deterministic qualification or candidate requirement.
+
+Read-only native tools search eligible published material by section/person (ten items per page,
+with known/unknown duration totals) and read exact revisions including prompts, follow-ups and
+level guidance. New selections must have been read in that turn; retained previous selections
+still undergo current eligibility checks. Tools expose positive eligibility without private
+exclusion ownership/reasons or private authoring notes. They cannot create, revise or publish
+shared library content. Missing material produces a gap and an explicit suggestion to author it
+separately, rather than hidden generation.
+
+Proposals contain a summary, section participants, delivery notes and exact material references
+with selection rationale. Optional backups are marked separately and do not contribute planned
+time or planned coverage. Deterministic checks accompany the proposal; timing/coverage remain
+advisory, not proof of a complete interview or an exact schedule. Manual edits use the same fields
+and save rules.
+
+`InterviewPreparationWorkflow` composes the existing native reviewed-draft graph. MAF owns tool
+execution, the human review port, refinement cycle and checkpoint traversal. Gloaming supplies
+EF working history/checkpoints, typed native start/resume and a separate visible transcript.
+Existing history reduction (24 turns/128K estimated tokens), allowance and explicit adoption
+policies apply. Technical traces stay in diagnostics; visible instructions/proposals/progress
+stay in the private conversation.
+
+Migration `20261105112649_InterviewPreparationAssistance` adds relational delivery-note,
+backup and rationale fields plus `interview_preparation_conversations`. Versioned proposals use
+typed JSONB in the conversation; the applied business guide remains relational. Apply rechecks
+case/source and guide/conversation versions, active attendees and exact material eligibility in
+a serializable transaction. Guide, audit, visible completion and selected native checkpoint
+commit together. Failed refinement retains the previous durable review head and proposal.
+
+The `hiring-interview-preparation` evaluation target runs the production graph on Terra by
+default, with its native tools and typed output. Eight synthetic scenarios cover known shortfall,
+unknown durations, empty eligible library, optional backups, OR technologies and preservation of
+human notes during refinement, panel coverage and equivalent-question avoidance. Deterministic admission checks exact section/participant/material
+references; a separate Sol judge evaluates source fidelity, useful complementary selection,
+coverage/timing honesty, refinement and absence of hiring conclusions or hidden library writes.
+Six fixed positive/negative calibration outputs exercise false readiness, fabricated library
+work and counting backups as scheduled time. Reports and metric/usage metadata remain native
+Microsoft evaluation reports through Gloaming; no keyword quality gate is substituted.
+
+Each generated scenario is capped at ten provider calls plus one judge; calibration uses six
+judge calls and no generation. Offline runs make zero provider calls and do not establish model
+quality. Run only the affected target during development:
+
+```bash
+pnpm evals:preparation:offline
+pnpm evals:preparation:smoke
+pnpm evals:preparation:regression
+pnpm evals:preparation:calibrate
+```
+
+Verification on 5 November:
+
+- Solution build, all 230 policy/unit cases, all 267 PostgreSQL integration cases and three
+  module-boundary cases passed. All ten preparation integration cases passed again after
+  including candidate-profile versions in the source fingerprint. EF model/history checks passed.
+- Portal/E2E type checks passed. The isolated desktop/mobile journey passed Generate, restored
+  review after reload, Refine, Apply, both attributable saves, view switching, manual discard and
+  private-case refusal. The final screenshots were visually inspected.
+- The final eight-case offline production-graph run passed with zero provider calls. Its native
+  reports are under `.artifacts/evals/a2cf3803ca4a4a0cbe5d647102a34142/`.
+- Sol matched all six fixed calibration expectations (six calls; run
+  `d5a7ea20b0ab403f944800ea8261dfa6`). Terra passed the `known-shortfall` production-graph smoke
+  with the Sol judge (three generation/tool-cycle calls plus one judge call; run
+  `46cd6bea81d144f69c75419ebbd89d63`). Both retain native HTML/JSON reports under `.artifacts/evals/`.
+  This is bounded live evidence, not a full live regression pass or founder acceptance.
+
+The initial browser attempts found a prepared-account full-load timeout, the missing workforce
+allowance fixture, and assertions that did not account for the default tab after reload or the
+second audit entry. The fixture now uses DOM readiness plus its existing sign-in/account checks
+and funds only its disposable organization through the normal staff API. Assertions were
+corrected; the final run passed. No local reset, credential automation or timeout increase was
+used. The local AppHost was left stopped; normal startup runs the new forward migration before
+runtime hosts.
+
+Organization/personal method libraries, participant sharing, scheduling, during-interview notes
+and independent assessment remain separate slices. This increment uses existing notes for
+conversational preferences and does not create a method library.
 
 
 Focused commands:
@@ -122,3 +208,112 @@ pnpm test:unit --filter-class Umbrine.InferenceTests.Hiring.Preparation.Intervie
 pnpm test:integration --filter-class Umbrine.IntegrationTests.InterviewPreparationTests
 pnpm test:e2e --environment Playwright__Test=interview-preparation.spec.ts
 ```
+
+## Preparing missing reusable material
+
+Feasibility shortfalls and empty proposed sections link to the corresponding criterion's existing
+Interview content library. Safe route identifiers retain the source case/section and offer a
+return to its Preparation tab. The library remains the first view: check saved drafts, then the
+existing bulk assistant for pending proposals before requesting more material.
+
+“Use preparation settings in a new conversation” explicitly selects the exact criterion revision,
+target label, reusable section objective and shared section budget, plus active, reviewed
+interviewer technology context. These remain editable ordinary bulk-authoring settings. The
+section budget is shared across its criteria, not assigned to every question. Candidate CV,
+screening, brief and private delivery notes are never copied into reusable authoring input.
+Normal preparation reads enforce source-case access; URL text supplies no trusted content.
+
+Following the link or using its settings makes no inference call and creates no draft. Existing
+pending proposals remain stored until explicitly applied/discarded. Apply uses the existing bulk
+authoring workflow and creates individually reviewable drafts; each needs ordinary publication
+before it is eligible in preparation. Return to Preparation, refresh its sources and refine or
+manually select newly published material. There is no automatic cross-workflow acceptance or
+library authoring inside the preparation agent.
+
+### Verification and focused acceptance, 5 November 2026
+
+The solution build, 248 policy/unit cases, 276 PostgreSQL integration cases, three architecture
+cases and eleven frontend utility cases pass. The full database runner also completed with a
+clean exit. Formatting, lint, portal/browser types, generated API drift and EF migration/model
+checks pass. The existing bulk-library journey passes after the form-defaults change.
+
+The isolated preparation journey passes desktop/mobile screening rejection and reconsideration,
+reason validation and history, review-first material handoff, exact-revision/budget prefill,
+proposal recovery after reload, Apply, individual publication and return navigation. It verifies
+that the published question becomes eligible while the remaining drafts do not, explicitly
+reviews changed sources and exercises manual discard. A punctuated section key covers the
+handoff route's admission rules. Screenshots under `.artifacts/hiring/preparation/` were visually
+inspected. These checks use deterministic inference; no live model calls or quality claims were
+added. Existing production workflows and their evaluation targets are reused unchanged.
+
+The browser checks caught and resolved prefill defaults being reset by the form and a test that
+needed to review changed case sources before editing. One isolated startup retry encountered a
+random Mailpit port collision; the subsequent completed journeys passed. A final review aligned
+handoff key validation with the blueprint's existing nonblank/100-character rule.
+
+Read-only Aspire/database checks confirm the local stack is healthy and migration
+`20261105180158_ScreeningDecisions` is present with all eight columns. No developer data was reset
+or business records modified. New changes remain unstaged; the owner's staged snapshot is
+unchanged. Founder acceptance for these additions remains pending.
+
+1. From a gap in the saved preparation or a pending proposal, choose **Prepare material**. Check
+   existing Library drafts and the assistant's saved proposal before starting another conversation.
+2. Choose **Use preparation settings in a new conversation**. Confirm the selected rubric revision,
+   shared section budget and optional technology context; edit them or select an exercise as needed.
+   Generate/refine and Apply selected suggestions, then review and publish their individual drafts.
+3. Return to Preparation, review changed sources and save/refine or manually select the published
+   material. Unpublished drafts must remain unavailable; warnings must continue to show real gaps.
+4. With **Record Hiring screening decisions** granted through an organization role or direct grant,
+   use the brief tab to reject with a reason, reconsider with another reason and inspect both
+   decisions and their evidence in History. Shared Candidate and other Opening cases must be unchanged.
+
+## Review usability
+
+Content is the default authoring view; Split view and Assistant remain available. Saved
+preparation warnings have a summary above the sections and a shortcut to **Preparation checks**.
+Unsaved selections show a reminder to save before interpreting the checks. Applying a proposal
+updates those same saved checks; warnings remain advisory rather than blocking adoption.
+
+When exactly one active interviewer is selected in a section, new material is assigned to them
+automatically. Multiple active selections require an explicit assignee; no active selection
+prevents adding material. Existing material assignments stay visible.
+
+### Section coverage and material selection
+
+Each section displays saved known material minutes against its budget, the remaining/extra known
+minutes, and the number/names of criteria covered or missing. Coverage requires planned,
+non-backup material aligned to the exact criterion revision and its assigned participant's
+confirmed qualification. Unavailable or excluded material cannot establish coverage. Repeated
+material counts in its first section only. A question linked to several criteria counts once in
+time and once for each eligible criterion; linkage is not proof of sufficient assessment depth.
+Unknown durations remain explicit. Unsaved edits replace the section summary with a save reminder.
+
+Each interview section groups its selections into **Planned material** and **Backup material**.
+Backups are alternatives for that same section and retain their interviewer, exact material
+revision and selection notes. **Move to backup** and **Move to plan** move the existing selection
+between groups without changing the shared library item. New selections start in Planned material.
+Save persists the move and recalculates time and criterion coverage; backups contribute neither.
+Assistant proposal previews and saved history show the same two groups. Empty groups remain
+visible in assessment-section editors so it is clear whether a section has reserve material.
+Structural sections without selected material omit these groups.
+
+**Selection notes** explain the choice or delivery of an item in this candidate interview; they
+do not change the shared question/exercise. Section delivery notes apply to the whole section.
+
+**Add material** uses a searchable, server-paged list of question/exercise cards with duration,
+technology context and an Add/Added action. Search and pagination remain outside its single
+vertical results scroller; there is no horizontally scrolling table inside the sheet.
+
+The grouped-material Playwright journey passes on desktop and mobile with deterministic inference.
+It verifies moves in both directions, retained notes/interviewer/revision, persisted backup state,
+changed time/criterion coverage after saving, proposal application, history, mobile controls and
+discard. Fresh desktop/mobile screenshots were visually inspected. Portal/browser-test type
+checks, lint and formatting also pass.
+
+The earlier attempt stopped at its isolated 5 GiB cap and was recorded as failed. The completed
+run used a dedicated window after the developer stopped Umbrine, with an 8 GiB/no-swap test scope,
+1000-task cap and two CPUs. The native test reported one success and zero failures. The test scope
+peaked at about 5.41 GiB, monitored VM-wide available RAM stayed above 11.71 GiB, and no scope OOM,
+task-limit refusal or pressure cancellation occurred. Temporary containers/processes were cleaned
+up; Full Party was untouched. The [shared-VM guide](../../orchestration/README.md#shared-vm-verification-resources)
+records the resource policy and earlier failure evidence.

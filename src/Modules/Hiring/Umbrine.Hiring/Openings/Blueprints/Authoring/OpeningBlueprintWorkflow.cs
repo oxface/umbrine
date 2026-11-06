@@ -8,7 +8,11 @@ namespace Umbrine.Hiring.Openings.Blueprints.Authoring;
 
 public static class OpeningBlueprintWorkflow
 {
-    public const string DefinitionVersion = "opening-blueprint-authoring-v1";
+    public const string CheckpointVersion = "opening-blueprint-authoring-v1";
+
+    /// <summary>Provenance for new operations; compatible edits must not change CheckpointVersion or executor identities.</summary>
+    public static AuthoringExecutionRevision ExecutionRevision { get; } =
+        new(CheckpointVersion, 1, [OpeningBlueprintDraftAgent.PromptVersion]);
 
     public static Workflow Build(
         IChatClient client,
@@ -21,7 +25,7 @@ public static class OpeningBlueprintWorkflow
             OpeningBlueprintContent,
             OpeningBlueprintReviewRequest
         >(
-            DefinitionVersion,
+            CheckpointVersion,
             OpeningBlueprintDraftAgent.Create(client, model, options, history),
             OpeningBlueprintDraftAgent.CreateMessage,
             OpeningBlueprintDraftAgent.ReadProposal,

@@ -1,3 +1,4 @@
+import { screeningOutcomeKey } from './screening/api';
 import { InterviewPreparationView } from './preparation/InterviewPreparationView';
 import { useState } from 'react';
 import { ArrowUpRightIcon, FileTextIcon } from 'lucide-react';
@@ -25,9 +26,11 @@ import { considerationsApi, type ConsiderationDetail } from './api';
 export function ConsiderationView({
   organizationSlug,
   considerationSlug,
+  initialTab,
 }: {
   organizationSlug: string;
   considerationSlug: string;
+  initialTab?: 'preparation' | 'brief';
 }) {
   const account = useAccount();
   const { t } = useTranslation('hiring');
@@ -39,16 +42,24 @@ export function ConsiderationView({
   });
   return (
     <QueryContent state={query} loading={t(($) => $['cases.loading'])}>
-      {(record) => <ConsiderationRecord organizationSlug={organizationSlug} initial={record} />}
+      {(record) => (
+        <ConsiderationRecord
+          organizationSlug={organizationSlug}
+          initial={record}
+          initialTab={initialTab}
+        />
+      )}
     </QueryContent>
   );
 }
 function ConsiderationRecord({
   organizationSlug,
   initial,
+  initialTab,
 }: {
   organizationSlug: string;
   initial: ConsiderationDetail;
+  initialTab?: 'preparation' | 'brief';
 }) {
   const account = useAccount();
   const client = useQueryClient();
@@ -70,9 +81,13 @@ function ConsiderationRecord({
       }),
     loadRecord: () => considerationsApi.get(organizationSlug, initial.slug),
     onSaved: () =>
-      client.invalidateQueries({
-        queryKey: ['candidate-brief', account.user.id, organizationSlug, initial.slug],
-      }),
+      Promise.all(
+        ['candidate-brief', 'screening-decision'].map((key) =>
+          client.invalidateQueries({
+            queryKey: [key, account.user.id, organizationSlug, initial.slug],
+          }),
+        ),
+      ),
   });
   const refreshCv = useMutation({
     meta: { errorDisplay: 'inline' },
@@ -125,6 +140,9 @@ function ConsiderationRecord({
             {initial.opening.name || t(($) => $['openings.untitled'])}{' '}
             <ArrowUpRightIcon aria-hidden="true" className="inline size-4" />
           </Link>
+          <Badge variant="secondary" className="justify-self-start">
+            {t(($) => $[screeningOutcomeKey(editor.record.screeningOutcome)])}
+          </Badge>
           {editor.record.isArchived && <Badge>{t(($) => $['record.archived'])}</Badge>}
         </div>
         {permissions.canMaintainConsiderations && (
@@ -139,6 +157,7 @@ function ConsiderationRecord({
       <p className="m-0 text-sm text-muted-foreground">{t(($) => $['cases.caseHelp'])}</p>
       <ErrorMessage error={archive.error ?? refreshCv.error ?? permissions.error} />
       <RecordTabs
+        defaultValue={initialTab}
         keepMounted
         label={t(($) => $['cases.title'])}
         items={[

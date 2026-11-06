@@ -2,6 +2,7 @@ using System.Text.Json;
 using Gloaming.ActorIdentity;
 using Gloaming.Auditing.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using Umbrine.Contracts;
 using Umbrine.Hiring.Contracts.Criteria;
 using Umbrine.Hiring.Contracts.Openings;
@@ -32,18 +33,22 @@ internal sealed class OpeningsService(
     {
         await authorization.EnsureCanViewOpeningsAsync(cancellationToken);
         var offset = page.Offset;
-        if (sort is not (null or "" or "name"))
+        if (sort is not (null or "" or "name" or "code"))
             throw new HiringValidationException("collection.sort.invalid");
         var query = OpeningsFilters.Apply(OpeningsQueries.Current(db), search);
         var count = await query.CountAsync(cancellationToken);
-        var ordered = descending
-            ? query.OrderByDescending(x => x.Name)
-            : query.OrderBy(x => x.Name);
+        var ordered = (sort, descending) switch
+        {
+            ("code", true) => query.OrderByDescending(x => x.Code),
+            ("code", false) => query.OrderBy(x => x.Code),
+            (_, true) => query.OrderByDescending(x => x.Name),
+            _ => query.OrderBy(x => x.Name),
+        };
         var items = await ordered
             .ThenBy(x => x.Id)
             .Skip(offset)
             .Take(page.PageSize)
-            .Select(x => new OpeningSummary(x.Slug, x.Name))
+            .Select(x => new OpeningSummary(x.CodeSlug ?? x.Slug, x.Name) { Code = x.Code })
             .ToArrayAsync(cancellationToken);
         return new(items, page.PageIndex, page.PageSize, count);
     }
@@ -65,10 +70,11 @@ internal sealed class OpeningsService(
     {
         await authorization.EnsureCanViewOpeningsAsync(cancellationToken);
         return await GetDetailAsync(
-            await db
-                .Openings.AsNoTracking()
+            await OpeningsQueries
+                .ForSlug(db, slug)
+                .AsNoTracking()
                 .AsSplitQuery()
-                .SingleOrDefaultAsync(x => x.Slug == slug, cancellationToken)
+                .SingleOrDefaultAsync(cancellationToken)
                 ?? throw new OpeningNotFoundException(),
             cancellationToken
         );
@@ -91,6 +97,16 @@ internal sealed class OpeningsService(
             throw new HiringConflictException();
         // Resolve before adopting, so invalid or unauthorized references never enter the saved draft.
         var source = await sources.ResolveAsync(request.Content, cancellationToken);
+        var alias = OpeningCode.ToAlias(request.Content.Code);
+        if (
+            alias is not null
+            && await db.OpeningAddresses.AnyAsync(
+                x => x.Slug == alias && x.OpeningId != opening.Id,
+                cancellationToken
+            )
+        )
+            throw new HiringValidationException("hiring.opening.code-in-use");
+
         opening.Save(request.Content);
         var detail = ToDetail(opening, source);
         StageHistory(opening, detail, "opening.draft-saved");
@@ -158,7 +174,7 @@ internal sealed class OpeningsService(
         if (db.Database.CurrentTransaction is null)
             throw new InvalidOperationException("Opening adoption requires a transaction.");
         await sources.ResolveAsync(content, cancellationToken);
-        target.Opening.Save(content);
+        target.Opening.Save(content with { Code = target.Opening.Code });
         var detail = await GetDetailAsync(target.Opening, cancellationToken);
         StageHistory(target.Opening, detail, "opening.proposal-applied", conversationId);
         await SaveChangesAsync(cancellationToken);
@@ -169,9 +185,10 @@ internal sealed class OpeningsService(
         string slug,
         CancellationToken cancellationToken
     ) =>
-        await db
-            .Openings.AsSplitQuery()
-            .SingleOrDefaultAsync(x => x.Slug == slug, cancellationToken)
+        await OpeningsQueries
+            .ForSlug(db, slug)
+            .AsSplitQuery()
+            .SingleOrDefaultAsync(cancellationToken)
         ?? throw new OpeningNotFoundException();
 
     private async Task<OpeningDetail> GetDetailAsync(
@@ -185,7 +202,7 @@ internal sealed class OpeningsService(
 
     private static OpeningDetail ToDetail(Opening opening, OpeningSource source) =>
         new(
-            opening.Slug,
+            opening.UrlSlug,
             opening.Version,
             opening.ToDraft(),
             OpeningSources.Version(source),
@@ -224,6 +241,17 @@ internal sealed class OpeningsService(
         try
         {
             await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException error)
+            when (error.GetBaseException()
+                    is PostgresException
+                    {
+                        SqlState: PostgresErrorCodes.UniqueViolation,
+                        ConstraintName: "PK_opening_addresses"
+                    }
+            )
+        {
+            throw new HiringValidationException("hiring.opening.code-in-use");
         }
         catch (DbUpdateConcurrencyException)
         {

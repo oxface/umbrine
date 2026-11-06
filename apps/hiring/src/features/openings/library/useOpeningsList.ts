@@ -31,6 +31,11 @@ export function useOpeningsList(organizationSlug: string) {
   });
   const columns: ColumnDef<typeof collectionTableFeatures, Summary>[] = [
     {
+      id: 'code',
+      header: t(($) => $['openings.code']),
+      accessorFn: (row) => row.code || '—',
+    },
+    {
       id: 'name',
       header: t(($) => $['openings.name']),
       accessorFn: (row) => row.name || t(($) => $['openings.untitled']),

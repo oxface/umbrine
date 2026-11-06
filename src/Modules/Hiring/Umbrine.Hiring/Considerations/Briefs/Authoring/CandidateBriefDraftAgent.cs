@@ -98,6 +98,7 @@ public static class CandidateBriefDraftAgent
             client,
             new ChatClientAgentOptions
             {
+                // Checkpoint identity: keep stable across compatible code and prompt revisions.
                 Id = "hiring-candidate-brief-v3",
                 Name = "HiringCandidateBrief",
                 ChatOptions = request,

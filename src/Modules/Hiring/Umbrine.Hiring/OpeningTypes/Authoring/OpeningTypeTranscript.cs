@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Gloaming.Conversations.EntityFrameworkCore;
+using Umbrine.Hiring.Authoring;
 using Umbrine.Hiring.Contracts.OpeningTypes;
 using Umbrine.Hiring.Persistence;
 
@@ -32,7 +33,13 @@ internal sealed class OpeningTypeTranscript(
             type,
             1,
             JsonSerializer.SerializeToElement(
-                new Payload(text, proposal),
+                new Payload(
+                    text,
+                    proposal,
+                    type is "instruction" or "proposal"
+                        ? OpeningTypeAuthoringWorkflow.ExecutionRevision
+                        : null
+                ),
                 JsonSerializerOptions.Web
             ),
             at,
@@ -84,5 +91,9 @@ internal sealed class OpeningTypeTranscript(
             throw new InvalidOperationException("Unsupported opening type transcript entry.");
     }
 
-    private sealed record Payload(string Text, OpeningTypeProposal? Proposal);
+    private sealed record Payload(
+        string Text,
+        OpeningTypeProposal? Proposal,
+        AuthoringExecutionRevision? ExecutionRevision = null
+    );
 }

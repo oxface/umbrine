@@ -37,7 +37,7 @@ export async function verifyEnvironment(origins) {
 export async function signIn(browser, origins, identityOrigin, username, password) {
   const context = await browser.newContext({ ignoreHTTPSErrors: true });
   const page = await context.newPage();
-  await page.goto(origins.organization);
+  await page.goto(origins.organization, { waitUntil: 'domcontentloaded' });
   await page.getByRole('link', { name: 'Sign in or create an account', exact: true }).click();
   await page.locator('#username').waitFor();
   const loginUrl = new URL(page.url());
@@ -55,7 +55,7 @@ export async function signIn(browser, origins, identityOrigin, username, passwor
   // so a shared application cookie cannot hide a missing redirect URI in a persisted realm.
   for (const value of Object.values(origins)) {
     await context.clearCookies({ name: /^__Host-umbrine/ });
-    await page.goto(value);
+    await page.goto(value, { waitUntil: 'domcontentloaded' });
     await page.getByRole('link', { name: 'Sign in or create an account', exact: true }).click();
     await page.waitForURL((url) => url.origin === value, { timeout: 30_000 });
     const portalSession = await context.request.get(`${value}/api/session`);

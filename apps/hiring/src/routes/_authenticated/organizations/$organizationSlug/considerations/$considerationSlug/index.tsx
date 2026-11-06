@@ -2,14 +2,21 @@ import { createFileRoute } from '@tanstack/react-router';
 import { ConsiderationView } from '@/features/considerations/ConsiderationView';
 export const Route = createFileRoute(
   '/_authenticated/organizations/$organizationSlug/considerations/$considerationSlug/',
-)({ component: RouteComponent });
+)({
+  validateSearch: (search: Record<string, unknown>): { tab?: 'preparation' | 'brief' } => ({
+    tab: search.tab === 'preparation' || search.tab === 'brief' ? search.tab : undefined,
+  }),
+  component: RouteComponent,
+});
 function RouteComponent() {
   const { organizationSlug, considerationSlug } = Route.useParams();
+  const { tab } = Route.useSearch();
   return (
     <ConsiderationView
-      key={organizationSlug + considerationSlug}
+      key={organizationSlug + considerationSlug + tab}
       organizationSlug={organizationSlug}
       considerationSlug={considerationSlug}
+      initialTab={tab}
     />
   );
 }

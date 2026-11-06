@@ -31,5 +31,8 @@ internal static class OpeningProjections
                     RevisionOverride = requirement.RevisionOverride,
                 })
                 .ToArray()
-        );
+        )
+        {
+            Code = opening.Code,
+        };
 }

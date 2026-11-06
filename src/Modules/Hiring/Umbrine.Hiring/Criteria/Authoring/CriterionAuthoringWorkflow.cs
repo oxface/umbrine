@@ -9,8 +9,12 @@ namespace Umbrine.Hiring.Criteria.Authoring;
 
 public static class CriterionAuthoringWorkflow
 {
-    public const string DefinitionVersion = "criterion-authoring-v9";
-    private const string StateScope = DefinitionVersion;
+    public const string CheckpointVersion = "criterion-authoring-v9";
+    private const string StateScope = CheckpointVersion;
+
+    /// <summary>Provenance for new operations; compatible edits must not change CheckpointVersion or executor identities.</summary>
+    public static AuthoringExecutionRevision ExecutionRevision { get; } =
+        new(CheckpointVersion, 1, [CriterionDraftAgent.PromptVersion]);
 
     public static Workflow Build(
         IChatClient client,
@@ -33,7 +37,7 @@ public static class CriterionAuthoringWorkflow
 
         return draft
             .AddTo(new WorkflowBuilder(prepare))
-            .WithName(DefinitionVersion)
+            .WithName(CheckpointVersion)
             .AddEdge(prepare, draft.Input)
             .AddEdge(draft.Output, proposal)
             .AddEdge(proposal, review)

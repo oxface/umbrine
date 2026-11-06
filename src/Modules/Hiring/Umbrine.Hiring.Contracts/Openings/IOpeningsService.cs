@@ -44,6 +44,9 @@ public sealed record OpeningDraft(
     IList<OpeningRequirementDraft> Requirements
 )
 {
+    /// <summary>Optional human-assigned requisition/reference code. AI adoption preserves this metadata.</summary>
+    public string Code { get; init; } = "";
+
     // Native EF materialization needs an empty path for nested complex values/collections.
     private OpeningDraft()
         : this(
@@ -79,7 +82,10 @@ public sealed record OpeningDetail(
     OpeningSource Source
 );
 
-public sealed record OpeningSummary(string Slug, string Name);
+public sealed record OpeningSummary(string Slug, string Name)
+{
+    public string Code { get; init; } = "";
+}
 
 public sealed record SaveOpeningDraft(
     OpeningDraft Content,

@@ -48,6 +48,7 @@ export function useInterviewContentList(organizationSlug: string, criterionSlug?
       return navigate({
         to: '/organizations/$organizationSlug/interview-content/$itemSlug',
         params: { organizationSlug, itemSlug: result.slug },
+        search: { fromCriterion: criterionSlug },
       });
     },
   });

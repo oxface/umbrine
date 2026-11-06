@@ -19,9 +19,11 @@ import { InterviewContentRevisions } from '../revisions/InterviewContentRevision
 export function InterviewContentItemView({
   organizationSlug,
   itemSlug,
+  fromCriterion,
 }: {
   organizationSlug: string;
   itemSlug: string;
+  fromCriterion?: string;
 }) {
   const { t } = useTranslation('hiring');
   const account = useAccount();
@@ -35,19 +37,13 @@ export function InterviewContentItemView({
   });
   return (
     <div className="grid min-w-0 gap-6">
-      <Link
-        to="/organizations/$organizationSlug/interview-content"
-        params={{ organizationSlug }}
-        className="text-sm text-muted-foreground hover:text-foreground"
-      >
-        ← {t(($) => $['content.title'])}
-      </Link>
       <QueryContent state={query} loading={t(($) => $['content.loading'])}>
         {(record) => (
           <InterviewContentRecord
             key={`${organizationSlug}:${itemSlug}`}
             organizationSlug={organizationSlug}
             initial={record}
+            fromCriterion={fromCriterion}
             canMaintain={permissions.canMaintainContent}
           />
         )}
@@ -60,16 +56,46 @@ function InterviewContentRecord({
   organizationSlug,
   initial,
   canMaintain,
+  fromCriterion,
 }: {
   organizationSlug: string;
   initial: ContentItem;
   canMaintain: boolean;
+  fromCriterion?: string;
 }) {
   const { t } = useTranslation('hiring');
   const editor = useInterviewContentEditor(organizationSlug, initial, canMaintain);
   const record = editor.record;
+  const origin = record.sources.find((source) => source.criterionSlug === fromCriterion);
+  const returnCriteria = origin ? [origin] : record.sources;
+
   return (
     <div className="grid min-w-0 gap-6">
+      <nav
+        aria-label={t(($) => $['content.returnToCriteria'])}
+        className="flex flex-wrap gap-x-4 gap-y-2"
+      >
+        {returnCriteria.length ? (
+          returnCriteria.map((source) => (
+            <Link
+              key={source.criterionSlug}
+              to="/organizations/$organizationSlug/interview-content/criteria/$criterionSlug"
+              params={{ organizationSlug, criterionSlug: source.criterionSlug }}
+              className="text-sm text-muted-foreground hover:text-foreground"
+            >
+              ← {source.content.name || t(($) => $['untitled'])}
+            </Link>
+          ))
+        ) : (
+          <Link
+            to="/organizations/$organizationSlug/interview-content"
+            params={{ organizationSlug }}
+            className="text-sm text-muted-foreground hover:text-foreground"
+          >
+            ← {t(($) => $['content.title'])}
+          </Link>
+        )}
+      </nav>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="mb-2 wrap-break-word">
@@ -151,7 +177,11 @@ function InterviewContentRecord({
             value: 'revisions',
             label: t(($) => $['revisions']),
             content: (
-              <InterviewContentRevisions organizationSlug={organizationSlug} record={record} />
+              <InterviewContentRevisions
+                organizationSlug={organizationSlug}
+                record={record}
+                fromCriterion={origin?.criterionSlug}
+              />
             ),
           },
         ]}

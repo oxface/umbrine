@@ -12,10 +12,12 @@ export function InterviewContentRevisionView({
   organizationSlug,
   itemSlug,
   revisionNumber,
+  fromCriterion,
 }: {
   organizationSlug: string;
   itemSlug: string;
   revisionNumber: string;
+  fromCriterion?: string;
 }) {
   const { t } = useTranslation('hiring');
   const account = useAccount();
@@ -29,6 +31,7 @@ export function InterviewContentRevisionView({
       <Navigate
         to="/organizations/$organizationSlug/interview-content/$itemSlug"
         params={{ organizationSlug, itemSlug }}
+        search={{ fromCriterion }}
         replace
       />
     );
@@ -38,6 +41,7 @@ export function InterviewContentRevisionView({
       <Link
         to="/organizations/$organizationSlug/interview-content/$itemSlug"
         params={{ organizationSlug, itemSlug }}
+        search={{ fromCriterion }}
       >
         {t(($) => $['content.backToCurrent'])}
       </Link>

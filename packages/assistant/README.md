@@ -16,7 +16,8 @@ actions. Failed requests leave instructions available for another explicit attem
 Earlier proposal content uses shared Base UI collapsibles; the application supplies the typed
 content renderer. This package never parses native model context or technical executor traces.
 
-`AssistantWorkspace` places an editor and assistant side by side from the `lg` breakpoint.
+`AssistantWorkspace` opens with the editor/content at full width. From the `lg` breakpoint,
+its layout switch offers full-width content, full-width assistant and a side-by-side split view.
 Smaller screens use a sticky Definition/Assistant view switch instead of putting the assistant
 after a long form. Controlled Base UI collapsibles keep both views mounted, so switching,
 record tabs and resizing preserve unsent instructions and the application-owned conversation.

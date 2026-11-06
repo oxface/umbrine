@@ -47,7 +47,7 @@ internal sealed class CandidateBriefConversations(
             .Where(x =>
                 x.ConsiderationId == target.ConsiderationId
                 && x.OwnerId == owner
-                && x.WorkflowVersion == CandidateBriefWorkflow.DefinitionVersion
+                && x.WorkflowVersion == CandidateBriefWorkflow.CheckpointVersion
             )
             .OrderByDescending(x => x.UpdatedAt)
             .ThenByDescending(x => x.Id)
@@ -88,7 +88,7 @@ internal sealed class CandidateBriefConversations(
             OwnerId = authorization.CurrentUserId,
             InputVersion = version,
             InputSourceVersion = target.SourceVersion,
-            WorkflowVersion = CandidateBriefWorkflow.DefinitionVersion,
+            WorkflowVersion = CandidateBriefWorkflow.CheckpointVersion,
             Model = CandidateBriefDraftAgent.DefaultModel,
             UpdatedAt = clock.GetUtcNow(),
         };
@@ -280,7 +280,7 @@ internal sealed class CandidateBriefConversations(
             row =
                 await db
                     .CandidateBriefConversations.FromSqlInterpolated(
-                        $"SELECT * FROM hiring.candidate_brief_conversations WHERE \"OrganizationId\" = {db.RequiredOrganization} AND \"Id\" = {conversationId} AND \"ConsiderationId\" = {considerationId} AND \"OwnerId\" = {owner} AND \"WorkflowVersion\" = {CandidateBriefWorkflow.DefinitionVersion} FOR UPDATE NOWAIT"
+                        $"SELECT * FROM hiring.candidate_brief_conversations WHERE \"OrganizationId\" = {db.RequiredOrganization} AND \"Id\" = {conversationId} AND \"ConsiderationId\" = {considerationId} AND \"OwnerId\" = {owner} AND \"WorkflowVersion\" = {CandidateBriefWorkflow.CheckpointVersion} FOR UPDATE NOWAIT"
                     )
                     .SingleOrDefaultAsync(cancellationToken)
                 ?? throw new ConsiderationNotFoundException();

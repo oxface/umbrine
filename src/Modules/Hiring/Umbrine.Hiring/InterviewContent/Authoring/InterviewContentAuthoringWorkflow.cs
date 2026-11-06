@@ -9,7 +9,11 @@ namespace Umbrine.Hiring.InterviewContent.Authoring;
 /// <summary>Native single-item drafting and durable typed human review.</summary>
 public static class InterviewContentAuthoringWorkflow
 {
-    public const string DefinitionVersion = "interview-content-authoring-v5";
+    public const string CheckpointVersion = "interview-content-authoring-v5";
+
+    /// <summary>Provenance for new operations; compatible edits must not change CheckpointVersion or executor identities.</summary>
+    public static AuthoringExecutionRevision ExecutionRevision { get; } =
+        new(CheckpointVersion, 2, [InterviewContentDraftAgent.PromptVersion]);
 
     public static Workflow Build(
         IChatClient client,
@@ -22,7 +26,7 @@ public static class InterviewContentAuthoringWorkflow
             InterviewContentProposal,
             InterviewContentReviewRequest
         >(
-            DefinitionVersion,
+            CheckpointVersion,
             InterviewContentDraftAgent.Create(client, model, options, history),
             InterviewContentDraftAgent.CreateMessage,
             (response, input) =>

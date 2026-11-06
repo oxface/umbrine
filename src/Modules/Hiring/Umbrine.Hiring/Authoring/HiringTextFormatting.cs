@@ -102,7 +102,7 @@ internal sealed partial class HiringTextFormatting(
     private async Task EnsureCanFormatOpeningAsync(string slug, CancellationToken cancellationToken)
     {
         await openings.EnsureCanMaintainOpeningsAsync(cancellationToken);
-        if (!await db.Openings.AnyAsync(x => x.Slug == slug, cancellationToken))
+        if (!await OpeningsQueries.ForSlug(db, slug).AnyAsync(cancellationToken))
             throw new OpeningNotFoundException();
     }
 

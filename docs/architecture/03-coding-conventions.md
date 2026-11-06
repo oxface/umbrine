@@ -70,6 +70,12 @@ when it is also needed by business Apply. Use native MAF tools, history, checkpo
 workflow execution as described in the [inference guide](implementation/03-inference-evals-implementation.md).
 Add tools to a workflow when it needs retrieval/actions, rather than to make every agent look alike.
 
+Workflow checkpoint contracts are independent of implementation and prompt revisions. Compatible
+edits keep graph/executor/agent identities, state keys and serialized contracts stable; record
+execution provenance separately and verify retained checkpoints before changing recovery contracts.
+Follow the [checkpoint compatibility policy](implementation/03-inference-evals-implementation.md#checkpoint-compatibility-and-execution-revisions)
+for version increments, breaking changes and baseline maintenance.
+
 ## Migration lifecycle
 
 Once a migration has run against a persistent database, retain its ID and operations. Add a new

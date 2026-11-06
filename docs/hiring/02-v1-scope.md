@@ -28,6 +28,11 @@ preparation with AI and subject-expert review support company-side work alongsid
 recruiting system. This increment adds no candidate-facing UI, candidate progression, automatic
 synchronization or new inference workflow. Founder manual acceptance remains pending.
 
+The [human screening decision increment](03-candidates-and-briefs-implementation.md#human-screening-decision)
+records proceed/reject outcomes for one Opening consideration beside its brief, with required
+reasons and retained evidence. It does not implement the configurable pipeline or the later
+assessment approver's decision described below.
+
 ## Team interviews and approver decisions
 
 Support for multiple interviewers, independent feedback and the configured approver's commented progression decision is required for v1. A solo interviewer remains valid and may cover several assessment areas under the [expertise and coverage rules](02-assessment.md#interviewer-expertise-and-coverage). Each interviewer can use the required assessment-drafting assistance within their own permitted context; the [independent-feedback boundaries](02-assessment.md#independent-contributions-and-decision-review) also apply to AI.
@@ -80,7 +85,7 @@ V1 requires both a reusable interview plan and a candidate brief under the [owni
 - **Plan/blueprint:** editable assessment areas, ordered sections, an overall interview budget, per-section budgets and participant responsibilities/handoffs based on the Opening. It is reusable independently of candidates and named interviewers; concrete content selection belongs to interview preparation.
 - **Brief:** editable candidate-specific preparation relating the CV and selected notes to the Opening, including claims and gaps or uncertainty to verify.
 
-The Opening remains the reference for the candidate brief. Using a selected interview plan as context for AI brief generation remains deferred beyond v1. This does not prevent interview preparation from using the blueprint: preparation selects concrete material for the actual candidate and participants, with estimated-duration and suitability warnings. The brief's evidence gaps and the blueprint's intended assessment coverage remain distinct. Estimated duration and descriptive technology context are delivered by the [library metadata increment](03-interview-content-timing-and-scope.md). Manual/AI blueprint assembly is delivered by the [blueprint increment](03-opening-interview-blueprint-implementation.md); candidate briefs and their private source context are delivered by the [candidate increment](03-candidates-and-briefs-implementation.md). The [manual preparation increment](03-interview-preparation-implementation.md) delivers named participants, published content selection and advisory feasibility checks. Assisted selection, participant sharing and personal/organization method libraries remain pending focused slices.
+The Opening remains the reference for the candidate brief. Using a selected interview plan as context for AI brief generation remains deferred beyond v1. This does not prevent interview preparation from using the blueprint: preparation selects concrete material for the actual candidate and participants, with estimated-duration and suitability warnings. The brief's evidence gaps and the blueprint's intended assessment coverage remain distinct. Estimated duration and descriptive technology context are delivered by the [library metadata increment](03-interview-content-timing-and-scope.md). Manual/AI blueprint assembly is delivered by the [blueprint increment](03-opening-interview-blueprint-implementation.md); candidate briefs and their private source context are delivered by the [candidate increment](03-candidates-and-briefs-implementation.md). The [preparation increment](03-interview-preparation-implementation.md) delivers manual/assisted named participant and published-content selection, advisory feasibility checks and explicit handoff to reusable material authoring. Participant sharing and personal/organization method libraries remain pending focused slices.
 
 ## Assessment inputs
 

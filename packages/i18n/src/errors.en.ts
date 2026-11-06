@@ -1,4 +1,7 @@
 export default {
+  'hiring.screening.invalid': 'Check the screening decision and try again.',
+  'hiring.screening.reason-required': 'A reason is required for rejection or reconsideration.',
+
   'hiring.preparation.invalid':
     'Review section assignments and selected material against the current blueprint.',
   'hiring.preparation.participant-unavailable':
@@ -71,7 +74,23 @@ export default {
   'inference.unavailable': 'AI assistance is not configured. Manual editing remains available.',
   'inference.failed':
     'The assistant could not complete this request. Your saved draft is unchanged.',
-  'inference.allowance': 'Inference is unavailable or its configured allowance has been exhausted.',
+  'inference.allowance-unconfigured':
+    'AI allowance is not configured or has been disabled. Contact your administrator.',
+  'inference.installation-call-limit':
+    'The installation’s monthly AI request allowance has been reached. Contact support.',
+  'inference.installation-token-limit':
+    'The installation has insufficient AI allowance for this request. Contact support.',
+  'inference.organization-call-limit':
+    'Your organization’s monthly AI request allowance has been reached. Contact your administrator.',
+  'inference.organization-token-limit':
+    'Your organization has insufficient AI allowance for this request. Contact your administrator.',
+  'inference.input-too-large':
+    'The AI working context is too large. Start a new conversation or reduce the source material.',
+  'inference.reservation-invalid': 'The AI request could not be admitted. Please try again.',
+  'hiring.opening.code-invalid':
+    'Use an Opening code of at most 100 characters without line breaks.',
+  'hiring.opening.code-in-use':
+    'This code’s URL alias is already reserved for another Opening in this organization.',
 
   'role.invalid':
     'Enter a role name of up to 100 characters and select known business permissions.',

@@ -13,6 +13,7 @@ export function useHiringPermissions(organizationSlug: string) {
     ...query,
     canMaintainCandidates: has('hiring.candidates.maintain'),
     canViewCandidates: has('hiring.candidates.view') || has('hiring.candidates.maintain'),
+    canDecideConsiderations: has('hiring.considerations.decide'),
     canMaintainConsiderations: has('hiring.considerations.maintain'),
     canViewConsiderations:
       (has('hiring.candidates.view') || has('hiring.candidates.maintain')) &&

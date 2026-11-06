@@ -21,7 +21,7 @@ public static class HiringDatabaseSetup
         await using var grants = new NpgsqlCommand(
             """
             GRANT USAGE ON SCHEMA hiring TO umbrine_customer;
-            GRANT SELECT, INSERT, UPDATE ON hiring.interview_preparations TO umbrine_customer;
+            GRANT SELECT, INSERT, UPDATE ON hiring.interview_preparations, hiring.interview_preparation_conversations TO umbrine_customer;
             GRANT SELECT, INSERT, UPDATE, DELETE ON hiring.interview_preparation_sections, hiring.interview_preparation_materials TO umbrine_customer;
             GRANT SELECT, INSERT, UPDATE ON hiring.candidates, hiring.considerations, hiring.candidate_brief_conversations TO umbrine_customer;
             GRANT SELECT, INSERT, UPDATE, DELETE ON hiring.candidate_brief_findings, hiring.candidate_brief_warnings TO umbrine_customer;
@@ -29,6 +29,7 @@ public static class HiringDatabaseSetup
             GRANT SELECT, INSERT, UPDATE ON hiring.criteria, hiring.criterion_revisions, hiring.criterion_conversations, hiring.criterion_defaults TO umbrine_customer;
             GRANT SELECT, INSERT, UPDATE ON hiring.opening_blueprints, hiring.opening_blueprint_conversations TO umbrine_customer;
             GRANT SELECT, INSERT, UPDATE, DELETE ON hiring.opening_blueprint_sections, hiring.opening_blueprint_section_criteria TO umbrine_customer;
+            GRANT SELECT, INSERT ON hiring.opening_addresses TO umbrine_customer;
             GRANT SELECT, INSERT, UPDATE ON hiring.openings, hiring.opening_conversations, hiring.opening_preparations TO umbrine_customer;
             GRANT SELECT, INSERT, UPDATE, DELETE ON hiring.interview_content, hiring.interview_content_revisions TO umbrine_customer;
             GRANT SELECT, INSERT, UPDATE ON hiring.interview_content_conversations, hiring.interview_content_batches TO umbrine_customer;

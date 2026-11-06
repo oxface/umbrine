@@ -50,6 +50,13 @@ internal sealed class CandidateAuthorization(
             throw new AccessDeniedException();
     }
 
+    internal async Task EnsureCanDecideConsiderationsAsync(CancellationToken cancellationToken)
+    {
+        await EnsureCanViewConsiderationsAsync(cancellationToken);
+        if (!await permissions.IsAllowedAsync(ConsiderationPermissions.Decide, cancellationToken))
+            throw new AccessDeniedException();
+    }
+
     internal Task<bool> CanViewAllConsiderationsAsync(CancellationToken cancellationToken) =>
         permissions.IsAllowedAsync(ConsiderationPermissions.ViewAll, cancellationToken);
 }

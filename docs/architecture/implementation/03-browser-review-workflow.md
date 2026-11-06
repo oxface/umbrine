@@ -75,6 +75,12 @@ runtime thread capacity (`Os code 11`). Run manual E2E and the complete regressi
 sequentially when the VM is constrained: close the owned reviewer browser and stop its disposable
 E2E host before starting the suite. Preserve the local host and unrelated projects.
 
+When the shared VM approaches its per-user task limit, run the isolated test host with
+`DOTNET_PROCESSOR_COUNT=2 pnpm test:e2e` (plus the usual journey selector). Keep heavy builds,
+formatting and other hosted suites sequential. Keycloak native-thread creation failures and
+Kestrel thread-pool warnings are infrastructure symptoms; inspect them before treating a login
+timeout as a product regression. Preserve unrelated running projects.
+
 ## Requested local review
 
 Start the normal local AppHost with `pnpm dev` and discover its actual public portal URL through

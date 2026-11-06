@@ -45,6 +45,11 @@ A person authorized to maintain and publish an organization's reusable Hiring cr
 **Opening**:
 A specific hiring need with its requirements and hiring process. It need not be tied to a particular project or a public advertisement.
 
+**Opening code**:
+An optional human-assigned reference, such as EG4090. It identifies an Opening in lists and search
+and supplies its preferred URL alias where possible. The immutable Opening identity is separate;
+changing or clearing the code preserves earlier links within the organization.
+
 **Hiring coordinator**:
 The person responsible for coordinating preparation of an Opening. This assignment is distinct
 from interview participation, preparation review and application permissions.

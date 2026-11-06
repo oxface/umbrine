@@ -1,8 +1,10 @@
 using System.Security.Cryptography;
 using Umbrine.Hiring.Considerations.Briefs;
+using Umbrine.Hiring.Considerations.Screening;
 using Umbrine.Hiring.Contracts.Candidates;
 using Umbrine.Hiring.Contracts.Considerations;
 using Umbrine.Hiring.Contracts.Considerations.Briefs;
+using Umbrine.Hiring.Contracts.Considerations.Screening;
 using Umbrine.Hiring.Contracts.Criteria;
 
 namespace Umbrine.Hiring.Considerations;
@@ -17,6 +19,7 @@ internal sealed class Consideration
     public Guid OwnerId { get; private set; }
     public long Version { get; private set; } = 1;
     public bool IsArchived { get; private set; }
+    public ScreeningDecision? ScreeningDecision { get; private set; }
     public string CvText { get; private set; } = "";
     public bool UsesCandidateBackgroundNotes { get; private set; }
     public string BackgroundNotes { get; private set; } = "";
@@ -48,6 +51,25 @@ internal sealed class Consideration
             UsesCandidateBackgroundNotes = includeBackgroundNotes,
             BackgroundNotes = includeBackgroundNotes ? backgroundNotes : "",
         };
+
+    internal void RecordScreeningDecision(
+        RecordScreeningDecision request,
+        Guid actor,
+        DateTimeOffset at,
+        bool wasBriefStale
+    )
+    {
+        EnsureEditable(request.ExpectedVersion);
+        ScreeningDecision = Screening.ScreeningDecision.Create(
+            request,
+            actor,
+            at,
+            BriefSourceVersion,
+            wasBriefStale,
+            ScreeningDecision
+        );
+        Version++;
+    }
 
     internal void SaveScreeningNotes(SaveScreeningNotes request)
     {

@@ -7,11 +7,13 @@ export const Route = createFileRoute(
 
 function RouteComponent() {
   const { organizationSlug, itemSlug, revisionNumber } = Route.useParams();
+  const { fromCriterion } = Route.useSearch();
   return (
     <InterviewContentRevisionView
       key={[organizationSlug, itemSlug, revisionNumber].join(':')}
       organizationSlug={organizationSlug}
       itemSlug={itemSlug}
+      fromCriterion={fromCriterion}
       revisionNumber={revisionNumber}
     />
   );

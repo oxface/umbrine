@@ -118,10 +118,20 @@ test('Interview content authors reusable questions and exercises with private du
       ),
     )
     .toEqual(['strong']);
+  await expect(
+    hiring
+      .getByRole('navigation', { name: 'Return to criterion interview content', exact: true })
+      .getByRole('link', { name: '← HTTP APIs', exact: true }),
+  ).toHaveAttribute('href', `/organizations/${slug}/interview-content/criteria/${criterion.slug}`);
   const assistant = hiring.getByRole('region', { name: 'Drafting assistant', exact: true });
-  await assistant
-    .getByLabel('Instructions', { exact: true })
-    .fill('Draft a practical discussion question; preserve my title.');
+  await expect(assistant).toBeHidden();
+  await hiring
+    .getByRole('group', { name: 'Authoring layout', exact: true })
+    .getByRole('button', { name: 'Split view', exact: true })
+    .click();
+  await expect(
+    assistant.getByLabel('Additional instructions (optional)', { exact: true }),
+  ).toHaveValue('');
   await assistant.getByRole('button', { name: 'Draft with AI', exact: true }).click();
   await expect(assistant.getByRole('button', { name: 'Apply proposal', exact: true })).toBeEnabled({
     timeout: 30_000,
@@ -140,6 +150,10 @@ test('Interview content authors reusable questions and exercises with private du
     'How do you handle duplicate client retries?',
   );
   await hiring.reload();
+  await hiring
+    .getByRole('group', { name: 'Authoring layout', exact: true })
+    .getByRole('button', { name: 'Split view', exact: true })
+    .click();
   await expect(
     assistant.getByRole('button', { name: 'Apply proposal', exact: true }),
   ).toBeEnabled();
@@ -153,7 +167,7 @@ test('Interview content authors reusable questions and exercises with private du
   // Applied content is editable, and starting another private conversation is explicit.
   await assistant.getByRole('button', { name: 'New conversation', exact: true }).click();
   await assistant
-    .getByLabel('Instructions', { exact: true })
+    .getByLabel('Additional instructions (optional)', { exact: true })
     .fill('Improve the failure follow-ups; preserve my title.');
   await assistant.getByRole('button', { name: 'Draft with AI', exact: true }).click();
   await expect(
@@ -187,14 +201,14 @@ test('Interview content authors reusable questions and exercises with private du
   await workspace.getByRole('button', { name: 'Assistant', exact: true }).click();
   await expect(assistant).toBeVisible();
   await assistant
-    .getByLabel('Instructions', { exact: true })
+    .getByLabel('Additional instructions (optional)', { exact: true })
     .fill('Unsent notes survive switching views.');
   await workspace.getByRole('button', { name: 'Definition', exact: true }).click();
   await workspace.getByRole('button', { name: 'Assistant', exact: true }).click();
-  await expect(assistant.getByLabel('Instructions', { exact: true })).toHaveValue(
-    'Unsent notes survive switching views.',
-  );
-  await assistant.getByLabel('Instructions', { exact: true }).fill('');
+  await expect(
+    assistant.getByLabel('Additional instructions (optional)', { exact: true }),
+  ).toHaveValue('Unsent notes survive switching views.');
+  await assistant.getByLabel('Additional instructions (optional)', { exact: true }).fill('');
   expect(await hiring.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
     true,
   );

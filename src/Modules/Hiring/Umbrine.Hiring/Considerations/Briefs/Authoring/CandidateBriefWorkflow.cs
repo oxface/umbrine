@@ -8,7 +8,11 @@ namespace Umbrine.Hiring.Considerations.Briefs.Authoring;
 
 public static class CandidateBriefWorkflow
 {
-    public const string DefinitionVersion = "candidate-brief-authoring-v3";
+    public const string CheckpointVersion = "candidate-brief-authoring-v3";
+
+    /// <summary>Provenance for new operations; compatible edits must not change CheckpointVersion or executor identities.</summary>
+    public static AuthoringExecutionRevision ExecutionRevision { get; } =
+        new(CheckpointVersion, 1, [CandidateBriefDraftAgent.PromptVersion]);
 
     public static Workflow Build(
         IChatClient client,
@@ -21,7 +25,7 @@ public static class CandidateBriefWorkflow
             CandidateBriefContent,
             CandidateBriefReviewRequest
         >(
-            DefinitionVersion,
+            CheckpointVersion,
             CandidateBriefDraftAgent.Create(client, model, options, history),
             CandidateBriefDraftAgent.CreateMessage,
             CandidateBriefDraftAgent.ReadProposal,

@@ -1,5 +1,6 @@
 using Umbrine.Hiring.Contracts.Considerations.Preparation;
 using Umbrine.Hiring.Contracts.Criteria;
+using Umbrine.Hiring.Contracts.InterviewContent;
 using Umbrine.Hiring.Contracts.Interviewers;
 using Umbrine.Hiring.Contracts.Openings.Blueprints;
 
@@ -12,7 +13,11 @@ internal sealed record PreparationMaterialSource(
     bool IsActive,
     bool IsLatest,
     IReadOnlySet<Guid> ExcludedPersonIds
-);
+)
+{
+    internal InterviewContentDraft Content { get; init; } =
+        new(InterviewContentKind.Question, new("", "", "", "", "", ""), []);
+}
 
 internal static class InterviewPreparationRules
 {
@@ -29,6 +34,8 @@ internal static class InterviewPreparationRules
                 || x.Materials is null
                 || x.ParticipantIds.Count > 50
                 || x.Materials.Count > 100
+                || x.DeliveryNotes is null
+                || x.DeliveryNotes.Length > 8000
                 || x.ParticipantIds.Any(id => id == Guid.Empty)
                 || x.ParticipantIds.Distinct().Count() != x.ParticipantIds.Count
                 || x.Materials.Any(m =>
@@ -36,6 +43,8 @@ internal static class InterviewPreparationRules
                     || string.IsNullOrWhiteSpace(m.Slug)
                     || m.Slug.Length > 100
                     || m.Revision < 1
+                    || m.Rationale is null
+                    || m.Rationale.Length > 4000
                     || !x.ParticipantIds.Contains(m.PersonId)
                 )
                 || x.Materials.Select(m => m.Slug).Distinct().Count() != x.Materials.Count
@@ -54,8 +63,16 @@ internal static class InterviewPreparationRules
         source.IsActive
         && !source.ExcludedPersonIds.Contains(personId)
         && pool.Members.Any(x => x.PersonId == personId && x.IsActive)
-        && pool.Coverage.Any(x =>
-            section.CriterionSlugs.Contains(x.CriterionSlug)
+        && section.CriterionSlugs.Any(slug => HasQualifiedCoverage(source, slug, personId, pool));
+
+    private static bool HasQualifiedCoverage(
+        PreparationMaterialSource source,
+        string criterionSlug,
+        Guid personId,
+        OpeningInterviewerPoolDetail pool
+    ) =>
+        pool.Coverage.Any(x =>
+            x.CriterionSlug == criterionSlug
             && source.CriterionRevisions.TryGetValue(x.CriterionSlug, out var revision)
             && revision == x.Revision
             && x.InterviewerIds.Contains(personId)
@@ -104,6 +121,7 @@ internal static class InterviewPreparationRules
                 if (available.Any(x => x.Material.EstimatedMinutes is null))
                     warnings.Add("available-duration-unknown");
                 var selected = new List<PreparationMaterialSource>();
+                var covered = new HashSet<string>(StringComparer.Ordinal);
                 foreach (var item in selection.Materials)
                 {
                     var source = material.SingleOrDefault(x =>
@@ -111,17 +129,26 @@ internal static class InterviewPreparationRules
                     );
                     if (source is null || !IsEligible(source, section, item.PersonId, pool))
                         warnings.Add("material-unavailable");
+                    if (item.IsBackup)
+                        continue;
                     if (!counted.Add(item.Slug))
                         warnings.Add("duplicate-material");
                     else if (source is not null)
+                    {
                         selected.Add(source);
+                        if (
+                            participants.Contains(item.PersonId)
+                            && IsEligible(source, section, item.PersonId, pool)
+                        )
+                            covered.UnionWith(
+                                section.CriterionSlugs.Where(slug =>
+                                    HasQualifiedCoverage(source, slug, item.PersonId, pool)
+                                )
+                            );
+                    }
                 }
 
-                if (
-                    section.CriterionSlugs.Any(slug =>
-                        !selected.Any(x => x.CriterionRevisions.ContainsKey(slug))
-                    )
-                )
+                if (section.CriterionSlugs.Any(slug => !covered.Contains(slug)))
                     warnings.Add("material-coverage-gap");
                 var known = selected.Sum(x => x.Material.EstimatedMinutes ?? 0);
                 var unknown = selected.Count(x => x.Material.EstimatedMinutes is null);
@@ -141,7 +168,8 @@ internal static class InterviewPreparationRules
                     available.Count(x => x.Material.EstimatedMinutes is null),
                     known,
                     unknown,
-                    warnings.ToArray()
+                    warnings.ToArray(),
+                    section.CriterionSlugs.Where(covered.Contains).ToArray()
                 );
             })
             .ToArray();

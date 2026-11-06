@@ -226,6 +226,11 @@ test('Opening type assistant refines catalogue choices and continues after atomi
   expect(updatedDraft.draft!.number).toBe(1);
   await hiring.setViewportSize({ width: 1440, height: 1000 });
   await expect(definition).toBeVisible();
+  await expect(assistant).toBeHidden();
+  await hiring
+    .getByRole('group', { name: 'Authoring layout', exact: true })
+    .getByRole('button', { name: 'Split view', exact: true })
+    .click();
   await expect(assistant).toBeVisible();
   await hiring.screenshot({
     path: '.artifacts/hiring/opening-type-assistant-desktop.png',

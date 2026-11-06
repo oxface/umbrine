@@ -395,3 +395,34 @@ The founder approved the candidate-source and brief-warning slice and explicitly
 manual testing round before checkpoint. Commit `8dc6c36` retains its automated verification
 evidence separately from founder manual acceptance. Subsequent work starts with
 [candidate-specific interview preparation](03-interview-preparation-implementation.md).
+
+## Human screening decision
+
+The brief tab composes a separate screening panel. `IScreeningDecisions` reads and records the
+current outcome; `hiring.considerations.decide` is independent of editing authority and still
+requires normal case and source visibility. Owning or administering an organization does not
+implicitly grant this business permission. Grant it directly or through an organization role.
+
+The consideration stores a nullable scalar complex value in ordinary columns: outcome, reason,
+actor/time, reviewed case version, evidence fingerprint and saved brief source version. Each
+recording increments the case version and atomically appends `consideration.screening-decided`
+with a full brief/source/Opening snapshot through the existing audit store. Reasons are required
+for rejection and for every later decision. Archived cases reject writes.
+
+The request carries both reviewed case and evidence versions. The client freezes those versions
+when opening the confirmation form. The service reauthorizes source access, locks the case and
+candidate, and reads a consistent source snapshot in a serializable transaction. Stale submissions
+fail without an outcome or audit write. The fingerprint includes current source identity, brief
+content and stale status, so recording a decision does not itself invalidate it, while later
+brief edits or relevant source changes do. Audit evidence remains immutable.
+
+A decision can be recorded without an AI brief. Missing/stale brief notices are advisory. No
+external ATS, candidate communication, scheduling or interview-assessment workflow is added.
+Screening outcome is visible in consideration lists and the case header; the brief panel owns
+explicit decisions and History retains earlier decisions with their evidence.
+
+
+The [verification and focused acceptance record](03-interview-preparation-implementation.md#verification-and-focused-acceptance-5-november-2026)
+covers screening reasons, independent authority, reviewed-version conflicts, unchanged shared/other
+case state, evidence history, source-change warnings and desktop/mobile operation. Founder manual
+acceptance of these decisions remains pending.
