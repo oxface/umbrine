@@ -7,7 +7,7 @@ and read the owning slice. For implementation/setup commands, use
 For AI agents, tools, context/history, workflow graphs, human input, checkpoints or evaluations,
 use Microsoft Agent Framework and Microsoft's evaluation libraries. Read
 [the inference guide](docs/architecture/implementation/03-inference-evals-implementation.md) and its linked
-[API research](docs/architecture/research/03-agent-framework-research.md) before changing those paths.
+[API reference](docs/architecture/implementation/03-agent-framework-api.md) before changing those paths.
 
 ## Readability and ownership
 

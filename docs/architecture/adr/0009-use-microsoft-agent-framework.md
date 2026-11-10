@@ -16,5 +16,5 @@ Umbrine retains domain validation, authorization, budgets, checkpoint-head selec
 business effects. Checkpointed in-process execution is distinct from distributed durable hosting;
 evaluate Microsoft's Durable Task integration when that hosting boundary is introduced.
 
-[Pinned research](../research/03-agent-framework-research.md) records the API and hosting distinctions;
+[Pinned research](../implementation/03-agent-framework-api.md) records the API and hosting distinctions;
 [the implementation guide](../implementation/03-inference-evals-implementation.md) owns delivered behavior and proof.

@@ -94,12 +94,6 @@ PostgreSQL/HTTP integration checks cover customer-issuer/missing-role refusal, C
 required reasons, transactional before/after history, revocation with retained usage, missing
 organizations, absent customer endpoints and database grant restrictions.
 
-Executed verification: all 114 PostgreSQL/HTTP integration cases, three architecture checks, the
-full isolated Playwright suite, native/editor TypeScript checks, four portal production builds,
-generated API drift, formatting and lint passed. Desktop/mobile screenshots were inspected.
-No live provider calls were made. The local AppHost was not restarted or its data changed;
-founder manual acceptance of the workforce portal remains pending.
-
 Organization activation/suspension, operational run
 inspection and explicitly authorized customer-content support remain subsequent Operator work.
 They require their own focused rules and remain production prerequisites where defined by the

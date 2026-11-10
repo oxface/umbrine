@@ -49,29 +49,3 @@ payloads in Opening history. Every review event retains its exact resolved Openi
 reviewer identity, name, timestamp and comment. Later edits preserve those events. The aggregate
 stores only the latest review metadata and hash; UI history renders the matching payload version.
 Interviewer coverage continues to report live eligibility separately.
-
-## Verification and manual acceptance
-
-Deterministic unit cases cover status, attribution and changes to the review basis. PostgreSQL
-integration cases cover transactional snapshots, changed draft rubrics, source-version refusal,
-permission/account boundaries, tenant ownership, foreign references and lock contention. The
-isolated Playwright journey uses real sign-in and CSRF, assigns team responsibilities, records a
-review, edits assessment inputs, preserves an unsent comment across refresh and checks desktop/mobile
-rendering and history. These checks make no provider calls.
-
-For manual review of an existing local Opening:
-
-1. Grant source-view permissions and Review assigned Hiring Opening preparation to the intended
-   reviewer through Organization roles/direct grants. Linking their applied Personnel record to
-   their active application membership is required to record a review.
-2. In Team and review, assign the coordinator and reviewer and save. The same person can hold both.
-3. As the assigned reviewer, acknowledge the current setup if prompted, optionally comment and record
-   review. Check the header status, attribution and Opening history.
-4. Change a target, priority, assessment note or selected rubric. Confirm Changed since review and
-   the retained previous review. A cosmetic Opening name edit should leave review current.
-5. Type a review comment, then refresh the changed basis. Confirm the comment survives and another
-   recorded review adds history without deleting the previous snapshot.
-
-Candidate interviews, candidate decision authority, scheduling and external recruiting integration
-remain subsequent slices. Broader assessment preparation, such as plans/questions, will need an
-explicit decision about inclusion in this review basis when implemented.

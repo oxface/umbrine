@@ -31,6 +31,9 @@ Retained data initially stays read-only in existing storage; [wind-down behavior
 
 **Web finding, reviewed 15 October 2026:** Azure Blob Archive is an offline tier requiring rehydration before ordinary access, with recovery latency on the order of hours. This supports the proposed delayed-recovery model but does not select an Umbrine storage or restore design. [Microsoft: Blob access tiers](https://learn.microsoft.com/en-us/azure/storage/blobs/access-tiers-overview/)
 
-## Evidence limits and reference
+## Production verification boundary
 
-These external findings were recorded on 15 October 2026 and were not freshly verified during cleanup. [Folio trial evidence](research/03-reuse-evidence.md#hosting-evidence) does not establish Umbrine readiness. [Aspire ACA deployment](https://aspire.dev/deployment/azure/aca-deployment-aspire-cli/) is the retained reference for the intended deployment path.
+Local verification and library/package checks do not establish production readiness. Validate the
+actual Azure identity, callbacks, secrets/key storage, ingress, migrations and worker lifecycle
+before deployment. [Aspire ACA deployment](https://aspire.dev/deployment/azure/aca-deployment-aspire-cli/)
+is the reference for the selected delivery path.

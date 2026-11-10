@@ -1,9 +1,7 @@
 # Criterion library and assisted authoring
 
-Implementation record, 29 October 2026. This delivers the first record-owned Hiring authoring
-flow from [the design](03-first-authoring-design.md). Questions, Openings and candidates remain
-subsequent slices. The
-[Opening type implementation](03-opening-types-implementation.md) records the subsequent increment.
+Current criterion library, manual/assisted authoring and publication.
+[Definition behavior](02-definitions.md) owns the business rules.
 
 ## Library and revisions
 
@@ -163,51 +161,7 @@ The isolated E2E AppHost explicitly selects a deterministic provider transport. 
 mode is rejected outside Development, receives no Foundry secrets and is never selected by the
 local AppHost. Both E2E and integration tests exercise actual PostgreSQL allowance enforcement; the Hiring journey explicitly funds its disposable organization through the workforce API.
 
-## Verification
-
-Verification on 29 October 2026 passed 140 ordinary .NET checks, including 21 new Hiring and
-allowance integration cases; three explicitly selected hosted tests remained unselected by the
-ordinary suite. All fourteen browser journeys passed, followed by a focused final Hiring rerun
-covering native checkpoint resumption, input preservation across tabs, stale proposals after an
-intervening edit to background notes, private adoption provenance, immutable revision reads, audit snapshots,
-server search/sort/pagination and mobile cards. Desktop/mobile screenshots were inspected.
-
-The focused live `refine-description` case passed deterministic execution/domain/preservation
-checks and all three judges within the four-call profile: domain quality passed, relevance 4/5,
-coherence 5/5. It used the agent's Terra default and Sol judges. Native artifacts are under
-`.artifacts/evals/20261029T041813190Z-5a2aa08e/`; this single case is not a new full quality
-regression. Ordinary integration/browser tests use controlled providers and no paid inference.
-
-Locked restore, Debug/Release builds, frontend/editor/E2E type checks, all portal production
-builds, native OpenAPI/client drift, formatting/lint and both module model/migration drift checks
-passed. The final provider metadata assertion verifies the native Foundry adapter exposes its
-resolved deployment alias; the database-backed resumption case retains that alias through
-refinement and adoption. Test stacks and disposable containers were cleaned up. The developer
-database/Keycloak realm was not changed by these isolated journeys.
-
-The scope-aware follow-up adds description-only and rubric-only cases with unfinished unrelated
-fields to the native evaluation suite. It uses agent prompt `criterion-v5`, the same output schema,
-quality rubric `criterion-quality-v2` and scorer `criterion-native-v4`. Offline evaluation now
-covers nine cases. Profile budgets were updated to 9 generation calls, 36 full judged calls and
-72 explicit two-model comparison calls; ordinary CI remains unpaid.
-
-Live scope checks under the updated prompt/judge passed for `description-only-incomplete`,
-`rubric-only-incomplete` and `refine-description`: execution, domain validity, preservation and
-domain quality all passed; each received relevance 4/5 and coherence 5/5. Their native reports
-are `.artifacts/evals/20261029T043331290Z-0e864bb7/`,
-`.artifacts/evals/20261029T043353522Z-03b9f151/` and
-`.artifacts/evals/20261029T043417280Z-202bfae9/`.
-
-The updated domain judge initially matched 7/8 calibration hypotheses. It correctly exposed an
-ambiguity in the positive `harmless-paraphrase` fixture: moving “with guidance” to the beginning
-could lower the threshold for explaining methods/status codes. That fixture now keeps guidance
-attached to endpoint design, with the correction recorded in its label rationale. The one-case
-recheck passed (`.artifacts/evals/20261029T043309286Z-7fea4f39/`); its edited validation row is no
-longer an untouched held-out check. The other seven rows were unchanged. No judge rule or
-negative expectation was weakened to obtain agreement. These runs used 25 provider calls in
-total, including the initial smoke check, initial calibration, correction and three scoped checks.
-
-## Review follow-up
+## Service and proposal boundaries
 
 Hiring's root view only auto-selects a sole organization or directs the user to the shell's
 selector. Organization management opens the Organization portal. `CriterionRevisionView`
@@ -227,23 +181,7 @@ Proposal scope is an edit mask for the criterion identified by the authorized UR
 identifier. A criterion revision currently has one rubric: its ordered proficiency levels.
 `Rubric` therefore selects all those levels; individual-level selection is not implemented.
 
-The evaluation dataset now has thirteen scenarios, including two explicitly PDF-informed synthetic
-cases: duplicate Code Quality None/Basic reconciliation and combined development/SDLC scope
-without importing source averaging or seniority targets, plus a detailed source-description
-preservation case. See [dataset coverage](../../tests/Umbrine.InferenceEvals/Hiring/Criteria/README.md).
-The two PDF-informed additions have not had a live provider/judge run. Budgets are now 13 generation calls,
-52 judged calls and 104 explicit two-model comparison calls. Earlier recorded live results apply
-to the earlier case selection, not these additions or whole-PDF ingestion/matching.
-
-Follow-up verification passed 143 ordinary .NET tests, including persisted-policy concurrency,
-revocation without a restart, refusal after global suspension and denial of policy writes by the
-customer database login. All eleven offline fixtures passed with zero provider calls. The isolated
-native-hosted Playwright suite passed, including sole-organization selection, multiple-organization
-header selection and navigation to Organization management. All portal production builds,
-frontend/E2E type checks, formatting, lint, OpenAPI drift and inference migration drift passed.
-The staged review snapshot was preserved; these review changes remain in the working tree.
-
-## Shared feedback, navigation and organization scale defaults
+## Shared feedback and organization scale defaults
 
 The Hiring portal now offers a left navigation drawer using the shared Base UI Sheet, including
 criteria and organization criterion defaults. The same drawer works on mobile. The record header
@@ -264,57 +202,9 @@ the current default scale; existing drafts/revisions and their later refinements
 scale. Concurrent changes fail with a conflict. Accepted changes append a versioned semantic audit
 entry in the same transaction. No legacy content conversion or backfill is introduced.
 
-Local Foundry was enabled for the existing local AppHost using the previously saved native
-parameters, and the local host was restarted with persistent volumes retained. The Supremacy
-received an explicit development allowance of 20 monthly calls and 500,000 conservatively reserved
-tokens, under a 100-call/2,000,000-token installation ceiling. This was a local maintenance grant,
-not a default grant for new organizations or an implementation of Operator administration.
-No paid inference was needed for these UI changes.
 
-Verification of this UI/defaults increment passed 148 ordinary .NET tests and all 15 isolated
-browser journeys, followed by a focused Hiring rerun after the final compact-button adjustment.
-The latter captured mobile navigation/defaults screenshots and checked overflow at 640, 768 and
-1024 pixels. Portal builds, frontend/browser type checks, formatting, lint, native OpenAPI drift
-and Hiring migration drift passed. The local Server is healthy after its restart. The staged
-review snapshot remains unchanged; this follow-up is unstaged.
-
-## Agent persistence and history verification
-
-The following 29 October increment replaced Hiring's checkpoint-only adapter with shared EF
-checkpoint/history/transcript storage and native typed lifecycle helpers. Verification passed
-154 ordinary .NET tests (three explicit hosted tests unselected), all 15 isolated Playwright
-journeys, frontend type checks, formatting and lint. Eleven offline eval fixtures matched their
-expected outcomes with zero provider calls. The Hiring browser case additionally checks pending
-feedback, earlier proposal expansion and preservation after reload. Desktop/mobile screenshots
-were inspected. This is deterministic integration evidence, not a new live-model quality result.
-
-The migration is prepared and tested against disposable databases; it was not applied to the
-running developer database. It drops the old private checkpoint/message storage without backfill,
-consistent with disposable pre-v1 data. Recreate old authoring conversations after applying it;
-existing criterion definitions are retained. The [shared implementation guide](../architecture/implementation/03-agent-persistence-implementation.md)
-owns storage contracts, failure handling, library candidates and remaining limits.
-
-## Manual acceptance status
-
-The 29 October mobile-review follow-up adds a shared editor/assistant workspace: small screens
-switch between Definition and Assistant near the top of the editor, while desktop retains both
-columns. Both views remain mounted to preserve local instructions across switching and resizing.
-Published revisions use the shared TanStack table/mobile cards with sortable revision, name and
-publication date columns and row links. The date is projected from the existing
-transactional `criterion.published` audit entry, not inferred from later edits. This requires no
-schema migration, backfill or change to retained definitions. A missing publication event is
-displayed as an unavailable date rather than an invented timestamp.
-
-Verification passed all 109 integration checks and 15 isolated Playwright journeys, including
-publication-date equality with audit, mobile/desktop resizing and retention of unsent instructions
-across workspace/record switches. Desktop table and mobile assistant/revision-card screenshots
-were inspected. Backend and Hiring builds, frontend/browser type checks, OpenAPI/client drift,
-formatting and lint passed. No paid model calls or developer-data changes were required.
-
-The founder's manual pass reached assisted criterion authoring and a published revision, with
-positive initial feedback and requests for improved mobile assistant access and revision metadata.
-Manual acceptance of this follow-up remains pending. Automated suites and agent-inspected
-screenshots are technical verification, not a replacement for founder review of the interactions
-and real Foundry output. The delivered
-[workforce administration slice](../operator/03-first-administration-slice.md) replaces routine
-local SQL allowance grants with staff-controlled administration.
+Domain validation applies structural constraints during autosave and completeness at publication.
+`CriterionContentPolicy` owns reusable domain checks; inference adapters add selected-scale/output
+checks and map domain failures without introducing `InferenceException` into domain invariants.
+Stable keys and order define the selected scale; localized or custom labels are presentation/data,
+not universal domain grades.

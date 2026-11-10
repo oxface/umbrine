@@ -24,7 +24,7 @@ The following baseline import categories are required for the [first deployed re
 - Organization structure, managers/reporting relationships, department affiliations, project assignments and project/account relationships. These are several typed relationships, not one universal hierarchy.
 - Growth skills, skill types/categories and rubrics; positions/role-seniority definitions with their skill requirements and narrative expectations.
 
-Hiring v1 includes a [targeted, reviewed Folio transfer](../hiring/02-v1-scope.md#initial-folio-transfer) of reusable criteria/rubrics, questions/exercises and interview plans. Historical candidate interviews and assessments are deferred from that transfer. Broader customer-facing Hiring import coverage, exact mappings and formats remain focused design.
+Dedicated [Hiring content transfer](../hiring/02-v1-scope.md#deferred-recruitment-management-direction), including reusable Folio material if needed, is deferred beyond the completed interviewer slice. Pasted notes support current reviewed authoring. Import tooling, exact mappings/formats and historical candidate/assessment migration remain separate scope.
 
 Prioritize definitions and current baseline records/relationships. An active assignment can retain its real start date without recreating every event in the previous system. Historical performance reviews and full workflow-history reconstruction are deferred; add a concrete historical import when a customer needs it rather than providing a universal history importer in anticipation. Retained legacy reports/attachments and imported historical outcomes are possible later alternatives to replaying native approval workflows. Imported provenance must remain distinguishable from actions actually performed in Umbrine.
 
@@ -51,7 +51,7 @@ These expected outcomes exercise the selected baseline/import-correction directi
 | IMP-05: retain baseline provenance | A supported current assignment is imported with its real start date from the earlier system. | Retain that date and imported provenance without fabricating native past approvals or reconstructing a full workflow history. An import of baseline records does not migrate an active performance review through this generic path. | [Baseline/history boundary](#import-and-onboarding) |
 | IMP-06: inspect validation feedback | Casey previews input containing an invalid reference before applying supported data. | Provide useful row/reference feedback for correction under the planned validation/preview direction. This does not define dataset ordering, batch atomicity or which valid rows may be applied after an error. | [Validation/preview direction](#import-and-onboarding) |
 
-These cases do not expand the separately scoped [Folio transfer](../hiring/02-v1-scope.md#initial-folio-transfer), historical/in-flight migration or export implementation. The owning open questions retain exact supported corrections and operational/error-repair behavior.
+These cases do not expand the separately scoped [Folio transfer](../hiring/02-v1-scope.md#deferred-recruitment-management-direction), historical/in-flight migration or export implementation. The owning open questions retain exact supported corrections and operational/error-repair behavior.
 
 ## Export direction and pending research
 

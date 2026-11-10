@@ -1,139 +1,36 @@
-# Coverage review and outstanding work
+# Delivery status and remaining scope
 
-## Current stage
+This is the current coverage map. Owning specifications define behavior; implementation documents
+explain mechanisms. An implemented feature still needs its applicable manual and production proof.
 
-The delivered [criterion authoring](hiring/03-criterion-authoring-implementation.md) and
-[workforce allowance administration](operator/03-first-administration-slice.md) increments now
-support manual/assisted rubric preparation and staff-controlled inference grants. The
-[Opening type increment](hiring/03-opening-types-implementation.md) adds reusable assessment scopes
-with explicit criterion revision links and publication checks. [Opening preparation](hiring/03-openings-implementation.md) now adds selected type revisions, Opening-specific requirements and private assistance; candidate pipeline workflows remain subsequent work.
-The [interviewer pool increment](hiring/03-interviewer-pools-implementation.md) adds a Personnel-backed registry,
-qualification levels, willingness, Opening selection and deterministic coverage suggestions. Candidate interview
-preparation now uses that pool as described below; calendar coordination and participant
-contributions remain later work. The
-[preparation review increment](hiring/03-opening-preparation-review-implementation.md) adds optional
-coordinator/reviewer assignments and attributed advisory review of an Opening's assessment setup.
-Its founder manual acceptance remains pending. The
-[interview-content increment](hiring/03-interview-content-implementation.md) and [library extension](hiring/03-interview-content-library-implementation.md) and [timing/technology metadata](hiring/03-interview-content-timing-and-scope.md) adds reusable questions/exercises,
-selected rubric revisions and manual/AI authoring with explicit publication. Its founder manual
-acceptance remains pending. The [Opening blueprint increment](hiring/03-opening-interview-blueprint-implementation.md) adds manual/AI section planning, independent budgets, handoffs and audit; initial founder generation/Apply acceptance is recorded in its implementation document. The [candidate increment](hiring/03-candidates-and-briefs-implementation.md) adds context and briefs; the [interview preparation increment](hiring/03-interview-preparation-implementation.md) adds named participants, existing published material and advisory feasibility checks, with native private Draft/Refine/Apply assistance. Preparation gaps now link explicitly to existing material drafts/proposals and the reusable bulk assistant, with candidate-private inputs excluded. Human screening decisions beside the brief record Opening-scoped proceed/reject outcomes and immutable reviewed evidence. Participant sharing and during-interview work remain subsequent work.
-[Opening type assistance](hiring/02-definitions.md#opening-type-assistance) now includes
-conversational reuse/create/extend decisions, atomic draft updates and source-preserving evals.
-On 31 October 2026, the founder confirmed publishing an Opening type with its related criterion
-after manual testing. The subsequent Opening preparation increment has passed automated browser,
-integration, unit and live inference/judge checks. On 1 November, founder manual review confirmed
-description generation and application. After the [description-driven scope follow-up](hiring/02-definitions.md#description-driven-opening-scope),
-the founder confirmed that the generated draft was good and the Opening contained all needed data.
-This records normal-path acceptance, not completion of every manual exception/recovery case.
-The separate [overlapping/conflicting .NET checklist case](hiring/02-v1-acceptance.md#pending-founder-source-cases)
-remains pending.
-
-Implementation began on 26 October 2026 with the bounded [first foundation slice](architecture/implementation/03-foundation-implementation.md): native sign-in/global accounts, organization creation/selection/name changes, editable public slugs with retained aliases, emailed personal invitations/revocation and verified acceptance, membership suspension and transactional attributable history. Its implementation and verification record is separate from the broader business acceptance baseline below; most v1 capabilities remain unimplemented.
-
-The [basic Personnel increment](personnel/03-people-implementation.md) adds explicit organization-wide view/manage grants, pre-account profile drafts and application, typed history, tenant ownership guards and a separate management portal. [Explicit account linking and responsible-HR assignments](personnel/03-people-implementation.md) and [organization-defined permission roles](architecture/implementation/03-business-roles.md) are now delivered. [Contextual people pickers](platform/02-shared-conventions.md#contextual-people-selection) now expose current HR connections and active role filters; project/mentor suggestions await their owning modules. Broader Personnel/Hiring journeys remain design coverage.
-
-**V1 feature selection completed on 21 October 2026; bounded normal-path acceptance passes completed on 22 October.** The shared [business acceptance map](release-scope.md#business-acceptance-map) links foundation, Hiring, Growth/probation and the supporting Personnel, Projects, absence, Time Reporting, Handbook, import and Operator cases. Fresh-context checks found the cases consistent with their owning rules after refinements. These are documented expected outcomes, not executed implementation tests or exhaustive exception specifications.
-
-The current [release priorities](release-scope.md#v1-priorities-and-scope-definition) are essential platform/Organization/basic Personnel → company-side Hiring → Growth. The founder promoted Hiring on 20 October for immediate use, with AI required in the first usable Hiring and Growth workflows. The [Folio transfer](hiring/02-v1-scope.md#initial-folio-transfer) covers selected reusable content; historical candidate interviews and assessments remain deferred. Supporting administration and additional workflows retain their selected first-release inclusion.
-
-Structural cleanup separated subjects, ownership and documentation levels. The eight-topic broad discussion and initial application checks are complete; broad technical-direction review completed on 16 October and Time Reporting's core business-flow pass on 17 October. The release-inclusion baseline and bounded business-path sweep completed on 18 October; Hiring's scoped feature/example pass followed on 21 October. [Retrospective rationale review](#retrospective-rationale-review) records the confirmed earlier decisions.
-
-Completed normal-path passes cover the agreed manual/AI authoring, business authority, independent assessment, dated relationships, history and lifecycle boundaries. Their rules remain in the owners linked below, including [shared authoring](platform/02-ai-assistance.md#one-authoring-workflow), [business history](platform/02-shared-conventions.md#business-audit) and [responsibility readiness](platform/02-personal-work.md#responsibility-readiness). The acceptance map supplies examples without replacing those rules.
-
-Focused business policies, exhaustive exception criteria, precise permissions/configuration, concrete AI source selection, pending research and implementation validation remain open. In particular, the passes do not settle linking conflicts/recovery, historical corrections, cleanup, access reactivation, partial reporting periods, earlier overtime effects or import/support mechanics. Each owning document retains its open questions; business questions remain in their owning product/domain documents. [Research and implementation prerequisites](#research-and-implementation-prerequisites) keep delivered handoffs separate from outstanding results and design.
-
-Future [staffing/allocation](projects/02-staffing-and-allocation.md) and [Project Excellence](projects/02-project-excellence.md) completed foundational business/walkthrough and fresh-context checks on 18 October but remain outside v1. [PIPs](personnel/02-performance-improvement.md) also retain their first-release deferral. [Technology/experience profiles and employee-curated CVs](growth/02-development.md#technology-knowledge-and-experience) remain non-core directions whose detailed design does not gate the selected workflows.
-
-Continue review from purpose/audiences/boundaries through business behavior, then technical details and consequential decisions. Settle prerequisite questions first, keep vocabulary in its owning glossary and record consequential trade-offs in scoped ADRs. The maps below distinguish documented coverage from remaining design; the first foundation implementation is recorded separately above through these acceptance passes.
-
-## Core journey coverage
-
-This map tracks cross-application business coverage. Release scope remains a separate decision under the [product delivery boundary](product.md#delivery-context).
-
-| Journey | Authoritative behavior | Status / remaining work |
+| Slice | Current delivery boundary | Next evidence or scope |
 | --- | --- | --- |
-| Organization setup | [Membership/settings](organization/02-behavior.md), [admission](platform/02-organizations-and-access.md#organizations-and-admission) | Foundational rules and [immediate supporting scope](release-scope.md#foundation-for-the-first-useful-workflows) agreed, including self-registration and self-service organization creation for v1. Detailed configuration and permission design remain. |
-| Handbook | [Organization authoring/publication](organization/02-behavior.md#handbook-content), [Employee readership](employee/02-behavior.md#handbook) | Bounded normal-path cases cover manual/AI drafting, explicit publication, active-member readership and source restrictions. Detailed author/publisher grants, presentation and content-module packaging remain focused design. |
-| Baseline imports | [Required categories/formats](platform/02-data-and-content.md#import-and-onboarding), [repeat-import corrections](platform/02-data-and-content.md#repeat-imports-and-corrections) | Required release categories, duplicate avoidance and corrections to matched records are agreed; omitted rows leave existing data unchanged. Exact supported corrections, datasets, dependencies, batch behavior and operational ownership remain focused design. |
-| Company structure and people affiliations | [Structure definitions/relationships](organization/02-behavior.md#organization-structure), [dated affiliations/reporting](personnel/02-people-and-relationships.md#organization-structure), [retirement](organization/02-behavior.md#retiring-departments-and-locations) | Current Personnel affiliations and a department's active customer-account/customer-project ownership must be resolved before retirement, preserving history and separate Personnel/Projects authority. Projects owns teams/membership. Active internal-project handling and other detailed change rules, permissions, packaging and contracts remain focused design. |
-| People and onboarding | [Records/account linking](personnel/02-people-and-relationships.md#person-records-and-account-linking), [onboarding](personnel/02-onboarding-and-offboarding.md#onboarding), [returning people](personnel/02-onboarding-and-offboarding.md#returning-to-the-organization) | Presets, joining-date deadlines, assigned-HR coordination, independent activity completion and explicit start/closure/cancellation agreed. Returning people retain their Personnel identity and earlier history, with a new dated relationship and new onboarding where needed. [Focused questions](personnel/02-onboarding-and-offboarding.md#open-questions) retain cleanup, detailed return preparation, later changes and automated linking. The [manual account-link increment](personnel/03-people-implementation.md#explicit-personnelaccount-linking) implements separate linking authority, conflicts and audited correction. |
-| Probation | [Ownership and company example](personnel/02-probation.md), [reusable setup](personnel/02-probation.md#reusable-setup), [participation](personnel/02-probation.md#employee-participation-and-visibility), [decision authority](personnel/02-probation.md#decision-authority), [extensions](personnel/02-probation.md#extensions), [cancellation](personnel/02-probation.md#cancellation) | Foundational pass complete; unfinished-case cancellation and separate linked-review handling are agreed. Preset configuration, checkpoints, detailed permissions, scheduling/coordination and contracts remain focused design. |
-| Company position and seniority | [Assignments and full history](personnel/02-people-and-relationships.md#position-and-seniority-assignments) | Initial assignment, full history, concurrency and direct scoped management agreed; detailed change mechanics and contracts remain focused design. |
-| Performance improvement plans | [Scope and authority](personnel/02-performance-improvement.md), [participation](personnel/02-performance-improvement.md#employee-participation-and-visibility), [progress/outcome](personnel/02-performance-improvement.md#progress-review-and-outcome), [amendments](personnel/02-performance-improvement.md#plan-amendments) | [Deferred from the first release](release-scope.md#deferred-from-the-first-release). Foundational rules agreed and fresh-context check complete. Detailed permissions, check-ins, corrections and contracts remain focused design. |
-| HR and mentor assignments | [HR responsibility](personnel/02-people-and-relationships.md#hr-responsibility), [mentoring/objective approvers](growth/02-development.md#mentoring-and-approver-assignments) | Assignment authority agreed; eligibility, HR cover and contracts remain focused design. |
-| Projects and experience | [Commercial context](projects/02-behavior.md#commercial-and-organizational-context), [account lifecycle](projects/02-behavior.md#customer-account-lifecycle), [teams/participation](projects/02-behavior.md#team-and-individual-participation), [completion](projects/02-behavior.md#project-completion), [practical experience](growth/02-development.md#practical-experience) | Account/customer-project ownership and independent lifecycles are agreed; internal projects have one department owner or organization-level ownership. Account closure requires no active projects. Defaults, further ownership changes, remaining lifecycle and contracts need focused design. |
-| Hiring assessment | [Feedback/decision review](hiring/02-assessment.md#independent-contributions-and-decision-review), [clarification/history](hiring/02-assessment.md#feedback-edits-and-decision-history), [library publication](hiring/02-definitions.md#library-publication), [Personnel handoff](hiring/02-assessment.md#successful-hire-personnel-handoff) | Bounded [v1 feature selection](hiring/02-v1-scope.md) and [business-example consistency check](hiring/02-v1-acceptance.md) complete, including the selected reusable-content Folio transfer. Detailed permissions, revisions, transfer mappings/tooling and handoff fields/linking remain [focused design](hiring/02-v1-scope.md#remaining-focused-design). |
-| Objective and completion | [Framework publication](growth/02-development.md#framework-publication), [planning/agreement](growth/02-development.md#roadmap-planning-and-agreement), [claims/reuse](growth/02-development.md#completion-claims), [cancellation](growth/02-development.md#objective-cancellation), [inbox handoffs](growth/02-development.md#inbox-handoffs) | Bounded manual-loop behavior pass and independent consistency check complete. Remaining lifecycle policies, evidence details, presentation/delivery preferences and contracts remain focused design. |
-| Performance review | [Requests/HR initiation](growth/02-reviews.md#requests-preparation-and-initiation), [stages/authorized returns](growth/02-reviews.md#returning-to-an-earlier-stage), [assembled inputs](growth/02-reviews.md#review-input-assembly), [revision returns](growth/02-reviews.md#review-revisions), [cancellation](growth/02-reviews.md#review-cancellation), [closure/reassessment](growth/02-reviews.md#closure-and-subsequent-assessments) | Broad flow, sequential reviews, cancellation and scoped Growth stage returns agreed; detailed configuration, source-change handling and permissions remain. |
-| Absence | [Leave, coverage and sickness](personnel/02-absence.md) | Foundational behavior and Personnel ownership agreed; Employee Portal presents submission/tracking/availability. Policy details, permissions and contracts remain focused design. |
-| Time Reporting | [Purpose and journeys](time-reporting/01-overview.md), [business behavior](time-reporting/02-behavior.md) | Core flow pass complete: work/absence coverage, project review and overtime, deadline follow-up, provisional confirmation, monthly closure and later-period corrections. [Exceptional reopening is deferred beyond v1](release-scope.md#deferred-from-the-first-release). [Focused questions](time-reporting/02-behavior.md#open-product-questions) retain setup, partial-period rules, detailed lifecycle/access and later adjustment effects. |
-| Departure | [Offboarding](personnel/02-onboarding-and-offboarding.md#offboarding), [responsibility readiness](platform/02-personal-work.md#responsibility-readiness) | Focused core-flow pass complete: HR coordination, proactive handover, separate relationship-end/access/cleanup lifecycles and explicit cancellation with access follow-up. [Focused questions](personnel/02-onboarding-and-offboarding.md#open-questions) retain dates, cleanup and configuration. |
-| Operator support | [Administration](operator/02-behavior.md#administration-and-inspection), [customer-authorized support](operator/02-behavior.md#customer-support) | The administration/inspection and read-only support baseline is [required for the first release](release-scope.md#agreed-additional-workflows). Core boundaries and scoped view-as-user agreed; session mechanics, permission details and write access remain focused design. |
+| Foundation / Organization | Accounts, organization slugs/aliases, invitations/email worker, memberships, grants/roles, shared shell and portals | Azure/Entra, deployment, recovery and production operations remain unverified; organization hierarchy is future scope |
+| Personnel | Independent person records/drafts, account linking, responsible-HR assignments and history | Onboarding/offboarding, probation, PIPs and absence workflows remain specified rather than implemented |
+| Hiring | Complete interviewer loop through assisted assessment, publication to participants and manual external handoff | [Real-world acceptance](hiring/02-v1-acceptance.md); broader recruitment management is deferred |
+| Operator | Separate workforce identity/host, organization lookup and installation/organization inference policies | Organization activation/suspension, production directory/authority setup, customer support and commercial entitlements remain future work |
+| Growth | Agreed roadmap/mentoring, Performance review and probation-review behavior | [First-use scope](growth/02-first-use-scope.md) and [employee–mentor journey](growth/02-first-internal-journey.md) guide implementation |
+| Projects | Agreed accounts/projects, teams, staffing/allocation and project excellence | Module implementation remains future work |
+| Time Reporting | Agreed reporting, overtime, deadlines/month closure and corrections | [Business acceptance](time-reporting/02-v1-acceptance.md); implementation remains future work |
+| Employee Portal | Navigation, personal work and Handbook ownership specified | Dedicated portal and business flows remain future work |
 
-## Review map
+## Hiring acceptance boundary
 
-Overview checks cover purpose, audiences, main journeys and boundaries. A completed foundational behavior pass leaves focused design questions, such as exact fields, permissions and module contracts. Documentation presence and review status do not imply implementation. Missing level-3 files mean shared technical dependencies are linked from the slice index instead.
+The founder has accepted several individual authoring/preparation results. The complete real-world
+interview → assessment → publication/copy flow remains open until an actual interview is available.
+The overlapping/conflicting .NET versus fullstack/AI checklist scenario is also pending manual
+acceptance. Synthetic tests/evals are useful evidence, not a substitute for those uses.
 
-| Slice | Overview | Behavior / key open questions | Technical reference |
-| --- | --- | --- | --- |
-| Platform | [Reviewed](platform/01-overview.md) | [Core/availability/lifecycle](platform/02-organizations-and-access.md#open-questions), [personal work](platform/02-personal-work.md#open-questions), [content/import/export](platform/02-data-and-content.md#open-questions), [AI](platform/02-ai-assistance.md#open-questions), [shared conventions](platform/02-shared-conventions.md) | [Architecture](architecture/index.md) |
-| Employee Portal | [Reviewed](employee/01-overview.md) | Foundational pass covered; [presentation, editing permissions and module ownership](employee/02-behavior.md#open-questions) | [Rendering](employee/03-handbook-rendering.md) |
-| Organization | [Reviewed](organization/01-overview.md) | Foundational pass covered; [membership workflows, structure/configuration boundaries and permissions](organization/02-behavior.md#open-questions) | [Shared identity/authorization](architecture/03-identity-and-isolation.md), [Handbook rendering](employee/03-handbook-rendering.md) |
-| Personnel | [Reviewed](personnel/01-overview.md) | Initial pass, ownership boundaries and foundational [PIP](personnel/02-performance-improvement.md)/[probation](personnel/02-probation.md) rules covered; [people/onboarding permissions](personnel/02-people-and-relationships.md#open-questions), [probation details](personnel/02-probation.md#evidence-and-open-questions), [PIP details](personnel/02-performance-improvement.md#open-questions), [absence policy/permissions/contracts](personnel/02-absence.md#open-questions) | [Shared identity/authorization](architecture/03-identity-and-isolation.md), [probation evidence](personnel/03-probation-research.md) |
-| Projects | [Reviewed](projects/01-overview.md) | Foundational pass covered; [PRJ acceptance cases](projects/02-behavior.md#business-acceptance-cases) apply the selected ownership, assignment and lifecycle rules; [focused questions](projects/02-behavior.md#open-questions) remain | [Module ownership](architecture/03-structure-and-stack.md#modules-contracts-and-hosts) |
-| Growth | [Reviewed](growth/01-overview.md) | Foundational pass covered; [development](growth/02-development.md#open-questions), [review rules](growth/02-reviews.md#open-questions) | [First-journey dependencies](growth/03-first-internal-journey.md), [revisions/audit/inference](architecture/03-inference-and-data.md) |
-| Hiring | [Reviewed](hiring/01-overview.md) | Foundational pass and bounded [v1 selection/example check](hiring/02-v1-scope.md) complete; [definitions](hiring/02-definitions.md#open-questions) and [candidate/pipeline/history rules](hiring/02-assessment.md#open-questions) retain focused questions | [Folio adoption](hiring/03-folio-integration.md#integration-questions-still-open) |
-| Time Reporting | [Reviewed](time-reporting/01-overview.md) | Core flow pass covered; [setup, detailed lifecycle/access and adjustment questions](time-reporting/02-behavior.md#open-product-questions) remain | Dated [absence-classification evidence](time-reporting/03-absence-reporting-research.md); implementation design remains deferred |
-| Operator | [Reviewed](operator/01-overview.md) | Foundational pass covered; [detailed support permissions, sessions and controls](operator/02-behavior.md#open-questions) | [Host/authentication](architecture/03-identity-and-isolation.md#operator-and-support) |
-| Architecture | [Reviewed](architecture/01-overview.md) | No separate product behavior layer | Broad direction covered; [technical topics, pending research and ADRs](architecture/index.md) |
+## Cross-cutting readiness
 
-## Research and implementation prerequisites
+- [Architecture](architecture/index.md) owns identity, isolation, business audit and delivery mechanisms.
+- [Testing and performance](architecture/03-testing-and-performance.md) owns test scope, resource
+  attribution and the proposed backend capacity checks. No performance baseline or SLO is established.
+- [Operations](architecture/03-operations.md) owns production hosting/recovery. Local OIDC, containers
+  and successful test runs do not establish Azure/Entra or managed-broker readiness.
+- Kafka remains the selected transport direction. Concrete production topology, retention, client
+  integration and replay/side-effect contracts remain design work, not implemented messaging coverage.
+- [Business content](platform/02-data-and-content.md) owns imports, exports, provenance and retention.
 
-[Research status](architecture/research/03-research-status.md) owns handoff status. The [26 October Gloaming readiness review](architecture/research/03-gloaming-readiness.md) located the delivered Access/resource-authorization and tenancy/RLS assessments and their later bounded implementation evidence. Shared-project research no longer requires waiting before a first Umbrine slice; application-owned policy, adoption and acceptance proof remain. The membership-suspension addendum was also handed over. Export-conventions research remains separately planned. Audit design/feedback belongs to implementation rather than an additional gate.
-
-[Kafka is the accepted first choice](architecture/03-structure-and-stack.md#messaging-and-event-streaming) for all Umbrine message-broker and event-streaming activities, agreed on 24 October and recorded in [ADR 0007](architecture/adr/0007-kafka-for-messaging-and-event-streaming.md). [Options research](architecture/research/03-messaging-options-research.md) and [cost scenarios](architecture/research/03-messaging-cost-research.md) retain the supporting alternatives, workload assumptions and quote limits. Managed provider/tier, client integration, topology and retention/bootstrap contracts remain open; no additional pre-development gate is created.
-
-Growth's employee–mentor journey and its [core development rules](growth/02-development.md), including coordinator-managed assignments and approver handover under existing agreements, are agreed. The [Growth required supporting setup](growth/02-first-use-scope.md#supporting-setup) identifies the supporting data and result paths for that loop, performance review and probation; its two-user simulation remains a proposal. Detailed workflow rules, remaining supporting behavior/contracts and access permissions require focused design for their selected implementation slice. [AI assistance is required for release](platform/02-ai-assistance.md#product-role), including the first usable Hiring and Growth workflows. The [release AI scope](release-scope.md#required-ai-workflows) owns the selected workflows and their remaining feature depth. Detailed acceptance checks remain open under the [product delivery boundary](product.md#delivery-context).
-
-Fresh-context cross-slice and assessment-consistency checks found no foundational contradiction in the documented [core journeys](#core-journey-coverage). The [18 October release business-path sweep](release-scope.md#completion-review-and-scope-changes) also checked the administration journeys and eight AI workflows then included. Following Hiring's promotion, its bounded [v1 feature selection](hiring/02-v1-scope.md) and fresh-context [business-example consistency check](hiring/02-v1-acceptance.md) were completed on 21 October. These checks establish business-document coverage and consistency; focused design and implementation validation remain outstanding. The [Growth journey](growth/02-first-internal-journey.md#remaining-focused-design) and each owning document retain their remaining questions.
-
-## Latest Hiring technical verification
-
-The [candidate/context/brief increment](hiring/03-candidates-and-briefs-implementation.md) adds
-shared profiles, private Opening considerations, manual/native briefs and source-change checks.
-The founder accepted the initial generation/Apply and shared formatting/focus UI. Its 5 November
-[structured source-warning extension](hiring/03-candidates-and-briefs-implementation.md#structured-source-warnings-5-november-2026)
-adds editable missing-evidence, reported-mismatch and conflicting-source warnings. All 249
-integration and 215 unit/policy cases, the isolated desktop/mobile browser journey, nine live
-synthetic cases and eight judge controls pass; native reports are retained. The founder accepted the warning UI on a real brief. Named participants, selected questions, capture, independent
-feedback and progression remain subsequent work. Customer roles require explicit grants;
-maintenance does not imply view-all, and source warnings imply no assessment or hiring decision.
-
-The [candidate source-reuse follow-up](hiring/03-candidates-and-briefs-implementation.md#candidate-source-reuse-and-opening-first-entry-5-november-2026)
-adds shared CV/background notes, explicit per-Opening CV refresh, advisory identity hints and
-Opening-first candidate registration. The [explicit background-source follow-up](hiring/03-candidates-and-briefs-implementation.md#explicit-background-note-context-5-november-2026)
-keeps optional candidate background separate from screening and requires an explicit source
-selection before the brief assistant receives it. The implementation record owns verification
-and acceptance.
-
-The 4 November [blueprint checkpoint](hiring/03-opening-interview-blueprint-implementation.md#founder-checkpoint-4-november-2026)
-includes founder acceptance of a first assistant proposal from limited instructions and Apply to a
-real Opening, followed by code approval. The [relational storage repair](hiring/03-relational-business-state.md#approved-persistent-local-application)
-passes 233 integration cases and has been applied to the persistent local database with successful
-runtime-role queries. This acceptance covers initial blueprint generation/adoption; the remaining
-combined manual scenarios and real checklist overlap/conflict cases retain their existing scope.
-
-The [independent-agent follow-up](hiring/03-openings-implementation.md#independent-agent-verification-1-november)
-uses the existing Criterion agent for bounded rubric tasks, preserves exact specialist results,
-maps known conversation state with typed EF JSON and adopts TanStack Form in the Hiring editors.
-Its 18 live regressions, six judge controls, 315 backend checks and four isolated browser journeys
-passed. Founder acceptance of this follow-up remains pending; the queued real checklist overlap
-and conflict cases are unchanged. Automated evidence does not replace that manual pass.
-
-## Retrospective rationale review
-
-The four rationales reconstructed during cleanup were confirmed in coverage review on 16 October 2026: [Operator host](architecture/adr/0005-separate-operator-host.md), [ACA deployment](architecture/adr/0006-aca-through-aspire.md), [wind-down](platform/adr/0003-wind-down-and-in-place-retention.md) and [candidate ownership](hiring/adr/0002-shared-candidates-scoped-considerations.md). No inferred rationale remains pending. The ADRs retain their original recording dates and identify the later confirmation.
-
-## Evidence limitations
-
-Folio evidence is revision-pinned and dated. Earlier shared-library observations retain their inspection limits; the [26 October Gloaming review](architecture/research/03-gloaming-readiness.md#verification-record) adds a pinned source revision, fresh package consumers and architecture tests. Umbrine's [foundation record](architecture/implementation/03-foundation-implementation.md) identifies its adopted dependency snapshot and executed application tests. The Hiring checklist PDFs are described from an earlier inspection but are absent here. Earlier external findings retain their recorded review dates; newer source checks are dated in the owning documents. These limits are distinct from unresolved product decisions.
+Do not retain completed handoffs, dated implementation plans or test-run diaries as current
+requirements. Preserve adopted decisions in their owning specification or ADR; Git retains history.

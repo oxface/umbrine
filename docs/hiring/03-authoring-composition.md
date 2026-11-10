@@ -144,34 +144,3 @@ The focused graph tests check independent task history, exact typed rubric outpu
 unchanged proposals, observed revision scales and recovery after a second-task failure without
 repeating a completed first task. PostgreSQL tests exercise the production review/refine/Apply
 transactions and both save guards against the directly mapped values.
-
-Verification on 1 November:
-
-- 124 inference/policy unit checks and 167 isolated PostgreSQL integration checks passed.
-- The 26-turn compaction cases passed for both standalone Criterion and Opening type graphs;
-  their fixed-fixture checkpoints remained below the 524,288-character regression ceiling.
-- Three architecture checks and four isolated Playwright Hiring journeys passed, including
-  mobile authoring, native restoration, permissions and explicit Apply.
-- All 31 offline fixture cases passed: 13 Criterion, nine Opening type and nine Opening.
-- Three focused live Terra cases passed deterministic checks and the Sol judge: Opening type
-  `source-detail`/`pending-extension`, and Opening `infer-missing-ai-engineering`. They used 16
-  provider calls total, below their combined 51-call ceiling within the earlier authorization.
-  Reports remain native Microsoft HTML/JSON under `.artifacts/evals/`: Opening type
-  `f5fd9efda54f49d188e8d54c58c0e1f2`, Opening `e1f2ce50dbaf4c8dbe701596eda8b3f1`.
-- EF reports no pending model changes. The metadata migrations have no database operations.
-
-The three-level and single-level nested-checkpoint probes are retained as investigation
-evidence; they are not counted as passing runs. The failed assertion also inspected the last
-specialist call rather than the planner history; the final test selects the actual planner request.
-The single-level probe used that corrected selection and failed only the checkpoint-size bound.
-These cases do not prove model quality for every checklist or replace founder acceptance.
-
-The direct-mapping and composition simplification reran all 124 unit, 167 PostgreSQL and three
-architecture checks, plus the 31 offline evaluation cases. The parent suites now reach native
-human review using the production builder. Current native offline reports are `766689d1b9384a86a8eb4971fdaa8f2f`
-(Criterion), `b36bb7a019f64d2b90d9008e5673a6e2` (Opening type) and
-`c406514d0d3844dc8150324018ca68b5` (Opening). No additional paid inference calls were made; the
-live reports above precede this structural simplification, whose agent prompts are unchanged.
-Four isolated Playwright Hiring journeys passed again. After the final version-admission fix, all
-12 Opening type conversation checks passed, including refusal before unsupported JSON is read.
-Full solution build, format/lint, generated API drift and EF pending-model checks passed.

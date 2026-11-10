@@ -1,11 +1,8 @@
 # Inference, revisions, removal and audit
 
-[The first Hiring authoring proposal](../hiring/03-first-authoring-design.md) records the
-28 October implementation discussion, requested models, immediate evals, editor-local
-assistance and development runtime composition. The [MAF implementation guide](implementation/03-inference-evals-implementation.md)
-owns the delivered agent/workflow/evaluation foundation. The
-[criterion implementation](../hiring/03-criterion-authoring-implementation.md) records the first
-customer authoring flow and its current limitations.
+The [inference guide](implementation/03-inference-evals-implementation.md) owns native agent,
+workflow, provider and evaluation composition. [Operator](../operator/03-first-administration-slice.md)
+owns persisted allowance administration.
 
 ## Funded inference
 

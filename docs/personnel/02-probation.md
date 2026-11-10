@@ -68,6 +68,16 @@ This business acceptance example uses [Alex, Morgan and Casey](../growth/02-firs
 
 ## Evidence and open questions
 
-[Primary-source research, checked 16 October 2026](03-probation-research.md), supports dated probation reviews and reuse of configurable performance-review templates. It does not establish exhaustive all-skills assessment at every seniority as a universal practice.
+[Primary-source research, checked 16 October 2026](02-probation.md), supports dated probation reviews and reuse of configurable performance-review templates. It does not establish exhaustive all-skills assessment at every seniority as a universal practice.
 
 Preset maintenance/publication authority, exact defaults and overrides, checkpoints, detailed decision/extension/cancellation permissions, case/review scheduling and coordination, and backend contracts require focused discussion. Probation is a [required first-release journey](../release-scope.md#agreed-core-workflows); detailed business completion checks remain under review.
+
+## External references
+
+Reference examples inform the model; they do not add requirements or universal employment rules.
+
+- [UCL Probation and Induction Policy, §§1–2, 9, 16, 20–25, 29–35](https://www.ucl.ac.uk/human-resources/hr-policies-procedures-and-advice/z-policies/ucl-probation-and-induction-policy)
+- [UKRI Probation Policy, §§1–5, 7–9](https://www.ukri.org/wp-content/uploads/2020/10/UKRI-081020-ProbationPolicyV2.0.pdf)
+- [SAP KBA 2076115](https://userapps.support.sap.com/sap/support/knowledge/en/2076115)
+- [Review Automations in Workflows](https://help.leapsome.com/hc/en-us/articles/35223169732509-Review-Automations-in-Workflows)
+- [How to use Review templates](https://help.leapsome.com/hc/en-us/articles/360024273253-How-to-use-Review-templates)

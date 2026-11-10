@@ -1,7 +1,7 @@
 # MAF inference, workflow recovery and evaluations
 
 Implementation record, 28–29 October 2026. [ADR 0009](../adr/0009-use-microsoft-agent-framework.md)
-selects Microsoft Agent Framework (MAF); [pinned research](../research/03-agent-framework-research.md)
+selects Microsoft Agent Framework (MAF); [pinned API reference](03-agent-framework-api.md)
 owns API/source evidence and recovery pitfalls. The subsequent [criterion authoring implementation](../../hiring/03-criterion-authoring-implementation.md) now connects customer inference endpoints, explicit persisted organization allowance policies, private PostgreSQL conversations/checkpoints, an editor and business adoption.
 
 ## Ownership and client configuration
@@ -91,7 +91,7 @@ transcript remains complete, as do audit and committed checkpoint ownership. No 
 compaction algorithm or Gloaming change is introduced. The native compaction API is experimental
 in MAF 1.26.0; its diagnostic suppression is limited to the policy factory.
 
-The [coding review](../research/03-coding-standards-review.md#native-compaction-implementation)
+The [coding review](../03-structure-and-stack.md)
 records the inspected API and the adopted coding-convention follow-up. Production-workflow tests reconstruct
 both authoring graphs from PostgreSQL between turns and verify that older working context is
 removed while all submitted visible instructions remain available.
@@ -259,7 +259,7 @@ built-in agent host's request-port integration. There is no need for a custom gr
 or checkpoint format in either approach.
 
 For the planned native tool/HITL capabilities, the current recommendation is A, with the protocol
-adapter kept small and [domain rules](../../hiring/03-first-authoring-design.md#validation-ownership)
+adapter kept small and [domain rules](../../hiring/03-criterion-authoring-implementation.md)
 owned outside it. B remains a reasonable option for an intentionally simple typed generation
 step if its smaller visible graph justifies owning the session/interaction adapter. No change
 of executor approach was selected in this review.
@@ -281,7 +281,7 @@ native stores/runtime; add coverage only when a new Umbrine graph introduces dif
 File checkpoints are an exclusive-process development/test store. Hiring composes Gloaming's EF checkpoint and history stores for request-driven authoring; the [persistence guide](03-agent-persistence-implementation.md) records transaction and recovery ownership. There is no distributed workflow host yet. Assess Microsoft's separate Durable Task
 integration when introducing long-lived distributed execution. The future host owns authorized
 conversation/head selection, version compatibility, concurrency and business-effect idempotency.
-The [research](../research/03-agent-framework-research.md) records those boundaries and native alternatives.
+The [API reference](03-agent-framework-api.md) records those boundaries and native alternatives.
 
 ## Provider and secret setup
 
@@ -415,7 +415,7 @@ up to four specialist Criterion tasks per evaluation case and one Sol judge per 
 case-specific specialist caps bound live evaluation cost; production criterion delegation remains
 subject to its organization allowance and the 100-item scope limit. Every transport call, including
 specialist calls, uses Gloaming's shared physical-call counter. The
-[Hiring implementation](../../hiring/03-openings-implementation.md#independent-agent-verification-1-november)
+[Hiring implementation](../../hiring/03-authoring-composition.md#native-execution-and-recovery)
 records earlier native reports and verification limits; the [shared composition](../../hiring/03-authoring-composition.md#evaluation-and-verification)
 records the current executor refactor. Offline fixtures exercise the production graph with distinct
 planner and specialist responses; calibration evaluates retained outputs.
@@ -423,17 +423,17 @@ planner and specialist responses; calibration evaluates retained outputs.
 Interview content exposes `evals:interview-content:*` and `evals:interview-content-batches:*`
 for the same four profiles. Single-item regression runs seven cases with a fourteen-call cap;
 batch regression runs eight with a sixteen-call cap. Generation uses
-the configured production Terra model and a separate Sol judge. The [library implementation](../../hiring/03-interview-content-library-implementation.md#verification)
-records semantic duplicate/exclusion controls. The [timing/scope increment](../../hiring/03-interview-content-timing-and-scope.md#verification-and-evaluations) adds metadata guards, focused `:timing` commands, current native report locations and the latest bounded run.
+the configured production Terra model and a separate Sol judge. The [library implementation](../../hiring/03-interview-content-library-implementation.md#bulk-drafting-and-native-composition)
+records semantic duplicate/exclusion controls. The [timing/scope increment](../../hiring/03-interview-content-timing-and-scope.md#scope-sensitive-timing) adds metadata guards, focused `:timing` commands, current native report locations and the latest bounded run.
 
 `evals:blueprints:{offline,smoke,regression,calibrate}` selects `hiring-opening-blueprint`.
 The four-case regression cap is eight provider calls; four fixed judge controls use four calls.
-The [blueprint implementation](../../hiring/03-opening-interview-blueprint-implementation.md#evaluation-and-verification)
+The [blueprint implementation](../../hiring/03-opening-interview-blueprint-implementation.md#native-authoring-and-review)
 records native report evidence, protected-section/budget checks and the synthetic-data boundary.
 
 `evals:candidate-briefs:{offline,smoke,regression,calibrate}` selects `hiring-candidate-brief`.
 Four synthetic regression cases use the production Terra generator and a Sol task judge, with an
-eight-call cap; four fixed calibration controls use four judge calls. The [candidate increment](../../hiring/03-candidates-and-briefs-implementation.md#verification-and-evaluation)
+eight-call cap; four fixed calibration controls use four judge calls. The [candidate increment](../../hiring/03-candidates-and-briefs-implementation.md#native-assistance-and-source-changes)
 owns source-faithfulness and uncertainty checks. Automated runs contain no real candidate data.
 
 `evals:config` resolves the saved key/resource/deployment parameters through the eval AppHost's
@@ -495,7 +495,7 @@ standard. Tune the grading rubric/model/threshold policy on development disagree
 measure validation separately. Do not keep fitting the validation set. A changed judge version
 or case set requires another explicit calibration run. The 29 October scope-aware follow-up
 corrected an ambiguous positive validation paraphrase after its judge disagreement; its targeted
-recheck is not an untouched held-out result. The [criterion implementation record](../../hiring/03-criterion-authoring-implementation.md#verification)
+recheck is not an untouched held-out result. The [criterion implementation record](../../hiring/03-criterion-authoring-implementation.md#assistant-adoption-and-privacy)
 records the disagreement, rationale, updated versions and focused live results.
 
 The adopted runner writes a typed `run.json` ledger, including errors, cancelled/unstarted
@@ -530,13 +530,6 @@ cleanup, a disabled dashboard and randomized proxy ports. Pinned APIs were inspe
 `dotnet-inspect`; SourceLink identifies Aspire commit
 `c89352703f78ae46de90fbf751ed8b52b77b89bf`.
 
-`HostedEvaluationTests` uses the existing eval AppHost and `HostedBrowserTests` uses only the
-separate disposable E2E AppHost. Each test owns its builder/application with async disposal and
-passes the xUnit cancellation token through startup and completion waits. The common finite
-resource helper uses native commands, snapshot predicates and console-log subscriptions.
-A terminal state with a nonzero or missing exit code fails. Provider timeout/call budgets remain
-in the existing evaluation engine; native test hosting does not replace evaluators or reports.
-
 The E2E AppHost hosts an explicitly started `playwright` executable resource. The test waits for
 portal/worker readiness with a bounded startup deadline. Portals have HTTP readiness checks.
 Endpoint references flow to Playwright, portal navigation/proxies, invitation origins and identity
@@ -558,80 +551,18 @@ generation is needed. Offline success verifies contracts and wiring, not fresh m
 The 29 October development direction is to run offline checks routinely, select affected cases
 for live checks when changing an agent/prompt/schema/settings, then run one bounded relevant
 regression suite before completing that feature slice. Use the agent's configured model; model
-comparisons remain explicit. A normal one-case judged criterion run uses up to four calls, and
-the current thirteen-case judged suite uses up to 52. All paid runs retain an explicit allowance.
+comparisons remain explicit. Compute cost from the selected dataset/targets and suite generation/judge bounds. All paid runs retain an explicit allowance.
 
 Nightly regression is an optional later CI choice, not a configured automation. If adopted,
 bound its suite and budget and skip unchanged agent/prompt/dataset/configuration versions.
 Judge changes require calibration as well as evaluation of generated content. Feature selection
 must follow the inputs changed, rather than rerunning unrelated agent suites after every edit.
 
-### Recorded verification
-
-Live cases exercise the criterion agent and production parser. Deterministic metrics check
-execution, valid domain shape and protected fields. Relevance/coherence judges assess general quality, while the criterion-specific judge checks
-meaning, progression and scope. These remain model judgments; broader human calibration is
-needed before they establish a release gate. The graph integration test checks recovery/wiring separately with fixtures.
-
-Before the five-level review and client simplification, the initial live matrix passed **12/12**
-scenarios with **36 calls**, including 24 judge calls. Historical reports are under
-`.artifacts/evals/20261028T191946879Z-26653452/`. Calibration then used four judge calls: relevance
-was 4/5 for the relevant control and 1/5 for the coffee rubric. Reports are under
-`.artifacts/evals/20261028T192836960Z-b8cf9f13/`; its negative row is intentionally failed.
-These runs used the prior prompt/schema/dataset and do not validate the revised five-level
-agent. No new paid calls were made during the simplification.
-
-The preceding simplification passed 95 solution tests. The subsequent typed conversion/shared
-harness/semantic-judge changes add focused tests for independent suites, alternate scales and
-missing judge verdicts; current verification is recorded below. The maintained AI suite focuses on the criterion contract,
-option ownership, provider composition, eval gates/budgets/reporting and one graph recovery case.
-
-The next live check matched **8/8 proposed calibration labels**, using eight Sol judge calls
-and no generation calls. Reports are under `.artifacts/evals/20261028T215616850Z-a21e17c8/`.
-That run's scenario names retained the generation-default Terra label; judge metadata records
-Sol. The harness now labels calibration as `fixed-proposal`, excludes the generation model
-matrix and requests only the selected judge deployment. The labels remain candidates for human
-review even though the first development and validation subsets agreed with the judge.
-
-A normal English-scale smoke then used **one Terra generation and three Sol judge calls**.
-All deterministic checks and CriterionQuality passed; relevance scored 4/5 and coherence 5/5.
-Reports are under `.artifacts/evals/20261028T220111655Z-bbb46f8f/`. This validates the selected
-alternative scale and shared judged path, not the whole revised generation suite.
-
-Before the native-host migration, **100 solution tests** passed (26 AI, 71 PostgreSQL/module/HTTP,
-three architecture), along with all seven offline cases, build, formatting and lint.
-
-The 29 October migration passed **117 ordinary tests**: those 100 checks plus 17 profile-policy
-cases. Its three hosted entry points remain explicitly unselected in ordinary solution runs.
-Native hosted offline evaluation passed all seven fixture cases in Debug and Release. The
-parameter check resolved the existing Foundry key/resource and both deployment aliases without
-starting inference. A deliberately nonexistent offline case exited 1 and correctly failed its
-xUnit host, exercising failure propagation and disposal.
-
-All **13 Playwright journeys** passed through the disposable native host in Debug and Release,
-including SSO, invitations and cross-portal navigation with randomized endpoints. Native xUnit
-TRX output retained evaluator case results and the Playwright summary. Release solution build,
-locked restore, formatting, lint and browser type checks passed. No new provider calls were made;
-after completion no AppHost sessions or disposable containers remained running.
-
-The subsequent Gloaming capability audit exposed native case/tag selection and paired baseline
-comparisons, separated dataset hashes from implementation versions, and retained normal judge
-metrics directly instead of collapsing them into a calibration verdict. Focused verification
-passed 36 inference tests, 19 profile-policy tests, all 11 offline cases and the documented
-two-case `source-notes` selection. Build, formatting, lint and local documentation links passed.
-
-One bounded live smoke passed with exactly four calls: one Terra generation and three Sol
-judge calls. Relevance and Coherence both scored 5/5 and CriterionQuality passed. The native
-Microsoft JSON/HTML reports and additional Gloaming ledger are under
-`.artifacts/evals/f7cec543fb4a4e3595c1b534b3e201c5/`. Raw scores, reasons, diagnostics and usage
-metadata are retained in both formats. This confirms reporting integration for the selected
-case, not quality across the whole suite. No full paid regression or comparison was run.
-
 ## Candidate interview preparation target
 
 The [preparation implementation](../../hiring/03-interview-preparation-implementation.md#native-assisted-preparation)
-composes the native reviewed-draft graph with read-only material search/read tools. Its eight
-synthetic regression cases, six fixed judge-calibration outputs, semantic rubric and bounded
+composes the native reviewed-draft graph with read-only material search/read tools. Its versioned
+synthetic regression cases, fixed judge-calibration outputs, semantic rubric and bounded
 `evals:preparation:*` commands are owned there. Generation uses the production Terra target;
 Sol is the independent semantic judge. Native Microsoft metrics, reports and the existing
 Gloaming ledger/call cap remain unchanged.
@@ -645,6 +576,5 @@ A funded organization can still be refused by the installation-wide ceiling. Ret
 are conservative reservations, not provider-reported usage; failed reservations do not consume
 usage. Policy changes preserve usage and record before/after values and actor attribution in audit.
 
-The local development installation was explicitly raised to 20M monthly reserved token units
-on 5 November 2026, retaining its 100-call monthly limit. This is persisted operator policy, not
-a new default or a production entitlement.
+Local policy is persisted operator data. Inspect current installation and organization limits in
+the workforce portal rather than treating an earlier development allowance as a code default.

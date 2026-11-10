@@ -96,7 +96,7 @@ The foundational business walkthrough and a fresh-context consistency check were
 
 ## Evidence and boundaries
 
-[Dated primary-source research](03-project-excellence-research.md) records examples and variations. It informs the discussion without selecting Umbrine's participants, cadence, scoring or review definitions. The [later-project-process policy](02-behavior.md#later-project-processes) remains the basis for considering focused configuration and any later customizable mechanism.
+[Dated primary-source research](02-project-excellence.md) records examples and variations. It informs the discussion without selecting Umbrine's participants, cadence, scoring or review definitions. The [later-project-process policy](02-behavior.md#later-project-processes) remains the basis for considering focused configuration and any later customizable mechanism.
 
 ## Open questions
 
@@ -105,3 +105,11 @@ The foundational business walkthrough and a fresh-context consistency check were
 - Follow-up and cancellation: exact agreement/verification and cancellation/amendment grants and scoping, verifier appointment, detailed submission/revision handling, submissions affected by action changes, and handling already-agreed actions when an unfinished review is cancelled remain open.
 
 Any relationship to external work tracking requires its own decision. A general workflow engine or automatic integrations have not been selected.
+
+## External references
+
+Reference examples inform the model; they do not add requirements or universal employment rules.
+
+- [AWS: The review process](https://docs.aws.amazon.com/wellarchitected/latest/framework/the-review-process.html)
+- [GitLab: PREP](https://handbook.gitlab.com/handbook/engineering/infrastructure-platforms/production/prep/)
+- [OWASP: SAMM Guidance for AI-Assisted Development, Strategy and Metrics](https://owaspsamm.org/docs/guides/ai-assisted-development/#strategy-and-metrics)

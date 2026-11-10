@@ -117,7 +117,7 @@ changing the actual criterion/revision/maximum-level assertion requires current 
 
 Hiring provides a practical during-interview workspace with relevant Opening/candidate context, prepared questions or work samples, note-taking and evidence capture. Interviewers can use it to support the conversation without following a mandatory script or timer. Interviews natively support multiple participants. A shared interview may have individual preparation, focus, notes and attributable feedback. Interview plans are optional preparation aids; separate personal plans must not be the mechanism for representing multiple participants.
 
-The [interview workspace](03-interview-session-implementation.md#during-interview-workspace-7-november)
+The [interview workspace](03-interview-session-implementation.md#during-interview-workspace)
 keeps the active question beside private evidence capture, with free section discussion, general
 notes and a reviewed shared candidate reference. Navigation between prepared and backup material
 is unrestricted; viewing a question does not establish assessment coverage. Notes attach to their
@@ -231,7 +231,7 @@ this does not prescribe when external recruiting or screening must happen.
 
 Blueprints, briefs and interview preparation can receive AI assistance and remain subject to human
 review and adoption. Their selected v1 depth and the brief-generator boundary live in
-[Hiring v1 scope](02-v1-scope.md#preparation-outputs).
+[Hiring v1 scope](02-v1-scope.md#delivered-interviewer-loop).
 
 ## Assessment drafting inputs
 
@@ -381,5 +381,5 @@ The current topic warns in the final fifth of its estimate and at the budget bou
 Each interviewer continues to capture their own private observations. They can instead paste notes
 afterward and review them without ever using the clock. Finishing timing does not submit feedback
 or reveal private notes. Finish opens the organizer’s own private assessment once their notes
-are saved; other participants keep their current workspace. Continuing afterward preserves prior timing and excludes the stopped gap. The [session implementation](03-interview-session-implementation.md#workspace-refinement-and-shared-clock-10-november)
+are saved; other participants keep their current workspace. Continuing afterward preserves prior timing and excludes the stopped gap. The [session implementation](03-interview-session-implementation.md#shared-clock)
 records the current workspace and its boundary before assessed reports/submission.

@@ -76,13 +76,13 @@ An employee's ordinary project list shows only projects they are assigned to. Ti
 
 Project responsibilities may imply permissions within their scope. Someone can lead Project A and be a developer on Project B, with applicable grants combined for each resource. The authoritative representation of role membership and permission derivation is part of the pending authorization research.
 
-The [authorization research](../architecture/research/03-research-status.md) must resolve authoritative relationship storage and permission derivation; the application's folder does not settle those module interfaces.
+The [authorization research](../architecture/03-structure-and-stack.md) must resolve authoritative relationship storage and permission derivation; the application's folder does not settle those module interfaces.
 
 ## Later project processes
 
 Extended project processes, including project-excellence, security and working-practice checklists, remain later capabilities. When considering a particular process, research how common it is, which variations matter and whether it merits product-defined behavior, focused configuration or a separate customizable mechanism. Do not select a generic process engine before those concrete cases justify it. This is a future assessment policy, not an instruction to research or implement every candidate now.
 
-[Project-excellence research](03-project-excellence-research.md) records primary-source examples checked on 18 October 2026. The agreed initial [Project Excellence direction](02-project-excellence.md) is advisory review and improvement. Its owning document retains the remaining business questions; mandatory milestone/launch approval requires a separate scope decision. The external examples do not measure prevalence or define Umbrine's process.
+[Project-excellence research](02-project-excellence.md) records primary-source examples checked on 18 October 2026. The agreed initial [Project Excellence direction](02-project-excellence.md) is advisory review and improvement. Its owning document retains the remaining business questions; mandatory milestone/launch approval requires a separate scope decision. The external examples do not measure prevalence or define Umbrine's process.
 
 ## Business acceptance cases
 

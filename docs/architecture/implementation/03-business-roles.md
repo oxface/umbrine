@@ -63,19 +63,3 @@ catalog; the backend stores stable identifiers and typed event payloads.
 The current administration/candidate queries load complete organization-scoped sets. Search is
 local; server paging/search, reusable role templates, nested roles, explicit denies, delegated
 role administration and IdP group synchronization remain future work.
-
-## Verification
-
-PostgreSQL/HTTP integration checks exercise additive permissions, live revocation/deactivation,
-permission catalog validation, distinct grant authority, tenant isolation, optimistic concurrency,
-suspended members, typed history, audit rollback and CSRF. Personnel checks additionally prove
-that HR responsibility grants no access and is independent of role naming. The isolated browser
-journey exercises the role editor, self-assignment, HR assignment/removal, read-only authority,
-revocation and mobile layouts. Executed counts live in the [foundation record](03-foundation-implementation.md#verification-and-next-slice).
-
-Role identity is the organization-scoped immutable GUID, with a separate public slug; the name
-is editable authored data and never a behavior selector. Permission keys are stable namespaced
-catalog identifiers registered by their module, rather than magic role-name strings. Access's
-shared active-assignment query now supplies both effective permission checks and member-role
-discovery. The portal uses one helper to derive assigned active role badges from administration
-results. No hardcoded HR/PM authorization-role enum is introduced.

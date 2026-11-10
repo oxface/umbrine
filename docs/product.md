@@ -60,6 +60,6 @@ A general workflow builder, general report builder, cross-application search, br
 
 Deployment will wait until the [agreed release baseline](release-scope.md) is complete, covering practical administration and useful business flows including mentoring, performance review and probation. Observable completion checks remain under review. The [selected immediate-use priorities](growth/02-first-use-scope.md) guide focused design without making implementation order a product commitment or establishing a smaller deployed release.
 
-Umbrine will consume Gloaming's reusable .NET libraries and modular monolith application guidance. The [architecture slice](architecture/index.md) owns technical direction; [naming](naming.md) records the former Rootbolt/modulith-foundry names. Folio's retained implementation is reference material for [Hiring integration](hiring/03-folio-integration.md).
+Umbrine will consume Gloaming's reusable .NET libraries and modular monolith application guidance. The [architecture slice](architecture/index.md) owns technical direction; [naming](naming.md) records the former Rootbolt/modulith-foundry names. Folio's retained implementation is reference material for [Hiring integration](hiring/02-v1-scope.md).
 
-Structural documentation cleanup, the initial broad discussion/coverage passes and release-inclusion consolidation are complete. [Coverage and outstanding work](coverage.md) tracks business completion review, newly identified gaps, remaining research and focused design before implementation.
+The [delivery map](coverage.md) distinguishes implemented foundations, Hiring acceptance and future product scope. Hiring feature work is complete for the current interviewer loop; real-world acceptance remains open before expanding it.

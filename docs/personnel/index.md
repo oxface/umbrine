@@ -14,11 +14,10 @@ People/HR management, employment relationships, dated unit/location affiliations
 | [02-performance-improvement.md](02-performance-improvement.md) | Deferred PIP journey: preparation/initiation, employee participation, acknowledgment, progress/outcomes, amendments, direct HR authority and remaining design |
 | [02-absence.md](02-absence.md) | Leave, approvals, accepted coverage, sickness, future cancellation, availability privacy and ABS acceptance cases |
 | [03-people-implementation.md](03-people-implementation.md) | Delivered profiles/drafts, explicit account linking, responsible-HR assignments, permissions, tenant protection, hosts and checks |
-| [03-probation-research.md](03-probation-research.md) | Dated employer-policy and HR-product evidence, limits and candidate design implications |
 
 ## Ownership and dependencies
 
-The [probation research note](03-probation-research.md) records external evidence rather than an implementation design. Shared dependencies: [identity/permissions](../architecture/03-identity-and-isolation.md), [Projects](../projects/index.md), [Growth](../growth/index.md) and [platform actions/calendar](../platform/index.md). Open questions remain in the behavior documents.
+Shared dependencies: [identity/permissions](../architecture/03-identity-and-isolation.md), [Projects](../projects/index.md), [Growth](../growth/index.md) and [platform actions/calendar](../platform/index.md). Open questions remain in the behavior documents.
 
 Shared [foundation acceptance criteria](../platform/02-foundation-acceptance.md#business-authority-and-personnel-preparation) exercise pre-account preparation, trusted linking and the distinction between business permission and HR assignment.
 

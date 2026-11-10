@@ -1,10 +1,9 @@
-# Microsoft Agent Framework: agents, durable state and evaluation
+# Microsoft Agent Framework API reference
 
-Research checked 28 October 2026 against Microsoft's .NET source and documentation. This
-records verified framework capabilities and implementation guidance; it does not assert that
-Umbrine has shipped conversation storage, business workflow hosting or a Hiring editor.
-[AI behavior](../../platform/02-ai-assistance.md) owns human authority and product behavior;
-[the Hiring authoring design](../../hiring/03-first-authoring-design.md) owns the first application.
+Version-pinned API mechanics used by Umbrine. Resolved package locks remain authoritative.
+The [inference guide](03-inference-evals-implementation.md) owns application composition;
+[agent persistence](03-agent-persistence-implementation.md) owns Gloaming-backed stores.
+This reference describes library capabilities, not additional shipped product features.
 
 ## Evidence baseline and decision
 
@@ -180,15 +179,7 @@ consistently, or publish an explicit committed-history pointer. Native history c
 do not provide that application transaction. Preserve tool-call/result relationships during
 reduction and loading. The [shared EF implementation](../implementation/03-agent-persistence-implementation.md) now implements immutable snapshot references and transaction composition; retry deduplication of physical model calls remains outside its guarantees.
 
-The initial Hiring implementation used `MessagesJson` for instructions and proposal-ready
-markers, exposing only the current proposal. The 29 October
-[persistence increment](../implementation/03-agent-persistence-implementation.md) replaces that with stable visible
-entries, exact earlier proposals and activity outcomes, independently of native context snapshots.
-Private author/tenant access remains separate from business audit. Raw model/tool context is not
-the UI transcript. Older-conversation browsing, retention and pruning remain open under
-[AI behavior](../../platform/02-ai-assistance.md#open-questions). The
-[Gloaming handoff](../../handoffs/2026-10-29-gloaming-agent-persistence.md#delivery-scope)
-separates generic storage candidates from product-owned permission and adoption rules.
+The [shared persistence composition](03-agent-persistence-implementation.md) keeps stable visible entries and proposals independent of native context. Private author/tenant access stays separate from business audit; raw model/tool context is not the UI transcript.
 
 ## Workflow graphs and native human input
 
@@ -436,76 +427,17 @@ Umbrine credentials without inventing another remote-evaluation service.
 
 Required Umbrine verification separates three kinds of evidence:
 
-- Deterministic tests exercise real MAF graph execution with a scripted `IChatClient`, actual
-  JSON checkpoint storage, fresh graph/manager reconstruction, pending-request re-emission,
-  acceptance without another model call, refinement with restored history, independent ports,
-  and failure handling relevant to the application. Keep one integration test for the actual
-  Umbrine graph rather than duplicating upstream framework tests.
-- Live task evaluation uses the production agent and native evaluation data/results,
-  measures domain structure/preservation plus model-judge grounding, useful level distinctions,
-  requested scope and resistance to instructions embedded in source notes.
-- Reporting retains model/deployment/settings, source/prompt/schema/dataset versions, expected
-  outcomes, metrics/interpretations, token usage and failure evidence. Count generation **and**
-  judge calls in an explicit finite allowance. Fixtures remain visibly offline; judge errors
-  cannot turn into passes. Human calibration examples establish the release interpretation.
-
 These are implementation requirements inferred from the reviewed APIs and Umbrine's existing
 human-authority/privacy/budget contracts. They are not a claim that the framework automatically
 provides a tenant policy, judge calibration dataset, business audit or application publication.
 
-The initial live matrix exercised the agent and domain validator. The initial foundation also
-proved three-process recovery, native workflow evaluation and native tool-session restoration.
-After the design review, the maintained suite retains one actual criterion-graph recovery test
-and application contract/eval checks; framework-only proofs and the recovery executable were
-removed. Those earlier live outputs predate the fixed five-level rubric and revised prompt. See the [implementation evidence](../implementation/03-inference-evals-implementation.md#evidence-and-limits)
-for the exact coverage and remaining production hosting work.
-
-
-## Bounded specialist handoff, 1 November 2026
-
-The pinned `AIAgentBuilder.Use(runFunc, runStreamingFunc)` middleware receives the inner native
-agent and its `AgentSession`/run options. It can prepare a typed completed response without
-replacing native execution, tool invocation, session serialization or graph routing. Public
-`AgentResponse.Messages` is writable; copying the message list and final `ChatMessage` before
-replacement leaves native working history unchanged and retains response metadata/usage.
-`AsChatResponse()` returns an existing raw `ChatResponse` when available rather than rebuilding
-it from the outer message list. Preparing an agent response therefore updates both owned envelopes
-with the copied message list and aggregated usage, preserving the transport's model/deployment
-metadata. A regression checks the exact draft through both native typed output and report conversion.
-`ToAgentResponseUpdates()` exposes the prepared result through native streaming updates.
-These signatures were verified with `dotnet-inspect` against `Microsoft.Agents.AI` and
-`.Abstractions` 1.26.0.
-
-A native agent-as-tool invocation does not automatically install its child session in a parent
-graph checkpoint. The bounded Criterion task deliberately creates an independent native session
-per invocation and returns only a task reference to its parent model. Response middleware attaches
-the complete validated result to the typed review proposal before checkpointing; the next parent
-input carries that proposal. This is sufficient for a single-response task with no child pause,
-while a conversational child or nested HITL needs explicit native session/checkpoint composition.
-A failed transaction can repeat provider work; this mechanism does not promise exactly-once calls.
-
-
-## Reusable graph composition and nested checkpoint retention, 1 November 2026
+## Reusable graph composition and checkpoint retention
 
 The pinned package supports `Workflow.BindAsExecutor` with typed input/output and native child
-request/checkpoint handling. However, `WorkflowHostExecutor` creates an internal
-`InMemoryCheckpointManager`, retains child checkpoints, and queues that manager into its own
-checkpoint state. Nested iterative authoring therefore also retains nested checkpoint history.
-The first Umbrine composition used three nesting levels; its disposable database reached 991 MB
-and the seventh-turn assertion took over three minutes. This measured total database size,
-not exclusively checkpoint-table bytes. A separate one-level probe then bound a single flat
-Criterion batch as the child. Both 26-turn executions completed in about 23 seconds total;
-the Opening type checkpoint reached 1,733,938 JSON characters for the fixed small fixture and
-failed its 524,288-character regression ceiling. One-level native composition works; the retained history
-still grows independently of chat reduction. This is evidence about this pinned host and workload,
-not a claim that native sub-workflows are generally unsuitable. No developer database was reset.
-
-Umbrine now shares executor composition through `CriterionDraftingSteps` and
-`CriterionDraftBatchSteps`, adding them to each owning native `WorkflowBuilder`. MAF still owns
-all routing, agent session serialization, requests and checkpoints. There is one graph execution
-and checkpoint manager; no custom nested execution or scheduling loop is supplied. The
-[composition guide](../../hiring/03-authoring-composition.md) owns the delivered consumer design.
-
-Sources at the pinned commit: [native sub-workflow host](https://github.com/microsoft/agent-framework/blob/9c8a3514a15a702f81bfda456d80c7ccaa4d2712/dotnet/src/Microsoft.Agents.AI.Workflows/Specialized/WorkflowHostExecutor.cs),
-[in-memory checkpoint manager](https://github.com/microsoft/agent-framework/blob/9c8a3514a15a702f81bfda456d80c7ccaa4d2712/dotnet/src/Microsoft.Agents.AI.Workflows/Checkpointing/InMemoryCheckpointManager.cs),
-[native session reset/checkpoint handling](https://github.com/microsoft/agent-framework/blob/9c8a3514a15a702f81bfda456d80c7ccaa4d2712/dotnet/src/Microsoft.Agents.AI.Workflows/Specialized/AIAgentHostExecutor.cs).
+request/checkpoint handling. `WorkflowHostExecutor` retains its own child checkpoint manager in
+parent state, so iterative nesting can retain nested checkpoint histories even after chat
+compaction. Reusing an agent factory or flat executor group does not require nesting a workflow.
+Umbrine uses [flat shared authoring steps](../../hiring/03-authoring-composition.md) and tests
+checkpoint growth through actual restored conversations. Do not prune or reinterpret opaque
+native JSON to hide retention. A genuinely paused child workflow needs explicit native
+session/checkpoint composition and a representative long-running proof.

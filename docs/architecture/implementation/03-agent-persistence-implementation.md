@@ -1,14 +1,9 @@
 # Native agent persistence and visible history
 
-Implemented 29 October 2026 against the pinned MAF 1.26.0 APIs in the
-[API research](../research/03-agent-framework-research.md). After the
-[delivery review](../../handoffs/2026-10-29-gloaming-delivery-review.md), the approved working tree
-adopted Gloaming `1.0.0-local.1793290091091.g33d5e5a9`; the 1 November JSON compatibility follow-up
-updated selected roots together to `1.0.0-local.1793486474919.gc4525b63`. The 4 November
-relational-value adoption updates them to `1.0.0-local.1793799717115.g3b793e78`.
-Local checkpoint/history/transcript stores
-and lifecycle helpers have been removed. [Package distribution](03-foundation-implementation.md#package-distribution-and-ci)
-owns the retained archives and locked restores. This record describes the current consumer composition.
+Gloaming supplies the EF-backed checkpoint, working-history and visible-transcript stores and
+native workflow start/resume helpers. Umbrine owns authorization, selected heads, business writes
+and transaction composition. The [foundation guide](03-foundation-implementation.md#package-distribution-and-ci)
+owns the current immutable package pins; the [API reference](03-agent-framework-api.md) owns native mechanics.
 
 ## Three independent responsibilities
 
@@ -113,31 +108,3 @@ retry; the response cache refreshes to its new conversation version. Cancellatio
 can still leave spent provider tokens without a retained failed turn. Durable Task hosting,
 background retry/reconciliation and older-conversation browsing remain outside this increment.
 The active conversation is bounded to 100 stored user turns; the UI exposes its historical proposals.
-
-## Verification
-
-Integration checks cover historical-session restoration without later-message leakage, a new
-branch, cross-tenant refusal, native typed tool-message round trips, reduction without transcript
-loss, joint transaction rollback, immutable SQL grants, real criterion restore/refine/adopt and
-retained initial/refinement failures without advancing context. Acceptance makes no provider call.
-The browser journey checks pending feedback and earlier proposal inspection after a reload.
-Adoption verification on 29 October passed all 159 ordinary tests (109 integration, 30
-inference/evaluation, 17 host-policy and three architecture), including explicit checks for
-paged transcript completeness, both Gloaming save guards, raw negative-judge preservation and
-failure/cancellation ledgers. The 11 offline criterion fixtures and the isolated Aspire offline
-profile passed with zero provider calls. A full locked restore from an initially empty NuGet
-cache passed against the retained feed. Earlier consumer results remain in the
-[criterion implementation](../../hiring/03-criterion-authoring-implementation.md#verification).
-
-The complete isolated Playwright suite (15 journeys) passed after the founder authorized Podman recovery.
-The earlier run had lost access to PostgreSQL/Keycloak when the shared rootless pause process
-and API service failed; it was cancelled rather than counted as a pass. Podman's migration
-command itself crashed, so recovery backed up metadata, refreshed the stale runtime marker and
-archived stale DNS runtime records before restoring the API and local resources. No storage reset
-or pruning was used. All 49 named volumes were retained, and the local backend, PostgreSQL,
-Keycloak, Azurite, Mailpit and pgAdmin returned healthy. Aspire recreated pgAdmin's anonymous UI
-volume during its restart, so saved pgAdmin UI settings may have reset. The developer database
-migration was not run by this recovery. No new Gloaming library defect was found.
-
-The founder's manual review and live Foundry output review remain pending. These tests use
-deterministic clients and do not consume paid inference.

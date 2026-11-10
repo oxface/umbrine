@@ -10,8 +10,13 @@ Umbrine's starting direction is a SaaS modular monolith consuming selected Gloam
 - Keep authentication, organization admission, resource authorization, capability availability and inference funding distinct.
 - Preserve historical business meaning, human decisions and useful provenance.
 
-## Evidence and limits
+## Implementation and limits
 
-The [first foundation implementation](implementation/03-foundation-implementation.md) records the delivered operations, setup and verification limits. Technical documents otherwise distinguish agreed starting arrangements, working proposals, candidates and pending research. The [26 October Gloaming readiness review](research/03-gloaming-readiness.md) records source/package checks and their limits. Earlier Foundry/Gloaming/Folio observations retain their own dates and proof boundaries; library checks do not establish Umbrine application guarantees.
+The [foundation guide](implementation/03-foundation-implementation.md) describes delivered hosts,
+module setup, security, package distribution and commands. [Delivery status](../coverage.md) owns
+implemented versus future scope. Local tests and dependency-package guarantees do not establish
+production Azure/Entra readiness or customer capacity. [Testing and performance](03-testing-and-performance.md)
+separates consumer proof, resource measurement and proposed load checks.
 
-The [architecture index](index.md) routes to technical topics and ADRs. ADRs explain consequential decisions; current technical documents describe the intended arrangement and its unresolved details. [Platform](../platform/01-overview.md) owns shared product behavior.
+The [architecture index](index.md) routes to current technical topics and ADRs.
+[Platform](../platform/01-overview.md) owns shared product behavior.

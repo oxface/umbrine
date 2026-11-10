@@ -180,7 +180,7 @@ Detailed source-change handling, reconciliation timing and mapping administratio
 
 The [dated absence reference context](../personnel/02-absence.md#external-reference-context) includes an example of time-off-derived timesheet entries. It remains supporting evidence rather than an Umbrine requirement or a freshly verified product comparison.
 
-The [17 October 2026 research note](03-absence-reporting-research.md) compares internal-project mapping with separate absence codes and distinguishes reporting classification from financial posting and cost allocation. These version-bounded examples supply evidence, not additional Umbrine requirements.
+The [17 October 2026 research note](02-behavior.md) compares internal-project mapping with separate absence codes and distinguishes reporting classification from financial posting and cost allocation. These version-bounded examples supply evidence, not additional Umbrine requirements.
 
 ## Business acceptance cases
 
@@ -201,3 +201,12 @@ The [17 October 2026 research note](03-absence-reporting-research.md) compares i
 - [AI-assisted drafting](#ai-assisted-time-entry-drafting): detailed context selection and handling of ambiguous or incomplete notes.
 
 The [shared draft, history and access conventions](../platform/02-shared-conventions.md) apply throughout.
+
+## External references
+
+Reference examples inform the model; they do not add requirements or universal employment rules.
+
+- [Time off entries](https://www.odoo.com/documentation/19.0/applications/services/timesheets/time_off.html)
+- [Use time sheets](https://learn.microsoft.com/en-us/dynamics365/business-central/projects-how-use-time-sheets#create-time-sheets)
+- [Overhead Projects](https://help.deltek.com/product/Vantagepoint/7.2/cf_overhead_projects.html)
+- [Time and Labor with Project Costing](https://docs.oracle.com/en/cloud/saas/project-management/26c/oapjc/how-time-and-labor-works-with-project-costing.html)

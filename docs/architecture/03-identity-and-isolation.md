@@ -10,7 +10,7 @@ Validated OIDC identity uses the trusted issuer and stable subject identity; it 
 
 The preferred identity candidate is a shared Umbrine Entra External ID tenant supporting managed accounts and federation to customer Entra directories. Federation setup, sign-in routing, account linking and provider-specific behavior require a cloud rehearsal. One external directory does not imply one Umbrine organization per identity.
 
-The [membership product rule](../platform/02-organizations-and-access.md#organizations-and-admission) withdraws protected organization access while preserving global sign-in and other memberships. The earlier Foundry inspection found active-membership checks on each admission and same-cookie revocation tests. Already admitted operations retain their context; queued work and reactivation policy require consumer decisions. The membership-suspension addendum has been [handed to the research team](research/03-research-status.md#membership-suspension-addendum).
+The [membership product rule](../platform/02-organizations-and-access.md#organizations-and-admission) withdraws protected organization access while preserving global sign-in and other memberships. The earlier Foundry inspection found active-membership checks on each admission and same-cookie revocation tests. Already admitted operations retain their context; queued work and reactivation policy require consumer decisions. The membership-suspension addendum has been [handed to the research team](03-structure-and-stack.md).
 
 ## Operator and support
 
@@ -62,9 +62,9 @@ Public organization slugs resolve to immutable internal organization IDs only af
 
 Other addressable business objects should follow the same separation between public address and stable identity, within namespaces and permissions owned by their modules. Their concrete slug and alias policies remain work for those slices; this does not introduce a global cross-module slug registry. See [the decision](adr/0008-public-slugs-and-stable-identities.md).
 
-The current Gloaming HTTP composition establishes tenancy after native authorization middleware. Tenant-aware resource checks belong after admission inside module operations; earlier native authorization handlers cannot assume established tenancy. The actor adapter's earlier actor establishment is a separate contract. The [26 October review](research/03-gloaming-readiness.md#boundaries-that-matter-for-the-first-slice) records the current ordering and example enforcement.
+The current Gloaming HTTP composition establishes tenancy after native authorization middleware. Tenant-aware resource checks belong after admission inside module operations; earlier native authorization handlers cannot assume established tenancy. The actor adapter's earlier actor establishment is a separate contract. The [26 October review](03-structure-and-stack.md) records the current ordering and example enforcement.
 
-Gloaming now supplies optional PostgreSQL RLS integration through `Gloaming.Persistence.EntityFrameworkCore.Postgres`, with explicit policies, restricted credentials and caller-owned transactions for reads and writes. This makes the mechanism available for adoption; it does not select RLS for every Umbrine table or certify Umbrine's policies, credentials, external poolers or worker lanes. Those remain application composition and proof work under the [current review](research/03-gloaming-readiness.md).
+Gloaming now supplies optional PostgreSQL RLS integration through `Gloaming.Persistence.EntityFrameworkCore.Postgres`, with explicit policies, restricted credentials and caller-owned transactions for reads and writes. This makes the mechanism available for adoption; it does not select RLS for every Umbrine table or certify Umbrine's policies, credentials, external poolers or worker lanes. Those remain application composition and proof work under the [current review](03-structure-and-stack.md).
 
 ## Resource authorization and queries
 
@@ -103,7 +103,7 @@ but adopting it also requires a source-of-truth, tuple update/revocation and per
 strategy. Reconsider it against concrete cross-module relationships and query volume, rather
 than building a general engine or mirroring business data speculatively.
 
-The delivered [Access/resource-authorization research](research/03-gloaming-readiness.md#existing-research-prerequisites) compares OpenFGA with native module-owned relational predicates and recommends beginning with the latter. This recommendation is evidence, not an accepted Umbrine engine selection. Organization-defined roles are now selected and [implemented with additive direct grants](implementation/03-business-roles.md); fixed role templates, role nesting and external group synchronization are deferred. The [initial business permission grant policy](../platform/02-organizations-and-access.md#initial-business-permission-grants) remains separate from technical administration. Finer relationship scopes and delegation/recovery policy still require design without continuous business-data mirroring as the default approach.
+The delivered [Access/resource-authorization research](03-structure-and-stack.md) compares OpenFGA with native module-owned relational predicates and recommends beginning with the latter. This recommendation is evidence, not an accepted Umbrine engine selection. Organization-defined roles are now selected and [implemented with additive direct grants](implementation/03-business-roles.md); fixed role templates, role nesting and external group synchronization are deferred. The [initial business permission grant policy](../platform/02-organizations-and-access.md#initial-business-permission-grants) remains separate from technical administration. Finer relationship scopes and delegation/recovery policy still require design without continuous business-data mirroring as the default approach.
 
 Individual permission checks do not solve filtering. The current Sales example applies permission predicates before detail/count/page selection; Umbrine must implement equivalent enforcement for its own lists, sorting, pagination, counts, exports and AI-source selection. The engine decision depends on usable query behavior as well as grant/revocation correctness.
 
@@ -140,7 +140,7 @@ Principals selected through a relationship, such as the team leads on a particul
 
 ## Evidence and open questions
 
-The [26 October Gloaming review](research/03-gloaming-readiness.md) supersedes the earlier absence of research results and RLS mechanisms, with an explicit source/package revision and verification limits. Identity admission/linking, cloud federation, Umbrine permission/query behavior, RLS adoption, revocation/concurrency and authoritative relationship storage remain application design and proof work. See [research status](research/03-research-status.md) for the distinction between delivered library research and consumer obligations.
+The [26 October Gloaming review](03-structure-and-stack.md) supersedes the earlier absence of research results and RLS mechanisms, with an explicit source/package revision and verification limits. Identity admission/linking, cloud federation, Umbrine permission/query behavior, RLS adoption, revocation/concurrency and authoritative relationship storage remain application design and proof work. See [research status](03-structure-and-stack.md) for the distinction between delivered library research and consumer obligations.
 
 ## References retained from the earlier review
 

@@ -2,7 +2,7 @@
 
 Agreed 31 October 2026. These conventions complement the repository's formatter, analyzers and
 [frontend ownership rules](03-ui-and-calendar.md#frontend-ownership-and-routing). The
-[review record](research/03-coding-standards-review.md) preserves the findings that prompted them.
+[review record](03-structure-and-stack.md) preserves the findings that prompted them.
 
 ## Names describe operations
 

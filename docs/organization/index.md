@@ -9,7 +9,6 @@ Customer organization administration, including invitations/memberships, capabil
 | [01-overview.md](01-overview.md) | Audience, journeys and application boundaries |
 | [01-domain.md](01-domain.md) | Organization application, units and locations, with links to Projects teams and Personnel relationships |
 | [02-behavior.md](02-behavior.md) | Capability administration, structure ownership/retirement, memberships, AI-assisted Handbook drafting/publication, administration walkthrough and HBK acceptance cases |
-| [03-terminology-research.md](03-terminology-research.md) | Dated terminology evidence: organizational units, departments/business units and HR/People Partner |
 
 ## Ownership and dependencies
 

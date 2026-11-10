@@ -93,32 +93,3 @@ It refuses to reinterpret existing application-account IDs as Personnel IDs. A g
 migration if the prototype tables contain records; there is no backfill or legacy-state bridge.
 Read-only inspection confirmed both existing local prototype tables were empty before adoption.
 No organization, Personnel, criterion or Opening data is reset.
-
-## Verification and manual review
-
-Verification passed the ordinary backend suites, ten final registry integration cases, portal
-and shared-package type checks, API drift and model/migration comparison. The existing Opening
-preparation browser regression and the final registry journey passed; desktop/mobile screenshots
-were inspected. The final journey includes changed-rubric display and explicit reconfirmation.
-The local migration was applied and both table access checks passed under `umbrine_customer`.
-
-The backend checks and isolated registry-to-Opening browser journey cover registration
-without a login, independent permissions, draft/foreign Personnel refusal, concurrent registration,
-qualifications below target, changed rubrics, explicit reconfirmation, willingness, complementary
-suggestions, exclusions, separate versions, audit and both tenant-save paths. Browser verification
-uses deterministic inference for the existing Opening regression; this registry makes no model calls.
-
-```bash
-pnpm test:local
-pnpm test:e2e --environment 'Playwright__Grep=Opening interviewer pool|Opening preparation'
-```
-
-For manual review, grant Manage Hiring interviewer registry and Maintain Hiring openings, plus
-criterion/type viewing, through an organization role. Personnel creation still needs its ordinary
-manage permission. Apply the intended Personnel profile first, then open Hiring → Interviewer
-registry, register the person and select criterion revisions with maximum assessment levels.
-
-Open an Opening → Interviewers. Compare suggested coverage, select complementary people and inspect
-the combined gaps. Pause someone in their profile and verify coverage updates; resume them without
-re-registering. Check History and the mobile bottom sheet. After a rubric edit, review and explicitly
-confirm its qualification. No AI allowance is needed for these operations.

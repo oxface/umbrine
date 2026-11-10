@@ -80,27 +80,6 @@ boundaries, CSRF, permission revocation, allowance and access changes during inf
 isolated deterministic browser journey exercises formatting/refinement, previews, adoption,
 newer-source protection, unsafe Markdown handling, mobile presentation and desktop focus switching.
 
-### Executed verification, 5 November 2026
-
-The solution builds without warnings/errors. All portal type checks, the Hiring production build,
-formatting and lint pass. The unit/policy suite passes 204 cases, including a regression ensuring
-that the judge receives a typed Markdown object rather than a double-encoded JSON string. Five
-focused PostgreSQL/HTTP tests pass. The expanded isolated browser journey passes, including
-desktop pane switching without losing unsent input and mobile formatting review.
-
-Four offline cases pass with zero provider calls under
-`.artifacts/evals/56b92512e19f4177aa34343545c45e4d/`. All four Sol generations pass the calibrated
-Terra judge under `.artifacts/evals/ddcf865dc5394d72b44619cda7b1bb2b/`, eight calls total. The judge
-matches all four proposed calibration labels under
-`.artifacts/evals/6ed52aba947748cd90af576f51bf07fd/`, four calls. Both retain native Microsoft
-`report.html` / `report.json` plus Gloaming's ledger.
-
-An initial eight-call run is retained under `.artifacts/evals/84db87459f00493cbd2a8c6ef8e76d0f/`:
-its deterministic checks passed, but the judge misinterpreted the double-encoded response wrapper.
-The evaluator now supplies the typed proposal and explicitly evaluates its decoded Markdown;
-the task prompt was unchanged. Total live verification used 20 provider calls on synthetic data.
-No local candidate data or pending business-assistant proposal was used or changed.
-
 ## Remaining scope
 
 Organization style presets, rich-text/WYSIWYG editing, bulk formatting, file extraction and durable
@@ -108,6 +87,6 @@ formatting conversations are not included. This increment adds no candidate-gap 
 screening/progression decision workflow. The existing candidate brief can still be refined and
 applied independently.
 
-The subsequent [candidate source-reuse increment](../../hiring/03-candidates-and-briefs-implementation.md#candidate-source-reuse-and-opening-first-entry-5-november-2026)
+The subsequent [candidate source-reuse increment](../../hiring/03-candidates-and-briefs-implementation.md#candidate-source-reuse-and-opening-first-entry)
 places reusable CV/background-note formatting under candidate maintenance. Opening-specific screening
 retains its own formatter boundary. It reuses this same agent and explicit editable proposal flow.

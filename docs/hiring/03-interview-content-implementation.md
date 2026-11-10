@@ -1,9 +1,9 @@
 # Reusable interview content
 
-Implemented 3 November 2026 after [Opening preparation review](03-opening-preparation-review-implementation.md).
-The [content rules](02-definitions.md#questions-exercises-and-interviewer-guidance) own business meaning;
-[Opening interview plans](02-assessment.md#reusable-plans-and-candidate-briefs) remain the next preparation
-layer. Founder manual acceptance of this increment is pending.
+Reusable questions/exercises with criterion revisions, multi-level guidance, manual/native authoring
+and explicit publication. [Content rules](02-definitions.md#questions-exercises-and-interviewer-guidance)
+own business meaning; [candidate preparation](03-interview-preparation-implementation.md) selects
+material for actual participants.
 
 ## Library and editor
 
@@ -77,49 +77,3 @@ Commands: `pnpm evals:interview-content:offline`, `:smoke`, `:regression` and `:
 The live regression uses the agent's configured model rather than an implicit comparison matrix;
 judge/model overrides follow the common evaluation commands. `strict` is consumed by the Microsoft
 OpenAI adapter for structured schema adherence; it is provider-specific, not a Terra/Sol setting.
-
-The 3 November verification of multi-level guidance used four offline cases with zero calls,
-seven Sol calibration cases and four Terra generation cases with Sol judgments (eight calls).
-All passed; total provider calls were 15. Native reports are retained under
-`.artifacts/evals/c446de29376d43c2b0defb83598b27e3/` (offline),
-`.artifacts/evals/c9756f9ec9064b6db3cb80c892df96b2/` (calibration) and
-`.artifacts/evals/b4e7e16b919c4b26b98e068b8a61b868/` (generation/judging).
-
-Verification passed 158 unit tests, 195 PostgreSQL/HTTP integration tests, three architecture
-tests and nine frontend utility tests. Affected Criterion/Opening type browser journeys passed;
-the desktop/mobile content journey also passed after it caught a publication/cache bug.
-The content query now shares the editor's own cache key, and publication uses the saved record's
-source fingerprint after Apply. Publication/revision errors remain visible above the workspace
-while the mobile Assistant view is open. Browser coverage also verifies automatic draft selection,
-explicit selection of an older publication and pinned source revisions after Apply.
-Portal/E2E type checks, formatting, lint, API drift and EF model checks passed. The local Server
-and Hiring portal are healthy with existing developer data. Founder manual acceptance remains pending.
-
-## Manual acceptance
-
-1. Grant Maintain Hiring interview content and Criterion viewing (or maintenance). Open Hiring →
-   Interview content and create a question or exercise. Add a name, prompt and optional guidance.
-2. Select one or more rubric revisions and optional guidance for several levels. Confirm Draft saved and that
-   reloading retains the fields. Incomplete drafts should save while publication explains missing
-   fields or unpublished dependencies.
-3. With AI allowance configured, request a draft, refine it, then Apply. Check candidate-facing
-   content versus general and per-level interviewer cues and verify that kind, references and Background notes stay
-   under manual control. Mobile Assistant/Definition switching should preserve unsent instructions. Proposal previews resolve
-   names and level labels from the exact referenced Criterion revision rather than displaying slugs
-   and rubric keys.
-4. Publish against published rubrics, inspect History and the publication date, then start a new
-   revision. The old published content must remain unchanged. Editing a linked draft while a
-   proposal awaits review should require refinement before Apply.
-
-Opening plan assembly, candidate briefs, candidate handling, Folio transfer,
-file extraction, code execution/grading and scheduling remain later slices. The shared plan will
-arrange reusable items into timed topic sections for one or several interviewers; independent
-assessment contributions remain separate from that plan.
-
-The 3 November usability follow-up hides the Opening type picker behind an explicit Change action
-once a type is selected; cancelling leaves the saved reference intact. Proposal-preview labels now
-come from authorized Criterion revision reads. The affected Opening and desktop/mobile content
-journeys passed, including a custom rubric label that differs from its stable key. Portal/E2E type
-checks, formatting and lint passed. Criterion-first browsing, bulk authoring with
-library context, personal exclusion persistence and removal are delivered in the
-[library increment](03-interview-content-library-implementation.md).
