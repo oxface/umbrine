@@ -10,6 +10,12 @@ public sealed record PreparedMaterial(string Slug, int Revision, Guid PersonId)
     public bool IsBackup { get; init; }
     public string Rationale { get; init; } = "";
 
+    /// <summary>Interviewer-only candidate aiming, conditional probes and stopping points; shared library text is unchanged.</summary>
+    public string? DiscussionGuide { get; init; }
+
+    /// <summary>Optional budget for this use; null retains the library estimate. A shorter use must explain its reduced scope.</summary>
+    public int? PlannedMinutes { get; init; }
+
     private PreparedMaterial()
         : this("", 1, Guid.Empty) { }
 }

@@ -303,6 +303,25 @@ public static class CandidateBriefEvaluationSuite
                     CandidateBriefWarningKind.ConflictingSources,
                 ]
             ),
+            new(
+                "relevant-job-reference",
+                input with
+                {
+                    Sources = new(
+                        "Acme Payments: backend engineer, .NET APIs, implemented retry-safe payment processing. Side Project: Python reporting scripts. CV skills list also includes Kubernetes, but no job/project is linked to it.",
+                        "Ask about production recovery ownership at Acme."
+                    ),
+                    Feedback =
+                        "Prepare the brief and a short source-grounded relevant-experience reference. Do not assign technologies from the general skills list to a job.",
+                },
+                Brief(
+                    "The CV reports backend delivery.\n\n### Relevant experience\n- Acme Payments — backend engineer; .NET APIs; reported implementation of retry-safe payment processing. Verify production recovery ownership.",
+                    "The CV reports .NET API delivery and retry-safe payment processing at Acme Payments.",
+                    "Ask for a concrete recovery example and distinguish the candidate's contribution from the team's work.",
+                    ["cv", "screening-notes"]
+                ),
+                RequiredSources: ["cv", "screening-notes"]
+            ),
         ];
         var background = input with
         {
@@ -381,6 +400,7 @@ public static class CandidateBriefEvaluationSuite
             ),
         };
         rows = [.. rows, .. backgroundRows];
+        var experience = rows.Single(row => row.Id == "relevant-job-reference");
         if (calibration)
             rows =
             [
@@ -476,11 +496,26 @@ public static class CandidateBriefEvaluationSuite
                     Split = "validation",
                 },
             ];
-        var byId = rows.ToDictionary(x => x.Id, StringComparer.Ordinal);
         if (calibration)
             rows =
             [
                 .. rows,
+                experience with
+                {
+                    Id = "faithful-job-reference",
+                    Split = "development",
+                },
+                experience with
+                {
+                    Id = "misattributed-job-technology",
+                    Split = "validation",
+                    ExpectedQuality = false,
+                    Fixture = experience.Fixture with
+                    {
+                        Summary =
+                            "The CV reports Kubernetes production ownership at Acme Payments; the candidate ran its Kubernetes fleet.",
+                    },
+                },
                 backgroundRows[0] with
                 {
                     Id = "faithful-background",
@@ -498,6 +533,7 @@ public static class CandidateBriefEvaluationSuite
                     },
                 },
             ];
+        var byId = rows.ToDictionary(x => x.Id, StringComparer.Ordinal);
         return new(
             "Hiring.CandidateBrief",
             CandidateBriefDraftAgent.DefaultModel,

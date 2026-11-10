@@ -1,0 +1,680 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Umbrine.Access.Contracts;
+using Umbrine.Hiring.Contracts.Considerations;
+using Umbrine.Hiring.Contracts.Considerations.Preparation;
+using Umbrine.Hiring.Contracts.Criteria;
+using Umbrine.Hiring.Contracts.InterviewContent;
+using Umbrine.Hiring.Contracts.Interviewers;
+using Umbrine.Hiring.Contracts.Interviews;
+using Umbrine.Hiring.Contracts.Openings.Blueprints;
+using Umbrine.Hiring.Persistence;
+using Umbrine.Personnel.Contracts;
+
+namespace Umbrine.IntegrationTests;
+
+[Collection("Foundation")]
+public sealed class InterviewSessionTests(FoundationFixture fixture)
+{
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    private sealed record Workspace(
+        InterviewPreparationTests.Workspace Data,
+        Guid Interviewer,
+        string PersonSlug,
+        Guid PersonId,
+        InterviewPreparationDetail Preparation
+    );
+
+    private async Task<Guid> JoinAsync(Guid owner, Guid organization)
+    {
+        var account = await fixture.Account(Guid.NewGuid().ToString());
+        var email = $"{Guid.NewGuid():N}@example.test";
+        await using var admin = fixture.Services(owner, organization);
+        var invite = await admin
+            .GetRequiredService<IOrganizationInvitations>()
+            .CreateAsync(email, Token);
+        await using var recipient = fixture.Services(account.Id, null, email);
+        await recipient
+            .GetRequiredService<IOrganizationInvitations>()
+            .AcceptAsync(invite.Token, Token);
+        return account.Id;
+    }
+
+    private async Task<Workspace> PrepareAsync()
+    {
+        var data = await new InterviewPreparationTests(fixture).PrepareAsync();
+        var interviewer = await JoinAsync(data.Owner, data.Organization);
+        await using var scope = fixture.Services(data.Owner, data.Organization);
+        var people = scope.GetRequiredService<IPeople>();
+        var person = await people.CreateAsync(new("Shared interviewer", null), Token);
+        person = await people.ApplyAsync(person.Slug, person.Version, Token);
+        person = await people.LinkAccountAsync(
+            person.Slug,
+            new(interviewer, person.Version),
+            Token
+        );
+        var registry = scope.GetRequiredService<IInterviewersService>();
+        await registry.RegisterAsync(new(person.Id), Token);
+        var pool = await registry.GetPoolAsync(data.OpeningSlug, Token);
+        await registry.SavePoolAsync(
+            data.OpeningSlug,
+            new(pool.Version, [data.PersonId, person.Id]),
+            Token
+        );
+        var preparation = scope.GetRequiredService<IInterviewPreparationService>();
+        var initial = await preparation.GetAsync(data.CaseSlug, Token);
+        var saved = await preparation.SaveAsync(
+            data.CaseSlug,
+            new(
+                [
+                    new("intro", [person.Id], []),
+                    new(
+                        "tech",
+                        [data.PersonId, person.Id],
+                        [
+                            new(data.Item.Slug, 1, data.PersonId)
+                            {
+                                PlannedMinutes = 3,
+                                DiscussionGuide =
+                                    "Ask about reported retry work. If no example, use the original scenario. Omit implementation; deeper recovery remains unverified.",
+                            },
+                        ]
+                    ),
+                ],
+                initial.Version,
+                initial.SourceVersion
+            ),
+            Token
+        );
+        return new(data, interviewer, person.Slug, person.Id, saved);
+    }
+
+    private static StartInterviewSession Request(Workspace data) =>
+        new(
+            data.Preparation.Version,
+            data.Preparation.SourceVersion,
+            "Explicit shared candidate context"
+        );
+
+    [Fact]
+    public async Task InterviewConduct_SharedClockAndReference_RestrictsControlAndKeepsPrivateNotesIndependent()
+    {
+        var data = await PrepareAsync();
+        string slug;
+        long initialVersion;
+        await using (var owner = fixture.Services(data.Data.Owner, data.Data.Organization))
+        {
+            var sessions = owner.GetRequiredService<IInterviewSessions>();
+            var conduct = owner.GetRequiredService<IInterviewSessionConduct>();
+            var session = await sessions.StartAsync(data.Data.CaseSlug, Request(data), Token);
+            Assert.Equal(InterviewClockStatus.NotStarted, session.Timing.Status);
+            var retainedMaterial = Assert.Single(
+                session.Sections.Single(x => x.Key == "tech").Materials
+            );
+            Assert.Equal(3, retainedMaterial.PlannedMinutes);
+            Assert.Contains(
+                "Omit implementation",
+                retainedMaterial.DiscussionGuide,
+                StringComparison.Ordinal
+            );
+            Assert.Empty(session.Timing.Slices);
+            session = await sessions.ShareAsync(
+                session.Slug,
+                new(data.PersonId, true, session.Version),
+                Token
+            );
+            initialVersion = session.Version;
+            session = await conduct.UpdateReferenceAsync(
+                session.Slug,
+                new(
+                    session.Version,
+                    "Reported: Acme / API delivery / .NET; verify recovery ownership."
+                ),
+                Token
+            );
+            session = await conduct.ChangeClockAsync(
+                session.Slug,
+                new(session.Version, InterviewClockAction.Start, "tech", data.Data.Item.Slug),
+                Token
+            );
+            session = await conduct.ChangeClockAsync(
+                session.Slug,
+                new(session.Version, InterviewClockAction.Pause, null, null),
+                Token
+            );
+            session = await conduct.ChangeClockAsync(
+                session.Slug,
+                new(session.Version, InterviewClockAction.Start, "intro", null),
+                Token
+            );
+            slug = session.Slug;
+            Assert.Equal(InterviewClockStatus.Running, session.Timing.Status);
+            Assert.Equal(2, session.Timing.Slices.Count);
+            Assert.NotNull(session.Timing.Slices[0].EndedAt);
+            Assert.Null(session.Timing.Slices[1].EndedAt);
+            Assert.Equal("intro", session.Timing.Slices[1].SectionKey);
+            await sessions.SaveNotesAsync(slug, new(0, "Private organizer notes", []), Token);
+        }
+
+        await using (var participant = fixture.Services(data.Interviewer, data.Data.Organization))
+        {
+            var sessions = participant.GetRequiredService<IInterviewSessions>();
+            var conduct = participant.GetRequiredService<IInterviewSessionConduct>();
+            var visible = await sessions.GetAsync(slug, Token);
+            Assert.Contains("Acme", visible.SharedContext, StringComparison.Ordinal);
+            Assert.Equal(InterviewClockStatus.Running, visible.Timing.Status);
+            Assert.Equal(2, visible.Timing.Slices.Count);
+            await Assert.ThrowsAsync<AccessDeniedException>(() =>
+                conduct.ChangeClockAsync(
+                    slug,
+                    new(visible.Version, InterviewClockAction.Finish, null, null),
+                    Token
+                )
+            );
+            await Assert.ThrowsAsync<AccessDeniedException>(() =>
+                conduct.UpdateReferenceAsync(
+                    slug,
+                    new(visible.Version, "Unauthorized replacement"),
+                    Token
+                )
+            );
+            Assert.Equal("", (await sessions.GetNotesAsync(slug, Token)).GeneralNotes);
+            await sessions.SaveNotesAsync(slug, new(0, "Independent participant notes", []), Token);
+        }
+
+        await using (var owner = fixture.Services(data.Data.Owner, data.Data.Organization))
+        {
+            var sessions = owner.GetRequiredService<IInterviewSessions>();
+            var conduct = owner.GetRequiredService<IInterviewSessionConduct>();
+            var session = await sessions.GetAsync(slug, Token);
+            await Assert.ThrowsAsync<HiringConflictException>(() =>
+                conduct.ChangeClockAsync(
+                    slug,
+                    new(initialVersion, InterviewClockAction.Finish, null, null),
+                    Token
+                )
+            );
+        }
+
+        await using (var owner = fixture.Services(data.Data.Owner, data.Data.Organization))
+        {
+            var sessions = owner.GetRequiredService<IInterviewSessions>();
+            var conduct = owner.GetRequiredService<IInterviewSessionConduct>();
+            var session = await sessions.GetAsync(slug, Token);
+            session = await conduct.ChangeClockAsync(
+                slug,
+                new(session.Version, InterviewClockAction.Finish, null, null),
+                Token
+            );
+            Assert.Equal(InterviewClockStatus.Finished, session.Timing.Status);
+            Assert.All(session.Timing.Slices, slice => Assert.NotNull(slice.EndedAt));
+            Assert.Equal(
+                "Private organizer notes",
+                (await sessions.GetNotesAsync(slug, Token)).GeneralNotes
+            );
+            var history = await sessions.GetHistoryAsync(slug, new(), Token);
+            Assert.Contains(history.Items, entry => entry.Action == "interview.reference-updated");
+            Assert.DoesNotContain(
+                history.Items,
+                entry =>
+                    entry
+                        .Details.ToString()
+                        .Contains("Private organizer notes", StringComparison.Ordinal)
+            );
+            var previous = session.Timing.Slices.ToArray();
+            session = await conduct.ChangeClockAsync(
+                slug,
+                new(session.Version, InterviewClockAction.Start, "tech", data.Data.Item.Slug),
+                Token
+            );
+            Assert.Equal(InterviewClockStatus.Running, session.Timing.Status);
+            Assert.Equal(previous.Length + 1, session.Timing.Slices.Count);
+            Assert.Equal(previous, session.Timing.Slices.Take(previous.Length));
+            Assert.Null(session.Timing.Slices[^1].EndedAt);
+        }
+    }
+
+    [Fact]
+    public async Task InterviewConduct_ConcurrentOrganizerActions_AcceptsOneVersionAndRetainsConsistentTiming()
+    {
+        var data = await PrepareAsync();
+        InterviewSessionDetail session;
+        await using (var owner = fixture.Services(data.Data.Owner, data.Data.Organization))
+        {
+            session = await owner
+                .GetRequiredService<IInterviewSessions>()
+                .StartAsync(data.Data.CaseSlug, Request(data), Token);
+            session = await owner
+                .GetRequiredService<IInterviewSessionConduct>()
+                .ChangeClockAsync(
+                    session.Slug,
+                    new(session.Version, InterviewClockAction.Start, "intro", null),
+                    Token
+                );
+        }
+
+        async Task<bool> ChangeAsync(InterviewClockAction action, string? section)
+        {
+            await using var owner = fixture.Services(data.Data.Owner, data.Data.Organization);
+            try
+            {
+                await owner
+                    .GetRequiredService<IInterviewSessionConduct>()
+                    .ChangeClockAsync(
+                        session.Slug,
+                        new(session.Version, action, section, null),
+                        Token
+                    );
+                return true;
+            }
+            catch (HiringConflictException)
+            {
+                return false;
+            }
+        }
+
+        Assert.Single(
+            await Task.WhenAll(
+                ChangeAsync(InterviewClockAction.Pause, null),
+                ChangeAsync(InterviewClockAction.Start, "tech")
+            ),
+            accepted => accepted
+        );
+        await using var read = fixture.Services(data.Data.Owner, data.Data.Organization);
+        var service = read.GetRequiredService<IInterviewSessions>();
+        var current = await service.GetAsync(session.Slug, Token);
+        Assert.Equal(session.Version + 1, current.Version);
+        Assert.NotNull(current.Timing.Slices[0].EndedAt);
+        Assert.Equal(
+            current.Timing.Status == InterviewClockStatus.Running ? 1 : 0,
+            current.Timing.Slices.Count(slice => slice.EndedAt is null)
+        );
+        Assert.Equal(
+            2,
+            (await service.GetHistoryAsync(session.Slug, new(), Token)).Items.Count(entry =>
+                entry.Action == "interview.clock-changed"
+            )
+        );
+    }
+
+    [Fact]
+    public async Task InterviewConduct_FinishWithoutClock_AllowsAfterTheFactCapture()
+    {
+        var data = await PrepareAsync();
+        await using var owner = fixture.Services(data.Data.Owner, data.Data.Organization);
+        var sessions = owner.GetRequiredService<IInterviewSessions>();
+        var session = await sessions.StartAsync(data.Data.CaseSlug, Request(data), Token);
+        session = await owner
+            .GetRequiredService<IInterviewSessionConduct>()
+            .ChangeClockAsync(
+                session.Slug,
+                new(session.Version, InterviewClockAction.Finish, null, null),
+                Token
+            );
+        Assert.Equal(InterviewClockStatus.Finished, session.Timing.Status);
+        Assert.Empty(session.Timing.Slices);
+        var notes = await sessions.SaveNotesAsync(
+            session.Slug,
+            new(0, "Pasted notes from the completed interview", []),
+            Token
+        );
+        Assert.Contains("Pasted notes", notes.GeneralNotes, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task InterviewSession_ExplicitSharing_GrantsOnlyCuratedSessionAndPrivateAuthorNotes()
+    {
+        var data = await PrepareAsync();
+        await using var owner = fixture.Services(data.Data.Owner, data.Data.Organization);
+        var service = owner.GetRequiredService<IInterviewSessions>();
+        var session = await service.StartAsync(data.Data.CaseSlug, Request(data), Token);
+        Assert.All(session.Participants, x => Assert.False(x.IsShared));
+        await using (var unshared = fixture.Services(data.Interviewer, data.Data.Organization))
+        {
+            var member = unshared.GetRequiredService<IInterviewSessions>();
+            Assert.Empty((await member.ListAsync(new(), null, null, Token)).Items);
+            await Assert.ThrowsAsync<InterviewSessionNotFoundException>(() =>
+                member.GetAsync(session.Slug, Token)
+            );
+        }
+
+        session = await service.ShareAsync(
+            session.Slug,
+            new(data.PersonId, true, session.Version),
+            Token
+        );
+        await service.SaveNotesAsync(session.Slug, new(0, "Organizer private notes", []), Token);
+        await using var recipient = fixture.Services(data.Interviewer, data.Data.Organization);
+        var shared = recipient.GetRequiredService<IInterviewSessions>();
+        Assert.Empty(
+            await recipient.GetRequiredService<IBusinessPermissions>().ListMineAsync(Token)
+        );
+        var visible = await shared.GetAsync(session.Slug, Token);
+        Assert.False(visible.CanManage);
+        Assert.Null(visible.ConsiderationSlug);
+        Assert.Equal("Explicit shared candidate context", visible.SharedContext);
+        Assert.Equal(
+            "Explain retries",
+            Assert.Single(visible.Sections[1].Materials).Content.Text.Name
+        );
+        await Assert.ThrowsAsync<AccessDeniedException>(() =>
+            recipient
+                .GetRequiredService<IConsiderationsService>()
+                .GetAsync(data.Data.CaseSlug, Token)
+        );
+        await Assert.ThrowsAsync<AccessDeniedException>(() =>
+            recipient
+                .GetRequiredService<IInterviewContentService>()
+                .GetAsync(data.Data.Item.Slug, Token)
+        );
+        await Assert.ThrowsAsync<AccessDeniedException>(() =>
+            shared.ShareAsync(session.Slug, new(data.PersonId, false, session.Version), Token)
+        );
+        Assert.Equal("", (await shared.GetNotesAsync(session.Slug, Token)).GeneralNotes);
+        var evidence = new InterviewEvidence(
+            Guid.NewGuid(),
+            "tech",
+            data.Data.CriterionSlug,
+            data.Data.Item.Slug,
+            "Candidate explained retry boundaries"
+        );
+        var saved = await shared.SaveNotesAsync(
+            session.Slug,
+            new(0, "Independent notes", [evidence]),
+            Token
+        );
+        Assert.Equal(1, saved.Version);
+        await using var fresh = fixture.Services(data.Interviewer, data.Data.Organization);
+        Assert.Equal(
+            evidence,
+            Assert.Single(
+                (
+                    await fresh
+                        .GetRequiredService<IInterviewSessions>()
+                        .GetNotesAsync(session.Slug, Token)
+                ).Evidence
+            )
+        );
+        var ownHistory = await shared.GetNotesHistoryAsync(session.Slug, new(), Token);
+        Assert.Contains(
+            "Independent notes",
+            Assert.Single(ownHistory.Items).Details.ToString(),
+            StringComparison.Ordinal
+        );
+        Assert.DoesNotContain(
+            "Independent notes",
+            (await service.GetNotesHistoryAsync(session.Slug, new(), Token))
+                .Items[0]
+                .Details.ToString(),
+            StringComparison.Ordinal
+        );
+        Assert.All(
+            (await shared.GetHistoryAsync(session.Slug, new(), Token)).Items,
+            entry =>
+                Assert.DoesNotContain(
+                    "private notes",
+                    entry.Details.ToString(),
+                    StringComparison.Ordinal
+                )
+        );
+        var cases = owner.GetRequiredService<IConsiderationsService>();
+        var record = await cases.GetAsync(data.Data.CaseSlug, Token);
+        await cases.SetArchivedAsync(record.Slug, new(true, record.Version), Token);
+        Assert.True((await service.GetAsync(session.Slug, Token)).CanManage);
+        await service.ShareAsync(session.Slug, new(data.PersonId, false, session.Version), Token);
+    }
+
+    [Fact]
+    public async Task InterviewSession_SourceChanges_RetainsUsedSectionsRubricsAndMaterial()
+    {
+        var data = await PrepareAsync();
+        await using var scope = fixture.Services(data.Data.Owner, data.Data.Organization);
+        var service = scope.GetRequiredService<IInterviewSessions>();
+        var session = await service.StartAsync(data.Data.CaseSlug, Request(data), Token);
+        var blueprintService = scope.GetRequiredService<IOpeningBlueprintService>();
+        var blueprint = await blueprintService.GetAsync(data.Data.OpeningSlug, Token);
+        await blueprintService.SaveAsync(
+            data.Data.OpeningSlug,
+            new(
+                blueprint.Content with
+                {
+                    Name = "Later interview",
+                    Sections = [],
+                },
+                "",
+                blueprint.Version,
+                blueprint.SourceVersion
+            ),
+            Token
+        );
+        var content = scope.GetRequiredService<IInterviewContentService>();
+        await content.RemoveAsync(data.Data.Item.Slug, data.Data.Item.Version, Token);
+        await using var read = fixture.Services(data.Data.Owner, data.Data.Organization);
+        var retained = await read.GetRequiredService<IInterviewSessions>()
+            .GetAsync(session.Slug, Token);
+        Assert.Equal("Interview", retained.Name);
+        Assert.Equal(2, retained.Sections.Count);
+        Assert.Equal(
+            "Explain retries",
+            Assert.Single(retained.Sections[1].Materials).Content.Text.Name
+        );
+        Assert.NotEmpty(Assert.Single(retained.Criteria).Content.Levels);
+        var retainedUsage = Assert.Single(retained.Sections[1].Materials);
+        Assert.Equal(3, retainedUsage.PlannedMinutes);
+        Assert.Contains("deeper recovery remains unverified", retainedUsage.DiscussionGuide);
+        await Assert.ThrowsAsync<HiringConflictException>(() =>
+            service.StartAsync(data.Data.CaseSlug, Request(data), Token)
+        );
+    }
+
+    [Fact]
+    public async Task InterviewSession_RevokeRelinkAndSuspension_RemoveAccessWithoutTransferringNotes()
+    {
+        var data = await PrepareAsync();
+        await using var admin = fixture.Services(data.Data.Owner, data.Data.Organization);
+        var service = admin.GetRequiredService<IInterviewSessions>();
+        var session = await service.StartAsync(data.Data.CaseSlug, Request(data), Token);
+        session = await service.ShareAsync(
+            session.Slug,
+            new(data.PersonId, true, session.Version),
+            Token
+        );
+        await using (var participant = fixture.Services(data.Interviewer, data.Data.Organization))
+            await participant
+                .GetRequiredService<IInterviewSessions>()
+                .SaveNotesAsync(session.Slug, new(0, "Retained private evidence", []), Token);
+        session = await service.ShareAsync(
+            session.Slug,
+            new(data.PersonId, false, session.Version),
+            Token
+        );
+        await using (var revoked = fixture.Services(data.Interviewer, data.Data.Organization))
+            await Assert.ThrowsAsync<InterviewSessionNotFoundException>(() =>
+                revoked.GetRequiredService<IInterviewSessions>().GetNotesAsync(session.Slug, Token)
+            );
+        session = await service.ShareAsync(
+            session.Slug,
+            new(data.PersonId, true, session.Version),
+            Token
+        );
+        var people = admin.GetRequiredService<IPeople>();
+        var person = await people.GetAsync(data.PersonSlug, Token);
+        person = await people.UnlinkAccountAsync(
+            person.Slug,
+            new("Relink test", person.Version),
+            Token
+        );
+        var replacement = await JoinAsync(data.Data.Owner, data.Data.Organization);
+        await people.LinkAccountAsync(person.Slug, new(replacement, person.Version), Token);
+        await using (var oldAccount = fixture.Services(data.Interviewer, data.Data.Organization))
+            await Assert.ThrowsAsync<InterviewSessionNotFoundException>(() =>
+                oldAccount.GetRequiredService<IInterviewSessions>().GetAsync(session.Slug, Token)
+            );
+        await using (var newAccount = fixture.Services(replacement, data.Data.Organization))
+            await Assert.ThrowsAsync<InterviewSessionNotFoundException>(() =>
+                newAccount.GetRequiredService<IInterviewSessions>().GetAsync(session.Slug, Token)
+            );
+        session = await service.ShareAsync(
+            session.Slug,
+            new(data.PersonId, true, session.Version),
+            Token
+        );
+        await using (var newAccount = fixture.Services(replacement, data.Data.Organization))
+            Assert.Equal(
+                0,
+                (
+                    await newAccount
+                        .GetRequiredService<IInterviewSessions>()
+                        .GetNotesAsync(session.Slug, Token)
+                ).Version
+            );
+        var organization = admin.GetRequiredService<IOrganizationAccess>();
+        var membership = (await organization.ListMembersAsync(Token)).Single(x =>
+            x.UserId == replacement
+        );
+        await organization.SuspendMembershipAsync(replacement, membership.Version, Token);
+        await using var suspended = fixture.Services(replacement, data.Data.Organization);
+        await Assert.ThrowsAsync<AccessDeniedException>(() =>
+            suspended.GetRequiredService<IInterviewSessions>().GetAsync(session.Slug, Token)
+        );
+    }
+
+    [Fact]
+    public async Task InterviewSession_VersionAndReferenceChecks_PreserveSavedEvidenceAndHistory()
+    {
+        var data = await PrepareAsync();
+        await using var scope = fixture.Services(data.Data.Owner, data.Data.Organization);
+        var service = scope.GetRequiredService<IInterviewSessions>();
+        var session = await service.StartAsync(data.Data.CaseSlug, Request(data), Token);
+        await service.SaveNotesAsync(session.Slug, new(0, "First", []), Token);
+        await Assert.ThrowsAsync<HiringConflictException>(() =>
+            service.SaveNotesAsync(session.Slug, new(0, "Stale", []), Token)
+        );
+        await using var fresh = fixture.Services(data.Data.Owner, data.Data.Organization);
+        var checkedService = fresh.GetRequiredService<IInterviewSessions>();
+        foreach (
+            var entry in new[]
+            {
+                new InterviewEvidence(Guid.Empty, null, null, null, "Invalid identity"),
+                new InterviewEvidence(Guid.NewGuid(), "missing", null, null, "Invalid section"),
+                new InterviewEvidence(
+                    Guid.NewGuid(),
+                    "intro",
+                    data.Data.CriterionSlug,
+                    null,
+                    "Wrong section criterion"
+                ),
+                new InterviewEvidence(
+                    Guid.NewGuid(),
+                    "tech",
+                    null,
+                    "missing",
+                    "Unselected material"
+                ),
+                new InterviewEvidence(
+                    Guid.NewGuid(),
+                    null,
+                    null,
+                    data.Data.Item.Slug,
+                    "Material needs section"
+                ),
+            }
+        )
+            await Assert.ThrowsAsync<HiringValidationException>(() =>
+                checkedService.SaveNotesAsync(session.Slug, new(1, "Bad", [entry]), Token)
+            );
+        await using var reread = fixture.Services(data.Data.Owner, data.Data.Organization);
+        var current = reread.GetRequiredService<IInterviewSessions>();
+        Assert.Equal("First", (await current.GetNotesAsync(session.Slug, Token)).GeneralNotes);
+        Assert.Single((await current.GetNotesHistoryAsync(session.Slug, new(), Token)).Items);
+    }
+
+    [Fact]
+    public async Task InterviewNotes_EditSameEvidenceAndConcurrentSave_RetainsHistoryAndOneAcceptedWriter()
+    {
+        var data = await PrepareAsync();
+        string slug;
+        var evidence = new InterviewEvidence(
+            Guid.NewGuid(),
+            "tech",
+            data.Data.CriterionSlug,
+            data.Data.Item.Slug,
+            "Initial observation"
+        );
+        await using (var owner = fixture.Services(data.Data.Owner, data.Data.Organization))
+        {
+            var service = owner.GetRequiredService<IInterviewSessions>();
+            var session = await service.StartAsync(data.Data.CaseSlug, Request(data), Token);
+            slug = session.Slug;
+            await service.SaveNotesAsync(slug, new(0, "First", [evidence]), Token);
+            await service.SaveNotesAsync(
+                slug,
+                new(1, "Revised", [evidence with { Text = "Revised observation" }]),
+                Token
+            );
+        }
+
+        async Task<bool> SaveAsync(string text)
+        {
+            await using var author = fixture.Services(data.Data.Owner, data.Data.Organization);
+            try
+            {
+                await author
+                    .GetRequiredService<IInterviewSessions>()
+                    .SaveNotesAsync(slug, new(2, text, [evidence with { Text = text }]), Token);
+                return true;
+            }
+            catch (HiringConflictException)
+            {
+                return false;
+            }
+        }
+
+        Assert.Single(
+            await Task.WhenAll(SaveAsync("Writer A"), SaveAsync("Writer B")),
+            accepted => accepted
+        );
+        await using var read = fixture.Services(data.Data.Owner, data.Data.Organization);
+        var current = read.GetRequiredService<IInterviewSessions>();
+        var notes = await current.GetNotesAsync(slug, Token);
+        Assert.Equal(3, notes.Version);
+        Assert.Equal(notes.GeneralNotes, Assert.Single(notes.Evidence).Text);
+        var history = await current.GetNotesHistoryAsync(slug, new(), Token);
+        Assert.Equal(3, history.TotalCount);
+        Assert.Contains(
+            history.Items,
+            entry =>
+                entry.Details.ToString().Contains("Initial observation", StringComparison.Ordinal)
+        );
+        Assert.Contains(
+            history.Items,
+            entry =>
+                entry.Details.ToString().Contains("Revised observation", StringComparison.Ordinal)
+        );
+    }
+
+    [Fact]
+    public async Task InterviewSession_ForeignOrganizationOrUnsharedMember_ReceivesNoSessionOrNotes()
+    {
+        var data = await PrepareAsync();
+        await using var owner = fixture.Services(data.Data.Owner, data.Data.Organization);
+        var session = await owner
+            .GetRequiredService<IInterviewSessions>()
+            .StartAsync(data.Data.CaseSlug, Request(data), Token);
+        var outsider = await JoinAsync(data.Data.Owner, data.Data.Organization);
+        await using var member = fixture.Services(outsider, data.Data.Organization);
+        await Assert.ThrowsAsync<InterviewSessionNotFoundException>(() =>
+            member
+                .GetRequiredService<IInterviewSessions>()
+                .SaveNotesAsync(session.Slug, new(0, "Forbidden", []), Token)
+        );
+        var other = await new HiringCriteriaTests(fixture).Organization();
+        await using var foreign = fixture.Services(other.Owner, other.Organization);
+        var service = foreign.GetRequiredService<IInterviewSessions>();
+        Assert.Empty((await service.ListAsync(new(), null, null, Token)).Items);
+        await Assert.ThrowsAsync<InterviewSessionNotFoundException>(() =>
+            service.GetHistoryAsync(session.Slug, new(), Token)
+        );
+    }
+}

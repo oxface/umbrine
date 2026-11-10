@@ -181,6 +181,34 @@ and `--no-build` for test runs after the corresponding build. Independent lightw
 still run together. Check active hosts before starting another temporary stack, preserve other
 projects and dispose the temporary host owned by a completed test.
 
+The isolated E2E database, realm, resource identities and allocated endpoints are independent of
+local development. A dedicated test window is a resource-budget measure, not a requirement to
+release shared local ports. The current hosted journey starts the full topology even when only
+Hiring is selected; future narrower resource profiles could reduce that cost. Stopping the
+developer host requires the user's authorization. A failed local startup must be diagnosed from
+its own error and current port/process state rather than attributed to E2E without evidence.
+
+On 10 November, an ordinary local CLI startup reproduced an independent watcher failure before
+the AppHost ran: `dotnet watch` reported the configured inotify-instance limit of 128 (or an open
+file-descriptor limit). Passing `DOTNET_USE_POLLING_FILE_WATCHER=1` to the outer CLI process
+allowed startup, healthy Hiring/Server readiness and successful migration completion with the
+same data and ports. The variable in the AppHost's launch profile was too late to configure that
+outer watcher. The npm `start`/`aspire` scripts now use `cross-env`, and VS Code Aspire launch
+configurations set the same variable. Hot reload remains enabled; polling can delay detection
+slightly. This uses [.NET's documented polling watcher](https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-watch#environment-variables)
+without changing shared kernel limits. The diagnostic local host was stopped normally afterward,
+retaining all volumes. A VS Code debugger-attached run still requires manual confirmation.
+
+The user's clarified symptom is an inaccessible forwarded URL that recovers after removing port
+forwarding and restarting, with no visible startup exception. The reproduced watcher failure does
+not establish the cause of that symptom. Remote-agent logs contain `ECONNREFUSED` for dashboard
+port 17208 while local Umbrine was stopped; that is insufficient evidence of a stale tunnel.
+At the next failure, compare Aspire resource readiness and direct VM reachability with the
+client-side forwarded address before resetting forwarding. Check its actual local port as well:
+[VS Code can choose another local port when the requested one is occupied](https://code.visualstudio.com/docs/remote/ssh#temporarily-forwarding-a-port).
+Keep this forwarding issue unresolved until the failing path is captured; no tunnel repair or
+database reset has been verified as a fix.
+
 On 5 November 2026, the user slice had `TasksMax=3746`, a peak of 3747 tasks, and a cumulative
 `pids.events` maximum counter of 779. The same slice recorded no memory-cgroup OOM events or
 OOM kills, and the readable kernel journal had no OOM-killer entry. The Aspire extension log
@@ -245,6 +273,14 @@ two CPUs; the native test reported one success and zero failures. Its observed s
 The test scope became inactive and temporary containers exited. Full Party was retained. This is
 one measured preparation journey, not a guaranteed budget for all E2E/evaluation suites. Retain
 VM-pressure monitoring and verify completed native results alongside scope status.
+
+On 7 November the extended preparation/session workspace journey completed in an isolated native
+host with the same 8 GiB/zero-swap/1000-task/two-CPU scope. Its recorded scope peak was 7.68 GiB;
+monitored VM availability stayed above 8.15 GiB and user tasks peaked at 2048. Native completion
+and scope success were confirmed, with no observed OOM or task-limit refusal. This higher peak
+supersedes using the earlier 5.41 GiB observation to estimate this journey's current needs; neither
+measurement is a guaranteed bound. Keep pressure monitoring and admit later runs against current
+headroom. No manually running AppHosts were reported before this run.
 
 ## Applying new migrations to a running local stack
 

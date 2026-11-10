@@ -86,5 +86,6 @@ internal sealed class PreparedMaterialConfiguration : IEntityTypeConfiguration<P
         builder.Property(x => x.SectionKey).HasMaxLength(100);
         builder.Property(x => x.Slug).HasMaxLength(100);
         builder.Property(x => x.Rationale).HasMaxLength(4000);
+        builder.Property(x => x.DiscussionGuide).HasMaxLength(8000);
     }
 }

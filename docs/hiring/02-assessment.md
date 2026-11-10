@@ -117,6 +117,12 @@ changing the actual criterion/revision/maximum-level assertion requires current 
 
 Hiring provides a practical during-interview workspace with relevant Opening/candidate context, prepared questions or work samples, note-taking and evidence capture. Interviewers can use it to support the conversation without following a mandatory script or timer. Interviews natively support multiple participants. A shared interview may have individual preparation, focus, notes and attributable feedback. Interview plans are optional preparation aids; separate personal plans must not be the mechanism for representing multiple participants.
 
+The [interview workspace](03-interview-session-implementation.md#during-interview-workspace-7-november)
+keeps the active question beside private evidence capture, with free section discussion, general
+notes and a reviewed shared candidate reference. Navigation between prepared and backup material
+is unrestricted; viewing a question does not establish assessment coverage. Notes attach to their
+question/section without requiring manual tagging for each observation.
+
 ### Reusable plans and candidate briefs
 
 Clarified 3 November 2026: the Opening interview plan is a reusable **blueprint of assessment
@@ -148,7 +154,7 @@ mandatory question checklist, script or timer. Assessment contributions remain i
 
 The [4 November blueprint increment](03-opening-interview-blueprint-implementation.md) implements
 manual/native AI planning, section budgets, handoffs and advisory allocation/coverage warnings.
-The [5 November preparation increment](03-interview-preparation-implementation.md) adds candidate-specific participant/material selection, saved-source checks and native private Draft/Refine/Apply assistance. Participant sharing remains subsequent work.
+The [5 November preparation increment](03-interview-preparation-implementation.md) adds candidate-specific participant/material selection, saved-source checks and native private Draft/Refine/Apply assistance. The [6 November interview-session increment](03-interview-session-implementation.md) adds explicit sharing of a retained plan and reviewed context, plus independent private notes/history. Submitted assessment reports and approver progression remain subsequent work.
 
 ### Preparation feasibility
 
@@ -160,6 +166,13 @@ For example, a 15-minute backend section with only 9 minutes of eligible, distin
 show a shortfall and offer explicit selection/authoring or plan adjustment. One item linked to
 several criteria must not inflate the available time by counting once per link. Missing duration
 estimates are uncertainty, not zero-duration material or proof that preparation fits.
+
+Unused selected time can intentionally reserve follow-ups and transitions; it is not itself a
+coverage gap. Preparation can attach a discussion guide to selected material, starting from
+reported work with conditional deeper/simpler probes and a neutral fallback. It preserves the
+shared question. A shorter use-specific estimate must explain the reduced scope and omitted
+depth; it cannot promise full coverage of the original exercise. Navigation/timing alone is
+not evidence that a question was asked or answered.
 
 The working recommendation is an advisory warning, consistent with the optional preparation aids;
 there is no selected hard gate. Estimated time is a planning aid, not proof of assessment coverage:
@@ -180,9 +193,14 @@ permitted instructions enter assistant context; applying personal guidance must 
 Opening's assessment scope, authorization, independent-feedback rules and human judgment. A shared
 blueprint must not silently publish private personal instructions. Department-specific inheritance
 is future scope; no department model is required for initial organization/user instructions.
-Instruction precedence, visibility, sharing and handling conflicting methods require focused
-design. The method capability is recorded for later delivery, not implemented by the current
-question-drafting assistant.
+Organization method is shared with interview-content viewers and maintained by content
+maintainers. Personal method belongs to the current author within that organization; other
+participants' private methods are not loaded. Both inform question authoring and preparation.
+Explicit author requests override style defaults, while blueprint constraints, source fidelity,
+authorization and assessment boundaries remain mandatory. Applied material can reflect a method
+without publishing the private instructions themselves. Combining several participants' methods
+and department inheritance remain later design. See the
+[implementation boundary](03-conversational-preparation-implementation.md).
 
 ### Candidate brief
 
@@ -320,3 +338,13 @@ Hiring retains its notes and history under appropriate permissions; employee sta
 ## Open questions
 
 Detailed coordinator/approver permissions, clarification/resubmission mechanics, pipeline template versioning/change rules, automatic candidate matching/merging, final consideration terminology and detailed history discovery/selection/adoption behavior require focused design. Access to a shared profile and access to each consideration must be resolved without exposing unrelated private material. Automatic collection closure, approver clarification requests, mandatory approver review of [material post-decision corrections](#post-decision-corrections) with further progression held in that consideration, attributed cross-Opening context reuse with a separate current-Opening judgment, and explicit successful-hire Personnel handoff are agreed. The correction section retains materiality, reassignment and post-handoff questions. Handoff field selection/linking details, interviewer eligibility, assignment assistance and exact operational views remain focused design.
+
+## Optional live timing and private debrief preparation
+
+The organizer can run a shared interview clock against the total, section and question budgets.
+While running, organizer navigation moves the timed discussion automatically; participant navigation does not. Paused and finished clocks stay stopped until explicitly continued. Pause/resume and returning to a question
+retain the actual timed intervals; budget warnings support pacing rather than assessing a candidate.
+Each interviewer continues to capture their own private observations. They can instead paste notes
+afterward and review them without ever using the clock. Finishing timing does not submit feedback
+or reveal private notes. Continuing afterward preserves prior timing and excludes the stopped gap. The [session implementation](03-interview-session-implementation.md#workspace-refinement-and-shared-clock-10-november)
+records the current workspace and its boundary before assessed reports/submission.

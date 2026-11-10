@@ -16,8 +16,10 @@ internal static class HiringEndpoints
     internal static void Map(RouteGroupBuilder organization)
     {
         CriterionDefaultsEndpoints.Map(organization);
+        InterviewMethodEndpoints.Map(organization);
         OpeningTypeEndpoints.Map(organization);
         OpeningEndpoints.Map(organization);
+        InterviewSessionEndpoints.Map(organization);
         CandidateEndpoints.Map(organization);
         ConsiderationEndpoints.Map(organization);
         InterviewerEndpoints.Map(organization);

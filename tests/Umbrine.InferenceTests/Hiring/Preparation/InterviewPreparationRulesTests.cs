@@ -94,7 +94,7 @@ public sealed class InterviewPreparationRulesTests
         Assert.Equal(0, result.SelectedKnownMinutes);
         Assert.Empty(result.CoveredCriterionSlugs);
         Assert.Contains("material-coverage-gap", result.WarningCodes);
-        Assert.Contains("selected-under-budget", result.WarningCodes);
+        Assert.DoesNotContain("selected-under-budget", result.WarningCodes);
     }
 
     [Fact]
@@ -120,6 +120,40 @@ public sealed class InterviewPreparationRulesTests
         Assert.Equal(9, result.SelectedKnownMinutes);
         Assert.Equal(["backend", "testing"], result.CoveredCriterionSlugs);
         Assert.DoesNotContain("material-coverage-gap", result.WarningCodes);
+        Assert.DoesNotContain("selected-under-budget", result.WarningCodes);
+    }
+
+    [Fact]
+    public void PreparationUsage_ShorterUseWithoutGuide_RejectsUnexplainedScopeReduction()
+    {
+        var selection = new PreparedMaterial("one", 1, First) { PlannedMinutes = 3 };
+        Assert.Throws<HiringValidationException>(() =>
+            InterviewPreparationRules.ValidateUsage(selection, Material().Material)
+        );
+        InterviewPreparationRules.ValidateUsage(
+            selection with
+            {
+                DiscussionGuide =
+                    "Ask only about redelivery; omit implementation design. Deeper recovery remains to verify.",
+            },
+            Material().Material
+        );
+    }
+
+    [Fact]
+    public void PreparationFeasibility_AdaptedUse_UsesItsBudgetWithoutChangingLibraryInventory()
+    {
+        var usage = new PreparedMaterial("one", 1, First)
+        {
+            PlannedMinutes = 3,
+            DiscussionGuide = "Brief duplicate-delivery probe.",
+        };
+        var result = Assert.Single(
+            InterviewPreparationRules.Analyze([Prepared(items: [usage])], Pool(), [Material()])
+        );
+        Assert.Equal(3, result.SelectedKnownMinutes);
+        Assert.Equal(9, result.AvailableKnownMinutes);
+        Assert.DoesNotContain("selected-under-budget", result.WarningCodes);
     }
 
     [Fact]

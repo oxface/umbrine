@@ -11,6 +11,8 @@ using Umbrine.Hiring.Considerations.Preparation;
 using Umbrine.Hiring.Criteria;
 using Umbrine.Hiring.InterviewContent;
 using Umbrine.Hiring.Interviewers;
+using Umbrine.Hiring.InterviewMethods;
+using Umbrine.Hiring.Interviews;
 using Umbrine.Hiring.Openings;
 using Umbrine.Hiring.Openings.Blueprints;
 using Umbrine.Hiring.Openings.Preparation;
@@ -66,9 +68,86 @@ public sealed class HiringDbContext(
     internal DbSet<CandidateBriefConversationRow> CandidateBriefConversations =>
         Set<CandidateBriefConversationRow>();
 
+    internal DbSet<InterviewSession> InterviewSessions => Set<InterviewSession>();
+    internal DbSet<InterviewNotesRecord> InterviewNotes => Set<InterviewNotesRecord>();
+    internal DbSet<OrganizationInterviewMethod> OrganizationInterviewMethods =>
+        Set<OrganizationInterviewMethod>();
+    internal DbSet<PersonalInterviewMethod> PersonalInterviewMethods =>
+        Set<PersonalInterviewMethod>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema("hiring");
+        modelBuilder
+            .Entity<OrganizationInterviewMethod>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<PersonalInterviewMethod>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<InterviewEvidenceRow>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<InterviewNotesRecord>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<SessionRubricLevel>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<SessionCriterion>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<SessionMaterial>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<SessionParticipant>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<SessionSection>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<InterviewSession>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
         modelBuilder
             .Entity<OpeningAddress>()
             .HasTenantOwnership(

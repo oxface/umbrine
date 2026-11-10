@@ -12,8 +12,15 @@ not an organization permission or an AI input.
 The shared bootstrap applies the saved mode before rendering, and System follows OS changes.
 A host-scoped preference cookie shares the choice across local portal ports; local storage and
 focus/storage notifications synchronize browser tabs. This is not an account preference service
-or a cross-device setting. The shell uses a full-viewport flex layout: its footer follows long
+or a cross-device setting. Standard pages use a full-viewport flex layout: their footer follows long
 content and reaches the viewport bottom on short pages without overlaying the main content.
+
+Operational screens declare optional `staticData.contentLayout: 'workspace'` in their route.
+The shared customer shell reads active matches, with the deepest explicit layout taking precedence.
+Workspace mode allocates dynamic viewport height to natural header/footer rows and the remaining
+content row; nested flex/grid panes use `min-height: 0` and their own scrolling. Ordinary routes
+default to `standard`. Shared shells must not recognize feature URL strings or measure DOM offsets
+to size working panes. See [TanStack static route data](https://tanstack.com/router/latest/docs/guide/static-route-data).
 
 ## Frontend ownership and routing
 

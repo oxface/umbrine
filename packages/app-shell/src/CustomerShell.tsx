@@ -4,6 +4,7 @@ import { useTranslation } from '@umbrine/i18n';
 import type { ReactNode } from 'react';
 import type { ApplicationMenuItem } from './useCustomerApplications';
 import { AppShell } from './AppShell';
+import { usePortalContentLayout } from './content-layout';
 import { ApiError } from '@umbrine/api-client';
 import { AccountProvider, useSession } from '@umbrine/auth';
 import { Button, buttonVariants } from '@umbrine/ui/components/button';
@@ -37,12 +38,14 @@ export function CustomerShell({
 }) {
   const { t } = useTranslation('common');
   const router = useRouter();
+  const contentLayout = usePortalContentLayout();
 
   const session = useSession();
   const account = !session.error && session.data;
 
   return (
     <AppShell
+      contentLayout={account ? contentLayout : 'standard'}
       brand={brand}
       portalNavigation={account && portalNavigation}
       organizationNavigation={account && organizationNavigation}

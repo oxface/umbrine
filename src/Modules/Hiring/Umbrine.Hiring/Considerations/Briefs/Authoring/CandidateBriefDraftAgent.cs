@@ -14,7 +14,7 @@ namespace Umbrine.Hiring.Considerations.Briefs.Authoring;
 public static class CandidateBriefDraftAgent
 {
     public const string DefaultModel = "gpt-6.1-terra";
-    public const string PromptVersion = "candidate-brief-v3";
+    public const string PromptVersion = "candidate-brief-v4";
     public const string SchemaVersion = "candidate-brief-v3";
     internal const string Instructions = """
         Prepare a candidate-specific pre-interview brief from the supplied CV text and screening notes
@@ -23,6 +23,14 @@ public static class CandidateBriefDraftAgent
         label, never evidence of ability. Do not use another candidate, another consideration, a shared
         blueprint, private interviewer feedback, or outside knowledge as evidence about this person.
         Summarize relevant source claims with attribution, not as independently verified facts.
+        In Summary, include a short Markdown 'Relevant experience' list when the sources identify
+        jobs/projects relevant to this Opening. Each bullet names the reported company/project and
+        role where available, technologies explicitly connected to that work, and one useful concrete
+        responsibility/outcome to explore. Keep these reference bullets brief; do not move unrelated
+        career history into the brief. Do not attach a CV-wide technology list to a specific job unless
+        the source makes that connection. Omit unknown details instead of inventing them. Preserve
+        experience bullets during unrelated narrow refinements. This is a source-attributed cheatsheet,
+        not verified experience, proficiency or a hiring recommendation.
         For each included criterion distinguish reported evidence from uncertainty and things to verify.
         Missing evidence means unknown, never a demonstrated lack of ability. Do not assign proficiency,
         score, recommend hiring, rank candidates or decide progression. Avoid protected-characteristic

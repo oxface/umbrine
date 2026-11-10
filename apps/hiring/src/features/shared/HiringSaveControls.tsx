@@ -17,19 +17,24 @@ export function HiringSaveControls({
   error,
   onDiscard,
   onRetry,
+  savedLabel,
 }: {
   dirty: boolean;
   pending: boolean;
   error: unknown;
   onDiscard: () => void;
   onRetry: () => void;
+  savedLabel?: string;
 }) {
   const [open, setOpen] = useState(false);
   const { t } = useTranslation('hiring');
   const { t: common } = useTranslation('common');
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <SaveStatus state={error ? 'error' : pending ? 'saving' : dirty ? 'unsaved' : 'saved'} />
+      <SaveStatus
+        state={error ? 'error' : pending ? 'saving' : dirty ? 'unsaved' : 'saved'}
+        label={!error && !pending && !dirty ? savedLabel : undefined}
+      />
       {!!error && (
         <Button variant="outline" size="sm" disabled={pending} onClick={onRetry}>
           {t(($) => $['saveAgain'])}

@@ -6,6 +6,9 @@
       "request": "launch",
       "name": "Aspire: Launch local AppHost",
       "program": "${workspaceFolder}/orchestration/local/Umbrine.Local.AppHost.csproj",
+      "env": {
+        "DOTNET_USE_POLLING_FILE_WATCHER": "1"
+      },
       "dashboardBrowser": "notification"
     },
     {
@@ -13,6 +16,9 @@
       "request": "launch",
       "name": "Aspire: Launch evals AppHost (explicit start)",
       "program": "${workspaceFolder}/orchestration/evals/Umbrine.Evals.AppHost.csproj",
+      "env": {
+        "DOTNET_USE_POLLING_FILE_WATCHER": "1"
+      },
       "dashboardBrowser": "notification"
     },
     {
@@ -20,6 +26,9 @@
       "request": "launch",
       "name": "Aspire: Launch E2E AppHost",
       "program": "${workspaceFolder}/orchestration/e2e/Umbrine.E2E.AppHost.csproj",
+      "env": {
+        "DOTNET_USE_POLLING_FILE_WATCHER": "1"
+      },
       "dashboardBrowser": "notification"
     }
   ]

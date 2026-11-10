@@ -1,5 +1,6 @@
 using Umbrine.Hiring.Contracts.Considerations.Briefs;
 using Umbrine.Hiring.Contracts.Interviewers;
+using Umbrine.Hiring.Contracts.InterviewMethods;
 using Umbrine.Hiring.Contracts.Openings;
 
 namespace Umbrine.Hiring.Contracts.Considerations.Preparation;
@@ -80,7 +81,10 @@ public sealed record InterviewPreparationDraftInput(
     IReadOnlyList<Guid> ParticipantIds,
     string Feedback,
     InterviewPreparationProposal? PreviousProposal = null
-);
+)
+{
+    public InterviewMethodContext Method { get; init; } = new("", "");
+}
 
 public sealed record InterviewPreparationReviewRequest(InterviewPreparationProposal Proposal);
 

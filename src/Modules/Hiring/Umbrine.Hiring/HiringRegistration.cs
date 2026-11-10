@@ -18,6 +18,8 @@ using Umbrine.Hiring.Contracts.Considerations.Screening;
 using Umbrine.Hiring.Contracts.Criteria;
 using Umbrine.Hiring.Contracts.InterviewContent;
 using Umbrine.Hiring.Contracts.Interviewers;
+using Umbrine.Hiring.Contracts.InterviewMethods;
+using Umbrine.Hiring.Contracts.Interviews;
 using Umbrine.Hiring.Contracts.Openings;
 using Umbrine.Hiring.Contracts.Openings.Blueprints;
 using Umbrine.Hiring.Contracts.OpeningTypes;
@@ -27,6 +29,8 @@ using Umbrine.Hiring.InterviewContent;
 using Umbrine.Hiring.InterviewContent.Authoring;
 using Umbrine.Hiring.InterviewContent.BatchAuthoring;
 using Umbrine.Hiring.Interviewers;
+using Umbrine.Hiring.InterviewMethods;
+using Umbrine.Hiring.Interviews;
 using Umbrine.Hiring.Openings;
 using Umbrine.Hiring.Openings.Authoring;
 using Umbrine.Hiring.Openings.Blueprints;
@@ -45,6 +49,13 @@ public static class HiringRegistration
         string connectionString
     )
     {
+        services.AddScoped<InterviewSessionAccess>();
+        services.AddScoped<IInterviewMethods, InterviewMethodsService>();
+        services.AddScoped<InterviewSessions>();
+        services.AddScoped<IInterviewSessions>(sp => sp.GetRequiredService<InterviewSessions>());
+        services.AddScoped<IInterviewSessionConduct>(sp =>
+            sp.GetRequiredService<InterviewSessions>()
+        );
         services.AddScoped<IHiringTextFormatting, HiringTextFormatting>();
         services.AddSingleton(new BusinessPermissionDefinition(CandidatePermissions.View));
         services.AddSingleton(new BusinessPermissionDefinition(CandidatePermissions.Maintain));

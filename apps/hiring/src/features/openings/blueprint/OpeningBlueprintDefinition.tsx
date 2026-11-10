@@ -4,7 +4,7 @@ import { FormTextField } from '@umbrine/ui/components/form-text-field';
 import { SaveStatus } from '@umbrine/ui/components/save-status';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
 import { Button } from '@umbrine/ui/components/button';
-import { BlueprintMinutesField } from './BlueprintMinutesField';
+import { MinutesField } from '@umbrine/ui/components/minutes-field';
 import { OpeningBlueprintReload } from './OpeningBlueprintReload';
 import { OpeningBlueprintSections } from './OpeningBlueprintSections';
 import type { OpeningBlueprintEditor } from './useOpeningBlueprintEditor';
@@ -78,7 +78,7 @@ export function OpeningBlueprintDefinition({ editor }: { editor: OpeningBlueprin
             />
           )}
         </editor.form.Field>
-        <BlueprintMinutesField
+        <MinutesField
           label={t(($) => $['blueprint.totalBudget'])}
           value={editor.content.totalMinutes}
           onChange={(totalMinutes) => editor.update({ ...editor.content, totalMinutes })}

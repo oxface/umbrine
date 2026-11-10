@@ -45,6 +45,8 @@ internal static class InterviewPreparationRules
                     || m.Revision < 1
                     || m.Rationale is null
                     || m.Rationale.Length > 4000
+                    || m.DiscussionGuide?.Length > 8000
+                    || m.PlannedMinutes is < 1 or > 1440
                     || !x.ParticipantIds.Contains(m.PersonId)
                 )
                 || x.Materials.Select(m => m.Slug).Distinct().Count() != x.Materials.Count
@@ -52,6 +54,17 @@ internal static class InterviewPreparationRules
             || sections.Select(x => x.SectionKey).Distinct().Count() != sections.Count
         )
             throw new HiringValidationException("hiring.preparation.invalid");
+    }
+
+    internal static void ValidateUsage(PreparedMaterial selection, PreparationMaterial source)
+    {
+        if (
+            selection.PlannedMinutes is { } planned
+            && source.EstimatedMinutes is { } original
+            && planned < original
+            && string.IsNullOrWhiteSpace(selection.DiscussionGuide)
+        )
+            throw new HiringValidationException("hiring.preparation.usage-guide-required");
     }
 
     internal static bool IsEligible(
@@ -120,7 +133,8 @@ internal static class InterviewPreparationRules
                     warnings.Add("available-shortfall");
                 if (available.Any(x => x.Material.EstimatedMinutes is null))
                     warnings.Add("available-duration-unknown");
-                var selected = new List<PreparationMaterialSource>();
+                var selected =
+                    new List<(PreparationMaterialSource Source, PreparedMaterial Usage)>();
                 var covered = new HashSet<string>(StringComparer.Ordinal);
                 foreach (var item in selection.Materials)
                 {
@@ -135,7 +149,7 @@ internal static class InterviewPreparationRules
                         warnings.Add("duplicate-material");
                     else if (source is not null)
                     {
-                        selected.Add(source);
+                        selected.Add((source, item));
                         if (
                             participants.Contains(item.PersonId)
                             && IsEligible(source, section, item.PersonId, pool)
@@ -150,16 +164,18 @@ internal static class InterviewPreparationRules
 
                 if (section.CriterionSlugs.Any(slug => !covered.Contains(slug)))
                     warnings.Add("material-coverage-gap");
-                var known = selected.Sum(x => x.Material.EstimatedMinutes ?? 0);
-                var unknown = selected.Count(x => x.Material.EstimatedMinutes is null);
+                var known = selected.Sum(x =>
+                    x.Usage.PlannedMinutes ?? x.Source.Material.EstimatedMinutes ?? 0
+                );
+                var unknown = selected.Count(x =>
+                    x.Usage.PlannedMinutes is null && x.Source.Material.EstimatedMinutes is null
+                );
                 if (unknown > 0)
                     warnings.Add("selected-duration-unknown");
                 if (section.CriterionSlugs.Count > 0 && section.Minutes is { } minutes)
                 {
                     if (known > minutes)
                         warnings.Add("selected-over-budget");
-                    else if (known < minutes)
-                        warnings.Add("selected-under-budget");
                 }
 
                 return new InterviewSectionFeasibility(

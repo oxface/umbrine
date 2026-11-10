@@ -226,6 +226,8 @@ internal sealed class InterviewPreparationService(
                 var material = target.Materials.SingleOrDefault(x =>
                     x.Material.Slug == item.Slug && x.Material.Revision == item.Revision
                 );
+                if (material is not null)
+                    InterviewPreparationRules.ValidateUsage(item, material.Material);
                 if (
                     material is not null
                     && InterviewPreparationRules.IsEligible(
@@ -390,6 +392,8 @@ internal sealed class InterviewPreparationService(
                             {
                                 IsBackup = m.IsBackup,
                                 Rationale = m.Rationale,
+                                DiscussionGuide = m.DiscussionGuide,
+                                PlannedMinutes = m.PlannedMinutes,
                             })
                             .ToArray()
                     )

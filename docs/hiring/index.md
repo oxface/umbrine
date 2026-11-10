@@ -24,6 +24,9 @@ Company-side coordination and assessment, informed by Folio. Hiring is [prioriti
 | [03-interview-content-timing-and-scope.md](03-interview-content-timing-and-scope.md) | Estimated interview minutes and descriptive technology context on content and criterion qualifications |
 | [03-opening-interview-blueprint-implementation.md](03-opening-interview-blueprint-implementation.md) | Ordered Opening interview sections, independent budgets/history, role handoffs, manual/native AI authoring and source guards |
 | [03-interview-preparation-implementation.md](03-interview-preparation-implementation.md) | Candidate-specific participant/content selection, saved blueprint snapshots, native private assistance, eligibility and advisory time/coverage checks |
+| [03-interview-session-implementation.md](03-interview-session-implementation.md) | Retained interview plans, explicit linked-account sharing, independent private notes/history and session access |
+| [03-interview-worksheet-review.md](03-interview-worksheet-review.md) | Dated worksheet/library comparison and proposed conversational authoring/preparation improvements |
+| [03-conversational-preparation-implementation.md](03-conversational-preparation-implementation.md) | Organization/private interview methods, conversational question authoring and candidate-specific discussion guides with explicit scoped timing |
 | [03-candidates-and-briefs-implementation.md](03-candidates-and-briefs-implementation.md) | Shared profiles, private Opening considerations, manual/native candidate briefs, editable source warnings, source admission, access and verification |
 | [03-first-authoring-design.md](03-first-authoring-design.md) | Working first-increment proposal: criterion/rubric authoring, editor-local assistance, model evals and native Aspire secret configuration |
 

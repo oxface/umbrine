@@ -426,3 +426,21 @@ The [verification and focused acceptance record](03-interview-preparation-implem
 covers screening reasons, independent authority, reviewed-version conflicts, unchanged shared/other
 case state, evidence history, source-change warnings and desktop/mobile operation. Founder manual
 acceptance of these decisions remains pending.
+
+## Relevant-experience reference (10 November)
+
+Brief prompt `candidate-brief-v4` keeps schema/checkpoint identity `candidate-brief-v3` and uses
+its existing Summary for a concise Markdown relevant-experience list when sources identify useful
+jobs/projects. Bullets retain reported employer/project, role, explicitly associated technologies
+and a concrete responsibility/outcome. Unknown details remain unknown; general skill-list tags
+are not assigned to a job without support. Narrow refinements preserve protected summary wording.
+This reuses the same brief authoring workflow and reviewed adoption; no second CV-extraction agent
+or automatic interview sharing is introduced. Existing saved briefs remain unchanged.
+
+The regression suite now has thirteen cases (26-call maximum for generation plus judging), including
+`relevant-job-reference`. Calibration adds a faithful reference and an unsupported job/technology
+association, for twelve controls and a twelve-call maximum. The quality rubric is
+`candidate-brief-quality-v4`. Offline fixtures cover contracts/workflow behavior; the new prompt
+and judge behavior still need a bounded live quality run. No paid calls were authorized or made
+for this increment. Existing interview references can now be reviewed and saved after session
+creation through the [workspace](03-interview-session-implementation.md#workspace-refinement-and-shared-clock-10-november).

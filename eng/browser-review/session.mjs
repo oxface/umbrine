@@ -47,6 +47,9 @@ export async function signIn(browser, origins, identityOrigin, username, passwor
   await page.locator('#password').fill(password);
   await page.locator('#kc-login').click();
   await page.waitForURL((url) => url.origin === origins.organization, { timeout: 30_000 });
+  // Let the browser establish its authenticated session/cookie before the API client captures a
+  // request token. Two first-session requests can otherwise mint different antiforgery cookies.
+  await expect(page.getByRole('button', { name: 'Account menu', exact: true })).toBeVisible();
   const response = await context.request.get(`${origins.organization}/api/session`);
   if (!response.ok()) throw new Error('Review sign-in did not establish an Umbrine session.');
   let session = await response.json();
@@ -58,6 +61,7 @@ export async function signIn(browser, origins, identityOrigin, username, passwor
     await page.goto(value, { waitUntil: 'domcontentloaded' });
     await page.getByRole('link', { name: 'Sign in or create an account', exact: true }).click();
     await page.waitForURL((url) => url.origin === value, { timeout: 30_000 });
+    await expect(page.getByRole('button', { name: 'Account menu', exact: true })).toBeVisible();
     const portalSession = await context.request.get(`${value}/api/session`);
     if (!portalSession.ok())
       throw new Error('Portal sign-in did not establish an Umbrine session.');

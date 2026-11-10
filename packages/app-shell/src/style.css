@@ -121,3 +121,19 @@
 .welcome [data-slot='button'] {
   margin-top: 15px;
 }
+
+/* The shell allocates the remaining viewport after the natural header/footer heights. */
+.app-shell[data-layout='workspace'] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+.app-shell__content[data-layout='workspace'] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  width: calc(100% - 2rem);
+  margin: 16px auto;
+}

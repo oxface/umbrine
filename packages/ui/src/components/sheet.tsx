@@ -45,7 +45,7 @@ function SheetContent({
   showCloseButton = true,
   ...props
 }: SheetPrimitive.Popup.Props & {
-  side?: 'top' | 'right' | 'bottom' | 'left' | 'responsive';
+  side?: 'top' | 'right' | 'bottom' | 'left' | 'responsive' | 'fullscreen';
   showCloseButton?: boolean;
 }) {
   const { t } = useTranslation('common');
@@ -57,6 +57,7 @@ function SheetContent({
         data-slot="sheet-content"
         data-side={side}
         className={cn(
+          'data-[side=fullscreen]:inset-0 data-[side=fullscreen]:h-dvh data-[side=fullscreen]:w-full data-[side=fullscreen]:max-w-none data-[side=fullscreen]:overflow-y-auto',
           'data-[side=responsive]:inset-x-0 data-[side=responsive]:bottom-0 data-[side=responsive]:max-h-[90dvh] data-[side=responsive]:w-full data-[side=responsive]:rounded-t-xl data-[side=responsive]:border-t sm:data-[side=responsive]:inset-x-auto sm:data-[side=responsive]:inset-y-0 sm:data-[side=responsive]:right-0 sm:data-[side=responsive]:h-full sm:data-[side=responsive]:max-h-none sm:data-[side=responsive]:w-96 sm:data-[side=responsive]:rounded-none sm:data-[side=responsive]:border-t-0 sm:data-[side=responsive]:border-l',
           'fixed z-50 flex flex-col border-border gap-4 bg-popover bg-clip-padding text-sm text-popover-foreground shadow-lg transition duration-200 ease-in-out data-ending-style:opacity-0 data-starting-style:opacity-0 data-[side=bottom]:inset-x-0 data-[side=bottom]:bottom-0 data-[side=bottom]:h-auto data-[side=bottom]:border-t data-[side=bottom]:data-ending-style:translate-y-[2.5rem] data-[side=bottom]:data-starting-style:translate-y-[2.5rem] data-[side=left]:inset-y-0 data-[side=left]:left-0 data-[side=left]:h-full data-[side=left]:w-3/4 data-[side=left]:border-r data-[side=left]:data-ending-style:translate-x-[-2.5rem] data-[side=left]:data-starting-style:translate-x-[-2.5rem] data-[side=right]:inset-y-0 data-[side=right]:right-0 data-[side=right]:h-full data-[side=right]:w-3/4 data-[side=right]:border-l data-[side=right]:data-ending-style:translate-x-[2.5rem] data-[side=right]:data-starting-style:translate-x-[2.5rem] data-[side=top]:inset-x-0 data-[side=top]:top-0 data-[side=top]:h-auto data-[side=top]:border-b data-[side=top]:data-ending-style:translate-y-[-2.5rem] data-[side=top]:data-starting-style:translate-y-[-2.5rem] data-[side=left]:sm:max-w-sm data-[side=right]:sm:max-w-sm',
           className,

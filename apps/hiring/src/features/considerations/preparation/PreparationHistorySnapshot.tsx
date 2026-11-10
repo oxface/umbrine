@@ -11,7 +11,14 @@ type Snapshot = {
     Selection: {
       DeliveryNotes?: string;
       ParticipantIds: string[];
-      Materials: { Slug: string; Revision: number; IsBackup?: boolean; Rationale?: string }[];
+      Materials: {
+        Slug: string;
+        Revision: number;
+        IsBackup?: boolean;
+        Rationale?: string;
+        DiscussionGuide?: string;
+        PlannedMinutes?: number | null;
+      }[];
     };
   }[];
 };
@@ -57,6 +64,16 @@ export function PreparationHistorySnapshot({ payload }: { payload: unknown }) {
                             source.Slug === material.Slug && source.Revision === material.Revision,
                         )?.Name ?? material.Slug}
                         {material.Rationale && <Markdown>{material.Rationale}</Markdown>}
+                        {material.PlannedMinutes != null && (
+                          <p className="m-0 text-xs">
+                            {t(($) => $['interviewPreparation.budget'], {
+                              minutes: material.PlannedMinutes,
+                            })}
+                          </p>
+                        )}
+                        {material.DiscussionGuide && (
+                          <Markdown>{material.DiscussionGuide}</Markdown>
+                        )}
                       </li>
                     ))}
                   </ul>
