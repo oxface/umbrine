@@ -22,6 +22,8 @@ public static class HiringDatabaseSetup
             """
             GRANT USAGE ON SCHEMA hiring TO umbrine_customer;
             GRANT SELECT, INSERT, UPDATE ON hiring.organization_interview_methods, hiring.personal_interview_methods TO umbrine_customer;
+            GRANT SELECT, INSERT, UPDATE ON hiring.interview_reports, hiring.interview_report_conversations TO umbrine_customer;
+            GRANT SELECT, INSERT, UPDATE, DELETE ON hiring.interview_report_findings TO umbrine_customer;
             GRANT SELECT, INSERT, UPDATE ON hiring.interview_sessions, hiring.interview_time_slices, hiring.interview_session_participants, hiring.interview_notes TO umbrine_customer;
             GRANT SELECT, INSERT ON hiring.interview_session_sections, hiring.interview_session_criteria, hiring.interview_session_rubric_levels, hiring.interview_session_materials TO umbrine_customer;
             GRANT SELECT, INSERT, UPDATE, DELETE ON hiring.interview_evidence TO umbrine_customer;

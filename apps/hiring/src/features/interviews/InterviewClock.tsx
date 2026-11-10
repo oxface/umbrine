@@ -18,11 +18,13 @@ export function InterviewClock({
   current,
   clock,
   now,
+  canFinish,
 }: {
   session: InterviewSession;
   current?: InterviewAgendaEntry;
   clock: ReturnType<typeof useInterviewClock>;
   now: number;
+  canFinish: boolean;
 }) {
   const { t } = useTranslation('hiring');
   const timing = session.timing;
@@ -44,12 +46,12 @@ export function InterviewClock({
           materialSlug: measuredMaterial.slug,
         })
       : 0;
-  const overTotal = session.totalMinutes != null && total > Number(session.totalMinutes) * 60000;
+  const overTotal = session.totalMinutes != null && total >= Number(session.totalMinutes) * 60000;
   const overSection =
-    measuredSection?.minutes != null && sectionTime > Number(measuredSection.minutes) * 60000;
+    measuredSection?.minutes != null && sectionTime >= Number(measuredSection.minutes) * 60000;
   const estimate =
     measuredMaterial?.plannedMinutes ?? measuredMaterial?.content.text.estimatedMinutes;
-  const overQuestion = estimate != null && questionTime > Number(estimate) * 60000;
+  const overQuestion = estimate != null && questionTime >= Number(estimate) * 60000;
   const statusLabel =
     timing.status === interviewClockStatus.running
       ? 'interviews.clockRunning'
@@ -167,7 +169,7 @@ export function InterviewClock({
               size="sm"
               aria-label={t(($) => $['interviews.finishClock'])}
               title={t(($) => $['interviews.finishClock'])}
-              disabled={clock.pending}
+              disabled={clock.pending || !canFinish}
               onClick={clock.finish}
             >
               <FlagIcon aria-hidden="true" />

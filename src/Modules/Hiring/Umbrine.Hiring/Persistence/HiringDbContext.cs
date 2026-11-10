@@ -13,6 +13,7 @@ using Umbrine.Hiring.InterviewContent;
 using Umbrine.Hiring.Interviewers;
 using Umbrine.Hiring.InterviewMethods;
 using Umbrine.Hiring.Interviews;
+using Umbrine.Hiring.Interviews.Reports;
 using Umbrine.Hiring.Openings;
 using Umbrine.Hiring.Openings.Blueprints;
 using Umbrine.Hiring.Openings.Preparation;
@@ -68,6 +69,10 @@ public sealed class HiringDbContext(
     internal DbSet<CandidateBriefConversationRow> CandidateBriefConversations =>
         Set<CandidateBriefConversationRow>();
 
+    internal DbSet<InterviewReport> InterviewReports => Set<InterviewReport>();
+    internal DbSet<InterviewReportConversationRow> InterviewReportConversations =>
+        Set<InterviewReportConversationRow>();
+
     internal DbSet<InterviewSession> InterviewSessions => Set<InterviewSession>();
     internal DbSet<InterviewNotesRecord> InterviewNotes => Set<InterviewNotesRecord>();
     internal DbSet<OrganizationInterviewMethod> OrganizationInterviewMethods =>
@@ -78,6 +83,27 @@ public sealed class HiringDbContext(
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema("hiring");
+        modelBuilder
+            .Entity<InterviewReport>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<ReportFinding>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<InterviewReportConversationRow>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
         modelBuilder
             .Entity<OrganizationInterviewMethod>()
             .HasTenantOwnership(

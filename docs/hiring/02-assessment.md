@@ -246,6 +246,13 @@ Each interviewer's assessment contains both:
 - A concise overall summary of strengths, gaps or risks and the interviewer's human hiring recommendation.
 - Criterion-by-criterion findings against the Opening's assessment rubrics, with supporting evidence and clearly marked unassessed areas. A participant who cannot judge a criterion can leave it unassessed under the [shared contribution rules](../platform/02-shared-conventions.md#independent-assessment-contributions).
 
+The overall recommendation uses **Strong No, No, Maybe, Yes or Strong Yes**, with the author's
+own impression notes. It is separate from criterion proficiency and remains human-owned. The
+assistant can help express that impression in the organization/personal interview-method style,
+but cannot change the rating, invent support or hide contrary evidence. Unassessed areas,
+below-target findings and explicit Opening/type requirement mismatches remain visible, including
+in a positive summary. Missing evidence is uncertainty, not a failed requirement.
+
 AI drafts editable content for both parts; the interviewer reviews and adopts it through the ordinary contribution process. The report remains that interviewer's individual contribution. The configured Hiring approver's comment and progression decision remain separate under the [decision-review rules](#independent-contributions-and-decision-review).
 
 ## Screening decisions for an Opening
@@ -344,7 +351,9 @@ Detailed coordinator/approver permissions, clarification/resubmission mechanics,
 The organizer can run a shared interview clock against the total, section and question budgets.
 While running, organizer navigation moves the timed discussion automatically; participant navigation does not. Paused and finished clocks stay stopped until explicitly continued. Pause/resume and returning to a question
 retain the actual timed intervals; budget warnings support pacing rather than assessing a candidate.
+The current topic warns in the final fifth of its estimate and at the budget boundary.
 Each interviewer continues to capture their own private observations. They can instead paste notes
 afterward and review them without ever using the clock. Finishing timing does not submit feedback
-or reveal private notes. Continuing afterward preserves prior timing and excludes the stopped gap. The [session implementation](03-interview-session-implementation.md#workspace-refinement-and-shared-clock-10-november)
+or reveal private notes. Finish opens the organizer’s own private assessment once their notes
+are saved; other participants keep their current workspace. Continuing afterward preserves prior timing and excludes the stopped gap. The [session implementation](03-interview-session-implementation.md#workspace-refinement-and-shared-clock-10-november)
 records the current workspace and its boundary before assessed reports/submission.

@@ -1,10 +1,10 @@
 import { useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
-import { ArrowLeftIcon, ArrowRightIcon, TimerIcon } from 'lucide-react';
+import { ArrowLeftIcon, ArrowRightIcon } from 'lucide-react';
 import { useTranslation } from '@umbrine/i18n';
 import { Button } from '@umbrine/ui/components/button';
 import { Card, CardContent } from '@umbrine/ui/components/card';
 import { Markdown } from '@umbrine/ui/components/markdown';
-import { interviewElapsed, formatInterviewElapsed } from './interview-timing';
+import { InterviewTopicTiming } from './InterviewTopicTiming';
 import type { InterviewSession } from './api';
 import type { InterviewAgendaEntry } from './interview-workspace';
 import { InterviewCriterionDetails, InterviewMaterialDetails } from './InterviewMaterialDetails';
@@ -49,8 +49,9 @@ export function InterviewQuestionPanel({
       className="min-w-0 flex-1 overflow-hidden [--card-spacing:--spacing(4)]"
     >
       <CardContent className="flex h-full min-h-0 flex-col gap-4 pt-2">
-        <div className="flex items-center gap-2 border-b border-border pb-2">
+        <div className="flex flex-wrap items-center gap-2 border-b border-border pb-2">
           {tools}
+          {current && <InterviewTopicTiming session={session} current={current} now={now} />}
           <div className="ml-auto flex items-center gap-2">
             <Button
               variant="ghost"
@@ -94,27 +95,6 @@ export function InterviewQuestionPanel({
                     {current.section.title}
                     {current.material?.isBackup ? ` · ${t(($) => $['interviews.backup'])}` : ''}
                   </span>
-                  {session.timing.slices.length > 0 && (
-                    <span
-                      role="timer"
-                      aria-label={t(
-                        ($) =>
-                          $[
-                            current.material ? 'interviews.questionTime' : 'interviews.sectionTime'
-                          ],
-                      )}
-                      className="flex shrink-0 items-center gap-1 tabular-nums"
-                      title={t(
-                        ($) =>
-                          $[
-                            current.material ? 'interviews.questionTime' : 'interviews.sectionTime'
-                          ],
-                      )}
-                    >
-                      <TimerIcon aria-hidden="true" className="size-3" />
-                      {formatInterviewElapsed(interviewElapsed(session.timing, now, current.focus))}
-                    </span>
-                  )}
                 </p>
                 <h2 className="m-0 text-xl font-semibold wrap-break-word">
                   {current.material?.content.text.name ?? current.section.title}

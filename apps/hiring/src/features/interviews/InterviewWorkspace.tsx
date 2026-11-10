@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Link } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import {
   ListTreeIcon,
@@ -102,6 +102,7 @@ function WorkspaceRecord({
       }),
     loadRecord: () => interviewsApi.notes(organizationSlug, session.slug),
   });
+  const navigate = useNavigate();
   const [reviewing, setReviewing] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const entries = interviewAgenda(session);
@@ -114,7 +115,12 @@ function WorkspaceRecord({
   const clock = useInterviewClock(
     organizationSlug,
     session,
-    () => setReviewing(true),
+    () => {
+      void navigate({
+        to: '/organizations/$organizationSlug/interviews/$interviewSlug/report',
+        params: { organizationSlug, interviewSlug: session.slug },
+      });
+    },
     () => setReviewing(false),
   );
   const selectTopic = (entry: (typeof entries)[number]) => {
@@ -282,7 +288,13 @@ function WorkspaceRecord({
               />
             </div>
           </div>
-          <InterviewClock session={session} current={current} clock={clock} now={now} />
+          <InterviewClock
+            session={session}
+            current={current}
+            clock={clock}
+            now={now}
+            canFinish={!editor.dirty && !editor.pending && !editor.save.error}
+          />
         </div>
       </header>
       <ErrorMessage error={error ?? clock.error} />

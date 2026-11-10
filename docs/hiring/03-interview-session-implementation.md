@@ -1,8 +1,8 @@
 # Interview sessions and private evidence
 
 Implemented 6 November 2026. This delivers the conduct/capture step after
-[interview preparation](03-interview-preparation-implementation.md). AI-assisted assessment
-reports, independent submission and approver progression remain subsequent slices.
+[interview preparation](03-interview-preparation-implementation.md). The [private assessment draft increment](03-interview-assessment-drafts-implementation.md)
+adds AI-assisted individual reports; independent submission and approver progression remain subsequent slices.
 
 ## Starting and finding an interview
 
@@ -90,8 +90,11 @@ all boundaries. Elapsed topic, section and total times sum these intervals, excl
 section totals include free discussion and material within that section. Running timing is
 refreshed for participants, and local display interpolates from the server observation. Budget
 warnings are advisory; the shared clock shows pacing warnings without blocking note capture.
-Finish closes the active interval without submitting feedback, marking criteria assessed or
-exposing private notes. Continue can reopen timing with a new interval, preserving earlier
+The current question/free-discussion timer stays beside navigation and warns at 80% and 100%
+of its estimate. It uses the same server-anchored elapsed time as the shared clock.
+Finish closes the active interval and opens the organizer’s own assessment draft after notes
+are saved, without submitting feedback, marking criteria assessed or exposing private notes.
+Other participants remain in their current workspace. Continue can reopen timing with a new interval, preserving earlier
 intervals and excluding the gap. An organizer can finish without ever starting a clock; no duration is invented.
 The existing session-creation timestamp is independent of actual timed work. The workspace has
 two compact control rows: identity/actions, then note review/save status on the left and shared
@@ -101,7 +104,8 @@ icon, and the extra pane-hiding/Focus controls and always-visible privacy banner
 
 **Review my notes** is a private debrief preparation view using the same autosaved general,
 section and question observations. It can be opened before timing starts or after finishing, and
-supports pasting after-the-fact notes. It does not implement assessed reports or submission.
+supports pasting after-the-fact notes. Assessed reports now have a separate [private draft editor](03-interview-assessment-drafts-implementation.md);
+this notes view does not submit feedback.
 Different authors retain separate note versions; two tabs for the same author still receive
 optimistic conflicts instead of silently replacing notes. Clock/reference operations check the
 separate shared session version. Sharing and clock control never grant access to another author's

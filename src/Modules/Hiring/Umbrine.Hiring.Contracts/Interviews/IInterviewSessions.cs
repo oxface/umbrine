@@ -77,7 +77,10 @@ public sealed record InterviewSessionDetail(
     IReadOnlyList<InterviewParticipant> Participants,
     IReadOnlyList<InterviewCriterion> Criteria,
     IReadOnlyList<InterviewSessionSection> Sections
-);
+)
+{
+    public string OpeningDescription { get; init; } = "";
+}
 
 /// <summary>One private evidence entry, optionally attached to a section, criterion or selected material.</summary>
 public sealed record InterviewEvidence(

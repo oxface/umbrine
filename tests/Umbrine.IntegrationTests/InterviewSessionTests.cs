@@ -18,7 +18,7 @@ public sealed class InterviewSessionTests(FoundationFixture fixture)
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
-    private sealed record Workspace(
+    internal sealed record Workspace(
         InterviewPreparationTests.Workspace Data,
         Guid Interviewer,
         string PersonSlug,
@@ -41,7 +41,7 @@ public sealed class InterviewSessionTests(FoundationFixture fixture)
         return account.Id;
     }
 
-    private async Task<Workspace> PrepareAsync()
+    internal async Task<Workspace> PrepareAsync()
     {
         var data = await new InterviewPreparationTests(fixture).PrepareAsync();
         var interviewer = await JoinAsync(data.Owner, data.Organization);
@@ -90,7 +90,7 @@ public sealed class InterviewSessionTests(FoundationFixture fixture)
         return new(data, interviewer, person.Slug, person.Id, saved);
     }
 
-    private static StartInterviewSession Request(Workspace data) =>
+    internal static StartInterviewSession Request(Workspace data) =>
         new(
             data.Preparation.Version,
             data.Preparation.SourceVersion,

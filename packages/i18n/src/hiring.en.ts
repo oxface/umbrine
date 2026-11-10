@@ -1,13 +1,80 @@
 export default {
+  'interviews.topicTimeAlmostUp': 'Time is almost up',
+  'interviews.topicTimeUp': 'Time budget reached',
+  'report.overallRating': 'My overall recommendation',
+  'report.noOpinion': 'No opinion recorded',
+  'report.rating.StrongNo': 'Strong No',
+  'report.rating.No': 'No',
+  'report.rating.Maybe': 'Maybe',
+  'report.rating.Yes': 'Yes',
+  'report.rating.StrongYes': 'Strong Yes',
+  'report.impressionComment': 'My impression notes',
+  'report.impressionHelp':
+    'Your own reasoning or initial impression. The assistant uses this to frame the summary, while keeping contrary evidence and requirement gaps visible. Applying a proposal does not change these notes or your recommendation.',
+  'report.concerns': 'Requirement gaps and unassessed areas',
+  'report.concernsHelp':
+    'These concerns are separate from your overall recommendation. Unassessed means unknown; below target and explicit mismatches require review.',
+  'report.belowTarget': 'Below the retained Opening target',
+  'report.requirementGap': 'Explicit requirement gap',
+  'report.requirementGapHelp':
+    'Record an evidenced mismatch with the retained Opening requirements. Missing information belongs in uncertainty, rather than proving a mismatch.',
+  'report.summaryMethod': 'Assessment summary style',
+  'report.summaryMethodHelp':
+    'Organization and your personal interview methods guide the summary. Current assistant instructions can refine its style; evidence and requirement gaps remain visible.',
+
+  'report.removeMissingCitations': 'Remove unavailable references',
+  'report.removedSources':
+    'Some selected observations were removed from your notes. Their previous text remains in private report history.',
+  'report.removeMissingSources': 'Remove unavailable observations',
+  'report.retainedSources': 'Sources retained with this save',
+
+  'report.title': 'My assessment draft',
+  'report.loading': 'Opening your private assessment draft…',
+  'report.privateHelp':
+    'Only you can read this draft and its history. AI suggestions require your review. This draft is not submitted feedback and does not change the hiring decision.',
+  'report.back': 'Interview workspace',
+  'report.draft': 'Draft',
+  'report.history': 'My assessment history',
+  'report.saved': 'Assessment draft saved',
+  'report.applied': 'Assessment proposal applied',
+  'report.summary': 'Assessment summary',
+  'report.sources': 'Sources for my assistant',
+  'report.sourcesHelp':
+    'Choose your own notes to include. Selected sources, your saved assessment, retained Opening/rubric requirements and applicable interview methods enter drafting context. Other interviewers’ notes, the raw CV and screening are not available here. Save source changes before generation.',
+  'report.generalNotes': 'My general notes',
+  'report.transcript': 'Optional text transcript',
+  'report.transcriptHelp':
+    'Paste text you are allowed to use. It stays private with your draft; candidate claims still require attribution.',
+  'report.observation': 'My observation {{number}}',
+  'report.source': 'Selected source {{number}}',
+  'report.sourceReferences': 'Supporting source references',
+  'report.sourceReferenceCount': '{{count}} supporting source references',
+  'report.missingCitation':
+    'Some cited sources are no longer selected or available. Review the evidence and remove or replace those references.',
+  'report.criterion': 'Criterion',
+  'report.level': 'Assessed level',
+  'report.unassessed': 'Unassessed',
+  'report.unassessedHelp':
+    'Unassessed means insufficient information or outside your assessment scope. It is not the rubric’s None level.',
+  'report.evidence': 'Supporting evidence',
+  'report.comment': 'Comments, uncertainty and gaps',
+  'report.recorded': 'Recorded',
+  'report.notRecorded': 'Not recorded',
+  'report.noCriteria': 'This interview has no retained assessment criteria.',
+  'report.editFinding': 'Edit assessment finding',
+  'report.stale':
+    'Your interview notes or interview methods changed after this draft was saved. Review the current sources before editing or applying a new proposal. Existing findings are retained.',
+  'report.reviewSources': 'Review updated source notes',
+
   'methods.title': 'Interview methods',
   'methods.description':
-    'Guide question authoring and candidate preparation. Current instructions can override style defaults; assessment scope, qualifications, access and blueprint budgets still apply.',
+    'Guide question authoring, candidate preparation and assessment summaries. Current instructions can override style defaults; assessment scope, qualifications, access and blueprint budgets still apply.',
   'methods.organization': 'Organization method',
   'methods.organizationHelp':
     'Shared guidance for interview structure and style. Interview-content maintainers can edit it. For example: start with reported work, use focused probes and reserve candidate questions.',
   'methods.personal': 'My interview method',
   'methods.personalHelp':
-    'Only you can read these instructions. They guide your question drafting and preparation in this organization. Applying a draft shares its resulting content under the record’s permissions, not these private instructions.',
+    'Only you can read these instructions. They guide your question drafting, preparation and assessment summaries in this organization. Applying a draft shares its resulting content under the record’s permissions, not these private instructions.',
   'methods.loading': 'Loading interview method…',
   'methods.instructions': 'Method instructions',
   'methods.saved': 'Method saved',

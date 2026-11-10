@@ -68,6 +68,7 @@ internal static class InterviewSessionEndpoints
             )
             .WithName("ShareInterviewSession");
         InterviewConductEndpoints.Map(writes);
+        InterviewReportEndpoints.Map(sessions, writes);
         sessions
             .MapGet(
                 "/{interviewSlug}/notes",

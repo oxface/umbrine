@@ -1196,6 +1196,47 @@ test('Candidate interview preparation selects named people and published materia
         expect(unchangedClock.timing.slices.find((slice) => !slice.endedAt)?.materialSlug).toBe(
           item.slug,
         );
+        await test.step('Question timing warns near and at the budget without changing the shared clock', async () => {
+          const currentTopic = unchangedClock.timing.slices.find((slice) => !slice.endedAt)!;
+          const topic = unchangedClock.sections
+            .flatMap((section) => section.materials)
+            .find((material) => material.slug === currentTopic.materialSlug)!;
+          const budget =
+            Number(topic.plannedMinutes ?? topic.content.text.estimatedMinutes) * 60000;
+          expect(budget).toBeGreaterThan(0);
+          let elapsed = budget * 0.85;
+          // Read-only clock presentation fixture; shared timing writes are not intercepted.
+          await participantPage.route(interviewApi, async (route) => {
+            const observedAt = new Date();
+            await route.fulfill({
+              json: {
+                ...unchangedClock,
+                timing: {
+                  ...unchangedClock.timing,
+                  observedAt: observedAt.toISOString(),
+                  slices: [
+                    {
+                      ...currentTopic,
+                      startedAt: new Date(observedAt.getTime() - elapsed).toISOString(),
+                      endedAt: null,
+                    },
+                  ],
+                },
+              },
+            });
+          });
+          await participantPage.reload();
+          await expect(
+            participantPage.getByText('Time is almost up', { exact: true }),
+          ).toBeVisible();
+          elapsed = budget;
+          await participantPage.reload();
+          await expect(
+            participantPage.getByText('Time budget reached', { exact: true }),
+          ).toBeVisible();
+          await participantPage.unroute(interviewApi);
+          await participantPage.reload();
+        });
         await participantPage.getByRole('button', { name: 'Review my notes', exact: true }).click();
         await expect(
           participantPage.getByRole('textbox', { name: 'General notes', exact: true }),
@@ -1210,6 +1251,169 @@ test('Candidate interview preparation selects named people and published materia
         await participantPage
           .getByRole('button', { name: 'Back to interview', exact: true })
           .click();
+        await test.step('Private assessment uses selected own sources and preserves human recommendations on desktop and mobile', async () => {
+          await participantPage
+            .getByRole('button', { name: 'Interview actions', exact: true })
+            .click();
+          await participantPage
+            .getByRole('menuitem', { name: 'My assessment draft', exact: true })
+            .click();
+          await expect(participantPage.locator('.app-shell')).toHaveAttribute(
+            'data-layout',
+            'standard',
+          );
+          const reportUrl = participantPage.url();
+          const reportApi = `${interviewApi}/report`;
+          await participantPage
+            .getByRole('combobox', { name: 'My overall recommendation', exact: true })
+            .click();
+          await participantPage.getByRole('option', { name: 'Strong Yes', exact: true }).click();
+          await participantPage
+            .getByRole('textbox', { name: 'Assessment summary', exact: true })
+            .fill('My independent assessment summary');
+          await participantPage
+            .getByRole('textbox', { name: 'My impression notes', exact: true })
+            .fill('Human impression kept separate');
+          await expect
+            .poll(
+              async () =>
+                (
+                  await body<Schema['InterviewReportDetail']>(
+                    await participantPage.request.get(reportApi),
+                  )
+                ).impressionComment,
+            )
+            .toBe('Human impression kept separate');
+          await participantPage.reload();
+          await expect(
+            participantPage.getByRole('textbox', { name: 'Assessment summary', exact: true }),
+          ).toHaveValue('My independent assessment summary');
+          const ownReport = await body<Schema['InterviewReportDetail']>(
+            await participantPage.request.get(reportApi),
+          );
+          expect(ownReport.notes.generalNotes).toBe('Interviewer independent evidence');
+          const ownerReport = await body<Schema['InterviewReportDetail']>(
+            await page.request.get(reportApi),
+          );
+          expect(ownerReport.content.summary).toBe('');
+          expect(ownerReport.notes.generalNotes).toBe('Organizer private evidence');
+          await participantPage
+            .getByRole('cell', { name: ownReport.interview.criteria[0]!.content.name, exact: true })
+            .click();
+          await participantPage
+            .getByRole('combobox', { name: 'Assessed level', exact: true })
+            .click();
+          await participantPage.getByRole('option', { name: 'None', exact: true }).click();
+          await expect
+            .poll(
+              async () =>
+                (
+                  await body<Schema['InterviewReportDetail']>(
+                    await participantPage.request.get(reportApi),
+                  )
+                ).content.findings[0]!.levelKey,
+            )
+            .toBe(
+              ownReport.interview.criteria[0]!.content.levels.find(
+                (level) => level.label === 'None',
+              )!.key,
+            );
+          await participantPage
+            .getByRole('combobox', { name: 'Assessed level', exact: true })
+            .click();
+          await participantPage.getByRole('option', { name: 'Unassessed', exact: true }).click();
+          await participantPage
+            .getByRole('textbox', { name: 'Supporting evidence', exact: true })
+            .fill('Observed a concrete discussion example; limits remain.');
+          await expect
+            .poll(
+              async () =>
+                (
+                  await body<Schema['InterviewReportDetail']>(
+                    await participantPage.request.get(reportApi),
+                  )
+                ).content.findings[0]!.evidence,
+            )
+            .toContain('concrete discussion');
+          await participantPage.setViewportSize({ width: 390, height: 844 });
+          await expect
+            .poll(() =>
+              participantPage.evaluate(
+                () => document.documentElement.scrollWidth <= window.innerWidth,
+              ),
+            )
+            .toBe(true);
+          await participantPage.getByRole('button', { name: 'Assistant', exact: true }).click();
+          await participantPage.getByRole('button', { name: 'Draft with AI', exact: true }).click();
+          await expect(
+            participantPage.getByRole('button', { name: 'Apply proposal', exact: true }),
+          ).toBeEnabled();
+          await participantPage.screenshot({
+            path: '.artifacts/hiring/preparation/private-assessment-mobile.png',
+            fullPage: true,
+          });
+          await participantPage.reload();
+          await participantPage.getByRole('button', { name: 'Assistant', exact: true }).click();
+          await expect(
+            participantPage.getByRole('button', { name: 'Apply proposal', exact: true }),
+          ).toBeEnabled();
+          await participantPage
+            .getByRole('textbox', { name: 'Instructions', exact: true })
+            .fill('Clarify the summary, preserving uncertainty.');
+          await participantPage
+            .getByRole('button', { name: 'Refine proposal', exact: true })
+            .click();
+          await expect(
+            participantPage.getByRole('button', { name: 'Apply proposal', exact: true }),
+          ).toBeEnabled();
+          await participantPage
+            .getByRole('button', { name: 'Apply proposal', exact: true })
+            .click();
+          await expect
+            .poll(
+              async () =>
+                (
+                  await body<Schema['InterviewReportDetail']>(
+                    await participantPage.request.get(reportApi),
+                  )
+                ).content.summary,
+            )
+            .toContain('Revised private summary');
+          await participantPage
+            .getByRole('button', { name: 'My assessment draft', exact: true })
+            .click();
+          await expect(
+            participantPage.getByRole('textbox', { name: 'My impression notes', exact: true }),
+          ).toHaveValue('Human impression kept separate');
+          await expect(
+            participantPage.getByRole('combobox', {
+              name: 'My overall recommendation',
+              exact: true,
+            }),
+          ).toContainText('Strong Yes');
+          expect(
+            (
+              await body<Schema['InterviewReportDetail']>(
+                await participantPage.request.get(reportApi),
+              )
+            ).overallRating,
+          ).toBe('StrongYes');
+          await participantPage.setViewportSize({ width: 1600, height: 1000 });
+          await participantPage.screenshot({
+            path: '.artifacts/hiring/preparation/private-assessment-desktop.png',
+            fullPage: true,
+          });
+          await participantPage
+            .getByRole('tab', { name: 'My assessment history', exact: true })
+            .click();
+          await expect(
+            participantPage.getByText('Assessment proposal applied', { exact: true }).first(),
+          ).toBeVisible();
+          expect(reportUrl).toContain('/report');
+          await participantPage
+            .getByRole('link', { name: '← Interview workspace', exact: true })
+            .click();
+        });
         await participantPage.getByRole('link', { name: 'Interviews', exact: true }).click();
         await expect(participantPage.locator('.app-shell')).toHaveAttribute(
           'data-layout',
@@ -1224,12 +1428,14 @@ test('Candidate interview preparation selects named people and published materia
         );
         await page.keyboard.press('Escape');
         await page.getByRole('button', { name: 'Finish interview', exact: true }).click();
+        await expect(page).toHaveURL(/\/report$/);
+        await expect(
+          page.getByRole('textbox', { name: 'Assessment summary', exact: true }),
+        ).toBeVisible();
+        await page.getByRole('link', { name: '← Interview workspace', exact: true }).click();
         await expect(
           page.getByRole('region', { name: 'Interview clock', exact: true }),
         ).toContainText('Finished');
-        await expect(
-          page.getByRole('button', { name: 'Back to interview', exact: true }),
-        ).toBeVisible();
         const finishedTiming = await body<Schema['InterviewSessionDetail']>(
           await page.request.get(interviewApi),
         );
@@ -1249,6 +1455,8 @@ test('Candidate interview preparation selects named people and published materia
         );
         expect(continuedTiming.timing.slices.slice(0, -1)).toEqual(finishedTiming.timing.slices);
         await page.getByRole('button', { name: 'Finish interview', exact: true }).click();
+        await expect(page).toHaveURL(/\/report$/);
+        await page.getByRole('link', { name: '← Interview workspace', exact: true }).click();
         await page.getByRole('button', { name: 'Interview actions', exact: true }).click();
         await page.getByRole('menuitem', { name: 'Participants & sharing', exact: true }).click();
         await participantRow.getByRole('button', { name: 'Revoke access', exact: true }).click();
