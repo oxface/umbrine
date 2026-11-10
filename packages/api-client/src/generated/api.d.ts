@@ -1124,6 +1124,38 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/organizations/{organizationSlug}/hiring/interviews/{interviewSlug}/report/complete': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['CompleteInterviewReport'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/hiring/interviews/{interviewSlug}/report/revise': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['StartInterviewReportRevision'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/organizations/{organizationSlug}/hiring/interviews/{interviewSlug}/report': {
     parameters: {
       query?: never;
@@ -1244,6 +1276,70 @@ export interface paths {
       cookie?: never;
     };
     get: operations['GetInterviewSession'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/hiring/interviews/{interviewSlug}/report/published': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['ListInterviewPublishedReports'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/hiring/interviews/{interviewSlug}/report/published/{completionId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['GetInterviewPublishedReport'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/hiring/interviews/{interviewSlug}/report/completions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['ListInterviewReportCompletions'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/hiring/interviews/{interviewSlug}/report/completions/{completionId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['GetInterviewReportCompletion'];
     put?: never;
     post?: never;
     delete?: never;
@@ -2985,6 +3081,11 @@ export interface components {
       /** Format: int64 */
       conversationVersion: number | string;
     };
+    CompleteInterviewReport: {
+      /** Format: int64 */
+      expectedVersion: number | string;
+      reviewedSourceVersion: string;
+    };
     ConsiderationDetail: {
       slug: string;
       /** Format: int64 */
@@ -3526,8 +3627,63 @@ export interface components {
       summary: string;
       sections: components['schemas']['InterviewSectionSelection'][];
     };
+    InterviewPublishedReportDetail: {
+      /** Format: uuid */
+      id: string;
+      /** Format: int32 */
+      revision: number | string;
+      /** Format: date-time */
+      completedAt: string;
+      /** Format: uuid */
+      authorId: string;
+      authorName: string;
+      candidateName: string;
+      openingName: string;
+      content: components['schemas']['InterviewReportContent'];
+      overallRating: components['schemas']['InterviewOverallRating'];
+      criteria: components['schemas']['InterviewCriterion'][];
+    };
+    InterviewPublishedReportSummary: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      authorId: string;
+      authorName: string;
+      /** Format: int32 */
+      revision: number | string;
+      /** Format: date-time */
+      completedAt: string;
+      overallRating: components['schemas']['InterviewOverallRating'];
+    };
     InterviewReportAssistanceStatus: {
       isAvailable: boolean;
+    };
+    InterviewReportCompletionDetail: {
+      /** Format: uuid */
+      id: string;
+      /** Format: int32 */
+      revision: number | string;
+      /** Format: date-time */
+      completedAt: string;
+      /** Format: uuid */
+      authorId: string;
+      candidateName: string;
+      openingName: string;
+      content: components['schemas']['InterviewReportContent'];
+      overallRating: components['schemas']['InterviewOverallRating'];
+      impressionComment: string;
+      criteria: components['schemas']['InterviewCriterion'][];
+      sources: components['schemas']['InterviewReportSource'][];
+      methods: components['schemas']['InterviewMethodContext'];
+      sourceVersion: string;
+    };
+    InterviewReportCompletionSummary: {
+      /** Format: uuid */
+      id: string;
+      /** Format: int32 */
+      revision: number | string;
+      /** Format: date-time */
+      completedAt: string;
     };
     InterviewReportContent: {
       summary: string;
@@ -3558,6 +3714,10 @@ export interface components {
       notes: components['schemas']['InterviewNotes'];
       methods: components['schemas']['InterviewMethodContext'];
       overallRating: null | components['schemas']['InterviewOverallRating'];
+      state: components['schemas']['InterviewReportState'];
+      /** Format: int32 */
+      revision: number | string;
+      latestCompletion: null | components['schemas']['InterviewReportCompletionSummary'];
     };
     InterviewReportFinding: {
       criterionSlug: string;
@@ -3576,11 +3736,18 @@ export interface components {
       at: string;
       proposal: null | components['schemas']['InterviewReportContent'];
     };
+    InterviewReportSource: {
+      key: string;
+      label: string;
+      text: string;
+    };
     InterviewReportSources: {
       includeGeneralNotes: boolean;
       evidenceIds: string[];
       transcriptText: string;
     };
+    /** @enum {unknown} */
+    InterviewReportState: 'Draft' | 'Completed';
     InterviewSectionFeasibility: {
       sectionKey: string;
       /** Format: int32 */
@@ -4175,6 +4342,24 @@ export interface components {
       /** Format: int32 */
       totalCount: number | string;
     };
+    PagedResultOfInterviewPublishedReportSummary: {
+      items: components['schemas']['InterviewPublishedReportSummary'][];
+      /** Format: int32 */
+      pageIndex: number | string;
+      /** Format: int32 */
+      pageSize: number | string;
+      /** Format: int32 */
+      totalCount: number | string;
+    };
+    PagedResultOfInterviewReportCompletionSummary: {
+      items: components['schemas']['InterviewReportCompletionSummary'][];
+      /** Format: int32 */
+      pageIndex: number | string;
+      /** Format: int32 */
+      pageSize: number | string;
+      /** Format: int32 */
+      totalCount: number | string;
+    };
     PagedResultOfInterviewSessionSummary: {
       items: components['schemas']['InterviewSessionSummary'][];
       /** Format: int32 */
@@ -4699,6 +4884,10 @@ export interface components {
       /** Format: uuid */
       personId: string;
       isShared: boolean;
+      /** Format: int64 */
+      expectedVersion: number | string;
+    };
+    StartInterviewReportRevision: {
       /** Format: int64 */
       expectedVersion: number | string;
     };
@@ -10790,6 +10979,166 @@ export interface operations {
       };
     };
   };
+  CompleteInterviewReport: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        interviewSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CompleteInterviewReport'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['InterviewReportDetail'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  StartInterviewReportRevision: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        interviewSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['StartInterviewReportRevision'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['InterviewReportDetail'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
   GetInterviewReport: {
     parameters: {
       query?: never;
@@ -11479,6 +11828,246 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['InterviewSessionDetail'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ListInterviewPublishedReports: {
+    parameters: {
+      query?: {
+        PageIndex?: number | string;
+        PageSize?: number | string;
+      };
+      header?: never;
+      path: {
+        interviewSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PagedResultOfInterviewPublishedReportSummary'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  GetInterviewPublishedReport: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        interviewSlug: string;
+        completionId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['InterviewPublishedReportDetail'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ListInterviewReportCompletions: {
+    parameters: {
+      query?: {
+        PageIndex?: number | string;
+        PageSize?: number | string;
+      };
+      header?: never;
+      path: {
+        interviewSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PagedResultOfInterviewReportCompletionSummary'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  GetInterviewReportCompletion: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        interviewSlug: string;
+        completionId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['InterviewReportCompletionDetail'];
         };
       };
       /** @description Unauthorized */

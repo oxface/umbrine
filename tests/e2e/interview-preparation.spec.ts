@@ -1256,7 +1256,7 @@ test('Candidate interview preparation selects named people and published materia
             .getByRole('button', { name: 'Interview actions', exact: true })
             .click();
           await participantPage
-            .getByRole('menuitem', { name: 'My assessment draft', exact: true })
+            .getByRole('menuitem', { name: 'My assessment', exact: true })
             .click();
           await expect(participantPage.locator('.app-shell')).toHaveAttribute(
             'data-layout',
@@ -1409,6 +1409,139 @@ test('Candidate interview preparation selects named people and published materia
           await expect(
             participantPage.getByText('Assessment proposal applied', { exact: true }).first(),
           ).toBeVisible();
+          await participantPage.getByRole('tab', { name: 'Draft', exact: true }).click();
+          await participantPage
+            .getByRole('button', { name: 'Publish assessment', exact: true })
+            .click();
+          const completedResult = participantPage.getByRole('region', {
+            name: 'Published assessment',
+            exact: true,
+          });
+          await expect(completedResult).toBeVisible();
+          await expect(completedResult).toContainText('Strong Yes');
+          await expect(
+            participantPage.getByRole('textbox', { name: 'Assessment summary', exact: true }),
+          ).toHaveCount(0);
+          const firstCompletion = (
+            await body<Schema['InterviewReportDetail']>(
+              await participantPage.request.get(reportApi),
+            )
+          ).latestCompletion!;
+          await participantPage.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+          await completedResult
+            .getByRole('button', { name: 'Copy assessment', exact: true })
+            .click();
+          const copied = await participantPage.evaluate(() => navigator.clipboard.readText());
+          expect(copied).toContain('Strong Yes');
+          expect(copied).toContain('Revised private summary');
+          expect(copied).not.toContain('Human impression kept separate');
+          // The organizer sees only the participant's published result, before publishing their own.
+          const sharedEndpoint = `${reportApi}/published/${firstCompletion.id}`;
+          const sharedReport = await body<Schema['InterviewPublishedReportDetail']>(
+            await page.request.get(sharedEndpoint),
+          );
+          expect(sharedReport.content.summary).toContain('Revised private summary');
+          expect(JSON.stringify(sharedReport)).not.toContain('Human impression kept separate');
+          expect(sharedReport).not.toHaveProperty('sources');
+          expect(sharedReport).not.toHaveProperty('methods');
+          await page.goto(reportUrl);
+          await page.getByRole('tab', { name: 'Published assessments', exact: true }).click();
+          const publishedTable = page.getByRole('table', {
+            name: 'Published assessments',
+            exact: true,
+          });
+          await publishedTable.getByRole('button').first().click();
+          const sharedResult = page
+            .getByRole('dialog')
+            .getByRole('region', { name: 'Published assessment', exact: true });
+          await expect(sharedResult).toContainText('Revised private summary');
+          await expect(sharedResult).toContainText('Strong Yes');
+          await expect(
+            sharedResult.getByText('Private preparation notes and evidence', { exact: true }),
+          ).toHaveCount(0);
+          await page.keyboard.press('Escape');
+          await page.getByRole('link', { name: '← Interview workspace', exact: true }).click();
+          await participantPage.setViewportSize({ width: 390, height: 844 });
+          await expect
+            .poll(() =>
+              participantPage.evaluate(
+                () => document.documentElement.scrollWidth <= window.innerWidth,
+              ),
+            )
+            .toBe(true);
+          await participantPage.screenshot({
+            path: '.artifacts/hiring/preparation/completed-assessment-mobile.png',
+            fullPage: true,
+          });
+          await participantPage.reload();
+          await expect(
+            participantPage.getByRole('region', { name: 'Published assessment', exact: true }),
+          ).toContainText('Strong Yes');
+          await participantPage.setViewportSize({ width: 1600, height: 1000 });
+          let releaseHistory!: () => void;
+          const historyGate = new Promise<void>((resolve) => {
+            releaseHistory = resolve;
+          });
+          const historyPattern = `${reportApi}/history**`;
+          await participantPage.route(historyPattern, async (route) => {
+            const response = await route.fetch();
+            await historyGate;
+            await route.fulfill({ response });
+          });
+          try {
+            await participantPage
+              .getByRole('button', { name: 'Start revision', exact: true })
+              .click();
+            await participantPage
+              .getByRole('textbox', { name: 'Assessment summary', exact: true })
+              .fill('Second assessment summary');
+          } finally {
+            releaseHistory();
+            await participantPage.unroute(historyPattern);
+          }
+          await expect
+            .poll(
+              async () =>
+                (
+                  await body<Schema['InterviewReportDetail']>(
+                    await participantPage.request.get(reportApi),
+                  )
+                ).content.summary,
+            )
+            .toBe('Second assessment summary');
+          await participantPage
+            .getByRole('combobox', { name: 'My overall recommendation', exact: true })
+            .click();
+          await participantPage.getByRole('option', { name: 'No', exact: true }).click();
+          await participantPage
+            .getByRole('button', { name: 'Publish assessment', exact: true })
+            .click();
+          await expect(
+            participantPage.getByRole('region', { name: 'Published assessment', exact: true }),
+          ).toContainText('Second assessment summary');
+          await participantPage
+            .getByRole('tab', { name: 'My assessment history', exact: true })
+            .click();
+          const versions = participantPage.getByRole('table', {
+            name: 'My published versions',
+            exact: true,
+          });
+          await expect(
+            versions.getByRole('button', { name: 'Revision 2', exact: true }),
+          ).toBeVisible();
+          await versions.getByRole('button', { name: 'Revision 1', exact: true }).click();
+          const earlier = participantPage
+            .getByRole('dialog')
+            .getByRole('region', { name: 'Published assessment', exact: true });
+          await expect(earlier).toContainText('Strong Yes');
+          await expect(earlier).toContainText('Revised private summary');
+          await expect(earlier).not.toContainText('Second assessment summary');
+          expect(firstCompletion.revision).toBe(1);
+          await participantPage.screenshot({
+            path: '.artifacts/hiring/preparation/completed-assessment-desktop.png',
+            fullPage: true,
+          });
+          await participantPage.keyboard.press('Escape');
           expect(reportUrl).toContain('/report');
           await participantPage
             .getByRole('link', { name: '← Interview workspace', exact: true })

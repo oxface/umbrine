@@ -1,4 +1,13 @@
 export default {
+  'hiring.report.completed':
+    'This assessment is published. Start a revision before editing or requesting a new proposal.',
+  'hiring.report.not-completed': 'Publish this assessment before starting another revision.',
+  'hiring.report.incomplete':
+    'Choose your recommendation, write a summary, and provide evidence or a comment for any assessed levels before completing.',
+  'hiring.report.missing-sources':
+    'Review unavailable observations and source references before completing this assessment.',
+  'hiring.report.completion-not-found': 'This published assessment is unavailable.',
+
   'hiring.report.invalid':
     'Check the assessment draft, retained criterion levels and selected source references.',
 

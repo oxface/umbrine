@@ -57,6 +57,38 @@ internal static class InterviewReportRules
         }
     }
 
+    internal static void ValidateCompletion(InterviewReportDetail draft)
+    {
+        Validate(
+            draft.Content,
+            draft.ImpressionComment,
+            draft.Sources,
+            draft.Interview.Criteria,
+            draft.OverallRating
+        );
+        if (
+            draft.OverallRating is null
+            || string.IsNullOrWhiteSpace(draft.Content.Summary)
+            || draft.Content.Findings.Count != draft.Interview.Criteria.Count
+            || draft.Content.Findings.Any(finding =>
+                finding.LevelKey is not null
+                && string.IsNullOrWhiteSpace(finding.Evidence)
+                && string.IsNullOrWhiteSpace(finding.Comment)
+            )
+        )
+            throw new HiringValidationException("hiring.report.incomplete");
+        var sources = SelectSources(draft.Sources, draft.Notes)
+            .Select(source => source.Key)
+            .ToHashSet(StringComparer.Ordinal);
+        if (
+            draft.Sources.EvidenceIds.Any(id => !draft.Notes.Evidence.Any(note => note.Id == id))
+            || draft.Content.Findings.Any(finding =>
+                finding.SourceKeys.Any(key => !sources.Contains(key))
+            )
+        )
+            throw new HiringValidationException("hiring.report.missing-sources");
+    }
+
     internal static void ValidateProposal(
         InterviewReportContent content,
         InterviewReportDraftInput input

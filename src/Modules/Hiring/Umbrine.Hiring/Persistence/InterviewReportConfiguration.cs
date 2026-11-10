@@ -22,6 +22,12 @@ internal sealed class InterviewReportConfiguration : IEntityTypeConfiguration<In
             })
             .IsUnique();
         builder.Property(x => x.Version).IsConcurrencyToken();
+        builder
+            .Property(x => x.State)
+            .HasConversion<string>()
+            .HasMaxLength(20)
+            .HasDefaultValue(InterviewReportState.Draft);
+        builder.Property(x => x.Revision).HasDefaultValue(1);
         builder.Property(x => x.Summary).HasMaxLength(16000);
         builder.Property(x => x.ImpressionComment).HasMaxLength(8000);
         builder.Property(x => x.TranscriptText).HasMaxLength(128000);

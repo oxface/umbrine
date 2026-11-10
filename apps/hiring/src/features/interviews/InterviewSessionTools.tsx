@@ -19,11 +19,12 @@ import {
 } from '@umbrine/ui/components/dropdown-menu';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@umbrine/ui/components/sheet';
 import type { InterviewSession } from './api';
+import { InterviewPublishedReports } from './reports/InterviewPublishedReports';
 import { InterviewSessionPlan } from './InterviewSessionPlan';
 import { InterviewSharing } from './InterviewSharing';
 import { InterviewHistory } from './InterviewHistory';
 
-type Panel = 'plan' | 'sharing' | 'history' | 'notes';
+type Panel = 'plan' | 'sharing' | 'history' | 'notes' | 'reports';
 
 export function InterviewSessionTools({
   organizationSlug,
@@ -37,6 +38,7 @@ export function InterviewSessionTools({
   const { t } = useTranslation('hiring');
   const [panel, setPanel] = useState<Panel | null>(null);
   const items = [
+    { id: 'reports', label: t(($) => $['report.publishedAssessments']), icon: NotebookPenIcon },
     { id: 'plan', label: t(($) => $['interviews.plan']), icon: ListTreeIcon },
     { id: 'sharing', label: t(($) => $['interviews.sharing']), icon: UsersIcon },
     { id: 'history', label: t(($) => $['interviews.history']), icon: HistoryIcon },
@@ -62,7 +64,7 @@ export function InterviewSessionTools({
             }
           >
             <NotebookPenIcon aria-hidden="true" />
-            {t(($) => $['report.title'])}
+            {t(($) => $['report.assessment'])}
           </DropdownMenuItem>
           {items.map((item) => (
             <DropdownMenuItem key={item.id} onClick={() => setPanel(item.id)}>
@@ -97,6 +99,12 @@ export function InterviewSessionTools({
             <SheetTitle>{items.find((item) => item.id === panel)?.label}</SheetTitle>
           </SheetHeader>
           <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
+            {panel === 'reports' && (
+              <InterviewPublishedReports
+                organizationSlug={organizationSlug}
+                interviewSlug={session.slug}
+              />
+            )}
             {panel === 'plan' && <InterviewSessionPlan session={session} />}
             {panel === 'sharing' && (
               <InterviewSharing

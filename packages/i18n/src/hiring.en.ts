@@ -1,6 +1,32 @@
 export default {
+  'report.assessment': 'My assessment',
+  'report.complete': 'Publish assessment',
+  'report.completeHelp':
+    'Publishing shares your saved recommendation, summary and findings with this interview’s participants immediately. Review the content before publishing; preparation notes and assistant history stay private.',
+  'report.completeResult': 'Published assessment',
+  'report.completionHelp':
+    'This published assessment is visible to this interview’s participants. You can copy it into your recruitment system; publishing does not change the candidate’s status.',
+  'report.publishedAssessments': 'Published assessments',
+  'report.author': 'Interviewer',
+  'report.revisionColumn': 'Revision',
+  'report.startRevision': 'Start revision',
+  'report.revision': 'Revision {{number}}',
+  'report.completedAt': 'Published',
+  'report.completedVersions': 'My published versions',
+  'report.noCompletions': 'No published assessments yet.',
+  'report.openCompletion': 'Open published assessment',
+  'report.copySummary': 'Copy summary',
+  'report.copyAssessment': 'Copy assessment',
+  'report.copied': 'Copied',
+  'report.privatePreparation': 'Private preparation notes and evidence',
+  'report.privatePreparationHelp':
+    'These source notes, impression notes and interview-method instructions are excluded from the copy actions. Review the report itself before sharing it externally.',
+  'report.draftRevisionHelp':
+    'You are editing a private revision. Earlier published versions remain visible to the interview’s participants.',
+
   'interviews.topicTimeAlmostUp': 'Time is almost up',
   'interviews.topicTimeUp': 'Time budget reached',
+  'report.recommendation': 'Overall recommendation',
   'report.overallRating': 'My overall recommendation',
   'report.noOpinion': 'No opinion recorded',
   'report.rating.StrongNo': 'Strong No',
@@ -31,7 +57,7 @@ export default {
   'report.title': 'My assessment draft',
   'report.loading': 'Opening your private assessment draft…',
   'report.privateHelp':
-    'Only you can read this draft and its history. AI suggestions require your review. This draft is not submitted feedback and does not change the hiring decision.',
+    'Your working draft, preparation notes and assistant history are private. Publishing shares only the adopted assessment with this interview’s participants. AI suggestions require your review; applying one does not publish it.',
   'report.back': 'Interview workspace',
   'report.draft': 'Draft',
   'report.history': 'My assessment history',
@@ -194,7 +220,7 @@ export default {
   'interviews.target': 'Opening target',
   'interviews.backup': 'Backup material',
   'interviews.sharingHelp':
-    'Sharing gives a linked active account access to this interview plan and shared context, plus their own private notes. It grants no access to the candidate case or shared libraries. Participants can open the session from Interviews; no email is sent.',
+    'Sharing gives a linked active account access to this interview plan, shared context and published assessments, plus their own private notes. It grants no access to the candidate case or shared libraries. Participants can open the session from Interviews; no email is sent.',
   'interviews.noParticipants':
     'No interviewers were selected in the saved preparation. You can still capture your own notes. Select participants in preparation before starting another session if sharing is needed.',
   'interviews.shared': 'Shared with active linked account',

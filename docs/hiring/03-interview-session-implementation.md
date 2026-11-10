@@ -171,7 +171,7 @@ with shared save feedback, recovery actions and the global unsaved-change guard.
 Private notes and their full history are available only to that author while they have session access.
 Session creators, peers and candidate view-all permissions cannot read someone else's working notes.
 Common session history contains creation/sharing metadata and shared context, never working evidence.
-This does not implement submitted feedback visibility or independent collection completion yet.
+Working-note capture does not release feedback. The [assessment publication increment](03-interview-assessment-drafts-implementation.md#publication-and-immutable-versions) separately releases adopted results to admitted participants; internal collection completion remains later scope.
 
 ## Persistence and transactions
 

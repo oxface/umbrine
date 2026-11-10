@@ -1,3 +1,8 @@
+import { InterviewPublishedReports } from './InterviewPublishedReports';
+import { CheckIcon, FilePenLineIcon } from 'lucide-react';
+import { InterviewReportResult } from './InterviewReportResult';
+import { InterviewReportCompletions } from './InterviewReportCompletions';
+import { useInterviewReportLifecycle } from './useInterviewReportLifecycle';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useAccount } from '@umbrine/auth';
@@ -50,6 +55,16 @@ function ReportRecord({
 }) {
   const { t } = useTranslation('hiring');
   const editor = useInterviewReportEditor(organizationSlug, initial);
+  const lifecycle = useInterviewReportLifecycle(organizationSlug, editor);
+  const completed = editor.record.state === 'Completed';
+  const canComplete =
+    editor.editable &&
+    !editor.dirty &&
+    !editor.pending &&
+    !editor.save.error &&
+    !lifecycle.pending &&
+    !!editor.values.overallRating &&
+    !!editor.values.content.summary.trim();
   const definition = (
     <div className="grid min-w-0 gap-6">
       <Card>
@@ -128,13 +143,44 @@ function ReportRecord({
         </Link>
         <h1 className="m-0">{initial.interview.candidateName}</h1>
         <p className="m-0 text-muted-foreground">
-          {initial.interview.openingName} · {t(($) => $['report.title'])}
+          {initial.interview.openingName} · {t(($) => $['report.assessment'])}
         </p>
         <p className="m-0 max-w-3xl text-sm text-muted-foreground">
           {t(($) => $['report.privateHelp'])}
         </p>
       </header>
-      {editor.record.isSourceChanged && (
+      <div className="grid gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="m-0 text-sm text-muted-foreground">
+            {t(($) => $['report.revision'], { number: editor.record.revision })}
+          </p>
+          {completed ? (
+            <Button
+              variant="outline"
+              disabled={lifecycle.pending}
+              onClick={() => lifecycle.revise.mutate()}
+            >
+              <FilePenLineIcon aria-hidden="true" />
+              {t(($) => $['report.startRevision'])}
+            </Button>
+          ) : (
+            <Button disabled={!canComplete} onClick={() => lifecycle.complete.mutate()}>
+              <CheckIcon aria-hidden="true" />
+              {t(($) => $['report.complete'])}
+            </Button>
+          )}
+        </div>
+        {!completed && (
+          <p className="m-0 text-sm text-muted-foreground">{t(($) => $['report.completeHelp'])}</p>
+        )}
+        {!completed && editor.record.latestCompletion && (
+          <p className="m-0 text-sm text-muted-foreground">
+            {t(($) => $['report.draftRevisionHelp'])}
+          </p>
+        )}
+        <ErrorMessage error={lifecycle.error} />
+      </div>
+      {!completed && editor.record.isSourceChanged && (
         <section role="status" className="grid gap-3 rounded-lg border border-border bg-muted p-4">
           <p className="m-0 text-sm">{t(($) => $['report.stale'])}</p>
           {!editor.sourcesReviewed && (
@@ -150,14 +196,31 @@ function ReportRecord({
         items={[
           {
             value: 'draft',
-            label: t(($) => $['report.draft']),
+            label: t(($) => $[completed ? 'report.completeResult' : 'report.draft']),
+            content:
+              completed && editor.record.latestCompletion ? (
+                <InterviewReportResult
+                  organizationSlug={organizationSlug}
+                  interviewSlug={initial.interviewSlug}
+                  completionId={editor.record.latestCompletion.id}
+                />
+              ) : (
+                <AssistantWorkspace
+                  definitionLabel={t(($) => $['report.title'])}
+                  definition={definition}
+                  assistant={
+                    <InterviewReportAssistant organizationSlug={organizationSlug} editor={editor} />
+                  }
+                />
+              ),
+          },
+          {
+            value: 'published',
+            label: t(($) => $['report.publishedAssessments']),
             content: (
-              <AssistantWorkspace
-                definitionLabel={t(($) => $['report.title'])}
-                definition={definition}
-                assistant={
-                  <InterviewReportAssistant organizationSlug={organizationSlug} editor={editor} />
-                }
+              <InterviewPublishedReports
+                organizationSlug={organizationSlug}
+                interviewSlug={initial.interviewSlug}
               />
             ),
           },
@@ -165,10 +228,16 @@ function ReportRecord({
             value: 'history',
             label: t(($) => $['report.history']),
             content: (
-              <InterviewReportHistory
-                organizationSlug={organizationSlug}
-                interviewSlug={initial.interviewSlug}
-              />
+              <div className="grid gap-8">
+                <InterviewReportCompletions
+                  organizationSlug={organizationSlug}
+                  interviewSlug={initial.interviewSlug}
+                />
+                <InterviewReportHistory
+                  organizationSlug={organizationSlug}
+                  interviewSlug={initial.interviewSlug}
+                />
+              </div>
             ),
           },
         ]}

@@ -69,6 +69,8 @@ public sealed class HiringDbContext(
     internal DbSet<CandidateBriefConversationRow> CandidateBriefConversations =>
         Set<CandidateBriefConversationRow>();
 
+    internal DbSet<InterviewReportCompletion> InterviewReportCompletions =>
+        Set<InterviewReportCompletion>();
     internal DbSet<InterviewReport> InterviewReports => Set<InterviewReport>();
     internal DbSet<InterviewReportConversationRow> InterviewReportConversations =>
         Set<InterviewReportConversationRow>();
@@ -83,6 +85,27 @@ public sealed class HiringDbContext(
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema("hiring");
+        modelBuilder
+            .Entity<InterviewReportCompletion>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<CompletedReportFinding>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<CompletedReportSource>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
         modelBuilder
             .Entity<InterviewReport>()
             .HasTenantOwnership(

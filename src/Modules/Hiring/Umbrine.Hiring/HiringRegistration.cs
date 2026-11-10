@@ -53,6 +53,8 @@ public static class HiringRegistration
     )
     {
         services.AddScoped<InterviewReports>();
+        services.AddScoped<IInterviewReportCompletions, InterviewReportCompletions>();
+        services.AddScoped<IInterviewPublishedReports, InterviewPublishedReports>();
         services.AddScoped<IInterviewReports>(sp => sp.GetRequiredService<InterviewReports>());
         services.AddScoped<IInterviewReportAuthoring>(sp =>
             sp.GetRequiredService<InterviewReports>()

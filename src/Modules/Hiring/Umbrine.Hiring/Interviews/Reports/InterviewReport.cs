@@ -11,6 +11,8 @@ internal sealed class InterviewReport
     public Guid SessionId { get; private set; }
     public Guid OwnerId { get; private set; }
     public long Version { get; private set; }
+    public InterviewReportState State { get; private set; } = InterviewReportState.Draft;
+    public int Revision { get; private set; } = 1;
     public string Summary { get; private set; } = "";
     public string ImpressionComment { get; private set; } = "";
     public InterviewOverallRating? OverallRating { get; private set; }
@@ -39,6 +41,7 @@ internal sealed class InterviewReport
     {
         if (Version != request.ExpectedVersion)
             throw new HiringConflictException();
+        EnsureDraft();
         InterviewReportRules.Validate(
             request.Content,
             request.ImpressionComment,
@@ -59,6 +62,34 @@ internal sealed class InterviewReport
                 (finding, position) => ReportFinding.Create(this, finding, position)
             )
             .ToList();
+        Version++;
+    }
+
+    internal void EnsureDraft()
+    {
+        if (State != InterviewReportState.Draft)
+            throw new HiringValidationException("hiring.report.completed");
+    }
+
+    internal void Complete(long expectedVersion, InterviewReportDetail reviewed)
+    {
+        if (Version != expectedVersion)
+            throw new HiringConflictException();
+        EnsureDraft();
+        InterviewReportRules.ValidateCompletion(reviewed);
+        State = InterviewReportState.Completed;
+        SourceVersion = reviewed.SourceVersion;
+        Version++;
+    }
+
+    internal void StartRevision(long expectedVersion)
+    {
+        if (Version != expectedVersion)
+            throw new HiringConflictException();
+        if (State != InterviewReportState.Completed)
+            throw new HiringValidationException("hiring.report.not-completed");
+        State = InterviewReportState.Draft;
+        Revision++;
         Version++;
     }
 }

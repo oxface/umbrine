@@ -74,6 +74,7 @@ internal sealed class InterviewReportConversations(
         var version = target.Version;
         if (version != request.ExpectedVersion)
             throw new HiringConflictException();
+        target.EnsureDraft();
         var input = CreateDraftInput(target, request.Instruction);
         // Validate packed input before reserving quota or recording a conversation.
         ValidateInput(input);
@@ -107,7 +108,7 @@ internal sealed class InterviewReportConversations(
             cancellationToken
         );
         await AppendProposalForReviewAsync(row, cancellationToken);
-        await authoring.GetTargetAsync(interviewSlug, cancellationToken);
+        (await authoring.GetTargetAsync(interviewSlug, cancellationToken)).EnsureDraft();
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return await GetConversationDetailAsync(
@@ -130,6 +131,7 @@ internal sealed class InterviewReportConversations(
         var version = target.Version;
         if (version != request.ExpectedVersion)
             throw new HiringConflictException();
+        target.EnsureDraft();
         var input = CreateDraftInput(target, request.Instruction);
         ValidateInput(input);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
@@ -170,7 +172,7 @@ internal sealed class InterviewReportConversations(
         await AppendProposalForReviewAsync(row, cancellationToken);
         row.Version++;
         row.UpdatedAt = clock.GetUtcNow();
-        await authoring.GetTargetAsync(interviewSlug, cancellationToken);
+        (await authoring.GetTargetAsync(interviewSlug, cancellationToken)).EnsureDraft();
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return await GetConversationDetailAsync(
@@ -216,6 +218,7 @@ internal sealed class InterviewReportConversations(
             target = await authoring.GetTargetAsync(interviewSlug, cancellationToken);
             if (row.InputSourceVersion != target.SourceVersion)
                 throw new HiringConflictException();
+            target.EnsureDraft();
             InterviewReportRules.ValidateProposal(
                 row.Proposal,
                 CreateDraftInput(target, "Apply reviewed assessment")
