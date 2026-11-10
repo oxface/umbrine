@@ -14,7 +14,10 @@ internal sealed record InterviewSessionSnapshot(
     string SourceVersion,
     IReadOnlyList<InterviewCriterion> Criteria,
     IReadOnlyList<InterviewParticipantIdentity> Participants
-);
+)
+{
+    public string OpeningDescription { get; init; } = "";
+}
 
 internal sealed record InterviewParticipantIdentity(Guid PersonId, string DisplayName);
 
@@ -28,6 +31,7 @@ internal sealed class InterviewSession
     public long Version { get; private set; } = 1;
     public string CandidateName { get; private set; } = "";
     public string OpeningName { get; private set; } = "";
+    public string OpeningDescription { get; private set; } = "";
     public string Name { get; private set; } = "";
     public int? TotalMinutes { get; private set; }
     public DateTimeOffset StartedAt { get; private set; }
@@ -66,6 +70,7 @@ internal sealed class InterviewSession
             OwnerId = owner,
             CandidateName = snapshot.CandidateName,
             OpeningName = snapshot.OpeningName,
+            OpeningDescription = snapshot.OpeningDescription,
             Name = preparation.Name,
             TotalMinutes = preparation.TotalMinutes,
             StartedAt = now,

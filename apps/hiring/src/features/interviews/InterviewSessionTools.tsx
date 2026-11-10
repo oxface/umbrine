@@ -53,6 +53,17 @@ export function InterviewSessionTools({
           <MoreHorizontalIcon aria-hidden="true" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-60">
+          <DropdownMenuItem
+            render={
+              <Link
+                to="/organizations/$organizationSlug/interviews/$interviewSlug/report"
+                params={{ organizationSlug, interviewSlug: session.slug }}
+              />
+            }
+          >
+            <NotebookPenIcon aria-hidden="true" />
+            {t(($) => $['report.title'])}
+          </DropdownMenuItem>
           {items.map((item) => (
             <DropdownMenuItem key={item.id} onClick={() => setPanel(item.id)}>
               <item.icon aria-hidden="true" />

@@ -32,3 +32,11 @@ export function shouldFollowInterviewTopic(timing: Timing, focus: InterviewFocus
     (active?.sectionKey !== focus.sectionKey || active?.materialSlug !== focus.materialSlug)
   );
 }
+
+/** Warn for the last fifth of a known budget; the exact boundary is exhausted, including after pause. */
+export function interviewBudgetStatus(elapsed: number, minutes: number | null | undefined) {
+  if (minutes == null || minutes <= 0) return 'unknown';
+  const budget = minutes * 60000;
+  if (elapsed >= budget) return 'exhausted';
+  return elapsed >= budget * 0.8 ? 'running-out' : 'available';
+}

@@ -74,7 +74,10 @@ internal sealed class InterviewSessions(
                         .Pool.Members.Where(x => selectedPeople.Contains(x.PersonId))
                         .Select(x => new InterviewParticipantIdentity(x.PersonId, x.DisplayName))
                         .ToArray()
-                );
+                )
+                {
+                    OpeningDescription = target.Blueprint.Opening.Draft.Description,
+                };
                 var session = InterviewSession.Create(
                     db.RequiredOrganization,
                     access.CurrentUserId,
@@ -463,7 +466,10 @@ internal sealed class InterviewSessions(
                 ))
                 .ToArray(),
             sections
-        );
+        )
+        {
+            OpeningDescription = session.OpeningDescription,
+        };
     }
 
     private async Task<T> MutateAsync<T>(

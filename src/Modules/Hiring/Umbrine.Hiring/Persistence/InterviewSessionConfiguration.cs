@@ -25,6 +25,7 @@ internal sealed class InterviewSessionConfiguration : IEntityTypeConfiguration<I
         builder.Property(x => x.Version).IsConcurrencyToken();
         builder.Property(x => x.ClockStatus).HasDefaultValue(InterviewClockStatus.NotStarted);
         builder.Property(x => x.CandidateName).HasMaxLength(200);
+        builder.Property(x => x.OpeningDescription).HasMaxLength(128000);
         builder.Property(x => x.OpeningName).HasMaxLength(200);
         builder.Property(x => x.Name).HasMaxLength(200);
         builder.Property(x => x.SharedContext).HasMaxLength(128000);

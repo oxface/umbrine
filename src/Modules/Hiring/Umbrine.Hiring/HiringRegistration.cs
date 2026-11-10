@@ -20,6 +20,7 @@ using Umbrine.Hiring.Contracts.InterviewContent;
 using Umbrine.Hiring.Contracts.Interviewers;
 using Umbrine.Hiring.Contracts.InterviewMethods;
 using Umbrine.Hiring.Contracts.Interviews;
+using Umbrine.Hiring.Contracts.Interviews.Reports;
 using Umbrine.Hiring.Contracts.Openings;
 using Umbrine.Hiring.Contracts.Openings.Blueprints;
 using Umbrine.Hiring.Contracts.OpeningTypes;
@@ -31,6 +32,8 @@ using Umbrine.Hiring.InterviewContent.BatchAuthoring;
 using Umbrine.Hiring.Interviewers;
 using Umbrine.Hiring.InterviewMethods;
 using Umbrine.Hiring.Interviews;
+using Umbrine.Hiring.Interviews.Reports;
+using Umbrine.Hiring.Interviews.Reports.Authoring;
 using Umbrine.Hiring.Openings;
 using Umbrine.Hiring.Openings.Authoring;
 using Umbrine.Hiring.Openings.Blueprints;
@@ -49,6 +52,13 @@ public static class HiringRegistration
         string connectionString
     )
     {
+        services.AddScoped<InterviewReports>();
+        services.AddScoped<IInterviewReports>(sp => sp.GetRequiredService<InterviewReports>());
+        services.AddScoped<IInterviewReportAuthoring>(sp =>
+            sp.GetRequiredService<InterviewReports>()
+        );
+        services.AddScoped<IInterviewReportConversations, InterviewReportConversations>();
+        services.AddScoped<InterviewReportWorkflowRunner>();
         services.AddScoped<InterviewSessionAccess>();
         services.AddScoped<IInterviewMethods, InterviewMethodsService>();
         services.AddScoped<InterviewSessions>();

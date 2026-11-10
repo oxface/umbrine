@@ -1,0 +1,589 @@
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Umbrine.Hiring.Contracts.Criteria;
+using Umbrine.Hiring.Contracts.InterviewMethods;
+using Umbrine.Hiring.Contracts.Interviews;
+using Umbrine.Hiring.Contracts.Interviews.Reports;
+using Umbrine.Hiring.Persistence;
+
+namespace Umbrine.IntegrationTests;
+
+[Collection("Foundation")]
+public sealed class InterviewReportTests(FoundationFixture fixture)
+{
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    private async Task<(InterviewSessionTests.Workspace Data, string Slug)> PrepareAsync()
+    {
+        var data = await new InterviewSessionTests(fixture).PrepareAsync();
+        await using var scope = fixture.Services(data.Data.Owner, data.Data.Organization);
+        var sessions = scope.GetRequiredService<IInterviewSessions>();
+        var session = await sessions.StartAsync(
+            data.Data.CaseSlug,
+            InterviewSessionTests.Request(data),
+            Token
+        );
+        await sessions.ShareAsync(session.Slug, new(data.PersonId, true, session.Version), Token);
+        return (data, session.Slug);
+    }
+
+    private static SaveInterviewReport Save(InterviewReportDetail report, string summary) =>
+        new(
+            report.Version,
+            report.SourceVersion,
+            report.Content with
+            {
+                Summary = summary,
+            },
+            report.ImpressionComment,
+            report.Sources,
+            report.OverallRating
+        );
+
+    [Fact]
+    public async Task InterviewReport_IndependentAuthors_RetainsPrivateDraftsHistoryAndExplicitSources()
+    {
+        var (data, slug) = await PrepareAsync();
+        await using (var owner = fixture.Services(data.Data.Owner, data.Data.Organization))
+        {
+            await owner
+                .GetRequiredService<IInterviewSessions>()
+                .SaveNotesAsync(slug, new(0, "Organizer secret", []), Token);
+            var reports = owner.GetRequiredService<IInterviewReports>();
+            var report = await reports.GetAsync(slug, Token);
+            Assert.All(report.Content.Findings, finding => Assert.Null(finding.LevelKey));
+            await reports.SaveAsync(slug, Save(report, "Organizer assessment secret"), Token);
+        }
+
+        Guid noteId = Guid.NewGuid();
+        Guid excludedId = Guid.NewGuid();
+        await using (var participant = fixture.Services(data.Interviewer, data.Data.Organization))
+        {
+            await participant
+                .GetRequiredService<IInterviewSessions>()
+                .SaveNotesAsync(
+                    slug,
+                    new(
+                        0,
+                        "Unselected general secret",
+                        [
+                            new(noteId, "tech", null, null, "Observed a concrete recovery example"),
+                            new(excludedId, "tech", null, null, "Unselected observation secret"),
+                        ]
+                    ),
+                    Token
+                );
+            var reports = participant.GetRequiredService<IInterviewReports>();
+            var report = await reports.GetAsync(slug, Token);
+            Assert.Equal(0, report.Version);
+            Assert.Equal("", report.Content.Summary);
+            Assert.Empty((await reports.GetHistoryAsync(slug, new(), Token)).Items);
+            report = await reports.SaveAsync(
+                slug,
+                Save(report, "Participant summary") with
+                {
+                    ImpressionComment = "My human recommendation",
+                    OverallRating = InterviewOverallRating.StrongYes,
+                    Sources = new(false, [noteId], "My pasted transcript"),
+                },
+                Token
+            );
+            Assert.Equal(1, report.Version);
+            var conversations = participant.GetRequiredService<IInterviewReportConversations>();
+            Assert.True((await conversations.GetAssistanceStatusAsync(Token)).IsAvailable);
+            var conversation = await conversations.GenerateProposalAsync(
+                slug,
+                new(report.Version, ""),
+                Token
+            );
+            Assert.Equal("review", conversation.Status);
+            var input = JsonSerializer.Deserialize<InterviewReportDraftInput>(
+                fixture
+                    .InferenceClients.Requests.Last()
+                    .Last(message => message.Role == Microsoft.Extensions.AI.ChatRole.User)
+                    .Text!,
+                JsonSerializerOptions.Web
+            )!;
+            Assert.Equal(
+                [$"note:{noteId:D}", "transcript"],
+                input.Sources.Select(source => source.Key)
+            );
+            Assert.DoesNotContain(
+                "secret",
+                JsonSerializer.Serialize(input),
+                StringComparison.Ordinal
+            );
+            Assert.Equal(report.Interview.Criteria.Count, conversation.Proposal!.Findings.Count);
+        }
+
+        await using (var participant = fixture.Services(data.Interviewer, data.Data.Organization))
+        {
+            var conversations = participant.GetRequiredService<IInterviewReportConversations>();
+            var conversation = (await conversations.GetLatestConversationAsync(slug, Token))!;
+            conversation = await conversations.RefineProposalAsync(
+                slug,
+                conversation.Id,
+                new(1, conversation.Version, "Clarify the summary, preserve uncertainty."),
+                Token
+            );
+            Assert.Equal(2, conversation.Messages.Count(message => message.Proposal is not null));
+            var report = await conversations.ApplyProposalAsync(
+                slug,
+                conversation.Id,
+                new(1, conversation.Version),
+                Token
+            );
+            Assert.Equal(2, report.Version);
+            Assert.Equal("My human recommendation", report.ImpressionComment);
+            Assert.Equal(InterviewOverallRating.StrongYes, report.OverallRating);
+            Assert.StartsWith("Revised", report.Content.Summary, StringComparison.Ordinal);
+            var history = await participant
+                .GetRequiredService<IInterviewReports>()
+                .GetHistoryAsync(slug, new(), Token);
+            Assert.Contains(history.Items, entry => entry.Action == "interview.report-applied");
+            Assert.DoesNotContain(
+                "Organizer",
+                JsonSerializer.Serialize(history),
+                StringComparison.Ordinal
+            );
+            Assert.Equal(
+                "applied",
+                (await conversations.GetLatestConversationAsync(slug, Token))!.Status
+            );
+        }
+
+        await using (var owner = fixture.Services(data.Data.Owner, data.Data.Organization))
+        {
+            var reports = owner.GetRequiredService<IInterviewReports>();
+            Assert.Equal(
+                "Organizer assessment secret",
+                (await reports.GetAsync(slug, Token)).Content.Summary
+            );
+            Assert.DoesNotContain(
+                "Participant",
+                JsonSerializer.Serialize(await reports.GetHistoryAsync(slug, new(), Token)),
+                StringComparison.Ordinal
+            );
+            Assert.Null(
+                await owner
+                    .GetRequiredService<IInterviewReportConversations>()
+                    .GetLatestConversationAsync(slug, Token)
+            );
+        }
+    }
+
+    [Fact]
+    public async Task InterviewReport_ChangedNotes_RejectsStaleApplyAndSupportsRefinementOrDiscard()
+    {
+        var (data, slug) = await PrepareAsync();
+        await using var scope = fixture.Services(data.Data.Owner, data.Data.Organization);
+        var sessions = scope.GetRequiredService<IInterviewSessions>();
+        var reports = scope.GetRequiredService<IInterviewReports>();
+        var conversations = scope.GetRequiredService<IInterviewReportConversations>();
+        await sessions.SaveNotesAsync(slug, new(0, "Initial selected observation", []), Token);
+        var initial = await reports.GetAsync(slug, Token);
+        var report = await reports.SaveAsync(slug, Save(initial, "Human draft"), Token);
+        var proposal = await conversations.GenerateProposalAsync(
+            slug,
+            new(report.Version, ""),
+            Token
+        );
+        var conduct = scope.GetRequiredService<IInterviewSessionConduct>();
+        var session = await sessions.GetAsync(slug, Token);
+        await conduct.ChangeClockAsync(
+            slug,
+            new(session.Version, InterviewClockAction.Start, "tech", null),
+            Token
+        );
+        Assert.False((await conversations.GetLatestConversationAsync(slug, Token))!.IsStale);
+        await sessions.SaveNotesAsync(
+            slug,
+            new(1, "Corrected observation after discussion", []),
+            Token
+        );
+        Assert.True((await reports.GetAsync(slug, Token)).IsSourceChanged);
+        Assert.True((await conversations.GetLatestConversationAsync(slug, Token))!.IsStale);
+        await Assert.ThrowsAsync<HiringConflictException>(() =>
+            conversations.ApplyProposalAsync(
+                slug,
+                proposal.Id,
+                new(report.Version, proposal.Version),
+                Token
+            )
+        );
+        Assert.Equal("Human draft", (await reports.GetAsync(slug, Token)).Content.Summary);
+        proposal = await conversations.RefineProposalAsync(
+            slug,
+            proposal.Id,
+            new(report.Version, proposal.Version, "Use corrected current observations only."),
+            Token
+        );
+        Assert.False(proposal.IsStale);
+        report = await conversations.ApplyProposalAsync(
+            slug,
+            proposal.Id,
+            new(report.Version, proposal.Version),
+            Token
+        );
+        Assert.False(report.IsSourceChanged);
+        proposal = await conversations.GenerateProposalAsync(slug, new(report.Version, ""), Token);
+        await sessions.SaveNotesAsync(slug, new(2, "A further correction", []), Token);
+        Assert.Equal(
+            "discarded",
+            (
+                await conversations.DiscardProposalAsync(
+                    slug,
+                    proposal.Id,
+                    new(proposal.Version),
+                    Token
+                )
+            ).Status
+        );
+    }
+
+    [Fact]
+    public async Task InterviewReport_RevokedSharing_DeniesDraftConversationHistoryAndWrites()
+    {
+        var (data, slug) = await PrepareAsync();
+        await using (var participant = fixture.Services(data.Interviewer, data.Data.Organization))
+        {
+            var reports = participant.GetRequiredService<IInterviewReports>();
+            var report = await reports.GetAsync(slug, Token);
+            await reports.SaveAsync(slug, Save(report, "Private participant assessment"), Token);
+            await participant
+                .GetRequiredService<IInterviewReportConversations>()
+                .GenerateProposalAsync(slug, new(1, ""), Token);
+        }
+
+        await using (var owner = fixture.Services(data.Data.Owner, data.Data.Organization))
+        {
+            var sessions = owner.GetRequiredService<IInterviewSessions>();
+            var session = await sessions.GetAsync(slug, Token);
+            await sessions.ShareAsync(slug, new(data.PersonId, false, session.Version), Token);
+        }
+
+        await using (var participant = fixture.Services(data.Interviewer, data.Data.Organization))
+        {
+            var reports = participant.GetRequiredService<IInterviewReports>();
+            await Assert.ThrowsAsync<InterviewSessionNotFoundException>(() =>
+                reports.GetAsync(slug, Token)
+            );
+            await Assert.ThrowsAsync<InterviewSessionNotFoundException>(() =>
+                reports.GetHistoryAsync(slug, new(), Token)
+            );
+            await Assert.ThrowsAsync<InterviewSessionNotFoundException>(() =>
+                participant
+                    .GetRequiredService<IInterviewReportConversations>()
+                    .GetLatestConversationAsync(slug, Token)
+            );
+            await Assert.ThrowsAsync<InterviewSessionNotFoundException>(() =>
+                reports.SaveAsync(slug, new(1, "", new("", []), "", new(false, [], "")), Token)
+            );
+        }
+    }
+
+    [Fact]
+    public async Task InterviewReport_RepeatedEdits_UpdatesFindingsAndRejectsStaleVersions()
+    {
+        var (data, slug) = await PrepareAsync();
+        await using var scope = fixture.Services(data.Data.Owner, data.Data.Organization);
+        var reports = scope.GetRequiredService<IInterviewReports>();
+        var initial = await reports.GetAsync(slug, Token);
+        var criterion = initial.Interview.Criteria[0];
+        var report = await reports.SaveAsync(
+            slug,
+            Save(initial, "Incomplete draft is allowed") with
+            {
+                Content = new(
+                    "Incomplete draft is allowed",
+                    [
+                        new(
+                            criterion.Slug,
+                            criterion.Content.Levels[0].Key,
+                            "",
+                            "Needs completion",
+                            []
+                        ),
+                    ]
+                ),
+            },
+            Token
+        );
+        report = await reports.SaveAsync(
+            slug,
+            Save(report, "Edited again") with
+            {
+                Content = report.Content with
+                {
+                    Summary = "Edited again",
+                    Findings =
+                    [
+                        report.Content.Findings[0] with
+                        {
+                            LevelKey = null,
+                            Comment = "Unassessed remains distinct from the lowest level",
+                        },
+                    ],
+                },
+            },
+            Token
+        );
+        Assert.Equal(2, report.Version);
+        Assert.Null(Assert.Single(report.Content.Findings).LevelKey);
+        await Assert.ThrowsAsync<HiringConflictException>(() =>
+            reports.SaveAsync(slug, Save(initial, "Stale overwrite"), Token)
+        );
+        Assert.Equal("Edited again", (await reports.GetAsync(slug, Token)).Content.Summary);
+    }
+
+    [Fact]
+    public async Task InterviewReport_ConcurrentSameAuthorSaves_AcceptsOneDraftVersion()
+    {
+        var (data, slug) = await PrepareAsync();
+        InterviewReportDetail initial;
+        await using (var scope = fixture.Services(data.Data.Owner, data.Data.Organization))
+            initial = await scope.GetRequiredService<IInterviewReports>().GetAsync(slug, Token);
+
+        async Task<bool> SaveAsync(string summary)
+        {
+            await using var scope = fixture.Services(data.Data.Owner, data.Data.Organization);
+            try
+            {
+                await scope
+                    .GetRequiredService<IInterviewReports>()
+                    .SaveAsync(slug, Save(initial, summary), Token);
+                return true;
+            }
+            catch (HiringConflictException)
+            {
+                return false;
+            }
+        }
+
+        Assert.Single(
+            await Task.WhenAll(SaveAsync("First"), SaveAsync("Second")),
+            success => success
+        );
+    }
+
+    [Fact]
+    public async Task InterviewReportConversation_SharingRevokedDuringInference_RollsBackPrivateWorkflowWrites()
+    {
+        var (data, slug) = await PrepareAsync();
+        fixture.InferenceClients.BeforeResponse = async _ =>
+        {
+            await using var owner = fixture.Services(data.Data.Owner, data.Data.Organization);
+            var sessions = owner.GetRequiredService<IInterviewSessions>();
+            var session = await sessions.GetAsync(slug, Token);
+            await sessions.ShareAsync(slug, new(data.PersonId, false, session.Version), Token);
+        };
+        try
+        {
+            await using var participant = fixture.Services(
+                data.Interviewer,
+                data.Data.Organization
+            );
+            await Assert.ThrowsAsync<InterviewSessionNotFoundException>(() =>
+                participant
+                    .GetRequiredService<IInterviewReportConversations>()
+                    .GenerateProposalAsync(slug, new(0, ""), Token)
+            );
+        }
+        finally
+        {
+            fixture.InferenceClients.BeforeResponse = null;
+        }
+
+        await using var scope = fixture.Services(data.Data.Owner, data.Data.Organization);
+        var count = await scope
+            .GetRequiredService<HiringDbContext>()
+            .Database.SqlQuery<int>(
+                $"SELECT COUNT(*)::integer AS \"Value\" FROM hiring.interview_report_conversations WHERE \"OrganizationId\" = {data.Data.Organization} AND \"OwnerId\" = {data.Interviewer}"
+            )
+            .SingleAsync(Token);
+        Assert.Equal(0, count);
+    }
+
+    [Fact]
+    public async Task InterviewReportConversation_FailedRefinement_PreservesPreviousProposalAndResumesInFreshScope()
+    {
+        var (data, slug) = await PrepareAsync();
+        InterviewReportConversation conversation;
+        await using (var scope = fixture.Services(data.Data.Owner, data.Data.Organization))
+        {
+            var conversations = scope.GetRequiredService<IInterviewReportConversations>();
+            conversation = await conversations.GenerateProposalAsync(slug, new(0, ""), Token);
+            var previous = JsonSerializer.Serialize(conversation.Proposal);
+            fixture.InferenceClients.BeforeResponse = _ =>
+                throw new InvalidOperationException("Injected model failure");
+            try
+            {
+                await Assert.ThrowsAsync<AuthoringUnavailableException>(() =>
+                    conversations.RefineProposalAsync(
+                        slug,
+                        conversation.Id,
+                        new(0, conversation.Version, "Refine my summary"),
+                        Token
+                    )
+                );
+            }
+            finally
+            {
+                fixture.InferenceClients.BeforeResponse = null;
+            }
+
+            conversation = (await conversations.GetLatestConversationAsync(slug, Token))!;
+            Assert.Equal(previous, JsonSerializer.Serialize(conversation.Proposal));
+            Assert.Contains(conversation.Messages, message => message.Text == "failed");
+        }
+
+        await using var fresh = fixture.Services(data.Data.Owner, data.Data.Organization);
+        var service = fresh.GetRequiredService<IInterviewReportConversations>();
+        conversation = await service.RefineProposalAsync(
+            slug,
+            conversation.Id,
+            new(0, conversation.Version, "Retry using retained context"),
+            Token
+        );
+        Assert.Equal("review", conversation.Status);
+        await service.ApplyProposalAsync(
+            slug,
+            conversation.Id,
+            new(0, conversation.Version),
+            Token
+        );
+    }
+
+    [Fact]
+    public async Task InterviewReport_FreshScopesAndConcurrentReads_PreservesEvidenceWhenClearingLevel()
+    {
+        var (data, slug) = await PrepareAsync();
+        for (var edit = 0; edit < 3; edit++)
+        {
+            await using var scope = fixture.Services(data.Interviewer, data.Data.Organization);
+            var service = scope.GetRequiredService<IInterviewReports>();
+            var report = await service.GetAsync(slug, Token);
+            var criterion = report.Interview.Criteria[0];
+            var finding = report.Content.Findings[0] with
+            {
+                LevelKey = edit == 1 ? criterion.Content.Levels[0].Key : null,
+                Evidence =
+                    edit == 2 ? "Observed a concrete discussion example; limits remain." : "",
+            };
+            var saved = await service
+                .SaveAsync(
+                    slug,
+                    Save(report, "My independent summary") with
+                    {
+                        Content = new("My independent summary", [finding]),
+                        ImpressionComment = "Human recommendation",
+                    },
+                    Token
+                )
+                .WaitAsync(TimeSpan.FromSeconds(10), Token);
+            Assert.Equal(edit + 1, saved.Version);
+        }
+
+        async Task ReadAsync()
+        {
+            await using var scope = fixture.Services(data.Interviewer, data.Data.Organization);
+            var report = await scope.GetRequiredService<IInterviewReports>().GetAsync(slug, Token);
+            Assert.Null(report.Content.Findings[0].LevelKey);
+            Assert.Contains(
+                "concrete discussion",
+                report.Content.Findings[0].Evidence,
+                StringComparison.Ordinal
+            );
+        }
+
+        await Task.WhenAll(Enumerable.Range(0, 5).Select(_ => ReadAsync()));
+    }
+
+    [Fact]
+    public async Task InterviewReport_MethodChanges_RequiresRefinementAndKeepsHumanImpression()
+    {
+        var (data, slug) = await PrepareAsync();
+        await using var scope = fixture.Services(data.Data.Owner, data.Data.Organization);
+        var methods = scope.GetRequiredService<IInterviewMethods>();
+        await methods.SaveOrganizationAsync(
+            new(0, "Assessment summaries use Observations and Gaps sections."),
+            Token
+        );
+        await methods.SavePersonalAsync(new(0, "My private method uses concise bullets."), Token);
+        var reports = scope.GetRequiredService<IInterviewReports>();
+        var report = await reports.GetAsync(slug, Token);
+        Assert.Contains(
+            "Observations",
+            report.Methods.OrganizationInstructions,
+            StringComparison.Ordinal
+        );
+        report = await reports.SaveAsync(
+            slug,
+            Save(report, "My initial summary") with
+            {
+                OverallRating = InterviewOverallRating.StrongYes,
+                ImpressionComment = "I value the reasoning, but need gaps to remain visible.",
+            },
+            Token
+        );
+        var conversations = scope.GetRequiredService<IInterviewReportConversations>();
+        var proposal = await conversations.GenerateProposalAsync(
+            slug,
+            new(report.Version, ""),
+            Token
+        );
+        var input = JsonSerializer.Deserialize<InterviewReportDraftInput>(
+            fixture
+                .InferenceClients.Requests.Last()
+                .Last(message => message.Role == Microsoft.Extensions.AI.ChatRole.User)
+                .Text!,
+            JsonSerializerOptions.Web
+        )!;
+        Assert.Equal(InterviewOverallRating.StrongYes, input.OverallRating);
+        Assert.Equal(report.ImpressionComment, input.ImpressionComment);
+        Assert.Contains(
+            "private method",
+            input.Methods.PersonalInstructions,
+            StringComparison.Ordinal
+        );
+        await methods.SavePersonalAsync(
+            new(1, "Use a short narrative and an explicit gaps section."),
+            Token
+        );
+        Assert.True((await conversations.GetLatestConversationAsync(slug, Token))!.IsStale);
+        await Assert.ThrowsAsync<HiringConflictException>(() =>
+            conversations.ApplyProposalAsync(
+                slug,
+                proposal.Id,
+                new(report.Version, proposal.Version),
+                Token
+            )
+        );
+        proposal = await conversations.RefineProposalAsync(
+            slug,
+            proposal.Id,
+            new(report.Version, proposal.Version, "Use the updated summary method."),
+            Token
+        );
+        var result = await conversations.ApplyProposalAsync(
+            slug,
+            proposal.Id,
+            new(report.Version, proposal.Version),
+            Token
+        );
+        Assert.Equal(InterviewOverallRating.StrongYes, result.OverallRating);
+        Assert.Equal(report.ImpressionComment, result.ImpressionComment);
+
+        await using var participant = fixture.Services(data.Interviewer, data.Data.Organization);
+        var independent = await participant
+            .GetRequiredService<IInterviewReports>()
+            .GetAsync(slug, Token);
+        Assert.Contains(
+            "Observations",
+            independent.Methods.OrganizationInstructions,
+            StringComparison.Ordinal
+        );
+        Assert.Equal("", independent.Methods.PersonalInstructions);
+    }
+}

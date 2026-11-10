@@ -1,4 +1,7 @@
 export default {
+  'hiring.report.invalid':
+    'Check the assessment draft, retained criterion levels and selected source references.',
+
   'hiring.methods.invalid': 'Keep interview method instructions within 16,000 characters.',
   'hiring.preparation.usage-guide-required':
     'Explain the reduced scope in the discussion guide before shortening this material’s planned time.',

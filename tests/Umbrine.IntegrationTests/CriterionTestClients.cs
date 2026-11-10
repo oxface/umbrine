@@ -41,6 +41,8 @@ public sealed class CriterionTestClients : IHiringChatClientFactory
                 return TextFormattingFixtureResponses.Respond(messages);
             if (InterviewPreparationFixtureResponses.IsPreparation(messages))
                 return InterviewPreparationFixtureResponses.Respond(messages);
+            if (InterviewReportFixtureResponses.IsReport(messages))
+                return InterviewReportFixtureResponses.Respond(messages);
             if (CandidateBriefFixtureResponses.IsBrief(messages))
                 return CandidateBriefFixtureResponses.Respond(messages);
             if (OpeningBlueprintFixtureResponses.IsBlueprint(messages))

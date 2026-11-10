@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   interviewElapsed,
+  interviewBudgetStatus,
   formatInterviewElapsed,
   shouldFollowInterviewTopic,
 } from '../../apps/hiring/src/features/interviews/interview-timing.ts';
@@ -93,4 +94,13 @@ test('automatic navigation follows only a running clock and distinguishes sectio
       shouldFollowInterviewTopic({ ...timing, status }, { sectionKey: 'tech', materialSlug: 'q2' }),
       false,
     );
+});
+
+test('topic budget warns in the last fifth and expires exactly at the estimate', () => {
+  assert.equal(interviewBudgetStatus(0, null), 'unknown');
+  assert.equal(interviewBudgetStatus(47999, 1), 'available');
+  assert.equal(interviewBudgetStatus(48000, 1), 'running-out');
+  assert.equal(interviewBudgetStatus(59999, 1), 'running-out');
+  assert.equal(interviewBudgetStatus(60000, 1), 'exhausted');
+  assert.equal(interviewBudgetStatus(61000, 1), 'exhausted');
 });

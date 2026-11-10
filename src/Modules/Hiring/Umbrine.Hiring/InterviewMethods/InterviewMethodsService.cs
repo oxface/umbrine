@@ -51,9 +51,12 @@ internal sealed class InterviewMethodsService(
 
     public async Task<InterviewMethodContext> GetContextAsync(CancellationToken cancellationToken)
     {
-        var organization = await GetOrganizationAsync(cancellationToken);
-        var personal = await GetPersonalAsync(cancellationToken);
-        return new(organization.Instructions, personal.Instructions);
+        await authorization.EnsureCanViewContentAsync(cancellationToken);
+        return await InterviewMethodQueries.GetContextAsync(
+            db,
+            authorization.CurrentUserId,
+            cancellationToken
+        );
     }
 
     public async Task<InterviewMethodProfile> SaveOrganizationAsync(

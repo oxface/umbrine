@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@umbrine/ui/components
 import type { InterviewSession } from './api';
 import type { InterviewFocus } from './interview-workspace';
 
-/** Private review/capture, deliberately separate from the future assessed report and submission. */
+/** Private review/capture, separate from the private assessment draft and later submission. */
 export function InterviewNotesReview({
   session,
   generalNotes,
