@@ -1,7 +1,7 @@
 # Private interview assessment drafts
 
 Implemented 10 November 2026 after the [interview workspace](03-interview-session-implementation.md).
-This slice supports independent drafting, not feedback submission, approver access or decisions.
+This slice supports independent private drafting and explicit publication to interview participants, with manual copy into an external recruitment system. Internal collection, approver decisions and candidate progression remain separate.
 The [assessment specification](02-assessment.md) owns the wider process.
 
 ## Authoring and sources
@@ -55,8 +55,8 @@ instructions able to override style. Applying a proposal never edits the rating 
 Apply adopts the suggestion into the current editable report, marks that conversation applied and
 records its provenance in private history. It does not complete or submit the author's assessment,
 expose it to other participants, progress the candidate or export it to a recruiting system. The
-report remains editable; a later AI conversation starts from its current saved content. An explicit
-completion/handoff action is not implemented in this increment.
+report remains editable until explicit completion; a later AI conversation starts from its current
+saved content. The publication increment below adds the shared finished result and manual-copy handoff.
 
 ## Persistence, privacy and concurrency
 
@@ -87,6 +87,45 @@ become the ordinary refresh conflict. Discard remains possible after source chan
 Private report audit saves retain content, human rating/impression, methods, selected source text,
 Opening description and rubric snapshots and applied conversation provenance. Session-wide history never contains private reports.
 A saved report is not submitted feedback and creates no readiness, release or progression effect.
+
+## Publication and immutable versions
+
+Publish assessment validates saved recommendation/summary, retained criterion coverage, reasons
+for assessed levels and currently available source references. Unassessed areas and explicit gaps
+are allowed and remain visible. The completion request includes the currently reviewed source
+fingerprint; changed sources require renewed human review. Completion is separate from AI Apply,
+and requires no inference. Drafting remains possible without running an interview clock.
+
+Separate append-only relational completion, finding and source tables freeze the adopted result,
+private impression, selected source text and organization/personal method context. The immutable
+session retains its rubric/Opening context. Runtime credentials have SELECT/INSERT permissions on
+completion tables, without UPDATE/DELETE. Each completion has a stable ID and human revision number;
+optimistic report versions remain independent of that revision number. Completion and private audit
+commit together under the same source locks/serialization policy as draft adoption.
+
+The ordinary report becomes read-only and shows the completed recommendation, summary, findings,
+gap warnings and Copy summary/Copy assessment actions. Both copies retain known concerns and omit
+private preparation fields; substantive source details deliberately adopted into findings are still
+copied. Formatting/localization stays on the frontend. No external system is contacted. Sources and
+method provenance remain available in a bounded, private details panel. Completed versions use the
+shared TanStack collection/pagination and open the same read-only result in a Base UI sheet.
+
+Start revision copies the current content into an editable next revision, preserving every earlier
+completion. Completed reports refuse ordinary saves and new AI requests; pending AI Apply remains
+subject to report state/version checks. Generation finishing after completion cannot persist a new
+proposal. Reading/discarding a previously pending conversation remains possible. Author/session admission continues to protect preparation history. `IInterviewPublishedReports`
+provides a separate safe read contract for admitted participants: author attribution, publication
+revision/time, recommendation and adopted content against retained criteria. It omits private
+impression, methods, raw selected sources and fingerprints; finding source-key lists are empty.
+Shared queries load findings without auto-including source snapshots. Working revisions remain
+private without hiding earlier publications. Sharing revocation and active-membership/link checks
+apply to each read, including readers who have not authored an assessment.
+
+The My assessment page has a Published assessments tab; Interview actions also opens that list
+without requiring an own assessment. The paginated TanStack table shows interviewer, revision and
+publication time, opening a read-only Base UI sheet with gap warnings and copy actions. Only the
+author's own result includes the private preparation panel. Publication is immediate and does not
+wait for a future collection-close gate.
 
 ## Verification
 
@@ -146,4 +185,49 @@ VM available memory stayed above 9.83 GiB. Evidence is under
 data and unrelated applications were preserved. The migrations were exercised on fresh isolated
 databases; normal local startup must run the migrator before manual acceptance.
 
-Submission/release/approver flows remain the next boundary.
+### Completion verification
+
+The completion increment passes all 311 integration cases, 290 unit cases plus the existing explicit
+checkpoint-capture skip, three architecture cases and 23 frontend unit cases. Solution/portal builds,
+type checks, formatting and lint pass. New integration cases cover immutable source/content versions,
+private history, runtime UPDATE refusal, concurrent completion, stale-source acknowledgement and an
+in-flight native generation finishing after completion. Export cases cover private-field exclusion,
+known-gap retention and Unassessed versus the explicit None rubric level. No paid inference calls
+were made for this increment; agent instructions and native workflow definitions are unchanged.
+
+An initial browser attempt completed/copied the first report, then failed to retain the first edit
+after Start revision. Its trace showed that no save request was sent: a metadata-only transition
+incorrectly used content replacement, whose reset followed asynchronous history invalidation. A
+small probe using the real shared editor hook reproduced this deterministically. Acknowledging the
+unchanged content preserved and autosaved the edit. The lifecycle now uses that existing operation;
+the shared editor implementation is unchanged. Evidence is under
+`.artifacts/hiring/editor-replacement-probe/` and `.artifacts/hiring/report-completion-browser-20261110/`.
+
+The full isolated desktop/mobile journey subsequently passed with one native success and no skips.
+It deliberately holds the history refresh while typing the first revision edit, then verifies
+persistence, a second completion, and the unchanged first completion through the history sheet.
+Copy actions, mobile layout, reload recovery and the existing interview/source/privacy flow also
+pass. The scope became inactive successfully, peaked at 7.16 GiB and recorded no OOM or task-limit
+events; VM available memory stayed above 5.76 GiB. Evidence is retained under
+`.artifacts/hiring/report-completion-browser-retry-20261110/`, with screenshots in
+`.artifacts/hiring/preparation/`. Temporary verification resources were cleaned up; the new migration
+was exercised on isolated databases, without modifying local developer data.
+
+Internal collection/approver flows remain later scope. Explicit publication now releases the adopted assessment to interview participants; it does not progress the candidate.
+
+### Participant publication verification
+
+The publication follow-up passes the affected completion integration cases, including peer reads
+before the reader authors a report, private preparation/source-key exclusion, immutable published
+versions while a new draft is open, and outsider, organization, session and revocation boundaries.
+All 24 frontend cases pass, including author attribution and private-field exclusion in copied
+reports. The solution builds without warnings; Hiring type/build checks, E2E type checks, lint and
+formatting pass. No new inference calls or workflow/prompt changes were needed.
+
+The isolated desktop/mobile preparation journey passes with one native success and no skips.
+It publishes an assessment, reads it from a different participant's Published assessments tab,
+verifies that private preparation is absent, copies the adopted report, and retains the earlier
+version through a new revision. The scope finished successfully, peaked at 5.29 GiB and recorded
+no OOM/task-limit events; monitored VM availability stayed above 9.06 GiB. Evidence is retained
+under `.artifacts/hiring/report-publication-browser-20261111/` and
+`.artifacts/hiring/report-publication-privacy-integration-20261111/`. Developer data was not changed.

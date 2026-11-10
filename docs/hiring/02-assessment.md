@@ -255,6 +255,32 @@ in a positive summary. Missing evidence is uncertainty, not a failed requirement
 
 AI drafts editable content for both parts; the interviewer reviews and adopts it through the ordinary contribution process. The report remains that interviewer's individual contribution. The configured Hiring approver's comment and progression decision remain separate under the [decision-review rules](#independent-contributions-and-decision-review).
 
+### Publication and external handoff
+
+Apply adopts an AI proposal into the editable assessment; it does not publish the assessment.
+An explicit **Publish assessment** action works for manual and AI-assisted authoring. It requires
+a saved overall recommendation and summary, and a reason/evidence for any assessed rubric level.
+Criteria may remain unassessed; explicit gaps and below-target findings remain visible rather than
+blocking the author's recommendation. Selected evidence must still be available and acknowledged.
+
+Publication retains an immutable version of the assessment, selected sources and applicable methods.
+The adopted recommendation, summary, findings and requirement gaps become immediately readable by
+currently admitted interview participants, including the organizer. Readers do not have to publish
+their own assessment first. Drafts, raw sources, private impression notes, methods and assistant
+conversations remain author-only; source identifiers are omitted from the shared result.
+This standalone interview flow supports external recruitment systems without waiting for an
+internal feedback-collection or approver workflow.
+The author can read and copy the summary or full adopted report into an external recruiting system.
+Copied text includes the recommendation and known gaps; private impression notes, raw source fields
+and method instructions are excluded. Information deliberately adopted into the report remains part
+of the copied report and must be reviewed before sharing.
+
+**Start revision** creates an editable copy with a new revision number. Earlier published versions
+remain readable and copyable by admitted participants, including while a new draft is in progress.
+Later notes or method changes do not rewrite them. Revoking interview access also revokes access to
+published assessments. Publishing does not change candidate progression or contact an external
+system. The future collection/approver workflow below remains separate.
+
 ## Screening decisions for an Opening
 
 An authorized human can record **Proceed to interview** or **Reject for this Opening** beside
@@ -276,7 +302,7 @@ candidate cases or their sources.
 
 Each participant prepares their own criterion assessments and overall hiring recommendation under the [independent contribution rules](../platform/02-shared-conventions.md#independent-assessment-contributions). A shared interview does not make its participants' judgments one jointly authored assessment.
 
-Contribution collection closes automatically once every currently required assessor has submitted feedback, making the assessment ready for the configured Hiring approver's comment and decision. An assessor may leave individual criteria unassessed under the shared rules. Collection closure still permits authorized [pre-decision feedback edits](#feedback-edits-and-decision-history).
+For the planned internal collection/approver workflow, contribution collection closes automatically once every currently required assessor has submitted feedback, making the assessment ready for the configured Hiring approver's comment and decision. An assessor may leave individual criteria unassessed under the shared rules. Collection closure still permits authorized [pre-decision feedback edits](#feedback-edits-and-decision-history).
 
 The approver reviews all submitted individual results for that assessment. The review retains who assessed each criterion, which criteria they left unassessed, their comments and their individual hiring recommendations. The approver can [request clarification](#feedback-edits-and-decision-history) before adding their own decision comment and making the [progression decision](#pipeline-and-decisions). Preserve the separate assessor contributions and the approver's comment and decision with their attribution.
 

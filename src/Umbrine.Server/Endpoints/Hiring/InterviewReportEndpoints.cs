@@ -7,6 +7,7 @@ internal static class InterviewReportEndpoints
 {
     internal static void Map(RouteGroupBuilder sessions, RouteGroupBuilder writes)
     {
+        InterviewReportCompletionEndpoints.Map(sessions, writes);
         sessions
             .MapGet(
                 "/{interviewSlug}/report",

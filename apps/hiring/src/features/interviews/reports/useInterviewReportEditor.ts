@@ -12,7 +12,7 @@ export function useInterviewReportEditor(organizationSlug: string, initial: Inte
     !initial.isSourceChanged || reviewedSourceVersion === initial.sourceVersion;
   const editor = useHiringRecordEditor({
     initial,
-    editable: sourcesReviewed,
+    editable: sourcesReviewed && initial.state === 'Draft',
     queryKey: ['interview-report', account.user.id, organizationSlug, initial.interviewSlug],
     historyKey: [
       'interview-report-history',

@@ -35,13 +35,22 @@ export function InterviewReportHistory({
         renderEvent={(entry) => ({
           title:
             Number(entry.schemaVersion) === 1 &&
-            ['interview.report-applied', 'interview.report-saved'].includes(entry.action)
+            [
+              'interview.report-applied',
+              'interview.report-saved',
+              'interview.report-completed',
+              'interview.report-revision-started',
+            ].includes(entry.action)
               ? t(
                   ($) =>
                     $[
                       entry.action === 'interview.report-applied'
                         ? 'report.applied'
-                        : 'report.saved'
+                        : entry.action === 'interview.report-completed'
+                          ? 'report.completeResult'
+                          : entry.action === 'interview.report-revision-started'
+                            ? 'report.startRevision'
+                            : 'report.saved'
                     ],
                 )
               : t(($) => $['unknownEvent']),

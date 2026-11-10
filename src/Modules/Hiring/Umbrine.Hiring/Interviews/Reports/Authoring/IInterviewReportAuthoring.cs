@@ -1,3 +1,4 @@
+using Umbrine.Hiring.Contracts.Criteria;
 using Umbrine.Hiring.Contracts.Interviews.Reports;
 
 namespace Umbrine.Hiring.Interviews.Reports.Authoring;
@@ -21,6 +22,12 @@ internal interface IInterviewReportAuthoring
 
 internal sealed record InterviewReportTarget(InterviewSession Session, InterviewReportDetail Detail)
 {
+    internal void EnsureDraft()
+    {
+        if (Detail.State != InterviewReportState.Draft)
+            throw new HiringValidationException("hiring.report.completed");
+    }
+
     internal Guid SessionId => Session.Id;
     internal long Version => Detail.Version;
     internal string SourceVersion => Detail.SourceVersion;

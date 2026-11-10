@@ -151,4 +151,71 @@ public sealed class InterviewReportRulesTests
                 Input
             )
         );
+
+    private static InterviewReportDetail CompletionDraft(
+        InterviewReportContent content,
+        InterviewOverallRating? rating
+    ) =>
+        new(
+            "interview",
+            1,
+            content,
+            "My impression",
+            new(true, [], ""),
+            "source",
+            false,
+            new(
+                "interview",
+                1,
+                "Candidate",
+                "Opening",
+                "Interview",
+                30,
+                DateTimeOffset.UtcNow,
+                "",
+                new(InterviewClockStatus.NotStarted, DateTimeOffset.UtcNow, []),
+                null,
+                true,
+                1,
+                [],
+                [Criterion],
+                []
+            ),
+            new(1, "Observed a recovery example", []),
+            new("", ""),
+            rating,
+            InterviewReportState.Draft,
+            1,
+            null
+        );
+
+    [Fact]
+    public void InterviewReportCompletion_UnassessedAreasWithHumanRecommendation_AllowsCompletion() =>
+        InterviewReportRules.ValidateCompletion(
+            CompletionDraft(Content(null, ""), InterviewOverallRating.StrongYes)
+        );
+
+    [Theory]
+    [InlineData(null, "Summary", null, "")]
+    [InlineData(InterviewOverallRating.Yes, "", null, "")]
+    [InlineData(InterviewOverallRating.Yes, "Summary", "good", "")]
+    public void InterviewReportCompletion_MissingRecommendationSummaryOrAssessedReason_RejectsCompletion(
+        InterviewOverallRating? rating,
+        string summary,
+        string? level,
+        string evidence
+    ) =>
+        Assert.Throws<HiringValidationException>(() =>
+            InterviewReportRules.ValidateCompletion(
+                CompletionDraft(Content(level, evidence) with { Summary = summary }, rating)
+            )
+        );
+
+    [Fact]
+    public void InterviewReportCompletion_UnavailableCitations_RejectsCompletion() =>
+        Assert.Throws<HiringValidationException>(() =>
+            InterviewReportRules.ValidateCompletion(
+                CompletionDraft(Content(null, "", "removed-source"), InterviewOverallRating.Maybe)
+            )
+        );
 }

@@ -80,7 +80,21 @@ internal sealed class InterviewReports(
                 detail,
                 notes,
                 methods,
-                row?.OverallRating
+                row?.OverallRating,
+                row?.State ?? InterviewReportState.Draft,
+                row?.Revision ?? 1,
+                row is null
+                    ? null
+                    : await db
+                        .InterviewReportCompletions.AsNoTracking()
+                        .Where(completion => completion.ReportId == row.Id)
+                        .OrderByDescending(completion => completion.Revision)
+                        .Select(completion => new InterviewReportCompletionSummary(
+                            completion.Id,
+                            completion.Revision,
+                            completion.CompletedAt
+                        ))
+                        .FirstOrDefaultAsync(cancellationToken)
             )
         );
     }

@@ -5,6 +5,13 @@ using Umbrine.Hiring.Contracts.InterviewMethods;
 
 namespace Umbrine.Hiring.Contracts.Interviews.Reports;
 
+[JsonConverter(typeof(JsonStringEnumConverter<InterviewReportState>))]
+public enum InterviewReportState
+{
+    Draft = 1,
+    Completed = 2,
+}
+
 [JsonConverter(typeof(JsonStringEnumConverter<InterviewOverallRating>))]
 public enum InterviewOverallRating
 {
@@ -76,7 +83,10 @@ public sealed record InterviewReportDetail(
     InterviewSessionDetail Interview,
     InterviewNotes Notes,
     InterviewMethodContext Methods,
-    InterviewOverallRating? OverallRating
+    InterviewOverallRating? OverallRating,
+    InterviewReportState State,
+    int Revision,
+    InterviewReportCompletionSummary? LatestCompletion
 );
 
 public sealed record SaveInterviewReport(
