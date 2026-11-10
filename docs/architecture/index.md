@@ -15,24 +15,14 @@ own their specific behavior and technical specializations.
 | [03-ui-and-calendar.md](03-ui-and-calendar.md) | Shared UI/localization contracts, dates and draft/concurrency representation |
 | [03-operations.md](03-operations.md) | Hosting, deployment, local development, email and deferred offline archival |
 
-## Implementation and evidence
+## Implementation and ownership
 
-| Folder | Read for |
-| --- | --- |
-| [Implementation](implementation/index.md) | Delivered mechanisms, setup, verification and current limits: foundation, invitations, roles and native AI infrastructure |
-| [Research](research/index.md) | Dated API/source evidence, option comparisons, readiness assessments and unresolved investigations |
-| [Handoffs](../handoffs/index.md) | Current external delivery requests and archived correspondence; coordination material rather than architecture contracts |
-
-Application implementation records stay with their owners, including
-[Personnel](../personnel/03-people-implementation.md) and
-[Hiring](../hiring/03-criterion-authoring-implementation.md).
-
-## Ownership and dependencies
-
-This slice has no separate level-2 product specification. [Platform](../platform/index.md) and
-application documents own business behavior. [Coverage](../coverage.md) tracks review status
-and remaining work; pending candidates are not accepted ADRs. Durable technical direction stays
-at this level, while implementation and research retain their separate status and proof limits.
+The [implementation index](implementation/index.md) routes to setup, agent/evaluation API mechanics,
+persistence and browser verification. [Testing and performance](03-testing-and-performance.md)
+owns suite purpose, resource attribution and the proposed load-verification direction.
+Application mechanisms stay with [Personnel](../personnel/index.md) and [Hiring](../hiring/index.md).
+[Delivery status](../coverage.md) distinguishes implemented behavior, pending acceptance and future
+scope. Completed coordination and investigation records are retained in Git rather than in docs.
 
 ## Decisions
 

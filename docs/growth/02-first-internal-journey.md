@@ -48,6 +48,6 @@ DEV-08 and DEV-09 are alternative branches before DEV-06. Repeat the ordinary au
 - Evidence format/limit choices, detailed inbox presentation, delivery preferences and reminder timing; the [objective/claim inbox handoffs](02-development.md#inbox-handoffs) are agreed.
 - Supporting application behavior, module contracts and permissions needed to exercise the journey.
 
-The [technical dependency map](03-first-internal-journey.md) separates the settled baseline, pending evidence and concrete interface/access design. The [existing research prerequisites](../architecture/research/03-research-status.md) remain applicable before active implementation.
+The [technical dependency map](03-first-internal-journey.md) separates the settled baseline, pending evidence and concrete interface/access design. The [existing research prerequisites](../architecture/03-structure-and-stack.md) remain applicable before active implementation.
 
 The [ordinary reassessment and current-level rules](../personnel/02-people-and-relationships.md#reassessment-and-current-proficiency) and review-assessor configuration remain with their owning documents. The [agreed release baseline](../release-scope.md) includes the complete objective/completion journey; its business completion review and detailed design continue.

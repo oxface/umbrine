@@ -1,9 +1,7 @@
 # Candidate interview preparation
 
-Implemented 5 November 2026. This is the manual and native assisted candidate-specific preparation increment from
-[assessment behavior](02-assessment.md#reusable-plans-and-candidate-briefs), following
-[candidate sources and briefs](03-candidates-and-briefs-implementation.md). It does not imply
-completion of interview scheduling, independent feedback or hiring decisions.
+Candidate-specific participant/material selection, saved blueprint snapshots and native assistance.
+[Preparation behavior](02-assessment.md#reusable-plans-and-candidate-briefs) owns the business rules.
 
 ## Delivered flow
 
@@ -87,34 +85,6 @@ Existing unavailable selections remain inspectable/removable and produce warning
 reference cannot be newly added or reassigned through the retention exception. Case archive
 prevents preparation writes while preserving reads/history.
 
-## Manual baseline verification
-
-The increment has deterministic policy tests and PostgreSQL service tests for persistence/audit,
-version/source conflicts, exclusion privacy and tenant/archive refusal. The isolated Playwright
-journey exercises named assignments, published selection, explicit save, warnings/history,
-mobile layout/discard and refusal to read another author’s case. Verification completed:
-
-- Solution build and portal/E2E type checks passed; generated OpenAPI types match.
-- All 226 deterministic unit/policy cases and all 262 PostgreSQL integration cases passed.
-  The five preparation integration cases passed again after the final source-removal fix.
-- The final isolated desktop/mobile Playwright journey passed, including named audit snapshots,
-  saved selection, discard and private-case refusal. Screenshots were visually inspected.
-- Formatting, lint, documentation links and EF model/migration consistency checks passed.
-- The local finite Migrator completed on 5 November at 09:52 UTC with exit code zero.
-  Migration history, the three tables and read access under `umbrine_customer` were checked in
-  a read-only transaction. Existing business values were not changed.
-
-A subsequent [resource-pressure investigation](../../orchestration/README.md#shared-vm-verification-resources)
-found shared task-limit exhaustion during the verification window, including Aspire thread/process
-creation failures. Heavy verification is now explicitly serialized. This supplements the original
-startup observations; it does not turn a failed browser attempt into a test pass.
-
-Earlier browser attempts encountered prepared-account startup/sign-in failures, and an initial
-assertion used a button selector for a history heading. The selector was corrected; the final
-run passed after compilation and other suites finished. No infrastructure reset or timeout
-increase was used. That manual baseline made no inference calls and did not establish founder manual
-acceptance. The assisted follow-up is described below.
-
 ## Native assisted preparation
 
 The next increment adds **Draft with AI → Refine → Apply** through the shared assistant workspace,
@@ -177,35 +147,7 @@ pnpm evals:preparation:regression
 pnpm evals:preparation:calibrate
 ```
 
-Verification on 5 November:
-
-- Solution build, all 230 policy/unit cases, all 267 PostgreSQL integration cases and three
-  module-boundary cases passed. All ten preparation integration cases passed again after
-  including candidate-profile versions in the source fingerprint. EF model/history checks passed.
-- Portal/E2E type checks passed. The isolated desktop/mobile journey passed Generate, restored
-  review after reload, Refine, Apply, both attributable saves, view switching, manual discard and
-  private-case refusal. The final screenshots were visually inspected.
-- The final eight-case offline production-graph run passed with zero provider calls. Its native
-  reports are under `.artifacts/evals/a2cf3803ca4a4a0cbe5d647102a34142/`.
-- Sol matched all six fixed calibration expectations (six calls; run
-  `d5a7ea20b0ab403f944800ea8261dfa6`). Terra passed the `known-shortfall` production-graph smoke
-  with the Sol judge (three generation/tool-cycle calls plus one judge call; run
-  `46cd6bea81d144f69c75419ebbd89d63`). Both retain native HTML/JSON reports under `.artifacts/evals/`.
-  This is bounded live evidence, not a full live regression pass or founder acceptance.
-
-The initial browser attempts found a prepared-account full-load timeout, the missing workforce
-allowance fixture, and assertions that did not account for the default tab after reload or the
-second audit entry. The fixture now uses DOM readiness plus its existing sign-in/account checks
-and funds only its disposable organization through the normal staff API. Assertions were
-corrected; the final run passed. No local reset, credential automation or timeout increase was
-used. The local AppHost was left stopped; normal startup runs the new forward migration before
-runtime hosts.
-
-The subsequent [interview-session increment](03-interview-session-implementation.md) delivers
-explicit participant sharing and private during-interview notes. Organization/personal method
-libraries, scheduling and submitted independent assessment remain separate slices. Preparation
-uses existing notes for conversational preferences and does not create a method library.
-
+The [session workspace](03-interview-session-implementation.md) provides explicit sharing, private notes and the shared clock. Organization/personal methods guide preparation; calendar scheduling and internal feedback collection remain deferred.
 
 Focused commands:
 
@@ -235,43 +177,6 @@ authoring workflow and creates individually reviewable drafts; each needs ordina
 before it is eligible in preparation. Return to Preparation, refresh its sources and refine or
 manually select newly published material. There is no automatic cross-workflow acceptance or
 library authoring inside the preparation agent.
-
-### Verification and focused acceptance, 5 November 2026
-
-The solution build, 248 policy/unit cases, 276 PostgreSQL integration cases, three architecture
-cases and eleven frontend utility cases pass. The full database runner also completed with a
-clean exit. Formatting, lint, portal/browser types, generated API drift and EF migration/model
-checks pass. The existing bulk-library journey passes after the form-defaults change.
-
-The isolated preparation journey passes desktop/mobile screening rejection and reconsideration,
-reason validation and history, review-first material handoff, exact-revision/budget prefill,
-proposal recovery after reload, Apply, individual publication and return navigation. It verifies
-that the published question becomes eligible while the remaining drafts do not, explicitly
-reviews changed sources and exercises manual discard. A punctuated section key covers the
-handoff route's admission rules. Screenshots under `.artifacts/hiring/preparation/` were visually
-inspected. These checks use deterministic inference; no live model calls or quality claims were
-added. Existing production workflows and their evaluation targets are reused unchanged.
-
-The browser checks caught and resolved prefill defaults being reset by the form and a test that
-needed to review changed case sources before editing. One isolated startup retry encountered a
-random Mailpit port collision; the subsequent completed journeys passed. A final review aligned
-handoff key validation with the blueprint's existing nonblank/100-character rule.
-
-Read-only Aspire/database checks confirm the local stack is healthy and migration
-`20261105180158_ScreeningDecisions` is present with all eight columns. No developer data was reset
-or business records modified. New changes remain unstaged; the owner's staged snapshot is
-unchanged. Founder acceptance for these additions remains pending.
-
-1. From a gap in the saved preparation or a pending proposal, choose **Prepare material**. Check
-   existing Library drafts and the assistant's saved proposal before starting another conversation.
-2. Choose **Use preparation settings in a new conversation**. Confirm the selected rubric revision,
-   shared section budget and optional technology context; edit them or select an exercise as needed.
-   Generate/refine and Apply selected suggestions, then review and publish their individual drafts.
-3. Return to Preparation, review changed sources and save/refine or manually select the published
-   material. Unpublished drafts must remain unavailable; warnings must continue to show real gaps.
-4. With **Record Hiring screening decisions** granted through an organization role or direct grant,
-   use the brief tab to reject with a reason, reconsider with another reason and inspect both
-   decisions and their evidence in History. Shared Candidate and other Opening cases must be unchanged.
 
 ## Review usability
 
@@ -309,17 +214,3 @@ do not change the shared question/exercise. Section delivery notes apply to the 
 **Add material** uses a searchable, server-paged list of question/exercise cards with duration,
 technology context and an Add/Added action. Search and pagination remain outside its single
 vertical results scroller; there is no horizontally scrolling table inside the sheet.
-
-The grouped-material Playwright journey passes on desktop and mobile with deterministic inference.
-It verifies moves in both directions, retained notes/interviewer/revision, persisted backup state,
-changed time/criterion coverage after saving, proposal application, history, mobile controls and
-discard. Fresh desktop/mobile screenshots were visually inspected. Portal/browser-test type
-checks, lint and formatting also pass.
-
-The earlier attempt stopped at its isolated 5 GiB cap and was recorded as failed. The completed
-run used a dedicated window after the developer stopped Umbrine, with an 8 GiB/no-swap test scope,
-1000-task cap and two CPUs. The native test reported one success and zero failures. The test scope
-peaked at about 5.41 GiB, monitored VM-wide available RAM stayed above 11.71 GiB, and no scope OOM,
-task-limit refusal or pressure cancellation occurred. Temporary containers/processes were cleaned
-up; Full Party was untouched. The [shared-VM guide](../../orchestration/README.md#shared-vm-verification-resources)
-records the resource policy and earlier failure evidence.

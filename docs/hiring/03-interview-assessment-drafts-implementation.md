@@ -1,8 +1,8 @@
 # Private interview assessment drafts
 
-Implemented 10 November 2026 after the [interview workspace](03-interview-session-implementation.md).
-This slice supports independent private drafting and explicit publication to interview participants, with manual copy into an external recruitment system. Internal collection, approver decisions and candidate progression remain separate.
-The [assessment specification](02-assessment.md) owns the wider process.
+Independent private drafting and explicit publication to interview participants, with manual copy
+into an external recruitment system. Internal collection, approver decisions and progression
+remain separate deferred scope. [Assessment rules](02-assessment.md) own behavior.
 
 ## Authoring and sources
 
@@ -126,108 +126,3 @@ without requiring an own assessment. The paginated TanStack table shows intervie
 publication time, opening a read-only Base UI sheet with gap warnings and copy actions. Only the
 author's own result includes the private preparation panel. Publication is immediate and does not
 wait for a future collection-close gate.
-
-## Verification
-
-- Rules tests cover exact rubric admission, Unassessed versus None, citation/evidence guards,
-  incomplete manual drafts, selected-source filtering and read-only contract collections.
-- Integration cases cover independent authors and private history, no candidate-case grants,
-  selected input boundaries, native recovery/refinement/adoption, recommendation preservation,
-  changed-source refusal/discard, clock independence, sharing revocation and concurrent saves.
-- `evals:interview-reports:offline`, `:smoke`, `:regression` and `:calibrate` select this suite.
-  Six synthetic cases exercise supported/unsupported findings, absent evidence, protected human
-  text, positive impressions with explicit gaps, negative impressions with supported skills and
-  method-based summary structure. Six fixed calibration controls include invented production
-  evidence, treating an unasked topic as inability, concealing gaps and reversing a human opinion. Native Microsoft reports and
-  the provider-call ledger retain results; paid runs require a bounded allowance.
-- The isolated preparation Playwright journey includes report autosave/reload, own-source
-  isolation, desktop/mobile layouts, native proposal recovery/refinement/Apply and private history.
-
-The completed serialized checks include a warning-free solution build, all 307 integration cases,
-285 passing unit cases (the existing explicit checkpoint-capture utility is skipped), three
-architecture cases and 21 frontend unit cases. Portal type checks/builds, formatting and lint
-passed. The six offline report fixtures pass without provider calls.
-
-The expanded live suite passed all six Terra-generated cases with Sol judgments, including
-positive opinion with an explicit stack gap, negative opinion with supported proficiency, and
-method-controlled summary structure. Calibration matched all six fixed positive/negative labels.
-These runs used exactly 18 approved provider calls, with no retries. Native Microsoft HTML/JSON
-reports and Gloaming ledgers are retained under `.artifacts/evals/`: regression
-`ff60f453ef14419f9f57ee5b6860446c`, calibration `d8ab20aa8b524979889c45f6a1bfe961`.
-This is a small synthetic quality set, not comprehensive assessment-quality evidence.
-
-The earlier private-report desktop/mobile journey passed with deterministic inference, including
-autosave/reload, explicit None versus Unassessed, author isolation, native proposal recovery/
-refinement/Apply and private history. Its native result and scope success are retained under
-`.artifacts/hiring/report-browser-retry-20261110/`. An initial earlier save-request stall is
-recorded as failed; its trace showed that the browser retained and sent the evidence correctly.
-The rerun passed without production changes, so that stall’s cause remains unconfirmed.
-
-The first follow-up browser attempt was stopped by the VM-pressure guard before it completed;
-available memory fell below 5 GiB. It is incomplete, not a pass. The test scope recorded no OOM
-or task-limit refusal; stopping ultimately timed out and its remaining processes were terminated.
-No test containers remained. Evidence is retained under
-`.artifacts/hiring/report-impression-browser-20261110/`. The owner authorized shared compiler/
-build-cache shutdown before another attempt; running application hosts were preserved.
-
-The next attempt caught a timer-markup regression: adding the estimate inside the elapsed timer
-made the existing synchronization assertion compare different text. The elapsed values matched.
-The estimate now sits beside the elapsed timer instead of inside it; the assertion remains intact.
-Its failed trace is retained under `.artifacts/hiring/report-impression-browser-retry-20261110/`.
-
-The final isolated preparation journey passed on desktop/mobile with one native success and no
-skips. It exercises near/exhausted topic warnings, Finish → own assessment, continuing the clock,
-human rating persistence through reload/refinement/Apply, history, author isolation and revocation.
-Its scope became inactive successfully, peaked at 5.57 GiB and recorded no OOM/task-limit events;
-VM available memory stayed above 9.83 GiB. Evidence is under
-`.artifacts/hiring/report-impression-browser-final-20261110/` and updated screenshots under
-`.artifacts/hiring/preparation/`. Temporary AppHosts/containers were cleaned up; local developer
-data and unrelated applications were preserved. The migrations were exercised on fresh isolated
-databases; normal local startup must run the migrator before manual acceptance.
-
-### Completion verification
-
-The completion increment passes all 311 integration cases, 290 unit cases plus the existing explicit
-checkpoint-capture skip, three architecture cases and 23 frontend unit cases. Solution/portal builds,
-type checks, formatting and lint pass. New integration cases cover immutable source/content versions,
-private history, runtime UPDATE refusal, concurrent completion, stale-source acknowledgement and an
-in-flight native generation finishing after completion. Export cases cover private-field exclusion,
-known-gap retention and Unassessed versus the explicit None rubric level. No paid inference calls
-were made for this increment; agent instructions and native workflow definitions are unchanged.
-
-An initial browser attempt completed/copied the first report, then failed to retain the first edit
-after Start revision. Its trace showed that no save request was sent: a metadata-only transition
-incorrectly used content replacement, whose reset followed asynchronous history invalidation. A
-small probe using the real shared editor hook reproduced this deterministically. Acknowledging the
-unchanged content preserved and autosaved the edit. The lifecycle now uses that existing operation;
-the shared editor implementation is unchanged. Evidence is under
-`.artifacts/hiring/editor-replacement-probe/` and `.artifacts/hiring/report-completion-browser-20261110/`.
-
-The full isolated desktop/mobile journey subsequently passed with one native success and no skips.
-It deliberately holds the history refresh while typing the first revision edit, then verifies
-persistence, a second completion, and the unchanged first completion through the history sheet.
-Copy actions, mobile layout, reload recovery and the existing interview/source/privacy flow also
-pass. The scope became inactive successfully, peaked at 7.16 GiB and recorded no OOM or task-limit
-events; VM available memory stayed above 5.76 GiB. Evidence is retained under
-`.artifacts/hiring/report-completion-browser-retry-20261110/`, with screenshots in
-`.artifacts/hiring/preparation/`. Temporary verification resources were cleaned up; the new migration
-was exercised on isolated databases, without modifying local developer data.
-
-Internal collection/approver flows remain later scope. Explicit publication now releases the adopted assessment to interview participants; it does not progress the candidate.
-
-### Participant publication verification
-
-The publication follow-up passes the affected completion integration cases, including peer reads
-before the reader authors a report, private preparation/source-key exclusion, immutable published
-versions while a new draft is open, and outsider, organization, session and revocation boundaries.
-All 24 frontend cases pass, including author attribution and private-field exclusion in copied
-reports. The solution builds without warnings; Hiring type/build checks, E2E type checks, lint and
-formatting pass. No new inference calls or workflow/prompt changes were needed.
-
-The isolated desktop/mobile preparation journey passes with one native success and no skips.
-It publishes an assessment, reads it from a different participant's Published assessments tab,
-verifies that private preparation is absent, copies the adopted report, and retains the earlier
-version through a new revision. The scope finished successfully, peaked at 5.29 GiB and recorded
-no OOM/task-limit events; monitored VM availability stayed above 9.06 GiB. Evidence is retained
-under `.artifacts/hiring/report-publication-browser-20261111/` and
-`.artifacts/hiring/report-publication-privacy-integration-20261111/`. Developer data was not changed.

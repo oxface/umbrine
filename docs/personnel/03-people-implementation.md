@@ -145,7 +145,7 @@ ordering. Preferences control presentation and never grant access; a failed/revo
 hides previously cached results and shows an error/retry state.
 
 The retired synthetic A/B/C lab has been removed from application code, query switches and
-launch commands. The [research note](../architecture/research/03-list-workspaces-research.md#comparison-verdict)
+launch commands. The [research note](../architecture/03-structure-and-stack.md)
 retains the comparison/verdict. Each production row/card now has an explicit right-edge Open
 link in addition to its person name. Both are ordinary links to the same profile and preserve
 normal browser navigation. Accessible link labels include the person name.
@@ -167,30 +167,3 @@ The [foundation guide](../architecture/implementation/03-foundation-implementati
 explains this host-level credential choice.
 
 Both AppHosts include `personnel-portal`, with its own HTTPS endpoint. Keycloak allows the exact sign-in/logout callbacks for both portals. Multi-valued logout URIs use Keycloak's native delimiter ([configuration reader](https://github.com/keycloak/keycloak/blob/26.4.0/services/src/main/java/org/keycloak/protocol/oidc/AbstractClientConfigWrapper.java), [delimiter definition](https://github.com/keycloak/keycloak/blob/26.4.0/server-spi-private/src/main/java/org/keycloak/models/Constants.java)). Existing persisted realms need the [additional callbacks](../../orchestration/README.md#personnel-portal) without resetting accounts.
-
-## Verification
-
-The People collection browser journey additionally covers complete-result searching/filtering,
-header/mobile sorting, pagination resets, column visibility/order, filter pinning, reloads,
-record navigation, corrupt/unavailable browser storage and mobile sheets/cards.
-
-The account-link slice adds eight PostgreSQL/HTTP tests for separate authority and revocation,
-non-administrator coordination, explicit association without email inference, one-to-one claims
-and concurrency, stale writes, tenant isolation, inactive members, independent multi-organization
-associations, audit-failure rollback for linking/unlinking and CSRF/HTTP enforcement. Its isolated
-browser journey exercises manual confirmation/cancellation, separate grants, conflict responses,
-retained associations after suspension, required correction reasons and mobile presentation.
-
-The role/responsible-HR slice adds twelve PostgreSQL/HTTP cases for multiple permission
-sources, live revocation, role/catalog boundaries, separate grant/assignment authority,
-concurrency and tenant isolation, retained inactive relationships, audit rollback and CSRF.
-Its isolated browser journey covers role editing/member assignment, several portal transitions,
-HR assignment/removal, read-only authority and revocation, with mobile captures.
-
-The contextual-picker follow-up adds three PostgreSQL cases for actual relationship composition,
-active role labels, tenant boundaries, live removals and the distinction between suggestions,
-identity and authority. Its browser journey proves configured-role and Connected to me filtering,
-visible relationship reasons, clear selection on filter changes and mobile presentation. Existing
-account-link keyboard, clear and typed-query behavior remains covered by its original journey.
-
-PostgreSQL/HTTP tests cover explicit grants, read-only authority, revocation in an existing scope, suspension, drafts/applications, stale versions, profile/grant audit rollback, equal-ID tenant isolation, sync/async ownership guards, restricted credentials, CSRF and canonical aliases. Architecture checks include both modules and prohibit peer implementation dependencies. The isolated browser journey covers real second-portal sign-in/logout, invited membership, grant administration, delayed autosave, profile application and read-only/revoked access. The [foundation record](../architecture/implementation/03-foundation-implementation.md#verification-and-next-slice) owns current executed check counts.

@@ -1,21 +1,20 @@
 # Functional release scope
 
-**Status: v1 feature selection completed on 21 October 2026; bounded normal-path acceptance passes completed on 22 October.** The release-inclusion baseline was agreed on 18 October and priorities revised on 20 October. The selected foundation, Hiring, Growth and supporting operations are recorded below. Focused business design, exhaustive exception criteria and implementation validation remain outstanding. The owning application documents define behavior; this page tracks release coverage and links the [acceptance map](#business-acceptance-map).
+The owning slices define behavior; [delivery status](coverage.md) distinguishes implementation,
+acceptance and future scope. Hiring is complete for the current external-ATS interviewer loop and
+open for real-world acceptance. Its broader recruitment-management direction is deferred. This
+does not declare the rest of Umbrine or production deployment complete.
 
-Operator-managed organization activation/suspension and **persisted inference allowance policy**
-are prerequisites before production deployment. The workforce portal now manages persisted limits with audit; remaining activation/request/support workflows are still required; see [the Operator release prerequisite](operator/02-behavior.md#production-prerequisite-organization-and-inference-administration).
-
-The [first workforce administration increment](operator/03-first-administration-slice.md) now supplies
-separate staff identity, safe organization lookup and audited allowance administration before
-further Hiring expansion. Activation/suspension remains a later increment; an allowance-request workflow is optional future scope. Current
-criterion UI acceptance by the founder remains pending; automated checks are not manual sign-off.
+Operator organization availability and persisted inference policy are production prerequisites.
+The workforce portal supplies separate staff identity and audited allowance administration; cloud
+directory, deployment/recovery and remaining operator workflows need their own verification.
 
 ## Existing decisions
 
 - Deployment waits for most real-life administration flows and at least a couple of other useful business flows, under the [product delivery boundary](product.md#delivery-context).
 - The [selected Growth immediate-use goals](growth/02-first-use-scope.md) are the employee–mentor loop, an end-to-end performance review and probation. Their required supporting setup and proposed simulation are recorded separately from the full release scope. The current priority sequence below also includes Hiring.
 - [Minimal people and projects capabilities](product.md#purpose-and-priorities) should come early; broader staffing and personnel allocation can follow later.
-- Shared-template/library work and the [existing research prerequisites](architecture/research/03-research-status.md) continue separately from this functional discussion.
+- Shared-template/library work and the [shared infrastructure boundaries](architecture/03-structure-and-stack.md) continue separately from this functional discussion.
 
 ## V1 priorities and scope definition
 
@@ -24,12 +23,12 @@ On 20 October 2026, the founder prioritized workflows they already use or can ex
 | Priority | Area | Required direction | Remaining focused design |
 | --- | --- | --- | --- |
 | 1 | Platform, Organization and basic Personnel | Provide the [supporting foundation](#foundation-for-the-first-useful-workflows), including self-registration and organization creation. | Detailed admission/account-linking, permissions and workflow setup. |
-| 2 | Company-side Hiring | Provide the agreed [AI-assisted interviewer/team loop, reusable library, Opening pipeline, Personnel handoff and targeted Folio content transfer](hiring/02-v1-scope.md). | Detailed content mapping/import tooling, participant/preset, pipeline-change and handoff field/linking rules. |
+| 2 | Company-side Hiring | [Delivered interviewer loop](hiring/02-v1-scope.md) through publication and manual external handoff. | Real-world acceptance; internal pipelines, approver workflow, Personnel handoff and dedicated imports are deferred. |
 | 3 | Growth and Employee Portal | Provide the agreed [development/review/probation scope and supporting setup](growth/02-first-use-scope.md#v1-feature-boundary), with AI assistance from the outset. | Detailed configuration, eligibility/permissions, source/change handling and acceptance criteria. |
 
 Each initial foundation is scoped to the support needed by the next workflow. The agreed administration, Time Reporting, Handbook, import and Operator coverage below is also required for the first deployed release. Detailed behavior and sequencing remain focused design.
 
-The founder has an upcoming performance review and, as reported on 20 October, their mentee's review is a little over one month away. Those are concrete opportunities to exercise Growth with real data. Keep the Hiring scope bounded around useful work while preserving these Growth validation opportunities; exact review dates and a delivery timetable have not been established here.
+The founder intends to use Growth personally and with mentees, including Performance review and probation. Keep delivery scoped around those useful loops rather than treating historical target dates as a current timetable.
 
 The linked scope pages distinguish required v1 behavior, retained deferrals and remaining focused design. Product behavior remains in the owning slice.
 
@@ -51,7 +50,7 @@ These are required first-release journeys. The linked scope and behavior documen
 
 | Journey | Complete business outcome |
 | --- | --- |
-| [Company-side Hiring](hiring/02-v1-scope.md) | Prepare Opening/checklist and candidate context, use AI for interview preparation, capture notes/evidence and draft individual assessments/recommendations. Support multiple interviewers and independent feedback within configurable Opening stages, with explicit approver progression decisions once required feedback is submitted. Successful hires have an explicit create/link handoff to Personnel for normal onboarding. |
+| [Company-side Hiring](hiring/02-v1-scope.md) | Prepare Opening/checklist and candidate context, use AI for interview preparation, capture notes/evidence and draft individual assessments/recommendations. Support shared interview sessions with private preparation and explicit publication of each interviewer’s report, copyable into an external recruitment system. Internal candidate pipelines/approver decisions and Personnel handoff remain deferred. |
 | [Employee–mentor development](growth/02-first-internal-journey.md) | Agree objective work and evidence, submit and revise completion claims, and retain the approver's acceptance or return and assessed findings. |
 | [Performance review](growth/02-reviews.md) | Run HR preparation/initiation, assessment stages, consolidation and business approval/closure, releasing feedback and applying explicit skill-level confirmations in Personnel. |
 | [Probation](personnel/02-probation.md) | Track the probation case and supporting Growth work, then record an authorized Personnel outcome, extension or cancellation. |
@@ -84,10 +83,10 @@ The assistance below is required for the first deployed release, under the share
 
 | Workflow | Assistance outcome |
 | --- | --- |
-| [Hiring definition authoring](hiring/02-v1-scope.md#definition-authoring-and-reuse) | Propose reusable criteria and rubrics from existing checklists in the same authoring workflow as complete manual entry, followed by explicit maintainer publication. |
-| [Hiring interview content authoring](hiring/02-v1-scope.md#reusable-interview-content) | Draft and refine reusable questions/exercises with linked assessment criteria and interviewer guidance for review, application and publication. |
-| [Hiring interview preparation](hiring/02-v1-scope.md#preparation-outputs) | Draft reusable interview plans and suggest library content based on Opening requirements, interviewer focus and available time; prepare candidate-specific briefs from permitted CV/notes against the Opening. Outputs require human review and adoption. |
-| [Hiring assessment drafting](hiring/02-v1-scope.md#assessment-outputs) | Draft each interviewer's overall strengths/gaps/risks and recommendation summary plus rubric-based criterion findings with evidence, from selected notes and optional text transcripts. The interviewer reviews and adopts the draft. |
+| [Hiring definition authoring](hiring/02-v1-scope.md#delivered-interviewer-loop) | Propose reusable criteria and rubrics from existing checklists in the same authoring workflow as complete manual entry, followed by explicit maintainer publication. |
+| [Hiring interview content authoring](hiring/02-v1-scope.md#delivered-interviewer-loop) | Draft and refine reusable questions/exercises with linked assessment criteria and interviewer guidance for review, application and publication. |
+| [Hiring interview preparation](hiring/02-v1-scope.md#delivered-interviewer-loop) | Draft reusable interview plans and suggest library content based on Opening requirements, interviewer focus and available time; prepare candidate-specific briefs from permitted CV/notes against the Opening. Outputs require human review and adoption. |
+| [Hiring assessment drafting](hiring/02-v1-scope.md#delivered-interviewer-loop) | Draft each interviewer's overall strengths/gaps/risks and recommendation summary plus rubric-based criterion findings with evidence, from selected notes and optional text transcripts. The interviewer reviews and adopts the draft. |
 | [Roadmaps and objectives](growth/02-development.md#ai-assistance) | Propose objectives, activities and evidence expectations from development gaps. |
 | [Assessment contributions](growth/02-reviews.md#ai-and-historical-inputs) | Draft employee self-assessments and assessor feedback from permitted records, evidence and current notes. |
 | [Review consolidation](growth/02-reviews.md#ai-and-historical-inputs) | Draft the combined review from submitted feedback, with contributing sources and highlighted disagreements. |
@@ -101,18 +100,18 @@ The assistance below is required for the first deployed release, under the share
 
 A bounded business-path review completed on 18 October 2026 covered every journey included at that time and the eight selected AI workflows. It checked documented starts, responsible actors, successful outcomes and ordinary exception/return/cancellation paths, using shared drafting/refinement and manual fallback where applicable. Fresh-context checks found no material contradiction or missing core business outcome in that baseline.
 
-A focused [Hiring v1 scope](hiring/02-v1-scope.md) and [business-example consistency check](hiring/02-v1-acceptance.md) completed on 21 October covered its selected authoring/library, AI-assisted interview/team loop, pipeline, Personnel handoff and targeted Folio transfer. The [supporting foundation](#foundation-for-the-first-useful-workflows) and [Growth scope](growth/02-first-use-scope.md#v1-feature-boundary) were consolidated from the agreed rules on the same date.
+The [Hiring scope](hiring/02-v1-scope.md) now records the completed interviewer slice and deferred recruitment-management work. The [foundation](#foundation-for-the-first-useful-workflows) and [Growth scope](growth/02-first-use-scope.md#v1-feature-boundary) retain their own business requirements.
 
 A fresh-context review of the remaining required administration and additional workflows found no further core feature-selection decision after the explicit deferral of exceptional reporting-month reopening. The existing tables and owning rules retain their inclusion and boundaries. The v1 selection pass is complete; focused business design, exhaustive exception criteria and implementation validation remain outstanding.
 
 ### Business acceptance map
 
-The bounded normal-path passes below completed with fresh-context consistency checks on 22 October 2026. The remaining supporting cases followed settled rules without requiring another policy decision. These are expected outcomes for human, agent or automated acceptance checks. Selected foundation admission/invitation paths now have [implementation checks](architecture/implementation/03-invitations-implementation.md#verification-boundary); the broader business journeys remain unexecuted. Each owner retains its focused exceptions.
+The linked cases specify expected business outcomes for human, agent and automated acceptance. They do not imply completed execution. Use [delivery status](coverage.md) and the owning implementation guides to distinguish shipped behavior from future workflows.
 
 | Journey | Cases and authoritative navigation |
 | --- | --- |
 | Registration, admission, initial authority and availability | [FND: foundation](platform/02-foundation-acceptance.md) |
-| Company-side Hiring | [HIR: library, interview, feedback, decisions and handoff](hiring/02-v1-acceptance.md) |
+| Company-side Hiring | [HIR: authoring, preparation, interview, assessment publication and external handoff](hiring/02-v1-acceptance.md) |
 | Employee–mentor development | [DEV: roadmap and completion claims](growth/02-first-internal-journey.md#business-completion-walkthrough) |
 | Performance review | [REV: staged assessment through approval/closure](growth/02-reviews.md#business-completion-walkthrough) |
 | Probation | [PRB: Personnel case and supporting Growth review](personnel/02-probation.md#business-completion-walkthrough) |
@@ -130,7 +129,7 @@ The [Organization administration walkthrough](organization/02-behavior.md#busine
 
 This review establishes documented business-path coverage. Focused rules and exception policies, detailed permissions, concrete AI source selection, exhaustive acceptance checks and implementation validation remain open in their owning documents through the [coverage map](coverage.md).
 
-The selected workflows above remain required. Hiring plan/brief outputs and their [v1 context boundary](hiring/02-v1-scope.md#preparation-outputs) are selected; detailed source handling and further content choices remain under definition. Further AI use cases require their own scope decisions; discussing a product direction does not itself add a release requirement.
+The selected workflows above remain required. Hiring plan/brief outputs and their [v1 context boundary](hiring/02-v1-scope.md#delivered-interviewer-loop) are selected; detailed source handling and further content choices remain under definition. Further AI use cases require their own scope decisions; discussing a product direction does not itself add a release requirement.
 
 ## Deferred from the first release
 

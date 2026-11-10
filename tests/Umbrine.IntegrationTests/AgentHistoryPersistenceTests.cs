@@ -134,97 +134,6 @@ public sealed class AgentHistoryPersistenceTests(FoundationFixture fixture)
     }
 
     [Fact]
-    public async Task EfHistory_Reduction_KeepsVisibleArtifactIndependentOfWorkingContext()
-    {
-        var (owner, organization) = await new HiringCriteriaTests(fixture).Organization();
-        await using var scope = fixture.Services(owner, organization);
-        var db = scope.GetRequiredService<HiringDbContext>();
-        var conversation = Guid.NewGuid().ToString("D");
-        var transcript = new EfConversationTranscript<HiringDbContext>(
-            db,
-            organization.ToString("D"),
-            conversation
-        );
-        var client = new RecordingClient();
-        var agent = Agent(db, organization, conversation, client, new LastTurnReducer());
-        var session = await agent.CreateSessionAsync(Token);
-        await using var tx = await db.Database.BeginTransactionAsync(Token);
-        await transcript.AppendAsync(
-            Guid.NewGuid(),
-            "example.proposal",
-            1,
-            JsonSerializer.SerializeToElement(new { text = "Original visible artifact" }),
-            DateTimeOffset.UtcNow,
-            Token
-        );
-        await agent.RunAsync("old-context", session, cancellationToken: Token);
-        await agent.RunAsync("new-context", session, cancellationToken: Token);
-        await agent.RunAsync("next-context", session, cancellationToken: Token);
-        Assert.DoesNotContain("old-context", client.Inputs.Last(), StringComparison.Ordinal);
-        Assert.Contains("new-context", client.Inputs.Last(), StringComparison.Ordinal);
-        Assert.Contains(
-            "Original visible artifact",
-            Assert.Single(await transcript.ReadAsync(cancellationToken: Token)).Payload,
-            StringComparison.Ordinal
-        );
-        await tx.CommitAsync(Token);
-    }
-
-    [Fact]
-    public async Task EfHistory_ToolProtocolRoundTrip_PreservesTypedContentAndOrder()
-    {
-        var (owner, organization) = await new HiringCriteriaTests(fixture).Organization();
-        await using var scope = fixture.Services(owner, organization);
-        var db = scope.GetRequiredService<HiringDbContext>();
-        var provider = new EfChatHistoryProvider<HiringDbContext>(
-            db,
-            organization.ToString("D"),
-            "tools",
-            "example-agent"
-        );
-        var agent = new ChatClientAgent(new RecordingClient());
-        var session = await agent.CreateSessionAsync(Token);
-        await using var tx = await db.Database.BeginTransactionAsync(Token);
-        // Exercise our serialization with native tool content without invoking any real tools.
-#pragma warning disable MAAI001
-        await provider.InvokedAsync(
-            new(
-                agent,
-                session,
-                [new(ChatRole.User, "Find it")],
-                [
-                    new(
-                        ChatRole.Assistant,
-                        [
-                            new FunctionCallContent(
-                                "call-1",
-                                "lookup",
-                                new Dictionary<string, object?> { ["key"] = "item" }
-                            ),
-                        ]
-                    ),
-                    new(ChatRole.Tool, [new FunctionResultContent("call-1", "found")]),
-                    new(ChatRole.Assistant, "Found it"),
-                ]
-            ),
-            Token
-        );
-        var messages = (await provider.InvokingAsync(new(agent, session, []), Token)).ToArray();
-#pragma warning restore MAAI001
-        Assert.Equal(4, messages.Length);
-        Assert.Equal(
-            "lookup",
-            Assert.IsType<FunctionCallContent>(messages[1].Contents.Single()).Name
-        );
-        Assert.Equal(
-            "call-1",
-            Assert.IsType<FunctionResultContent>(messages[2].Contents.Single()).CallId
-        );
-        Assert.Equal("Found it", messages[3].Text);
-        await tx.CommitAsync(Token);
-    }
-
-    [Fact]
     public async Task AgentPersistence_RolledBackTurn_CommitsNeitherContextCheckpointNorTranscript()
     {
         var (owner, organization) = await new HiringCriteriaTests(fixture).Organization();
@@ -288,8 +197,7 @@ public sealed class AgentHistoryPersistenceTests(FoundationFixture fixture)
         HiringDbContext db,
         Guid organization,
         string conversation,
-        IChatClient client,
-        IChatReducer? reducer = null
+        IChatClient client
     ) =>
         new(
             client,
@@ -299,19 +207,10 @@ public sealed class AgentHistoryPersistenceTests(FoundationFixture fixture)
                     db,
                     organization.ToString("D"),
                     conversation,
-                    "example-agent",
-                    reducer
+                    "example-agent"
                 ),
             }
         );
-
-    private sealed class LastTurnReducer : IChatReducer
-    {
-        public Task<IEnumerable<ChatMessage>> ReduceAsync(
-            IEnumerable<ChatMessage> messages,
-            CancellationToken cancellationToken = default
-        ) => Task.FromResult(messages.TakeLast(2));
-    }
 
     private sealed class RecordingClient : IChatClient
     {

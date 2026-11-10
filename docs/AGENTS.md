@@ -11,6 +11,12 @@ Start at [index.md](index.md) when reading or editing documentation. Select the 
 - Record consequential trade-offs in the owning slice's `adr/`, with independent four-digit numbering. Link each ADR from the slice index. Mark reconstructed rationale as inferred when it is not documented; retain unknown reasoning as an open question.
 - Update the shared/local indexes when moving or adding documents. Keep open questions in their owning documents and update [coverage.md](coverage.md) with links rather than duplicate question lists.
 
+## Retention
+
+Keep current specifications, accepted future scope, setup/API references and ADRs. Remove completed
+handoffs, temporary plans and execution diaries after moving any unique durable rule to its owner.
+Do not replace them with another dated cleanup or status report.
+
 ## Verification
 
 After restructuring, verify that every source decision, unique constraint, unresolved question and useful evidence reference has a destination or an explicit supersession. Check local links/anchors and the level/ownership boundaries. Keep the user's staged review snapshot unchanged; documentation edits stay unstaged unless staging is explicitly requested.

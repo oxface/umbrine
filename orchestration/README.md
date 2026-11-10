@@ -173,114 +173,42 @@ it does not raise machine limits or require stopping unrelated projects. Observe
 
 ## Shared-VM verification resources
 
-Run one resource-heavy verification operation at a time. Solution compilation, Roslyn formatting,
-full integration suites and Aspire-hosted browser/evaluation tests share the VM's task and memory
-budget with developer hosts, language servers and other repositories. Finish a build before
-starting hosted tests so their running binaries also remain stable. Use `-m:1` for solution builds
-and `--no-build` for test runs after the corresponding build. Independent lightweight reads can
-still run together. Check active hosts before starting another temporary stack, preserve other
-projects and dispose the temporary host owned by a completed test.
+This VM also hosts unrelated development. Serialize solution builds, Roslyn formatting,
+integration suites and Aspire-hosted browser/eval runs. Build with `-m:1`, then test the matching
+artifacts with `--no-build`. Select affected browser journeys; starting the full topology already
+adds APIs, Vite servers, a worker, identity/database/storage containers and Chromium.
 
-The isolated E2E database, realm, resource identities and allocated endpoints are independent of
-local development. A dedicated test window is a resource-budget measure, not a requirement to
-release shared local ports. The current hosted journey starts the full topology even when only
-Hiring is selected; future narrower resource profiles could reduce that cost. Stopping the
-developer host requires the user's authorization. A failed local startup must be diagnosed from
-its own error and current port/process state rather than attributed to E2E without evidence.
-
-On 10 November, an ordinary local CLI startup reproduced an independent watcher failure before
-the AppHost ran: `dotnet watch` reported the configured inotify-instance limit of 128 (or an open
-file-descriptor limit). Passing `DOTNET_USE_POLLING_FILE_WATCHER=1` to the outer CLI process
-allowed startup, healthy Hiring/Server readiness and successful migration completion with the
-same data and ports. The variable in the AppHost's launch profile was too late to configure that
-outer watcher. The npm `start`/`aspire` scripts now use `cross-env`, and VS Code Aspire launch
-configurations set the same variable. Hot reload remains enabled; polling can delay detection
-slightly. This uses [.NET's documented polling watcher](https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-watch#environment-variables)
-without changing shared kernel limits. The diagnostic local host was stopped normally afterward,
-retaining all volumes. A VS Code debugger-attached run still requires manual confirmation.
-
-The user's clarified symptom is an inaccessible forwarded URL that recovers after removing port
-forwarding and restarting, with no visible startup exception. The reproduced watcher failure does
-not establish the cause of that symptom. Remote-agent logs contain `ECONNREFUSED` for dashboard
-port 17208 while local Umbrine was stopped; that is insufficient evidence of a stale tunnel.
-At the next failure, compare Aspire resource readiness and direct VM reachability with the
-client-side forwarded address before resetting forwarding. Check its actual local port as well:
-[VS Code can choose another local port when the requested one is occupied](https://code.visualstudio.com/docs/remote/ssh#temporarily-forwarding-a-port).
-Keep this forwarding issue unresolved until the failing path is captured; no tunnel repair or
-database reset has been verified as a fix.
-
-On 5 November 2026, the user slice had `TasksMax=3746`, a peak of 3747 tasks, and a cumulative
-`pids.events` maximum counter of 779. The same slice recorded no memory-cgroup OOM events or
-OOM kills, and the readable kernel journal had no OOM-killer entry. The Aspire extension log
-at 09:55:39 UTC recorded `System.OutOfMemoryException` in `Thread.StartCore` for a Full Party
-E2E `describe --follow` process. An Aspire guest-host log at 09:52:48 UTC also recorded
-`Out of memory` and `Win32Exception (11)` while starting npm (`Resource temporarily unavailable`).
-These are consistent with the observed shared task-limit exhaustion, not evidence of an
-Umbrine business-process heap leak. Umbrine verification overlapped other work during that window.
-The user later stopped the local VS Code debug session; its disappearance was not a confirmed
-kernel kill.
-
-Memory pressure was substantial too: the user slice's recorded memory peak was about 22.4 GiB
-on a VM with 23.3 GiB RAM; almost all 3.8 GiB swap remained occupied after the incident. These
-are host-wide/slice observations, not measured memory attribution to a single test or application.
-
-Read current limits/counters and the debug exception before treating an OOM report as heap growth:
+Before heavy work inspect VM available memory, user-slice tasks and running hosts. Preserve the
+user's developer host, unrelated projects and persistent volumes. Compiler/build-server shutdown
+affects shared caches and needs coordination. Do not infer a safe budget from CPU affinity alone.
 
 ```bash
-systemctl show user-1000.slice -p TasksCurrent -p TasksMax -p MemoryCurrent -p MemoryPeak
+free -h
+systemctl show user-1000.slice -p TasksCurrent -p TasksMax -p MemoryCurrent
 cat /sys/fs/cgroup/user.slice/user-1000.slice/pids.events
 cat /sys/fs/cgroup/user.slice/user-1000.slice/memory.events
-free -h
+npm --prefix orchestration/local run aspire -- ps --format json
 ```
 
-Counters are cumulative; compare before/after values when investigating a later occurrence.
-VS Code/Aspire logs distinguish thread-creation failures from managed heap allocation failures.
-Reduce overlapping verification first. Coordinate any machine-limit changes or shared compiler
-shutdown with the user; those affect other repositories. A managed `OutOfMemoryException` alone
-does not establish that the kernel killed an application.
+Use an owned transient scope with bounded memory/tasks, zero swap and two-CPU affinity for hosted
+tests on this VM. A preparation journey has required roughly 5–8 GiB for its entire scope; that
+is not one backend process or a guaranteed bound. Admit current full browser runs only with at
+least 14 GiB VM availability, an 8 GiB scope and 1000-task cap, then monitor continuously. Keep
+at least 5 GiB VM availability and user tasks below 3200; stop only the owned scope on pressure.
+Ordinary disposable-PostgreSQL integration runs have used a 4 GiB/600-task scope with at least
+8 GiB initial VM availability. Reassess these measured operating limits when topology changes.
 
-On 6 November, an agent-owned hosted browser run also aborted with `Out of memory`. A nearby
-snapshot showed about 19 GiB RAM in use, nearly full swap and 3467 tasks. The cumulative task-limit
-refusal counter was 3096, while memory-cgroup OOM/kill counters remained zero; these observations
-do not identify the exact allocation or thread creation that failed. Smaller browser selections
-with two-CPU affinity passed afterward. This is a mitigation, not evidence of a safe memory bound.
-The aborted run left an orphaned E2E Operator process, subsequently identified by its executable,
-E2E environment marker and endpoints, and terminated gracefully. Developer processes were retained.
+An OOM or task-limit refusal makes the run incomplete. Check the completed native result,
+`memory.events`, `pids.events` and scope success; a launcher returning zero is insufficient.
+Clean up verified owned resources and establish new headroom before retrying. Do not silently
+mark unrun tests successful or repeatedly raise limits beside the same developer workload.
+Record evidence under ignored artifacts, not append-only documentation. Attribute API RSS/heap,
+frontend/compiler/browser and container memory separately before changing service boundaries.
 
-An OOM or task-limit refusal is a stop condition for further hosted verification. Inspect and
-clean up only the failed run's verified resources, then defer another stack until adequate
-headroom is established. Do not repeatedly retry full hosts alongside active developer stacks.
-Even a single serialized E2E run adds four Vite servers, APIs, a worker, identity/database/storage
-containers and Chromium. `DOTNET_PROCESSOR_COUNT=2` does not bound the whole stack's memory or its
-non-.NET processes. CPU affinity alone is not a resource-admission policy. Continue lightweight
-checks where safe and report deferred browser verification explicitly; never stop another
-project or the developer host to make room without authorization.
-
-A subsequent isolated preparation attempt enforced a transient test scope budget of 5 GiB RAM,
-no swap, 800 tasks and two CPUs. That budget was insufficient for the current full E2E stack:
-the scope reported `oom-kill` before the journey completed. Monitored VM-wide available memory
-stayed above 5.35 GiB and the developer stack was retained. The scope launcher nevertheless
-returned zero. Verification must require a completed native/browser test result and a successful
-scope result; a launcher's exit code alone cannot establish a pass. Record this attempt as failed,
-clean up the owned scope and defer further runs until a dedicated window or lighter profile is
-available. Do not raise budgets and repeat beside the same active developer stack.
-
-The preparation journey subsequently completed in a dedicated window after the user stopped
-Umbrine's local developer host. A transient scope enforced 8 GiB RAM, zero swap, 1000 tasks and
-two CPUs; the native test reported one success and zero failures. Its observed scope peak was
-5.41 GiB, monitored VM-wide available memory stayed above 11.71 GiB, and the user slice peaked at
-2087 tasks during monitoring. No scope OOM, task-limit refusal or pressure cancellation occurred.
-The test scope became inactive and temporary containers exited. Full Party was retained. This is
-one measured preparation journey, not a guaranteed budget for all E2E/evaluation suites. Retain
-VM-pressure monitoring and verify completed native results alongside scope status.
-
-On 7 November the extended preparation/session workspace journey completed in an isolated native
-host with the same 8 GiB/zero-swap/1000-task/two-CPU scope. Its recorded scope peak was 7.68 GiB;
-monitored VM availability stayed above 8.15 GiB and user tasks peaked at 2048. Native completion
-and scope success were confirmed, with no observed OOM or task-limit refusal. This higher peak
-supersedes using the earlier 5.41 GiB observation to estimate this journey's current needs; neither
-measurement is a guaranteed bound. Keep pressure monitoring and admit later runs against current
-headroom. No manually running AppHosts were reported before this run.
+Use `DOTNET_USE_POLLING_FILE_WATCHER=1` for this launch if native watchers exhaust shared inotify
+limits. If a forwarded URL becomes inaccessible, compare Aspire resource readiness and direct
+VM reachability with client forwarding before resetting tunnels. Capture the failing path; a
+forwarding symptom alone establishes neither a database failure nor a memory leak.
 
 ## Applying new migrations to a running local stack
 

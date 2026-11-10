@@ -54,13 +54,7 @@ Applications provide typed, translated navigation items from their own definitio
 Organization switching returns to the current feature's collection/settings destination, without
 carrying an individual record into another organization. Single-destination portals need no
 artificial menu. This is a lightweight ownership convention, not the full Feature-Sliced Design
-layer taxonomy. [Research and primary sources](research/03-frontend-structure-research.md)
-record the alternatives and limitations.
-
-Verified 30 October 2026 across Organization, Personnel, Hiring and Workforce. Removing the
-four generated trees and running standalone generation reproduced them byte-for-byte. Both
-TypeScript checks, production route splitting, lint/format checks and all 20 isolated Playwright
-journeys passed, including active navigation and a direct historical-revision reload.
+layer taxonomy. Follow the official [TanStack route-tree conventions](https://tanstack.com/router/latest/docs/framework/react/routing/route-trees) when adding routes.
 
 ### Authentication and request proof
 
@@ -96,11 +90,6 @@ Sources checked 30 October 2026: [TanStack authenticated routes](https://tanstac
 [ASP.NET antiforgery](https://learn.microsoft.com/en-us/aspnet/core/security/anti-request-forgery?view=aspnetcore-10.0).
 These native facilities supply navigation and request plumbing; they do not move authorization
 or CSRF validation into the browser.
-
-Authentication/CSRF adoption passed six deterministic transport checks and all 20 isolated
-Playwright journeys, including both identity realms, retained deep-link destinations,
-403/server-error recovery with retry, canonical aliases and backend-validated mutations.
-Type checks, production builds, lint and formatting also passed.
 
 ## Language contracts
 
@@ -160,19 +149,16 @@ cross-portal links; the full organization-scoped [application catalogue](../empl
 remains an Employee Portal feature. Navigation visibility never substitutes for endpoint permissions.
 The simple square monogram is a provisional shell mark, not a finalized brand/logo asset.
 
-Generated shadcn source must be checked against the installed Base UI contract. The current
-registry's tab CSS used `data-horizontal`/`data-vertical` flags; Base UI 1.9.0 emits
-`data-orientation`. Our source uses the installed attributes, passes orientation to the native
-root, and browser checks verify the tab strip stays above its panel on desktop and phones.
+Generated shadcn source must follow the installed Base UI contract. Tabs use native
+`data-orientation` attributes and forward orientation to the primitive root; avoid registry CSS
+that assumes unsupported `data-horizontal`/`data-vertical` flags.
 
 ### Collection workspaces
 
-[Record-list research](research/03-list-workspaces-research.md) compared operations tables, filter-led
-explorers and a review desk. The operations-table layout was selected for the first
-[production People collection](../personnel/03-people-implementation.md#people-collection).
-The synthetic comparison, fixtures, query switches, entry links and launcher have been removed
-from application source; the research note retains the design verdict. Explorer/review layouts
-remain possible future designs, not hidden product modes.
+Operations tables are the shared interactive collection pattern, with server-owned queries,
+mobile cards and responsive column/filter settings. The [People collection](../personnel/03-people-implementation.md#people-collection)
+uses the production summary contracts. Reuse shared controls, not throwaway fixtures or simulated
+actions; alternative explorer/review-desk layouts are not production modes.
 
 Shared production controls use owned shadcn Base UI source and TanStack Table 9.3.1. Desktop
 headers sort; phones use labeled cards and a Sort control. Every row/card offers a named profile
@@ -287,3 +273,16 @@ background. The identity column remains a real application link for keyboard acc
 clicks and native new-tab behavior. Inline links/controls retain their own actions and text
 selection does not activate the row. There is no separate trailing open-button column. People,
 Hiring criteria, published revisions and workforce organizations share this behavior.
+
+## Public rendering, updates and offline work
+
+Protected portals remain React/Vite SPAs. Public landing-page rendering is deferred; static HTML
+or SSG can be introduced independently of the customer API when public content needs it. RSC,
+Nitro and SSR are not selected infrastructure.
+
+Update notification and offline use are separate capabilities. A future update prompt should
+compare frontend build/API compatibility, preserve unsaved edits and active inference, and avoid
+reload loops during deployment. It does not require PWA installation. Offline work needs an
+explicit supported journey and local data policy; network loss must not look like a server save.
+Do not silently queue approvals/publications or treat authentication failure as connectivity loss.
+No service-worker business cache or offline synchronization is implemented.

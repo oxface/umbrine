@@ -291,7 +291,7 @@ public sealed class FoundationTests(FoundationFixture fixture)
     }
 
     [Fact]
-    public async Task HealthIsIndependentOfAnOrganizationAndDatabaseIsMigrated()
+    public async Task HealthEndpoints_AnonymousWithoutTenant_ReturnHealthy()
     {
         using var client = fixture.Client();
         Assert.Equal(

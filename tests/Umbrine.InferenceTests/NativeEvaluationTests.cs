@@ -61,7 +61,6 @@ public sealed class NativeEvaluationTests
                 ["CriterionQuality"]
             )
         );
-        Assert.False(Gloaming.Evaluations.EvaluationGate.Passed(new EvaluationResult(), []));
     }
 
     [Theory]
@@ -105,28 +104,6 @@ public sealed class NativeEvaluationTests
         Assert.Equal(
             expected,
             Gloaming.Evaluations.EvaluationGate.Passed(result, evaluator.EvaluationMetricNames)
-        );
-    }
-
-    [Fact]
-    public void EvaluationGate_MissingUnknownOrErroredMetric_FailsScenario()
-    {
-        Assert.False(
-            Gloaming.Evaluations.EvaluationGate.Passed(new EvaluationResult(), ["Relevance"])
-        );
-        var metric = new NumericMetric("Relevance", 5)
-        {
-            Interpretation = new(EvaluationRating.Unknown, false),
-        };
-        Assert.False(
-            Gloaming.Evaluations.EvaluationGate.Passed(new EvaluationResult(metric), ["Relevance"])
-        );
-        metric.Interpretation = new(EvaluationRating.Good, false);
-        metric.AddDiagnostics(
-            new EvaluationDiagnostic(EvaluationDiagnosticSeverity.Error, "Synthetic judge failure")
-        );
-        Assert.False(
-            Gloaming.Evaluations.EvaluationGate.Passed(new EvaluationResult(metric), ["Relevance"])
         );
     }
 

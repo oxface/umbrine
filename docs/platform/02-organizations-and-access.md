@@ -111,4 +111,4 @@ Physical offloading, cold storage, archive packages and paid recovery are deferr
 
 ## Open questions
 
-Re-enabling capabilities, changing deadlines, administrative recovery and detailed retention/permanent-deletion policy require focused design. Identity admission/linking, suspended-membership reactivation and queued-operation admission remain [shared-project/consumer design work](../architecture/research/03-research-status.md). These do not imply an archive/restore implementation or another research gate.
+Re-enabling capabilities, changing deadlines, administrative recovery and detailed retention/permanent-deletion policy require focused design. Identity admission/linking, suspended-membership reactivation and queued-operation admission remain [shared-project/consumer design work](../architecture/03-structure-and-stack.md). These do not imply an archive/restore implementation or another research gate.

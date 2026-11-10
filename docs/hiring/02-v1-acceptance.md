@@ -1,58 +1,34 @@
-# Hiring v1 business acceptance criteria
+# Hiring interviewer-loop acceptance
 
-These working criteria apply the [selected v1 scope](02-v1-scope.md). They specify expected business outcomes for later manual, agent or automated acceptance checks; they are not executed tests or an exhaustive acceptance specification. The linked owning rules remain authoritative.
+Hiring is implemented and open for real-world acceptance. These are business outcomes, not a
+claim that every case has been exercised manually. Synthetic integration/browser tests and
+model evals retain their separate purposes under the [testing guide](../architecture/03-testing-and-performance.md).
 
-These criteria refine the examples checked on 21 October 2026 into explicit preconditions, actions and outcomes. A bounded normal-path and selected-correction acceptance consistency pass completed in fresh context on 22 October. Remaining policy is listed separately.
+Use fictional or authorized source material. A solo interviewer is valid; include another explicitly
+shared interviewer when checking independence and published-result visibility. Candidates do not
+need Umbrine accounts, and calendar/ATS work can remain in external systems.
 
-## Example context
+| Case | Action | Expected outcome |
+| --- | --- | --- |
+| Author criteria and content | Start manually or from notes, refine with AI, edit and publish | Suggestions require explicit Apply. Incomplete drafts save; publication validates completeness. Detailed source meaning survives regeneration. |
+| Reuse and revise | Introduce equivalent, extended and conflicting requirements | Reuse equivalent coverage; extend only through the supported explicit draft/revision operation. Refuse interference with another pending revision. Preserve referenced published versions. |
+| Prepare an Opening | Select/review type and criteria, override this Opening, choose interviewer pool | Display revision/qualification review notices and advisory coverage. Do not silently change the reusable type or claim coverage from technology wording alone. |
+| Build interview content | Browse by criterion, draft several questions, exclude unwanted equivalents | Candidate-facing prompts stay separate from cues/solutions. Guidance can span rubric levels. Duration follows actual scope; personal exclusions affect only the owner's suggestions. |
+| Prepare candidate context | Enter CV/background and Opening-specific screening; generate and adopt a brief | Attribute claims and surface missing evidence, mismatches and conflicts without assessing ability or deciding progression. Cross-Opening screening stays distinct. |
+| Prepare the interview | Use blueprint budgets, named participants, material and optional methods | Explain material/qualification gaps and uncertainty. Spare time is not itself missing coverage; a shorter adapted question must state omitted scope. Applying does not silently draft new library content. |
+| Conduct or capture afterward | Navigate topics, write general/question notes; optionally use organizer clock | Notes stay visible and autosave without loops. Participant browsing does not move the shared timer. Pause/continue excludes gaps; near/exhausted topic warnings are advisory. Notes-only assessment remains possible. |
+| Draft an assessment | Select own evidence/transcript; enter rating/impression; generate/refine/Apply | Preserve human recommendation. Keep unknown areas unassessed and explicit requirement gaps visible, including with a positive recommendation. Methods guide presentation without inventing evidence. |
+| Publish and share | Publish the saved assessment; another admitted participant reads it | Share adopted recommendation, summary and findings immediately. Do not expose working drafts, impression notes, raw sources, methods or private chat. The reader need not publish first. |
+| Revise and copy | Start a revision, publish it, inspect earlier versions and copy summary/full report | Earlier publications remain immutable and readable while the new draft is private. Copy includes gaps and author attribution when available, excluding private preparation. No automatic ATS or candidate-state update occurs. |
+| Revoke access | Revoke sharing, membership or the relevant account association | Further protected reads/writes fail. Knowing a result/conversation ID does not bypass tenant, interview or author scope. |
 
-The Opening is for a backend .NET developer. Its sample Concurrency criterion has an explicit target and an adopted rubric revision. A reusable question has answer evidence and follow-up guidance for several rubric levels. These are illustrative organization definitions, not universal grades.
+## Remaining real-source checks
 
-Morgan maintains library content and interviews; Riley is another required interviewer. Casey is the configured Hiring approver and separately has the Personnel authority needed for the successful-hire handoff. Each person has the applicable organization membership, assignments and scoped permissions under the [foundation criteria](../platform/02-foundation-acceptance.md). These responsibilities can be combined where the owning rules permit.
+- Exercise one real interview through assessment, publication and copying into the recruitment
+  system. Earlier accepted generation/Apply examples do not establish this complete result.
+- Introduce the separate .NET checklist alongside fullstack/AI requirements: distinguish equivalent
+  coverage, additive detail and conflicting meanings, retaining original definitions until adoption.
 
-Sam is the candidate and needs no Umbrine account. Calendar booking happens through the organization's existing tools.
-
-## Expected outcomes
-
-| Case | Given and action | Observable expected outcome | Owning rules |
-| --- | --- | --- | --- |
-| HIR-01: transfer reusable content | Selected Folio criteria/rubrics, questions/exercises and plans are transferred for review and adoption. | Source meaning, provenance and relevant requirement/revision context remain available. Source approvals/history are not presented as actions performed in Umbrine. Historical candidate interviews/assessments remain outside this transfer. | [Transfer scope](02-v1-scope.md#initial-folio-transfer), [import rules](../platform/02-data-and-content.md#import-and-onboarding) |
-| HIR-02: author manually or refine with AI | Morgan authors a library item manually while AI is available, or requests a draft and refines it with prompts, notes and manual edits. | Either path produces editable content in the same authoring workflow. Generated arrival alone changes no adopted content. Any AI proposal is applied explicitly; either path uses ordinary publication. | [One authoring workflow](../platform/02-ai-assistance.md#one-authoring-workflow), [assisted authoring](02-definitions.md#imports-and-assisted-authoring) |
-| HIR-03: distinguish drafts and published revisions | Morgan saves an incomplete definition draft, then completes and explicitly publishes it. An Opening already uses an earlier published revision. | Draft saving does not publish the definition. Publication retains the revision already assigned to the Opening and its active work; adopting changed definitions follows the explicit revision-change rules. | [Draft validation](../platform/02-shared-conventions.md#drafts-and-validation), [library publication](02-definitions.md#library-publication) |
-| HIR-04: select reusable questions and exercises | Morgan prepares an interview from the reusable Opening blueprint, actual participants and candidate context, selecting content manually or adopting reviewed AI suggestions. | The blueprint retains assessment areas and time rather than fixed questions. Selection respects participant suitability and personal exclusions; insufficient timed material produces a visible preparation warning, without silently generating new questions. Linked criteria and optional per-level guidance inform preparation. Candidate-facing prompts remain distinct from interviewer cues. Level guidance creates neither a separate score scale, an assessment ceiling nor a confirmed candidate level. | [Content and guidance](02-definitions.md#questions-exercises-and-interviewer-guidance) |
-| HIR-05: reuse a plan and prepare Sam's brief | Morgan reuses an Opening-based plan for Sam and requests a brief from Sam's permitted CV and selected notes. | The plan remains reusable independently of Sam. The brief considers Sam against the Opening, showing claims, gaps and uncertainty to verify. Missing CV evidence is not assessed inability. V1 brief generation does not use the selected plan as context. Both outputs require human review/adoption. | [Plans and briefs](02-assessment.md#reusable-plans-and-candidate-briefs), [v1 context boundary](02-v1-scope.md#preparation-outputs) |
-| HIR-06: capture and draft an individual report | Morgan and Riley record their observations. Each selects permitted notes, optionally adds a text transcript and reviews/adopts an AI draft. Riley cannot judge one criterion. | Notes alone support drafting. Each report retains its author's summary, recommendation and rubric-based findings/evidence. Riley can leave the criterion unassessed, with an optional comment; it is not recorded as a negative judgment. Captured evidence, AI suggestions and adopted judgments remain distinguishable. | [Inputs](02-assessment.md#assessment-drafting-inputs), [report](02-assessment.md#assessment-report), [unassessed contributions](../platform/02-shared-conventions.md#independent-assessment-contributions) |
-| HIR-07: preserve independence and the feedback gate | Morgan submits while Riley's required contribution is outstanding. Morgan requests a summary or AI draft; Casey attempts assessment-based progression. | Morgan's submission does not release Riley's feedback, including through summaries or AI. A deadline supplies no missing contribution. Progression waits for every currently required submission. Once all are submitted, collection closes automatically and the assessment is ready for Casey's review/decision. | [Independent feedback](02-assessment.md#independent-contributions-and-decision-review), [progression](02-assessment.md#pipeline-and-decisions) |
-| HIR-08: resolve an unfulfilled responsibility | Riley cannot contribute. An authorized coordinator reassigns the still-required responsibility to an eligible replacement. | Reassignment alone does not supply feedback or approve progression. The replacement must submit before the required-feedback gate is fulfilled. Other permitted work can continue under the readiness rules. | [Required feedback](02-assessment.md#pipeline-and-decisions), [readiness](../platform/02-personal-work.md#responsibility-readiness) |
-| HIR-09: clarify before deciding | The decision is pending. Casey returns selected feedback for clarification; its author revises and resubmits. An authorized author may also revise submitted feedback before a decision relies on it. | Casey reviews the revised contribution while the progression decision remains pending. Preserve the original independently prepared submission, clarification comments and attributed revisions, including any made after peer results become visible to an authorized reader. Saving a draft is separate from submitting the revision. | [Feedback edits](02-assessment.md#feedback-edits-and-decision-history), [draft rules](../platform/02-shared-conventions.md#drafts-and-validation) |
-| HIR-10: decide and preserve the basis | All required feedback is submitted. Casey reviews the individual contributions, adds a comment and records progression. Feedback is later corrected explicitly. | Retain individual reports and the contribution versions used with Casey's comment/decision; no merged panel assessment is created. Corrections do not silently rewrite that basis or automatically roll the candidate back. A material correction follows the mandatory review in HIR-13. | [Decision review](02-assessment.md#independent-contributions-and-decision-review), [decision history](02-assessment.md#feedback-edits-and-decision-history) |
-| HIR-11: reuse permitted history across Openings | Sam is considered for another Opening. An authorized participant selects prior assessment material they may read as context. | Source Opening, assessment date and original rubric/requirement context remain visible. Access to one consideration does not expose unrelated private material. The new Opening records its own fit/progression judgment; the previous recommendation determines no automatic outcome. | [Candidates across Openings](02-assessment.md#candidates-across-openings) |
-| HIR-12: hand off a successful hire | Sam is hired. Casey, with source access and the relevant Personnel authority, explicitly creates or links Sam's Personnel record from reviewed candidate information. | Normal Personnel/onboarding rules apply; account admission remains separate. Employee status releases no private Hiring material and does not turn Hiring findings into approved Growth assessments. | [Personnel handoff](02-assessment.md#successful-hire-personnel-handoff) |
-| HIR-13: review a material correction | Casey has recorded a progression decision using Morgan's feedback. Morgan explicitly corrects a criterion rating or hiring recommendation, creating a material change to the feedback used. | Casey must review the correction and explicitly record keeping or replacing the outcome. Keeping it preserves the original decision while retaining the attributed review. Replacement requires a new authorized decision. The original evidence versions and all correction/review history remain available to authorized readers; no automatic rollback or repetition occurs. | [Post-decision corrections](02-assessment.md#post-decision-corrections) |
-| HIR-14: hold further progression during correction review | Sam has reached a later stage when the material correction in HIR-13 requires review. A participant attempts a new progression decision before that review is resolved. | Further progression for Sam's consideration in this Opening waits. The recorded stage remains, and permitted preparation/feedback can continue. Other considerations and candidates are unaffected. Once Casey explicitly keeps or replaces the outcome, subsequent progression still requires its ordinary checks. | [Pending correction review](02-assessment.md#post-decision-corrections) |
-
-History, source access and private AI dialogue retain the [shared boundaries](../platform/02-ai-assistance.md).
-
-## Remaining focused design
-
-Mandatory review of material post-decision corrections and the consideration-scoped hold on further progression are agreed. The owning [correction rules](02-assessment.md#post-decision-corrections) retain detailed materiality handling, unavailable-approver reassignment and post-handoff follow-up. Active-pipeline changes and candidate matching/history remain with the [assessment open questions](02-assessment.md#open-questions). Precise grants, handoff fields, source limits and implementation validation remain focused design.
-
-### Pending founder source cases
-
-The description-driven normal path was accepted on 1 November 2026; remaining checks and the
-separate checklist case retain the limits below:
-
-- **Description-driven Opening scope:** use the current job description plus management's
-  additional AI emphasis. Suggest a suitable existing Opening type and populate requirements.
-  Reuse equivalent criteria, but propose a new AI Engineering draft if developing AI-powered
-  solutions is absent. Do not substitute AI-augmented development for that missing coverage.
-  Refine choices before Apply; only Apply creates/links drafts, without changing the reusable type.
-  The founder confirmed that the generated draft was good and the resulting Opening contained
-  all needed data. A separate manual result for every refinement/recovery/decision check was not
-  reported; the implementation guide retains automated verification evidence.
-- **Overlapping and conflicting checklists:** after the description-driven scope increment,
-  introduce the founder's separate .NET Developer checklist alongside the existing fullstack/AI
-  checklist. Reuse equivalent coverage despite wording differences, distinguish additive detail
-  from conflicting assessment meanings, and retain both definitions unchanged until explicit
-  adoption. Verify the appropriate extension or reconciliation handoff without silent duplication
-  or loss of the original rubric. This case remains pending even though synthetic overlap evals exist.
+The [current delivery scope](02-v1-scope.md) separates this acceptance boundary from deferred
+internal pipelines, required-feedback collection, approver decisions, correction reviews,
+Personnel handoff and content-transfer tooling. Those features are not implied by publication.

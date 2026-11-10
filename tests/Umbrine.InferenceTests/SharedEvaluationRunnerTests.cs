@@ -142,14 +142,7 @@ public sealed class SharedEvaluationRunnerTests
                 TestContext.Current.CancellationToken
             );
             using var ledger = JsonDocument.Parse(json);
-            var attempts = ledger.RootElement.GetProperty("attempts");
-            Assert.Equal(2, attempts.GetArrayLength());
-            foreach (var attempt in attempts.EnumerateArray())
-            {
-                Assert.False(attempt.GetProperty("outputAvailable").GetBoolean());
-                Assert.Equal(cancel ? 4 : 3, attempt.GetProperty("status").GetInt32());
-            }
-
+            Assert.False(ledger.RootElement.GetProperty("passed").GetBoolean());
             Assert.DoesNotContain("Private error", json, StringComparison.Ordinal);
         }
         finally

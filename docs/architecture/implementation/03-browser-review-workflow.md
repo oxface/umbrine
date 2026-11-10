@@ -130,28 +130,6 @@ the transaction. Keep connection credentials within the client/container; never 
 Aspire environment snapshots. Use normal application flows for business changes so permissions,
 validation, concurrency and audit remain exercised. Database reads do not establish UI correctness.
 
-## Verification
-
-The focused browser preparation journey signs in all four accounts, prepares the workspace
-twice and checks that fixtures remain distinct. It checks maintainer/owner writes, reader
-write refusal and outsider admission refusal. Environment markers are checked before writes.
-The regular browser suite retains its isolated native Aspire lifecycle and per-journey accounts.
-The local callback repair was verified with real OIDC round trips at all three portals while
-preserving existing accounts and business data. Prepared local credentials/session artifacts
-were subsequently removed at the founder’s request; requested local review uses manual sign-in.
-The E2E preparation helper clears application cookies between portals while retaining the IdP
-session, so shared localhost cookies cannot hide a missing client callback. It retains the
-final matching antiforgery token for fixture writes.
-
-The complete isolated browser suite passed after the E2E-only cleanup and dynamic-port changes,
-including repeatable fixture preparation and cross-portal OIDC. Solution build, formatting,
-lint and skill validation passed. A throwaway form confirmed that keyboard input from the
-interactive dashboard reaches the same named browser controlled by automation.
-
-The earlier concurrent-stack attempt failed during portal process startup due to the VM thread
-limit and is not counted as a test pass. Local application volumes and unrelated projects were
-preserved during verification.
-
 ## Readiness after identity or orchestration changes
 
 Fresh E2E success does not prove that an existing local identity volume has adopted a new realm
