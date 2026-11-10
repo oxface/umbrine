@@ -3,6 +3,7 @@ import { useTranslation } from '@umbrine/i18n';
 import { ArrowDownIcon, ArrowUpIcon, Trash2Icon } from 'lucide-react';
 import { Button } from '@umbrine/ui/components/button';
 import { TextField } from '@umbrine/ui/components/text-field';
+import { MinutesField } from '@umbrine/ui/components/minutes-field';
 import type { InterviewPreparation, PreparedSection, PreparationMaterial } from './api';
 
 type SelectedMaterial = PreparedSection['selection']['materials'][number];
@@ -29,7 +30,11 @@ export function PreparationMaterialCard({
   const { t } = useTranslation('hiring');
   const name = content?.name ?? item.slug;
   return (
-    <div className="grid min-w-0 gap-4 rounded-lg border border-border p-4">
+    <div
+      role="group"
+      aria-label={t(($) => $['interviewPreparation.materialGroup'], { name })}
+      className="grid min-w-0 gap-4 rounded-lg border border-border p-4"
+    >
       <div className="flex min-w-0 items-start justify-between gap-3">
         <div className="grid min-w-0 gap-1">
           <Link
@@ -72,6 +77,22 @@ export function PreparationMaterialCard({
         maxLength={4000}
         disabled={!editable}
         onChange={(rationale) => onChange({ ...item, rationale })}
+      />
+      <TextField
+        label={t(($) => $['interviewPreparation.discussionGuide'])}
+        description={t(($) => $['interviewPreparation.discussionGuideHelp'])}
+        rows={3}
+        value={item.discussionGuide ?? ''}
+        maxLength={8000}
+        disabled={!editable}
+        onChange={(discussionGuide) => onChange({ ...item, discussionGuide })}
+      />
+      <MinutesField
+        label={t(($) => $['interviewPreparation.plannedMinutes'])}
+        description={t(($) => $['interviewPreparation.plannedMinutesHelp'])}
+        value={item.plannedMinutes}
+        disabled={!editable}
+        onChange={(plannedMinutes) => onChange({ ...item, plannedMinutes })}
       />
       {editable && (
         <Button

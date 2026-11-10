@@ -1,6 +1,11 @@
 import { useForm, useSelector } from '@tanstack/react-form';
 import { useEffect, useState } from 'react';
-import { useMutation, useQueryClient, type QueryKey } from '@tanstack/react-query';
+import {
+  replaceEqualDeep,
+  useMutation,
+  useQueryClient,
+  type QueryKey,
+} from '@tanstack/react-query';
 import { useUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
 export function useHiringRecordEditor<
   R extends { version: string | number | bigint },
@@ -33,7 +38,8 @@ export function useHiringRecordEditor<
   useEffect(() => {
     form.reset(replacement);
   }, [form, replacement]);
-  const dirty = JSON.stringify(values) !== JSON.stringify(saved);
+  // Transport property order is not an edit. Arrays, including evidence order, remain significant.
+  const dirty = replaceEqualDeep(saved, values) !== saved;
   const acknowledge = async (result: R) => {
     await client.cancelQueries({ queryKey });
     client.setQueryData(queryKey, result);

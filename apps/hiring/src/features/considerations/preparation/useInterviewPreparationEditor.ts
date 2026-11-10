@@ -1,5 +1,5 @@
 import { useForm, useSelector } from '@tanstack/react-form';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { replaceEqualDeep, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useAccount } from '@umbrine/auth';
 import { useUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
@@ -19,7 +19,7 @@ export function useInterviewPreparationEditor(
   const [replacement, setReplacement] = useState(initial.sections);
   const form = useForm({ defaultValues: { sections: initial.sections } });
   const sections = useSelector(form.store, (state) => state.values.sections);
-  const dirty = JSON.stringify(sections) !== JSON.stringify(saved);
+  const dirty = replaceEqualDeep(saved, sections) !== saved;
   const key = [
     'interview-preparation',
     account.user.id,

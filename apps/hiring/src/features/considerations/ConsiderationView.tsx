@@ -1,4 +1,5 @@
 import { screeningOutcomeKey } from './screening/api';
+import { CaseInterviews } from '../interviews/CaseInterviews';
 import { InterviewPreparationView } from './preparation/InterviewPreparationView';
 import { useState } from 'react';
 import { ArrowUpRightIcon, FileTextIcon } from 'lucide-react';
@@ -30,7 +31,7 @@ export function ConsiderationView({
 }: {
   organizationSlug: string;
   considerationSlug: string;
-  initialTab?: 'preparation' | 'brief';
+  initialTab?: 'preparation' | 'brief' | 'interviews';
 }) {
   const account = useAccount();
   const { t } = useTranslation('hiring');
@@ -59,7 +60,7 @@ function ConsiderationRecord({
 }: {
   organizationSlug: string;
   initial: ConsiderationDetail;
-  initialTab?: 'preparation' | 'brief';
+  initialTab?: 'preparation' | 'brief' | 'interviews';
 }) {
   const account = useAccount();
   const client = useQueryClient();
@@ -293,6 +294,19 @@ function ConsiderationRecord({
                 },
               ]
             : []),
+          {
+            value: 'interviews',
+            label: t(($) => $['interviews.title']),
+            content: (
+              <CaseInterviews
+                organizationSlug={organizationSlug}
+                considerationSlug={initial.slug}
+                editable={
+                  canMaintain && permissions.canViewContent && permissions.canViewInterviewers
+                }
+              />
+            ),
+          },
           {
             value: 'history',
             label: t(($) => $['history']),

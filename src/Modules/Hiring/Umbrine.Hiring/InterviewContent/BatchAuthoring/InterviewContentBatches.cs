@@ -4,6 +4,7 @@ using Umbrine.Hiring.Authoring;
 using Umbrine.Hiring.Contracts.Authoring;
 using Umbrine.Hiring.Contracts.Criteria;
 using Umbrine.Hiring.Contracts.InterviewContent;
+using Umbrine.Hiring.Contracts.InterviewMethods;
 using Umbrine.Hiring.InterviewContent.Authoring;
 using Umbrine.Hiring.Persistence;
 using Umbrine.Inference.Allowance;
@@ -17,6 +18,7 @@ internal sealed class InterviewContentBatches(
     InterviewContentSources sources,
     InterviewContentLibraryContext library,
     InterviewContentLibraryLocks libraryLocks,
+    IInterviewMethods methods,
     IInterviewContentAuthoring authoring,
     InterviewContentBatchWorkflowRunner workflow,
     IHiringChatClientFactory clients,
@@ -254,6 +256,7 @@ internal sealed class InterviewContentBatches(
         )
         {
             TechnologyContext = row.TechnologyContext,
+            Method = await methods.GetContextAsync(cancellationToken),
         };
         try
         {

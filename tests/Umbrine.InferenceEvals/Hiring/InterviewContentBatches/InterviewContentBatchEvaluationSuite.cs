@@ -37,7 +37,7 @@ public static class InterviewContentBatchEvaluationSuite
             string redFlags
         ) =>
             new(
-                new(name, prompt, concepts, positive, redFlags, followUps),
+                new(name, prompt, concepts, positive, redFlags, followUps) { EstimatedMinutes = 8 },
                 [
                     new(
                         "http",
@@ -154,13 +154,15 @@ public static class InterviewContentBatchEvaluationSuite
                         },
                     },
                 ]),
-                PreservePrompts: true
+                PreservePrompts: true,
+                PreserveDuration: true
             ),
         };
         var exerciseItem = pagination with
         {
             Text = pagination.Text with
             {
+                EstimatedMinutes = 25,
                 Prompt =
                     "Implement a cursor-paginated list endpoint or pseudocode with stable sorting. Include tests for concurrent inserts and deletion of the cursor record, and explain consistency trade-offs.",
             },
@@ -183,6 +185,7 @@ public static class InterviewContentBatchEvaluationSuite
                     {
                         Text = auth.Text with
                         {
+                            EstimatedMinutes = 25,
                             Prompt =
                                 "Implement document read and update handlers for an organization-scoped API or pseudocode. Include tests for guessed document IDs, unauthorized updates and cross-organization access. Explain denial responses.",
                         },
@@ -222,6 +225,43 @@ public static class InterviewContentBatchEvaluationSuite
                 ])
             ),
         ];
+        var brief = InterviewContentTimingExamples.Brief;
+        var deep = InterviewContentTimingExamples.Deep;
+        var contrasted = new Row(
+            "timing-depth-contrast",
+            input with
+            {
+                Count = 2,
+                Feedback = InterviewContentTimingExamples.ContrastInstruction,
+            },
+            new([brief, deep]),
+            ExpectedTimings: [new(1, 4), new(8, 20)]
+        );
+        var preserved = new Row(
+            "timing-preserve-estimates",
+            input with
+            {
+                Count = 2,
+                CurrentDraft = new([brief, deep]),
+                Feedback =
+                    "Improve only follow-up probes on the deeper second question. Keep all names, candidate prompts and each existing duration estimate unchanged, including the short first question.",
+            },
+            new([
+                brief,
+                deep with
+                {
+                    Text = deep.Text with
+                    {
+                        FollowUps =
+                            deep.Text.FollowUps
+                            + " How would fault injection distinguish a crash before commit from a crash immediately after it?",
+                    },
+                },
+            ]),
+            PreservePrompts: true,
+            PreserveDuration: true
+        );
+        rows = [.. rows, contrasted, preserved];
         if (calibration)
         {
             var authParaphrase = auth with
@@ -246,6 +286,7 @@ public static class InterviewContentBatchEvaluationSuite
             {
                 Text = pagination.Text with
                 {
+                    EstimatedMinutes = 25,
                     Prompt =
                         "Implement a cursor-paginated list endpoint or pseudocode with stable sorting. Add tests for insertions, deletion of the cursor record and concurrent updates. Explain the API contract and consistency trade-offs.",
                 },
@@ -310,6 +351,32 @@ public static class InterviewContentBatchEvaluationSuite
             ];
         }
 
+        if (calibration)
+            rows =
+            [
+                .. rows,
+                contrasted with
+                {
+                    Id = "timing-distinct-good",
+                    ExpectedTimings = null,
+                    Split = "development",
+                },
+                contrasted with
+                {
+                    Id = "timing-flat-twelve",
+                    ExpectedTimings = null,
+                    Fixture = new([
+                        brief with
+                        {
+                            Text = brief.Text with { EstimatedMinutes = 12 },
+                        },
+                        deep,
+                    ]),
+                    ExpectedQuality = false,
+                    Split = "validation",
+                },
+            ];
+
         var byId = rows.ToDictionary(row => row.Id, StringComparer.Ordinal);
         return new(
             "Hiring.InterviewContentBatch",
@@ -333,11 +400,21 @@ public static class InterviewContentBatchEvaluationSuite
                         InterviewContentDraftAgent.CreateBatchMessage(row.Input).Text!,
                         JsonSerializer.Serialize(row.Fixture, JsonSerializerOptions.Web)
                     ),
-                    () => [new InterviewContentBatchEvaluator(row.Input, row.PreservePrompts)],
+                    () =>
+                        [
+                            new InterviewContentBatchEvaluator(
+                                row.Input,
+                                row.PreservePrompts,
+                                row.ExpectedTimings,
+                                row.PreserveDuration
+                            ),
+                        ],
                     () => [new InterviewContentQualityEvaluator(row.Input)],
                     row.ExpectedQuality ? [] : [InterviewContentQualityEvaluator.MetricName],
                     row.Split,
-                    ["interview-content-batch"]
+                    row.Id.StartsWith("timing-", StringComparison.Ordinal)
+                        ? ["interview-content-batch", "timing"]
+                        : ["interview-content-batch"]
                 ))
                 .ToArray(),
             [
@@ -360,6 +437,8 @@ public static class InterviewContentBatchEvaluationSuite
         InterviewContentBatchProposal Fixture,
         bool PreservePrompts = false,
         bool ExpectedQuality = true,
-        string Split = "regression"
+        string Split = "regression",
+        IReadOnlyList<InterviewDurationRange>? ExpectedTimings = null,
+        bool PreserveDuration = false
     );
 }

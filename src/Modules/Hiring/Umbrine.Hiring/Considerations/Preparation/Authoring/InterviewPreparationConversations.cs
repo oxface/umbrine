@@ -8,6 +8,7 @@ using Umbrine.Hiring.Contracts.Authoring;
 using Umbrine.Hiring.Contracts.Considerations;
 using Umbrine.Hiring.Contracts.Considerations.Preparation;
 using Umbrine.Hiring.Contracts.Criteria;
+using Umbrine.Hiring.Contracts.InterviewMethods;
 using Umbrine.Hiring.Openings;
 using Umbrine.Hiring.Persistence;
 using Umbrine.Inference.Allowance;
@@ -21,6 +22,7 @@ internal sealed class InterviewPreparationConversations(
     IHiringChatClientFactory clients,
     IInferenceAllowance allowance,
     TimeProvider clock,
+    IInterviewMethods methods,
     InterviewPreparationWorkflowRunner workflow
 ) : IInterviewPreparationConversations
 {
@@ -78,7 +80,12 @@ internal sealed class InterviewPreparationConversations(
         if (version != request.ExpectedVersion)
             throw new HiringConflictException();
         PreparationProposalRules.ValidateParticipants(request.ParticipantIds, target);
-        var input = CreateDraftInput(target, request.Instruction, request.ParticipantIds);
+        var input = await CreateDraftInputAsync(
+            target,
+            request.Instruction,
+            request.ParticipantIds,
+            cancellationToken
+        );
         // Validate packed input before reserving quota or recording a conversation.
         ValidateInput(input);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
@@ -142,7 +149,12 @@ internal sealed class InterviewPreparationConversations(
         if (version != request.ExpectedVersion)
             throw new HiringConflictException();
         PreparationProposalRules.ValidateParticipants(request.ParticipantIds, target);
-        var input = CreateDraftInput(target, request.Instruction, request.ParticipantIds);
+        var input = await CreateDraftInputAsync(
+            target,
+            request.Instruction,
+            request.ParticipantIds,
+            cancellationToken
+        );
         ValidateInput(input);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var row = await GetOwnedConversationForUpdateAsync(
@@ -229,7 +241,12 @@ internal sealed class InterviewPreparationConversations(
             PreparationProposalRules.ValidateParticipants(row.ParticipantIds, target);
             PreparationProposalRules.Validate(
                 row.Proposal,
-                CreateDraftInput(target, "Apply reviewed preparation", row.ParticipantIds),
+                await CreateDraftInputAsync(
+                    target,
+                    "Apply reviewed preparation",
+                    row.ParticipantIds,
+                    cancellationToken
+                ),
                 CreateCatalogue(target, row.ParticipantIds).Items
             );
             await workflow.RunDecisionAsync(
@@ -356,12 +373,13 @@ internal sealed class InterviewPreparationConversations(
             throw new HiringValidationException("hiring.assistance.instruction-invalid");
     }
 
-    private static InterviewPreparationDraftInput CreateDraftInput(
+    private async Task<InterviewPreparationDraftInput> CreateDraftInputAsync(
         InterviewPreparationTarget target,
         string instruction,
-        IReadOnlyList<Guid> participantIds
+        IReadOnlyList<Guid> participantIds,
+        CancellationToken cancellationToken
     ) =>
-        new(
+        new InterviewPreparationDraftInput(
             target.Case.Candidate.Name,
             target.Case.Context,
             target.Brief,
@@ -370,7 +388,10 @@ internal sealed class InterviewPreparationConversations(
             target.Detail,
             participantIds.ToArray(),
             instruction
-        );
+        )
+        {
+            Method = await methods.GetContextAsync(cancellationToken),
+        };
 
     internal static PreparationCatalogueTools CreateCatalogue(
         InterviewPreparationTarget target,

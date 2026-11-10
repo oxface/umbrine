@@ -4,6 +4,7 @@ using Umbrine.Hiring.Authoring;
 using Umbrine.Hiring.Contracts.Authoring;
 using Umbrine.Hiring.Contracts.Criteria;
 using Umbrine.Hiring.Contracts.InterviewContent;
+using Umbrine.Hiring.Contracts.InterviewMethods;
 using Umbrine.Hiring.Persistence;
 using Umbrine.Inference.Allowance;
 
@@ -19,6 +20,7 @@ internal sealed class InterviewContentConversations(
     InterviewContentSources sources,
     InterviewContentLibraryContext library,
     InterviewContentLibraryLocks libraryLocks,
+    IInterviewMethods methods,
     InterviewContentWorkflowRunner workflow
 ) : IInterviewContentConversations
 {
@@ -341,14 +343,17 @@ internal sealed class InterviewContentConversations(
         if (selected.Length == 0)
             throw new HiringValidationException("hiring.content.criteria-required");
         InterviewContentSources.EnsureValidGuidance(selected);
-        return new(
+        return new InterviewContentDraftInput(
             revision.Context,
             revision.Kind,
             revision.ToProposal(),
             selected,
             instruction,
             await library.ReadAsync(selected, revision.ItemId, cancellationToken)
-        );
+        )
+        {
+            Method = await methods.GetContextAsync(cancellationToken),
+        };
     }
 
     private InterviewContentTranscript CreateTranscript(InterviewContentConversationRow row) =>

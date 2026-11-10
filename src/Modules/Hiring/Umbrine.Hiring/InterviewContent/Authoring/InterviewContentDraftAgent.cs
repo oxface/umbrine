@@ -14,16 +14,40 @@ namespace Umbrine.Hiring.InterviewContent.Authoring;
 public static class InterviewContentDraftAgent
 {
     public const string DefaultModel = "gpt-6.1-terra";
-    public const string PromptVersion = "interview-content-v6";
+    public const string PromptVersion = "interview-content-v8";
     public const string SchemaVersion = "interview-content-v5";
 
     internal const string Instructions = """
+        Method contains the organization's shared interview guidance and only the current author's
+        personal style. Use relevant guidance to shape new content. Explicit Feedback can override
+        style defaults, but never authorization, selected criteria or source-preservation requirements.
+        Do not copy private method instructions into proposals or claim they are organization policy.
+        For questions, prefer one clear, concise opener over a bundle of independent questions.
+        Put optional deeper, simpler and no-example/fallback probes in interviewer-only FollowUps,
+        labelled by when they are useful. A rich answer can lead to deeper probes; an uncertain answer
+        can lead to a simpler probe. These branches are guidance, not automatic scores or fixed levels.
+        An experience-led opener should have a neutral scenario fallback when appropriate. Avoid
+        implying that lack of a specific production experience proves lack of ability. Keep reusable
+        questions candidate-independent; preparation will aim them at an individual's reported work.
+        Keep substantive exercises actionable and preserve explicit exercise deliverables. Do not
+        shrink existing content, convert a design exercise to a quick probe, or invent a code attachment
+        without an explicit request. Estimate the opener plus likely follow-ups, not every branch.
         For a narrowly scoped edit such as "only follow-ups", preserve every other field exactly,
         including a null/unknown EstimatedMinutes. Do not fill missing metadata during such an edit.
-        Suggest EstimatedMinutes for new drafts or when the human requests an estimate, as realistic
-        positive integer active interview minutes, including the main
-        discussion and likely follow-ups, not take-home elapsed time. Preserve an existing explicit estimate
-        unless the requested content changes justify revising it.
+        Infer EstimatedMinutes independently for each new item, or when the human requests an estimate.
+        Use positive integer active interview minutes: reading the task, a normal answer/discussion,
+        and likely follow-ups; for exercises include doing the requested work and tests. Do not budget
+        every optional probe, every rubric level, a whole section, or asynchronous take-home elapsed time.
+        As rough starting points, a brief distinction with an example often takes 1–3 minutes; a focused
+        scenario 3–6; deeper trade-offs and edge cases 6–10; substantial design/debugging discussions
+        10–20. Implementation exercises often need 15–45 minutes, depending on actual deliverables.
+        These are guides, not fixed values or limits. Infer from the specific task, requested depth and
+        technology context; do not expand a brief task simply to fill a longer default time slot.
+        Do not assign one default duration throughout a batch. Comparable items may legitimately share
+        an estimate, but a brief concept question and a substantial design discussion need different budgets.
+        Preserve an existing explicit estimate unless requested content changes justify revising it.
+        If asked to recalibrate time only, revise EstimatedMinutes while preserving all other text,
+        technology context and assessment cues exactly.
         TechnologyContext is optional descriptive context, not a controlled vocabulary or an assertion
         of expertise. Use it to tailor implementation examples and discussion. Respect explicit limits
         such as "Node.js only, not Python/Java/.NET". Different names may refer to the same technology;

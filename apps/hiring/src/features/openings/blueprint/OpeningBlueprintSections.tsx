@@ -7,7 +7,7 @@ import { CollectionResults } from '@umbrine/ui/components/collection-results';
 import { Button } from '@umbrine/ui/components/button';
 import { TextField } from '@umbrine/ui/components/text-field';
 import { Checkbox } from '@umbrine/ui/components/checkbox';
-import { BlueprintMinutesField } from './BlueprintMinutesField';
+import { MinutesField } from '@umbrine/ui/components/minutes-field';
 import type { OpeningBlueprintEditor } from './useOpeningBlueprintEditor';
 import type { BlueprintSection } from './api';
 export function OpeningBlueprintSections({ editor }: { editor: OpeningBlueprintEditor }) {
@@ -187,7 +187,7 @@ export function OpeningBlueprintSections({ editor }: { editor: OpeningBlueprintE
             disabled={!editor.editable}
             maxLength={200}
           />
-          <BlueprintMinutesField
+          <MinutesField
             label={t(($) => $['blueprint.sectionBudget'])}
             value={section.minutes}
             onChange={(minutes) => update({ ...section, minutes })}

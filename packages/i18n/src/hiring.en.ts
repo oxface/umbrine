@@ -1,4 +1,144 @@
 export default {
+  'methods.title': 'Interview methods',
+  'methods.description':
+    'Guide question authoring and candidate preparation. Current instructions can override style defaults; assessment scope, qualifications, access and blueprint budgets still apply.',
+  'methods.organization': 'Organization method',
+  'methods.organizationHelp':
+    'Shared guidance for interview structure and style. Interview-content maintainers can edit it. For example: start with reported work, use focused probes and reserve candidate questions.',
+  'methods.personal': 'My interview method',
+  'methods.personalHelp':
+    'Only you can read these instructions. They guide your question drafting and preparation in this organization. Applying a draft shares its resulting content under the record’s permissions, not these private instructions.',
+  'methods.loading': 'Loading interview method…',
+  'methods.instructions': 'Method instructions',
+  'methods.saved': 'Method saved',
+  'methods.readOnly':
+    'Interview-content maintenance is required to change the organization method.',
+  'interviewPreparation.discussionGuide': 'Discussion guide',
+  'interviewPreparation.materialGroup': 'Selected material: {{name}}',
+  'interviewPreparation.discussionGuideHelp':
+    'Aim this material at reported work, add conditional probes, a fallback and a stopping point. These notes do not change the reusable question.',
+  'interviewPreparation.plannedMinutes': 'Minutes planned for this use',
+  'interviewPreparation.plannedMinutesHelp':
+    'Leave empty to use the library estimate. For a shorter use, explain the reduced scope in the discussion guide.',
+  'interviews.reusableQuestion': 'Reusable question or exercise',
+  'interviews.actions': 'Interview actions',
+  'interviews.controls': 'Interview controls',
+  'interviews.continueClock': 'Continue interview',
+  'interviews.discussionReference': 'Discussion reference',
+  'interviews.expandWorkspace': 'Expand workspace',
+  'interviews.exitExpanded': 'Exit expanded workspace',
+  'interviews.currentNotes': 'Notes for this discussion',
+  'interviews.clock': 'Interview clock',
+  'interviews.clockNotStarted': 'Not started',
+  'interviews.clockRunning': 'Running',
+  'interviews.clockPaused': 'Paused',
+  'interviews.clockFinished': 'Finished',
+  'interviews.startClock': 'Start clock',
+  'interviews.pauseClock': 'Pause',
+  'interviews.finishClock': 'Finish interview',
+  'interviews.sectionTime': 'Section time',
+  'interviews.questionTime': 'Question time',
+  'interviews.totalTime': 'Interview time',
+  'interviews.overBudget': 'Over the planned budget:',
+  'interviews.reviewNotes': 'Review my notes',
+  'interviews.backToInterview': 'Back to interview',
+  'interviews.notesReviewHelp':
+    'Capture or review your private notes after the interview, with or without using the clock. These notes stay private and are not submitted as feedback.',
+  'interviews.editReference': 'Edit candidate reference',
+  'interviews.saveReference': 'Save shared reference',
+  'interviews.referenceEditingHelp':
+    'Review the reference before saving. Every shared participant can read it. Private notes and the retained interview plan stay separate.',
+  'interviews.experienceReferenceHelp':
+    'Keep relevant jobs/projects brief: company or project, role, technologies, and a concrete claim worth exploring. Use reported facts, retain uncertainty, and omit unrelated personal details.',
+  'interviews.clockChanged': 'Interview clock changed',
+  'interviews.referenceUpdated': 'Candidate reference updated',
+  'interviews.currentTopic': 'Current discussion',
+  'interviews.workspace': 'Interview workspace',
+  'interviews.agenda': 'Agenda',
+  'interviews.agendaHelp':
+    'Jump to any section, question or backup. The plan is a guide; opening a question does not mark it assessed.',
+  'interviews.findQuestion': 'Find a question or topic',
+  'interviews.noQuestions': 'No prepared items match this search.',
+  'interviews.sectionOverview': 'Section discussion',
+  'interviews.hasNotes': 'Has private notes',
+  'interviews.questionNotes': 'Question notes',
+  'interviews.sectionNotes': 'Section notes',
+  'interviews.otherObservations': 'Other observations',
+  'interviews.notesLimit':
+    'The interview has reached its 500-observation limit. Existing notes remain editable.',
+  'interviews.interviewerGuidance': 'Interviewer guidance',
+  'interviews.referenceAndNotes': 'Candidate & general notes',
+  'interviews.candidateReference': 'Candidate reference',
+  'interviews.noSharedContext':
+    'No candidate reference was shared for this session. Your private general notes remain available below.',
+  'interviews.previous': 'Previous',
+  'interviews.next': 'Next',
+  'interviews.emptyAgenda':
+    'No sections were prepared. Use Candidate & general notes to capture an unstructured interview.',
+  'interviews.prepareReference': 'Prepare candidate reference from brief',
+  'interviews.reviewReferenceHelp':
+    'Choose the saved brief excerpts to share with interview participants. Review the preview; source claims and gaps are preparation context, not an assessment.',
+  'interviews.referenceTooLong':
+    'Selected excerpts exceed the shared context limit. Choose fewer assessment areas; text will not be truncated.',
+  'interviews.referencePreview': 'Shared reference preview',
+  'interviews.noBriefSelection': 'Select a summary or assessment area to preview it here.',
+  'interviews.replaceReferenceHelp':
+    'Using these excerpts replaces the Shared interview context field. You can edit that text before starting; nothing is shared until you start and explicitly share the session.',
+  'interviews.useReference': 'Use selected brief excerpts',
+  'interviews.selectionNotes': 'Selection notes',
+  'interviews.title': 'Interviews',
+  'interviews.description':
+    'Your interview sessions and interviews explicitly shared with you. Start a session from a saved candidate interview preparation.',
+  'interviews.candidate': 'Candidate',
+  'interviews.opening': 'Opening',
+  'interviews.started': 'Session created',
+  'interviews.search': 'Search interviews',
+  'interviews.loading': 'Loading interview…',
+  'interviews.empty':
+    'No interviews match. Sessions shared with your linked account will appear here.',
+  'interviews.start': 'Start interview session',
+  'interviews.startHelp':
+    'Retain the current saved preparation for this interview. Starting does not share it. You can explicitly share the session with selected interviewers afterward; their working notes remain private.',
+  'interviews.sharedContext': 'Shared interview context',
+  'interviews.contextHelp':
+    'Optional notes or selected candidate brief excerpts for participants. Only this text, candidate and Opening names, prepared sections, rubrics and selected material are shared. The private CV, screening notes and assistant conversations stay on the candidate case.',
+  'interviews.preparationRequired':
+    'Save and review the current interview preparation before starting a session.',
+  'interviews.case': 'Open candidate case',
+  'interviews.myNotes': 'My notes',
+  'interviews.plan': 'Interview plan',
+  'interviews.sharing': 'Participants & sharing',
+  'interviews.history': 'Session history',
+  'interviews.notesHistory': 'My note history',
+  'interviews.privateHelp':
+    'Only you can read these working notes and their history. Other interviewers and the organizer cannot see them. Notes save automatically.',
+  'interviews.generalNotes': 'General notes',
+  'interviews.addEvidence': 'Add evidence note',
+  'interviews.noReference': 'No reference',
+  'interviews.evidenceNumber': 'Evidence note {{count}}',
+  'interviews.section': 'Interview section',
+  'interviews.criterion': 'Assessment criterion',
+  'interviews.material': 'Question or exercise',
+  'interviews.evidenceText': 'Observed evidence',
+  'interviews.removeEvidence': 'Remove evidence note',
+  'interviews.snapshotHelp':
+    'Retained from preparation version {{version}}. Later source edits do not change this interview plan.',
+  'interviews.minutes': '{{count}} min',
+  'interviews.target': 'Opening target',
+  'interviews.backup': 'Backup material',
+  'interviews.sharingHelp':
+    'Sharing gives a linked active account access to this interview plan and shared context, plus their own private notes. It grants no access to the candidate case or shared libraries. Participants can open the session from Interviews; no email is sent.',
+  'interviews.noParticipants':
+    'No interviewers were selected in the saved preparation. You can still capture your own notes. Select participants in preparation before starting another session if sharing is needed.',
+  'interviews.shared': 'Shared with active linked account',
+  'interviews.notShared': 'Not shared',
+  'interviews.linkRequired':
+    'An active Personnel profile linked to an active organization member is required to share.',
+  'interviews.share': 'Share interview',
+  'interviews.revoke': 'Revoke access',
+  'interviews.sharingSaved': 'Interview sharing updated',
+  'interviews.notesSaved': 'Private notes saved',
+
   'screening.title': 'Screening decision',
   'screening.help':
     'A human decision for this Opening only. It does not contact the candidate or update an external recruiting system. Previous decisions remain in History.',
@@ -67,7 +207,7 @@ export default {
   'interviewPreparation.plannedTime': 'Planned material: {{minutes}} / {{budget}} min',
   'interviewPreparation.contentCoverage': 'Criteria covered by material: {{covered}} / {{total}}',
   'interviewPreparation.timeRemaining':
-    '{{minutes}} min not yet covered by known material estimates.',
+    '{{minutes}} min available for follow-ups, transitions or additional material. Spare time is not itself a coverage gap.',
   'interviewPreparation.timeOver': '{{minutes}} min over the section budget.',
   'interviewPreparation.timeMatched': 'Known material estimates match the section budget.',
   'interviewPreparation.uncoveredCriteria': 'No eligible planned material for: {{names}}.',

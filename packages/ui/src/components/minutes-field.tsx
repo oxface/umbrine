@@ -1,20 +1,25 @@
 import { useId } from 'react';
-import { Input } from '@umbrine/ui/components/input';
-export function BlueprintMinutesField({
+import { Field } from '@base-ui/react/field';
+import { Input } from './input';
+export function MinutesField({
   label,
   value,
   onChange,
   disabled,
+  description,
 }: {
   label: string;
   value?: number | string | null;
   onChange: (value: number | null) => void;
   disabled: boolean;
+  description?: string;
 }) {
   const id = useId();
   return (
-    <div className="grid gap-2">
-      <label htmlFor={id}>{label}</label>
+    <Field.Root disabled={disabled} className="grid gap-2">
+      <Field.Label htmlFor={id} className="text-sm font-medium">
+        {label}
+      </Field.Label>
       <Input
         id={id}
         type="number"
@@ -32,6 +37,11 @@ export function BlueprintMinutesField({
           }
         }}
       />
-    </div>
+      {description && (
+        <Field.Description className="m-0 text-xs text-muted-foreground">
+          {description}
+        </Field.Description>
+      )}
+    </Field.Root>
   );
 }

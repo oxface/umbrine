@@ -1,4 +1,5 @@
 using Umbrine.Contracts;
+using Umbrine.Hiring.Contracts.InterviewMethods;
 
 namespace Umbrine.Hiring.Contracts.InterviewContent;
 
@@ -76,6 +77,7 @@ public sealed record InterviewContentBatchInput(
 )
 {
     public string? TechnologyContext { get; init; }
+    public InterviewMethodContext Method { get; init; } = new("", "");
 }
 
 public sealed record InterviewContentBatchReviewRequest(InterviewContentBatchProposal Proposal);

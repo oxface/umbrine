@@ -14,7 +14,6 @@ const warningKeys = {
   'material-coverage-gap': 'interviewPreparation.warning.materialCoverageGap',
   'selected-duration-unknown': 'interviewPreparation.warning.selectedDurationUnknown',
   'selected-over-budget': 'interviewPreparation.warning.selectedOverBudget',
-  'selected-under-budget': 'interviewPreparation.warning.selectedUnderBudget',
 } as const;
 export function PreparationFeasibility({
   record,
@@ -88,7 +87,6 @@ export function PreparationFeasibility({
                 [
                   'available-shortfall',
                   'material-coverage-gap',
-                  'selected-under-budget',
                   'available-duration-unknown',
                 ].includes(code),
               ) && (

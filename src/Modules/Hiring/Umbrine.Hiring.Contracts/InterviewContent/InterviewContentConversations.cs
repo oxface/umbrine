@@ -1,3 +1,5 @@
+using Umbrine.Hiring.Contracts.InterviewMethods;
+
 namespace Umbrine.Hiring.Contracts.InterviewContent;
 
 public sealed record InterviewContentMessage(
@@ -79,6 +81,9 @@ public sealed record InterviewContentDraftInput(
     IReadOnlyList<InterviewCriterionSource> Criteria,
     string Feedback,
     InterviewContentAvoidanceContext? Library = null
-);
+)
+{
+    public InterviewMethodContext Method { get; init; } = new("", "");
+}
 
 public sealed record InterviewContentReviewRequest(InterviewContentProposal Proposal);

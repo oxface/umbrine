@@ -1,6 +1,6 @@
 import { useForm, useSelector } from '@tanstack/react-form';
 import { useEffect, useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { replaceEqualDeep, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAccount } from '@umbrine/auth';
 import { useUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
 import { blueprintApi, type Blueprint, type BlueprintContent } from './api';
@@ -19,7 +19,7 @@ export function useOpeningBlueprintEditor(
   useEffect(() => {
     form.reset(replacement);
   }, [form, replacement]);
-  const dirty = JSON.stringify(values) !== JSON.stringify(saved);
+  const dirty = replaceEqualDeep(saved, values) !== saved;
   const key = ['opening-blueprint', account.user.id, organizationSlug, initial.openingSlug];
   const acknowledge = async (result: Blueprint) => {
     await client.cancelQueries({ queryKey: key });

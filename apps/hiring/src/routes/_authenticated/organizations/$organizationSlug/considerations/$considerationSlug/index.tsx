@@ -3,8 +3,13 @@ import { ConsiderationView } from '@/features/considerations/ConsiderationView';
 export const Route = createFileRoute(
   '/_authenticated/organizations/$organizationSlug/considerations/$considerationSlug/',
 )({
-  validateSearch: (search: Record<string, unknown>): { tab?: 'preparation' | 'brief' } => ({
-    tab: search.tab === 'preparation' || search.tab === 'brief' ? search.tab : undefined,
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { tab?: 'preparation' | 'brief' | 'interviews' } => ({
+    tab:
+      search.tab === 'preparation' || search.tab === 'brief' || search.tab === 'interviews'
+        ? search.tab
+        : undefined,
   }),
   component: RouteComponent,
 });

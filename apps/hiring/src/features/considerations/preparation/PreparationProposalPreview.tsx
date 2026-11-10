@@ -82,6 +82,21 @@ export function PreparationProposalPreview({
                         }
                       </span>
                       <Markdown>{item.rationale ?? ''}</Markdown>
+                      {item.plannedMinutes != null && (
+                        <p className="m-0 text-xs text-muted-foreground">
+                          {t(($) => $['interviewPreparation.budget'], {
+                            minutes: Number(item.plannedMinutes),
+                          })}
+                        </p>
+                      )}
+                      {item.discussionGuide && (
+                        <div className="grid gap-2">
+                          <h4 className="m-0 text-sm font-medium">
+                            {t(($) => $['interviewPreparation.discussionGuide'])}
+                          </h4>
+                          <Markdown>{item.discussionGuide}</Markdown>
+                        </div>
+                      )}
                     </div>
                   ))}
                 </PreparationMaterialGroup>

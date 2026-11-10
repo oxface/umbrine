@@ -421,9 +421,10 @@ records the current executor refactor. Offline fixtures exercise the production 
 planner and specialist responses; calibration evaluates retained outputs.
 
 Interview content exposes `evals:interview-content:*` and `evals:interview-content-batches:*`
-for the same four profiles. Batch regression runs six cases with a twelve-call cap; generation uses
+for the same four profiles. Single-item regression runs seven cases with a fourteen-call cap;
+batch regression runs eight with a sixteen-call cap. Generation uses
 the configured production Terra model and a separate Sol judge. The [library implementation](../../hiring/03-interview-content-library-implementation.md#verification)
-records semantic duplicate/exclusion controls. The [timing/scope increment](../../hiring/03-interview-content-timing-and-scope.md#verification-and-evaluation) adds metadata guards, current native report locations and the latest bounded run.
+records semantic duplicate/exclusion controls. The [timing/scope increment](../../hiring/03-interview-content-timing-and-scope.md#verification-and-evaluations) adds metadata guards, focused `:timing` commands, current native report locations and the latest bounded run.
 
 `evals:blueprints:{offline,smoke,regression,calibrate}` selects `hiring-opening-blueprint`.
 The four-case regression cap is eight provider calls; four fixed judge controls use four calls.

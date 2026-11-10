@@ -48,6 +48,7 @@ internal static class PreparationProposalRules
                     )
                 )
                     throw new HiringValidationException("hiring.preparation.material-unavailable");
+                InterviewPreparationRules.ValidateUsage(material, source.Material);
             }
         }
     }

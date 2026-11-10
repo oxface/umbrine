@@ -3,6 +3,7 @@ using Umbrine.Hiring.Contracts.Candidates;
 using Umbrine.Hiring.Contracts.Considerations;
 using Umbrine.Hiring.Contracts.Criteria;
 using Umbrine.Hiring.Contracts.InterviewContent;
+using Umbrine.Hiring.Contracts.Interviews;
 using Umbrine.Hiring.Contracts.Openings;
 using Umbrine.Hiring.Contracts.OpeningTypes;
 using Umbrine.Inference.Allowance;
@@ -19,6 +20,7 @@ internal sealed class HiringExceptionHandler : IExceptionHandler
     {
         (int Status, string Code)? problem = exception switch
         {
+            InterviewSessionNotFoundException => (404, "hiring.interview.not-found"),
             CandidateNotFoundException => (404, "hiring.candidate.not-found"),
             ConsiderationNotFoundException => (404, "hiring.consideration.not-found"),
             HiringConflictException => (409, "record.conflict"),

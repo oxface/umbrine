@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import {
   BriefcaseBusinessIcon,
+  MessagesSquareIcon,
   LayersIcon,
   BookOpenIcon,
   ListChecksIcon,
@@ -24,6 +25,12 @@ export const navigationDefinitions = [
     icon: UserSearchIcon,
     to: '/organizations/$organizationSlug/candidates',
     relatedPaths: ['/organizations/$organizationSlug/considerations'],
+  },
+  {
+    id: 'interviews',
+    labelKey: 'interviews.title',
+    icon: MessagesSquareIcon,
+    to: '/organizations/$organizationSlug/interviews',
   },
   {
     id: 'interviewers',
@@ -54,6 +61,12 @@ export const navigationDefinitions = [
     labelKey: 'defaults.title',
     icon: Settings2Icon,
     to: '/organizations/$organizationSlug/settings/criteria',
+  },
+  {
+    id: 'interview-methods',
+    labelKey: 'methods.title',
+    icon: Settings2Icon,
+    to: '/organizations/$organizationSlug/settings/interview-methods',
   },
 ] as const;
 

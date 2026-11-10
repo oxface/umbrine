@@ -21,9 +21,10 @@ requires confirmation and restores the last saved preparation. Each successful s
 the candidate case’s attributable history.
 
 Selecting someone is preparation data, not an invitation or a permission grant. Existing
-creator/view-all case isolation remains in force. The current increment is a preparer-owned
-workspace; assigned participants’ case access, individual notes and independent contributions
-remain subsequent interview-workspace design. Shared candidate sources and private assistant
+creator/view-all case isolation remains in force. Preparation remains a preparer-owned workspace. The separate
+[interview-session increment](03-interview-session-implementation.md) adds explicit session sharing
+and private notes without granting candidate-case access. Independent submitted contributions remain
+subsequent work. Shared candidate sources and private assistant
 transcripts are not republished by this operation.
 
 ## Selection and feasibility
@@ -47,7 +48,7 @@ Checks on the saved preparation remain advisory:
 - Missing/unavailable participants and qualification gaps.
 - Available eligible material with known time below the section allocation.
 - Unknown duration counts, kept separate from known minutes.
-- Selected time under/over the section budget, and intended criteria without selected material.
+- Selected time over the section budget, and intended criteria without selected material.
 - Selected material that has become unavailable, and repeated items across sections.
 
 An item linked to multiple criteria contributes its duration once. Repeated selections across
@@ -56,6 +57,10 @@ section from distinct current items, not as a globally packable schedule. Unknow
 uncertainty rather than evidence of adequate time. Structural sections have no material-time
 requirement. These checks cannot prove that an interview will cover every topic or fit exactly;
 conversation depth and follow-ups remain human planning decisions.
+
+The [conversational preparation increment](03-conversational-preparation-implementation.md) adds
+per-use guides/budgets and interview-method instructions. Ordinary spare selected time is shown
+without a shortfall warning; insufficient eligible inventory remains a separate advisory check.
 
 The current checks describe the saved preparation, with an explicit prompt to save when the
 editable selection differs. No shared questions are generated, changed or published implicitly.
@@ -196,9 +201,10 @@ corrected; the final run passed. No local reset, credential automation or timeou
 used. The local AppHost was left stopped; normal startup runs the new forward migration before
 runtime hosts.
 
-Organization/personal method libraries, participant sharing, scheduling, during-interview notes
-and independent assessment remain separate slices. This increment uses existing notes for
-conversational preferences and does not create a method library.
+The subsequent [interview-session increment](03-interview-session-implementation.md) delivers
+explicit participant sharing and private during-interview notes. Organization/personal method
+libraries, scheduling and submitted independent assessment remain separate slices. Preparation
+uses existing notes for conversational preferences and does not create a method library.
 
 
 Focused commands:

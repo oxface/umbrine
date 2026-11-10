@@ -3,6 +3,7 @@ import { useTranslation } from '@umbrine/i18n';
 import type { ReactNode } from 'react';
 import './style.css';
 import { ThemeSwitcher } from './ThemeSwitcher';
+import type { ContentLayout } from './content-layout';
 
 export function AppShell({
   brand,
@@ -12,6 +13,7 @@ export function AppShell({
   portalNavigation,
   footer,
   children,
+  contentLayout = 'standard',
 }: {
   brand: ReactNode;
   account?: ReactNode;
@@ -20,11 +22,12 @@ export function AppShell({
   portalNavigation?: ReactNode;
   footer?: ReactNode;
   children: ReactNode;
+  contentLayout?: ContentLayout;
 }) {
   const { t } = useTranslation('common');
 
   return (
-    <div className="app-shell">
+    <div className="app-shell" data-layout={contentLayout}>
       <header className="topbar">
         <div className="topbar__primary flex min-w-0 items-center gap-2 sm:gap-5">
           {portalNavigation}
@@ -42,7 +45,9 @@ export function AppShell({
           {account}
         </div>
       </header>
-      <main className="app-shell__content">{children}</main>
+      <main className="app-shell__content" data-layout={contentLayout}>
+        {children}
+      </main>
       {footer && <footer>{footer}</footer>}
     </div>
   );

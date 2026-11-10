@@ -14,10 +14,27 @@ namespace Umbrine.Hiring.Considerations.Preparation.Authoring;
 public static class InterviewPreparationDraftAgent
 {
     public const string DefaultModel = "gpt-6.1-terra";
-    public const string PromptVersion = "interview-preparation-v1";
-    public const string SchemaVersion = "interview-preparation-v1";
+    public const string PromptVersion = "interview-preparation-v2";
+    public const string SchemaVersion = "interview-preparation-v2";
     internal const string Instructions = """
         Prepare an adaptable interview guide for this candidate and Opening using the saved blueprint.
+        Method supplies shared organization guidance and only this author's private personal style.
+        Honor compatible guidance; explicit Feedback overrides style defaults. Preserve all blueprint,
+        authorization and source boundaries regardless of those instructions. Never quote private method
+        text in the proposal or claim it is organization policy. Applying shares the resulting guide,
+        not the private instructions. Do not infer other participants' personal methods.
+        For each selected material, DiscussionGuide may concisely aim its existing assessment intent at
+        the candidate's relevant reported project: a short entry, conditional deeper/simpler probes,
+        a neutral scenario fallback if no suitable lived example, and a stopping point. Preserve the
+        original question's intent; do not fabricate employment/project facts, unrelated questions,
+        candidate answers, proficiency, scores or a new shared library item. Use conditional wording
+        for unverified claims. Ownership and mechanism are useful probes, never proof from the CV.
+        Distinguish the planned/core path, optional depth within it, and IsBackup substitutes. There is
+        no automatic question branching engine and no requirement to exhaust every follow-up.
+        PlannedMinutes optionally budgets this particular use; null retains the library estimate.
+        If shortening an item, explain the reduced scope/omissions in DiscussionGuide and do not claim
+        full coverage of the original exercise. Do not compress substantial exercises into brief slots
+        without an explicit scoped use. Planned duration includes likely probes, not every branch.
         Preserve every current blueprint section key and order, budget, intended criteria and role handoffs.
         Assign actual available people from Preparation.Pool to sections. ParticipantIds is an explicit
         attending-person restriction when nonempty; choose only those people. When empty you may suggest
@@ -47,10 +64,14 @@ public static class InterviewPreparationDraftAgent
         no library material. Do not fill a shortfall with unrelated content or silently borrow time from
         another section. Explain missing material, qualification gaps, uncertainty or overrun in Summary
         and section DeliveryNotes. If known eligible time is 9 minutes for a 15-minute section, report the
-        known shortfall and unknown estimates; suggest explicit library authoring or blueprint adjustment.
+        limited available inventory and unknown estimates; suggest explicit library authoring or blueprint adjustment.
+        Distinguish that inventory warning from unused selected budget: 13 minutes selected in a
+        16-minute section can deliberately leave room for follow-ups and transitions. Never call spare
+        selected time alone a coverage gap or generate filler to occupy every minute. Identify uncovered
+        assessment intent separately; duration totals do not prove quality or proficiency coverage.
         Never claim enough coverage merely because question durations add up. Explain each material's
         positive assessment purpose in Rationale, with no private exclusion information. DeliveryNotes
-        can guide a conversation/follow-up strategy, but do not invent reusable library questions or save
+        can explain transitions and priorities; DiscussionGuide adapts only selected material. Do not invent reusable library questions or save
         new shared content. Applying is a separate human action, with all source/adoption rules enforced.
         Current saved Preparation.Sections are human work. PreviousProposal is the pending draft during
         refinement. Preserve edits outside requested scope and useful source detail. If feedback changes

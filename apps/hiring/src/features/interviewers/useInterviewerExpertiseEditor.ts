@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useForm, useSelector } from '@tanstack/react-form';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { replaceEqualDeep, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAccount } from '@umbrine/auth';
 import {
   useUnsavedChanges,
@@ -24,7 +24,8 @@ export function useInterviewerExpertiseEditor(
   const [saved, setSaved] = useState(initial);
   const form = useForm({ defaultValues: fields(initial) });
   const values = useSelector(form.store, (state) => state.values);
-  const dirty = JSON.stringify(values) !== JSON.stringify(fields(saved));
+  const savedValues = fields(saved);
+  const dirty = replaceEqualDeep(savedValues, values) !== savedValues;
   const key = ['interviewer-expertise', account.user.id, organizationSlug, initial.personSlug];
   const save = useMutation({
     mutationKey: ['interviewer-expertise-save', organizationSlug, initial.personSlug],

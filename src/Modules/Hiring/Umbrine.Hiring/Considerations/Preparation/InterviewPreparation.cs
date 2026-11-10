@@ -112,6 +112,8 @@ internal sealed class PreparedMaterialRow
     public Guid PersonId { get; private set; }
     public bool IsBackup { get; private set; }
     public string Rationale { get; private set; } = "";
+    public string DiscussionGuide { get; private set; } = "";
+    public int? PlannedMinutes { get; private set; }
     public int Position { get; private set; }
 
     internal static PreparedMaterialRow Create(
@@ -131,6 +133,8 @@ internal sealed class PreparedMaterialRow
             PersonId = item.PersonId,
             IsBackup = item.IsBackup,
             Rationale = item.Rationale,
+            DiscussionGuide = item.DiscussionGuide ?? "",
+            PlannedMinutes = item.PlannedMinutes,
             Position = position,
         };
 }

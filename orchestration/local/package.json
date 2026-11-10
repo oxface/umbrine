@@ -3,12 +3,13 @@
   "private": true,
   "packageManager": "npm@12.0.2",
   "scripts": {
-    "start": "aspire start --apphost Umbrine.Local.AppHost.csproj --non-interactive",
+    "start": "cross-env DOTNET_USE_POLLING_FILE_WATCHER=1 aspire start --apphost Umbrine.Local.AppHost.csproj --non-interactive",
     "stop": "aspire stop --apphost Umbrine.Local.AppHost.csproj --non-interactive",
     "wait": "aspire wait organization-portal --apphost Umbrine.Local.AppHost.csproj --non-interactive",
-    "aspire": "aspire"
+    "aspire": "cross-env DOTNET_USE_POLLING_FILE_WATCHER=1 aspire"
   },
   "devDependencies": {
-    "@microsoft/aspire-cli": "13.6.4"
+    "@microsoft/aspire-cli": "13.6.4",
+    "cross-env": "10.1.0"
   }
 }

@@ -1,4 +1,18 @@
 export default {
+  'hiring.methods.invalid': 'Keep interview method instructions within 16,000 characters.',
+  'hiring.preparation.usage-guide-required':
+    'Explain the reduced scope in the discussion guide before shortening this material’s planned time.',
+  'hiring.interview.clock-invalid':
+    'The interview clock cannot make that change. Refresh and try again.',
+  'hiring.interview.not-found': 'This interview is unavailable or has not been shared with you.',
+  'hiring.interview.account-unavailable':
+    'Link this interviewer to an active organization account before sharing.',
+  'hiring.interview.context-invalid': 'Keep shared interview context within 128,000 characters.',
+  'hiring.interview.preparation-required':
+    'Save interview preparation with at least one section before starting.',
+  'hiring.interview.participant-invalid': 'Select a participant from this saved interview plan.',
+  'hiring.interview.notes-invalid': 'Check evidence references and note lengths before saving.',
+
   'hiring.screening.invalid': 'Check the screening decision and try again.',
   'hiring.screening.reason-required': 'A reason is required for rejection or reconsideration.',
 

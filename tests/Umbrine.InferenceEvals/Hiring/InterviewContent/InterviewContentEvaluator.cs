@@ -11,7 +11,9 @@ public sealed class InterviewContentEvaluator(
     InterviewContentDraftInput input,
     bool preservePrompt,
     int? expectedMinutes = null,
-    bool preserveDuration = false
+    bool preserveDuration = false,
+    InterviewDurationRange? expectedTiming = null,
+    bool preserveText = false
 ) : IEvaluator
 {
     public IReadOnlyCollection<string> EvaluationMetricNames =>
@@ -46,16 +48,36 @@ public sealed class InterviewContentEvaluator(
             FunctionEvaluator.Create(
                 "DurationEstimate",
                 (string text) =>
-                    preserveDuration
-                        ? Read(text)?.Text.EstimatedMinutes
-                            == input.CurrentDraft.Text.EstimatedMinutes
-                        : expectedMinutes is null
-                            || Read(text)?.Text.EstimatedMinutes == expectedMinutes
+                    Read(text) is { } proposal
+                    && (
+                        preserveDuration
+                            ? proposal.Text.EstimatedMinutes
+                                == input.CurrentDraft.Text.EstimatedMinutes
+                            : (
+                                expectedMinutes is null
+                                || proposal.Text.EstimatedMinutes == expectedMinutes
+                            )
+                                && (
+                                    expectedTiming is null
+                                    || expectedTiming.Includes(proposal.Text.EstimatedMinutes)
+                                )
+                                && (
+                                    !string.IsNullOrEmpty(input.CurrentDraft.Text.Prompt)
+                                    || proposal.Text.EstimatedMinutes > 0
+                                )
+                    )
             ),
             FunctionEvaluator.Create(
                 "HumanFieldPreservation",
                 (string text) =>
                     Read(text) is { } proposal
+                    && (
+                        !preserveText
+                        || proposal.Text with
+                        {
+                            EstimatedMinutes = input.CurrentDraft.Text.EstimatedMinutes,
+                        } == input.CurrentDraft.Text
+                    )
                     && (
                         !preservePrompt
                         || (
