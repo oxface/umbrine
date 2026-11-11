@@ -1,6 +1,12 @@
 import { expect, test } from '@playwright/test';
 import { register } from './identity';
-import { organizationOrigin, personnelOrigin, hiringOrigin, operatorOrigin } from './environment';
+import {
+  organizationOrigin,
+  personnelOrigin,
+  hiringOrigin,
+  growthOrigin,
+  operatorOrigin,
+} from './environment';
 import { setTimeout } from 'node:timers/promises';
 
 test('protected deep links start sign-in in the correct realm before child data loads @smoke', async ({
@@ -16,6 +22,7 @@ test('protected deep links start sign-in in the correct realm before child data 
     [organizationOrigin, '/organizations/guard-probe?section=history', 'umbrine'],
     [personnelOrigin, '/organizations/guard-probe/people', 'umbrine'],
     [hiringOrigin, '/organizations/guard-probe/criteria', 'umbrine'],
+    [growthOrigin, '/organizations/guard-probe/skills', 'umbrine'],
     [operatorOrigin, '/installation', 'umbrine-workforce'],
   ]) {
     const login = page.waitForRequest((request) => {

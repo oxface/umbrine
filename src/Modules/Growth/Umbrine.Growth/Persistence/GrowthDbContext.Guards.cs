@@ -1,0 +1,99 @@
+using Gloaming.Auditing.EntityFrameworkCore;
+using Gloaming.Persistence.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
+using Umbrine.Growth.Framework;
+
+namespace Umbrine.Growth.Persistence;
+
+public sealed partial class GrowthDbContext
+{
+    private void ValidateChanges()
+    {
+        this.ValidateTenantChanges(() => RequiredOrganization);
+        this.ValidateAuditChanges();
+        foreach (
+            var entry in ChangeTracker
+                .Entries<SkillRevisionRow>()
+                .Where(x => x.State is EntityState.Modified or EntityState.Deleted)
+        )
+            if (entry.OriginalValues.GetValue<bool>(nameof(SkillRevisionRow.IsPublished)))
+                throw new InvalidOperationException(
+                    "Published Growth skill revisions are immutable."
+                );
+        foreach (
+            var entry in ChangeTracker
+                .Entries<TargetProfileRevisionRow>()
+                .Where(x => x.State is EntityState.Modified or EntityState.Deleted)
+        )
+            if (entry.OriginalValues.GetValue<bool>(nameof(TargetProfileRevisionRow.IsPublished)))
+                throw new InvalidOperationException(
+                    "Published Growth profile revisions are immutable."
+                );
+    }
+
+    private (Guid Id, int Revision)[] ChangedSkillRevisions() =>
+        ChangeTracker
+            .Entries<SkillLevel>()
+            .Where(x => x.State is EntityState.Added or EntityState.Modified or EntityState.Deleted)
+            .Select(x => (x.Entity.SkillId, x.Entity.Revision))
+            .Concat(
+                ChangeTracker
+                    .Entries<SkillPoint>()
+                    .Where(x =>
+                        x.State is EntityState.Added or EntityState.Modified or EntityState.Deleted
+                    )
+                    .Select(x => (x.Entity.SkillId, x.Entity.Revision))
+            )
+            .Distinct()
+            .ToArray();
+
+    private (Guid Id, int Revision)[] ChangedProfileRevisions() =>
+        ChangeTracker
+            .Entries<TargetProfileRequirement>()
+            .Where(x => x.State is EntityState.Added or EntityState.Modified or EntityState.Deleted)
+            .Select(x => (x.Entity.ProfileId, x.Entity.Revision))
+            .Distinct()
+            .ToArray();
+
+    private IQueryable<SkillRevisionRow> PublishedSkillOwners((Guid Id, int Revision)[] changed)
+    {
+        var ids = changed.Select(x => x.Id).Distinct().ToArray();
+        return SkillRevisions
+            .AsNoTracking()
+            .IgnoreAutoIncludes()
+            .Where(x => x.IsPublished && ids.Contains(x.SkillId));
+    }
+
+    private IQueryable<TargetProfileRevisionRow> PublishedProfileOwners(
+        (Guid Id, int Revision)[] changed
+    )
+    {
+        var ids = changed.Select(x => x.Id).Distinct().ToArray();
+        return ProfileRevisions
+            .AsNoTracking()
+            .IgnoreAutoIncludes()
+            .Where(x => x.IsPublished && ids.Contains(x.ProfileId));
+    }
+
+    private static void RejectPublishedSkillChanges(
+        (Guid Id, int Revision)[] changed,
+        SkillRevisionRow[] published
+    )
+    {
+        var keys = published.Select(x => (x.SkillId, x.Number)).ToHashSet();
+        if (changed.Any(keys.Contains))
+            throw new InvalidOperationException("Published Growth skill rubrics are immutable.");
+    }
+
+    private static void RejectPublishedProfileChanges(
+        (Guid Id, int Revision)[] changed,
+        TargetProfileRevisionRow[] published
+    )
+    {
+        var keys = published.Select(x => (x.ProfileId, x.Number)).ToHashSet();
+        if (changed.Any(keys.Contains))
+            throw new InvalidOperationException(
+                "Published Growth profile requirements are immutable."
+            );
+    }
+}

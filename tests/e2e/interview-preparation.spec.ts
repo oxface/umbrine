@@ -3,7 +3,7 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { copyFile, chmod, mkdir, readFile, rm } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
-import { organizationOrigin, personnelOrigin, hiringOrigin } from './environment';
+import { organizationOrigin, personnelOrigin, hiringOrigin, growthOrigin } from './environment';
 import { fundOrganization } from './workforce';
 import { expectNoHorizontalOverflow } from './layout';
 import type { components } from '../../packages/api-client/src/generated/api';
@@ -30,6 +30,7 @@ test('Candidate interview preparation selects named people and published materia
         UMBRINE_REVIEW_ORGANIZATION_ORIGIN: organizationOrigin,
         UMBRINE_REVIEW_PERSONNEL_ORIGIN: personnelOrigin,
         UMBRINE_REVIEW_HIRING_ORIGIN: hiringOrigin,
+        UMBRINE_REVIEW_GROWTH_ORIGIN: growthOrigin,
         UMBRINE_REVIEW_IDENTITY_ORIGIN: process.env.UMBRINE_E2E_IDENTITY_ORIGIN,
       },
     }).catch(async (error: unknown) => {

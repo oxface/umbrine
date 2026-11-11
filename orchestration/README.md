@@ -57,7 +57,7 @@ Its wiring is split into:
 
 - `UmbrineTopology.cs`: explicit composition of the current application graph.
 - `Infrastructure.cs`: PostgreSQL, pgAdmin, runtime credentials and Azurite.
-- `CustomerApplications.cs`: finite Migrator, customer backend and Organization/Personnel/Hiring portals.
+- `CustomerApplications.cs`: finite Migrator, customer backend and Organization/Personnel/Hiring/Growth portals.
 - `Identity.cs`: Keycloak and each portal's exact OIDC callbacks.
 - `Mail.cs`: shared Mailpit inbox, application SMTP settings and configured invitation-link origin.
 - `AppHostProfile.cs`: stable local ports, dynamic E2E endpoints, database name and persistence choices.
@@ -99,6 +99,7 @@ retains a separate launch-profile port, while native test hosting disables the d
 | Backend HTTPS / HTTP | 17444 / 17080 | Dynamic |
 | Personnel portal HTTPS | 17445 | Dynamic |
 | Hiring portal HTTPS | 17446 | Dynamic |
+| Growth portal HTTPS | 17449 | Dynamic |
 | Keycloak (HTTPS with Aspire developer certificate) | 17081 | Dynamic |
 | Keycloak management | 17082 | Dynamic |
 | PostgreSQL | 17032 | Dynamic |
@@ -338,12 +339,27 @@ round trip; sharing an existing application cookie would hide this configuration
 
 Open `https://localhost:17445` locally; E2E receives a dynamic portal URL. The Organization portal links to the same selected organization in Personnel. Business-grant administrators assign **View people** or **Manage people** in Organization; these permissions are independent of technical administration. The Server uses one restricted `umbrine_customer` connection across its selected modules; the finite Migrator applies both schemas and module-owned grants before runtime startup. The email Worker keeps a separate restricted login. Orchestration supplies complete connection strings; runtime hosts do not merge passwords separately.
 
-Fresh Keycloak imports allow Organization, Personnel and Hiring portals. Existing local realms are not updated by import: retain the Organization callback and add `https://localhost:17445/signin-oidc` to the `umbrine-customer` client's valid redirect URIs. Under valid post-logout redirect URIs, retain `https://localhost:17443/signout-callback-oidc` and add `https://localhost:17445/signout-callback-oidc`. Keep the existing client secret and all accounts. Also add `https://localhost:17446/signin-oidc` and `https://localhost:17446/signout-callback-oidc` for Hiring. Both manual and native-hosted E2E inject their allocated endpoint URLs into the disposable realm import.
+Fresh Keycloak imports allow Organization, Personnel, Hiring and Growth portals. Existing local realms are not updated by import: retain the Organization callback and add `https://localhost:17445/signin-oidc` to the `umbrine-customer` client's valid redirect URIs. Under valid post-logout redirect URIs, retain `https://localhost:17443/signout-callback-oidc` and add `https://localhost:17445/signout-callback-oidc`. Keep the existing client secret and all accounts. Also add `https://localhost:17446/signin-oidc` and `https://localhost:17446/signout-callback-oidc` for Hiring. Both manual and native-hosted E2E inject their allocated endpoint URLs into the disposable realm import.
+
+## Growth portal
+
+Open `https://localhost:17449` locally. Growth uses the shared customer API and identity client;
+the Apps menu links to the selected organization. Assign **View Growth framework** or
+**Maintain Growth framework** through Organization business grants to read or author skills,
+target profiles and tags. Technical administration alone does not grant framework access.
+
+For a persisted local realm, retain its existing callbacks and add
+`https://localhost:17449/signin-oidc` to valid redirect URIs and
+`https://localhost:17449/signout-callback-oidc` to valid post-logout redirect URIs. Apply the
+Growth schema through the finite migrator using the existing migration workflow above.
+Fresh disposable E2E realms and databases receive both configurations automatically.
+See the [framework implementation](../docs/growth/03-framework-implementation.md) for the
+delivered increment and remaining roadmap/PPR boundary.
 
 ## Hiring and inference
 
 The shared topology now composes `hiring-portal` beside Organization and Personnel, and passes
-all three public origins to their application menus. E2E readiness includes the Hiring portal.
+all four public origins to their application menus. E2E readiness includes the Hiring portal.
 The finite Playwright resource receives its native endpoint reference.
 
 E2E explicitly selects a deterministic inference transport with real persisted allowance enforcement, restricted to

@@ -12,6 +12,7 @@ internal static class BrowserReview
         var repository = Path.GetFullPath("../..", builder.AppHostDirectory);
         var organization = builder.CreateResourceBuilder<ViteAppResource>("organization-portal");
         var personnel = builder.CreateResourceBuilder<ViteAppResource>("personnel-portal");
+        var growth = builder.CreateResourceBuilder<ViteAppResource>("growth-portal");
         var hiring = builder.CreateResourceBuilder<ViteAppResource>("hiring-portal");
         var identity = builder.CreateResourceBuilder<ContainerResource>("identity");
         var review = builder
@@ -34,6 +35,11 @@ internal static class BrowserReview
             )
             .WaitFor(organization)
             .WaitFor(personnel)
+            .WithEnvironment(
+                "UMBRINE_REVIEW_GROWTH_ORIGIN",
+                growth.GetEndpoint("http", KnownNetworkIdentifiers.LocalhostNetwork)
+            )
+            .WaitFor(growth)
             .WaitFor(hiring)
             .ExcludeFromManifest();
 

@@ -21,7 +21,7 @@ generated_code = true
 # Test names use Unit_Behavior_ExpectedResult.
 dotnet_diagnostic.CA1707.severity = none
 
-[src/Modules/{Hiring,Personnel}/**/*.cs]
+[src/Modules/{Hiring,Personnel,Growth}/**/*.cs]
 # Extend this scope as other modules adopt the async naming cleanup.
 dotnet_naming_symbols.async_methods.applicable_kinds = method
 dotnet_naming_symbols.async_methods.required_modifiers = async

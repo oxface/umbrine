@@ -75,6 +75,8 @@ Maintenance authority, defaults, detailed date validation and the treatment of p
 
 Personnel's people-management views include the employee's current confirmed skill levels, connected to the [approved performance review assessments](../growth/02-reviews.md#contributions-consolidation-and-approval) that inform them. Framework maintainers control the [skill-level rubrics](../growth/02-development.md#framework-publication); the rubric definition, a review's assessment and the employee's currently recognized proficiency are distinct concepts.
 
+An independently confirmed, externally sourced [starting baseline](../growth/02-development.md#starting-from-previous-assessments) can also establish recognized levels without recreating a historical PPR. Growth retains the source rating, assessment date, explicit rubric mapping, confirming actor and confirmation history. Personnel presents that provenance distinctly from a native approved review. Self-reported provisional ratings do not establish confirmed Personnel levels, and a coarse prior rating does not fabricate detailed rubric-point findings.
+
 When Growth's final business approval [closes the performance review](../growth/02-reviews.md#closure-and-subsequent-assessments), Personnel applies its explicitly confirmed full skill levels without a separate HR approval. Retain the source review, rubric revision and assessment date, respecting the source access rules. Growth's finalized assessment remains authoritative for the level that review confirmed; Personnel does not independently edit a copy of that judgment. Employment decisions remain separately authorized Personnel actions.
 
 A later approved and closed review that deliberately reassesses a skill against unchanged requirements may confirm a higher or lower current level. Preserve the earlier confirmations, evidence, rubric context and attribution in assessment history.
@@ -85,7 +87,7 @@ A review that omits a skill or leaves it unassessed does not replace that skill'
 
 Reconsider an earlier judgment through Growth's [ordinary new assessment process](../growth/02-reviews.md#closure-and-subsequent-assessments), normally after the previous review is closed. The new assessment can focus on the relevant requirements and establish a new confirmation of current proficiency. Preserve prior closed reviews and their assessment context.
 
-Current skill-level changes come from explicit approved full-level confirmations in the new assessment. Reusing earlier evidence or explaining why it needs reconsideration does not rewrite the source review.
+After starting-baseline setup, reassessed skill-level changes come from explicit approved full-level confirmations in the new assessment. Reusing earlier evidence or explaining why it needs reconsideration does not rewrite the source review or external baseline source.
 
 ## Organization structure
 

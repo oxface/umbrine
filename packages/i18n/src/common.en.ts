@@ -1,4 +1,7 @@
 export default {
+  'customerApplications.growth': 'Growth',
+  'permission.growth.framework.view': 'View Growth framework',
+  'permission.growth.framework.maintain': 'Maintain Growth framework',
   'markdown.controls': '{{field}} display and formatting',
   'markdown.edit': 'Edit source',
   'markdown.preview': 'Preview',

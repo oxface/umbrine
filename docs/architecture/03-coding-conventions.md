@@ -113,7 +113,8 @@ value types just to use a mapping API.
 Feature folders own business UI, hooks and transport; thin routes adapt URL state. Follow the
 existing [frontend ownership and shared UI conventions](03-ui-and-calendar.md#frontend-ownership-and-routing).
 Prefer shared shadcn Base UI components, Tailwind and semantic theme tokens before creating a
-custom primitive. Shared package presentation stays independent of portal business/account state.
+custom primitive. The shared customer shell owns common session/organization navigation;
+feature-specific account state and business operations stay in their owning applications.
 
 Use the shared TanStack Table collection composition for interactive record lists, sorting,
 filtering, visibility and paging. Use TanStack Form for business-form values, touched state and

@@ -1,10 +1,18 @@
 # Technical dependencies for the employee–mentor loop
 
-Design map recorded on 16 October 2026 for the [selected journey's business actions](02-first-internal-journey.md#selected-outcome). Its scope is the ordinary objective/completion transitions; [current workflow design includes AI-assisted drafting](02-first-internal-journey.md#assistance-sequence). Existing decisions remain in their linked authoritative documents. Interface needs remain design work, not implemented contracts or completed research.
+Design map for the [selected journey's business actions](02-first-internal-journey.md#selected-outcome). Its scope is the ordinary objective/completion transitions; [current workflow design includes AI-assisted drafting](02-first-internal-journey.md#assistance-sequence). Existing decisions remain in their linked authoritative documents. Growth interface needs remain design work, not implemented contracts or completed research.
 
 ## Settled baseline
 
 Growth owns [objective agreement, completion claims and judgments](02-development.md), including [coordinator-managed assignments and approver handover](02-development.md#mentoring-and-approver-assignments). The [module/host architecture](../architecture/03-structure-and-stack.md#modules-contracts-and-hosts) already establishes module-owned persistence, Contracts and thin host endpoints. The selected stack and repository shape do not need another decision for this journey.
+
+## Reusing Hiring mechanisms
+
+Use the delivered Hiring patterns as implementation evidence for stable definition identities and published revisions, optimistic editing, retained assessment inputs, explicit publication/application and source-version checks. Keep Growth skills, objective judgments and formal review outcomes in Growth-owned aggregates and permission-aware contracts; similar labels do not make them Hiring criteria or interview reports.
+
+Reuse the existing shared inference allowance, Microsoft Agent Framework execution, persisted private conversations/checkpoints and assistant UI mechanisms. Growth owns its prompts, context selection, typed proposals, domain validation and business effects. The [inference implementation guide](../architecture/implementation/03-inference-evals-implementation.md) and [API reference](../architecture/implementation/03-agent-framework-api.md) govern agent implementation; [authoring composition](../hiring/03-authoring-composition.md) records the delivered reuse pattern.
+
+Hiring's delivered independent report publication does not supply Growth's staged contribution collection, coverage resolution, focused returns or human consolidation. Those need Growth-specific design. Do not introduce a shared Hiring/Growth assessment aggregate or general review engine merely because both use rubrics and assisted drafts. Definition-revision adoption and focused contribution returns also remain distinct operations under their owning business rules.
 
 ## Actors and authorization checks
 
@@ -12,7 +20,8 @@ These are business responsibilities, not a selected fixed-role implementation. [
 
 | Actor | Work in this journey | Checks the design must express |
 | --- | --- | --- |
-| Employee | Prepare objectives, seek agreement, submit/revise completion claims | Acting for the correct linked person; permitted objective; applicable agreement, claim revision and transition state. |
+| Employee | Prepare/self-track objectives, seek agreement, submit/revise completion claims | Acting for the correct linked person; distinguish self-completion from accepted work; permitted objective, agreement, claim revision and transition state. |
+| Baseline confirmer | Confirm an externally sourced starting assessment | Source/date/rubric mapping, scoped confirmation permission, independent actor by default and external provenance without invented native review history. |
 | Mentor | Follow the assigned mentee's roadmap across objectives and completion claims | Mentoring assignment plus relevant Growth read permission; source-specific restrictions and review-feedback boundaries; objective approval still requires its separate designation and permission. |
 | Objective approver | Agree planned work; accept or return claims | Designation for this objective plus approval permission; relevant agreement and submitted claim revision; permitted evidence access. |
 | Growth coordinator | Assign/change mentors and objective approvers; follow assignments and pending-work status | Permitted coordination scope and assignment-management authority; eligible participants; detailed roadmap/evidence reads need separate permission; pending work continues under the agreed handover rules. |
@@ -27,7 +36,7 @@ Module names below express ownership already documented; exact packaging of shar
 | Owner / dependency | Needed interaction | Status |
 | --- | --- | --- |
 | Access and organization admission | Establish admitted actor/organization and applicable permissions/availability for Growth operations. | Separation is settled; permission evaluation, authoritative grant relationships and revocation/query behavior depend on [existing research](../architecture/03-structure-and-stack.md). |
-| Personnel | Resolve the authorized person/account association needed for employee actions and participant selection, without exposing unrelated HR details. | Independent lifecycles and explicit linking are settled; trusted linking and the narrow lookup interface need design. Unlinked people must not block unrelated preparation. |
+| Personnel | Resolve the authorized person/account association needed for employee actions and participant selection, without exposing unrelated HR details; present approved review levels and independently confirmed starting baselines. | Independent lifecycles, explicit linking and confirmed-level meanings are settled; Growth-specific lookups/result contracts need design. Unlinked people must not block unrelated preparation. |
 | Growth | Expose objective preparation/agreement/cancellation, claim submission/revision, decisions and permitted reads with revision context. | Business ownership and transitions are settled; concrete inputs/results, concurrency handling and authorization integration need design. |
 | Personal work | Present Growth-owned pending responsibilities in the Employee inbox and link to the permitted action. | [Shared meaning/ownership](../platform/02-personal-work.md) and [objective/claim handoff events](02-development.md#inbox-handoffs) are settled; projection/interface, packaging, delivery preferences and notification delivery need design. An inbox entry cannot authorize an action. |
 | Evidence storage | Associate permitted attachments/references with Growth work and retrieve them for authorized participants. | [Business-record ownership](../platform/02-data-and-content.md#attachments-and-definition-content) is settled; formats, limits, file interfaces and access to referenced sources need design. |
@@ -53,6 +62,6 @@ Growth enforces its transition and resource checks for every admitted caller. Ev
 
 ## Evidence and next design work
 
-Access/resource-authorization and tenancy/RLS results remain expected before active development. Identity federation/linking needs design and cloud rehearsal, and adopted Foundry/Gloaming revisions need verification; [research status](../architecture/03-structure-and-stack.md) and [identity evidence limits](../architecture/03-identity-and-isolation.md#evidence-and-open-questions) own those qualifications. This map does not resolve them.
+The foundation now supplies live Access permission evaluation, native tenant filters/save guards and explicit Personnel/account linking. The [framework increment](03-framework-implementation.md) uses those mechanisms for organization-wide catalogue permissions. Employee/mentor relationship predicates, narrow Growth/Personnel contracts and consumer isolation/revocation tests remain implementation work for this objective loop. Delivered research is distinct from these consumer obligations; [identity evidence limits](../architecture/03-identity-and-isolation.md#evidence-and-open-questions) retain cloud/deployment qualifications without making production federation a prerequisite for local Growth development.
 
 Refine the example into the smallest module interfaces once the relevant research results and consumer design are available. Resolve actual policy choices as they arise; keep authorization-engine alternatives attached to the existing research. Formal review consolidation and reassessment, technology profiles and business completion review remain separate from this bounded transition example. The required AI workflows and their interfaces need corresponding design alongside these business actions; this map does not yet describe them.

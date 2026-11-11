@@ -51,6 +51,16 @@ formatting and editor search exclude it.
 
 Applications provide typed, translated navigation items from their own definitions arrays;
 `@umbrine/app-shell` renders the shared responsive menu and matches active path segments.
+`createPortalShell` supplies the complete customer shell from an application ID,
+injected environment and organization loader, with optional feature-menu and organization-destination
+adapters. It owns session/recovery presentation, the account-scoped organization query, organization
+route context, switching, app discovery, account controls, unsaved-change protection and the routed outlet. Transport and
+feature-specific queries remain application-owned. Its catalogue owns cross-portal entry links
+and their origin keys. The organization query keeps the shared `['organizations', actorId]` cache
+identity and runs only after session success; the cache instance remains the portal's QueryClient.
+The shell reads active router matches for the organization and uses native navigation so unsaved
+changes still block organization switches. Manage organizations opens the Organization portal.
+Customer app discovery excludes the separate workforce portal.
 Organization switching returns to the current feature's collection/settings destination, without
 carrying an individual record into another organization. Single-destination portals need no
 artificial menu. This is a lightweight ownership convention, not the full Feature-Sliced Design

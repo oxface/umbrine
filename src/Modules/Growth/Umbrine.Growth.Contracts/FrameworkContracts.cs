@@ -1,0 +1,234 @@
+using System.Text.Json;
+using Umbrine.Contracts;
+
+namespace Umbrine.Growth.Contracts;
+
+public static class GrowthPermissions
+{
+    public const string ViewFramework = "growth.framework.view";
+    public const string MaintainFramework = "growth.framework.maintain";
+}
+
+public sealed record GrowthVersion(long ExpectedVersion);
+
+public sealed record RubricPointDraft(string Key, string Description, decimal? RequiredXp);
+
+public sealed record SkillLevelDraft(
+    string Key,
+    string Label,
+    string Description,
+    IReadOnlyList<RubricPointDraft> Points,
+    bool IncludesLowerLevels = true,
+    string LowerLevelExceptions = ""
+);
+
+public sealed record SkillDraft(
+    string Name,
+    string Description,
+    string SourceText,
+    IReadOnlyList<SkillLevelDraft> Levels
+);
+
+public sealed record SkillRevision(int Number, SkillDraft Content, bool IsPublished);
+
+public sealed record SkillSummary(string Slug, string Name, bool HasDraft, int? PublishedRevision);
+
+public sealed record SkillDetail(
+    Guid Id,
+    string Slug,
+    long Version,
+    SkillRevision? Draft,
+    SkillRevision? Published,
+    IReadOnlyList<int> PublishedRevisions,
+    IReadOnlyList<Guid> TagIds
+);
+
+public sealed record SaveSkillDraft(SkillDraft Content, long ExpectedVersion);
+
+public sealed record SetSkillTags(IReadOnlyList<Guid> TagIds, long ExpectedVersion);
+
+public sealed record SkillTag(Guid Id, string Name, string Group, long Version);
+
+public sealed record SaveSkillTag(string Name, string Group, long ExpectedVersion);
+
+public sealed record CreateSkillTag(string Name, string Group);
+
+public sealed record ProfileRequirement(string SkillSlug, int Revision, string LevelKey);
+
+public sealed record TargetProfileDraft(
+    string Name,
+    string Description,
+    string SourceText,
+    IReadOnlyList<ProfileRequirement> Requirements
+);
+
+public sealed record TargetProfileRevision(
+    int Number,
+    TargetProfileDraft Content,
+    bool IsPublished
+);
+
+public sealed record TargetProfileSummary(
+    string Slug,
+    string Name,
+    bool HasDraft,
+    int? PublishedRevision
+);
+
+public sealed record TargetProfileDetail(
+    Guid Id,
+    string Slug,
+    long Version,
+    TargetProfileRevision? Draft,
+    TargetProfileRevision? Published,
+    IReadOnlyList<int> PublishedRevisions
+);
+
+public sealed record SaveTargetProfileDraft(TargetProfileDraft Content, long ExpectedVersion);
+
+public sealed record FrameworkHistoryEntry(
+    Guid Id,
+    DateTimeOffset OccurredAt,
+    string ActorId,
+    string Action,
+    int SchemaVersion,
+    JsonElement Details
+);
+
+/// <summary>Maintains organization-owned skill definitions, immutable rubric revisions and live classification.</summary>
+/// <remarks>Reads require framework view or maintenance permission; writes require maintenance permission. Operations commit their own atomic business/audit transaction and reject stale aggregate versions.</remarks>
+public interface ISkills
+{
+    /// <summary>Returns a stable authorized page; tags are ORed within a group and ANDed across groups.</summary>
+    Task<PagedResult<SkillSummary>> ListAsync(
+        PageRequest page,
+        string? search,
+        string? state,
+        Guid[]? tagIds,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Creates an incomplete draft with editable default proficiency labels.</summary>
+    Task<SkillDetail> CreateAsync(CancellationToken cancellationToken);
+
+    /// <summary>Returns the draft, current published revision and historical revision numbers.</summary>
+    Task<SkillDetail> GetAsync(string slug, CancellationToken cancellationToken);
+
+    /// <summary>Loads an exact revision without adopting newer definitions.</summary>
+    Task<SkillRevision> GetRevisionAsync(
+        string slug,
+        int number,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Saves incomplete content verbatim, including pasted source text, after checking its version.</summary>
+    Task<SkillDetail> SaveDraftAsync(
+        string slug,
+        SaveSkillDraft request,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Validates and publishes the current draft without changing existing consumers.</summary>
+    Task<SkillDetail> PublishAsync(
+        string slug,
+        long expectedVersion,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Starts a draft from the latest published revision; an existing draft is a conflict.</summary>
+    Task<SkillDetail> ReviseAsync(
+        string slug,
+        long expectedVersion,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Changes live classification without changing rubric revisions or published profile requirements.</summary>
+    Task<SkillDetail> SetTagsAsync(
+        string slug,
+        SetSkillTags request,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Returns a stable page of attributable accepted-change snapshots.</summary>
+    Task<PagedResult<FrameworkHistoryEntry>> HistoryAsync(
+        string slug,
+        PageRequest page,
+        CancellationToken cancellationToken
+    );
+}
+
+/// <summary>Manages organization-owned tag vocabulary. Classification grants no assessment authority.</summary>
+/// <remarks>Reads require framework view or maintenance permission; writes require maintenance permission and atomically retain audit. Duplicate names within a group are rejected irrespective of case.</remarks>
+public interface ISkillTags
+{
+    /// <summary>Lists tags in group/name order within the admitted organization.</summary>
+    Task<IReadOnlyList<SkillTag>> ListAsync(CancellationToken cancellationToken);
+
+    /// <summary>Creates a named tag with an optional dimension group.</summary>
+    Task<SkillTag> CreateAsync(CreateSkillTag request, CancellationToken cancellationToken);
+
+    /// <summary>Renames or regroups a tag, rejecting stale versions and duplicates.</summary>
+    Task<SkillTag> SaveAsync(Guid id, SaveSkillTag request, CancellationToken cancellationToken);
+}
+
+/// <summary>Maintains named target profiles with explicit references to published skill revisions and levels.</summary>
+/// <remarks>Reads require framework view or maintenance permission; writes require maintenance permission. Each operation owns its business/audit transaction. Missing or unpublished requirements are invalid, and stale writes conflict.</remarks>
+public interface ITargetProfiles
+{
+    /// <summary>Lists a stable authorized page of target profiles.</summary>
+    Task<PagedResult<TargetProfileSummary>> ListAsync(
+        PageRequest page,
+        string? search,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Creates an empty profile draft.</summary>
+    Task<TargetProfileDetail> CreateAsync(CancellationToken cancellationToken);
+
+    /// <summary>Returns the current draft and published profile with historical revision numbers.</summary>
+    Task<TargetProfileDetail> GetAsync(string slug, CancellationToken cancellationToken);
+
+    /// <summary>Loads an exact profile revision, retaining its original skill requirements.</summary>
+    Task<TargetProfileRevision> GetRevisionAsync(
+        string slug,
+        int number,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Saves incomplete profile text and valid published skill references without publishing them.</summary>
+    Task<TargetProfileDetail> SaveDraftAsync(
+        string slug,
+        SaveTargetProfileDraft request,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Validates and publishes the current explicit requirements.</summary>
+    Task<TargetProfileDetail> PublishAsync(
+        string slug,
+        long expectedVersion,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Starts a draft copied from the latest publication without refreshing its skill references.</summary>
+    Task<TargetProfileDetail> ReviseAsync(
+        string slug,
+        long expectedVersion,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Returns a stable page of attributable profile changes and their exact requirements.</summary>
+    Task<PagedResult<FrameworkHistoryEntry>> HistoryAsync(
+        string slug,
+        PageRequest page,
+        CancellationToken cancellationToken
+    );
+}
+
+public sealed class GrowthNotFoundException : Exception;
+
+public sealed class GrowthConflictException : Exception;
+
+public sealed class GrowthValidationException(string code) : Exception(code)
+{
+    public string Code { get; } = code;
+}

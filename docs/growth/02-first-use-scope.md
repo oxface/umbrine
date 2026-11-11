@@ -1,6 +1,6 @@
 # First-use scope: development, reviews and probation
 
-**Status: agreed journey inclusion and bounded v1 synthesis recorded on 21 October 2026; bounded business acceptance pass complete on 22 October. Focused design remains outstanding.** This page selects from existing business decisions and links their owning rules.
+**Status: agreed scope, refined on 11 November 2026; the [framework increment](03-framework-implementation.md) is implemented. Remaining journeys and real-world acceptance are outstanding.** This page selects from existing business decisions and links their owning rules. It does not declare the earlier business examples executed or the detailed technical design complete.
 
 ## Agreed immediate-use goals
 
@@ -18,15 +18,16 @@ The agreed journeys require the following depth. This synthesis brings together 
 
 | Area | Required business scope | Owning rules |
 | --- | --- | --- |
-| Framework and mentoring | Published skills, rubrics and career requirements; mentoring and objective-approver assignments, including specialist approval and handover. | [Framework publication](02-development.md#framework-publication), [assignments and readership](02-development.md#mentoring-and-approver-assignments) |
-| Roadmaps and objectives | Rubric-linked and custom objectives; agreement per objective; evidence-backed claims, retained partial findings, return/resubmission, acceptance and cancellation. | [Planning/agreement](02-development.md#roadmap-planning-and-agreement), [rubric coverage](02-development.md#rubric-coverage), [claims](02-development.md#completion-claims), [cancellation](02-development.md#objective-cancellation) |
-| Performance reviews | Full and partial reviews; employee requests and assigned-HR preparation/initiation; adjustable scope/participants; recurrence indications; configured assessment stages, independent contributions, authorized returns, consolidation/revisions, cancellation and final approval/closure. | [Review behavior](02-reviews.md) |
+| Framework and mentoring | Organization-owned skills, cumulative proficiency expectations, target profiles and optional grouped tags; manual/copy-paste setup; mentoring, one accountable approver per accepted objective, specialist feedback and handover. | [Framework](02-development.md#framework-and-roadmaps), [publication](02-development.md#framework-publication), [assignments and readership](02-development.md#mentoring-and-approver-assignments) |
+| Roadmaps and objectives | Ongoing personal roadmap, optional planning periods/deadlines, per-skill progress views and self-tracked completion; rubric-linked/custom objectives, agreement for human acceptance, evidence-backed claims, retained partial findings, return/resubmission and cancellation. | [Planning/agreement](02-development.md#roadmap-planning-and-agreement), [rubric coverage](02-development.md#rubric-coverage), [claims](02-development.md#completion-claims), [cancellation](02-development.md#objective-cancellation) |
+| Starting baseline and experience | Manually entered prior ratings with dates, source mappings and independent confirmation; practical-experience evidence with optional organization-defined XP thresholds. | [Starting baseline](02-development.md#starting-from-previous-assessments), [experience](02-development.md#practical-experience) |
+| Performance reviews | Full/partial reviews; employee requests and assigned-HR preparation/initiation; adjustable scope/participants and advisory assessment capabilities; recurrence indications; independent overlapping contributions, combined coverage checks, focused returns, explicit deferrals, consolidation, cancellation and final approval/closure. | [Review behavior](02-reviews.md) |
 | Reuse and official results | Assemble permitted prior results, experience and Growth work; carry forward matching unchanged accepted findings; explicitly include later completed work; apply approved full-level confirmations in Personnel and preserve closed results. | [Review inputs](02-reviews.md#review-input-assembly), [closure/reassessment](02-reviews.md#closure-and-subsequent-assessments), [Personnel confirmations](../personnel/02-people-and-relationships.md#confirmed-skill-levels) |
 | Probation | Reusable organization presets and ordinary supporting reviews, employee participation, and separate Personnel outcomes, extensions and cancellation. | [Probation](../personnel/02-probation.md) |
 | AI assistance | Roadmap/objective drafting, completion-claim review, assessment contributions, consolidation and HR review preparation including probation, using the shared manual/AI authoring workflow. | [Required workflows](../release-scope.md#required-ai-workflows), [shared authoring](../platform/02-ai-assistance.md#one-authoring-workflow) |
 | Employee Portal | Assigned actions, objective/review progress, permitted results and employee probation participation. | [Employee behavior](../employee/02-behavior.md), [Growth handoffs](02-development.md#inbox-handoffs), [review visibility](02-reviews.md#employee-visibility-and-progress) |
 
-Technology profiles and CV workflows retain their [non-core deferred status](02-development.md#technology-knowledge-and-experience). Historical-review and in-flight-workflow imports retain the [existing import boundary](../platform/02-data-and-content.md#import-and-onboarding). Further AI use cases require a separate scope decision.
+Technology profiles and CV workflows retain their [non-core deferred status](02-development.md#technology-knowledge-and-experience). Growth framework file/spreadsheet imports are not required for v1; manual entry and copy-paste follow the [wording-preservation rules](02-development.md#framework-publication). Historical-review and in-flight-workflow imports retain the [existing import boundary](../platform/02-data-and-content.md#import-and-onboarding); manually recording a sourced starting baseline does not reconstruct those workflows. Further AI use cases require a separate scope decision.
 
 ## Supporting setup
 
@@ -35,7 +36,7 @@ The following business dependencies are required for the selected workflows. Exi
 | Area | Supporting setup or result path |
 | --- | --- |
 | [Organization and access](../platform/02-organizations-and-access.md) | An organization; invitations/acceptance and active memberships for participants; applicable capability configuration; explicit grants for their business responsibilities. Technical organization administration remains separate from private HR/Growth authority. |
-| [Personnel](../personnel/02-people-and-relationships.md) | Authoritative person/company records; trusted person/account links where person-specific actions require them; assigned responsible HR with the relevant permissions; current confirmed skill levels and their source/history after review approval. |
+| [Personnel](../personnel/02-people-and-relationships.md) | Authoritative person/company records; trusted person/account links where person-specific actions require them; assigned responsible HR with the relevant permissions; current confirmed skill levels from independently confirmed starting baselines or approved reviews, with source/history. |
 | [Growth](02-development.md) | Published definitions sufficient for the selected assessment; mentoring/objective-approver assignments; objectives and evidence; configured review scope, stages, assessors, consolidator and final business approver. HR explicitly initiates the review. |
 | [Probation in Personnel](../personnel/02-probation.md) | Dates, expectations and responsible people; a configurable preset preparing the ordinary Growth review; an authorized, separate Personnel outcome and extensions if exercised. |
 | [Employee Portal](../employee/02-behavior.md) | Organization context and navigation; personal inbox and action screens; objective/review progress and permitted results; employee probation visibility and contributions. |
@@ -55,7 +56,7 @@ The simplest proposed simulation uses two application users:
 | Founder | Mentor/objective approver; organization setup and framework maintenance; assigned HR; review consolidator and final business approver; probation decision. Each responsibility needs its applicable assignment and permission. |
 | Mentee | Prepare development work and evidence, submit completion claims and self-assessment, contribute to probation and read permitted progress/results. |
 
-Combined responsibilities do not create automatic authority. Configure their assignments and business permissions explicitly and retain attribution for each action; detailed eligibility and grant mechanisms remain focused design. Additional assessors can be included in the configured stages when needed.
+Combined responsibilities do not create automatic authority. Configure their assignments and business permissions explicitly and retain attribution for each action; detailed eligibility and grant mechanisms remain focused design. By default, a person cannot formally confirm their own levels or starting baseline. Additional assessors can be included in the configured stages when needed.
 
 1. Establish the organization and participant memberships. Prepare Personnel records in parallel, link the intended users through the trusted flow, and assign business permissions and employee-specific HR responsibility.
 2. Prepare/publish the relevant framework, assign the mentor/objective approver, and configure probation dates, expectations, responsible people and its review preset. AI helps draft the supporting review setup; HR checks and adjusts the configuration, people and timing.
@@ -71,7 +72,7 @@ The owning [development](02-development.md#open-questions), [review](02-reviews.
 
 ## Business acceptance examples
 
-The following working acceptance cases make the agreed outcomes concrete. The existing walkthroughs were refined in place and consistency-checked in fresh context on 22 October 2026, with stable DEV, REV and PRB identifiers, preconditions/actions and observable outcomes. They are not executed checks or an exhaustive acceptance specification. Each owning document links the rules it applies.
+The following working acceptance cases make the agreed outcomes concrete, with stable DEV, REV and PRB identifiers, preconditions/actions and observable outcomes. They are not executed checks or an exhaustive acceptance specification. Each owning document links the rules it applies.
 
 The main sequences use the relevant preceding state. Handover, cancellation, stage-return and probation extension are explicitly identified branches rather than actions to perform after a process has already closed. The [foundation criteria](../platform/02-foundation-acceptance.md) supply admission and permission prerequisites.
 

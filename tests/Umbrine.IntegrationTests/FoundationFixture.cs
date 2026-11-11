@@ -21,6 +21,7 @@ using Npgsql;
 using Umbrine.Access;
 using Umbrine.Access.Contracts;
 using Umbrine.Access.Persistence;
+using Umbrine.Growth;
 using Umbrine.Hiring;
 using Umbrine.Hiring.Authoring;
 using Umbrine.Hiring.Criteria.Authoring;
@@ -197,6 +198,7 @@ public sealed class FoundationFixture : IAsyncLifetime
         services.AddAccessModule(ConnectionString);
         services.AddPersonnelModule(ConnectionString);
         services.AddHiringModule(ConnectionString);
+        services.AddGrowthModule(ConnectionString);
         services.AddDbContext<InferenceUsageDbContext>(options =>
             options.UseNpgsql(
                 ConnectionString,

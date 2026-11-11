@@ -10,7 +10,8 @@ and [feature/routing ownership](../docs/architecture/03-ui-and-calendar.md#front
   linked conventions for TanStack Form adoption and shared field composition.
 - Name transport operations and hook state by their role. Separate save acknowledgement from
   replacement of editable fields; keep newer unsaved edits intact during autosave responses.
-- Keep shared presentation in packages and portal business/account behavior in the application.
+- Configure the shared customer shell for common session/organization navigation. Keep feature
+  account state, transport, navigation definitions and business behavior in the application.
   Exercise meaningful affected flows on desktop/mobile through the isolated browser workflow.
 
 The root instructions own staging, formatting and verification.
