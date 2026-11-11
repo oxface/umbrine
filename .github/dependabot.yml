@@ -1,0 +1,132 @@
+# Match Gloaming's release-age policy. Cooldowns apply to routine version
+# proposals; security updates bypass them and stay outside these groups.
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directories: [/]
+    schedule:
+      interval: weekly
+      day: monday
+      time: '09:00'
+      timezone: Etc/UTC
+    cooldown:
+      default-days: 7
+      semver-major-days: 30
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      dotnet-servicing:
+        patterns:
+          - Microsoft.EntityFrameworkCore
+          - Microsoft.EntityFrameworkCore.*
+          - Npgsql.EntityFrameworkCore.*
+          - dotnet-ef
+          - Microsoft.AspNetCore.*
+          - Microsoft.Extensions.*
+          - System.Security.Cryptography.*
+        exclude-patterns: [Microsoft.Extensions.AI, Microsoft.Extensions.AI.*]
+        update-types: [minor, patch]
+      aspire:
+        patterns: [Aspire.*, CommunityToolkit.Aspire.*]
+        update-types: [minor, patch]
+      agent-framework:
+        patterns: [Microsoft.Agents.AI, Microsoft.Agents.AI.*]
+        update-types: [minor, patch]
+      ai-evaluations:
+        patterns: [Microsoft.Extensions.AI.Evaluation, Microsoft.Extensions.AI.Evaluation.*]
+        update-types: [minor, patch]
+      opentelemetry:
+        patterns: [OpenTelemetry.*, Npgsql.OpenTelemetry]
+        update-types: [minor, patch]
+      individual-packages:
+        patterns: ['*']
+        group-by: dependency-name
+
+  - package-ecosystem: npm
+    directories: [/]
+    ignore:
+      - dependency-name: '@types/node'
+        versions: ['>=25.0.0']
+    schedule:
+      interval: weekly
+      day: monday
+      time: '09:00'
+      timezone: Etc/UTC
+    cooldown:
+      default-days: 7
+      semver-major-days: 30
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      tanstack:
+        patterns: ['@tanstack/*']
+        update-types: [minor, patch]
+      react:
+        patterns: [react, react-dom, '@types/react', '@types/react-dom']
+        update-types: [minor, patch]
+      oxlint:
+        patterns: [oxlint, oxlint-tsgolint]
+        update-types: [minor, patch]
+      individual-packages:
+        patterns: ['*']
+        group-by: dependency-name
+
+  - package-ecosystem: npm
+    directory: /orchestration/local
+    schedule:
+      interval: weekly
+      day: monday
+      time: '09:00'
+      timezone: Etc/UTC
+    cooldown:
+      default-days: 7
+      semver-major-days: 30
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      orchestration-tools:
+        patterns: ['*']
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '09:00'
+      timezone: Etc/UTC
+    cooldown:
+      default-days: 30
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      github-actions:
+        patterns: ['*']
+        update-types: [minor, patch]
+
+  - package-ecosystem: dotnet-sdk
+    directories: [/]
+    schedule:
+      interval: weekly
+      day: monday
+      time: '09:00'
+      timezone: Etc/UTC
+    cooldown:
+      default-days: 7
+      semver-major-days: 30
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      dotnet-sdk:
+        patterns: ['*']
+        group-by: dependency-name
