@@ -28,6 +28,7 @@ export async function recordBrowserEnvironment(config: FullConfig) {
     chromium: browser.version(),
     selection: {
       arguments: config.argv.slice(2),
+      defaultTestTimeout: project.timeout,
       retries: project.retries,
       workers: config.workers,
       maxFailures: config.maxFailures,
