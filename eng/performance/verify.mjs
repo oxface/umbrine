@@ -1,0 +1,109 @@
+import assert from 'node:assert/strict';
+import { access, readFile, rm } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import { request } from '@playwright/test';
+import { api, privateJson, verifyEnvironment } from '../browser-review/session.mjs';
+import { configuration } from './configuration.mjs';
+import { verifyCriteria } from './workflows/criteria/fixture.mjs';
+import { verifyPersonnel } from './workflows/personnel/fixture.mjs';
+import { writeRunMetadata } from './metadata.mjs';
+
+const runId = process.env.UMBRINE_PERFORMANCE_RUN_ID;
+assert.match(runId ?? '', /^[a-f0-9]{32}$/);
+const directory = resolve('.artifacts/performance', runId);
+const privateDirectory = resolve(directory, 'private');
+const metadata = (await readJson('metadata.json')) ?? {
+  schemaVersion: 1,
+  runId,
+  config: configuration(),
+  status: 'failed',
+  stage: 'missing preparation',
+};
+const clients = [];
+try {
+  metadata.stage = 'native load verification';
+  metadata.api = await readJson('api-process-summary.json');
+  metadata.host = await readJson('host-outcome.json');
+  assert.equal(
+    metadata.host?.passed,
+    true,
+    'Native preparation/load/sampling must all complete successfully.',
+  );
+  const summaries = {};
+  for (const phase of ['warmup', 'measured']) {
+    const outcome = await readJson(`${phase}-outcome.json`);
+    assert.equal(outcome?.code, 0, `Native k6 ${phase} must exit successfully.`);
+    summaries[phase] = await readJson(`${phase}.json`);
+    assert(summaries[phase], `Missing ${phase} summary.`);
+    await access(resolve(directory, `${phase}.html`));
+    for (const metric of Object.values(summaries[phase].metrics))
+      for (const threshold of Object.values(metric.thresholds ?? {}))
+        assert.equal(threshold.ok, true);
+  }
+  const state = await readJson('private/state.json');
+  assert(state, 'Missing prepared fixture.');
+  await verifyEnvironment({ server: state.base });
+  const actors = [];
+  for (const saved of state.actors) actors.push(await actor(saved));
+  const outsider = await actor(state.outsider);
+  const registry = {
+    'hiring-criteria': { verify: verifyCriteria, counter: 'committed_criteria_saves' },
+    'personnel-profiles': { verify: verifyPersonnel, counter: 'committed_people_saves' },
+  };
+  metadata.stage = 'persisted-state verification';
+  metadata.verification = {};
+  for (const id of state.config.workflows) {
+    const operation = registry[id];
+    const saves =
+      (summaries.warmup.metrics[operation.counter]?.values.count ?? 0) +
+      (summaries.measured.metrics[operation.counter]?.values.count ?? 0);
+    metadata.verification[id] = await operation.verify({
+      base: state.base,
+      actors,
+      config: state.config,
+      fixture: state.workflows[id],
+      saves,
+    });
+    const denied = await outsider.context.request.get(`${state.base}${state.workflows[id].path}`);
+    assert([403, 404].includes(denied.status()), 'Another tenant cannot read the workspace.');
+  }
+  const organizations = await api(actors[0], state.base, '/api/organizations');
+  assert(!organizations.some((item) => item.id === state.foreignOrganizationId));
+  metadata.verification.tenantIsolation = true;
+  await privateJson(resolve(directory, 'verification.json'), metadata.verification);
+  metadata.status = 'passed';
+  metadata.stage = 'completed';
+  console.log(
+    `Native k6 ${state.config.profile} passed. Report: ${resolve(directory, 'measured.html')}`,
+  );
+} catch (error) {
+  metadata.status = 'failed';
+  throw error;
+} finally {
+  const cleanup = await Promise.allSettled(clients.map((client) => client.dispose()));
+  if (cleanup.some((result) => result.status === 'rejected')) {
+    metadata.status = 'failed';
+    metadata.stage = 'cleanup';
+    process.exitCode = 1;
+  }
+  await rm(privateDirectory, { recursive: true, force: true });
+  metadata.completedAt = new Date().toISOString();
+  await writeRunMetadata(directory, metadata);
+}
+
+async function actor(saved) {
+  const client = await request.newContext({
+    ignoreHTTPSErrors: true,
+    extraHTTPHeaders: { Cookie: saved.cookie },
+  });
+  clients.push(client);
+  return { session: saved.session, context: { request: client } };
+}
+async function readJson(name) {
+  try {
+    return JSON.parse(await readFile(resolve(directory, name), 'utf8'));
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+    return null;
+  }
+}

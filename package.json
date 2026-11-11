@@ -90,7 +90,12 @@
     "evals:interview-reports:offline": "pnpm evals:offline --Evaluation:Agent=hiring-interview-report",
     "evals:interview-reports:smoke": "pnpm evals:smoke --environment Evaluation__Agent=hiring-interview-report --environment Evaluation__Case=observed-and-unassessed --environment Evaluation__MaxCalls=2",
     "evals:interview-reports:regression": "pnpm evals:regression --environment Evaluation__Agent=hiring-interview-report --environment Evaluation__MaxCalls=12",
-    "evals:interview-reports:calibrate": "pnpm evals:calibrate --environment Evaluation__Agent=hiring-interview-report --environment Evaluation__MaxCalls=6"
+    "evals:interview-reports:calibrate": "pnpm evals:calibrate --environment Evaluation__Agent=hiring-interview-report --environment Evaluation__MaxCalls=6",
+    "test:performance": "dotnet test --project tests/Umbrine.AppHostTests/Umbrine.AppHostTests.csproj --configuration Release --explicit only --filter-class Umbrine.AppHostTests.HostedPerformanceTests --show-live-output on",
+    "test:performance:smoke": "pnpm test:performance --environment Performance__Profile=smoke",
+    "test:performance:baseline": "pnpm test:performance --environment Performance__Profile=baseline",
+    "test:performance:steady": "pnpm test:performance --environment Performance__Profile=steady",
+    "test:performance:unit": "node --test eng/performance/*.test.mjs"
   },
   "type": "module",
   "devDependencies": {

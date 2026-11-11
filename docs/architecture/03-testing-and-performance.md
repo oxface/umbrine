@@ -46,45 +46,150 @@ Serialize builds, Roslyn formatting, database suites and hosted E2E/evals. Follo
 [shared-VM resource rules](../../orchestration/README.md#shared-vm-verification-resources);
 never stop the developer stack or unrelated projects without authorization.
 
-## Backend performance direction
+## Backend performance baseline
 
-Performance verification is recommended before customer workload, but no load suite, production
-baseline or pass/fail SLO is implemented. Start with a small HTTP load suite using k6 against a
-Release API, real PostgreSQL, synthetic tenant-scoped data and pre-established test identities.
-Reuse the disposable identity/security setup; verify an E2E-only environment marker before writes.
-Run the API and load generator independently of browsers, frontend dev servers and .NET watch.
-Do not load-test developer data or issue paid inference requests.
+The bounded k6 suite runs the real Release API, PostgreSQL, Keycloak and Azurite through
+`orchestration/performance`. It reuses module migrations, runtime grants and the disposable E2E
+customer realm. It hosts no Vite processes, email worker or workforce API. Chromium establishes
+normal OIDC cookie/CSRF sessions before seeding, then closes before measurement. The API uses
+Development configuration for local identity/email trust and the guarded E2E marker; this is not
+a production security/configuration benchmark. No provider credentials or paid inference are used.
 
-Representative first scenarios:
+```bash
+pnpm test:e2e:install
+# Serialize compilation and hosted suites on the shared VM.
+dotnet build tests/Umbrine.AppHostTests/Umbrine.AppHostTests.csproj --configuration Release -m:1
+pnpm test:performance --no-build
+pnpm test:performance:baseline --no-build --environment Performance__Workflows=hiring-criteria
+pnpm test:performance:steady --no-build --environment Performance__Dataset=large --environment Performance__Workflows=personnel-profiles
+pnpm test:performance:unit
+```
 
-- Paged/filterable criteria, candidates and interview-content queries at representative data sizes.
+`Performance__Workflows` selects `all` (default), `hiring-criteria`, `personnel-profiles`, or a
+comma-separated subset. `Performance__Profile` selects `smoke` (default), `baseline` or `steady`;
+`Performance__Dataset` selects `small` (default) or `large`. The named pnpm profile commands set
+only the profile; other native .NET test options are forwarded. Unknown/duplicate selectors fail
+before seeding or load. Workflows own fixtures, HTTP behavior and persisted-state checks in
+`eng/performance/workflows/`; the shared harness owns topology admission, identity, scheduling,
+process outcomes and reporting. Add business workflows to this registry instead of creating
+an AppHost per portal.
+
+| Workflow | Measured behavior | Post-load proof |
+| --- | --- | --- |
+| Hiring criteria | Filtered/sorted pages, draft detail/autosave, older revision and deeper audit page, publication | Every acknowledged save persists; audit authorship/counts, immutable original rubric and all publications |
+| Personnel profiles | Complete directory, profile detail/autosave, retained history, Apply profile | Every acknowledged save persists; recorded profiles stay unchanged by autosave; audit authorship and all applications |
+
+Personnel currently returns the whole directory; the workload intentionally measures that API
+shape rather than pretending it supports server pagination. Each virtual user uses an independent
+record and one of three real organization-member accounts. A fourth account in a second tenant
+checks isolation before and after load. Permission checks use normal organization business roles.
+Separate same-record conflict/race tests remain integration-test responsibilities.
+
+| Profile | Virtual users per workflow | Measured phases |
+| --- | --- | --- |
+| Smoke | 3 | 15 seconds, then 9 publications/applications per workflow |
+| Baseline | 1 / 4 / 8 / 4 | 20 / 30 / 30 / 60 seconds, then completion operations |
+| Steady | 1 / 6 / 3 | 20 / 300 / 30 seconds, then completion operations |
+
+Selected workflows run concurrently within each phase; `all` therefore doubles the listed
+virtual-user count. Five-second gaps allow preceding iterations to finish. Each authoring
+iteration pauses one second after its requests. A separate ten-second warm-up precedes the
+measured process. These are paced normal-load measurements, with no configured stress/spike/
+breakpoint profile. Five minutes is useful for observing steady behavior but is not a long soak.
+
+| Dataset | Initially published criteria | Base Personnel records | Historical records per workflow | Criterion revisions / saved edits per later revision | Personnel saved edits per historical record |
+| --- | --- | --- | --- | --- | --- |
+| Small | 200 | 100 | 5 | 3 / 5 | 5 |
+| Large | 500 | 1,000 | 20 | 6 / 12 | 12 |
+
+Only selected workflows seed their data. Each also creates independent VU editing records and
+nine completion records; the exact totals depend on selected scenarios and are recorded in run
+metadata. Rubrics have five levels with multi-sentence descriptions. All seed writes use business
+HTTP APIs, including publishing historical revisions. These synthetic sizes exercise cardinality
+and retained history; they are not a forecast of customer traffic or data distribution.
+
+Each invocation creates a fresh disposable database and realm. k6 itself does not reset either:
+[lifecycle setup/teardown](https://grafana.com/docs/k6/latest/using-k6/test-lifecycle/) runs once
+per test. Warm-up, measured scenarios and post-load verification share the seeded environment.
+Independent invocations never reuse developer data. Cookies/CSRF state stay under a private
+artifact directory, removed in the runner's `finally`; force-kills may leave `private/` to remove
+manually. Never upload those files as reports.
+
+The explicit xUnit test runs finite preparation, native `k6-warmup` and `k6-measured` containers,
+then persisted-state verification. It captures actual native exit states and samples the exact
+owned API PID through .NET process metrics. Finalization and private-file cleanup run even after
+a load failure. Async disposal owns the complete topology lifecycle.
+Startup/overall deadlines are three/twenty minutes. In this shared VM, admit a run with at least
+9 GiB available, bound its native-process scope to 5 GiB/no swap/600 tasks/two CPUs, and stop the
+run if available memory drops below 5 GiB or user tasks exceed 3,200. Container processes may
+have separate cgroups, so monitor VM headroom as well as the native scope. Preserve developer
+and unrelated hosts; defer when headroom is insufficient. These are verification budgets, not
+application sizing recommendations.
+
+`CommunityToolkit.Aspire.Hosting.k6` is pinned to 13.6.1 and the container image to
+`grafana/k6:1.6.0`. No host k6 install, archive downloader or subprocess launcher is needed.
+The integration's `WithScript` leaves VU/duration overrides unset, preserving script-owned
+scenarios. Scripts are mounted read-only; only this run's artifact directory is writable. Native
+endpoint translation supplies a container-reachable API address while browser login and
+verification use the loopback origin. The container uses its root identity to read the host user's
+0600 disposable credential fixture; it is not privileged and no developer data is mounted.
+Each k6 container is limited to two CPUs, 512 MiB, no swap and 128 tasks. The current ownership/
+resource probe uses Linux `/proc`; the complete harness currently targets Linux.
+
+The suite uses k6's
+[built-in web dashboard HTML exporter](https://grafana.com/docs/k6/latest/results-output/web-dashboard/),
+with no browser auto-open and one-second aggregation. The automated default uses
+`K6_WEB_DASHBOARD_PORT=-1`, exporting self-contained reports without a listener, Grafana server
+or reporting plugin. For a live native dashboard, add
+`--environment Performance__LiveDashboard=true` to a performance command, preferably `baseline`
+or `steady` so there is time to open it. Aspire exposes a dynamic `dashboard` endpoint for each
+k6 resource. Its URL is written to `<phase>-dashboard.json` as that phase starts and included
+in test output (terminal runners may hide successful-test output). Close any live dashboard browser tabs after
+load: k6 waits for dashboard clients to disconnect before exiting. The same run still exports
+native HTML. k6's control API has its own separate integration endpoint. HTTP summary JSON is
+retained through native `handleSummary()`; Umbrine does not generate HTML reports.
+
+Artifacts under `.artifacts/performance/<run-id>/` include:
+
+- `warmup.html` / `measured.html`: native interactive k6 time-series reports, separately from their JSON summaries.
+- `metadata.json`: selected workload, exact dataset counts, revision/dirty state, harness SHA256, runtime versions, machine/CPU affinity, actual native cgroup limits, timestamps and outcome.
+- `*-outcome.json`: actual native k6 exit code/state, including unsuccessful completed resources.
+- `*-dashboard.json`: optional live native dashboard URL, valid only while its k6 resource is running.
+- `verification.json`: persisted save counts, participating authors, attributed audit, completion and tenant isolation checks.
+- `api-process.jsonl` / `api-process-summary.json`: exact owned API process RSS, CPU and thread samples during measurement.
+
+Failures retain available native reports and explicitly failed/incomplete metadata; missing
+artifacts or pressure cancellations are never a successful run. The native hosted-test result
+also covers topology lifecycle. Correctness thresholds require zero unexpected HTTP failures,
+all checks passing and activity in every selected phase. Post-load version deltas must equal the
+successful autosave counters across warm-up and measurement. No latency SLO or automatic
+cross-run regression gate is asserted yet. Compare reports only with matching workload, dataset,
+source/runtime and resource conditions. RSS is not managed heap; a short increase is not leak proof.
+
+The next scenarios to extend beyond this baseline are:
+
+- Organization membership and grouped permission lookup/editing under realistic member counts.
+- Candidate and interview-content queries with realistic distributions and larger retained histories.
 - Independent interview-note autosaves across several authors/sessions, checking persisted data
   and intended optimistic conflicts rather than treating every conflict as a transport failure.
 - Assessment publication and published-result reads, including a larger retained rubric/history.
 - Controlled inference concurrency using deterministic latency, then recovery after cancellation
   or provider failure. Keep actual model latency/quality/cost measurements in bounded evals.
 
-The existing ServiceDefaults already registers ASP.NET Core, HTTP-client and runtime OpenTelemetry
-metrics. Use those per-process measurements rather than adding another telemetry stack. For an
-explicit diagnostic window, Microsoft's [dotnet-counters](https://learn.microsoft.com/en-us/dotnet/core/diagnostics/dotnet-counters)
-can observe `System.Runtime` on the exact API PID without involving frontend tooling.
+The existing ServiceDefaults registers ASP.NET Core, HTTP-client and runtime OpenTelemetry
+metrics. Extend diagnostics with managed heap/allocation/GC, thread-pool behavior, DB
+connection/lock/query waits and workflow checkpoint growth when investigating those paths.
+Microsoft's [dotnet-counters](https://learn.microsoft.com/en-us/dotnet/core/diagnostics/dotnet-counters)
+can observe `System.Runtime` on the exact API PID without frontend tooling. A whole-stack memory
+peak or averaged latency cannot identify the bottleneck.
 
-Capture per-operation p50/p95/p99 latency and unexpected failures, achieved throughput, API
-RSS/managed heap and allocation/GC, CPU/thread pool, DB connection/lock/query waits and workflow
-checkpoint growth. A single averaged latency or whole-stack memory peak does not locate a bottleneck.
-Include assertions for response admission, persisted outcomes and per-tenant/author separation.
-
-Begin with a short low-concurrency baseline, then step concurrency up and run a bounded steady
-period. End with a short soak for memory/checkpoint growth. Treat initial results as measurements;
-set operation-specific thresholds from agreed workload/SLOs and repeatable baselines. Do not claim
-customer capacity from shared-VM numbers. Larger/nightly runs need a dedicated runner or explicit
-shared-VM headroom; a lightweight smoke can join CI after its cost and variance are understood.
-
-k6 [scenarios](https://grafana.com/docs/k6/latest/using-k6/scenarios/) describe load; named
-[thresholds](https://grafana.com/docs/k6/latest/using-k6/thresholds/) can make failed latency/error
-budgets return a nonzero exit status. [API load-testing guidance](https://grafana.com/docs/k6/latest/testing-guides/api-load-testing/)
-explains the HTTP-focused approach. This is a proposed verification direction, not adoption of
-another runtime dependency or permission to launch a stress run on this VM.
+Treat initial results as measurements; agree operation-specific latency/error SLOs before adding
+performance gates. k6 [scenarios](https://grafana.com/docs/k6/latest/using-k6/scenarios/) describe
+load and [thresholds](https://grafana.com/docs/k6/latest/using-k6/thresholds/) control pass/fail.
+Longer soaks, larger datasets, independent authors and repeatable dedicated-runner measurements
+are needed before capacity/leak conclusions. Larger stress runs require a separate resource and
+workload agreement. The pinned k6 container is verification tooling, not an application runtime
+dependency. CI adoption is deferred until run cost and variance are understood.
 
 ## Service extraction
 

@@ -376,3 +376,26 @@ health checks. Dependent APIs/portals must wait for those checks rather than tre
 process readiness as proof of imported realms. CI checks import filenames against declared realm
 names and verifies the persistent local import mount without starting developer containers.
 Fresh E2E browser checks remain separate from that persisted-local composition check.
+
+## Backend performance host
+
+`orchestration/performance` is a disposable backend-only AppHost with dynamic endpoints and
+its own automatic process-port range, 28000–28999. It starts the customer API, migrator,
+PostgreSQL, Azurite and the E2E customer identity realm; the direct backend callback is valid
+only in this topology. It starts no portal dev servers or email worker. Run it through
+`pnpm test:performance --no-build` after a Release build. Aspire supplies the pinned k6 containers;
+there is no host k6 installation. It defaults
+to the two-workflow smoke profile; native `Performance__Workflows`, `Performance__Profile` and
+`Performance__Dataset` settings select a subset, longer load and fixture size.
+The explicit native test starts preparation, the native warm-up/measured k6 resources, then
+verification; it checks terminal exit codes and disposes the topology. See the [performance guide](../docs/architecture/03-testing-and-performance.md#backend-performance-baseline)
+for fixture ownership, resource admission, metrics and limitations. Add
+`--environment Performance__LiveDashboard=true` for native k6 live dashboard endpoints; HTML
+exports are also produced by k6 itself. Umbrine records business verification in JSON.
+
+If container calls fail while the host API is healthy, compare `aspire.dev.internal` resolution
+inside the affected Aspire network with its active tunnel container address. Rootless Podman can
+retain Aardvark DNS files for already removed networks, returning an obsolete tunnel address.
+Check network and container ownership before repairing runtime DNS; preserve live networks,
+back up orphaned entries and coordinate any repair that would affect running workloads. Do not
+hardcode tunnel IPs or add application retries to conceal incorrect runtime name resolution.

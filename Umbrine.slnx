@@ -3,6 +3,7 @@
     <Project Path="orchestration/local/Umbrine.Local.AppHost.csproj" />
     <Project Path="orchestration/e2e/Umbrine.E2E.AppHost.csproj" />
     <Project Path="orchestration/evals/Umbrine.Evals.AppHost.csproj" />
+    <Project Path="orchestration/performance/Umbrine.Performance.AppHost.csproj" />
     <Project Path="orchestration/shared/Umbrine.Orchestration.csproj" />
   </Folder>
   <Folder Name="/src/">

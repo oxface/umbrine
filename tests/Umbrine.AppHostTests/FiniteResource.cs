@@ -11,7 +11,8 @@ internal static class FiniteResource
         DistributedApplication app,
         string name,
         ITestOutputHelper output,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        string? logPath = null
     )
     {
         using var logCancellation = CancellationTokenSource.CreateLinkedTokenSource(
@@ -42,7 +43,13 @@ internal static class FiniteResource
                     || resource.Snapshot.State?.Text == KnownResourceStates.FailedToStart,
                 cancellationToken
             );
-            logs = ForwardLogsAsync(logger, running.ResourceId, output, logCancellation.Token);
+            logs = ForwardLogsAsync(
+                logger,
+                running.ResourceId,
+                output,
+                logPath,
+                logCancellation.Token
+            );
             var finished = await completion;
 
             Assert.True(
@@ -61,6 +68,7 @@ internal static class FiniteResource
         ResourceLoggerService logger,
         string name,
         ITestOutputHelper output,
+        string? logPath,
         CancellationToken cancellationToken
     )
     {
@@ -69,7 +77,15 @@ internal static class FiniteResource
             // Use the runtime instance ID and its native log backlog, never environment snapshots.
             await foreach (var batch in logger.WatchAsync(name).WithCancellation(cancellationToken))
             foreach (var line in batch)
+            {
                 output.WriteLine(line.Content);
+                if (logPath is not null)
+                    await File.AppendAllTextAsync(
+                        logPath,
+                        line.Content + Environment.NewLine,
+                        cancellationToken
+                    );
+            }
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { }
     }
