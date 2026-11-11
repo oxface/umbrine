@@ -13,6 +13,7 @@ public sealed class HostedBrowserTests(ITestOutputHelper output)
         timeout.CancelAfter(TimeSpan.FromMinutes(20));
         var token = timeout.Token;
 
+        output.WriteLine("Starting the isolated E2E AppHost.");
         await using var builder =
             await DistributedApplicationTestingBuilder.CreateAsync<Projects.Umbrine_E2E_AppHost>(
                 ["--environment=Development"],
@@ -22,6 +23,7 @@ public sealed class HostedBrowserTests(ITestOutputHelper output)
         using var startup = CancellationTokenSource.CreateLinkedTokenSource(token);
         startup.CancelAfter(TimeSpan.FromMinutes(3));
         await app.StartAsync(startup.Token);
+        output.WriteLine("E2E AppHost started; waiting for portals and worker health.");
         await Task.WhenAll(
             app.ResourceNotifications.WaitForResourceHealthyAsync(
                 "organization-portal",
@@ -36,6 +38,8 @@ public sealed class HostedBrowserTests(ITestOutputHelper output)
             app.ResourceNotifications.WaitForResourceHealthyAsync("worker", startup.Token)
         );
 
+        output.WriteLine("Portals and worker are healthy; starting Playwright journeys.");
         await FiniteResource.RunAsync(app, "playwright", output, token);
+        output.WriteLine("Playwright journeys completed successfully.");
     }
 }

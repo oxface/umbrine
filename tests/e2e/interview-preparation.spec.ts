@@ -13,7 +13,7 @@ async function body<T>(response: APIResponse): Promise<T> {
   expect(response.ok(), await response.text()).toBe(true);
   return response.json() as Promise<T>;
 }
-test('Candidate interview preparation selects named people and published material, preserves history and works on mobile', async ({
+test('Candidate interview preparation selects named people and published material, preserves history and works on mobile @smoke', async ({
   browser,
 }) => {
   test.setTimeout(300000);

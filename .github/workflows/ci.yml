@@ -3,7 +3,15 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    - cron: '17 3 * * *'
   workflow_dispatch:
+    inputs:
+      e2e_suite:
+        description: Browser suite
+        type: choice
+        options: [full, smoke]
+        default: full
 permissions:
   contents: read
 concurrency:
@@ -12,7 +20,7 @@ concurrency:
 jobs:
   foundation:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     services:
       postgres:
         image: postgres:18.6
@@ -82,13 +90,17 @@ jobs:
       - name: Install Chromium
         if: github.event_name != 'push'
         run: pnpm exec playwright install --with-deps chromium
+      - name: Run PR browser smoke journeys
+        if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.e2e_suite == 'smoke')
+        run: pnpm test:e2e --configuration Release --no-build --environment Playwright__Grep=@smoke
       - name: Run full browser journeys
-        if: github.event_name != 'push'
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.e2e_suite == 'full')
         run: pnpm test:e2e --configuration Release --no-build
       - uses: actions/upload-artifact@v4
-        if: failure()
+        if: ${{ !cancelled() && github.event_name != 'push' }}
         with:
-          name: playwright-failure-artifacts
+          name: playwright-results
+          if-no-files-found: ignore
           path: |
             playwright-report/
             test-results/

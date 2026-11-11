@@ -285,11 +285,16 @@ the E2E AppHost through `Aspire.Hosting.Testing`, waits for portal/worker readin
 the finite `playwright` resource. Native resource notifications supply its terminal exit code;
 a failing Playwright process fails the xUnit test. Async disposal cleans up that instance on
 success, failure or cancellation. Traces/screenshots remain under `test-results/`; CI's HTML
-report remains under `playwright-report/` and is uploaded on failure.
+report remains under `playwright-report/`. CI uploads reports and JSON timings on success or failure.
+Startup/readiness messages and Playwright's line reporter show progress. CI runs without automatic
+retries, stops after the first failure and gives Playwright fifteen minutes to finish and report
+before the twenty-minute native test deadline.
 
 Select journeys using native .NET test environment options:
 
 ```bash
+# PRs select existing critical journeys; scheduled/manual full runs retain all regression coverage.
+pnpm test:e2e --environment Playwright__Grep=@smoke
 pnpm test:e2e --environment Playwright__Test=tests/e2e/sso.spec.ts
 pnpm test:e2e --environment 'Playwright__Grep=organization switcher'
 pnpm test:e2e --configuration Release --no-build
