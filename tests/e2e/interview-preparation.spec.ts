@@ -1509,6 +1509,9 @@ test('Candidate interview preparation selects named people and published materia
               await participantPage.request.get(reportApi),
             )
           ).latestCompletion!;
+          const author = await body<Schema['SessionResponse']>(
+            await participantPage.request.get(`${hiringOrigin}/api/session`),
+          );
           await participantPage.context().grantPermissions(['clipboard-read', 'clipboard-write']);
           await completedResult
             .getByRole('button', { name: 'Copy assessment', exact: true })
@@ -1516,13 +1519,15 @@ test('Candidate interview preparation selects named people and published materia
           const copied = await participantPage.evaluate(() => navigator.clipboard.readText());
           expect(copied).toContain('Strong Yes');
           expect(copied).toContain('Revised private summary');
-          expect(copied).toContain('Review Morgan Engineer');
+          expect(copied).toContain(author.user.displayName);
           expect(copied).not.toContain('Human impression kept separate');
           // The organizer sees only the participant's published result, before publishing their own.
           const sharedEndpoint = `${reportApi}/published/${firstCompletion.id}`;
           const sharedReport = await body<Schema['InterviewPublishedReportDetail']>(
             await page.request.get(sharedEndpoint),
           );
+          expect(sharedReport.authorId).toBe(author.user.id);
+          expect(sharedReport.authorName).toBe(author.user.displayName);
           expect(sharedReport.content.summary).toContain('Revised private summary');
           expect(JSON.stringify(sharedReport)).not.toContain('Human impression kept separate');
           expect(sharedReport).not.toHaveProperty('sources');
