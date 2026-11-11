@@ -1,13 +1,13 @@
 import { api } from './session.mjs';
 
 // Invoked only after all portal markers confirm the disposable deterministic E2E profile.
-export async function seedWorkspace(actors, origins) {
+export async function seedWorkspace(actors, origins, name = 'Browser review workspace') {
   const owner = actors.owner;
   const base = origins.organization;
   const organizations = await api(owner, base, '/api/organizations');
   const organization =
-    organizations.find((item) => item.name === 'Browser review workspace') ??
-    (await api(owner, base, '/api/organizations', 'POST', { name: 'Browser review workspace' }));
+    organizations.find((item) => item.name === name) ??
+    (await api(owner, base, '/api/organizations', 'POST', { name }));
   const prefix = `/api/organizations/${organization.slug}`;
   const members = await api(owner, base, `${prefix}/members`);
   for (const role of ['maintainer', 'reader']) {

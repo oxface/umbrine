@@ -39,6 +39,7 @@ leaves the selected run incomplete until its actual native result and cleanup ar
 | `pnpm evals:offline` | Fixture-based native reports without model calls |
 | `pnpm test:e2e --no-build --environment Playwright__Grep=@smoke` | PR browser coverage with the disposable Aspire topology |
 | `pnpm test:e2e --no-build --environment Playwright__Test=interview-preparation.spec.ts` | Selected journey using its own disposable Aspire topology |
+| `pnpm test:e2e --configuration Release --no-build --environment Playwright__Test=authenticated-routes.spec.ts --environment Playwright__RepeatEach=3` | Repeat an affected journey without automatic retries |
 
 Build the matching projects first, with `-m:1`. Commands forward native filters; see
 [engineering tools](../../eng/README.md), [browser verification](implementation/03-browser-review-workflow.md)
@@ -65,8 +66,9 @@ Post-merge pushes skip hosted checks. There is no path-based selection; document
 follow the same pipeline. Keep a new critical business path in the smoke selection as coverage grows.
 
 The job budget is forty minutes so restore/build/checks do not consume the hosted browser test's
-twenty-minute budget. Playwright uses one worker, no automatic retries, a fifteen-minute CI suite
-budget and stops CI after the first failure. The Playwright deadline leaves time for report writing
+twenty-minute budget. Playwright uses the same defaults locally and in CI: one worker, no automatic
+retries, a fifteen-minute suite budget and stopping after the first failure. Exclusive tests are
+rejected in both environments. The Playwright deadline leaves time for report writing
 and native AppHost cleanup before the outer test deadline. A canceled or timed-out run is incomplete.
 
 Native host output reports startup, readiness and browser execution phases. Playwright's line
@@ -74,6 +76,24 @@ reporter prints the current test and failures as they occur; GitHub annotations 
 CI uploads HTML reports, JSON timing/results and retained failure traces/screenshots on both
 successful and failed hosted runs. Use these measurements before removing overlapping coverage
 or widening parallelism; a test count alone is not a runtime estimate.
+
+Local runs retain the same reports under `playwright-report/` and `test-results/`; GitHub annotations
+are the only reporter added in Actions. `test-results/environment.json` records the OS, runner image,
+Node/package-manager/Playwright/Chromium versions, run selection, viewport, locale, timezone,
+scrollbars and actual rendered fonts. Global setup verifies the disposable environment first,
+then checks that all four portals load bundled Inter, including Latin and Ukrainian characters.
+The font is served by the application; no external font service or system installation is required.
+CI pins Ubuntu 26.04. Browser locale, timezone and initial color scheme are explicit in Playwright.
+Both environments install Chromium and its OS dependencies through `pnpm test:e2e:install`.
+
+For CI-only failures, compare the environment artifact before calling a local pass equivalent.
+Repeat the affected journey with `Playwright__RepeatEach=3`; every repetition runs and must pass,
+with no retry hiding a failure. Keep repeated selections small enough for the normal suite budget.
+The authentication-recovery and content-library journeys intentionally hold their real API
+responses for six seconds to exercise readiness beyond the default five-second assertion timeout.
+Layout assertions must wait for fonts and compare document width with the visible client width,
+which excludes the scrollbar. A passing related probe must be reported separately from an exact
+reproduction of the original CI failure.
 
 Before hosted checks, CI installs the Linux certificate trust tools and uses
 `dotnet dev-certs https --trust`. `SSL_CERT_DIR` includes the native development certificate trust

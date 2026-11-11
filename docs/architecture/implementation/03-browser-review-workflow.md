@@ -64,6 +64,11 @@ pnpm exec playwright cli -s=umbrine-e2e-owner close
 pnpm browser:e2e:stop
 ```
 
+Journeys that mutate the prepared workspace pass a unique `UMBRINE_REVIEW_ORGANIZATION_NAME`
+to `eng/browser-review/setup.mjs` for each invocation. This isolates business state when the same
+journey is repeated in one disposable AppHost. Interactive preparation defaults to the reusable
+`Browser review workspace`; the override never resets or deletes an existing workspace.
+
 `browser:open` opens E2E only and defaults to the owner and Organization portal. `--as`, `--portal`, `--mobile`
 and `--headed` select the actor, portal and browser presentation. Retained E2E sessions expire
 when the disposable stack is replaced; restart `browser-review` to prepare fresh state.

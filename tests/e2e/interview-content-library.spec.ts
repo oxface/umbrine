@@ -3,6 +3,7 @@ import { mkdir } from 'node:fs/promises';
 import { hiringOrigin } from './environment';
 import { register } from './identity';
 import { fundOrganization } from './workforce';
+import { setTimeout } from 'node:timers/promises';
 import type { components } from '../../packages/api-client/src/generated/api';
 type Criterion = components['schemas']['CriterionDetail'];
 type ContentItem = components['schemas']['InterviewContentDetail'];
@@ -86,6 +87,16 @@ test('Criterion content library creates reviewed batches, remembers personal exc
   await expect(hiring.getByRole('columnheader', { name: 'Exercises', exact: true })).toBeVisible();
   await hiring.getByRole('link', { name: 'HTTP APIs', exact: true }).click();
   await expect(hiring).toHaveURL(new RegExp(`/interview-content/criteria/${criterion.slug}$`));
+  // Exercise creation against a real slow response rather than relying on local server speed.
+  const creationRoute = new RegExp(`/api/organizations/${slug}/hiring/interview-content(?:\\?|$)`);
+  let delayedCreation = false;
+  await hiring.route(creationRoute, async (route) => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    const response = await route.fetch();
+    await setTimeout(6000);
+    delayedCreation = true;
+    await route.fulfill({ response });
+  });
   const questionCreated = hiring.waitForResponse(
     (response) =>
       response.request().method() === 'POST' &&
@@ -94,6 +105,8 @@ test('Criterion content library creates reviewed batches, remembers personal exc
   await hiring.getByRole('button', { name: 'New question', exact: true }).click();
   const creation = await questionCreated;
   expect(creation.ok(), await creation.text()).toBe(true);
+  expect(delayedCreation).toBe(true);
+  await hiring.unroute(creationRoute);
   await expect(hiring.getByLabel('Content name', { exact: true })).toBeVisible({
     timeout: 15000,
   });

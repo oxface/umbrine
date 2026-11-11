@@ -59,13 +59,13 @@ export function PreparationFeasibility({
                 />
               )}
               <div className="flex flex-wrap gap-2">
-                <Badge variant="outline">
+                <Badge variant="outline" className="h-auto max-w-full whitespace-normal">
                   {t(($) => $['interviewPreparation.selectedTime'], {
                     minutes: section.selectedKnownMinutes,
                     unknown: section.selectedUnknownDurations,
                   })}
                 </Badge>
-                <Badge variant="secondary">
+                <Badge variant="secondary" className="h-auto max-w-full whitespace-normal">
                   {t(($) => $['interviewPreparation.availableTime'], {
                     minutes: section.availableKnownMinutes,
                     unknown: section.availableUnknownDurations,

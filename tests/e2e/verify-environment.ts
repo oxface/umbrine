@@ -1,8 +1,9 @@
-import { request } from '@playwright/test';
+import { request, type FullConfig } from '@playwright/test';
 import { organizationOrigin, personnelOrigin, hiringOrigin, operatorOrigin } from './environment';
+import { recordBrowserEnvironment } from './browser-environment';
 
 // Regression fixtures and writes belong exclusively to the disposable deterministic AppHost.
-export default async function verifyEnvironment() {
+export default async function verifyEnvironment(config: FullConfig) {
   const client = await request.newContext({ ignoreHTTPSErrors: true });
   try {
     const operatorResponse = await client.get(
@@ -27,4 +28,5 @@ export default async function verifyEnvironment() {
   } finally {
     await client.dispose();
   }
+  await recordBrowserEnvironment(config);
 }

@@ -5,6 +5,7 @@ import { copyFile, chmod, mkdir, readFile, rm } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
 import { organizationOrigin, personnelOrigin, hiringOrigin } from './environment';
 import { fundOrganization } from './workforce';
+import { expectNoHorizontalOverflow } from './layout';
 import type { components } from '../../packages/api-client/src/generated/api';
 type Schema = components['schemas'];
 const execute = promisify(execFile);
@@ -17,13 +18,15 @@ test('Candidate interview preparation selects named people and published materia
   browser,
 }) => {
   test.setTimeout(300000);
-  const directory = resolve('.artifacts/browser-review', `preparation-${Date.now()}`);
+  const stamp = Date.now();
+  const directory = resolve('.artifacts/browser-review', `preparation-${stamp}`);
   await mkdir('.artifacts/hiring/preparation', { recursive: true });
   try {
     await execute('node', ['eng/browser-review/setup.mjs'], {
       env: {
         ...process.env,
         UMBRINE_REVIEW_OUTPUT_DIRECTORY: directory,
+        UMBRINE_REVIEW_ORGANIZATION_NAME: `Interview preparation ${stamp}`,
         UMBRINE_REVIEW_ORGANIZATION_ORIGIN: organizationOrigin,
         UMBRINE_REVIEW_PERSONNEL_ORIGIN: personnelOrigin,
         UMBRINE_REVIEW_HIRING_ORIGIN: hiringOrigin,
@@ -590,14 +593,17 @@ test('Candidate interview preparation selects named people and published materia
         tech.getByRole('link', { name: '1. Idempotency and retries', exact: true }),
       ).toBeVisible();
       await page.screenshot({ path: '.artifacts/hiring/preparation/mobile.png', fullPage: true });
-      expect(
-        await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
-      ).toBe(true);
+      await expectNoHorizontalOverflow(page);
+      await page.setViewportSize({ width: 320, height: 844 });
+      await expectNoHorizontalOverflow(page);
+      await page.screenshot({
+        path: '.artifacts/hiring/preparation/mobile-narrow.png',
+        fullPage: true,
+      });
+      await page.setViewportSize({ width: 390, height: 844 });
       await page.getByRole('tab', { name: 'Candidate brief', exact: true }).click();
       await screening.screenshot({ path: '.artifacts/hiring/preparation/screening-mobile.png' });
-      expect(
-        await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
-      ).toBe(true);
+      await expectNoHorizontalOverflow(page);
       const reader = await browser.newContext({
         storageState: ready.sessions.reader!.path,
         ignoreHTTPSErrors: true,
@@ -1055,11 +1061,7 @@ test('Candidate interview preparation selects named people and published materia
           path: '.artifacts/hiring/preparation/session-notes-mobile.png',
           fullPage: true,
         });
-        expect(
-          await participantPage.evaluate(
-            () => document.documentElement.scrollWidth <= window.innerWidth,
-          ),
-        ).toBe(true);
+        await expectNoHorizontalOverflow(participantPage);
         await participantPage
           .getByRole('button', { name: 'Exit expanded workspace', exact: true })
           .click();
@@ -1418,13 +1420,7 @@ test('Candidate interview preparation selects named people and published materia
             )
             .toContain('concrete discussion');
           await participantPage.setViewportSize({ width: 390, height: 844 });
-          await expect
-            .poll(() =>
-              participantPage.evaluate(
-                () => document.documentElement.scrollWidth <= window.innerWidth,
-              ),
-            )
-            .toBe(true);
+          await expectNoHorizontalOverflow(participantPage);
           await participantPage.getByRole('button', { name: 'Assistant', exact: true }).click();
           await participantPage.getByRole('button', { name: 'Draft with AI', exact: true }).click();
           await expect(
@@ -1555,13 +1551,7 @@ test('Candidate interview preparation selects named people and published materia
           await page.keyboard.press('Escape');
           await page.getByRole('link', { name: '← Interview workspace', exact: true }).click();
           await participantPage.setViewportSize({ width: 390, height: 844 });
-          await expect
-            .poll(() =>
-              participantPage.evaluate(
-                () => document.documentElement.scrollWidth <= window.innerWidth,
-              ),
-            )
-            .toBe(true);
+          await expectNoHorizontalOverflow(participantPage);
           await participantPage.screenshot({
             path: '.artifacts/hiring/preparation/completed-assessment-mobile.png',
             fullPage: true,
