@@ -3,7 +3,7 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { readFile, rm } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
-import { organizationOrigin, personnelOrigin, hiringOrigin } from './environment';
+import { organizationOrigin, personnelOrigin, hiringOrigin, growthOrigin } from './environment';
 
 const execute = promisify(execFile);
 
@@ -18,6 +18,7 @@ test('prepared review sessions use real sign-in, repeatable fixtures and separat
     UMBRINE_REVIEW_ORGANIZATION_ORIGIN: organizationOrigin,
     UMBRINE_REVIEW_PERSONNEL_ORIGIN: personnelOrigin,
     UMBRINE_REVIEW_HIRING_ORIGIN: hiringOrigin,
+    UMBRINE_REVIEW_GROWTH_ORIGIN: growthOrigin,
     UMBRINE_REVIEW_IDENTITY_ORIGIN: process.env.UMBRINE_E2E_IDENTITY_ORIGIN,
   };
   try {

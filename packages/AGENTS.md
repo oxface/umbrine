@@ -1,9 +1,10 @@
 # Shared package guidance
 
 For shared React/UI/hooks, follow the [frontend conventions](../docs/architecture/03-coding-conventions.md#frontend-behavior).
-Keep presentation and reusable mechanics independent of portal routes, account state and business
-operations. Package exports are the consumer contract; extend existing primitives and semantic
-theme tokens before adding another implementation.
+The app-shell package owns the common customer session/organization-selection lifecycle through
+an injected organization loader and optional navigation adapters. Keep feature routes, account
+state and business operations in their applications. Package exports are the consumer contract;
+extend existing primitives and semantic theme tokens before adding another implementation.
 
 Shared business-form adapters compose TanStack Form with the existing Base UI fields and controls;
 collection controls compose TanStack Table. Keep form state/validation separate from presentation

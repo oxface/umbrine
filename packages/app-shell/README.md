@@ -1,15 +1,36 @@
 # Customer portal shell
 
 `CustomerShell` owns shared authentication presentation, app discovery and account controls.
-`OrganizationPortalShell` adds the standard brand and organization selector. Applications supply
-their organization query results, links, route selection and callbacks. `PortalNavigationMenu`
+`createPortalShell` supplies the complete customer shell, including session/recovery,
+the standard brand, Apps menu, organization selector, account controls, activity, appearance and
+the unsaved-change guard and routed outlet. Each portal exports a shell from configuration: application ID, injected
+environment, organization loader and optional feature navigation/destination adapters. The shell
+owns the actor-scoped organization query and reads organization context from active router matches.
+The injected loader owns transport; feature queries and the QueryClient instance remain in the
+application. `PortalNavigationMenu`
 uses the shared Base UI Sheet for a left navigation drawer on desktop and mobile; application
 links keep their native link semantics and close the drawer after selection.
 
-`useCustomerApplications` owns one static customer catalogue of IDs, translation keys and icons.
-Each portal supplies its contextual destination URLs and current application. `CustomerShell`
-renders those descriptors without branching on application IDs. The workforce portal is not a
-customer catalogue entry.
+The shell's internal customer catalogue owns IDs, translation keys, icons, origin environment
+keys and cross-portal entry paths. It builds contextual links from the injected
+`VITE_*_ORIGIN` values and selected organization, so adding a customer application does not
+require editing every portal's header. Each portal retains its typed internal routes and menu
+definitions. Organization switching uses the catalogue entry by default; a destination adapter
+can preserve the current feature's collection. The shared Manage organizations action opens the
+Organization portal. Native router navigation retains unsaved-change protection. `CustomerShell` renders the resulting
+descriptors without branching on application IDs. The workforce portal is not a customer
+catalogue entry.
+
+For example, a portal with a feature menu exports:
+
+```tsx
+export const ApplicationShell = createPortalShell({
+  application: 'growth',
+  environment: import.meta.env,
+  loadOrganizations: api.organizations,
+  navigation: GrowthNavigation,
+});
+```
 
 ## Request and save feedback
 

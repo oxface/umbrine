@@ -18,6 +18,7 @@ BrowserReview.Configure(builder);
 
 var organization = builder.CreateResourceBuilder<ViteAppResource>("organization-portal");
 var personnel = builder.CreateResourceBuilder<ViteAppResource>("personnel-portal");
+var growth = builder.CreateResourceBuilder<ViteAppResource>("growth-portal");
 var hiring = builder.CreateResourceBuilder<ViteAppResource>("hiring-portal");
 var operatorPortal = builder.CreateResourceBuilder<ViteAppResource>("operator-portal");
 var mail = builder.CreateResourceBuilder<ContainerResource>("mail");
@@ -51,6 +52,11 @@ var playwright = builder
         operatorPortal.GetEndpoint("http", KnownNetworkIdentifiers.LocalhostNetwork)
     )
     .WaitFor(operatorPortal)
+    .WithEnvironment(
+        "UMBRINE_E2E_GROWTH_ORIGIN",
+        growth.GetEndpoint("http", KnownNetworkIdentifiers.LocalhostNetwork)
+    )
+    .WaitFor(growth)
     .WaitFor(hiring)
     .WaitFor(organization)
     .WaitFor(personnel)

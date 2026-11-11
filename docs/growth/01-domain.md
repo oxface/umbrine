@@ -19,11 +19,26 @@ A specific assessable expectation within a Growth skill-level rubric.
 **Career requirements**:
 The expected skill levels and other criteria for a job and seniority within an organization.
 
+**Target profile**:
+A named set of career requirements selecting skills and their expected levels, such as Backend Engineer/Senior.
+
+**Skill tag**:
+An organization-managed classification attached to a skill, optionally grouped into a dimension such as skill kind, technology or discipline. Tags describe skills; they do not establish assessment requirements.
+
+**Assessment capability**:
+A person's declared confidence in assessing selected skills or areas. It helps coordinate review coverage, independently of their confirmed proficiency or authority to read or assess a record.
+
 **Framework maintainer**:
 A person authorized to maintain and publish Growth skills, skill-level rubrics and career requirements.
 
 **Roadmap**:
-A person's plan of activities and objectives for addressing selected development needs. It can include predefined skill requirements and custom objectives.
+A person's ongoing plan of activities and objectives for addressing selected development needs. It can include predefined skill requirements and custom objectives, independently of a performance review's timing.
+
+**Planning period**:
+An optional dated planning horizon within a person's ongoing roadmap.
+
+**Starting baseline**:
+Dated skill ratings from previous assessments used to begin development planning. Self-reported ratings remain distinct from externally sourced ratings confirmed by an authorized person.
 
 **Roadmap objective**:
 A development goal within a person's roadmap, with planned activities and evidence expectations. It may target selected points from one or more skill-level rubrics or a custom development need.
@@ -34,12 +49,17 @@ A person designated to agree a roadmap objective's planned work and evidence exp
 **Completion claim**:
 An employee's submission that an agreed roadmap objective has been completed, supported by a description and evidence.
 
+**Self-completion**:
+The employee's own indication that planned work is finished, without an objective approver's acceptance or a formal skill-level confirmation.
+
 **Objective cancellation**:
 Ending an agreed, unfinished roadmap objective without recording completion. Earlier work and assessment judgments remain part of its history.
 
 **Practical experience**:
 Hands-on application of a skill in a working context, described through its period, frequency of use, responsibilities and supporting evidence. It can come from company work or work elsewhere.
-_Avoid_: Experience points
+
+**Experience points (XP)**:
+An organization-defined numeric expression of practical experience, interpreted using its conversion policy and the underlying active-use description and evidence.
 
 **Evidence**:
 Material or a described work example supporting an experience claim or assessment conclusion.
@@ -54,13 +74,13 @@ An employee's indication that they want a performance review, awaiting coordinat
 A configured group of review contributions prepared independently in parallel within an ordered assessment sequence. Its completed results can inform later stages; employee self-assessment can form the first stage.
 
 **Stage return**:
-Moving an ongoing performance review back to an earlier assessment stage for revision, retaining existing data and history while the process proceeds through that stage and subsequent stages again.
+Reopening affected assessment work in an ongoing performance review, retaining previous submissions and valid unaffected contributions while the changed work and dependent conclusions are reconsidered.
 
 **Assessor feedback**:
 A participant's skill/rubric-point judgments and general feedback for a review, with their own attribution. It can reference permitted earlier assessments and include progress comments when the skill level remains unchanged. A participant can leave a skill unassessed, with or without a comment, when they cannot judge it.
 
 **Designated assessor**:
-A review participant assigned responsibility for assessing one or more skills.
+A review participant expected to contribute judgments within the review's scope. Assessors can overlap; exclusive skill assignments are not required.
 
 **Unassessed**:
 A skill for which a participant has not supplied an assessment, whether or not they supplied a comment. This is distinct from a low proficiency rating.

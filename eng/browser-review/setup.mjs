@@ -8,7 +8,7 @@ const directory = await sessionDirectory(process.env.UMBRINE_REVIEW_OUTPUT_DIREC
 await rm(join(directory, 'ready.json'), { force: true });
 await rm(join(directory, 'failure.json'), { force: true });
 const origins = Object.fromEntries(
-  ['organization', 'personnel', 'hiring'].map((name) => [
+  ['organization', 'personnel', 'hiring', 'growth'].map((name) => [
     name,
     origin(process.env[`UMBRINE_REVIEW_${name.toUpperCase()}_ORIGIN`]),
   ]),

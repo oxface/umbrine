@@ -28,7 +28,9 @@ if (
   !Object.hasOwn(ready.sessions, role) ||
   !Object.hasOwn(ready.origins, values.portal)
 )
-  throw new Error('Select a prepared E2E account and organization, personnel or hiring portal.');
+  throw new Error(
+    'Select a prepared E2E account and organization, personnel, hiring or growth portal.',
+  );
 await verifyEnvironment(ready.origins);
 const session = ready.sessions[role];
 const client = await request.newContext({ storageState: session.path, ignoreHTTPSErrors: true });
@@ -65,6 +67,7 @@ if (ready.organizationSlug && role !== 'outsider') {
   path = `/organizations/${ready.organizationSlug}`;
   if (values.portal === 'personnel') path += '/people';
   if (values.portal === 'hiring') path += '/criteria';
+  if (values.portal === 'growth') path += '/skills';
 }
 run('goto', ready.origins[values.portal] + path);
 console.log(`Interactive E2E browser: pnpm exec playwright cli -s=${name} snapshot`);

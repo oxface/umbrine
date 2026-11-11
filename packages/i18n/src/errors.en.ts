@@ -1,4 +1,17 @@
 export default {
+  'growth.definition.not-found': 'This Growth definition is unavailable.',
+  'growth.skill.levels-invalid': 'Check rubric keys, text limits and experience thresholds.',
+  'growth.skill.incomplete':
+    'Complete each rubric level and explain any exceptions to lower-level expectations.',
+  'growth.profile.requirements-invalid':
+    'Select distinct skills with published revisions and valid proficiency levels.',
+  'growth.profile.incomplete': 'Add at least one skill requirement before publishing.',
+  'growth.framework.name-required': 'Enter a name before publishing.',
+  'growth.framework.too-long': 'The definition exceeds its text limits.',
+  'growth.tag.invalid': 'Enter a tag name and keep its name and group within 100 characters.',
+  'growth.tag.duplicate': 'A tag with this name already exists in the group.',
+  'growth.tags.invalid': 'Select available tags from this organization.',
+
   'hiring.report.completed':
     'This assessment is published. Start a revision before editing or requesting a new proposal.',
   'hiring.report.not-completed': 'Publish this assessment before starting another revision.',

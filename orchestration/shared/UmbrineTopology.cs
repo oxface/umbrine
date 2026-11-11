@@ -25,7 +25,10 @@ public static class UmbrineTopology
         );
         var personnelPortal = CustomerApplications.AddPersonnelPortal(builder, server, profile);
         var hiringPortal = CustomerApplications.AddHiringPortal(builder, server, profile);
-        foreach (var portal in new[] { organizationPortal, personnelPortal, hiringPortal })
+        var growthPortal = CustomerApplications.AddGrowthPortal(builder, server, profile);
+        foreach (
+            var portal in new[] { organizationPortal, personnelPortal, hiringPortal, growthPortal }
+        )
         {
             portal.WithEnvironment(
                 "VITE_ORGANIZATION_ORIGIN",
@@ -34,6 +37,10 @@ public static class UmbrineTopology
             portal.WithEnvironment(
                 "VITE_PERSONNEL_ORIGIN",
                 personnelPortal.GetEndpoint("http", KnownNetworkIdentifiers.LocalhostNetwork)
+            );
+            portal.WithEnvironment(
+                "VITE_GROWTH_ORIGIN",
+                growthPortal.GetEndpoint("http", KnownNetworkIdentifiers.LocalhostNetwork)
             );
             portal.WithEnvironment(
                 "VITE_HIRING_ORIGIN",
@@ -68,6 +75,7 @@ public static class UmbrineTopology
             organizationPortal,
             personnelPortal,
             hiringPortal,
+            growthPortal,
             operations,
             operatorPortal,
             profile

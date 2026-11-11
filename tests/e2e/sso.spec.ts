@@ -1,4 +1,4 @@
-import { organizationOrigin, personnelOrigin, hiringOrigin } from './environment';
+import { organizationOrigin, personnelOrigin, hiringOrigin, growthOrigin } from './environment';
 import { expect, test } from '@playwright/test';
 import { register, signOut } from './identity';
 
@@ -13,10 +13,11 @@ test('Keycloak SSO restores a customer session through each portal without anoth
   ).toBeVisible();
   const initial = await (await page.request.get('/api/session')).json();
 
-  for (const [origin, heading] of [
-    [personnelOrigin, 'Personnel'],
-    [hiringOrigin, 'Hiring'],
-    [organizationOrigin, 'Your organizations'],
+  for (const [origin, heading, application] of [
+    [personnelOrigin, 'Personnel', 'Personnel'],
+    [hiringOrigin, 'Hiring', 'Hiring'],
+    [growthOrigin, 'Growth', 'Growth'],
+    [organizationOrigin, 'Your organizations', 'Organization'],
   ]) {
     // Ports share host cookies. Remove only Umbrine cookies and retain the IdP session,
     // so this proves an OIDC round trip rather than accidental application-cookie reuse.
@@ -49,6 +50,19 @@ test('Keycloak SSO restores a customer session through each portal without anoth
     const restored = await (await page.request.get('/api/session')).json();
     expect(restored.user.id).toBe(initial.user.id);
     expect((await context.cookies()).some((cookie) => cookie.name === '__Host-umbrine')).toBe(true);
+    await page.getByRole('button', { name: 'Apps', exact: true }).click();
+    for (const [label, destination] of [
+      ['Organization', organizationOrigin],
+      ['Personnel', personnelOrigin],
+      ['Growth', growthOrigin],
+      ['Hiring', hiringOrigin],
+    ]) {
+      const item = page.getByRole('menuitem', { name: new RegExp(`^${label}\\b`) });
+      await expect(item).toHaveAttribute('href', `${destination}/`);
+      if (label === application) await expect(item).toHaveAttribute('aria-current', 'page');
+      else await expect(item).not.toHaveAttribute('aria-current', 'page');
+    }
+    await page.keyboard.press('Escape');
   }
 
   await signOut(page);

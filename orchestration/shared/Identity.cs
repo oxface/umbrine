@@ -12,6 +12,7 @@ internal static class Identity
         IResourceBuilder<ViteAppResource> organizationPortal,
         IResourceBuilder<ViteAppResource> personnelPortal,
         IResourceBuilder<ViteAppResource> hiringPortal,
+        IResourceBuilder<ViteAppResource> growthPortal,
         IResourceBuilder<ProjectResource> operations,
         IResourceBuilder<ViteAppResource> operatorPortal,
         AppHostProfile profile
@@ -37,6 +38,10 @@ internal static class Identity
             KnownNetworkIdentifiers.LocalhostNetwork
         );
         var hiringEndpoint = hiringPortal.GetEndpoint(
+            "http",
+            KnownNetworkIdentifiers.LocalhostNetwork
+        );
+        var growthEndpoint = growthPortal.GetEndpoint(
             "http",
             KnownNetworkIdentifiers.LocalhostNetwork
         );
@@ -82,6 +87,14 @@ internal static class Identity
             .WithEnvironment(
                 "UMBRINE_PERSONNEL_LOGOUT_CALLBACK",
                 ReferenceExpression.Create($"{personnelEndpoint}/signout-callback-oidc")
+            )
+            .WithEnvironment(
+                "UMBRINE_GROWTH_CALLBACK",
+                ReferenceExpression.Create($"{growthEndpoint}/signin-oidc")
+            )
+            .WithEnvironment(
+                "UMBRINE_GROWTH_LOGOUT_CALLBACK",
+                ReferenceExpression.Create($"{growthEndpoint}/signout-callback-oidc")
             )
             .WithEnvironment("UMBRINE_CLIENT_SECRET", clientSecret)
             .WithEnvironment(

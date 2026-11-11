@@ -5,6 +5,7 @@ using Gloaming.Tenancy.AspNetCore;
 using Microsoft.AspNetCore.Diagnostics;
 using Umbrine.Server;
 using Umbrine.Server.Endpoints.Access;
+using Umbrine.Server.Endpoints.Growth;
 using Umbrine.Server.Endpoints.Hiring;
 using Umbrine.Server.Endpoints.Personnel;
 using Umbrine.Server.Http;
@@ -35,6 +36,7 @@ var customerConnection = generatingOpenApi
 builder.Services.AddAccessHttp(customerConnection);
 builder.Services.AddPersonnelHttp(customerConnection);
 builder.Services.AddHiringHttp(customerConnection);
+builder.Services.AddGrowthHttp(customerConnection);
 builder.Services.AddExceptionHandler<RequestExceptionHandler>();
 builder.AddCustomerInference(customerConnection);
 
@@ -61,6 +63,7 @@ app.UseHttpTenantContext();
 var organizationEndpoints = app.MapAccessEndpoints();
 PersonnelEndpoints.Map(organizationEndpoints);
 HiringEndpoints.Map(organizationEndpoints);
+GrowthEndpoints.Map(organizationEndpoints);
 app.MapBrowserReviewEnvironment();
 
 if (!generatingOpenApi)

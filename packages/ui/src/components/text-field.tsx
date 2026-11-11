@@ -14,6 +14,10 @@ export function TextField({
   disabled,
   maxLength,
   rows,
+  type,
+  min,
+  max,
+  step,
   description,
   className,
 }: {
@@ -26,6 +30,10 @@ export function TextField({
   disabled?: boolean;
   maxLength?: number;
   rows?: number;
+  type?: 'text' | 'number';
+  min?: string;
+  max?: string;
+  step?: string;
   description?: string;
   className?: string;
 }) {
@@ -39,6 +47,10 @@ export function TextField({
       <Field.Label className="min-w-0 wrap-break-word text-sm font-medium">{label}</Field.Label>
       {rows === undefined ? (
         <Input
+          type={type}
+          min={min}
+          max={max}
+          step={step}
           name={name}
           onBlur={onBlur}
           aria-invalid={Boolean(error)}

@@ -4,25 +4,47 @@
 
 An organization defines skills, proficiency levels and a rubric for each level. A rubric usually includes theoretical expectations and often practical ones. Its narrative explanations can accompany specific assessable rubric points. Career requirements describe the expected skill levels for a role and seniority. Assessment history helps identify gaps toward a future position or gaps acknowledged when the current position was granted.
 
+Skills belong to the organization. Named target profiles select skills and required levels, such as Backend Engineer/Senior, without requiring departments. Reuse one skill definition across the profiles that need it. Higher proficiency normally includes lower-level expectations; any exceptions must be explicit in the framework. Retain accepted coverage instead of requiring the same work again.
+
+### Classification and assessment capabilities
+
+Framework maintainers manage skill tags, optionally grouped into dimensions such as skill kind, technology and discipline. Hard/Soft are organization vocabulary rather than fixed product categories. Support multidimensional filtering without requiring a category hierarchy. Whether a skill is shared or specialized follows from its use in profiles, not a mandatory flag or a duplicate definition.
+
+Tag filters help prepare target profiles and review scope. Publication or review initiation retains explicit skill selections and rubric revisions; later tag changes do not silently alter those requirements.
+
+People can declare assessment capabilities for selected skills or tagged areas. Use them to suggest participants and highlight likely coverage gaps during preparation. They express assessment confidence, not confirmed proficiency, authorization or a restriction on what an admitted assessor may assess. Exact maintenance permissions remain focused design.
+
 ### Framework publication
 
-Authorized framework maintainers prepare drafts and publish skills, skill-level rubrics and career requirements directly through explicit publication. A separate approval step is deferred until a concrete need justifies it. Manually authored and imported definitions follow the same publication rules. The [shared draft rules](../platform/02-shared-conventions.md#drafts-and-validation) and [definition history](../platform/02-data-and-content.md#historical-definitions-and-removal) preserve the distinction between draft content, published revisions and revisions already assigned to work.
+Authorized framework maintainers prepare drafts and publish skills, skill-level rubrics and career requirements directly through explicit publication. A separate approval step is deferred until a concrete need justifies it. The [shared draft rules](../platform/02-shared-conventions.md#drafts-and-validation) and [definition history](../platform/02-data-and-content.md#historical-definitions-and-removal) preserve the distinction between draft content, published revisions and revisions already assigned to work.
+
+V1 framework setup uses manual entry and copy-paste in the same editable draft. Growth framework file uploads, spreadsheet/CSV imports and inferred document imports are not required for v1. Keep pasted source wording intact and available through its saved source/edit history. Optional AI assistance can propose structure, boundaries, tags and profile selections; it must preserve substantive wording, qualifications and examples. Rewriting requires an explicit user request and review before application. Ambiguous source-to-rubric mappings remain visible for the maintainer to resolve. Manual structuring and publication must work without inference.
 
 Rubric and catalogue changes can prompt a [targeted performance review](02-reviews.md#review-scope-and-occasions) of affected requirements. Publishing changed definitions preserves historical assessment meanings; it does not automatically establish an employee's proficiency against the changed framework.
 
 ### Roadmap planning and agreement
 
-Employees create roadmaps after onboarding or a review. A roadmap selects relevant gaps and can include custom objectives, such as gaining production experience administering Kubernetes. Each objective has planned activities, evidence expectations and the applicable approvals. Mentor approval is typical; other approvers depend on the organization's policy. Roadmaps can be refined during the development period.
+Each person has an ongoing roadmap selecting relevant gaps and custom objectives, such as gaining production experience administering Kubernetes. Optional dated planning periods and per-objective deadlines organize the work without requiring a known PPR date. Reviews use relevant roadmap work without ending the roadmap or requiring unfinished objectives to be recreated. Each objective has planned activities and evidence expectations; roadmaps can be refined during development.
+
+An employee can plan, record notes and mark work self-completed before an objective approver is assigned. Self-completion remains explicitly self-reported: it does not create accepted rubric coverage or a confirmed skill level. An approver or later review can assess the existing work without requiring it to be recreated.
 
 Ordinary roadmap work is coordinated by the mentee and mentor through explicit, scoped Growth permissions. It does not require HR coordination. A manager can participate where useful to align development priorities with the person's assigned project, subject to the relevant Growth permissions. This involvement does not automatically grant objective-approval authority or private assessment readership.
 
-Each objective's planned work and evidence expectations require explicit agreement from a designated objective approver, often a mentor. Agreement is recorded independently per objective. Draft additions can continue without holding up agreed goals, and substantial changes to an agreed objective require renewed agreement on that objective. Planning agreement and acceptance of completed work are separate decisions. The [shared draft rules](../platform/02-shared-conventions.md#drafts-and-validation) apply while preparing or refining objectives.
+For the human-accepted objective workflow, planned work and evidence expectations require explicit agreement from one accountable objective approver, often a mentor. Multiple mentors, readers and feedback contributors can support that approver; formal PPR supplies the independent multi-assessor process. Agreement is recorded independently per objective. Draft additions can continue without holding up agreed goals, and substantial changes to an agreed objective require renewed agreement on that objective. Planning agreement and acceptance of completed work are separate decisions. The [shared draft rules](../platform/02-shared-conventions.md#drafts-and-validation) apply while preparing or refining objectives.
+
+Shared roadmap records include saved notes, adopted assistant output and submitted evidence according to their assigned participants' scoped read permissions. Applied content follows its business record's readership. An author's assistant conversation remains private under the [shared conversation rules](../platform/02-ai-assistance.md#conversation-visibility); record access does not expose unapplied proposals or private dialogue.
+
+### Starting from previous assessments
+
+People can manually record previous skill ratings, assessment dates, sources and explicit mappings to the relevant skill/rubric revisions. Self-reported values support planning immediately but remain provisional. An authorized person can confirm an externally sourced starting baseline without replaying a historical PPR. By default, people cannot formally confirm their own skill levels or their own starting baseline; other responsibilities may be combined when the actor has each required assignment and permission.
+
+A previous full-level rating establishes only what its source confirms. Do not fabricate individual rubric-point findings or evidence that the prior assessment never recorded. Preserve unknown detail and external provenance separately from native Umbrine review actions. Growth owns the confirmed source assessment; Personnel presents the resulting recognized levels under its [confirmation rules](../personnel/02-people-and-relationships.md#confirmed-skill-levels). Exact baseline-confirmation permissions and contracts remain focused design.
 
 ## Mentoring and approver assignments
 
-An authorized Growth coordinator creates and changes mentoring assignments directly. Mentoring relationships can continue across project assignments. Each objective still requires its own [agreement on planned work and evidence](#framework-and-roadmaps).
+An authorized Growth coordinator creates and changes mentoring assignments directly. Mentoring relationships can continue across project assignments. Human-accepted objectives require their own [agreement on planned work and evidence](#roadmap-planning-and-agreement); self-tracked work remains distinct.
 
-The coordinator can designate a different approver for a particular objective without changing the employee's mentoring assignments. Mentoring support and objective approval are separate responsibilities; changing a mentor does not itself replace an explicitly designated objective approver. Other applicable approvals remain governed by the organization's policy.
+The coordinator can designate a different approver for a particular objective without changing the employee's mentoring assignments. Mentoring support and objective approval are separate responsibilities; changing a mentor does not itself replace an explicitly designated objective approver. Other participants can contribute feedback; v1 retains one accountable objective approver.
 
 A replacement objective approver takes over pending work under the existing agreement. Unchanged work does not need to be agreed again, and an unchanged pending completion claim can be reviewed by the replacement without employee resubmission. An objective still awaiting initial agreement continues to require it. Substantive changes to the work or evidence expectations require renewed agreement; adopting a different rubric revision follows the [revision-change rules](#rubric-revision-changes).
 
@@ -48,6 +70,8 @@ A roadmap can plan coverage of all or selected points within a skill-level rubri
 
 The mentor/designated approver records which points the evidence demonstrates and which remain gaps. Existing judgments can be reused under the [assessment reuse rules](#assessment-reuse). The [completion rules](#completion-claims) distinguish those judgments from completion of the objective's agreed work.
 
+A per-skill progress view gathers linked objectives, notes, evidence, findings and remaining gaps. Record work once and link its findings to each relevant requirement instead of copying it into separate skill boards.
+
 ## Rubric revision changes
 
 The [shared history rules](../platform/02-data-and-content.md#historical-definitions-and-removal) keep an objective on its assigned rubric revisions when newer definitions are published. Explicitly adopting a newer rubric revision restarts agreement and completion review for that objective. Preserve its prior attempts, evidence and judgments. Other objectives retain their existing revisions and state, including completed work.
@@ -58,7 +82,9 @@ A roadmap can therefore contain objectives using different rubric revisions. Whe
 
 Knowledge and practical application are assessed separately where useful. Practical experience records periods, frequency of use, responsibilities, context and evidence. Duration alone does not establish depth: daily use differs from a few isolated tasks over the same period. Experience can come from an internal project, a previous employer or other work. External experience needs a fuller description when no company project reference exists.
 
-Experience should be reusable across skill criteria and proficiency levels so employees work on the remaining gaps. The product should use direct experience descriptions instead of an opaque experience-points conversion.
+Experience should be reusable across skill criteria and proficiency levels so employees work on the remaining gaps. An organization may express practical-experience thresholds numerically, including XP, using its own conversion policy. Retain the underlying active-use description and evidence alongside the number. For example, roughly one XP per six months of active use is organization policy, not a product constant.
+
+Practical experience remains a human-assessed claim. Period, frequency, responsibilities and evidence support the judgment; project tenure alone does not establish active use. Time Reporting and precise hour accounting are not prerequisites. Detailed conversion configuration remains focused design; a numeric threshold does not allow AI to confirm that experience occurred.
 
 ### Technology knowledge and experience
 
@@ -77,6 +103,8 @@ While acceptance is pending, the employee may revise the claim and submit a new 
 Objective completion is judged against its agreed work and evidence expectations. Judgments about demonstrated rubric points are retained independently. If an objective requires theory and practical application but only the theory is demonstrated, retain that judgment, return the claim for further work and keep the objective open. An objective limited to a course and discussion can be completed when that agreed work is accepted, while a practical rubric point remains a development gap.
 
 Acceptance records completion of the objective. Record the specific rubric points, skills or other requirements assessed, including judgments retained when the objective still needs further work. Completion and assessment meanings are limited to the stated work and assessed requirements. Establishing an official performance review result requires the separate [review consolidation and approval](02-reviews.md#contributions-consolidation-and-approval).
+
+Retain the exact submitted descriptions, supplied evidence versions and requirement context that each judgment used. Later note edits or corrections create attributable revisions rather than silently changing earlier accepted work. Identify external links as references and distinguish supplied or inspected content from sources the system could not inspect. A human may verify evidence through their own permitted access and record that judgment; neither a link nor a fluent description proves the underlying work happened.
 
 ## Objective cancellation
 
@@ -104,12 +132,14 @@ A later performance review [automatically carries accepted judgments into matchi
 
 ## AI assistance
 
-AI-assisted roadmap and objective drafting is required for the [first deployed release](../release-scope.md#required-ai-workflows). From the employee's development gaps, prepare editable objectives with suggested activities and evidence expectations. Users review and edit the structured draft before the normal agreement process.
+AI-assisted roadmap and objective drafting is required for the [first deployed release](../release-scope.md#required-ai-workflows). From the employee's development gaps, prepare editable objectives with suggested activities and evidence expectations. Users review and edit the structured draft before the applicable self-tracking or agreement process.
 
 AI support for reviewing completion claims is also required for the first release. Compare submitted evidence with the objective's agreed work and evidence expectations, identify supporting evidence, gaps or contradictions, and suggest verification questions. Project history, previous feedback and mentor interviews can support different parts of a claim within the approver's permitted context. Assistance can also turn unstructured notes into an assessment narrative. The designated objective approver makes the decision to accept or return the claim; explainable AI support and human judgment remain distinguishable.
+
+Run coverage review on explicit request in v1, with a prominent action offered before completion submission. People can request it early and refine their work. Changed notes, evidence or rubric inputs mark the previous AI result outdated. AI coverage findings, employee submission, human objective acceptance and formal skill-level confirmation remain separate meanings. A positive AI finding confirms none of the business outcomes; submission and human decisions remain available without inference. Automatic triggers are deferred until actual use justifies them.
 
 [Performance reviews](02-reviews.md#ai-and-historical-inputs) also require AI-assisted contribution and consolidation drafting. [Shared AI rules](../platform/02-ai-assistance.md) govern context selection, provenance, changed inputs and human authority across these workflows.
 
 ## Open questions
 
-Detailed framework-maintenance permissions, approver/assessor eligibility, detailed submission/return mechanics, reopening accepted work, comparison and carry-forward of changed requirements, detailed mentor/coordinator permissions and module contracts remain focused design. The [specialist objective-approver access scope](#objective-approver-access), [mentor's wider roadmap readership](#mentor-access) and [coordinator overview with separate content readership](#coordinator-access) are agreed. Any special coordination policy for PIP-linked development work requires separate consideration under the [Personnel PIP rules](../personnel/02-performance-improvement.md); PIP case authority remains separate. Roadmap/objective drafting and completion-claim review assistance are required for release. Detailed completion checks remain under review through [release scope](../release-scope.md); additional AI use cases require separate scope decisions.
+Detailed framework/tag-maintenance and baseline-confirmation permissions, assessment-capability maintenance, approver/assessor eligibility, submission/return mechanics, reopening accepted work, comparison and carry-forward of changed requirements, XP conversion configuration, detailed mentor/coordinator permissions and module contracts remain focused design. The [specialist objective-approver access scope](#objective-approver-access), [mentor's wider roadmap readership](#mentor-access) and [coordinator overview with separate content readership](#coordinator-access) are agreed. Any special coordination policy for PIP-linked development work requires separate consideration under the [Personnel PIP rules](../personnel/02-performance-improvement.md); PIP case authority remains separate. Roadmap/objective drafting and explicit-request completion-claim review assistance are required for release. Detailed completion checks remain under review through [release scope](../release-scope.md); additional AI use cases require separate scope decisions.

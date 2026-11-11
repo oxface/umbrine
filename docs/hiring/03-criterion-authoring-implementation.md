@@ -165,7 +165,7 @@ local AppHost. Both E2E and integration tests exercise actual PostgreSQL allowan
 
 Hiring's root view only auto-selects a sole organization or directs the user to the shell's
 selector. Organization management opens the Organization portal. `CriterionRevisionView`
-names its owning record explicitly. `OrganizationPortalShell` shares brand/switcher composition
+names its owning record explicitly. `PortalShell` shares brand/switcher composition
 across all customer portals while each application keeps its queries, routes and application links.
 The collection components compose a TanStack table, toolbar, settings, mobile cards and paging;
 they are reusable presentation, not a persistence repository.

@@ -4,7 +4,7 @@ Growth is a separate application for focused development and review work, used b
 
 ## Audience and main journeys
 
-Employees identify development needs, plan activities and record practical evidence. Mentors support progress. Assessors contribute feedback, a consolidator resolves it into a review, and a business approver establishes the official result.
+Employees identify development needs, plan activities and record practical evidence in an ongoing roadmap, including self-tracked work before a mentor is assigned. Mentoring is a capability within Growth. Assessors contribute feedback, a consolidator resolves it into a review, and a business approver establishes the official result.
 
 The mentor and mentee coordinate ordinary roadmap work through scoped Growth permissions, with manager participation where useful for project-priority alignment. HR coordinates formal review preparation and initiation under its separate rules.
 

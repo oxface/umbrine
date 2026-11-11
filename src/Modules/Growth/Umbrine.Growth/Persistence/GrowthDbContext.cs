@@ -1,0 +1,128 @@
+using Gloaming.Auditing.EntityFrameworkCore;
+using Gloaming.Persistence.EntityFrameworkCore;
+using Gloaming.Tenancy;
+using Microsoft.EntityFrameworkCore;
+using Umbrine.Growth.Framework;
+
+namespace Umbrine.Growth.Persistence;
+
+public sealed partial class GrowthDbContext(
+    DbContextOptions<GrowthDbContext> options,
+    ITenantContextAccessor tenants
+) : DbContext(options)
+{
+    internal Guid RequiredOrganization => Guid.Parse(RequiredOrganizationKey);
+    private string RequiredOrganizationKey => tenants.Current.RequireTenant().Value;
+    internal DbSet<Skill> Skills => Set<Skill>();
+    internal DbSet<SkillRevisionRow> SkillRevisions => Set<SkillRevisionRow>();
+    internal DbSet<SkillLevel> SkillLevels => Set<SkillLevel>();
+    internal DbSet<SkillTagRow> Tags => Set<SkillTagRow>();
+    internal DbSet<SkillTagAssignment> SkillTags => Set<SkillTagAssignment>();
+    internal DbSet<TargetProfile> Profiles => Set<TargetProfile>();
+    internal DbSet<TargetProfileRevisionRow> ProfileRevisions => Set<TargetProfileRevisionRow>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.HasDefaultSchema("growth");
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(GrowthDbContext).Assembly);
+        modelBuilder
+            .Entity<Skill>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<SkillRevisionRow>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<SkillLevel>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<SkillPoint>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<SkillTagRow>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<SkillTagAssignment>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<TargetProfile>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<TargetProfileRevisionRow>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<TargetProfileRequirement>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        var history = modelBuilder.ConfigureAudit("growth", "history");
+        history.Property(x => x.Details).HasColumnType("jsonb");
+        history.HasQueryFilter(x => x.TenantKey == RequiredOrganizationKey);
+    }
+
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        ValidateChanges();
+        var skills = ChangedSkillRevisions();
+        if (skills.Length > 0)
+            RejectPublishedSkillChanges(skills, PublishedSkillOwners(skills).ToArray());
+        var profiles = ChangedProfileRevisions();
+        if (profiles.Length > 0)
+            RejectPublishedProfileChanges(profiles, PublishedProfileOwners(profiles).ToArray());
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override async Task<int> SaveChangesAsync(
+        bool acceptAllChangesOnSuccess,
+        CancellationToken cancellationToken = default
+    )
+    {
+        ValidateChanges();
+        var skills = ChangedSkillRevisions();
+        if (skills.Length > 0)
+            RejectPublishedSkillChanges(
+                skills,
+                await PublishedSkillOwners(skills).ToArrayAsync(cancellationToken)
+            );
+        var profiles = ChangedProfileRevisions();
+        if (profiles.Length > 0)
+            RejectPublishedProfileChanges(
+                profiles,
+                await PublishedProfileOwners(profiles).ToArrayAsync(cancellationToken)
+            );
+        return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+}

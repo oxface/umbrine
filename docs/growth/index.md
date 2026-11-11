@@ -7,11 +7,12 @@ Focused development and review work. Growth owns its framework, evidence relatio
 | Document | Read for |
 | --- | --- |
 | [01-overview.md](01-overview.md) | Audience, journeys and scope |
-| [01-domain.md](01-domain.md) | Skills, rubric points, evidence, mentoring, objective approvers/cancellation and performance review/closure/cancellation vocabulary |
-| [02-development.md](02-development.md) | Framework, roadmaps/coordination, assignments/approver/mentor/coordinator access, rubric coverage/revision changes, completion claims, objective cancellation/inbox handoffs, assessment reuse, experience, deferred technology-profile direction and assistance |
+| [01-domain.md](01-domain.md) | Skills, target profiles, tags, assessment capabilities, baselines, roadmaps, experience, mentoring and review vocabulary |
+| [02-development.md](02-development.md) | Framework/copy-paste setup, classification, starting baselines, ongoing roadmaps/self-completion, assignments/access, rubric coverage/revisions, completion claims, evidence, cancellation/inbox handoffs, assessment reuse, XP and assistance |
 | [02-first-internal-journey.md](02-first-internal-journey.md) | Initial Growth/Employee development journey, concrete AI-assisted objective/return/resubmission acceptance example, later review reuse and open behavior questions |
 | [02-first-use-scope.md](02-first-use-scope.md) | Agreed Growth goals/v1 boundary, required supporting setup, proposed simulation and shared context/navigation for DEV, REV and PRB acceptance cases |
-| [02-reviews.md](02-reviews.md) | Requests/HR initiation, full/partial scope, recurrence, stages/authorized returns, input assembly/reuse and explicit inclusion of later roadmap work, consolidation, cancellation, approval/closure, reassessment and business completion walkthrough |
+| [02-reviews.md](02-reviews.md) | Requests/HR initiation, full/partial scope, recurrence, independent overlapping assessments, coverage/deferrals, focused returns, input reuse, consolidation, cancellation, approval/closure, reassessment and business completion walkthrough |
+| [03-framework-implementation.md](03-framework-implementation.md) | Delivered manual catalogue, tags, target profiles, revision pinning, authorization, audit and portal composition |
 | [03-first-internal-journey.md](03-first-internal-journey.md) | Manual objective/completion dependencies, actor checks, proposed return/resubmission interfaces, agreed approver scope and pending evidence |
 
 ## Ownership and dependencies

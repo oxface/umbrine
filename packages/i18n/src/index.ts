@@ -8,8 +8,18 @@ import errors from './errors.en';
 import hiring from './hiring.en';
 import assistant from './assistant.en';
 import operator from './operator.en';
+import growth from './growth.en';
 
-export const english = { common, organization, personnel, hiring, assistant, operator, errors };
+export const english = {
+  common,
+  organization,
+  personnel,
+  hiring,
+  growth,
+  assistant,
+  operator,
+  errors,
+};
 export const resources = { en: english };
 
 // Each portal has its own JS realm/instance. No cookies, server locale or user preference is implied.
@@ -108,6 +118,10 @@ export function permissionLabel(key: string, locale = i18n.language) {
       return translate(($) => $['permission.hiring.interview-content.view']);
     case 'hiring.interview-content.maintain':
       return translate(($) => $['permission.hiring.interview-content.maintain']);
+    case 'growth.framework.view':
+      return translate(($) => $['permission.growth.framework.view']);
+    case 'growth.framework.maintain':
+      return translate(($) => $['permission.growth.framework.maintain']);
     case 'hiring.criteria.view':
       return translate(($) => $['permission.hiring.criteria.view']);
     case 'hiring.criteria.maintain':

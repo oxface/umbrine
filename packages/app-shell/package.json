@@ -5,9 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/AppShell.tsx",
-    "./customer-applications": "./src/useCustomerApplications.ts",
     "./customer": "./src/CustomerShell.tsx",
-    "./organization-portal": "./src/OrganizationPortalShell.tsx",
+    "./portal": "./src/PortalShell.tsx",
     "./organization-switcher": "./src/OrganizationSwitcher.tsx",
     "./navigation": "./src/PortalNavigationGuard.tsx",
     "./activity": "./src/portal-activity.tsx",

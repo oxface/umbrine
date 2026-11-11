@@ -733,6 +733,24 @@
       "umbrine.contracts": {
         "type": "Project"
       },
+      "umbrine.growth": {
+        "type": "Project",
+        "dependencies": {
+          "Gloaming.ActorIdentity": "[1.0.0-local.1793799717115.g3b793e78, 1.0.0-local.1793799717115.g3b793e78]",
+          "Gloaming.Auditing.EntityFrameworkCore": "[1.0.0-local.1793799717115.g3b793e78, 1.0.0-local.1793799717115.g3b793e78]",
+          "Gloaming.Persistence.EntityFrameworkCore": "[1.0.0-local.1793799717115.g3b793e78, 1.0.0-local.1793799717115.g3b793e78]",
+          "Gloaming.Tenancy": "[1.0.0-local.1793799717115.g3b793e78, 1.0.0-local.1793799717115.g3b793e78]",
+          "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.3, 10.0.3]",
+          "Umbrine.Access.Contracts": "[1.0.0, )",
+          "Umbrine.Growth.Contracts": "[1.0.0, )"
+        }
+      },
+      "umbrine.growth.contracts": {
+        "type": "Project",
+        "dependencies": {
+          "Umbrine.Contracts": "[1.0.0, )"
+        }
+      },
       "umbrine.hiring": {
         "type": "Project",
         "dependencies": {
@@ -803,6 +821,7 @@
           "Microsoft.AspNetCore.OpenApi": "[10.0.13, 10.0.13]",
           "Umbrine.Access": "[1.0.0, )",
           "Umbrine.Access.Contracts": "[1.0.0, )",
+          "Umbrine.Growth": "[1.0.0, )",
           "Umbrine.Hiring": "[1.0.0, )",
           "Umbrine.Hosting": "[1.0.0, )",
           "Umbrine.Personnel": "[1.0.0, )",
