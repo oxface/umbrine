@@ -5,6 +5,7 @@ import { register, signOut } from './identity';
 test('explicit Personnel grants, pre-account drafts, queued autosave, application and revocation @smoke', async ({
   browser,
 }) => {
+  test.setTimeout(120_000);
   const administratorContext = await browser.newContext({ ignoreHTTPSErrors: true });
   const caseyContext = await browser.newContext({ ignoreHTTPSErrors: true });
   try {

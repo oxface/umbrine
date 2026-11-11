@@ -71,6 +71,11 @@ retries, a fifteen-minute suite budget and stopping after the first failure. Exc
 rejected in both environments. The Playwright deadline leaves time for report writing
 and native AppHost cleanup before the outer test deadline. A canceled or timed-out run is incomplete.
 
+The default whole-journey budget is sixty seconds, including test-owned browser setup and cleanup.
+Individual UI assertions retain a five-second budget. Longer business journeys declare their own
+explicit test timeout. Diagnose a whole-test timeout against total journey work and an assertion
+timeout against the awaited state; keep the fifteen-minute suite budget and zero retries.
+
 Native host output reports startup, readiness and browser execution phases. Playwright's line
 reporter prints the current test and failures as they occur; GitHub annotations remain enabled.
 CI uploads HTML reports, JSON timing/results and retained failure traces/screenshots on both
