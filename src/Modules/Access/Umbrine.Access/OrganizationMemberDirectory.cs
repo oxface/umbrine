@@ -14,7 +14,7 @@ internal sealed class OrganizationMemberDirectory(
     )
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        var caller = await authorization.RequireMemberAsync(db, false, cancellationToken);
+        var caller = await authorization.RequireMemberAsync(db, cancellationToken);
         return await (
             from member in MembershipQueries.InOrganization(db, caller.OrganizationId)
             where member.Membership.IsActive
@@ -32,7 +32,7 @@ internal sealed class OrganizationMemberDirectory(
     )
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        var caller = await authorization.RequireMemberAsync(db, false, cancellationToken);
+        var caller = await authorization.RequireMemberAsync(db, cancellationToken);
         var active = await (
             from member in MembershipQueries.InOrganization(db, caller.OrganizationId)
             where member.Membership.IsActive
@@ -66,7 +66,7 @@ internal sealed class OrganizationMemberDirectory(
     )
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        var caller = await authorization.RequireMemberAsync(db, false, cancellationToken);
+        var caller = await authorization.RequireMemberAsync(db, cancellationToken);
         return await (
             from member in MembershipQueries.InOrganization(db, caller.OrganizationId)
             where member.Membership.UserId == userId

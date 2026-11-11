@@ -1,8 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Umbrine.Access.Contracts;
 using Umbrine.Hiring.Candidates;
-using Umbrine.Hiring.Contracts.Candidates;
-using Umbrine.Hiring.Contracts.Considerations;
 using Umbrine.Hiring.Contracts.Interviews;
 using Umbrine.Hiring.Persistence;
 using Umbrine.Personnel.Contracts;
@@ -14,8 +12,7 @@ internal sealed class InterviewSessionAccess(
     HiringDbContext db,
     CandidateAuthorization authorization,
     IOrganizationMemberDirectory members,
-    IPersonnelDirectory people,
-    IBusinessPermissions permissions
+    IPersonnelDirectory people
 )
 {
     internal Guid CurrentUserId => authorization.CurrentUserId;
@@ -50,24 +47,15 @@ internal sealed class InterviewSessionAccess(
         CancellationToken cancellationToken
     )
     {
-        if (
-            session.OwnerId != CurrentUserId
-            || !await permissions.IsAllowedAsync(
-                ConsiderationPermissions.Maintain,
-                cancellationToken
-            )
-            || !(
-                await permissions.IsAllowedAsync(CandidatePermissions.View, cancellationToken)
-                || await permissions.IsAllowedAsync(
-                    CandidatePermissions.Maintain,
-                    cancellationToken
-                )
-            )
-        )
+        if (session.OwnerId != CurrentUserId)
             return false;
-        var canViewAll = await authorization.CanViewAllConsiderationsAsync(cancellationToken);
+        var authority = await authorization.GetConsiderationAccessAsync(cancellationToken);
+        if (!authority.CanMaintain)
+            return false;
         return await db.Considerations.AnyAsync(
-            x => x.Id == session.ConsiderationId && (x.OwnerId == CurrentUserId || canViewAll),
+            x =>
+                x.Id == session.ConsiderationId
+                && (x.OwnerId == CurrentUserId || authority.CanViewAll),
             cancellationToken
         );
     }

@@ -36,7 +36,10 @@ export function InterviewReportResult({
   return (
     <QueryContent state={query} loading={t(($) => $['report.loading'])}>
       {(report) => (
-        <CompletedReport key={report.id} report={report}>
+        <CompletedReport
+          key={report.id}
+          report={{ ...report, authorName: account.user.displayName }}
+        >
           <PrivatePreparation report={report} />
         </CompletedReport>
       )}
@@ -45,11 +48,9 @@ export function InterviewReportResult({
 }
 export function CompletedReport({
   report,
-  authorName,
   children,
 }: {
   report: Completion;
-  authorName?: string;
   children?: ReactNode;
 }) {
   const { t } = useTranslation('hiring');
@@ -63,7 +64,7 @@ export function CompletedReport({
             {t(($) => $['report.completeResult'])} ·{' '}
             {t(($) => $['report.revision'], { number: report.revision })}
           </CardTitle>
-          {authorName && <p className="m-0 font-medium">{authorName}</p>}
+          {report.authorName && <p className="m-0 font-medium">{report.authorName}</p>}
           <time dateTime={report.completedAt} className="text-sm text-muted-foreground">
             {formatDateTime(report.completedAt, undefined, locale)}
           </time>

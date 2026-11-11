@@ -237,8 +237,10 @@ problem codes map to the shared frontend catalog; unknown failures use generic t
 rather than exposing raw exception messages. Native framework diagnostics remain available to
 developers. Root route errors show a common recovery screen with reload, instead of a stack trace.
 
-`QueryContent` standardizes loading, failed-query retry and successful rendering. Errors take
-precedence over retained data, preserving authorization on failed refetch. Person profile fields,
+`QueryContent` standardizes loading, failed-query retry and successful rendering. Refused reads
+(4xx except timeout/rate-limit responses) hide retained snapshots. Network, server, timeout and
+rate-limit failures show recovery feedback while keeping mounted editors and unsaved fields intact.
+This presentation does not grant write authority; every operation remains server-authorized. Person profile fields,
 role membership and picker option presentation have their own files. The people-picker hook
 owns filtering and input/selection synchronization; its view composes existing Base UI controls.
 

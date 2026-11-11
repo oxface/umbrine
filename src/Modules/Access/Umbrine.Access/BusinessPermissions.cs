@@ -21,7 +21,7 @@ internal sealed class BusinessPermissions(
     public async Task<bool> IsAllowedAsync(string permission, CancellationToken cancellationToken)
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        var member = await authorization.RequireMemberAsync(db, false, cancellationToken);
+        var member = await authorization.RequireMemberAsync(db, cancellationToken);
         return catalog.ContainsKey(permission)
             && (
                 await Direct(db, member).ContainsAsync(permission, cancellationToken)
@@ -33,7 +33,7 @@ internal sealed class BusinessPermissions(
     public async Task<IReadOnlyList<string>> ListMineAsync(CancellationToken cancellationToken)
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        var member = await authorization.RequireMemberAsync(db, false, cancellationToken);
+        var member = await authorization.RequireMemberAsync(db, cancellationToken);
         var direct = await Direct(db, member).ToArrayAsync(cancellationToken);
         var roles = await AssignedRoles(db, member)
             .SelectMany(x => x.Permissions)

@@ -117,7 +117,7 @@ export function InterviewPublishedReports({
           {selected && (
             <div className="p-4">
               <QueryContent state={selectedQuery} loading={t(($) => $['report.loading'])}>
-                {(report) => <CompletedReport report={report} authorName={report.authorName} />}
+                {(report) => <CompletedReport report={report} />}
               </QueryContent>
             </div>
           )}

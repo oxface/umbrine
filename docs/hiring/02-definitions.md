@@ -170,8 +170,13 @@ pinned and never advance automatically; publication still requires published dep
 The content increment uses a Question or Practical exercise kind and exact Criterion revision
 links. Incomplete drafts can target draft rubrics and retain outdated guidance keys for correction.
 Publication requires valid published references, valid guidance keys, a name and candidate-facing
-prompt/instructions. Published revisions remain immutable. Manual and assisted authoring can edit
-text and level guidance. The assistant cannot change kind or selected Criterion identities/revisions,
+prompt/instructions. Published revisions remain immutable. Maintainers can review and explicitly
+publish selected saved question/exercise drafts in the retained batch queue, without opening each
+editor. Each selection
+identifies the reviewed record and source versions; refreshed content requires selection again.
+Publication outcomes are independent and visible per item, including stale or invalid drafts.
+Manual and assisted authoring can edit text and level guidance. The assistant cannot change kind or
+selected Criterion identities/revisions,
 create or revise shared criteria, or change Background notes. A pending proposal must be refined
 when its item or selected draft rubrics change. The [implementation record](03-interview-content-implementation.md)
 owns the delivered editor, source guards and verification.

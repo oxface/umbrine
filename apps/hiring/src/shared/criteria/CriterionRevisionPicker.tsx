@@ -1,6 +1,6 @@
 import { defaultRevisionNumber } from '../revisions/defaultRevision';
 import { useEffect, useId, useState } from 'react';
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useAccount } from '@umbrine/auth';
 import { useTranslation } from '@umbrine/i18n';
@@ -19,7 +19,7 @@ import { ErrorMessage } from '@umbrine/ui/components/error-message';
 import { useDebouncedValue } from '@umbrine/ui/hooks/use-debounced-value';
 import type { components } from '@umbrine/api-client/schema';
 import { api } from '../../features/criteria/api';
-import { useRevisionLabel } from '../revisions/useRevisionLabel';
+import { useCriterionRevisions } from './useCriterionRevisions';
 type CriterionReference = components['schemas']['OpeningTypeCriterionReference'];
 
 type Summary = components['schemas']['CriterionSummary'];
@@ -36,7 +36,6 @@ export function CriterionRevisionPicker({
   disabled: boolean;
 }) {
   const { t } = useTranslation('hiring');
-  const revisionLabel = useRevisionLabel();
   const account = useAccount();
   const id = useId();
   const [input, setInput] = useState('');
@@ -70,26 +69,7 @@ export function CriterionRevisionPicker({
     if (!disabled && available.length === 0 && hasNextPage && !isFetching && !isError)
       void fetchNextPage();
   }, [disabled, available.length, hasNextPage, isFetching, isError, fetchNextPage]);
-  const detail = useQuery({
-    queryKey: ['criterion', account.user.id, organizationSlug, value?.slug],
-    queryFn: () => api.get(organizationSlug, value!.slug),
-    enabled: !!value,
-    meta: { errorDisplay: 'inline' },
-  });
-  const revisions = [detail.data?.draft, ...(detail.data?.publishedRevisions ?? [])].filter(
-    (x) => x !== null && x !== undefined,
-  );
-  const options = revisions.map((x) => ({
-    value: String(x.number),
-    label: revisionLabel(
-      x.number,
-      x.number === detail.data?.draft?.number,
-      x.number === detail.data?.draft?.number
-        ? detail.data?.draftUpdatedAt
-        : detail.data?.publishedRevisions.find((revision) => revision.number === x.number)
-            ?.publishedAt,
-    ),
-  }));
+  const { query: detail, options } = useCriterionRevisions(organizationSlug, value?.slug);
   const selectedNumber = number || defaultRevisionNumber(detail.data);
   return (
     <div className="grid min-w-0 gap-4 rounded-lg border border-border p-4">

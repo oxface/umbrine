@@ -235,7 +235,32 @@ test('Hiring criterion authoring, private checkpoint resumption, explicit applic
   await assistant.getByRole('button', { name: 'Apply proposal', exact: true }).click();
   await expect(definition.getByLabel('None description', { exact: true })).not.toHaveValue('');
   await hiring.screenshot({ path: '.artifacts/hiring/criterion-desktop.png', fullPage: true });
-  await hiring.getByRole('button', { name: 'Publish revision', exact: true }).click();
+  let releasePublication!: () => void;
+  let capturePublication!: () => void;
+  const publicationGate = new Promise<void>((resolve) => {
+    releasePublication = resolve;
+  });
+  const publicationCaptured = new Promise<void>((resolve) => {
+    capturePublication = resolve;
+  });
+  await hiring.route(
+    '**/hiring/criteria/*/publish',
+    async (route) => {
+      capturePublication();
+      await publicationGate;
+      await route.continue();
+    },
+    { times: 1 },
+  );
+  try {
+    await hiring.getByRole('button', { name: 'Publish revision', exact: true }).click();
+    await publicationCaptured;
+    await expect(definition.getByLabel('Criterion name', { exact: true })).toBeDisabled();
+    await expect(definition.getByLabel('Background notes', { exact: true })).toBeDisabled();
+    await expect(definition.getByLabel('None description', { exact: true })).toBeDisabled();
+  } finally {
+    releasePublication();
+  }
   await expect(hiring.getByText('Revision 1 published', { exact: true })).toBeVisible();
   await expect(definition.getByRole('status').filter({ hasText: 'Draft saved' })).toHaveCount(0);
   const criterionUrl = hiring.url();

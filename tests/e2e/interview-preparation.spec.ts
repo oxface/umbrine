@@ -1284,14 +1284,97 @@ test('Candidate interview preparation selects named people and published materia
                 ).impressionComment,
             )
             .toBe('Human impression kept separate');
+          await test.step('Failed background reads preserve dirty findings and updated source review can resume saving', async () => {
+            const summary = participantPage.getByRole('textbox', {
+              name: 'Assessment summary',
+              exact: true,
+            });
+            await participantPage.route(reportApi, (route) =>
+              route.fulfill({
+                status: route.request().method() === 'GET' ? 503 : 409,
+                json: { type: 'urn:umbrine:problem:hiring.conflict' },
+              }),
+            );
+            try {
+              await summary.fill('Unsaved findings retained during source review');
+              await expect(
+                participantPage.getByRole('button', { name: 'Retry saving', exact: true }),
+              ).toBeVisible();
+              // Refocusing triggers the same background query path as the periodic poll.
+              await participantPage.evaluate(() =>
+                window.dispatchEvent(new Event('visibilitychange')),
+              );
+              await expect(
+                participantPage.getByRole('button', { name: 'Try again', exact: true }),
+              ).toBeVisible();
+              await expect(summary).toHaveValue('Unsaved findings retained during source review');
+            } finally {
+              await participantPage.unroute(reportApi);
+            }
+            const notes = await body<Schema['InterviewNotes']>(
+              await participantPage.request.get(`${interviewApi}/notes`),
+            );
+            const participantSession = await body<{ csrfToken: string }>(
+              await participantPage.request.get(`${hiringOrigin}/api/session`),
+            );
+            await body<Schema['InterviewNotes']>(
+              await participantPage.request.put(`${interviewApi}/notes`, {
+                headers: { 'X-CSRF-TOKEN': participantSession.csrfToken },
+                data: {
+                  expectedVersion: notes.version,
+                  generalNotes: 'Interviewer independent evidence updated during assessment',
+                  evidence: notes.evidence,
+                },
+              }),
+            );
+            await participantPage.getByRole('button', { name: 'Try again', exact: true }).click();
+            const reviewSources = participantPage.getByRole('button', {
+              name: 'Review updated source notes',
+              exact: true,
+            });
+            await expect(reviewSources).toBeVisible();
+            await expect(summary).toBeDisabled();
+            await expect(summary).toHaveValue('Unsaved findings retained during source review');
+            await expect(
+              participantPage.getByRole('button', { name: 'Retry saving', exact: true }),
+            ).toBeDisabled();
+            await participantPage
+              .getByRole('button', { name: 'My general notes', exact: true })
+              .click();
+            await expect(
+              participantPage.getByText(
+                'Interviewer independent evidence updated during assessment',
+                {
+                  exact: true,
+                },
+              ),
+            ).toBeVisible();
+            await reviewSources.click();
+            await expect(summary).toBeEnabled();
+            await participantPage
+              .getByRole('button', { name: 'Retry saving', exact: true })
+              .click();
+            await expect
+              .poll(
+                async () =>
+                  (
+                    await body<Schema['InterviewReportDetail']>(
+                      await participantPage.request.get(reportApi),
+                    )
+                  ).content.summary,
+              )
+              .toBe('Unsaved findings retained during source review');
+          });
           await participantPage.reload();
           await expect(
             participantPage.getByRole('textbox', { name: 'Assessment summary', exact: true }),
-          ).toHaveValue('My independent assessment summary');
+          ).toHaveValue('Unsaved findings retained during source review');
           const ownReport = await body<Schema['InterviewReportDetail']>(
             await participantPage.request.get(reportApi),
           );
-          expect(ownReport.notes.generalNotes).toBe('Interviewer independent evidence');
+          expect(ownReport.notes.generalNotes).toBe(
+            'Interviewer independent evidence updated during assessment',
+          );
           const ownerReport = await body<Schema['InterviewReportDetail']>(
             await page.request.get(reportApi),
           );
@@ -1434,6 +1517,7 @@ test('Candidate interview preparation selects named people and published materia
           const copied = await participantPage.evaluate(() => navigator.clipboard.readText());
           expect(copied).toContain('Strong Yes');
           expect(copied).toContain('Revised private summary');
+          expect(copied).toContain('Review Morgan Engineer');
           expect(copied).not.toContain('Human impression kept separate');
           // The organizer sees only the participant's published result, before publishing their own.
           const sharedEndpoint = `${reportApi}/published/${firstCompletion.id}`;

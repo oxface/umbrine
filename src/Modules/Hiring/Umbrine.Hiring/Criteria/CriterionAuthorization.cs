@@ -19,9 +19,10 @@ internal sealed class CriterionAuthorization(
     /// <summary>Requires criterion viewing or maintenance authority; technical administration grants neither.</summary>
     internal async Task EnsureCanViewCriteriaAsync(CancellationToken cancellationToken)
     {
+        var effective = await permissions.ListMineAsync(cancellationToken);
         if (
-            await permissions.IsAllowedAsync(HiringPermissions.Maintain, cancellationToken)
-            || await permissions.IsAllowedAsync(HiringPermissions.View, cancellationToken)
+            effective.Contains(HiringPermissions.Maintain)
+            || effective.Contains(HiringPermissions.View)
         )
             return;
         throw new AccessDeniedException();

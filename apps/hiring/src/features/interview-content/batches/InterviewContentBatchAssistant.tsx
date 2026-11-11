@@ -1,7 +1,6 @@
 import { Button } from '@umbrine/ui/components/button';
 import type { PreparationMaterialSettings } from './preparation-material-settings';
 import { useState } from 'react';
-import { Link } from '@tanstack/react-router';
 import { useForm, useSelector } from '@tanstack/react-form';
 import { useTranslation } from '@umbrine/i18n';
 import { AssistantPanel } from '@umbrine/assistant';
@@ -12,6 +11,7 @@ import { useCriterionRevisions } from '@/shared/criteria/useCriterionRevisions';
 import { defaultRevisionNumber } from '@/shared/revisions/defaultRevision';
 import { useInterviewContentBatch } from './useInterviewContentBatch';
 import { InterviewContentBatchPreview } from './InterviewContentBatchPreview';
+import { InterviewContentDraftReview } from './InterviewContentDraftReview';
 import type { Kind } from '../api';
 
 export function InterviewContentBatchAssistant({
@@ -161,20 +161,11 @@ export function InterviewContentBatchAssistant({
         </form.Field>
       </div>
       {batch?.status === 'applied' && (
-        <section className="grid gap-3 rounded-lg border border-border bg-card p-4">
-          <h2 className="m-0 text-base font-semibold">{t(($) => $['content.createdDrafts'])}</h2>
-          {batch.createdDrafts.map((item) => (
-            <Link
-              key={item.slug}
-              to="/organizations/$organizationSlug/interview-content/$itemSlug"
-              params={{ organizationSlug, itemSlug: item.slug }}
-              search={{ fromCriterion: criterionSlug }}
-              className="text-sm text-primary underline"
-            >
-              {item.name || t(($) => $['content.untitled'])}
-            </Link>
-          ))}
-        </section>
+        <InterviewContentDraftReview
+          key={batch.id}
+          organizationSlug={organizationSlug}
+          batch={batch}
+        />
       )}
       <AssistantPanel
         allowEmptyInitialInstruction

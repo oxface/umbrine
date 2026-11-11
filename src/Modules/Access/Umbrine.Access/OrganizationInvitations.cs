@@ -26,7 +26,7 @@ internal sealed class OrganizationInvitations(
     )
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        var member = await authorization.RequireMemberAsync(db, true, cancellationToken);
+        var member = await authorization.RequireAdministratorAsync(db, cancellationToken);
         var rows = await db
             .Invitations.AsNoTracking()
             .Where(x => x.OrganizationId == member.OrganizationId)
@@ -42,7 +42,7 @@ internal sealed class OrganizationInvitations(
     )
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        var member = await authorization.RequireMemberAsync(db, true, cancellationToken);
+        var member = await authorization.RequireAdministratorAsync(db, cancellationToken);
         var normalized =
             NormalizeEmail(email)
             ?? throw new AccessValidationException("invitation.email.invalid");
@@ -115,7 +115,7 @@ internal sealed class OrganizationInvitations(
     )
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        var member = await authorization.RequireMemberAsync(db, true, cancellationToken);
+        var member = await authorization.RequireAdministratorAsync(db, cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var rows = await db
             .Invitations.FromSql(

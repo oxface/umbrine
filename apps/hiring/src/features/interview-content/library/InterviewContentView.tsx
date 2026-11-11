@@ -19,6 +19,7 @@ export function InterviewContentView({ organizationSlug }: { organizationSlug: s
         </div>
         <div className="flex flex-wrap gap-3">
           <Button
+            nativeButton={false}
             variant="outline"
             render={
               <Link
@@ -30,6 +31,7 @@ export function InterviewContentView({ organizationSlug }: { organizationSlug: s
             {t(($) => $['content.allContent'])}
           </Button>
           <Button
+            nativeButton={false}
             variant="outline"
             render={
               <Link

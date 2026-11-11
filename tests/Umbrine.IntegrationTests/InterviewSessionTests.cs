@@ -425,6 +425,93 @@ public sealed class InterviewSessionTests(FoundationFixture fixture)
         await service.ShareAsync(session.Slug, new(data.PersonId, false, session.Version), Token);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task InterviewSession_OpeningAuthorityRevoked_DeniesManagementAndRetainsPrivateWork(
+        bool throughRole
+    )
+    {
+        var data = await PrepareAsync();
+        await using var owner = fixture.Services(data.Data.Owner, data.Data.Organization);
+        var sessions = owner.GetRequiredService<IInterviewSessions>();
+        var session = await sessions.StartAsync(data.Data.CaseSlug, Request(data), Token);
+        var permissions = owner.GetRequiredService<IBusinessPermissions>();
+        var administration = await permissions.GetAdministrationAsync(Token);
+        var openingPermissions = new[]
+        {
+            "hiring.openings.view",
+            "hiring.openings.maintain",
+            "hiring.openings.review",
+        };
+        BusinessRole? role = null;
+        if (throughRole)
+        {
+            role = await owner
+                .GetRequiredService<IBusinessRoles>()
+                .CreateAsync(new("Opening access", openingPermissions), Token);
+            await owner
+                .GetRequiredService<IBusinessRoles>()
+                .ChangeMemberAsync(role.Slug, data.Data.Owner, new(true, 0), Token);
+        }
+
+        foreach (var permission in openingPermissions)
+        {
+            var grant = administration.Grants.SingleOrDefault(x =>
+                x.UserId == data.Data.Owner && x.Permission == permission
+            );
+            if (grant?.IsGranted == true)
+                await permissions.ChangeAsync(
+                    data.Data.Owner,
+                    new(permission, false, grant.Version),
+                    Token
+                );
+        }
+
+        if (role is not null)
+        {
+            Assert.True((await sessions.GetAsync(session.Slug, Token)).CanManage);
+            await owner
+                .GetRequiredService<IBusinessRoles>()
+                .UpdateAsync(role.Slug, new(role.Name, [], true, role.Version), Token);
+        }
+
+        // Reuse the same application scope: a later authorization decision must observe revocation.
+        Assert.False((await sessions.GetAsync(session.Slug, Token)).CanManage);
+        await Assert.ThrowsAsync<AccessDeniedException>(() =>
+            owner.GetRequiredService<IConsiderationsService>().GetAsync(data.Data.CaseSlug, Token)
+        );
+        var conduct = owner.GetRequiredService<IInterviewSessionConduct>();
+        await Assert.ThrowsAsync<AccessDeniedException>(() =>
+            conduct.ChangeClockAsync(
+                session.Slug,
+                new(session.Version, InterviewClockAction.Start, "intro", null),
+                Token
+            )
+        );
+        await Assert.ThrowsAsync<AccessDeniedException>(() =>
+            conduct.UpdateReferenceAsync(
+                session.Slug,
+                new(session.Version, "Refused reference"),
+                Token
+            )
+        );
+        await Assert.ThrowsAsync<AccessDeniedException>(() =>
+            sessions.ShareAsync(session.Slug, new(data.PersonId, true, session.Version), Token)
+        );
+
+        await sessions.SaveNotesAsync(session.Slug, new(0, "Retained own evidence", []), Token);
+        Assert.Equal(
+            "Retained own evidence",
+            (await sessions.GetNotesAsync(session.Slug, Token)).GeneralNotes
+        );
+        Assert.NotNull(
+            await owner
+                .GetRequiredService<Umbrine.Hiring.Contracts.Interviews.Reports.IInterviewReports>()
+                .GetAsync(session.Slug, Token)
+        );
+    }
+
     [Fact]
     public async Task InterviewSession_SourceChanges_RetainsUsedSectionsRubricsAndMaterial()
     {
