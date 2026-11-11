@@ -1,0 +1,166 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { mkdir, readFile, readdir, rm } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import { chromium } from '@playwright/test';
+import { api, origin, privateJson, verifyEnvironment } from '../browser-review/session.mjs';
+import { configuration } from './configuration.mjs';
+import { credentials, describeServer, findServer, signIn } from './environment.mjs';
+import { seedCriteria } from './workflows/criteria/fixture.mjs';
+import { seedPersonnel } from './workflows/personnel/fixture.mjs';
+import { writeRunMetadata } from './metadata.mjs';
+
+const config = configuration({
+  workflows: process.env.UMBRINE_PERFORMANCE_WORKFLOWS,
+  profile: process.env.UMBRINE_PERFORMANCE_PROFILE,
+  dataset: process.env.UMBRINE_PERFORMANCE_DATASET,
+});
+const base = origin(process.env.UMBRINE_PERFORMANCE_ORIGIN);
+const identity = origin(process.env.UMBRINE_PERFORMANCE_IDENTITY);
+const runId = process.env.UMBRINE_PERFORMANCE_RUN_ID;
+assert.match(runId ?? '', /^[a-f0-9]{32}$/);
+const directory = resolve('.artifacts/performance', runId);
+const privateDirectory = resolve(directory, 'private');
+await mkdir(privateDirectory, { recursive: true, mode: 0o700 });
+const metadata = {
+  schemaVersion: 1,
+  runId,
+  startedAt: new Date().toISOString(),
+  config,
+  revision: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
+  workingTreeDirty:
+    execFileSync('git', ['status', '--porcelain'], { encoding: 'utf8' }).trim().length > 0,
+  harnessSha256: await harnessHash(),
+  nodeVersion: process.version,
+  k6Version: process.env.UMBRINE_PERFORMANCE_K6_VERSION,
+  execution: 'Aspire CommunityToolkit k6 container',
+  k6ContainerLimits: { cpus: 2, memoryMiB: 512, swapMiB: 0, tasks: 128 },
+  build: 'Release',
+  environment: 'Development',
+  status: 'incomplete',
+  stage: 'admission',
+  dataset: {},
+};
+await writeRunMetadata(directory, metadata);
+const registry = { 'hiring-criteria': seedCriteria, 'personnel-profiles': seedPersonnel };
+let browser;
+try {
+  await verifyEnvironment({ server: base });
+  const pid = await findServer(runId);
+  metadata.apiPid = pid;
+  metadata.runtime = await describeServer(pid);
+  metadata.stage = 'authentication';
+  browser = await chromium.launch();
+  const actors = [];
+  for (const name of ['review-owner', 'review-maintainer', 'review-reader'])
+    actors.push(await signIn(browser, base, identity, name));
+  const outsider = await signIn(browser, base, identity, 'review-outsider');
+  assert.equal(new Set(actors.map((actor) => actor.session.user.id)).size, config.authors);
+  metadata.stage = 'seeding';
+  const owner = actors[0];
+  const organization = await api(owner, base, '/api/organizations', 'POST', {
+    name: 'Performance workspace',
+  });
+  const prefix = `/api/organizations/${organization.slug}`;
+  for (const actor of actors.slice(1)) {
+    const invitation = await api(owner, base, `${prefix}/invitations`, 'POST', {
+      email: `${actor.username}@example.test`,
+    });
+    await api(
+      actor,
+      base,
+      `/api/invitations/${encodeURIComponent(invitation.token)}/accept`,
+      'POST',
+    );
+  }
+  const permissions = [];
+  if (config.workflows.includes('hiring-criteria'))
+    permissions.push('hiring.criteria.view', 'hiring.criteria.maintain');
+  if (config.workflows.includes('personnel-profiles'))
+    permissions.push('personnel.people.view', 'personnel.people.manage');
+  const role = await api(owner, base, `${prefix}/business-roles`, 'POST', {
+    name: 'Performance author',
+    permissions,
+  });
+  for (const actor of actors)
+    await api(
+      owner,
+      base,
+      `${prefix}/business-roles/${role.slug}/members/${actor.session.user.id}`,
+      'PUT',
+      { isAssigned: true, expectedVersion: 0 },
+    );
+  const foreign = await api(outsider, base, '/api/organizations', 'POST', {
+    name: 'Isolation control',
+  });
+  const context = { base, prefix, actors, config };
+  const workflows = {};
+  for (const id of config.workflows) {
+    console.log(`Seeding ${id} (${config.dataset}) through business HTTP APIs.`);
+    workflows[id] = await registry[id](context);
+    metadata.dataset[id] = workflows[id].dataset;
+  }
+  await assertIsolation();
+  const auth = await Promise.all(actors.map((actor) => credentials(actor, base)));
+  const outsiderAuth = await credentials(outsider, base);
+  const fixtureFile = resolve(privateDirectory, 'fixture.json');
+  await privateJson(fixtureFile, {
+    origin: base,
+    host: new URL(base).host,
+    config,
+    actors: auth,
+    workflows,
+  });
+
+  await privateJson(resolve(privateDirectory, 'state.json'), {
+    base,
+    config,
+    workflows,
+    foreignOrganizationId: foreign.id,
+    actors: actors.map((actor, index) => ({ session: actor.session, ...auth[index] })),
+    outsider: { session: outsider.session, ...outsiderAuth },
+  });
+  metadata.stage = 'prepared';
+  metadata.preparedAt = new Date().toISOString();
+  console.log(`Prepared ${JSON.stringify(metadata.dataset)} for native Aspire k6 resources.`);
+
+  async function assertIsolation() {
+    for (const fixture of Object.values(workflows)) {
+      const denied = await outsider.context.request.get(`${base}${fixture.path}`);
+      assert([403, 404].includes(denied.status()), 'Another tenant cannot read the workspace.');
+    }
+    const organizations = await api(owner, base, '/api/organizations');
+    assert(!organizations.some((item) => item.id === foreign.id));
+  }
+} catch (error) {
+  metadata.status = 'failed';
+  throw error;
+} finally {
+  const cleanup = await Promise.allSettled([browser?.close()]);
+  if (cleanup.some((result) => result.status === 'rejected')) {
+    metadata.status = 'failed';
+    metadata.stage = 'browser cleanup';
+    process.exitCode = 1;
+  }
+  if (metadata.status === 'failed') await rm(privateDirectory, { recursive: true, force: true });
+  await writeRunMetadata(directory, metadata);
+}
+
+async function harnessHash() {
+  const hash = createHash('sha256');
+  async function add(directory) {
+    for (const entry of (await readdir(directory, { withFileTypes: true })).sort((a, b) =>
+      a.name.localeCompare(b.name),
+    )) {
+      const path = resolve(directory, entry.name);
+      if (entry.isDirectory()) await add(path);
+      else {
+        hash.update(path.slice(resolve('eng/performance').length));
+        hash.update(await readFile(path));
+      }
+    }
+  }
+  await add(resolve('eng/performance'));
+  return hash.digest('hex');
+}

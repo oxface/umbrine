@@ -25,7 +25,8 @@ acceptance. Synthetic tests/evals are useful evidence, not a substitute for thos
 
 - [Architecture](architecture/index.md) owns identity, isolation, business audit and delivery mechanisms.
 - [Testing and performance](architecture/03-testing-and-performance.md) owns test scope, resource
-  attribution and the proposed backend capacity checks. No performance baseline or SLO is established.
+  attribution and bounded native k6 workflows. Initial synthetic measurements are available;
+  production capacity and latency SLOs remain unestablished.
 - [Operations](architecture/03-operations.md) owns production hosting/recovery. Local OIDC, containers
   and successful test runs do not establish Azure/Entra or managed-broker readiness.
 - Kafka remains the selected transport direction. Concrete production topology, retention, client

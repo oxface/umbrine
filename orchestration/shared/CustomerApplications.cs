@@ -14,6 +14,21 @@ internal static class CustomerApplications
         AppHostProfile profile
     )
     {
+        ConfigureMigrator(migrator, infrastructure);
+        ConfigureServer(server, migrator, infrastructure, profile);
+
+        worker
+            .WithReference(infrastructure.WorkerConnection, connectionName: "Access")
+            .WithReference(infrastructure.DataProtection, connectionName: "DataProtection")
+            .WithEnvironment("DOTNET_ENVIRONMENT", "Development")
+            .WaitForCompletion(migrator);
+    }
+
+    internal static void ConfigureMigrator(
+        IResourceBuilder<ProjectResource> migrator,
+        DataResources infrastructure
+    )
+    {
         migrator
             .WithReference(infrastructure.Database, connectionName: "Setup")
             .WithReference(infrastructure.DataProtection, connectionName: "DataProtection")
@@ -22,13 +37,15 @@ internal static class CustomerApplications
             .WithEnvironment("Runtime__AccessWorkerPassword", infrastructure.WorkerPassword)
             .WaitFor(infrastructure.Database)
             .WaitFor(infrastructure.DataProtection);
+    }
 
-        worker
-            .WithReference(infrastructure.WorkerConnection, connectionName: "Access")
-            .WithReference(infrastructure.DataProtection, connectionName: "DataProtection")
-            .WithEnvironment("DOTNET_ENVIRONMENT", "Development")
-            .WaitForCompletion(migrator);
-
+    internal static void ConfigureServer(
+        IResourceBuilder<ProjectResource> server,
+        IResourceBuilder<ProjectResource> migrator,
+        DataResources infrastructure,
+        AppHostProfile profile
+    )
+    {
         server
             .WithReference(infrastructure.RuntimeConnection, connectionName: "Customer")
             .WithReference(infrastructure.DataProtection, connectionName: "DataProtection")

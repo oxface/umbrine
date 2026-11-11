@@ -16,7 +16,7 @@ The [foundation guide](implementation/03-foundation-implementation.md) describes
 module setup, security, package distribution and commands. [Delivery status](../coverage.md) owns
 implemented versus future scope. Local tests and dependency-package guarantees do not establish
 production Azure/Entra readiness or customer capacity. [Testing and performance](03-testing-and-performance.md)
-separates consumer proof, resource measurement and proposed load checks.
+separates consumer proof, resource measurement and bounded HTTP load checks.
 
 The [architecture index](index.md) routes to current technical topics and ADRs.
 [Platform](../platform/01-overview.md) owns shared product behavior.
