@@ -7,9 +7,10 @@ internal sealed class InterviewerAuthorization(IBusinessPermissions permissions)
 {
     internal async Task EnsureCanViewAsync(CancellationToken cancellationToken)
     {
+        var effective = await permissions.ListMineAsync(cancellationToken);
         if (
-            !await permissions.IsAllowedAsync(InterviewerPermissions.View, cancellationToken)
-            && !await permissions.IsAllowedAsync(InterviewerPermissions.Maintain, cancellationToken)
+            !effective.Contains(InterviewerPermissions.View)
+            && !effective.Contains(InterviewerPermissions.Maintain)
         )
             throw new AccessDeniedException();
     }

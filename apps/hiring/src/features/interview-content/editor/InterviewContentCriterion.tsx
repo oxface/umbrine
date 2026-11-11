@@ -1,16 +1,11 @@
-import { useQuery } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
 import { Trash2Icon } from 'lucide-react';
-import { useAccount } from '@umbrine/auth';
 import { useTranslation } from '@umbrine/i18n';
 import { Button } from '@umbrine/ui/components/button';
-import { Badge } from '@umbrine/ui/components/badge';
 import { TextField } from '@umbrine/ui/components/text-field';
 import { FieldSelect } from '@umbrine/ui/components/field-select';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
-import { api as criteriaApi } from '@/features/criteria/api';
-import { useCriterionRevisions } from '@/shared/criteria/useCriterionRevisions';
-import { CriterionRevisionNotice } from '@/shared/criteria/CriterionRevisionNotice';
+import { useCriterionReference } from '@/shared/criteria/useCriterionReference';
+import { CriterionReferenceSummary } from '@/shared/criteria/CriterionReferenceSummary';
 import type { Draft } from '../api';
 type Reference = Draft['criteria'][number];
 export function InterviewContentCriterion({
@@ -27,26 +22,10 @@ export function InterviewContentCriterion({
   onRemove?: () => void;
 }) {
   const { t } = useTranslation('hiring');
-  const account = useAccount();
-  const revisions = useCriterionRevisions(organizationSlug, reference.criterionSlug);
-  const query = useQuery({
-    queryKey: [
-      'criterion-revision',
-      account.user.id,
-      organizationSlug,
-      reference.criterionSlug,
-      String(reference.revision),
-    ],
-    queryFn: () =>
-      criteriaApi.getRevision(
-        organizationSlug,
-        reference.criterionSlug,
-        Number(reference.revision),
-      ),
-    refetchInterval: (query) => (query.state.data?.isPublished ? false : 10000),
-    meta: { errorDisplay: 'inline' },
-  });
-  const levels = query.data?.content.levels ?? [];
+  const { query, detailQuery, options, name, levels } = useCriterionReference(
+    organizationSlug,
+    reference,
+  );
   const availableLevels = levels.filter(
     (level) => !reference.levelGuidance.some((guidance) => guidance.levelKey === level.key),
   );
@@ -62,33 +41,21 @@ export function InterviewContentCriterion({
       className="grid min-w-0 gap-4 rounded-lg border border-border p-4"
       aria-label={query.data?.content.name ?? reference.criterionSlug}
     >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link
-          to="/organizations/$organizationSlug/criteria/$criterionSlug/revisions/$revisionNumber"
-          params={{
-            organizationSlug,
-            criterionSlug: reference.criterionSlug,
-            revisionNumber: String(reference.revision),
-          }}
-          className="font-medium underline underline-offset-4"
-        >
-          {query.data?.content.name ?? reference.criterionSlug}
-        </Link>
-        <Badge variant="secondary">
-          {query.data?.isPublished ? t(($) => $['published']) : t(($) => $['draft'])}
-        </Badge>
-      </div>
-      <ErrorMessage error={query.error ?? revisions.query.error} />
-      <CriterionRevisionNotice
-        organizationSlug={organizationSlug}
-        selectedRevision={reference.revision}
-        criterion={revisions.query.data}
-      />
+      {query.data && (
+        <CriterionReferenceSummary
+          organizationSlug={organizationSlug}
+          reference={reference}
+          revision={query.data}
+          criterion={detailQuery.data}
+          name={name}
+        />
+      )}
+      <ErrorMessage error={query.error ?? detailQuery.error} />
       <FieldSelect
         label={t(($) => $['types.selectRevision'])}
         value={String(reference.revision)}
-        options={revisions.options}
-        disabled={disabled || revisions.query.isPending}
+        options={options}
+        disabled={disabled || detailQuery.isPending || detailQuery.isError || query.isError}
         onChange={(revision) => onChange?.({ ...reference, revision: Number(revision) })}
       />
       <div className="grid gap-4">

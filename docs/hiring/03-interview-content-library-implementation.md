@@ -35,8 +35,13 @@ The criterion workspace offers Library, Draft several items and My exclusions ta
 select an exact rubric revision, Question or Practical exercise, 1–10 items and Background notes.
 Those settings remain fixed during the conversation; New conversation starts another scope.
 Chat instructions refine the proposals. Apply creates only checked items as independent drafts;
-publication remains a separate action in each editor. Created drafts are linked by name. Mobile
-uses the same shared assistant presentation rather than a bespoke interaction model.
+publication remains an explicit separate action. The retained Created drafts queue shows saved prompts
+and expandable interviewer/rubric guidance, with selection and **Publish selected drafts** in place.
+Each question uses its reviewed record/source versions and its own publication transaction. The queue
+shows successful publications and individual failures; stale or invalid drafts can be reloaded and
+reviewed again. Publication never fetches a newer version and silently adopts it. Draft-only adoption
+and individual editor links remain available. Mobile uses the same shared assistant presentation
+rather than a bespoke interaction model.
 
 Single-item and bulk drafting use the same `InterviewContentDraftAgent` instructions and the
 shared `ReviewedDraftWorkflow` composition: native typed input → native bound agent → completed

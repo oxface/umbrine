@@ -19,16 +19,24 @@ internal sealed class AccessAuthorization(
 
     internal async Task<MembershipRow> RequireGrantAdministratorAsync(
         AccessDbContext db,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
-        var member = await RequireMemberAsync(db, false, token);
+        var member = await RequireMemberAsync(db, cancellationToken);
         return member.CanManageBusinessGrants ? member : throw new AccessDeniedException();
+    }
+
+    internal async Task<MembershipRow> RequireAdministratorAsync(
+        AccessDbContext db,
+        CancellationToken cancellationToken
+    )
+    {
+        var member = await RequireMemberAsync(db, cancellationToken);
+        return member.CanAdminister ? member : throw new AccessDeniedException();
     }
 
     internal async Task<MembershipRow> RequireMemberAsync(
         AccessDbContext db,
-        bool administrator,
         CancellationToken cancellationToken
     )
     {
@@ -42,8 +50,6 @@ internal sealed class AccessAuthorization(
                 x => x.OrganizationId == tenant && x.UserId == user && x.IsActive,
                 cancellationToken
             );
-        return member is not null && (!administrator || member.CanAdminister)
-            ? member
-            : throw new AccessDeniedException();
+        return member ?? throw new AccessDeniedException();
     }
 }

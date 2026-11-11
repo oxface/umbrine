@@ -63,3 +63,14 @@ catalog; the backend stores stable identifiers and typed event payloads.
 The current administration/candidate queries load complete organization-scoped sets. Search is
 local; server paging/search, reusable role templates, nested roles, explicit denies, delegated
 role administration and IdP group synchronization remain future work.
+
+## Effective authorization decisions
+
+Access resolves direct and active-role contributions together for an admitted active member. Hiring
+uses one effective permission snapshot for each combined authorization decision. Snapshots are not
+cached between operations: a later write or post-inference admission rechecks current grants.
+Candidate-case authority includes candidate visibility and Opening visibility (view, maintain or review),
+plus the case operation's grant; ownership/view-all remains a separate resource check. Organizer
+management uses those same prerequisites while retained interview read access keeps its explicit
+session admission. Hiring action affordances apply these grant prerequisites and fail closed after
+a permission-query refusal; every backend operation still enforces its own authority.

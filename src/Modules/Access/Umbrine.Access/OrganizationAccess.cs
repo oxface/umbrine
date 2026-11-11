@@ -144,7 +144,7 @@ internal sealed class OrganizationAccess(
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var member = await authorization.RequireMemberAsync(db, true, cancellationToken);
+        var member = await authorization.RequireAdministratorAsync(db, cancellationToken);
         slug = OrganizationSlug.Normalize(slug);
         var organization = await db.Organizations.SingleAsync(
             x => x.Id == member.OrganizationId,
@@ -185,7 +185,7 @@ internal sealed class OrganizationAccess(
     public async Task<OrganizationSummary> GetAsync(CancellationToken cancellationToken)
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        var member = await authorization.RequireMemberAsync(db, false, cancellationToken);
+        var member = await authorization.RequireMemberAsync(db, cancellationToken);
         var organization = await db
             .Organizations.AsNoTracking()
             .SingleAsync(x => x.Id == member.OrganizationId, cancellationToken);
@@ -200,7 +200,7 @@ internal sealed class OrganizationAccess(
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var member = await authorization.RequireMemberAsync(db, true, cancellationToken);
+        var member = await authorization.RequireAdministratorAsync(db, cancellationToken);
         name = ValidName(name);
         var organization = await db.Organizations.SingleAsync(
             x => x.Id == member.OrganizationId,
@@ -230,7 +230,7 @@ internal sealed class OrganizationAccess(
     )
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        var member = await authorization.RequireMemberAsync(db, true, cancellationToken);
+        var member = await authorization.RequireAdministratorAsync(db, cancellationToken);
         return await (
             from entry in MembershipQueries.InOrganization(db, member.OrganizationId)
             orderby entry.DisplayName, entry.Membership.UserId
@@ -253,7 +253,7 @@ internal sealed class OrganizationAccess(
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var administrator = await authorization.RequireMemberAsync(db, true, cancellationToken);
+        var administrator = await authorization.RequireAdministratorAsync(db, cancellationToken);
         var member =
             await db.Memberships.SingleOrDefaultAsync(
                 x => x.OrganizationId == administrator.OrganizationId && x.UserId == userId,
@@ -288,7 +288,7 @@ internal sealed class OrganizationAccess(
     )
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        var member = await authorization.RequireMemberAsync(db, true, cancellationToken);
+        var member = await authorization.RequireAdministratorAsync(db, cancellationToken);
         var tenant = member.OrganizationId.ToString("D");
         var rows = await db.Set<AuditRecord>()
             .AsNoTracking()

@@ -147,6 +147,71 @@ test('Criterion content library creates reviewed batches, remembers personal exc
   await expect(hiring).toHaveURL(`${libraryUrl}/criteria/${criterion.slug}`);
   await hiring.getByRole('tab', { name: 'Draft several items', exact: true }).click();
 
+  const review = hiring.getByRole('region', { name: 'Created drafts', exact: true });
+  const firstDraft = applied.createdDrafts[0]!;
+  const secondDraft = applied.createdDrafts[1]!;
+  const firstReview = review.getByRole('region', { name: firstDraft.name, exact: true });
+  const secondReview = review.getByRole('region', { name: secondDraft.name, exact: true });
+  await review.getByRole('button', { name: 'Select all drafts', exact: true }).click();
+  await expect(firstReview.getByRole('checkbox')).toBeChecked();
+  const updateFromAnotherTab = async (slug: string) => {
+    const current = (await (
+      await hiring.request.get(`${root}/interview-content/${slug}`)
+    ).json()) as ContentItem;
+    const saved = await hiring.request.put(`${root}/interview-content/${slug}/draft`, {
+      headers,
+      data: {
+        expectedVersion: current.version,
+        context: current.draft!.context,
+        content: {
+          ...current.draft!.content,
+          text: {
+            ...current.draft!.content.text,
+            prompt: `${current.draft!.content.text.prompt} Explain a concrete failure.`,
+          },
+        },
+      },
+    });
+    expect(saved.ok(), await saved.text()).toBe(true);
+  };
+  await updateFromAnotherTab(firstDraft.slug);
+  // Focus refreshes must not transfer selection to an unreviewed version.
+  await hiring.evaluate(() => window.dispatchEvent(new Event('visibilitychange')));
+  await expect(firstReview.getByRole('checkbox')).not.toBeChecked();
+  await expect(secondReview.getByRole('checkbox')).toBeChecked();
+  await review.getByRole('button', { name: 'Select all drafts', exact: true }).click();
+  await updateFromAnotherTab(secondDraft.slug);
+  await review.getByRole('button', { name: 'Publish selected drafts', exact: true }).click();
+  await expect(firstReview).toContainText('Revision 1 published');
+  await expect(secondReview).toContainText('This record changed. Refresh before trying again.');
+  expect(
+    (
+      (await (
+        await hiring.request.get(`${root}/interview-content/${secondDraft.slug}`)
+      ).json()) as ContentItem
+    ).published,
+  ).toBeNull();
+  await secondReview.getByRole('button', { name: 'Reload saved version', exact: true }).click();
+  await expect(secondReview).toContainText('Explain a concrete failure.');
+  await expect(secondReview.getByRole('checkbox')).not.toBeChecked();
+  await review.getByRole('button', { name: 'Select all drafts', exact: true }).click();
+  await review.getByRole('button', { name: 'Publish selected drafts', exact: true }).click();
+  await expect(secondReview).toContainText('Revision 1 published');
+  await expect(
+    review.getByRole('button', { name: 'Publish selected drafts', exact: true }),
+  ).toBeDisabled();
+  await expect(hiring).toHaveURL(`${libraryUrl}/criteria/${criterion.slug}`);
+  await hiring.setViewportSize({ width: 390, height: 844 });
+  await expect(review).toBeVisible();
+  expect(await hiring.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(
+    false,
+  );
+  await hiring.screenshot({
+    path: '.artifacts/hiring/interview-content-library/batch-publication-mobile.png',
+    fullPage: true,
+  });
+  await hiring.setViewportSize({ width: 1280, height: 900 });
+
   expect(applied.technologyContext).toBe('.NET / ASP.NET Core');
   expect(applied.proposal?.items.every((item) => Number(item.text.estimatedMinutes) > 0)).toBe(
     true,
@@ -182,7 +247,6 @@ test('Criterion content library creates reviewed batches, remembers personal exc
   await expect.poll(async () => Number((await getExclusions()).totalCount)).toBe(3);
   const adoptedSlug = applied.createdDrafts[0]!.slug;
   await hiring.goto(`${libraryUrl}/${adoptedSlug}`);
-  await hiring.getByRole('button', { name: 'Publish revision', exact: true }).click();
   await expect(hiring.getByText('Revision 1 published', { exact: true })).toBeVisible();
   await hiring.getByRole('button', { name: 'Actions', exact: true }).click();
   await hiring.getByRole('menuitem', { name: 'Remove content', exact: true }).click();

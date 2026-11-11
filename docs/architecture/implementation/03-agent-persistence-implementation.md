@@ -46,6 +46,13 @@ checkpoints, the selected head, visible entries and business adoption commit und
 The native session advanced in memory must be abandoned after rollback; reconstruct it from the
 last committed checkpoint before retrying. There is no exactly-once provider/tool guarantee.
 
+Hiring's typed `AuthoringTranscript<TPayload>` owns visible-entry type/schema admission, JSON
+serialization, role mapping and paged reads. Feature adapters retain their payload shapes, schema
+versions (including candidate briefs' distinct version), source fields and execution provenance.
+This composition uses the existing Gloaming writer and retains its transaction/flush obligations;
+it does not change native graph/checkpoint identities or serialization contracts.
+
+
 ## Native start and resume helpers
 
 `Gloaming.Agents.Workflows.NativeWorkflowExecution`, used by the

@@ -30,12 +30,20 @@ export function useInterviewReportEditor(organizationSlug: string, initial: Inte
       reportApi.save(organizationSlug, initial.interviewSlug, {
         ...values,
         expectedVersion: record.version,
-        expectedSourceVersion: record.sourceVersion,
+        expectedSourceVersion: initial.sourceVersion,
       }),
     loadRecord: () => reportApi.get(organizationSlug, initial.interviewSlug),
   });
   return {
     ...editor,
+    // Source polling must refresh review context without replacing unsaved assessment fields.
+    record: {
+      ...editor.record,
+      sourceVersion: initial.sourceVersion,
+      isSourceChanged: initial.isSourceChanged,
+      notes: initial.notes,
+      methods: initial.methods,
+    },
     sourcesReviewed,
     reviewSources: () => setReviewedSourceVersion(initial.sourceVersion),
   };

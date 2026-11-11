@@ -7,10 +7,11 @@ internal sealed class OpeningAuthorization(IBusinessPermissions permissions)
 {
     internal async Task EnsureCanViewOpeningsAsync(CancellationToken cancellationToken)
     {
+        var effective = await permissions.ListMineAsync(cancellationToken);
         if (
-            await permissions.IsAllowedAsync(OpeningPermissions.Maintain, cancellationToken)
-            || await permissions.IsAllowedAsync(OpeningPermissions.View, cancellationToken)
-            || await permissions.IsAllowedAsync(OpeningPermissions.Review, cancellationToken)
+            effective.Contains(OpeningPermissions.Maintain)
+            || effective.Contains(OpeningPermissions.View)
+            || effective.Contains(OpeningPermissions.Review)
         )
             return;
         throw new AccessDeniedException();

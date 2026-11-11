@@ -3,12 +3,13 @@ import { useAccount } from '@umbrine/auth';
 import { api } from '@/features/criteria/api';
 import { useRevisionLabel } from '../revisions/useRevisionLabel';
 
-export function useCriterionRevisions(organizationSlug: string, criterionSlug: string) {
+export function useCriterionRevisions(organizationSlug: string, criterionSlug?: string) {
   const account = useAccount();
   const revisionLabel = useRevisionLabel();
   const query = useQuery({
     queryKey: ['criterion', account.user.id, organizationSlug, criterionSlug],
-    queryFn: () => api.get(organizationSlug, criterionSlug),
+    queryFn: () => api.get(organizationSlug, criterionSlug!),
+    enabled: !!criterionSlug,
     meta: { errorDisplay: 'inline' },
   });
   const detail = query.data;

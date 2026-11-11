@@ -14,6 +14,7 @@ import {
 export function HiringSaveControls({
   dirty,
   pending,
+  editable = true,
   error,
   onDiscard,
   onRetry,
@@ -21,6 +22,7 @@ export function HiringSaveControls({
 }: {
   dirty: boolean;
   pending: boolean;
+  editable?: boolean;
   error: unknown;
   onDiscard: () => void;
   onRetry: () => void;
@@ -36,7 +38,7 @@ export function HiringSaveControls({
         label={!error && !pending && !dirty ? savedLabel : undefined}
       />
       {!!error && (
-        <Button variant="outline" size="sm" disabled={pending} onClick={onRetry}>
+        <Button variant="outline" size="sm" disabled={pending || !editable} onClick={onRetry}>
           {t(($) => $['saveAgain'])}
         </Button>
       )}

@@ -1,6 +1,6 @@
 # Umbrine product
 
-Umbrine is a planned company-operations SaaS for software product companies and IT services/outsourcing companies, adaptable to other organizations. Its initial product direction covers company-side hiring, employee development, mentoring and performance reviews, supported by people and project context. The repository currently contains product and domain documentation; it has no application implementation.
+Umbrine is a planned company-operations SaaS for software product companies and IT services/outsourcing companies, adaptable to other organizations. Its initial product direction covers company-side hiring, employee development, mentoring and performance reviews, supported by people and project context. The repository includes the platform foundations and a working interviewer-focused Hiring slice, which is open for real-world acceptance. The [delivery map](coverage.md) distinguishes implemented behavior from broader planned capabilities.
 
 ## Purpose and priorities
 

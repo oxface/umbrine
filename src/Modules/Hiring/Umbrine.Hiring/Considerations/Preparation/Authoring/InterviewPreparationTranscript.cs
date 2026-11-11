@@ -1,5 +1,3 @@
-using System.Text.Json;
-using Gloaming.Conversations.EntityFrameworkCore;
 using Umbrine.Hiring.Authoring;
 using Umbrine.Hiring.Contracts.Considerations.Preparation;
 using Umbrine.Hiring.Persistence;
@@ -13,10 +11,12 @@ internal sealed class InterviewPreparationTranscript(
     string conversationKey
 )
 {
-    private readonly EfConversationTranscript<HiringDbContext> store = new(
+    private readonly AuthoringTranscript<Payload> store = new(
         database,
         partitionKey,
-        conversationKey
+        conversationKey,
+        "interview-preparation",
+        1
     );
 
     public async Task AppendAsync(
@@ -27,70 +27,25 @@ internal sealed class InterviewPreparationTranscript(
         CancellationToken cancellationToken
     )
     {
-        Validate(type, 1);
         await store.AppendAsync(
-            Guid.CreateVersion7(at),
             type,
-            1,
-            JsonSerializer.SerializeToElement(
-                new Payload(
-                    text,
-                    proposal,
-                    type is "instruction" or "proposal"
-                        ? InterviewPreparationWorkflow.ExecutionRevision
-                        : null
-                ),
-                JsonSerializerOptions.Web
+            new Payload(
+                text,
+                proposal,
+                type is "instruction" or "proposal"
+                    ? InterviewPreparationWorkflow.ExecutionRevision
+                    : null
             ),
             at,
             cancellationToken
         );
     }
 
-    public async Task<InterviewPreparationMessage[]> ReadAllAsync(
-        CancellationToken cancellationToken
-    )
-    {
-        var messages = new List<InterviewPreparationMessage>();
-        long cursor = 0;
-        while (true)
-        {
-            var page = await store.ReadAsync(cursor, cancellationToken: cancellationToken);
-            if (page.Count == 0)
-                return messages.ToArray();
-
-            foreach (var entry in page)
-            {
-                Validate(entry.Type, entry.SchemaVersion);
-                var payload =
-                    JsonSerializer.Deserialize<Payload>(entry.Payload, JsonSerializerOptions.Web)
-                    ?? throw new InvalidOperationException(
-                        "Missing interview-preparation transcript payload."
-                    );
-                messages.Add(
-                    new(
-                        entry.Id,
-                        entry.Type == "instruction" ? "user"
-                            : entry.Type == "proposal" ? "assistant"
-                            : "activity",
-                        payload.Text,
-                        entry.OccurredAt,
-                        payload.Proposal
-                    )
-                );
-            }
-
-            cursor = page[^1].Sequence;
-        }
-    }
-
-    private static void Validate(string type, int version)
-    {
-        if (version != 1 || type is not ("instruction" or "proposal" or "activity"))
-            throw new InvalidOperationException(
-                "Unsupported interview-preparation transcript entry."
-            );
-    }
+    public Task<InterviewPreparationMessage[]> ReadAllAsync(CancellationToken cancellationToken) =>
+        store.ReadAllAsync<InterviewPreparationMessage>(
+            (id, role, payload, at) => new(id, role, payload.Text, at, payload.Proposal),
+            cancellationToken
+        );
 
     private sealed record Payload(
         string Text,

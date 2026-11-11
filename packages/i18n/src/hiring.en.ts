@@ -588,6 +588,11 @@ export default {
   'content.batchCount': 'Number of items',
   'content.createSelectedDraft': 'Create draft',
   'content.createdDrafts': 'Created drafts',
+  'content.reviewDraftsHelp':
+    'Review the saved questions and their rubric guidance here. Publish your selection when ready, or leave them as drafts. Changed drafts need selection again after review. Each question is published independently; failed questions remain available for review.',
+  'content.selectAllDrafts': 'Select all drafts',
+  'content.publishSelectedDrafts': 'Publish selected drafts',
+  'content.selectDraftForPublication': 'Publish: {{name}}',
   'content.archived': 'Archived',
   'content.archivedHelp':
     'This content is archived. Its history remains available; restore it before editing or making new selections.',
