@@ -86,8 +86,17 @@ test('Criterion content library creates reviewed batches, remembers personal exc
   await expect(hiring.getByRole('columnheader', { name: 'Exercises', exact: true })).toBeVisible();
   await hiring.getByRole('link', { name: 'HTTP APIs', exact: true }).click();
   await expect(hiring).toHaveURL(new RegExp(`/interview-content/criteria/${criterion.slug}$`));
+  const questionCreated = hiring.waitForResponse(
+    (response) =>
+      response.request().method() === 'POST' &&
+      response.url().split('?')[0] === `${root}/interview-content`,
+  );
   await hiring.getByRole('button', { name: 'New question', exact: true }).click();
-  await expect(hiring.getByLabel('Content name', { exact: true })).toBeVisible();
+  const creation = await questionCreated;
+  expect(creation.ok(), await creation.text()).toBe(true);
+  await expect(hiring.getByLabel('Content name', { exact: true })).toBeVisible({
+    timeout: 15000,
+  });
   await hiring.getByLabel('Estimated interview time (minutes)', { exact: true }).fill('8');
   await hiring
     .getByLabel('Technology context', { exact: true })
