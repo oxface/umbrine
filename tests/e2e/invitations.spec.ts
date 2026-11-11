@@ -97,8 +97,8 @@ test('personal invitation, wrong account, acceptance, replay and suspension', as
     await admin.getByLabel('Recipient email').fill(`revoked-${stamp}@example.test`);
     await admin.getByRole('button', { name: 'Send invitation', exact: true }).click();
     const pending = admin
-      .locator('.invitation-list li')
-      .filter({ hasText: `revoked-${stamp}@example.test` });
+      .getByRole('listitem')
+      .filter({ has: admin.getByText(`revoked-${stamp}@example.test`, { exact: true }) });
     await pending.getByRole('button', { name: 'Revoke invitation', exact: true }).click();
     await expect(pending.getByText('Revoked', { exact: true })).toBeVisible();
   } finally {

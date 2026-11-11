@@ -33,28 +33,21 @@ jobs:
     env:
       UMBRINE_TEST_POSTGRES: Host=localhost;Port=5432;Database=postgres;Username=postgres;Password=umbrine-disposable-ci
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
           cache: true
           cache-dependency-path: '**/packages.lock.json'
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24.21.0
-      - uses: pnpm/action-setup@v4
-      - name: Locate pnpm store
-        id: pnpm-store
-        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
-      - name: Cache pnpm downloads
-        uses: actions/cache@v4
+      - uses: pnpm/action-setup@v6
         with:
-          path: ${{ steps.pnpm-store.outputs.path }}
-          key: ${{ runner.os }}-${{ runner.arch }}-pnpm-${{ hashFiles('pnpm-lock.yaml', 'package.json') }}
-          restore-keys: ${{ runner.os }}-${{ runner.arch }}-pnpm-
+          cache: true
       - run: node eng/prepare-gloaming.mjs
       - run: pnpm install --frozen-lockfile
       - run: npm ci --prefix orchestration/local
@@ -96,7 +89,7 @@ jobs:
       - name: Run full browser journeys
         if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.e2e_suite == 'full')
         run: pnpm test:e2e --configuration Release --no-build
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() && github.event_name != 'push' }}
         with:
           name: playwright-results

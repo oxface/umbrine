@@ -34,8 +34,8 @@ test('organization roles and separate responsible-HR assignment across both port
   await page.setViewportSize({ width: 320, height: 740 });
   await expect
     .poll(async () => {
-      const primary = await page.locator('.topbar__primary').boundingBox();
-      const account = await page.locator('.topbar .account').boundingBox();
+      const primary = await page.getByTestId('topbar-primary').boundingBox();
+      const account = await page.getByTestId('topbar-account').boundingBox();
       return !!primary && !!account && primary.x + primary.width <= account.x;
     })
     .toBe(true);

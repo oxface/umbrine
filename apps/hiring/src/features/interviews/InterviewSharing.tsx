@@ -40,6 +40,7 @@ export function InterviewSharing({
         {session.participants.map((person) => (
           <div
             key={person.personId}
+            data-testid="interview-participant"
             className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-border p-4"
           >
             <div>

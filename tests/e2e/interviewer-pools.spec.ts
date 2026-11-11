@@ -48,7 +48,7 @@ test('Opening interviewer pool selects Personnel registry qualifications and com
   await expect(hiring).toHaveURL(`${hiringOrigin}/organizations/${organizationSlug}/criteria`);
   // Exercise native scroll locking with classic scrollbars, as on the desktop browser.
   await hiring.addStyleTag({ content: 'body { min-height: 200vh; }' });
-  const header = hiring.locator('.topbar .account');
+  const header = hiring.getByTestId('topbar-account');
   const beforeMenu = await header.boundingBox();
   for (const name of ['Apps', 'Open navigation']) {
     await hiring.getByRole('button', { name, exact: true }).click();
