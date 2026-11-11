@@ -48,7 +48,7 @@
     "generate:api": "node eng/generate-api.mjs",
     "generate:api:check": "node eng/generate-api.mjs --check",
     "test:e2e": "dotnet test --project tests/Umbrine.AppHostTests/Umbrine.AppHostTests.csproj --explicit only --filter-class Umbrine.AppHostTests.HostedBrowserTests --show-live-output on",
-    "test:e2e:install": "playwright install chromium",
+    "test:e2e:install": "playwright install --with-deps chromium",
     "check:e2e": "tsc --project tests/e2e/tsconfig.json",
     "ui:add": "shadcn add --cwd apps/organization",
     "lint:docs": "markdownlint-cli2",

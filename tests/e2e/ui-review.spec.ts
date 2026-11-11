@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { register } from './identity';
+import { expectNoHorizontalOverflow } from './layout';
 
 test('record tabs, shared history, app discovery and compact mobile account controls', async ({
   page,
@@ -22,10 +23,7 @@ test('record tabs, shared history, app discovery and compact mobile account cont
       animations: 'disabled',
     });
   };
-  const fits = async () =>
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
-      true,
-    );
+  const fits = () => expectNoHorizontalOverflow(page);
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto('/');
   await register(page, `ui-review-${Date.now()}`);

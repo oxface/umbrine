@@ -58,7 +58,13 @@ var playwright = builder
     .ExcludeFromManifest();
 
 foreach (
-    var (setting, argument) in new[] { ("Test", ""), ("Grep", "--grep"), ("Project", "--project") }
+    var (setting, argument) in new[]
+    {
+        ("Test", ""),
+        ("Grep", "--grep"),
+        ("Project", "--project"),
+        ("RepeatEach", "--repeat-each"),
+    }
 )
 {
     if (builder.Configuration[$"Playwright:{setting}"] is not { Length: > 0 } value)

@@ -37,7 +37,11 @@ try {
     );
   }
   phase = 'workspace preparation';
-  const organizationSlug = await seedWorkspace(actors, origins);
+  const organizationSlug = await seedWorkspace(
+    actors,
+    origins,
+    process.env.UMBRINE_REVIEW_ORGANIZATION_NAME,
+  );
   phase = 'private session storage';
   const sessions = {};
   for (const [role, actor] of Object.entries(actors)) {

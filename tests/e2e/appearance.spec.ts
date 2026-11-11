@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { hiringOrigin, personnelOrigin, operatorOrigin } from './environment';
 import { mkdir } from 'node:fs/promises';
+import { expectNoHorizontalOverflow } from './layout';
 
 test('appearance follows system, persists explicit choices across portals and keeps footer below content', async ({
   page,
@@ -45,9 +46,7 @@ test('appearance follows system, persists explicit choices across portals and ke
     .toBe(true);
   await page.screenshot({ path: '.artifacts/appearance/dark-desktop.png', fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect
-    .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
-    .toBe(true);
+  await expectNoHorizontalOverflow(page);
   await page.screenshot({ path: '.artifacts/appearance/dark-mobile.png', fullPage: true });
   await choose('Light');
   await page.screenshot({ path: '.artifacts/appearance/light-mobile.png', fullPage: true });

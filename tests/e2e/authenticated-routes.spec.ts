@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { register } from './identity';
 import { organizationOrigin, personnelOrigin, hiringOrigin, operatorOrigin } from './environment';
+import { setTimeout } from 'node:timers/promises';
 
 test('protected deep links start sign-in in the correct realm before child data loads @smoke', async ({
   page,
@@ -38,6 +39,19 @@ test('session permission failures and outages stay in recovery UI without a logi
   const organization = `Auth recovery ${stamp}`;
   await register(page, `auth-recovery-${stamp}`);
   await page.getByLabel('Organization name', { exact: true }).fill(organization);
+  // Keep the real detail response pending beyond the default five-second UI assertion budget.
+  let delayedDetails = false;
+  await page.route(
+    (url) =>
+      url.origin === organizationOrigin && /^\/api\/organizations\/[^/]+$/.test(url.pathname),
+    async (route) => {
+      const response = await route.fetch();
+      await setTimeout(6000);
+      delayedDetails = true;
+      await route.fulfill({ response });
+    },
+    { times: 1 },
+  );
   const organizationLoaded = page.waitForResponse(
     (response) =>
       response.request().method() === 'GET' &&
@@ -46,6 +60,7 @@ test('session permission failures and outages stay in recovery UI without a logi
   await page.getByRole('button', { name: 'Create organization', exact: true }).click();
   const details = await organizationLoaded;
   expect(details.ok(), await details.text()).toBe(true);
+  expect(delayedDetails).toBe(true);
   await expect(page.getByRole('heading', { name: organization, exact: true })).toBeVisible();
   const destination = page.url();
   const businessRequests: string[] = [];

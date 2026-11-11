@@ -19,7 +19,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   foundation:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 40
     services:
       postgres:
@@ -82,7 +82,7 @@ jobs:
       - run: pnpm check:e2e
       - name: Install Chromium
         if: github.event_name != 'push'
-        run: pnpm exec playwright install --with-deps chromium
+        run: pnpm test:e2e:install
       - name: Run PR browser smoke journeys
         if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.e2e_suite == 'smoke')
         run: pnpm test:e2e --configuration Release --no-build --environment Playwright__Grep=@smoke

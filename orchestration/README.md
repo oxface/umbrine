@@ -297,10 +297,15 @@ Select journeys using native .NET test environment options:
 pnpm test:e2e --environment Playwright__Grep=@smoke
 pnpm test:e2e --environment Playwright__Test=tests/e2e/sso.spec.ts
 pnpm test:e2e --environment 'Playwright__Grep=organization switcher'
+pnpm test:e2e --configuration Release --no-build --environment Playwright__Test=authenticated-routes.spec.ts --environment Playwright__RepeatEach=3
 pnpm test:e2e --configuration Release --no-build
 ```
 
-`Playwright__Project` selects a configured browser project. Test origins are required injected
+`Playwright__Project` selects a configured browser project; `Playwright__RepeatEach` forwards native
+Playwright repetition without retries. Local and CI runs share the same budget, fail-fast behavior
+and retained reports; compare `test-results/environment.json` when diagnosing a CI-only failure.
+See the [testing guide](../docs/architecture/03-testing-and-performance.md#continuous-integration).
+Test origins are required injected
 values (`UMBRINE_E2E_ORGANIZATION_ORIGIN`, `UMBRINE_E2E_PERSONNEL_ORIGIN` and
 `UMBRINE_E2E_MAIL_ORIGIN`); there is no fallback to developer URLs. Portal navigation, Vite
 proxies, email links and identity callbacks use the same native endpoint references.
