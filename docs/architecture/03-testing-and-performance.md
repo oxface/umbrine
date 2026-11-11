@@ -46,6 +46,40 @@ Serialize builds, Roslyn formatting, database suites and hosted E2E/evals. Follo
 [shared-VM resource rules](../../orchestration/README.md#shared-vm-verification-resources);
 never stop the developer stack or unrelated projects without authorization.
 
+## Continuous integration
+
+The `CI / foundation` check runs once per pull-request update, on pushes to `main`, and on manual
+workflow dispatch. Feature-branch pushes do not start a second copy of the PR pipeline. Concurrency
+cancels superseded runs for the same PR or branch. The check name stays stable for branch protection.
+
+Every run retains formatting/lint, locked dependency restore, Release build, generated-client drift,
+frontend checks, PostgreSQL integration tests and deterministic offline evaluations. NuGet and pnpm
+downloads are cached against committed locks; build outputs and browser results are not reused.
+Hosted offline evaluations and the full isolated Playwright suite run for every PR and manual
+dispatch. Post-merge pushes skip them because the PR already ran those checks. There is no
+path-based selection; documentation-only PRs follow the same pipeline.
+
+Before hosted checks, CI installs the Linux certificate trust tools and uses
+`dotnet dev-certs https --trust`. `SSL_CERT_DIR` includes the native development certificate trust
+directory and the existing system certificate directory for subsequent steps. This lets Aspire
+HTTPS health probes validate the local endpoints on a fresh runner; an `UntrustedRoot` health
+failure otherwise prevents the portals from starting.
+
+Dependabot version proposals follow the [Gloaming release-age policy](https://github.com/oxface/gloaming/blob/main/.github/dependabot.yml):
+weekly Monday checks, seven-day minimum release age, thirty days for major updates and thirty days
+for GitHub Actions. It covers NuGet, the .NET SDK, the root pnpm workspace, the independently npm-locked
+Aspire CLI and Actions. Related dependency families are grouped; other dependencies stay individual,
+with at most three open version PRs per update entry. Security updates are not delayed by cooldowns.
+Minor/patch NuGet updates group Agent Framework and AI Evaluation separately from .NET servicing;
+the servicing group includes the framework-versioned cryptography packages. Aspire and OpenTelemetry
+retain their own groups. Major upgrades remain individual proposals with the longer cooldown.
+Review Aspire SDK/integration/CLI compatibility together and preserve the explicit Gloaming bundle
+adoption process. This policy controls automated proposals, not developer install commands.
+
+Release Please and automatic application version bumps remain deferred. Before enabling them,
+choose the shared application version/release convention and bot authentication that allows
+release PRs to trigger normal required CI checks.
+
 ## Backend performance baseline
 
 The bounded k6 suite runs the real Release API, PostgreSQL, Keycloak and Azurite through
