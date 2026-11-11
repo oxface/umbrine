@@ -37,6 +37,7 @@ leaves the selected run incomplete until its actual native result and cleanup ar
 | `pnpm test:integration --no-build` | Module and HTTP cases with disposable PostgreSQL |
 | `pnpm test:tooling --no-build` | Hosted-run selection and paid-run budget policy |
 | `pnpm evals:offline` | Fixture-based native reports without model calls |
+| `pnpm test:e2e --no-build --environment Playwright__Grep=@smoke` | PR browser coverage with the disposable Aspire topology |
 | `pnpm test:e2e --no-build --environment Playwright__Test=interview-preparation.spec.ts` | Selected journey using its own disposable Aspire topology |
 
 Build the matching projects first, with `-m:1`. Commands forward native filters; see
@@ -55,9 +56,24 @@ cancels superseded runs for the same PR or branch. The check name stays stable f
 Every run retains formatting/lint, locked dependency restore, Release build, generated-client drift,
 frontend checks, PostgreSQL integration tests and deterministic offline evaluations. NuGet and pnpm
 downloads are cached against committed locks; build outputs and browser results are not reused.
-Hosted offline evaluations and the full isolated Playwright suite run for every PR and manual
-dispatch. Post-merge pushes skip them because the PR already ran those checks. There is no
-path-based selection; documentation-only PRs follow the same pipeline.
+Hosted offline evaluations run for PRs, nightly schedules and manual dispatches. PRs run the
+`@smoke` browser journeys: protected routing/recovery, cross-portal SSO, Personnel access changes,
+question batch review/publication and interview preparation/conduct/reporting. These are existing
+regression journeys selected by a native Playwright tag, not shortened copies of their assertions.
+The full suite runs nightly and by default on manual dispatch; manual runs can select smoke instead.
+Post-merge pushes skip hosted checks. There is no path-based selection; documentation-only PRs
+follow the same pipeline. Keep a new critical business path in the smoke selection as coverage grows.
+
+The job budget is forty minutes so restore/build/checks do not consume the hosted browser test's
+twenty-minute budget. Playwright uses one worker, no automatic retries, a fifteen-minute CI suite
+budget and stops CI after the first failure. The Playwright deadline leaves time for report writing
+and native AppHost cleanup before the outer test deadline. A canceled or timed-out run is incomplete.
+
+Native host output reports startup, readiness and browser execution phases. Playwright's line
+reporter prints the current test and failures as they occur; GitHub annotations remain enabled.
+CI uploads HTML reports, JSON timing/results and retained failure traces/screenshots on both
+successful and failed hosted runs. Use these measurements before removing overlapping coverage
+or widening parallelism; a test count alone is not a runtime estimate.
 
 Before hosted checks, CI installs the Linux certificate trust tools and uses
 `dotnet dev-certs https --trust`. `SSL_CERT_DIR` includes the native development certificate trust

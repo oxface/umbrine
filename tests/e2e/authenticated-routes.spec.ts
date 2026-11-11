@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { register } from './identity';
 import { organizationOrigin, personnelOrigin, hiringOrigin, operatorOrigin } from './environment';
 
-test('protected deep links start sign-in in the correct realm before child data loads', async ({
+test('protected deep links start sign-in in the correct realm before child data loads @smoke', async ({
   page,
 }) => {
   const businessRequests: string[] = [];
@@ -30,7 +30,7 @@ test('protected deep links start sign-in in the correct realm before child data 
   expect(businessRequests).toEqual([]);
 });
 
-test('session permission failures and outages stay in recovery UI without a login loop', async ({
+test('session permission failures and outages stay in recovery UI without a login loop @smoke', async ({
   page,
 }) => {
   await page.goto('/');

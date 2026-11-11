@@ -2,7 +2,7 @@ import { organizationOrigin, personnelOrigin } from './environment';
 import { expect, test } from '@playwright/test';
 import { register, signOut } from './identity';
 
-test('explicit Personnel grants, pre-account drafts, queued autosave, application and revocation', async ({
+test('explicit Personnel grants, pre-account drafts, queued autosave, application and revocation @smoke', async ({
   browser,
 }) => {
   const administratorContext = await browser.newContext({ ignoreHTTPSErrors: true });

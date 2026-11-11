@@ -9,7 +9,7 @@ type ContentItem = components['schemas']['InterviewContentDetail'];
 type Batch = components['schemas']['InterviewContentBatch'];
 test.use({ actionTimeout: 15000 });
 
-test('Criterion content library creates reviewed batches, remembers personal exclusions and safely removes or archives content', async ({
+test('Criterion content library creates reviewed batches, remembers personal exclusions and safely removes or archives content @smoke', async ({
   page,
   context,
   browser,

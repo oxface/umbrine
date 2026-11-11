@@ -7,8 +7,17 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 1 : 0,
-  reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
+  retries: 0,
+  maxFailures: process.env.CI ? 1 : 0,
+  globalTimeout: process.env.CI ? 15 * 60_000 : undefined,
+  reporter: process.env.CI
+    ? [
+        ['line'],
+        ['github'],
+        ['html', { open: 'never' }],
+        ['json', { outputFile: 'test-results/results.json' }],
+      ]
+    : 'list',
   use: {
     baseURL: organizationOrigin,
     ignoreHTTPSErrors: true,

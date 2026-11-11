@@ -2,7 +2,7 @@ import { organizationOrigin, personnelOrigin, hiringOrigin } from './environment
 import { expect, test } from '@playwright/test';
 import { register, signOut } from './identity';
 
-test('Keycloak SSO restores a customer session through each portal without another credential prompt', async ({
+test('Keycloak SSO restores a customer session through each portal without another credential prompt @smoke', async ({
   page,
   context,
 }) => {
