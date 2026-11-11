@@ -855,9 +855,8 @@ test('Candidate interview preparation selects named people and published materia
       await page.getByRole('button', { name: 'Interview actions', exact: true }).click();
       await page.getByRole('menuitem', { name: 'Participants & sharing', exact: true }).click();
       const participantRow = page
-        .getByText('Review Morgan Engineer', { exact: true })
-        .locator('..')
-        .locator('..');
+        .getByTestId('interview-participant')
+        .filter({ has: page.getByText('Review Morgan Engineer', { exact: true }) });
       await participantRow.getByRole('button', { name: 'Share interview', exact: true }).click();
       await expect(
         participantRow.getByRole('button', { name: 'Revoke access', exact: true }),
@@ -1258,7 +1257,7 @@ test('Candidate interview preparation selects named people and published materia
           await participantPage
             .getByRole('menuitem', { name: 'My assessment', exact: true })
             .click();
-          await expect(participantPage.locator('.app-shell')).toHaveAttribute(
+          await expect(participantPage.getByRole('main')).toHaveAttribute(
             'data-layout',
             'standard',
           );
@@ -1534,7 +1533,12 @@ test('Candidate interview preparation selects named people and published materia
             name: 'Published assessments',
             exact: true,
           });
-          await publishedTable.getByRole('button').first().click();
+          await publishedTable
+            .getByRole('button', {
+              name: `${sharedReport.authorName} · Revision ${firstCompletion.revision}`,
+              exact: true,
+            })
+            .click();
           const sharedResult = page
             .getByRole('dialog')
             .getByRole('region', { name: 'Published assessment', exact: true });
@@ -1632,17 +1636,11 @@ test('Candidate interview preparation selects named people and published materia
             .click();
         });
         await participantPage.getByRole('link', { name: 'Interviews', exact: true }).click();
-        await expect(participantPage.locator('.app-shell')).toHaveAttribute(
-          'data-layout',
-          'standard',
-        );
+        await expect(participantPage.getByRole('main')).toHaveAttribute('data-layout', 'standard');
         await participantPage
           .getByRole('link', { name: 'Prepared candidate', exact: true })
           .click();
-        await expect(participantPage.locator('.app-shell')).toHaveAttribute(
-          'data-layout',
-          'workspace',
-        );
+        await expect(participantPage.getByRole('main')).toHaveAttribute('data-layout', 'workspace');
         await page.keyboard.press('Escape');
         await page.getByRole('button', { name: 'Finish interview', exact: true }).click();
         await expect(page).toHaveURL(/\/report$/);

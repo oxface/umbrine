@@ -29,7 +29,10 @@ export function AppShell({
   return (
     <div className="app-shell" data-layout={contentLayout}>
       <header className="topbar">
-        <div className="topbar__primary flex min-w-0 items-center gap-2 sm:gap-5">
+        <div
+          data-testid="topbar-primary"
+          className="topbar__primary flex min-w-0 items-center gap-2 sm:gap-5"
+        >
           {portalNavigation}
           {brand}
           {navigation && <nav aria-label={t(($) => $['appShell.applications'])}>{navigation}</nav>}
@@ -39,7 +42,7 @@ export function AppShell({
             {organizationNavigation}
           </nav>
         )}
-        <div className="account flex items-center gap-3">
+        <div data-testid="topbar-account" className="account flex items-center gap-3">
           <PortalActivityIndicator />
           <ThemeSwitcher />
           {account}

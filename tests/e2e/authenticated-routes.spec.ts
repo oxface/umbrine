@@ -38,7 +38,14 @@ test('session permission failures and outages stay in recovery UI without a logi
   const organization = `Auth recovery ${stamp}`;
   await register(page, `auth-recovery-${stamp}`);
   await page.getByLabel('Organization name', { exact: true }).fill(organization);
+  const organizationLoaded = page.waitForResponse(
+    (response) =>
+      response.request().method() === 'GET' &&
+      /^\/api\/organizations\/[^/]+$/.test(new URL(response.url()).pathname),
+  );
   await page.getByRole('button', { name: 'Create organization', exact: true }).click();
+  const details = await organizationLoaded;
+  expect(details.ok(), await details.text()).toBe(true);
   await expect(page.getByRole('heading', { name: organization, exact: true })).toBeVisible();
   const destination = page.url();
   const businessRequests: string[] = [];
