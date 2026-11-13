@@ -1,9 +1,10 @@
 # Growth framework implementation
 
-The first Growth increment supplies manual framework authoring and publication. Roadmaps,
-starting-baseline confirmation, mentoring, practical-experience assessment and formal PPR remain
-subsequent work under the [first-use scope](02-first-use-scope.md). Definition publication does
-not assess a person or confirm proficiency.
+The first Growth increment supplies manual framework authoring and publication. The subsequent
+[personal-roadmap increment](03-personal-roadmap-implementation.md) adds self-tracked planning
+and progress. Starting-baseline confirmation, mentoring, practical-experience assessment and
+formal PPR remain subsequent work under the [first-use scope](02-first-use-scope.md). Definition
+publication does not assess a person or confirm proficiency.
 
 ## Ownership and composition
 
@@ -30,9 +31,10 @@ default; opting out requires an explanation before publication. Optional point-l
 are numeric requirements, not experience calculations or confirmations.
 
 Draft saving permits incomplete content. Publication validates the full definition. Starting a
-revision copies the last publication without changing it. Manual source text is saved verbatim;
-the portal does not infer, summarize or rewrite pasted wording. File/spreadsheet imports and
-assisted framework structuring are not implemented.
+revision copies the last publication without changing it. Authors enter or paste wording directly
+into definition fields. Raw import/source text is not presented in authoring, published-revision
+or history views; existing provenance remains stored without becoming a required form field.
+File/spreadsheet import UI and assisted framework structuring are not implemented.
 
 Target profiles have their own drafts, publications and optimistic versions. Each requirement
 selects one published skill revision and an existing level. Unpublished, foreign-organization,
@@ -44,11 +46,39 @@ historical publication views. Save acknowledgement preserves edits made while an
 in flight. Explicit reload replaces local edits. History loads on request and retains adopted
 source wording and requirement context.
 
+## Lists, forms and skill lifecycle
+
+Growth and Hiring consume the shared `LibraryCollection`/`useLibraryTable` composition in the UI
+package: server paging/sorting, state badges, column visibility/order preferences, search, and
+responsive record links. Feature hooks own transport, permissions and row actions. Growth skill
+rows expose edit and delete/archive/restore actions with shared confirmation dialogs. Sorting and
+state filtering execute before database paging; a returned page is never sorted in the browser.
+
+Skill/profile records use the shared QueryContent, RecordTabs, Card, labelled form controls and
+save/error recovery patterns. Editor, change history and published revisions have distinct tabs.
+Definition components remain separate from lifecycle/query composition, so future assistance can
+use the existing Hiring assistant workspace and explicit proposal application boundaries. This
+increment does not add placeholder assistant controls or a new inference implementation.
+
+Deleting a never-published skill removes its draft children and classifications in one audited
+transaction. Published skills require archive/restore instead; stale writes conflict. Archive hides
+skills from active discovery and new-selection pickers and blocks authoring until restoration.
+Exact published revision reads and existing pinned profile/roadmap context remain available.
+The module owns the forward `SkillAvailability` migration and runtime draft-deletion grants.
+
 ## Classification
 
 Tags have names, optional dimension groups and optimistic versions. Vocabulary names are unique
 within a group irrespective of case. Classification uses tenant-scoped skill/tag associations;
 renaming or regrouping tags does not change skill rubrics or profile requirements.
+
+The tag catalogue uses the shared collection table with search, sorting and paging; creation and
+editing open one form at a time. Group is an optional label on each tag, not a separate entity.
+Deleting a tag requires maintenance authority, CSRF and its observed version. In one transaction,
+the operation removes current assignments, advances affected skill versions and retains the
+removed vocabulary and per-skill classification snapshots. A stale editor or concurrent assignment
+cannot silently restore the deleted tag. Runtime grants permit tag deletion while history stays
+append-only; published definitions and target requirements remain unchanged.
 
 Skill filtering matches any selected tag within a group and every selected group. Filtering,
 counting, ordering and paging run in the database before response projection. Detail reads load
@@ -71,6 +101,24 @@ Each accepted write commits its business mutation and a tenant-scoped, attribute
 in one transaction. Source text, rubric point context and explicit profile references remain
 available through immutable publications and business history. Classification history retains
 the tag labels applied at that time.
+
+## Representative matrix and assessment shapes
+
+The supplied technical/soft-skill matrices and historical assessment illustrate supported
+workflows, rather than an import format or a replacement for Umbrine's rules. Keep employee names,
+customer/project details and assessment text private; authorized historical transcriptions belong in
+[personal source records](03-historical-assessment-implementation.md), never repository fixtures.
+
+| Source shape | Umbrine treatment and delivery boundary |
+| --- | --- |
+| Shared skills referenced from several discipline sheets | One organization-owned skill can appear in several target profiles. Tags aid discovery; neither a worksheet nor a department requires a separate skill copy. |
+| Technical and soft-skill requirements for the same seniority | One target profile explicitly selects both sets of skill/level revisions. Its requirements are independent of tag classification. Blank source requirements do not become failed or unassessed results. |
+| Four-step proficiency, English labels, binary abilities and non-applicable upper levels | Published skills own their ordered level labels. Maintainers can replace the four defaults or use one demonstrated-ability level. Omit non-applicable levels and preserve qualifications in the source text; do not invent missing language or binary rubrics. |
+| Repeated criterion text, cross-sheet formulas and changed names | Manual setup retains original wording and requires explicit source-to-skill mapping. The current matrices differ from the older assessment: renamed, merged or split skills cannot be mapped automatically by label. No spreadsheet import is introduced. |
+| XP totals with narrower conditions, such as experience in an alternative technology | Rubric points retain their wording and optional numeric threshold. A scalar threshold alone does not represent every qualification. Practical-experience recording and organization conversion policy remain future work; the supplied scoring note and its project-addition example do not establish an unambiguous weighting policy. |
+| Required level, assessed level, long comments, prior comments and new experience | Historical source records retain original ratings/narrative, attributed contributions and scoped XP claims; personal roadmaps retain explicit provisional mappings. Native point findings and independent confirmation are not fabricated. |
+| Several contributors' conclusions, improvements, changes and movement recommendations | Historical source records retain attributable conclusion sections and unassigned source text. Native consolidation and approval remain future review work; Personnel owns resulting position changes. |
+| Below-target findings, unassessed items and a positive overall recommendation | Review comparisons retain separate meanings and the target/profile context. A recommendation does not erase a remaining skill gap; counts and summaries do not substitute for the underlying findings. |
 
 ## Verification and operating boundary
 

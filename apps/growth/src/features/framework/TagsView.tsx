@@ -1,18 +1,33 @@
-import { useForm, useSelector } from '@tanstack/react-form';
-import { useEffect, useState } from 'react';
-import { useUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
+import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from '@umbrine/i18n';
 import { Button } from '@umbrine/ui/components/button';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
-import { FormTextField } from '@umbrine/ui/components/form-text-field';
-import { Card, CardContent } from '@umbrine/ui/components/card';
+import { RecordPanel } from '@umbrine/ui/components/record-panel';
+import { useUnsavedChangesController } from '@umbrine/ui/components/unsaved-changes';
+import { useUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogCancel,
+  AlertDialogAction,
+} from '@umbrine/ui/components/alert-dialog';
 import { api, type Tag } from './api';
 import { useFrameworkPermissions } from './useFrameworkPermissions';
+import { TagForm } from './TagForm';
+import { TagCollection } from './TagCollection';
+
 export function TagsView({ organizationSlug }: { organizationSlug: string }) {
   const { t } = useTranslation('growth');
   const permissions = useFrameworkPermissions(organizationSlug);
   const client = useQueryClient();
+  const { confirm } = useUnsavedChangesController();
+  const [editing, setEditing] = useState<'new' | Tag | null>(null);
+  const [deleting, setDeleting] = useState<Tag | null>(null);
   const key = ['growth-tags', permissions.userId, organizationSlug];
   const query = useQuery({
     queryKey: key,
@@ -26,150 +41,146 @@ export function TagsView({ organizationSlug }: { organizationSlug: string }) {
       client.invalidateQueries({
         queryKey: ['growth-skills', permissions.userId, organizationSlug],
       }),
+      client.invalidateQueries({
+        queryKey: ['growth-skill', permissions.userId, organizationSlug],
+      }),
+      client.invalidateQueries({
+        queryKey: ['growth-skill-history', permissions.userId, organizationSlug],
+      }),
     ]);
   };
+  const selected = editing && editing !== 'new' ? editing : undefined;
+  const tag = selected
+    ? (query.data?.find((item) => item.id === selected.id) ?? selected)
+    : undefined;
   return (
     <div className="space-y-6">
-      <h1>{t(($) => $.tags)}</h1>
-      <p>{t(($) => $.tagsDescription)}</p>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1>{t(($) => $.tags)}</h1>
+          <p>{t(($) => $.tagsDescription)}</p>
+        </div>
+        {permissions.view && (
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="outline"
+              disabled={editing !== null || deleting !== null || query.isFetching}
+              onClick={() => {
+                void refresh();
+              }}
+            >
+              {t(($) => $.refreshTags)}
+            </Button>
+            {permissions.maintain && (
+              <Button
+                disabled={editing !== null || deleting !== null}
+                onClick={() => setEditing('new')}
+              >
+                {t(($) => $.newTag)}
+              </Button>
+            )}
+          </div>
+        )}
+      </div>
       <ErrorMessage error={permissions.query.error ?? query.error} />
       {!permissions.query.isPending && !permissions.view && !permissions.query.error && (
         <p>{t(($) => $.noAccess)}</p>
       )}
-      {permissions.maintain && (
-        <TagForm
-          key={`${permissions.userId}:${organizationSlug}:new`}
-          organizationSlug={organizationSlug}
-          onSaved={refresh}
+      {permissions.maintain && editing !== null && (
+        <RecordPanel title={tag?.name ?? t(($) => $.newTag)} onClose={() => setEditing(null)}>
+          <TagForm
+            key={`${permissions.userId}:${organizationSlug}:${selected?.id ?? 'new'}`}
+            organizationSlug={organizationSlug}
+            tag={tag}
+            onSaved={async () => {
+              await refresh();
+              setEditing(null);
+            }}
+            onCancel={() => {
+              void confirm().then((accepted) => {
+                if (accepted) setEditing(null);
+              });
+            }}
+          />
+        </RecordPanel>
+      )}
+      {permissions.maintain &&
+        selected &&
+        query.data &&
+        !query.data.some((item) => item.id === selected.id) && <p>{t(($) => $.tagUnavailable)}</p>}
+      {permissions.view && query.isPending && <p role="status">{t(($) => $.loading)}</p>}
+      {permissions.view && query.data && (
+        <TagCollection
+          tags={query.data}
+          maintain={permissions.maintain}
+          disabled={editing !== null || deleting !== null}
+          onEdit={setEditing}
+          onDelete={setDeleting}
         />
       )}
-      {permissions.view && query.isPending && <p role="status">{t(($) => $.loading)}</p>}
-      <div className="grid gap-4 lg:grid-cols-2">
-        {query.data?.map((tag) =>
-          permissions.maintain ? (
-            <TagForm
-              key={`${permissions.userId}:${organizationSlug}:${tag.id}`}
-              organizationSlug={organizationSlug}
-              tag={tag}
-              onSaved={refresh}
-            />
-          ) : (
-            <Card key={tag.id}>
-              <CardContent className="p-4">
-                <h2 className="text-base">{tag.name}</h2>
-                <p className="text-sm">{tag.group}</p>
-              </CardContent>
-            </Card>
-          ),
-        )}
-      </div>
+      {permissions.maintain && deleting && (
+        <DeleteTag
+          key={deleting.id}
+          organizationSlug={organizationSlug}
+          tag={deleting}
+          onClose={() => setDeleting(null)}
+          onDeleted={refresh}
+        />
+      )}
     </div>
   );
 }
-function TagForm({
+
+function DeleteTag({
   organizationSlug,
   tag,
-  onSaved,
+  onClose,
+  onDeleted,
 }: {
   organizationSlug: string;
-  tag?: Tag;
-  onSaved: () => Promise<unknown>;
+  tag: Tag;
+  onClose: () => void;
+  onDeleted: () => Promise<unknown>;
 }) {
   const { t } = useTranslation('growth');
-  const [observed, setObserved] = useState(tag);
-  const [replacement, setReplacement] = useState({
-    name: observed?.name ?? '',
-    group: observed?.group ?? '',
-  });
-  const form = useForm({
-    defaultValues: replacement,
-    onSubmit: ({ value }) => save.mutate(value),
-  });
-  useEffect(() => {
-    form.reset(replacement);
-  }, [form, replacement]);
-  const values = useSelector(form.store, (state) => state.values);
-  const dirty = values.name !== (observed?.name ?? '') || values.group !== (observed?.group ?? '');
-  const replace = (result: Tag) => {
-    setObserved(result);
-    setReplacement({ name: result.name, group: result.group });
-  };
-  const save = useMutation({
-    mutationFn: (values: { name: string; group: string }) =>
-      observed
-        ? api.saveTag(organizationSlug, { ...observed, ...values })
-        : api.createTag(organizationSlug, values.name, values.group),
-    onSuccess: async (result) => {
-      if (observed) replace(result);
-      else form.reset();
-      await onSaved();
+  const remove = useMutation({
+    mutationFn: () => api.deleteTag(organizationSlug, tag),
+    onSuccess: async () => {
+      await onDeleted();
+      onClose();
     },
     meta: { errorDisplay: 'inline' },
   });
-  const reload = useMutation({
-    mutationFn: () => api.tags(organizationSlug),
-    onSuccess: (tags) => {
-      const fresh = tags.find((item) => item.id === observed?.id);
-      if (fresh) {
-        replace(fresh);
-        save.reset();
-      }
-    },
-    meta: { errorDisplay: 'inline' },
-  });
-  const pending = save.isPending || reload.isPending;
-  if (tag && observed && BigInt(tag.version) > BigInt(observed.version) && !dirty && !pending) {
-    setObserved(tag);
-    setReplacement({ name: tag.name, group: tag.group });
-  }
-  useUnsavedChanges(dirty || pending);
+  useUnsavedChanges(remove.isPending);
   return (
-    <Card>
-      <CardContent className="p-4">
-        <form
-          className="grid gap-4"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void form.handleSubmit();
-          }}
-        >
-          <h2 className="text-base">{observed?.name ?? t(($) => $.newTag)}</h2>
-          <ErrorMessage error={save.error ?? reload.error} />
-          <form.Field name="name">
-            {(field) => (
-              <FormTextField
-                field={field}
-                label={t(($) => $.tagName)}
-                maxLength={100}
-                disabled={pending}
-              />
-            )}
-          </form.Field>
-          <form.Field name="group">
-            {(field) => (
-              <FormTextField
-                field={field}
-                label={t(($) => $.group)}
-                maxLength={100}
-                disabled={pending}
-              />
-            )}
-          </form.Field>
-          <Button type="submit" className="justify-self-start" disabled={pending}>
-            {t(($) => (tag ? $.saveTag : $.newTag))}
-          </Button>
-          {observed && save.error && (
-            <Button
-              type="button"
-              variant="outline"
-              disabled={pending}
-              onClick={() => reload.mutate()}
-            >
-              {t(($) => $.reload)}
-            </Button>
-          )}
-        </form>
-      </CardContent>
-    </Card>
+    <AlertDialog
+      open
+      onOpenChange={(open) => {
+        if (!open && !remove.isPending) onClose();
+      }}
+    >
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{t(($) => $.deleteTagTitle)}</AlertDialogTitle>
+          <AlertDialogDescription>
+            {t(($) => $.deleteTagHelp, { name: tag.name })}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <ErrorMessage error={remove.error} />
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={remove.isPending}>{t(($) => $.cancel)}</AlertDialogCancel>
+          <AlertDialogAction
+            variant="destructive"
+            disabled={remove.isPending}
+            onClick={(event) => {
+              event.preventDefault();
+              remove.mutate();
+            }}
+          >
+            {t(($) => $.confirmDeleteTag)}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

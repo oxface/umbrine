@@ -1,5 +1,26 @@
 export default {
-  'growth.definition.not-found': 'This Growth definition is unavailable.',
+  'growth.assessment.invalid':
+    'Check the source values, participant references, dates and field limits.',
+  'growth.assessment.incomplete':
+    'Add a title, source document name and original source text before recording the transcription.',
+  'growth.assessment.correction-reason-required':
+    'Enter a reason for correcting the historical transcription.',
+  'growth.assessment.source-duplicate':
+    'This source document is already retained for this person. Open the existing record to make a correction.',
+
+  'growth.roadmap.person-link-required':
+    'You need an applied Personnel profile linked to your account. Ask someone with account-linking authority to prepare it, then refresh.',
+  'growth.roadmap.reference-invalid':
+    'Select an available published definition and a valid skill level or rubric point.',
+  'growth.roadmap.plan-invalid':
+    'Check the planning dates, assessment sources, baseline mappings and text limits.',
+  'growth.objective.draft-invalid':
+    'Check text limits, distinct requirement mappings, progress entries and HTTP/HTTPS reference links.',
+  'growth.objective.completion-incomplete':
+    'Give the objective a title, planned activities and a completion description.',
+  'growth.objective.reason-required': 'Enter a cancellation reason within 16,000 characters.',
+
+  'growth.record.not-found': 'This Growth record is unavailable.',
   'growth.skill.levels-invalid': 'Check rubric keys, text limits and experience thresholds.',
   'growth.skill.incomplete':
     'Complete each rubric level and explain any exceptions to lower-level expectations.',

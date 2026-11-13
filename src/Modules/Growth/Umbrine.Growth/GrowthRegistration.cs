@@ -1,9 +1,12 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Umbrine.Access.Contracts;
+using Umbrine.Growth.AssessmentHistory;
+using Umbrine.Growth.Auditing;
 using Umbrine.Growth.Contracts;
 using Umbrine.Growth.Framework;
 using Umbrine.Growth.Persistence;
+using Umbrine.Growth.Roadmaps;
 
 namespace Umbrine.Growth;
 
@@ -27,8 +30,16 @@ public static class GrowthRegistration
                         .UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)
             )
         );
+        services.AddSingleton(new BusinessPermissionDefinition(GrowthPermissions.ManageOwnRoadmap));
+        services.AddScoped<RoadmapAuthorization>();
+        services.AddScoped<RoadmapFramework>();
+        services.AddScoped<IMyRoadmapFramework>(provider =>
+            provider.GetRequiredService<RoadmapFramework>()
+        );
+        services.AddScoped<IMyRoadmap, MyRoadmap>();
+        services.AddScoped<IMyAssessmentHistory, MyAssessmentHistory>();
         services.AddScoped<FrameworkAuthorization>();
-        services.AddScoped<FrameworkAudit>();
+        services.AddScoped<GrowthAudit>();
         services.AddScoped<ISkills, Skills>();
         services.AddScoped<ISkillTags, SkillTags>();
         services.AddScoped<ITargetProfiles, TargetProfiles>();

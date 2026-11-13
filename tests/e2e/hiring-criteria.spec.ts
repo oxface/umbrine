@@ -437,12 +437,12 @@ test('Hiring criterion authoring, private checkpoint resumption, explicit applic
   await expect(
     hiring.getByText('Choose an organization in the header to open its assessment criteria.'),
   ).toBeVisible();
-  await hiring.getByRole('button', { name: 'Switch organization', exact: true }).click();
-  await hiring.getByRole('menuitem', { name: `Hiring ${stamp}`, exact: true }).click();
+  await hiring.getByRole('combobox', { name: 'Switch organization', exact: true }).click();
+  await hiring.getByRole('option', { name: `Hiring ${stamp}`, exact: true }).click();
   // With no current area at the portal root, selection opens the first day-to-day work area.
   await expect(hiring).toHaveURL(`${hiringOrigin}/organizations/${slug}/openings`);
-  await hiring.getByRole('button', { name: 'Switch organization', exact: true }).click();
-  await hiring.getByRole('menuitem', { name: 'Manage organizations', exact: true }).click();
+  await hiring.getByRole('combobox', { name: 'Switch organization', exact: true }).click();
+  await hiring.getByRole('button', { name: 'Manage organizations', exact: true }).click();
   await expect(hiring).toHaveURL(/\/\?manage=true$/);
   await expect(
     hiring.getByRole('heading', { name: 'Your organizations', exact: true }),

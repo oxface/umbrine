@@ -1,0 +1,97 @@
+using Umbrine.Contracts;
+using Umbrine.Growth.Contracts;
+
+namespace Umbrine.Server.Endpoints.Growth;
+
+internal static class MyRoadmapReadEndpoints
+{
+    internal static void Map(RouteGroupBuilder reads)
+    {
+        reads
+            .MapGet(
+                "",
+                (
+                    string organizationSlug,
+                    IMyRoadmap service,
+                    CancellationToken cancellationToken
+                ) => service.GetAsync(cancellationToken)
+            )
+            .WithName("GetMyGrowthRoadmap");
+        reads
+            .MapGet(
+                "/history",
+                (
+                    string organizationSlug,
+                    int? pageIndex,
+                    int? pageSize,
+                    IMyRoadmap service,
+                    CancellationToken cancellationToken
+                ) =>
+                    service.HistoryAsync(
+                        new PageRequest(pageIndex ?? 0, pageSize ?? 25),
+                        cancellationToken
+                    )
+            )
+            .WithName("GetMyGrowthRoadmapHistory");
+        reads
+            .MapGet(
+                "/objectives",
+                (
+                    string organizationSlug,
+                    int? pageIndex,
+                    int? pageSize,
+                    string? skillSlug,
+                    string? state,
+                    IMyRoadmap service,
+                    CancellationToken cancellationToken
+                ) =>
+                    service.ObjectivesAsync(
+                        new PageRequest(pageIndex ?? 0, pageSize ?? 25),
+                        skillSlug,
+                        ParseState(state),
+                        cancellationToken
+                    )
+            )
+            .WithName("ListMyGrowthObjectives");
+        reads
+            .MapGet(
+                "/objectives/{objectiveSlug}",
+                (
+                    string organizationSlug,
+                    string objectiveSlug,
+                    IMyRoadmap service,
+                    CancellationToken cancellationToken
+                ) => service.GetObjectiveAsync(objectiveSlug, cancellationToken)
+            )
+            .WithName("GetMyGrowthObjective");
+        reads
+            .MapGet(
+                "/objectives/{objectiveSlug}/history",
+                (
+                    string organizationSlug,
+                    string objectiveSlug,
+                    int? pageIndex,
+                    int? pageSize,
+                    IMyRoadmap service,
+                    CancellationToken cancellationToken
+                ) =>
+                    service.ObjectiveHistoryAsync(
+                        objectiveSlug,
+                        new PageRequest(pageIndex ?? 0, pageSize ?? 25),
+                        cancellationToken
+                    )
+            )
+            .WithName("GetMyGrowthObjectiveHistory");
+    }
+
+    private static RoadmapObjectiveState? ParseState(string? value) =>
+        value switch
+        {
+            null or "" => null,
+            "planned" => RoadmapObjectiveState.Planned,
+            "in-progress" => RoadmapObjectiveState.InProgress,
+            "self-completed" => RoadmapObjectiveState.SelfCompleted,
+            "cancelled" => RoadmapObjectiveState.Cancelled,
+            _ => throw new GrowthValidationException("collection.state.invalid"),
+        };
+}

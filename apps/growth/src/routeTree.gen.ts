@@ -12,10 +12,14 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as AuthenticatedOrganizationsOrganizationSlugTagsRouteImport } from './routes/_authenticated/organizations/$organizationSlug/tags'
+import { Route as AuthenticatedOrganizationsOrganizationSlugAssessmentHistoryIndexRouteImport } from './routes/_authenticated/organizations/$organizationSlug/assessment-history/index'
+import { Route as AuthenticatedOrganizationsOrganizationSlugAssessmentHistoryAssessmentSlugRouteImport } from './routes/_authenticated/organizations/$organizationSlug/assessment-history/$assessmentSlug'
+import { Route as AuthenticatedOrganizationsOrganizationSlugRoadmapIndexRouteImport } from './routes/_authenticated/organizations/$organizationSlug/roadmap/index'
 import { Route as AuthenticatedOrganizationsOrganizationSlugSkillsIndexRouteImport } from './routes/_authenticated/organizations/$organizationSlug/skills/index'
 import { Route as AuthenticatedOrganizationsOrganizationSlugSkillsSkillSlugRouteImport } from './routes/_authenticated/organizations/$organizationSlug/skills/$skillSlug'
 import { Route as AuthenticatedOrganizationsOrganizationSlugTargetProfilesIndexRouteImport } from './routes/_authenticated/organizations/$organizationSlug/target-profiles/index'
 import { Route as AuthenticatedOrganizationsOrganizationSlugTargetProfilesProfileSlugRouteImport } from './routes/_authenticated/organizations/$organizationSlug/target-profiles/$profileSlug'
+import { Route as AuthenticatedOrganizationsOrganizationSlugRoadmapObjectivesObjectiveSlugRouteImport } from './routes/_authenticated/organizations/$organizationSlug/roadmap/objectives/$objectiveSlug'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -30,6 +34,28 @@ const AuthenticatedOrganizationsOrganizationSlugTagsRoute =
   AuthenticatedOrganizationsOrganizationSlugTagsRouteImport.update({
     id: '/organizations/$organizationSlug/tags',
     path: '/organizations/$organizationSlug/tags',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedOrganizationsOrganizationSlugAssessmentHistoryIndexRoute =
+  AuthenticatedOrganizationsOrganizationSlugAssessmentHistoryIndexRouteImport.update(
+    {
+      id: '/organizations/$organizationSlug/assessment-history/',
+      path: '/organizations/$organizationSlug/assessment-history/',
+      getParentRoute: () => AuthenticatedRoute,
+    } as any,
+  )
+const AuthenticatedOrganizationsOrganizationSlugAssessmentHistoryAssessmentSlugRoute =
+  AuthenticatedOrganizationsOrganizationSlugAssessmentHistoryAssessmentSlugRouteImport.update(
+    {
+      id: '/organizations/$organizationSlug/assessment-history/$assessmentSlug',
+      path: '/organizations/$organizationSlug/assessment-history/$assessmentSlug',
+      getParentRoute: () => AuthenticatedRoute,
+    } as any,
+  )
+const AuthenticatedOrganizationsOrganizationSlugRoadmapIndexRoute =
+  AuthenticatedOrganizationsOrganizationSlugRoadmapIndexRouteImport.update({
+    id: '/organizations/$organizationSlug/roadmap/',
+    path: '/organizations/$organizationSlug/roadmap/',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
 const AuthenticatedOrganizationsOrganizationSlugSkillsIndexRoute =
@@ -60,59 +86,91 @@ const AuthenticatedOrganizationsOrganizationSlugTargetProfilesProfileSlugRoute =
       getParentRoute: () => AuthenticatedRoute,
     } as any,
   )
+const AuthenticatedOrganizationsOrganizationSlugRoadmapObjectivesObjectiveSlugRoute =
+  AuthenticatedOrganizationsOrganizationSlugRoadmapObjectivesObjectiveSlugRouteImport.update(
+    {
+      id: '/organizations/$organizationSlug/roadmap/objectives/$objectiveSlug',
+      path: '/organizations/$organizationSlug/roadmap/objectives/$objectiveSlug',
+      getParentRoute: () => AuthenticatedRoute,
+    } as any,
+  )
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/organizations/$organizationSlug/tags': typeof AuthenticatedOrganizationsOrganizationSlugTagsRoute
+  '/organizations/$organizationSlug/assessment-history/$assessmentSlug': typeof AuthenticatedOrganizationsOrganizationSlugAssessmentHistoryAssessmentSlugRoute
   '/organizations/$organizationSlug/skills/$skillSlug': typeof AuthenticatedOrganizationsOrganizationSlugSkillsSkillSlugRoute
   '/organizations/$organizationSlug/target-profiles/$profileSlug': typeof AuthenticatedOrganizationsOrganizationSlugTargetProfilesProfileSlugRoute
+  '/organizations/$organizationSlug/assessment-history/': typeof AuthenticatedOrganizationsOrganizationSlugAssessmentHistoryIndexRoute
+  '/organizations/$organizationSlug/roadmap/': typeof AuthenticatedOrganizationsOrganizationSlugRoadmapIndexRoute
   '/organizations/$organizationSlug/skills/': typeof AuthenticatedOrganizationsOrganizationSlugSkillsIndexRoute
   '/organizations/$organizationSlug/target-profiles/': typeof AuthenticatedOrganizationsOrganizationSlugTargetProfilesIndexRoute
+  '/organizations/$organizationSlug/roadmap/objectives/$objectiveSlug': typeof AuthenticatedOrganizationsOrganizationSlugRoadmapObjectivesObjectiveSlugRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/organizations/$organizationSlug/tags': typeof AuthenticatedOrganizationsOrganizationSlugTagsRoute
+  '/organizations/$organizationSlug/assessment-history/$assessmentSlug': typeof AuthenticatedOrganizationsOrganizationSlugAssessmentHistoryAssessmentSlugRoute
   '/organizations/$organizationSlug/skills/$skillSlug': typeof AuthenticatedOrganizationsOrganizationSlugSkillsSkillSlugRoute
   '/organizations/$organizationSlug/target-profiles/$profileSlug': typeof AuthenticatedOrganizationsOrganizationSlugTargetProfilesProfileSlugRoute
+  '/organizations/$organizationSlug/assessment-history': typeof AuthenticatedOrganizationsOrganizationSlugAssessmentHistoryIndexRoute
+  '/organizations/$organizationSlug/roadmap': typeof AuthenticatedOrganizationsOrganizationSlugRoadmapIndexRoute
   '/organizations/$organizationSlug/skills': typeof AuthenticatedOrganizationsOrganizationSlugSkillsIndexRoute
   '/organizations/$organizationSlug/target-profiles': typeof AuthenticatedOrganizationsOrganizationSlugTargetProfilesIndexRoute
+  '/organizations/$organizationSlug/roadmap/objectives/$objectiveSlug': typeof AuthenticatedOrganizationsOrganizationSlugRoadmapObjectivesObjectiveSlugRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteWithChildren
   '/_authenticated/organizations/$organizationSlug/tags': typeof AuthenticatedOrganizationsOrganizationSlugTagsRoute
+  '/_authenticated/organizations/$organizationSlug/assessment-history/$assessmentSlug': typeof AuthenticatedOrganizationsOrganizationSlugAssessmentHistoryAssessmentSlugRoute
   '/_authenticated/organizations/$organizationSlug/skills/$skillSlug': typeof AuthenticatedOrganizationsOrganizationSlugSkillsSkillSlugRoute
   '/_authenticated/organizations/$organizationSlug/target-profiles/$profileSlug': typeof AuthenticatedOrganizationsOrganizationSlugTargetProfilesProfileSlugRoute
+  '/_authenticated/organizations/$organizationSlug/assessment-history/': typeof AuthenticatedOrganizationsOrganizationSlugAssessmentHistoryIndexRoute
+  '/_authenticated/organizations/$organizationSlug/roadmap/': typeof AuthenticatedOrganizationsOrganizationSlugRoadmapIndexRoute
   '/_authenticated/organizations/$organizationSlug/skills/': typeof AuthenticatedOrganizationsOrganizationSlugSkillsIndexRoute
   '/_authenticated/organizations/$organizationSlug/target-profiles/': typeof AuthenticatedOrganizationsOrganizationSlugTargetProfilesIndexRoute
+  '/_authenticated/organizations/$organizationSlug/roadmap/objectives/$objectiveSlug': typeof AuthenticatedOrganizationsOrganizationSlugRoadmapObjectivesObjectiveSlugRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/organizations/$organizationSlug/tags'
+    | '/organizations/$organizationSlug/assessment-history/$assessmentSlug'
     | '/organizations/$organizationSlug/skills/$skillSlug'
     | '/organizations/$organizationSlug/target-profiles/$profileSlug'
+    | '/organizations/$organizationSlug/assessment-history/'
+    | '/organizations/$organizationSlug/roadmap/'
     | '/organizations/$organizationSlug/skills/'
     | '/organizations/$organizationSlug/target-profiles/'
+    | '/organizations/$organizationSlug/roadmap/objectives/$objectiveSlug'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/organizations/$organizationSlug/tags'
+    | '/organizations/$organizationSlug/assessment-history/$assessmentSlug'
     | '/organizations/$organizationSlug/skills/$skillSlug'
     | '/organizations/$organizationSlug/target-profiles/$profileSlug'
+    | '/organizations/$organizationSlug/assessment-history'
+    | '/organizations/$organizationSlug/roadmap'
     | '/organizations/$organizationSlug/skills'
     | '/organizations/$organizationSlug/target-profiles'
+    | '/organizations/$organizationSlug/roadmap/objectives/$objectiveSlug'
   id:
     | '__root__'
     | '/'
     | '/_authenticated'
     | '/_authenticated/organizations/$organizationSlug/tags'
+    | '/_authenticated/organizations/$organizationSlug/assessment-history/$assessmentSlug'
     | '/_authenticated/organizations/$organizationSlug/skills/$skillSlug'
     | '/_authenticated/organizations/$organizationSlug/target-profiles/$profileSlug'
+    | '/_authenticated/organizations/$organizationSlug/assessment-history/'
+    | '/_authenticated/organizations/$organizationSlug/roadmap/'
     | '/_authenticated/organizations/$organizationSlug/skills/'
     | '/_authenticated/organizations/$organizationSlug/target-profiles/'
+    | '/_authenticated/organizations/$organizationSlug/roadmap/objectives/$objectiveSlug'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -143,6 +201,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedOrganizationsOrganizationSlugTagsRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/organizations/$organizationSlug/assessment-history/': {
+      id: '/_authenticated/organizations/$organizationSlug/assessment-history/'
+      path: '/organizations/$organizationSlug/assessment-history'
+      fullPath: '/organizations/$organizationSlug/assessment-history/'
+      preLoaderRoute: typeof AuthenticatedOrganizationsOrganizationSlugAssessmentHistoryIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/organizations/$organizationSlug/assessment-history/$assessmentSlug': {
+      id: '/_authenticated/organizations/$organizationSlug/assessment-history/$assessmentSlug'
+      path: '/organizations/$organizationSlug/assessment-history/$assessmentSlug'
+      fullPath: '/organizations/$organizationSlug/assessment-history/$assessmentSlug'
+      preLoaderRoute: typeof AuthenticatedOrganizationsOrganizationSlugAssessmentHistoryAssessmentSlugRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/organizations/$organizationSlug/roadmap/': {
+      id: '/_authenticated/organizations/$organizationSlug/roadmap/'
+      path: '/organizations/$organizationSlug/roadmap'
+      fullPath: '/organizations/$organizationSlug/roadmap/'
+      preLoaderRoute: typeof AuthenticatedOrganizationsOrganizationSlugRoadmapIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/organizations/$organizationSlug/skills/': {
       id: '/_authenticated/organizations/$organizationSlug/skills/'
       path: '/organizations/$organizationSlug/skills'
@@ -171,28 +250,47 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedOrganizationsOrganizationSlugTargetProfilesProfileSlugRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/organizations/$organizationSlug/roadmap/objectives/$objectiveSlug': {
+      id: '/_authenticated/organizations/$organizationSlug/roadmap/objectives/$objectiveSlug'
+      path: '/organizations/$organizationSlug/roadmap/objectives/$objectiveSlug'
+      fullPath: '/organizations/$organizationSlug/roadmap/objectives/$objectiveSlug'
+      preLoaderRoute: typeof AuthenticatedOrganizationsOrganizationSlugRoadmapObjectivesObjectiveSlugRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
   }
 }
 
 interface AuthenticatedRouteChildren {
   AuthenticatedOrganizationsOrganizationSlugTagsRoute: typeof AuthenticatedOrganizationsOrganizationSlugTagsRoute
+  AuthenticatedOrganizationsOrganizationSlugAssessmentHistoryAssessmentSlugRoute: typeof AuthenticatedOrganizationsOrganizationSlugAssessmentHistoryAssessmentSlugRoute
   AuthenticatedOrganizationsOrganizationSlugSkillsSkillSlugRoute: typeof AuthenticatedOrganizationsOrganizationSlugSkillsSkillSlugRoute
   AuthenticatedOrganizationsOrganizationSlugTargetProfilesProfileSlugRoute: typeof AuthenticatedOrganizationsOrganizationSlugTargetProfilesProfileSlugRoute
+  AuthenticatedOrganizationsOrganizationSlugAssessmentHistoryIndexRoute: typeof AuthenticatedOrganizationsOrganizationSlugAssessmentHistoryIndexRoute
+  AuthenticatedOrganizationsOrganizationSlugRoadmapIndexRoute: typeof AuthenticatedOrganizationsOrganizationSlugRoadmapIndexRoute
   AuthenticatedOrganizationsOrganizationSlugSkillsIndexRoute: typeof AuthenticatedOrganizationsOrganizationSlugSkillsIndexRoute
   AuthenticatedOrganizationsOrganizationSlugTargetProfilesIndexRoute: typeof AuthenticatedOrganizationsOrganizationSlugTargetProfilesIndexRoute
+  AuthenticatedOrganizationsOrganizationSlugRoadmapObjectivesObjectiveSlugRoute: typeof AuthenticatedOrganizationsOrganizationSlugRoadmapObjectivesObjectiveSlugRoute
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedOrganizationsOrganizationSlugTagsRoute:
     AuthenticatedOrganizationsOrganizationSlugTagsRoute,
+  AuthenticatedOrganizationsOrganizationSlugAssessmentHistoryAssessmentSlugRoute:
+    AuthenticatedOrganizationsOrganizationSlugAssessmentHistoryAssessmentSlugRoute,
   AuthenticatedOrganizationsOrganizationSlugSkillsSkillSlugRoute:
     AuthenticatedOrganizationsOrganizationSlugSkillsSkillSlugRoute,
   AuthenticatedOrganizationsOrganizationSlugTargetProfilesProfileSlugRoute:
     AuthenticatedOrganizationsOrganizationSlugTargetProfilesProfileSlugRoute,
+  AuthenticatedOrganizationsOrganizationSlugAssessmentHistoryIndexRoute:
+    AuthenticatedOrganizationsOrganizationSlugAssessmentHistoryIndexRoute,
+  AuthenticatedOrganizationsOrganizationSlugRoadmapIndexRoute:
+    AuthenticatedOrganizationsOrganizationSlugRoadmapIndexRoute,
   AuthenticatedOrganizationsOrganizationSlugSkillsIndexRoute:
     AuthenticatedOrganizationsOrganizationSlugSkillsIndexRoute,
   AuthenticatedOrganizationsOrganizationSlugTargetProfilesIndexRoute:
     AuthenticatedOrganizationsOrganizationSlugTargetProfilesIndexRoute,
+  AuthenticatedOrganizationsOrganizationSlugRoadmapObjectivesObjectiveSlugRoute:
+    AuthenticatedOrganizationsOrganizationSlugRoadmapObjectivesObjectiveSlugRoute,
 }
 
 const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(

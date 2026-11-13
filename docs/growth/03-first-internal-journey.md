@@ -1,6 +1,6 @@
 # Technical dependencies for the employee–mentor loop
 
-Design map for the [selected journey's business actions](02-first-internal-journey.md#selected-outcome). Its scope is the ordinary objective/completion transitions; [current workflow design includes AI-assisted drafting](02-first-internal-journey.md#assistance-sequence). Existing decisions remain in their linked authoritative documents. Growth interface needs remain design work, not implemented contracts or completed research.
+Design map for the [selected journey's business actions](02-first-internal-journey.md#selected-outcome). Its scope is the ordinary objective/completion transitions; [current workflow design includes AI-assisted drafting](02-first-internal-journey.md#assistance-sequence). Existing decisions remain in their linked authoritative documents. The [personal roadmap increment](03-personal-roadmap-implementation.md) delivers manual self-tracking. Human-agreement/completion-claim interface needs remain design work, not completed research or implemented contracts.
 
 ## Settled baseline
 

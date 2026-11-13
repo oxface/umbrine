@@ -15,7 +15,7 @@ internal sealed class GrowthExceptionHandler : IExceptionHandler
         {
             GrowthConflictException => (409, "record.conflict"),
             GrowthValidationException validation => (422, validation.Code),
-            GrowthNotFoundException => (404, "growth.definition.not-found"),
+            GrowthNotFoundException => (404, "growth.record.not-found"),
             _ => null,
         };
         if (problem is not { } error)

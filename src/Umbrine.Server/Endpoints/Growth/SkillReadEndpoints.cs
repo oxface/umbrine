@@ -17,6 +17,8 @@ internal static class SkillReadEndpoints
                     string? search,
                     string? state,
                     Guid[]? tagIds,
+                    string? sort,
+                    bool? descending,
                     ISkills service,
                     CancellationToken cancellationToken
                 ) =>
@@ -25,7 +27,9 @@ internal static class SkillReadEndpoints
                         search,
                         state,
                         tagIds,
-                        cancellationToken
+                        cancellationToken,
+                        sort,
+                        descending ?? false
                     )
             )
             .WithName("ListGrowthSkills");

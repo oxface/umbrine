@@ -28,7 +28,7 @@ const customerApplications = [
     labelKey: 'customerApplications.growth',
     icon: SproutIcon,
     originKey: 'VITE_GROWTH_ORIGIN',
-    organizationEntry: '/skills',
+    organizationEntry: '/roadmap',
   },
   {
     id: 'hiring',

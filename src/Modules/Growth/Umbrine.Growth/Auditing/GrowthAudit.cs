@@ -6,10 +6,10 @@ using Umbrine.Contracts;
 using Umbrine.Growth.Contracts;
 using Umbrine.Growth.Persistence;
 
-namespace Umbrine.Growth.Framework;
+namespace Umbrine.Growth.Auditing;
 
 /// <summary>Stages full accepted-change snapshots in the caller's transaction; it does not flush or commit.</summary>
-internal sealed class FrameworkAudit(
+internal sealed class GrowthAudit(
     GrowthDbContext db,
     IActorContextAccessor actors,
     TimeProvider clock
@@ -35,7 +35,7 @@ internal sealed class FrameworkAudit(
         );
     }
 
-    internal async Task<PagedResult<FrameworkHistoryEntry>> HistoryAsync(
+    internal async Task<PagedResult<GrowthHistoryEntry>> HistoryAsync(
         string subjectType,
         Guid id,
         PageRequest page,
@@ -55,7 +55,7 @@ internal sealed class FrameworkAudit(
             .Take(page.PageSize)
             .ToArrayAsync(cancellationToken);
         return new(
-            rows.Select(x => new FrameworkHistoryEntry(
+            rows.Select(x => new GrowthHistoryEntry(
                     x.Id,
                     x.OccurredAt,
                     x.ActorKey!,

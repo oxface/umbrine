@@ -742,7 +742,8 @@
           "Gloaming.Tenancy": "[1.0.0-local.1793799717115.g3b793e78, 1.0.0-local.1793799717115.g3b793e78]",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.3, 10.0.3]",
           "Umbrine.Access.Contracts": "[1.0.0, )",
-          "Umbrine.Growth.Contracts": "[1.0.0, )"
+          "Umbrine.Growth.Contracts": "[1.0.0, )",
+          "Umbrine.Personnel.Contracts": "[1.0.0, )"
         }
       },
       "umbrine.growth.contracts": {

@@ -1,16 +1,18 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { formatDateTime, useTranslation } from '@umbrine/i18n';
-import { ErrorMessage } from '@umbrine/ui/components/error-message';
+import { useTranslation } from '@umbrine/i18n';
+import { AuditHistory } from '@umbrine/ui/components/audit-history';
 import { CollectionPagination } from '@umbrine/ui/components/collection-pagination';
 import { RequirementLabel } from './ProfileRequirementPicker';
-import type { FrameworkHistoryEntry } from './types';
+import type { GrowthHistoryEntry } from './types';
 const actions = [
   'skill.created',
   'skill.draft-saved',
   'skill.published',
   'skill.revision-started',
   'skill.tags-changed',
+  'skill.archived',
+  'skill.restored',
   'target-profile.created',
   'target-profile.draft-saved',
   'target-profile.published',
@@ -37,26 +39,34 @@ export function FrameworkHistory({
   load: (
     page: number,
     pageSize: number,
-  ) => Promise<{ items: FrameworkHistoryEntry[]; totalCount: number | string }>;
+  ) => Promise<{ items: GrowthHistoryEntry[]; totalCount: number | string }>;
 }) {
   const { t } = useTranslation('growth');
-  const [open, setOpen] = useState(false);
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(25);
   const query = useQuery({
     queryKey: [...queryKey, page, pageSize],
     queryFn: () => load(page, pageSize),
-    enabled: open,
     meta: { errorDisplay: 'inline' },
   });
   return (
-    <details open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
-      <summary className="cursor-pointer font-medium">{t(($) => $.history)}</summary>
-      <ErrorMessage error={query.error} />
-      {open && query.isPending && <p role="status">{t(($) => $.loading)}</p>}
-      {query.data?.items.map((entry) => (
-        <HistoryEntry key={entry.id} entry={entry} organizationSlug={organizationSlug} />
-      ))}
+    <div className="space-y-3">
+      <AuditHistory
+        title={t(($) => $.history)}
+        entries={query.data?.items}
+        pending={query.isPending}
+        error={query.error}
+        renderEvent={(entry) => {
+          const action = actions.find((key) => key === entry.action);
+          return {
+            title: action ? t(($) => $[action]) : t(($) => $.change),
+            details:
+              Number(entry.schemaVersion) === 1 ? (
+                <HistoryEntry entry={entry} organizationSlug={organizationSlug} />
+              ) : undefined,
+          };
+        }}
+      />
       {query.data && (
         <CollectionPagination
           total={Number(query.data.totalCount)}
@@ -69,44 +79,33 @@ export function FrameworkHistory({
           }}
         />
       )}
-    </details>
+    </div>
   );
 }
 function HistoryEntry({
   entry,
   organizationSlug,
 }: {
-  entry: FrameworkHistoryEntry;
+  entry: GrowthHistoryEntry;
   organizationSlug: string;
 }) {
   const { t } = useTranslation('growth');
   const [open, setOpen] = useState(false);
-  const action = actions.find((key) => key === entry.action);
   const snapshot = record(record(entry.details).Snapshot);
-  const content = record(snapshot.Content);
+  const content = record(snapshot.Content ?? record(snapshot.Draft ?? snapshot.Published).Content);
   return (
     <details
       open={open}
       onToggle={(event) => setOpen(event.currentTarget.open)}
       className="my-3 rounded-lg border border-border p-4"
     >
-      <summary className="cursor-pointer text-sm">
-        {action ? t(($) => $[action]) : t(($) => $.change)} · {formatDateTime(entry.occurredAt)}
-      </summary>
+      <summary className="cursor-pointer text-sm">{t(($) => $.snapshot)}</summary>
       {open && (
         <div className="space-y-3">
           <p className="text-sm">{t(($) => $.actor, { actor: entry.actorId })}</p>
           {text(content.Name) && <h3 className="text-base">{text(content.Name)}</h3>}
           {text(content.Description) && (
             <p className="whitespace-pre-wrap text-sm">{text(content.Description)}</p>
-          )}
-          {text(content.SourceText) && (
-            <div>
-              <h4 className="text-sm font-medium">{t(($) => $.source)}</h4>
-              <p className="whitespace-pre-wrap wrap-break-word text-sm">
-                {text(content.SourceText)}
-              </p>
-            </div>
           )}
           {array(content.Levels).map((value, index) => {
             const level = record(value);

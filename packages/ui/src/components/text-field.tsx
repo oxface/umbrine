@@ -30,7 +30,7 @@ export function TextField({
   disabled?: boolean;
   maxLength?: number;
   rows?: number;
-  type?: 'text' | 'number';
+  type?: 'text' | 'number' | 'date';
   min?: string;
   max?: string;
   step?: string;

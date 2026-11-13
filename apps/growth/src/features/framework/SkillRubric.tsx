@@ -15,13 +15,13 @@ export function SkillRubric({
 }) {
   const { t } = useTranslation('growth');
   return (
-    <section className="space-y-5" aria-label={t(($) => $.rubric)}>
-      <h2>{t(($) => $.rubric)}</h2>
+    <section className="grid gap-5" aria-label={t(($) => $.rubric)}>
+      <h3 className="m-0 text-sm font-semibold">{t(($) => $.rubric)}</h3>
       {levels.map((level, index) => (
         <fieldset
           key={level.key}
           disabled={!editable}
-          className="grid min-w-0 gap-4 rounded-xl border border-border p-4 sm:p-6"
+          className="grid min-w-0 gap-4 rounded-lg border border-border p-4 pt-5 sm:p-5"
         >
           <legend className="max-w-full px-2 text-sm font-medium wrap-break-word">
             {level.label || t(($) => $.level)}
@@ -76,7 +76,7 @@ export function SkillRubric({
             />
           )}
           <div className="space-y-4">
-            <h3 className="text-sm font-medium">{t(($) => $.points)}</h3>
+            <h4 className="text-sm font-medium">{t(($) => $.points)}</h4>
             {level.points.map((point, position) => (
               <div key={point.key} className="grid gap-3 rounded-lg border border-border p-3">
                 <TextField

@@ -353,6 +353,9 @@
         "dependencies": {
           "Umbrine.Contracts": "[1.0.0, )"
         }
+      },
+      "umbrine.personnel.contracts": {
+        "type": "Project"
       }
     }
   }

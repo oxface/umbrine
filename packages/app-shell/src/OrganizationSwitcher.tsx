@@ -1,15 +1,15 @@
+import { useState } from 'react';
 import { useTranslation } from '@umbrine/i18n';
-import { Building2Icon, CheckIcon, ChevronsUpDownIcon, Settings2Icon } from 'lucide-react';
+import { Building2Icon, Settings2Icon } from 'lucide-react';
 import { Button } from '@umbrine/ui/components/button';
 import {
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuLabel,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-} from '@umbrine/ui/components/dropdown-menu';
+  Combobox,
+  ComboboxInput,
+  ComboboxContent,
+  ComboboxList,
+  ComboboxItem,
+  ComboboxEmpty,
+} from '@umbrine/ui/components/combobox';
 
 export function OrganizationSwitcher({
   organizations,
@@ -29,61 +29,82 @@ export function OrganizationSwitcher({
   onManage: () => void;
 }) {
   const { t } = useTranslation('common');
-
-  const selected = organizations.find((item) => item.slug === currentSlug);
-
+  const [query, setQuery] = useState<string>();
+  const selected = organizations.find((item) => item.slug === currentSlug) ?? null;
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        aria-label={t(($) => $['organizationSwitcher.switchOrganization'])}
-        render={<Button variant="outline" className="w-full justify-start gap-2 sm:max-w-72" />}
+    <div className="w-full sm:max-w-72">
+      <Combobox
+        items={organizations}
+        value={selected}
+        inputValue={query ?? selected?.name ?? ''}
+        onInputValueChange={(text, details) => {
+          if (details.reason === 'input-change') setQuery(text);
+        }}
+        onOpenChange={(open) => {
+          if (!open) setQuery(undefined);
+        }}
+        itemToStringLabel={(item) => item.name}
+        itemToStringValue={(item) => item.slug}
+        isItemEqualToValue={(a, b) => a.slug === b.slug}
+        onValueChange={(item, details) => {
+          if (!item) {
+            details.cancel();
+            return;
+          }
+          setQuery(undefined);
+          onSelect(item.slug);
+        }}
+        autoHighlight
       >
-        <Building2Icon aria-hidden="true" className="shrink-0" />
-        <span className="min-w-0 flex-1 truncate text-left">
-          {selected?.name ??
-            (pending
-              ? t(($) => $['organizationSwitcher.loadingOrganizations'])
-              : t(($) => $['organizationSwitcher.chooseOrganization']))}
-        </span>
-        <ChevronsUpDownIcon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent className="w-80 max-w-[calc(100vw-2rem)]" align="start" sideOffset={8}>
-        <DropdownMenuGroup>
-          <DropdownMenuLabel className="px-3 py-2">
-            {t(($) => $['organizationSwitcher.organizations'])}
-          </DropdownMenuLabel>
-          {organizations.map((item) => (
-            <DropdownMenuItem
-              key={item.id}
-              onClick={() => onSelect(item.slug)}
-              className="min-h-11 gap-3 px-3 py-2"
-            >
-              <span className="min-w-0 flex-1 wrap-break-word">{item.name}</span>
-              {item.slug === currentSlug && (
-                <CheckIcon
-                  aria-label={t(($) => $['organizationSwitcher.selected'])}
-                  className="size-4"
-                />
-              )}
-            </DropdownMenuItem>
-          ))}
-          {failed && (
-            <DropdownMenuItem className="min-h-11 px-3" onClick={onRetry}>
-              {t(($) => $['organizationSwitcher.retryLoadingOrganizations'])}
-            </DropdownMenuItem>
+        <ComboboxInput
+          aria-label={t(($) => $['organizationSwitcher.switchOrganization'])}
+          placeholder={t(
+            ($) =>
+              $[
+                pending
+                  ? 'organizationSwitcher.loadingOrganizations'
+                  : 'organizationSwitcher.chooseOrganization'
+              ],
           )}
-          {!pending && !failed && !organizations.length && (
-            <DropdownMenuItem disabled className="px-3 py-2">
-              {t(($) => $['organizationSwitcher.noOrganizationsYet'])}
-            </DropdownMenuItem>
-          )}
-          <DropdownMenuSeparator />
-          <DropdownMenuItem className="min-h-11 gap-3 px-3 py-2" onClick={onManage}>
-            <Settings2Icon aria-hidden="true" />{' '}
-            {t(($) => $['organizationSwitcher.manageOrganizations'])}
-          </DropdownMenuItem>
-        </DropdownMenuGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
+        >
+          <Building2Icon
+            aria-hidden="true"
+            className="ml-3 size-4 shrink-0 text-muted-foreground order-first"
+          />
+        </ComboboxInput>
+        <ComboboxContent>
+          <ComboboxEmpty>
+            {t(
+              ($) =>
+                $[
+                  pending
+                    ? 'organizationSwitcher.loadingOrganizations'
+                    : organizations.length
+                      ? 'combobox.noResults'
+                      : 'organizationSwitcher.noOrganizationsYet'
+                ],
+            )}
+          </ComboboxEmpty>
+          <ComboboxList>
+            {(item: (typeof organizations)[number]) => (
+              <ComboboxItem key={item.id} value={item}>
+                {item.name}
+              </ComboboxItem>
+            )}
+          </ComboboxList>
+          <div className="border-t border-border p-1">
+            {failed && (
+              <Button className="w-full justify-start" variant="ghost" onClick={onRetry}>
+                {t(($) => $['organizationSwitcher.retryLoadingOrganizations'])}
+              </Button>
+            )}
+            <Button className="w-full justify-start" variant="ghost" onClick={onManage}>
+              <Settings2Icon aria-hidden="true" />
+              {t(($) => $['organizationSwitcher.manageOrganizations'])}
+            </Button>
+          </div>
+        </ComboboxContent>
+      </Combobox>
+    </div>
   );
 }

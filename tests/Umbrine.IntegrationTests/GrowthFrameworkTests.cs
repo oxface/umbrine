@@ -272,6 +272,177 @@ public sealed class GrowthFrameworkTests(FoundationFixture fixture)
         Assert.Equal("growth.tag.duplicate", error.Code);
     }
 
+    [Fact]
+    public async Task Tags_DeleteAssignedTag_PreservesRequirementsAndHistoryWhileInvalidatingSkillVersions()
+    {
+        var (owner, organization) = await OrganizationAsync();
+        await using var scope = fixture.Services(owner, organization.Id);
+        var tags = scope.GetRequiredService<ISkillTags>();
+        var skills = scope.GetRequiredService<ISkills>();
+        var profiles = scope.GetRequiredService<ITargetProfiles>();
+        var removed = await tags.CreateAsync(new("Hard", "Kind"), Token);
+        var retained = await tags.CreateAsync(new(".NET", "Technology"), Token);
+        var skill = await skills.CreateAsync(Token);
+        skill = await skills.SaveDraftAsync(skill.Slug, new(Complete(), skill.Version), Token);
+        skill = await skills.PublishAsync(skill.Slug, skill.Version, Token);
+        skill = await skills.SetTagsAsync(
+            skill.Slug,
+            new([removed.Id, retained.Id], skill.Version),
+            Token
+        );
+        var profile = await profiles.CreateAsync(Token);
+        profile = await profiles.SaveDraftAsync(
+            profile.Slug,
+            new(new("Senior", "", "", [new(skill.Slug, 1, "advanced")]), profile.Version),
+            Token
+        );
+        profile = await profiles.PublishAsync(profile.Slug, profile.Version, Token);
+
+        await Assert.ThrowsAsync<GrowthConflictException>(() =>
+            tags.DeleteAsync(removed.Id, removed.Version + 1, Token)
+        );
+        Assert.Equal(2, (await tags.ListAsync(Token)).Count);
+        var (foreignOwner, foreignOrganization) = await OrganizationAsync();
+        await using var foreign = fixture.Services(foreignOwner, foreignOrganization.Id);
+        await Assert.ThrowsAsync<GrowthNotFoundException>(() =>
+            foreign.GetRequiredService<ISkillTags>().DeleteAsync(removed.Id, removed.Version, Token)
+        );
+        await using var viewer = fixture.Services(owner, organization.Id);
+        var permissions = viewer.GetRequiredService<IBusinessPermissions>();
+        var grant = Assert.Single(
+            (await permissions.GetAdministrationAsync(Token)).Grants,
+            x => x.UserId == owner && x.Permission == GrowthPermissions.MaintainFramework
+        );
+        await permissions.ChangeAsync(
+            owner,
+            new(GrowthPermissions.MaintainFramework, false, grant.Version),
+            Token
+        );
+        await Assert.ThrowsAsync<AccessDeniedException>(() =>
+            tags.DeleteAsync(removed.Id, removed.Version, Token)
+        );
+        await permissions.ChangeAsync(
+            owner,
+            new(GrowthPermissions.MaintainFramework, true, grant.Version + 1),
+            Token
+        );
+
+        await using var deletion = fixture.Services(owner, organization.Id);
+        await deletion
+            .GetRequiredService<ISkillTags>()
+            .DeleteAsync(removed.Id, removed.Version, Token);
+        await using var fresh = fixture.Services(owner, organization.Id);
+        var freshSkills = fresh.GetRequiredService<ISkills>();
+        var current = await freshSkills.GetAsync(skill.Slug, Token);
+        Assert.Equal(skill.Version + 1, current.Version);
+        Assert.Equal([retained.Id], current.TagIds);
+        Assert.Equal(Source, current.Published!.Content.SourceText);
+        Assert.Equal(
+            retained.Id,
+            Assert.Single(await fresh.GetRequiredService<ISkillTags>().ListAsync(Token)).Id
+        );
+        Assert.Equal(
+            1,
+            Assert
+                .Single(
+                    (
+                        await fresh
+                            .GetRequiredService<ITargetProfiles>()
+                            .GetAsync(profile.Slug, Token)
+                    )
+                        .Published!
+                        .Content
+                        .Requirements
+                )
+                .Revision
+        );
+        var history = await freshSkills.HistoryAsync(skill.Slug, new(), Token);
+        Assert.Equal(
+            "Hard",
+            history
+                .Items[0]
+                .Details.GetProperty("Snapshot")
+                .GetProperty("RemovedTag")
+                .GetProperty("Name")
+                .GetString()
+        );
+        Assert.Equal(
+            2,
+            history.Items[1].Details.GetProperty("Snapshot").GetProperty("Tags").GetArrayLength()
+        );
+        await Assert.ThrowsAsync<GrowthConflictException>(() =>
+            skills.SetTagsAsync(skill.Slug, new([], skill.Version), Token)
+        );
+        await Assert.ThrowsAsync<GrowthValidationException>(() =>
+            freshSkills.SetTagsAsync(skill.Slug, new([removed.Id], current.Version), Token)
+        );
+        await Assert.ThrowsAsync<GrowthNotFoundException>(() =>
+            fresh.GetRequiredService<ISkillTags>().DeleteAsync(removed.Id, removed.Version, Token)
+        );
+        var unused = await fresh
+            .GetRequiredService<ISkillTags>()
+            .CreateAsync(new("Hard", "Kind"), Token);
+        await fresh.GetRequiredService<ISkillTags>().DeleteAsync(unused.Id, unused.Version, Token);
+        await fresh
+            .GetRequiredService<ISkillTags>()
+            .DeleteAsync(retained.Id, retained.Version, Token);
+        await using var final = fixture.Services(owner, organization.Id);
+        Assert.Empty(
+            (await final.GetRequiredService<ISkills>().GetAsync(skill.Slug, Token)).TagIds
+        );
+    }
+
+    [Fact]
+    public async Task Tags_DeleteAuditFailure_RollsBackVocabularyAssignmentsAndSkillVersions()
+    {
+        var (owner, organization) = await OrganizationAsync();
+        await using var scope = fixture.Services(owner, organization.Id);
+        var tags = scope.GetRequiredService<ISkillTags>();
+        var skills = scope.GetRequiredService<ISkills>();
+        var tag = await tags.CreateAsync(new("Hard", "Kind"), Token);
+        var skill = await skills.CreateAsync(Token);
+        skill = await skills.SetTagsAsync(skill.Slug, new([tag.Id], skill.Version), Token);
+        await using var connection = new NpgsqlConnection(fixture.SetupConnectionString);
+        await connection.OpenAsync(Token);
+        await using var install = new NpgsqlCommand(
+            """
+            CREATE FUNCTION growth.reject_tag_history() RETURNS trigger LANGUAGE plpgsql AS $$
+            BEGIN RAISE EXCEPTION 'fixture history failure'; END; $$;
+            CREATE TRIGGER reject_tag_history BEFORE INSERT ON growth.history FOR EACH ROW EXECUTE FUNCTION growth.reject_tag_history();
+            """,
+            connection
+        );
+        await install.ExecuteNonQueryAsync(Token);
+        try
+        {
+            await Assert.ThrowsAsync<DbUpdateException>(() =>
+                tags.DeleteAsync(tag.Id, tag.Version, Token)
+            );
+            await using var fresh = fixture.Services(owner, organization.Id);
+            Assert.Equal(
+                tag.Id,
+                Assert.Single(await fresh.GetRequiredService<ISkillTags>().ListAsync(Token)).Id
+            );
+            var unchanged = await fresh.GetRequiredService<ISkills>().GetAsync(skill.Slug, Token);
+            Assert.Equal(skill.Version, unchanged.Version);
+            Assert.Equal([tag.Id], unchanged.TagIds);
+            Assert.Equal(
+                2,
+                (
+                    await fresh.GetRequiredService<ISkills>().HistoryAsync(skill.Slug, new(), Token)
+                ).TotalCount
+            );
+        }
+        finally
+        {
+            await using var remove = new NpgsqlCommand(
+                "DROP TRIGGER reject_tag_history ON growth.history; DROP FUNCTION growth.reject_tag_history();",
+                connection
+            );
+            await remove.ExecuteNonQueryAsync(Token);
+        }
+    }
+
     [Theory]
     [InlineData("SkillRevisionRow", "Name")]
     [InlineData("SkillLevel", "Description")]
@@ -342,16 +513,72 @@ public sealed class GrowthFrameworkTests(FoundationFixture fixture)
             .ChangeAsync(owner.Id, new(GrowthPermissions.MaintainFramework, true, 0), Token);
         using var client = fixture.Client(subject);
         var path = $"/api/organizations/{organization.Slug}/growth/skills";
+        var tag = await scope
+            .GetRequiredService<ISkillTags>()
+            .CreateAsync(new("Temporary", ""), Token);
+        var deletionPath =
+            $"/api/organizations/{organization.Slug}/growth/tags/{tag.Id}?expectedVersion={tag.Version}";
+        Assert.Equal(
+            HttpStatusCode.BadRequest,
+            (await client.DeleteAsync(deletionPath, Token)).StatusCode
+        );
+
         Assert.Equal(
             HttpStatusCode.BadRequest,
             (await client.PostAsync(path, null, Token)).StatusCode
         );
         var session = (await client.GetFromJsonAsync<Session>("/api/session", Token))!;
         client.DefaultRequestHeaders.Add("X-CSRF-TOKEN", session.CsrfToken);
+        Assert.Equal(
+            HttpStatusCode.NoContent,
+            (await client.DeleteAsync(deletionPath, Token)).StatusCode
+        );
+
         var response = await client.PostAsync(path, null, Token);
         response.EnsureSuccessStatusCode();
         var skill = (await response.Content.ReadFromJsonAsync<SkillDetail>(Token))!;
         Assert.NotNull(skill.Draft);
+        client.DefaultRequestHeaders.Remove("X-CSRF-TOKEN");
+        Assert.Equal(
+            HttpStatusCode.BadRequest,
+            (
+                await client.DeleteAsync(
+                    path + "/" + skill.Slug + "?expectedVersion=" + skill.Version,
+                    Token
+                )
+            ).StatusCode
+        );
+        Assert.Equal(
+            HttpStatusCode.BadRequest,
+            (
+                await client.PostAsJsonAsync(
+                    path + "/" + skill.Slug + "/archive",
+                    new GrowthVersion(skill.Version),
+                    Token
+                )
+            ).StatusCode
+        );
+        client.DefaultRequestHeaders.Add("X-CSRF-TOKEN", session.CsrfToken);
+        Assert.Equal(
+            HttpStatusCode.Conflict,
+            (
+                await client.PostAsJsonAsync(
+                    path + "/" + skill.Slug + "/archive",
+                    new GrowthVersion(skill.Version),
+                    Token
+                )
+            ).StatusCode
+        );
+        Assert.Equal(
+            HttpStatusCode.NoContent,
+            (
+                await client.DeleteAsync(
+                    path + "/" + skill.Slug + "?expectedVersion=" + skill.Version,
+                    Token
+                )
+            ).StatusCode
+        );
+
         Assert.Equal(
             HttpStatusCode.UnprocessableEntity,
             (await client.GetAsync(path + "?pageSize=101", Token)).StatusCode
@@ -410,6 +637,225 @@ public sealed class GrowthFrameworkTests(FoundationFixture fixture)
             );
             await remove.ExecuteNonQueryAsync(Token);
         }
+    }
+
+    [Fact]
+    public async Task Skills_ArchiveRestoreAndDraftDeletion_PreservesPublishedReferencesAndRetainedAudit()
+    {
+        var (owner, organization) = await OrganizationAsync();
+        await using var scope = fixture.Services(owner, organization.Id);
+        var skills = scope.GetRequiredService<ISkills>();
+        var skill = await skills.CreateAsync(Token);
+        skill = await skills.SaveDraftAsync(
+            skill.Slug,
+            new(Complete("Archived skill"), skill.Version),
+            Token
+        );
+        skill = await skills.PublishAsync(skill.Slug, skill.Version, Token);
+        var profiles = scope.GetRequiredService<ITargetProfiles>();
+        var profile = await profiles.CreateAsync(Token);
+        profile = await profiles.SaveDraftAsync(
+            profile.Slug,
+            new(
+                new(
+                    "Pinned role",
+                    "",
+                    "",
+                    [new(skill.Slug, 1, skill.Published!.Content.Levels[0].Key)]
+                ),
+                profile.Version
+            ),
+            Token
+        );
+        profile = await profiles.PublishAsync(profile.Slug, profile.Version, Token);
+        await Assert.ThrowsAsync<GrowthConflictException>(() =>
+            skills.DeleteAsync(skill.Slug, skill.Version, Token)
+        );
+        var original = skill.Version;
+        skill = await skills.ArchiveAsync(skill.Slug, skill.Version, Token);
+        Assert.True(skill.IsArchived);
+        Assert.Empty((await skills.ListAsync(new(), null, null, null, Token)).Items);
+        Assert.True(
+            Assert
+                .Single((await skills.ListAsync(new(), null, "archived", null, Token)).Items)
+                .IsArchived
+        );
+        Assert.Equal(1, (await skills.GetRevisionAsync(skill.Slug, 1, Token)).Number);
+        Assert.Equal(
+            1,
+            Assert
+                .Single(
+                    (await profiles.GetAsync(profile.Slug, Token)).Published!.Content.Requirements
+                )
+                .Revision
+        );
+        await Assert.ThrowsAsync<GrowthConflictException>(() =>
+            skills.RestoreAsync(skill.Slug, original, Token)
+        );
+        await Assert.ThrowsAsync<GrowthConflictException>(() =>
+            skills.ReviseAsync(skill.Slug, skill.Version, Token)
+        );
+        skill = await skills.RestoreAsync(skill.Slug, skill.Version, Token);
+        Assert.False(skill.IsArchived);
+        Assert.Equal(
+            skill.Slug,
+            Assert.Single((await skills.ListAsync(new(), null, null, null, Token)).Items).Slug
+        );
+        Assert.Contains(
+            (await skills.HistoryAsync(skill.Slug, new(), Token)).Items,
+            x => x.Action == "skill.archived"
+        );
+
+        var draft = await skills.CreateAsync(Token);
+        var tag = await scope
+            .GetRequiredService<ISkillTags>()
+            .CreateAsync(new("Temporary", "Kind"), Token);
+        draft = await skills.SetTagsAsync(draft.Slug, new([tag.Id], draft.Version), Token);
+        await Assert.ThrowsAsync<GrowthConflictException>(() =>
+            skills.DeleteAsync(draft.Slug, 1, Token)
+        );
+        await skills.DeleteAsync(draft.Slug, draft.Version, Token);
+        await using var verify = fixture.Services(owner, organization.Id);
+        await Assert.ThrowsAsync<GrowthNotFoundException>(() =>
+            verify.GetRequiredService<ISkills>().GetAsync(draft.Slug, Token)
+        );
+        Assert.Contains(
+            await verify.GetRequiredService<ISkillTags>().ListAsync(Token),
+            x => x.Id == tag.Id
+        );
+        await using var connection = new NpgsqlConnection(fixture.ConnectionString);
+        await connection.OpenAsync(Token);
+        await using var audit = new NpgsqlCommand(
+            "SELECT count(*) FROM growth.history WHERE subject_key = @id AND action = 'skill.deleted'",
+            connection
+        );
+        audit.Parameters.AddWithValue("id", draft.Id.ToString("D"));
+        Assert.Equal(1L, await audit.ExecuteScalarAsync(Token));
+        Assert.False(
+            verify.GetRequiredService<GrowthDbContext>().Database.HasPendingModelChanges()
+        );
+    }
+
+    [Fact]
+    public async Task Skills_LifecyclePermissionsAndTenant_RejectsForeignAndRevokedWrites()
+    {
+        var (owner, organization) = await OrganizationAsync();
+        await using var scope = fixture.Services(owner, organization.Id);
+        var skills = scope.GetRequiredService<ISkills>();
+        var skill = await skills.CreateAsync(Token);
+        var (other, foreign) = await OrganizationAsync();
+        await using var foreignScope = fixture.Services(other, foreign.Id);
+        var foreignSkills = foreignScope.GetRequiredService<ISkills>();
+        await Assert.ThrowsAsync<GrowthNotFoundException>(() =>
+            foreignSkills.DeleteAsync(skill.Slug, skill.Version, Token)
+        );
+        await Assert.ThrowsAsync<GrowthNotFoundException>(() =>
+            foreignSkills.ArchiveAsync(skill.Slug, skill.Version, Token)
+        );
+        await scope
+            .GetRequiredService<IBusinessPermissions>()
+            .ChangeAsync(owner, new(GrowthPermissions.MaintainFramework, false, 1), Token);
+        await Assert.ThrowsAsync<AccessDeniedException>(() =>
+            skills.DeleteAsync(skill.Slug, skill.Version, Token)
+        );
+        await Assert.ThrowsAsync<AccessDeniedException>(() =>
+            skills.ArchiveAsync(skill.Slug, skill.Version, Token)
+        );
+        await Assert.ThrowsAsync<AccessDeniedException>(() =>
+            skills.RestoreAsync(skill.Slug, skill.Version, Token)
+        );
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Skills_LifecycleAuditFailure_RollsBackDeletionOrArchive(bool published)
+    {
+        var (owner, organization) = await OrganizationAsync();
+        await using var scope = fixture.Services(owner, organization.Id);
+        var skills = scope.GetRequiredService<ISkills>();
+        var skill = await skills.CreateAsync(Token);
+        skill = await skills.SaveDraftAsync(
+            skill.Slug,
+            new(Complete("Keep source"), skill.Version),
+            Token
+        );
+        if (published)
+            skill = await skills.PublishAsync(skill.Slug, skill.Version, Token);
+
+        await using var connection = new NpgsqlConnection(fixture.SetupConnectionString);
+        await connection.OpenAsync(Token);
+        await using var setup = new NpgsqlCommand(
+            """
+            CREATE FUNCTION growth.reject_lifecycle() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'fixture audit failure'; END $$;
+            CREATE TRIGGER reject_lifecycle BEFORE INSERT ON growth.history FOR EACH ROW EXECUTE FUNCTION growth.reject_lifecycle();
+            """,
+            connection
+        );
+        await setup.ExecuteNonQueryAsync(Token);
+        try
+        {
+            await Assert.ThrowsAsync<DbUpdateException>(async () =>
+            {
+                if (published)
+                    await skills.ArchiveAsync(skill.Slug, skill.Version, Token);
+                else
+                    await skills.DeleteAsync(skill.Slug, skill.Version, Token);
+            });
+            await using var verify = fixture.Services(owner, organization.Id);
+            var retained = await verify.GetRequiredService<ISkills>().GetAsync(skill.Slug, Token);
+            Assert.False(retained.IsArchived);
+            Assert.Equal(published ? 3 : 2, retained.Version);
+            Assert.Equal("Keep source", (retained.Draft ?? retained.Published!).Content.Name);
+        }
+        finally
+        {
+            await using var cleanup = new NpgsqlCommand(
+                "DROP TRIGGER reject_lifecycle ON growth.history; DROP FUNCTION growth.reject_lifecycle();",
+                connection
+            );
+            await cleanup.ExecuteNonQueryAsync(CancellationToken.None);
+        }
+    }
+
+    [Fact]
+    public async Task Framework_CollectionSortingAndState_FiltersBeforePagingAndRejectsUnknownSort()
+    {
+        var (owner, organization) = await OrganizationAsync();
+        await using var scope = fixture.Services(owner, organization.Id);
+        var skills = scope.GetRequiredService<ISkills>();
+        foreach (var name in new[] { "Alpha", "Bravo", "Charlie" })
+        {
+            var skill = await skills.CreateAsync(Token);
+            await skills.SaveDraftAsync(skill.Slug, new(Complete(name), skill.Version), Token);
+        }
+
+        var page = await skills.ListAsync(new(0, 1), null, "draft", null, Token, "name", true);
+        Assert.Equal("Charlie", Assert.Single(page.Items).Name);
+        Assert.Equal(3, page.TotalCount);
+        await Assert.ThrowsAsync<GrowthValidationException>(() =>
+            skills.ListAsync(new(), null, null, null, Token, "invented")
+        );
+        var profiles = scope.GetRequiredService<ITargetProfiles>();
+        foreach (var name in new[] { "Alpha role", "Bravo role" })
+        {
+            var profile = await profiles.CreateAsync(Token);
+            await profiles.SaveDraftAsync(
+                profile.Slug,
+                new(new(name, "", "", []), profile.Version),
+                Token
+            );
+        }
+
+        Assert.Empty((await profiles.ListAsync(new(), null, Token, "published")).Items);
+        Assert.Equal(
+            "Bravo role",
+            Assert
+                .Single(
+                    (await profiles.ListAsync(new(0, 1), null, Token, "draft", "name", true)).Items
+                )
+                .Name
+        );
     }
 
     private async Task<(Guid Owner, OrganizationSummary Organization)> OrganizationAsync(

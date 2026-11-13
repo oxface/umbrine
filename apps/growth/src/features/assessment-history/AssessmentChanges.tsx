@@ -1,0 +1,85 @@
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { formatDateTime, useTranslation } from '@umbrine/i18n';
+import { ErrorMessage } from '@umbrine/ui/components/error-message';
+import { CollectionPagination } from '@umbrine/ui/components/collection-pagination';
+import { assessmentApi } from './api';
+import { AssessmentContent } from './AssessmentContent';
+const actions = [
+  'historical-assessment.created',
+  'historical-assessment.saved',
+  'historical-assessment.recorded',
+  'historical-assessment.correction-started',
+] as const;
+export function AssessmentChanges({
+  organizationSlug,
+  userId,
+  assessmentSlug,
+}: {
+  organizationSlug: string;
+  userId: string;
+  assessmentSlug: string;
+}) {
+  const { t } = useTranslation('assessmentHistory');
+  const [open, setOpen] = useState(false);
+  const [page, setPage] = useState(0);
+  const [size, setSize] = useState(25);
+  const query = useQuery({
+    queryKey: ['growth-assessment-history', userId, organizationSlug, assessmentSlug, page, size],
+    queryFn: () => assessmentApi.history(organizationSlug, assessmentSlug, page, size),
+    enabled: open,
+    meta: { errorDisplay: 'inline' },
+  });
+  return (
+    <details open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
+      <summary className="cursor-pointer font-medium">{t(($) => $.history)}</summary>
+      <ErrorMessage error={query.error} />
+      {open && query.isPending && <p role="status">{t(($) => $.loading)}</p>}
+      {query.data?.items.map((entry) => (
+        <Snapshot key={entry.id} entry={entry} />
+      ))}
+      {query.data && (
+        <CollectionPagination
+          total={Number(query.data.totalCount)}
+          pageIndex={page}
+          pageSize={size}
+          onPageChange={setPage}
+          onPageSizeChange={(value) => {
+            setSize(value);
+            setPage(0);
+          }}
+        />
+      )}
+    </details>
+  );
+}
+function Snapshot({
+  entry,
+}: {
+  entry: Awaited<ReturnType<typeof assessmentApi.history>>['items'][number];
+}) {
+  const { t } = useTranslation('assessmentHistory');
+  const [open, setOpen] = useState(false);
+  const action = actions.find((a) => a === entry.action);
+  return (
+    <details
+      open={open}
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+      className="my-3 min-w-0 rounded-lg border border-border p-4"
+    >
+      <summary className="cursor-pointer text-sm">
+        {action ? t(($) => $[action]) : t(($) => $.snapshot)} · {formatDateTime(entry.occurredAt)}
+      </summary>
+      {open && (
+        <div className="mt-4 min-w-0 space-y-4">
+          <p className="text-sm">{t(($) => $.by, { actor: entry.actorId })}</p>
+          {entry.reason && <p className="whitespace-pre-wrap wrap-break-word">{entry.reason}</p>}
+          <AssessmentContent
+            content={entry.record.content}
+            comparisons={entry.record.comparisons}
+          />
+        </div>
+      )}
+    </details>
+  );
+}

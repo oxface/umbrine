@@ -1,113 +1,89 @@
-import { Link, useNavigate } from '@tanstack/react-router';
-import { useMutation, useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { Link } from '@tanstack/react-router';
+import { PlusIcon } from 'lucide-react';
 import { useTranslation } from '@umbrine/i18n';
 import { Button } from '@umbrine/ui/components/button';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
-import { TextField } from '@umbrine/ui/components/text-field';
-import { FieldSelect } from '@umbrine/ui/components/field-select';
-import { useServerCollection } from '@umbrine/ui/hooks/use-server-collection';
-import { api } from './api';
-import { useFrameworkPermissions } from './useFrameworkPermissions';
-import { FrameworkCollection } from './FrameworkCollection';
+import { LibraryCollection } from '@umbrine/ui/components/library-collection';
+import { useSkillsList } from './useSkillsList';
 import { TagChoices } from './TagChoices';
+import { SkillLifecycleDialog } from './SkillLifecycleDialog';
 export function SkillsView({ organizationSlug }: { organizationSlug: string }) {
   const { t } = useTranslation('growth');
-  const permissions = useFrameworkPermissions(organizationSlug);
-  const navigate = useNavigate();
-  const list = useServerCollection();
-  const [tagIds, setTagIds] = useState<string[]>([]);
-  const query = useQuery({
-    queryKey: ['growth-skills', permissions.userId, organizationSlug, list.query, tagIds],
-    queryFn: () => api.skills(organizationSlug, { ...list.query, tagIds }),
-    enabled: permissions.view,
-    meta: { errorDisplay: 'inline' },
-  });
-  const tags = useQuery({
-    queryKey: ['growth-tags', permissions.userId, organizationSlug],
-    queryFn: () => api.tags(organizationSlug),
-    enabled: permissions.view,
-    meta: { errorDisplay: 'inline' },
-  });
-  const create = useMutation({
-    mutationFn: () => api.createSkill(organizationSlug),
-    onSuccess: (skill) =>
-      navigate({
-        to: '/organizations/$organizationSlug/skills/$skillSlug',
-        params: { organizationSlug, skillSlug: skill.slug },
-      }),
-    meta: { errorDisplay: 'inline' },
-  });
+  const state = useSkillsList(organizationSlug);
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1>{t(($) => $.skills)}</h1>
-          <p>{t(($) => $.skillsDescription)}</p>
+          <h1 className="mb-2">{t(($) => $.skills)}</h1>
+          <p className="m-0 text-sm">{t(($) => $.skillsDescription)}</p>
         </div>
-        {permissions.maintain && (
-          <Button disabled={create.isPending} onClick={() => create.mutate()}>
+        {state.permissions.maintain && (
+          <Button disabled={state.create.isPending} onClick={() => state.create.mutate()}>
+            <PlusIcon aria-hidden="true" />
             {t(($) => $.newSkill)}
           </Button>
         )}
       </div>
-      <ErrorMessage error={permissions.query.error ?? query.error ?? tags.error ?? create.error} />
-      {!permissions.query.isPending && !permissions.view && !permissions.query.error && (
-        <p>{t(($) => $.noAccess)}</p>
-      )}
-      {permissions.view && (
+      <ErrorMessage
+        error={
+          state.permissions.query.error ??
+          state.query.error ??
+          state.tags.error ??
+          state.create.error
+        }
+      />
+      {!state.permissions.query.isPending &&
+        !state.permissions.view &&
+        !state.permissions.query.error && <p>{t(($) => $.noAccess)}</p>}
+      {state.permissions.view && (
         <>
-          <div className="grid gap-4 sm:grid-cols-[1fr_15rem]">
-            <TextField
-              label={t(($) => $.search)}
-              value={list.search}
-              onChange={list.setSearch}
-              maxLength={200}
-            />
-            <FieldSelect
-              label={t(($) => $.state)}
-              value={list.state}
-              onChange={list.setState}
-              options={[
-                { value: '', label: t(($) => $.anyState) },
-                { value: 'draft', label: t(($) => $.draft) },
-                { value: 'published', label: t(($) => $.published) },
-              ]}
-            />
-          </div>
           <details>
             <summary className="cursor-pointer text-sm font-medium">
               {t(($) => $.tagFilter)}
             </summary>
             <p className="text-sm">{t(($) => $.tagFilterHelp)}</p>
             <TagChoices
-              tags={tags.data ?? []}
-              selected={tagIds}
+              tags={state.tags.data ?? []}
+              selected={state.tagIds}
               onChange={(ids) => {
-                setTagIds(ids);
-                list.setPageIndex(0);
+                state.setTagIds(ids);
+                state.list.setPageIndex(0);
               }}
             />
           </details>
-          {query.isPending ? (
-            <p role="status">{t(($) => $.loading)}</p>
-          ) : (
-            query.data && (
-              <FrameworkCollection
-                label={t(($) => $.skills)}
-                items={query.data.items}
-                total={Number(query.data.totalCount)}
-                list={list}
-                recordLink={(record) => (
-                  <Link
-                    to="/organizations/$organizationSlug/skills/$skillSlug"
-                    params={{ organizationSlug, skillSlug: record.slug }}
-                  />
-                )}
+          <LibraryCollection
+            collection={state.collection}
+            query={state.query}
+            labels={{
+              title: t(($) => $.skills),
+              description: t(($) => $.skillsDescription),
+              search: t(($) => $.search),
+              loading: t(($) => $.loading),
+              empty: t(($) => $.empty),
+            }}
+            stateOptions={[
+              { value: '', label: t(($) => $.activeSkills) },
+              { value: 'draft', label: t(($) => $.draft) },
+              { value: 'published', label: t(($) => $.published) },
+              { value: 'archived', label: t(($) => $.archived) },
+            ]}
+            recordLink={(record) => (
+              <Link
+                to="/organizations/$organizationSlug/skills/$skillSlug"
+                params={{ organizationSlug, skillSlug: record.slug }}
               />
-            )
-          )}
+            )}
+          />
         </>
+      )}
+      {state.selected && (
+        <SkillLifecycleDialog
+          key={`${state.selected.slug}:${state.selected.version}`}
+          organizationSlug={organizationSlug}
+          record={state.selected}
+          onClose={() => state.setSelected(null)}
+          onChanged={state.refresh}
+        />
       )}
     </div>
   );
