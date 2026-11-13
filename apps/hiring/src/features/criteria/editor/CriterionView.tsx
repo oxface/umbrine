@@ -1,10 +1,11 @@
+import { UploadIcon, PencilIcon } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useAccount } from '@umbrine/auth';
 import { useTranslation } from '@umbrine/i18n';
 import { AssistantWorkspace } from '@umbrine/assistant';
 import { QueryContent } from '@umbrine/ui/components/query-content';
-import { RecordTabs } from '@umbrine/ui/components/record-tabs';
+import { RecordTabs, type RecordSectionControl } from '@umbrine/ui/components/record-tabs';
 import { Button } from '@umbrine/ui/components/button';
 import { api, type Criterion } from '../api';
 import { useHiringPermissions } from '../../../shared/access/useHiringPermissions';
@@ -15,9 +16,11 @@ import { CriterionHistory } from './CriterionHistory';
 import { CriterionRevisions } from '../revisions/CriterionRevisions';
 
 export function CriterionView({
+  sections,
   organizationSlug,
   criterionSlug,
 }: {
+  sections?: RecordSectionControl;
   organizationSlug: string;
   criterionSlug: string;
 }) {
@@ -41,6 +44,7 @@ export function CriterionView({
       <QueryContent state={query} loading={t(($) => $['loadingCriterion'])}>
         {(record) => (
           <CriterionRecord
+            sections={sections}
             key={`${organizationSlug}:${criterionSlug}`}
             organizationSlug={organizationSlug}
             initial={record}
@@ -53,10 +57,12 @@ export function CriterionView({
 }
 
 function CriterionRecord({
+  sections,
   organizationSlug,
   initial,
   canMaintain,
 }: {
+  sections?: RecordSectionControl;
   organizationSlug: string;
   initial: Criterion;
   canMaintain: boolean;
@@ -81,10 +87,12 @@ function CriterionRecord({
               disabled={editor.dirty || editor.pending || !!editor.save.error}
               onClick={() => editor.publish.mutate()}
             >
+              <UploadIcon aria-hidden="true" />
               {t(($) => $['publish'])}
             </Button>
           ) : (
             <Button disabled={editor.pending} onClick={() => editor.revise.mutate()}>
+              <PencilIcon aria-hidden="true" />
               {t(($) => $['revise'])}
             </Button>
           ))}
@@ -93,6 +101,7 @@ function CriterionRecord({
         <p className="rounded-lg bg-muted p-4 text-sm">{t(($) => $['publishedImmutable'])}</p>
       )}
       <RecordTabs
+        {...sections}
         keepMounted
         label={t(($) => $['criteria'])}
         items={[

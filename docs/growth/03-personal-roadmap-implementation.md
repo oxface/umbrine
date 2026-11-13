@@ -25,6 +25,12 @@ The scoped framework endpoints expose only published skills/profiles to an admit
 Employees do not need catalogue-maintenance permission or access to framework drafts to plan their
 work. Catalogue publication and private roadmap authority remain independent.
 
+The same admission protects a skill's published-revision-number list. Revision selection uses
+that narrow endpoint rather than requiring catalogue access or accepting an arbitrary number.
+Draft numbers and other-organization definitions are excluded; exact retained publications remain
+readable. Skill/profile lookup windows support server paging, including continued browsing beyond
+the first page, with distinct loading/failure/empty presentation.
+
 ## Continuing plan and pinned sources
 
 A person has one continuing roadmap within an organization. Creation is explicit; reads do not
@@ -75,14 +81,18 @@ is consumed by both framework and roadmap views. Business forms use TanStack For
 collections use TanStack Table with server-side paging and skill/state filtering. Historical
 snapshots render retained business text and reference context rather than arbitrary JSON.
 
-The roadmap uses Overview, Objectives, Baseline, Plan and History tabs. Mounted tab panels retain in-progress form state. Development focus starts/ends
+The roadmap uses Overview, Objectives, Starting levels, Plan and History tabs. Mounted tab panels retain in-progress form state. Development focus starts/ends
 bound the optional work window; Expected next review is an independent reminder. These labels
 and their help text distinguish planning from scheduling a formal PPR.
+
+The selected section is validated URL state. Objective links explicitly retain the Objectives
+section, and Back/Forward updates the controlled selection without remounting the plan editor.
+Cards/table use the shared exclusive view-mode group.
 
 The overview compares target levels with explicitly mapped provisional baselines. Missing
 baselines, changed rubric revisions, unknown level keys and higher levels that exclude lower
 expectations remain visible as needing comparison. An ordinal level difference is a planning
-indicator, not accepted coverage. Requirement details open beside the table in a shared Sheet.
+indicator, not accepted coverage. Requirement details open over the table in a shared Sheet.
 Published-only target selection explains why incomplete draft profiles cannot yet be selected;
 framework readers can open the catalogue without exposing drafts to other roadmap owners.
 
@@ -90,7 +100,7 @@ Objectives default to a paged card backlog with a table alternative, server tota
 state/skill filters and overdue indicators. Both views open the same contextual editor through
 an objective query parameter, preserving reload, direct links and browser navigation. The
 editor separates details, linked requirements, progress/evidence and history into tabs.
-Baseline records use a compact table with add/edit in a side panel. Shared dismissal and native
+Provisional starting levels (the stored baseline mappings) use a compact table with add/edit in a side panel. Shared dismissal and native
 navigation guards protect unsaved work. Tags use the same panel pattern. Full framework and
 Hiring assistant workspaces retain their main-page editors where the surrounding context is
 needed.

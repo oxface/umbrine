@@ -1,11 +1,14 @@
+import { ArchiveIcon, RotateCcwIcon, Trash2Icon } from 'lucide-react';
+import { ActionsMenu } from '@umbrine/ui/components/actions-menu';
+import { DropdownMenuItem } from '@umbrine/ui/components/dropdown-menu';
+import { EditorStatus } from '@/shared/EditorStatus';
 import { useState } from 'react';
 import { Link, Navigate } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from '@umbrine/i18n';
-import { Button } from '@umbrine/ui/components/button';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
 import { QueryContent } from '@umbrine/ui/components/query-content';
-import { RecordTabs } from '@umbrine/ui/components/record-tabs';
+import { RecordTabs, type RecordSectionControl } from '@umbrine/ui/components/record-tabs';
 import { api, type Skill } from './api';
 import { useFrameworkPermissions } from './useFrameworkPermissions';
 import { useSkillEditor } from './useSkillEditor';
@@ -16,9 +19,11 @@ import { FrameworkHistory } from './FrameworkHistory';
 import { FrameworkRevisions } from './FrameworkRevisions';
 import { SkillLifecycleDialog } from './SkillLifecycleDialog';
 export function SkillView({
+  sections,
   organizationSlug,
   skillSlug,
 }: {
+  sections?: RecordSectionControl;
   organizationSlug: string;
   skillSlug: string;
 }) {
@@ -47,6 +52,7 @@ export function SkillView({
         <QueryContent state={query} loading={t(($) => $.loading)}>
           {(record) => (
             <SkillRecord
+              sections={sections}
               key={`${permissions.userId}:${organizationSlug}:${skillSlug}`}
               organizationSlug={organizationSlug}
               userId={permissions.userId}
@@ -60,11 +66,13 @@ export function SkillView({
   );
 }
 function SkillRecord({
+  sections,
   organizationSlug,
   userId,
   initial,
   maintain,
 }: {
+  sections?: RecordSectionControl;
   organizationSlug: string;
   userId: string;
   initial: Skill;
@@ -103,19 +111,30 @@ function SkillRecord({
             revise={() => editor.revise.mutate()}
           />
           {maintain && (
-            <Button
-              variant="outline"
+            <ActionsMenu
+              recordName={editor.content.name || t(($) => $.untitled)}
               disabled={editor.dirty || editor.pending || !!editor.error}
-              onClick={() => setRemoving(true)}
             >
-              {t(($) =>
-                record.isArchived
-                  ? $.restoreSkill
-                  : record.published
-                    ? $.archiveSkill
-                    : $.deleteSkill,
-              )}
-            </Button>
+              <DropdownMenuItem
+                variant={record.isArchived ? 'default' : 'destructive'}
+                onClick={() => setRemoving(true)}
+              >
+                {record.isArchived ? (
+                  <RotateCcwIcon aria-hidden="true" />
+                ) : record.published ? (
+                  <ArchiveIcon aria-hidden="true" />
+                ) : (
+                  <Trash2Icon aria-hidden="true" />
+                )}
+                {t(($) =>
+                  record.isArchived
+                    ? $.restoreSkill
+                    : record.published
+                      ? $.archiveSkill
+                      : $.deleteSkill,
+                )}
+              </DropdownMenuItem>
+            </ActionsMenu>
           )}
         </div>
       </div>
@@ -124,7 +143,17 @@ function SkillRecord({
           {t(($) => (record.isArchived ? $.archivedHelp : $.publishedHelp))}
         </p>
       )}
+      <EditorStatus
+        showStatus={record.draft !== null}
+        dirty={editor.dirty}
+        pending={editor.pending}
+        error={editor.error}
+        saveError={editor.save.error}
+        retry={editor.retry}
+        reload={() => editor.reload.mutate()}
+      />
       <RecordTabs
+        {...sections}
         keepMounted
         label={t(($) => $.skills)}
         items={[

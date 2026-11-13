@@ -42,7 +42,7 @@ export function CriterionScopeItem({
     name,
   } = useCriterionReference(organizationSlug, reference);
   return (
-    <li
+    <section
       className="grid min-w-0 gap-4 rounded-lg border border-border bg-card p-4"
       aria-label={name}
     >
@@ -63,6 +63,7 @@ export function CriterionScopeItem({
                     size="icon"
                     variant="ghost"
                     aria-label={t(($) => $['types.up'], { name })}
+                    title={t(($) => $['types.up'], { name })}
                     disabled={first}
                     onClick={() => onMove(-1)}
                   >
@@ -72,6 +73,7 @@ export function CriterionScopeItem({
                     size="icon"
                     variant="ghost"
                     aria-label={t(($) => $['types.down'], { name })}
+                    title={t(($) => $['types.down'], { name })}
                     disabled={last}
                     onClick={() => onMove(1)}
                   >
@@ -81,6 +83,7 @@ export function CriterionScopeItem({
                     size="icon"
                     variant="ghost"
                     aria-label={t(($) => $['types.remove'], { name })}
+                    title={t(($) => $['types.remove'], { name })}
                     onClick={onRemove}
                   >
                     <Trash2Icon aria-hidden="true" />
@@ -110,6 +113,6 @@ export function CriterionScopeItem({
         )}
       </QueryContent>
       <ErrorMessage error={detail.error} />
-    </li>
+    </section>
   );
 }

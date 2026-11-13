@@ -32,6 +32,14 @@ names for retained participants, skills and conclusion sections. Recorded conten
 Correcting it requires an explicit reason and opens a draft; earlier snapshots remain in retained
 history. This is a transcription correction, not a formal review return or reassessment.
 
+The record separates Overview, Skills, Conclusions and History into addressable tabs. Skill
+results use the shared collection/detail workspace; the selected source row also has URL state.
+Its result, evidence, attributed contributions, scoped experience and optional source references
+have local sections. The table retains the reported required/assessed ratings and comparison;
+source totals remain separate on Overview. Controlled conclusion disclosure stays open while
+typing. Missing required names have section links that reveal/focus the relevant field. All
+edits still belong to the single transcription draft and optimistic version.
+
 Every operation requires live organization admission, `growth.roadmap.manage-own` and the current
 trusted Personnel person/account link. Queries and history are restricted to that person. Framework
 maintenance, technical administration and source participant names do not grant access to another

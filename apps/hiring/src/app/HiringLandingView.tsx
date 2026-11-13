@@ -1,3 +1,4 @@
+import { Building2Icon } from 'lucide-react';
 import { useTranslation } from '@umbrine/i18n';
 import { Navigate } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
@@ -38,6 +39,7 @@ export function HiringLandingView() {
                 className={buttonVariants()}
                 href={`${import.meta.env.VITE_ORGANIZATION_ORIGIN ?? ''}/`}
               >
+                <Building2Icon aria-hidden="true" />
                 {t(($) => $['manageOrganizations'])}
               </a>
             </>

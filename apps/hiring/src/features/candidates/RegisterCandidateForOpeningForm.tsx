@@ -1,3 +1,4 @@
+import { PlusIcon } from 'lucide-react';
 import { useEffect } from 'react';
 import { useForm, useSelector } from '@tanstack/react-form';
 import { useMutation } from '@tanstack/react-query';
@@ -166,6 +167,7 @@ export function RegisterCandidateForOpeningForm({
         type="submit"
         disabled={pending || !values.profile.name.trim()}
       >
+        <PlusIcon aria-hidden="true" />
         {t(($) => $['cases.createCandidateAndAdd'])}
       </Button>
     </form>

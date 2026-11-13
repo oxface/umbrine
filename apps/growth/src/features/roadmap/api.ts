@@ -78,16 +78,22 @@ export const roadmapApi = {
         body: { expectedVersion: record.version, reason },
       }),
     ),
-  skills: (organizationSlug: string, search = '') =>
+  skills: (organizationSlug: string, search = '', pageIndex = 0) =>
     unwrap(
       client.GET(skills, {
-        params: { ...parameters(organizationSlug), query: { search, pageSize: 100 } },
+        params: { ...parameters(organizationSlug), query: { search, pageIndex, pageSize: 25 } },
       }),
     ),
-  profiles: (organizationSlug: string, search = '') =>
+  skillRevisions: (organizationSlug: string, skillSlug: string) =>
+    unwrap(
+      client.GET(`${skills}/{skillSlug}/revisions`, {
+        params: { path: { organizationSlug, skillSlug } },
+      }),
+    ),
+  profiles: (organizationSlug: string, search = '', pageIndex = 0) =>
     unwrap(
       client.GET(profiles, {
-        params: { ...parameters(organizationSlug), query: { search, pageSize: 100 } },
+        params: { ...parameters(organizationSlug), query: { search, pageIndex, pageSize: 25 } },
       }),
     ),
   skill: (organizationSlug: string, skillSlug: string, revision: number | string) =>

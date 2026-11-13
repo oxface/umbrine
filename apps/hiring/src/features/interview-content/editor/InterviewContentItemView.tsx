@@ -1,3 +1,4 @@
+import { UploadIcon, PencilIcon } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useAccount } from '@umbrine/auth';
@@ -120,10 +121,12 @@ function InterviewContentRecord({
                 disabled={editor.dirty || editor.pending || !!editor.save.error}
                 onClick={() => editor.publish.mutate()}
               >
+                <UploadIcon aria-hidden="true" />
                 {t(($) => $['publish'])}
               </Button>
             ) : (
               <Button disabled={editor.pending} onClick={() => editor.revise.mutate()}>
+                <PencilIcon aria-hidden="true" />
                 {t(($) => $['revise'])}
               </Button>
             ))}

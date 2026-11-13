@@ -1,11 +1,25 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { AllowanceView } from '@/features/allowances/AllowanceView';
-
 export const Route = createFileRoute('/_authenticated/organizations/$slug')({
-  component: RouteComponent,
+  validateSearch: (search: Record<string, unknown>): { tab?: string } => ({
+    tab: search.tab === 'history' ? 'history' : undefined,
+  }),
+  component: Page,
 });
-
-function RouteComponent() {
-  const { slug } = Route.useParams();
-  return <AllowanceView key={[slug].join(':')} slug={slug} />;
+function Page() {
+  const params = Route.useParams();
+  const { tab } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  return (
+    <AllowanceView
+      key={JSON.stringify(params)}
+      {...params}
+      sections={{
+        value: tab ?? 'overview',
+        onValueChange: (tab) => {
+          void navigate({ ignoreBlocker: true, search: { tab } });
+        },
+      }}
+    />
+  );
 }

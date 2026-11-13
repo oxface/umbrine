@@ -1,7 +1,10 @@
+import { RefreshCwIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from '@umbrine/i18n';
 import { Button } from './button';
 import { ErrorMessage } from './error-message';
+import { Skeleton } from './skeleton';
+import { Spinner } from './spinner';
 
 export function QueryContent<T>({
   state,
@@ -28,13 +31,21 @@ export function QueryContent<T>({
         <div>
           <ErrorMessage error={state.error} />
           <Button variant="outline" onClick={() => void state.refetch()}>
+            <RefreshCwIcon aria-hidden="true" />
             {t(($) => $['feedback.retry'])}
           </Button>
         </div>
       )}
       {!refused && state.data !== undefined ? children(state.data) : null}
       {!state.error && (state.isPending || state.data === undefined) && (
-        <p role="status">{loading}</p>
+        <div role="status" className="space-y-4 py-4">
+          <span className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Spinner />
+            {loading}
+          </span>
+          <Skeleton className="h-5 w-2/3" />
+          <Skeleton className="h-24 w-full" />
+        </div>
       )}
     </>
   );

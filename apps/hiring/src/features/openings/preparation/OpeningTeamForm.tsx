@@ -1,3 +1,4 @@
+import { SaveIcon, RefreshCwIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useForm, useSelector } from '@tanstack/react-form';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -76,6 +77,7 @@ export function OpeningTeamForm({
         disabled={!dirty || save.isPending}
         onClick={() => save.mutate()}
       >
+        <SaveIcon aria-hidden="true" />
         {t(($) => $['preparation.saveTeam'])}
       </Button>
       {!teamUnchanged && !save.isPending && (
@@ -94,6 +96,7 @@ export function OpeningTeamForm({
               }
             }}
           >
+            <RefreshCwIcon aria-hidden="true" />
             {t(($) => $['types.reload'])}
           </Button>
         </div>

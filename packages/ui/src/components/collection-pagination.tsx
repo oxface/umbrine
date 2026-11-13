@@ -1,3 +1,4 @@
+import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
 import { useLocale, useTranslation, formatNumber } from '@umbrine/i18n';
 import { Button } from './button';
 import { FieldSelect } from './field-select';
@@ -50,6 +51,7 @@ export function CollectionPagination({
           disabled={pageIndex === 0}
           onClick={() => onPageChange(pageIndex - 1)}
         >
+          <ChevronLeftIcon aria-hidden="true" />
           {t(($) => $['collection-pagination.previous'])}
         </Button>
         <span className="text-center text-xs text-muted-foreground">
@@ -63,6 +65,7 @@ export function CollectionPagination({
           disabled={pageIndex + 1 >= pageCount}
           onClick={() => onPageChange(pageIndex + 1)}
         >
+          <ChevronRightIcon aria-hidden="true" />
           {t(($) => $['collection-pagination.next'])}
         </Button>
       </div>

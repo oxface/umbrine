@@ -1,8 +1,13 @@
 import { useId, useState, type ReactNode } from 'react';
 import { useTranslation } from '@umbrine/i18n';
-import { SparklesIcon, SendIcon } from 'lucide-react';
+import { SparklesIcon, SendIcon, PlusIcon, CheckIcon, XIcon } from 'lucide-react';
 import { Button } from '@umbrine/ui/components/button';
-import { Textarea } from '@umbrine/ui/components/textarea';
+import {
+  InputGroup,
+  InputGroupTextarea,
+  InputGroupAddon,
+} from '@umbrine/ui/components/input-group';
+import { Alert, AlertDescription } from '@umbrine/ui/components/alert';
 import { FieldSelect } from '@umbrine/ui/components/field-select';
 import { useUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
@@ -77,21 +82,24 @@ export function AssistantPanel({
           <p className="m-0 text-xs text-muted-foreground">{t(($) => $['private'])}</p>
         </div>
         {messages.length > 0 && (
-          <Button variant="ghost" size="sm" disabled={pending} onClick={onStartFresh}>
+          <Button variant="outline" size="sm" disabled={pending} onClick={onStartFresh}>
+            <PlusIcon aria-hidden="true" />
             {t(($) => $['fresh'])}
           </Button>
         )}
       </CardHeader>
       <CardContent className="grid gap-5">
         {!available && (
-          <p className="text-sm text-muted-foreground">{t(($) => $['unavailable'])}</p>
+          <Alert role="status">
+            <AlertDescription>{t(($) => $['unavailable'])}</AlertDescription>
+          </Alert>
         )}
         <AssistantTimeline messages={timelineMessages} pending={pending} failed={!!error} />
         <ErrorMessage error={error} />
         {stale && (
-          <p role="status" className="rounded-md bg-muted p-3 text-sm">
-            {t(($) => $['stale'])}
-          </p>
+          <Alert role="status">
+            <AlertDescription>{t(($) => $['stale'])}</AlertDescription>
+          </Alert>
         )}
         {proposal && (
           <div
@@ -104,9 +112,11 @@ export function AssistantPanel({
         {reviewing && (
           <div className="flex flex-wrap gap-2">
             <Button disabled={pending || blocked || applyBlocked || stale} onClick={onApply}>
+              <CheckIcon aria-hidden="true" />
               {t(($) => $['apply'])}
             </Button>
             <Button variant="outline" disabled={pending} onClick={onDiscard}>
+              <XIcon aria-hidden="true" />
               {t(($) => $['discard'])}
             </Button>
           </div>
@@ -135,29 +145,34 @@ export function AssistantPanel({
           <label htmlFor={inputId} className="block text-sm font-medium">
             {t(($) => $[instructionRequired ? 'instruction' : 'instructionOptional'])}
           </label>
-          <Textarea
-            id={inputId}
-            value={instruction}
-            className="min-h-[calc(4lh+1rem)] max-h-[calc(10lh+1rem)] resize-none overflow-y-auto"
-            rows={4}
-            onChange={(event) => setInstruction(event.target.value)}
-            disabled={pending || !available}
-            placeholder={t(($) => $['placeholder'])}
-          />
+          <InputGroup className="h-auto items-stretch">
+            <InputGroupTextarea
+              id={inputId}
+              value={instruction}
+              className="min-h-[calc(4lh+1rem)] max-h-[calc(10lh+1rem)] resize-none overflow-y-auto"
+              rows={4}
+              onChange={(event) => setInstruction(event.target.value)}
+              disabled={pending || !available}
+              placeholder={t(($) => $['placeholder'])}
+            />
+            <InputGroupAddon align="block-end" className="justify-end">
+              <Button
+                type="submit"
+                disabled={
+                  pending || blocked || !available || (instructionRequired && !instruction.trim())
+                }
+              >
+                <SendIcon aria-hidden="true" className="size-4" />
+                {pending
+                  ? t(($) => $['working'])
+                  : reviewing
+                    ? t(($) => $['refine'])
+                    : t(($) => $['generate'])}
+              </Button>
+            </InputGroupAddon>
+          </InputGroup>
           <p className="m-0 text-xs text-muted-foreground">{t(($) => $['contextUnchanged'])}</p>
-          <Button
-            type="submit"
-            disabled={
-              pending || blocked || !available || (instructionRequired && !instruction.trim())
-            }
-          >
-            <SendIcon aria-hidden="true" className="size-4" />
-            {pending
-              ? t(($) => $['working'])
-              : reviewing
-                ? t(($) => $['refine'])
-                : t(($) => $['generate'])}
-          </Button>
+
           {blocked && (
             <p className="m-0 text-xs text-muted-foreground">{t(($) => $['saveFirst'])}</p>
           )}

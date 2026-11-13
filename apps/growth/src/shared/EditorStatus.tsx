@@ -1,3 +1,4 @@
+import { RefreshCwIcon } from 'lucide-react';
 import { useTranslation } from '@umbrine/i18n';
 import { Button } from '@umbrine/ui/components/button';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
@@ -31,6 +32,7 @@ export function EditorStatus({
         )}
         {saveError && (
           <Button variant="outline" disabled={pending} onClick={retry}>
+            <RefreshCwIcon aria-hidden="true" />
             {t(($) => $.retry)}
           </Button>
         )}
@@ -41,6 +43,7 @@ export function EditorStatus({
             onClick={reload}
             title={t(($) => $.reloadHelp)}
           >
+            <RefreshCwIcon aria-hidden="true" />
             {t(($) => $.reload)}
           </Button>
         )}

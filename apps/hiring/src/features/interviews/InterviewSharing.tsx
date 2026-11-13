@@ -1,3 +1,4 @@
+import { BanIcon, Share2Icon } from 'lucide-react';
 import { useMutation, useQueryClient, type QueryKey } from '@tanstack/react-query';
 import { useTranslation } from '@umbrine/i18n';
 import { Button } from '@umbrine/ui/components/button';
@@ -62,6 +63,11 @@ export function InterviewSharing({
                   share.mutate({ personId: person.personId, isShared: !person.isShared })
                 }
               >
+                {person.isShared ? (
+                  <BanIcon aria-hidden="true" />
+                ) : (
+                  <Share2Icon aria-hidden="true" />
+                )}
                 {t(($) => $[person.isShared ? 'interviews.revoke' : 'interviews.share'])}
               </Button>
             )}

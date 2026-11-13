@@ -43,15 +43,19 @@ function SheetContent({
   children,
   side = 'right',
   showCloseButton = true,
+  closeDisabled = false,
+  keepMounted = false,
   ...props
 }: SheetPrimitive.Popup.Props & {
   side?: 'top' | 'right' | 'bottom' | 'left' | 'responsive' | 'fullscreen';
   showCloseButton?: boolean;
+  closeDisabled?: boolean;
+  keepMounted?: boolean;
 }) {
   const { t } = useTranslation('common');
 
   return (
-    <SheetPortal>
+    <SheetPortal keepMounted={keepMounted}>
       <SheetOverlay />
       <SheetPrimitive.Popup
         data-slot="sheet-content"
@@ -67,6 +71,7 @@ function SheetContent({
         {children}
         {showCloseButton && (
           <SheetPrimitive.Close
+            disabled={closeDisabled}
             data-slot="sheet-close"
             render={<Button variant="ghost" className="absolute top-3 right-3" size="icon-sm" />}
           >

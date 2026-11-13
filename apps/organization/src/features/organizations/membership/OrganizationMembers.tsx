@@ -1,3 +1,4 @@
+import { XIcon, PauseIcon } from 'lucide-react';
 import { useState } from 'react';
 import {
   AlertDialog,
@@ -123,7 +124,10 @@ function SuspendMembershipButton({
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>{common(($) => $['actions.cancel'])}</AlertDialogCancel>
+          <AlertDialogCancel>
+            <XIcon aria-hidden="true" />
+            {common(($) => $['actions.cancel'])}
+          </AlertDialogCancel>
           <AlertDialogAction
             variant="destructive"
             disabled={disabled}
@@ -132,6 +136,7 @@ function SuspendMembershipButton({
               onConfirm();
             }}
           >
+            <PauseIcon aria-hidden="true" />
             {t(($) => $['organizationMembers.suspend'])}
           </AlertDialogAction>
         </AlertDialogFooter>

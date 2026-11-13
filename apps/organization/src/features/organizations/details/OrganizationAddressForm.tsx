@@ -1,3 +1,4 @@
+import { SaveIcon, RefreshCwIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
 import { useTranslation } from '@umbrine/i18n';
@@ -58,12 +59,14 @@ export function OrganizationAddressForm({
       <ErrorMessage error={error} />
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" disabled={pending}>
+          <SaveIcon aria-hidden="true" />
           {pending
             ? t(($) => $['organizationAddressForm.updating'])
             : t(($) => $['organizationAddressForm.updateAddress'])}
         </Button>
         {Boolean(error) && (
           <Button variant="link" type="button" onClick={onRefresh}>
+            <RefreshCwIcon aria-hidden="true" />
             {t(($) => $['organizationAddressForm.refreshDetails'])}
           </Button>
         )}

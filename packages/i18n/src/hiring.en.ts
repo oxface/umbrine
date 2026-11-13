@@ -1,4 +1,9 @@
 export default {
+  'interviews.resizeAgenda': 'Resize interview agenda',
+  'interviews.resizeReference': 'Resize reference and notes',
+  'requirements.revision': 'Source revision',
+  'requirements.state': 'State and warnings',
+  'requirements.excluded': 'Excluded',
   'report.assessment': 'My assessment',
   'report.complete': 'Publish assessment',
   'report.completeHelp':
@@ -264,7 +269,7 @@ export default {
     'Check the Library tab for drafts and this assistant for earlier proposals. Apply creates drafts; review and publish them individually, then return to preparation and refresh or refine your selection.',
   'materialHandoff.prefillHelp':
     'Start a new conversation with the exact criterion revision, target, shared section budget and interviewer technology context. Candidate-private notes are excluded. Existing proposals remain saved; starting here makes no model call.',
-  'materialHandoff.useSettings': 'Use preparation settings in a new conversation',
+  'materialHandoff.useSettings': 'Use settings',
   'materialHandoff.unavailable':
     'This criterion is no longer part of the selected preparation section. Return to preparation and refresh the sources.',
 
@@ -282,7 +287,7 @@ export default {
   'interviewPreparation.openBlueprint': 'View Opening blueprint and interviewer pool',
   'interviewPreparation.sourcesChanged':
     'The candidate case, blueprint, pool or available material has changed. The saved preparation is retained. Review the current blueprint before saving; matching sections retain their selections and removed sections are dropped.',
-  'interviewPreparation.reviewSources': 'Use current blueprint and review selections',
+  'interviewPreparation.reviewSources': 'Refresh sources',
   'interviewPreparation.empty':
     'Create sections in this Opening’s interview blueprint to start preparing.',
   'interviewPreparation.participants': 'Section participants',
@@ -435,7 +440,7 @@ export default {
   'cases.findCandidate': 'Find a candidate',
   'cases.moreCandidates': 'More candidates',
   'cases.addToThisOpening': 'Add to Opening',
-  'cases.createCandidateAndAdd': 'Create candidate and add to Opening',
+  'cases.createCandidateAndAdd': 'Create and add',
   'cases.includeBackgroundNotes': 'Use candidate background notes in this Opening’s brief',
   'cases.openOpening': 'Open Opening',
   'cases.caseHelp':
@@ -733,7 +738,7 @@ export default {
   revisionUpdatedAt: 'Updated {{date}}',
   revisionPublishedAt: 'Published {{date}}',
   'registry.needsReview': 'Qualification needs review',
-  'registry.confirm': 'Confirm qualification for this rubric',
+  'registry.confirm': 'Confirm qualification',
   'registry.noLevels': 'Add rubric levels to this criterion before recording a qualification.',
   'registry.suggestion': '{{covered}} of {{total}} criteria · adds {{added}} uncovered criteria',
 

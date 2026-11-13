@@ -62,6 +62,15 @@ proposals/source snapshots retain their document storage.
 
 ## Permissions, concurrency and history
 
+The definition presents requirements as a table with target, priority, inclusion/source status
+and revision warnings. Selecting one opens contextual override/notes/rubric editing; adding an
+extra criterion uses a bounded panel. Type search uses server matching and continuation inside
+the combobox popup. Blueprint section and brief/report finding editors reuse their existing
+summary tables with responsive detail panes. These are presentation changes: inherited/reset
+behavior, pinned revisions, unassessed findings, source admission and proposal application retain
+their existing owning commands. Main record tabs use validated URL state; record identity keys
+exclude the selected tab.
+
 `hiring.openings.view` and `hiring.openings.maintain` are independent business permissions registered
 with Access. Maintenance includes viewing. Source reads retain their existing criterion/type
 viewing boundaries. Technical organization administration does not grant Opening authority.

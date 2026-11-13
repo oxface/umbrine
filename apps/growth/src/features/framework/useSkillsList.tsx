@@ -1,3 +1,6 @@
+import { ArchiveIcon, PencilIcon, RotateCcwIcon, EyeIcon, Trash2Icon } from 'lucide-react';
+import { ActionsMenu } from '@umbrine/ui/components/actions-menu';
+import { DropdownMenuItem } from '@umbrine/ui/components/dropdown-menu';
 import { useState } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -50,7 +53,7 @@ export function useSkillsList(organizationSlug: string) {
             header: t(($) => $.tagActions),
             enableSorting: false,
             cell: ({ row }) => (
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <Button
                   variant="outline"
                   size="sm"
@@ -62,27 +65,41 @@ export function useSkillsList(organizationSlug: string) {
                   }
                   nativeButton={false}
                 >
+                  {row.original.isArchived ? (
+                    <EyeIcon aria-hidden="true" />
+                  ) : (
+                    <PencilIcon aria-hidden="true" />
+                  )}
                   {t(($) => (row.original.isArchived ? $.view : $.edit))}
                 </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={selected !== null}
-                  onClick={() =>
-                    setSelected({
-                      ...row.original,
-                      name: row.original.name || t(($) => $.untitled),
-                    })
-                  }
-                >
-                  {t(($) =>
-                    row.original.isArchived
-                      ? $.restoreSkill
-                      : row.original.publishedRevision === null
-                        ? $.deleteSkill
-                        : $.archiveSkill,
-                  )}
-                </Button>
+                <ActionsMenu size="sm" recordName={row.original.name} disabled={selected !== null}>
+                  <DropdownMenuItem
+                    variant={row.original.isArchived ? 'default' : 'destructive'}
+
+                    disabled={selected !== null}
+                    onClick={() =>
+                      setSelected({
+                        ...row.original,
+                        name: row.original.name || t(($) => $.untitled),
+                      })
+                    }
+                  >
+                    {row.original.isArchived ? (
+                      <RotateCcwIcon aria-hidden="true" />
+                    ) : row.original.publishedRevision === null ? (
+                      <Trash2Icon aria-hidden="true" />
+                    ) : (
+                      <ArchiveIcon aria-hidden="true" />
+                    )}
+                    {t(($) =>
+                      row.original.isArchived
+                        ? $.restoreSkill
+                        : row.original.publishedRevision === null
+                          ? $.deleteSkill
+                          : $.archiveSkill,
+                    )}
+                  </DropdownMenuItem>
+                </ActionsMenu>
               </div>
             ),
           },

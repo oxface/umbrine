@@ -1,3 +1,4 @@
+import { Trash2Icon, UserPlusIcon } from 'lucide-react';
 import { activeMemberRoles } from './business-role-selectors';
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
@@ -64,7 +65,7 @@ export function RoleMembers({
                 )}
               </span>
               <Button
-                variant="ghost"
+                variant="outline"
                 size="sm"
                 aria-label={t(($) => $['roles.removeMember'], {
                   name: target?.displayName ?? assignment.userId,
@@ -72,6 +73,7 @@ export function RoleMembers({
                 disabled={change.isPending}
                 onClick={() => change.mutate({ userId: assignment.userId, isAssigned: false })}
               >
+                <Trash2Icon aria-hidden="true" />
                 {t(($) => $['roles.remove'])}
               </Button>
             </li>
@@ -106,6 +108,7 @@ export function RoleMembers({
             disabled={!member || change.isPending}
             onClick={() => member && change.mutate({ userId: member.userId, isAssigned: true })}
           >
+            <UserPlusIcon aria-hidden="true" />
             {t(($) => $['roles.assign'])}
           </Button>
         </div>

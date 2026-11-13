@@ -17,6 +17,41 @@ public sealed class GrowthRoadmapTests(FoundationFixture fixture)
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [Fact]
+    public async Task Roadmap_SkillRevisionOptions_RequiresSelfAndExcludesDraftsAndOtherTenants()
+    {
+        var (owner, organization) = await OrganizationAsync();
+        await PersonAsync(owner, organization.Id, owner);
+        var (skill, _) = await FrameworkAsync(owner, organization.Id);
+        await using var scope = fixture.Services(owner, organization.Id);
+        var skills = scope.GetRequiredService<ISkills>();
+        skill = await skills.ReviseAsync(skill.Slug, skill.Version, Token);
+        skill = await skills.PublishAsync(skill.Slug, skill.Version, Token);
+        skill = await skills.ReviseAsync(skill.Slug, skill.Version, Token);
+        var definitions = scope.GetRequiredService<IMyRoadmapFramework>();
+        await Assert.ThrowsAsync<AccessDeniedException>(() =>
+            definitions.SkillRevisionsAsync(skill.Slug, Token)
+        );
+
+        await GrantAsync(owner, organization.Id, owner, GrowthPermissions.ManageOwnRoadmap);
+        await scope
+            .GetRequiredService<IBusinessPermissions>()
+            .ChangeAsync(owner, new(GrowthPermissions.MaintainFramework, false, 1), Token);
+        Assert.Equal([2, 1], await definitions.SkillRevisionsAsync(skill.Slug, Token));
+
+        var (otherOwner, otherOrganization) = await OrganizationAsync();
+        var (foreign, _) = await FrameworkAsync(otherOwner, otherOrganization.Id);
+        await Assert.ThrowsAsync<GrowthValidationException>(() =>
+            definitions.SkillRevisionsAsync(foreign.Slug, Token)
+        );
+        await scope
+            .GetRequiredService<IBusinessPermissions>()
+            .ChangeAsync(owner, new(GrowthPermissions.ManageOwnRoadmap, false, 1), Token);
+        await Assert.ThrowsAsync<AccessDeniedException>(() =>
+            definitions.SkillRevisionsAsync(skill.Slug, Token)
+        );
+    }
+
+    [Fact]
     public async Task Roadmap_AdmissionAndPublishedContext_RequiresOwnPermissionAndTrustedLinkWithoutCatalogueGrants()
     {
         var (owner, organization) = await OrganizationAsync();

@@ -1,7 +1,20 @@
-import { useId, useState, useSyncExternalStore, type ReactNode } from 'react';
+import {
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react';
 import { Columns2Icon, SparklesIcon } from 'lucide-react';
 import { useTranslation } from '@umbrine/i18n';
-import { Button } from '@umbrine/ui/components/button';
+import { ToggleGroup, ToggleGroupItem } from '@umbrine/ui/components/toggle-group';
+import {
+  ResizablePanelGroup,
+  ResizablePanel,
+  ResizableHandle,
+  type ResizablePanelGroupHandle,
+} from '@umbrine/ui/components/resizable';
 import { Collapsible, CollapsibleContent } from '@umbrine/ui/components/collapsible';
 
 const wideQuery = '(min-width: 64rem)';
@@ -27,6 +40,28 @@ export function AssistantWorkspace({
   const [desktopView, setDesktopView] = useState('definition');
   const wide = useSyncExternalStore(subscribe, isWide, () => false);
   const id = useId();
+  const definitionPanelId = `${id}-panel-definition`;
+  const assistantPanelId = `${id}-panel-assistant`;
+  const [initialLayout] = useState(() => ({
+    [definitionPanelId]: 100,
+    [assistantPanelId]: 0,
+  }));
+  const group = useRef<ResizablePanelGroupHandle>(null);
+  const splitLayout = useRef<Record<string, number>>({
+    [definitionPanelId]: 58,
+    [assistantPanelId]: 42,
+  });
+  const mode = wide ? desktopView : active;
+  useLayoutEffect(() => {
+    group.current?.setLayout(
+      mode === 'split'
+        ? splitLayout.current
+        : {
+            [definitionPanelId]: mode === 'definition' ? 100 : 0,
+            [assistantPanelId]: mode === 'assistant' ? 100 : 0,
+          },
+    );
+  }, [mode, definitionPanelId, assistantPanelId]);
   const views = [
     { value: 'definition', label: definitionLabel, content: definition },
     { value: 'assistant', label: t(($) => $['assistant']), content: assistant },
@@ -34,72 +69,93 @@ export function AssistantWorkspace({
 
   return (
     <div className="grid min-w-0 gap-4">
-      <div
-        role="group"
+      <ToggleGroup
         aria-label={t(($) => $['workspace.layout'])}
-        className="hidden flex-wrap justify-end gap-1 lg:flex"
+        className="ml-auto hidden lg:flex"
+        value={[desktopView]}
+        onValueChange={(values) => {
+          if (values[0]) setDesktopView(values[0]);
+        }}
       >
-        <Button
-          variant={desktopView === 'split' ? 'secondary' : 'ghost'}
-          size="sm"
-          aria-pressed={desktopView === 'split'}
-          onClick={() => setDesktopView('split')}
-        >
+        <ToggleGroupItem value="split">
           <Columns2Icon aria-hidden="true" />
           {t(($) => $['workspace.split'])}
-        </Button>
+        </ToggleGroupItem>
         {views.map((view) => (
-          <Button
-            key={view.value}
-            variant={desktopView === view.value ? 'secondary' : 'ghost'}
-            size="sm"
-            aria-pressed={desktopView === view.value}
-            onClick={() => setDesktopView(view.value)}
-          >
+          <ToggleGroupItem key={view.value} value={view.value}>
             {view.value === 'assistant' && <SparklesIcon aria-hidden="true" />}
             {view.label}
-          </Button>
+          </ToggleGroupItem>
         ))}
-      </div>
-      <div
-        role="group"
+      </ToggleGroup>
+      <ToggleGroup
         aria-label={t(($) => $['workspace'])}
-        className="sticky top-2 z-10 grid grid-cols-2 gap-1 rounded-xl border border-border bg-background p-1 shadow-sm lg:hidden"
+        className="sticky top-2 z-10 w-full bg-background shadow-sm lg:hidden"
+        value={[active]}
+        onValueChange={(values) => {
+          if (values[0]) setActive(values[0]);
+        }}
       >
         {views.map((view) => (
-          <Button
+          <ToggleGroupItem
             key={view.value}
-            variant={active === view.value ? 'secondary' : 'ghost'}
-            aria-pressed={active === view.value}
+            value={view.value}
             aria-controls={`${id}-${view.value}`}
-            onClick={() => setActive(view.value)}
+            className="flex-1"
           >
             {view.value === 'assistant' && <SparklesIcon aria-hidden="true" />}
             {view.label}
-          </Button>
+          </ToggleGroupItem>
         ))}
-      </div>
-      <div
-        className={
-          wide && desktopView === 'split'
-            ? 'grid min-w-0 items-start lg:grid-cols-[minmax(0,1.4fr)_minmax(20rem,1fr)] lg:gap-6'
-            : 'grid min-w-0 items-start'
-        }
+      </ToggleGroup>
+      <ResizablePanelGroup
+        groupRef={group}
+        defaultLayout={initialLayout}
+        orientation="horizontal"
+        onLayoutChanged={(layout, meta) => {
+          if (mode === 'split' && meta.isUserInteraction)
+            splitLayout.current = meta.requestedLayout ?? layout;
+        }}
+        disabled={!wide || desktopView !== 'split'}
+        className="items-start"
       >
-        {views.map((view) => (
-          <Collapsible
-            key={view.value}
-            open={
-              wide ? desktopView === 'split' || desktopView === view.value : active === view.value
-            }
-            className="min-w-0"
-          >
-            <CollapsibleContent id={`${id}-${view.value}`} keepMounted>
-              {view.content}
-            </CollapsibleContent>
-          </Collapsible>
-        ))}
-      </div>
+        {views
+          .map((view, index) => {
+            const open = wide
+              ? desktopView === 'split' || desktopView === view.value
+              : active === view.value;
+            return (
+              <ResizablePanel
+                key={view.value}
+                id={view.value === 'definition' ? definitionPanelId : assistantPanelId}
+                defaultSize={index === 0 ? '58%' : '42%'}
+                minSize={wide && desktopView === 'split' ? 280 : 0}
+              >
+                <Collapsible open={open} className="min-w-0">
+                  <CollapsibleContent id={`${id}-${view.value}`} keepMounted>
+                    {view.content}
+                  </CollapsibleContent>
+                </Collapsible>
+                {index === 0 && wide && desktopView === 'split' && (
+                  <span className="sr-only">{definitionLabel}</span>
+                )}
+              </ResizablePanel>
+            );
+          })
+          .flatMap((panel, index) =>
+            index === 0
+              ? [
+                  panel,
+                  <ResizableHandle
+                    key="handle"
+                    aria-label={t(($) => $['workspace.resize'])}
+                    disabled={!wide || desktopView !== 'split'}
+                    style={wide && desktopView === 'split' ? undefined : { display: 'none' }}
+                  />,
+                ]
+              : [panel],
+          )}
+      </ResizablePanelGroup>
     </div>
   );
 }

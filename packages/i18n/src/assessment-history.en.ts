@@ -1,4 +1,19 @@
 export default {
+  completeSection: 'Complete {{section}} ({{count}})',
+  overviewTab: 'Overview',
+  skillsTab: 'Skills',
+  conclusionsTab: 'Conclusions',
+  resultTab: 'Result',
+  evidenceTab: 'Evidence',
+  contributionsTab: 'Contributors',
+  experienceTab: 'Experience',
+  sourceTab: 'Source reference',
+  comparison: 'Target comparison',
+  noSkills: 'No reported skills yet.',
+  skillCount_one: '{{count}} reported skill',
+  skillCount_other: '{{count}} reported skills',
+  recordHelp:
+    'Before recording, complete the assessment title, source document name, and names for each participant, skill and conclusion section.',
   title: 'Previous assessments',
   intro: 'Keep earlier assessment sources for your development planning.',
   sourceBoundary:

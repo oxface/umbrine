@@ -15,13 +15,15 @@ export function AssessmentChanges({
   organizationSlug,
   userId,
   assessmentSlug,
+  expanded = false,
 }: {
   organizationSlug: string;
   userId: string;
   assessmentSlug: string;
+  expanded?: boolean;
 }) {
   const { t } = useTranslation('assessmentHistory');
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(expanded);
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(25);
   const query = useQuery({
@@ -30,9 +32,8 @@ export function AssessmentChanges({
     enabled: open,
     meta: { errorDisplay: 'inline' },
   });
-  return (
-    <details open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
-      <summary className="cursor-pointer font-medium">{t(($) => $.history)}</summary>
+  const content = (
+    <>
       <ErrorMessage error={query.error} />
       {open && query.isPending && <p role="status">{t(($) => $.loading)}</p>}
       {query.data?.items.map((entry) => (
@@ -50,6 +51,14 @@ export function AssessmentChanges({
           }}
         />
       )}
+    </>
+  );
+  return expanded ? (
+    <section aria-label={t(($) => $.history)}>{content}</section>
+  ) : (
+    <details open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
+      <summary className="cursor-pointer font-medium">{t(($) => $.history)}</summary>
+      {content}
     </details>
   );
 }

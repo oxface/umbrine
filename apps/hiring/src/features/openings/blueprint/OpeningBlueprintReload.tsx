@@ -1,3 +1,4 @@
+import { RefreshCwIcon, XIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from '@umbrine/i18n';
 import { Button } from '@umbrine/ui/components/button';
@@ -18,7 +19,8 @@ export function OpeningBlueprintReload({ editor }: { editor: OpeningBlueprintEdi
   if (!editor.dirty && !editor.save.error && !editor.reload.error) return null;
   return (
     <>
-      <Button variant="ghost" size="sm" disabled={editor.pending} onClick={() => setOpen(true)}>
+      <Button variant="outline" size="sm" disabled={editor.pending} onClick={() => setOpen(true)}>
+        <RefreshCwIcon aria-hidden="true" />
         {t(($) => $['blueprint.reload'])}
       </Button>
       <AlertDialog open={open} onOpenChange={setOpen}>
@@ -26,7 +28,10 @@ export function OpeningBlueprintReload({ editor }: { editor: OpeningBlueprintEdi
           <AlertDialogTitle>{t(($) => $['blueprint.reload'])}</AlertDialogTitle>
           <AlertDialogDescription>{t(($) => $['blueprint.reloadHelp'])}</AlertDialogDescription>
           <AlertDialogFooter>
-            <AlertDialogCancel>{common(($) => $['actions.cancel'])}</AlertDialogCancel>
+            <AlertDialogCancel>
+              <XIcon aria-hidden="true" />
+              {common(($) => $['actions.cancel'])}
+            </AlertDialogCancel>
             <AlertDialogAction
               disabled={editor.pending}
               onClick={() => {
@@ -34,6 +39,7 @@ export function OpeningBlueprintReload({ editor }: { editor: OpeningBlueprintEdi
                 editor.reload.mutate();
               }}
             >
+              <RefreshCwIcon aria-hidden="true" />
               {t(($) => $['blueprint.reload'])}
             </AlertDialogAction>
           </AlertDialogFooter>

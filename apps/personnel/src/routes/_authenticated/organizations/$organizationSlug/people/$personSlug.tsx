@@ -1,19 +1,29 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { PersonView } from '@/features/people/editor/PersonView';
-
 export const Route = createFileRoute(
   '/_authenticated/organizations/$organizationSlug/people/$personSlug',
 )({
-  component: RouteComponent,
+  validateSearch: (search: Record<string, unknown>): { tab?: string } => ({
+    tab: ['profile', 'account', 'responsible-hr', 'history'].includes(String(search.tab))
+      ? String(search.tab)
+      : undefined,
+  }),
+  component: Page,
 });
-
-function RouteComponent() {
-  const { organizationSlug, personSlug } = Route.useParams();
+function Page() {
+  const params = Route.useParams();
+  const { tab } = Route.useSearch();
+  const navigate = Route.useNavigate();
   return (
     <PersonView
-      key={[organizationSlug, personSlug].join(':')}
-      organizationSlug={organizationSlug}
-      personSlug={personSlug}
+      key={JSON.stringify(params)}
+      {...params}
+      sections={{
+        value: tab ?? 'profile',
+        onValueChange: (tab) => {
+          void navigate({ ignoreBlocker: true, search: (previous) => ({ ...previous, tab }) });
+        },
+      }}
     />
   );
 }

@@ -1,3 +1,4 @@
+import { ListChecksIcon, RefreshCwIcon, UploadIcon } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from '@umbrine/i18n';
 import { Button } from '@umbrine/ui/components/button';
@@ -46,9 +47,11 @@ export function InterviewContentDraftReview({
           disabled={publish.isPending || !drafts.length}
           onClick={selectAll}
         >
+          <ListChecksIcon aria-hidden="true" />
           {t(($) => $['content.selectAllDrafts'])}
         </Button>
         <Button disabled={publish.isPending || !canPublish} onClick={publishSelected}>
+          <UploadIcon aria-hidden="true" />
           {t(($) => $['content.publishSelectedDrafts'])}
         </Button>
       </div>
@@ -117,6 +120,7 @@ export function InterviewContentDraftReview({
                         disabled={publish.isPending || query.isFetching}
                         onClick={() => reload(index)}
                       >
+                        <RefreshCwIcon aria-hidden="true" />
                         {t(($) => $['types.reload'])}
                       </Button>
                     )}

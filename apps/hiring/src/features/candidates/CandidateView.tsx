@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAccount } from '@umbrine/auth';
 import { useTranslation } from '@umbrine/i18n';
 import { QueryContent } from '@umbrine/ui/components/query-content';
-import { RecordTabs } from '@umbrine/ui/components/record-tabs';
+import { RecordTabs, type RecordSectionControl } from '@umbrine/ui/components/record-tabs';
 import { Card, CardHeader, CardContent } from '@umbrine/ui/components/card';
 import { FormTextField } from '@umbrine/ui/components/form-text-field';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
@@ -19,10 +19,12 @@ import { CandidateIdentityMatches } from './CandidateIdentityMatches';
 import { CandidateSourcesEditor } from './CandidateSourcesEditor';
 import { candidatesApi, type CandidateDetail } from './api';
 export function CandidateView({
+  sections,
   organizationSlug,
   candidateSlug,
   initialTab,
 }: {
+  sections?: RecordSectionControl;
   organizationSlug: string;
   candidateSlug: string;
   initialTab?: string;
@@ -47,6 +49,7 @@ export function CandidateView({
       <QueryContent state={query} loading={t(($) => $['candidate.loading'])}>
         {(record) => (
           <CandidateRecord
+            sections={sections}
             organizationSlug={organizationSlug}
             initial={record}
             initialTab={initialTab}
@@ -57,10 +60,12 @@ export function CandidateView({
   );
 }
 function CandidateRecord({
+  sections,
   organizationSlug,
   initial,
   initialTab,
 }: {
+  sections?: RecordSectionControl;
   organizationSlug: string;
   initial: CandidateDetail;
   initialTab?: string;
@@ -113,6 +118,7 @@ function CandidateRecord({
       </header>
       <ErrorMessage error={archive.error ?? permissions.error} />
       <RecordTabs
+        {...sections}
         defaultValue={initialTab}
         keepMounted
         label={t(($) => $['candidate.title'])}

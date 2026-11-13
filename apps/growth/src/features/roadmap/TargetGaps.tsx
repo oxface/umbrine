@@ -1,3 +1,4 @@
+import { ListChecksIcon } from 'lucide-react';
 import { CollectionPagination } from '@umbrine/ui/components/collection-pagination';
 import { Button } from '@umbrine/ui/components/button';
 import { useState } from 'react';
@@ -75,6 +76,7 @@ export function TargetGaps({
       header: t(($) => $.requirements),
       cell: ({ row }) => (
         <Button variant="outline" onClick={() => setSelected(row.original)}>
+          <ListChecksIcon aria-hidden="true" />
           {t(($) => $.viewRequirements)}
         </Button>
       ),

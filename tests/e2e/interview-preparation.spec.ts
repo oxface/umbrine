@@ -477,7 +477,7 @@ test('Candidate interview preparation selects named people and published materia
       await page.getByRole('tab', { name: 'Draft several items', exact: true }).click();
       await page
         .getByRole('button', {
-          name: 'Use preparation settings in a new conversation',
+          name: 'Use settings',
           exact: true,
         })
         .click();
@@ -525,9 +525,7 @@ test('Candidate interview preparation selects named people and published materia
       await expect(
         page.getByRole('tab', { name: 'Interview preparation', exact: true }),
       ).toHaveAttribute('aria-selected', 'true');
-      await page
-        .getByRole('button', { name: 'Use current blueprint and review selections', exact: true })
-        .click();
+      await page.getByRole('button', { name: 'Refresh sources', exact: true }).click();
       await page.getByRole('button', { name: 'Save preparation', exact: true }).click();
       await expect
         .poll(
@@ -1144,7 +1142,10 @@ test('Candidate interview preparation selects named people and published materia
           participantPage.getByText('Organizer private evidence', { exact: true }),
         ).toHaveCount(0);
         await participantPage.setViewportSize({ width: 1440, height: 1000 });
-        await participantPage.keyboard.press('Escape');
+        await participantPage
+          .getByRole('dialog', { name: 'My note history', exact: true })
+          .getByRole('button', { name: 'Close', exact: true })
+          .click();
         await expect(participantPage.getByRole('tablist')).toHaveCount(0);
         const controls = await participantPage
           .getByRole('group', { name: 'Interview controls', exact: true })
@@ -1422,6 +1423,14 @@ test('Candidate interview preparation selects named people and published materia
             .toContain('concrete discussion');
           await participantPage.setViewportSize({ width: 390, height: 844 });
           await expectNoHorizontalOverflow(participantPage);
+          const findingPanel = participantPage.getByRole('dialog', {
+            name: ownReport.interview.criteria[0]!.content.name,
+            exact: true,
+          });
+          await expect(
+            findingPanel.getByRole('textbox', { name: 'Supporting evidence', exact: true }),
+          ).toHaveValue('Observed a concrete discussion example; limits remain.');
+          await findingPanel.getByRole('button', { name: 'Close', exact: true }).click();
           await participantPage.getByRole('button', { name: 'Assistant', exact: true }).click();
           await participantPage.getByRole('button', { name: 'Draft with AI', exact: true }).click();
           await expect(
@@ -1469,7 +1478,7 @@ test('Candidate interview preparation selects named people and published materia
               name: 'My overall recommendation',
               exact: true,
             }),
-          ).toContainText('Strong Yes');
+          ).toHaveValue('Strong Yes');
           expect(
             (
               await body<Schema['InterviewReportDetail']>(

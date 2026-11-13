@@ -5,14 +5,17 @@ export function SourceField({
   editable,
   onChange,
   rows,
+  name,
 }: {
   label: string;
   value: string;
   editable: boolean;
   onChange: (value: string) => void;
   rows?: number;
+  name?: string;
 }) {
-  if (editable) return <TextField label={label} value={value} onChange={onChange} rows={rows} />;
+  if (editable)
+    return <TextField name={name} label={label} value={value} onChange={onChange} rows={rows} />;
   if (!value) return null;
   return (
     <div className="min-w-0 space-y-1">

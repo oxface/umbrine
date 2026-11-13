@@ -1,3 +1,4 @@
+import { CheckIcon } from 'lucide-react';
 import { useTranslation } from '@umbrine/i18n';
 import { Link } from '@tanstack/react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -60,6 +61,7 @@ function InvitationDetails({ token }: { token: string }) {
           </p>
           <ErrorMessage error={accept.error} />
           <Button type="button" disabled={accept.isPending} onClick={() => accept.mutate()}>
+            <CheckIcon aria-hidden="true" />
             {accept.isPending
               ? t(($) => $['invitationView.joining'])
               : t(($) => $['invitationView.acceptInvitation'])}

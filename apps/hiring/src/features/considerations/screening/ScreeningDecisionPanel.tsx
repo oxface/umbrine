@@ -1,3 +1,4 @@
+import { ClipboardCheckIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useAccount } from '@umbrine/auth';
 import { useTranslation, formatDateTime } from '@umbrine/i18n';
@@ -90,6 +91,7 @@ export function ScreeningDecisionPanel({
                       setReview({ outcome, basis });
                     }}
                   >
+                    <ClipboardCheckIcon aria-hidden="true" />
                     {t(($) => $[`screening.${outcome}`])}
                   </Button>
                 ))}

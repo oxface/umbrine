@@ -70,22 +70,45 @@ test('Workforce administration isolates identities and audits allowance edits on
     await expect(
       workforce.getByRole('heading', { name: `Workforce ${stamp}`, exact: true }),
     ).toBeVisible();
-    await workforce.getByLabel('Monthly call limit', { exact: true }).fill('20');
-    await workforce.getByLabel('Monthly reserved-token limit', { exact: true }).fill('200000');
+    await workforce.getByRole('button', { name: 'Edit limits', exact: true }).click();
+    await workforce.getByRole('textbox', { name: 'Monthly call limit', exact: true }).fill('20');
+    await workforce
+      .getByRole('textbox', { name: 'Monthly reserved-token limit', exact: true })
+      .fill('200000');
     await workforce.getByLabel('Reason', { exact: true }).fill('Manual trial approved');
     await workforce.getByRole('button', { name: 'Save allowance', exact: true }).click();
     await expect(
       workforce.getByRole('status').filter({ hasText: 'Allowance saved.' }),
     ).toBeVisible();
+    await workforce.getByRole('tab', { name: 'Allowance history', exact: true }).click();
     await expect(
       workforce.getByRole('region', { name: 'Allowance history', exact: true }),
     ).toContainText('Manual trial approved');
+    await workforce.getByRole('tab', { name: 'Overview', exact: true }).click();
     await workforce.reload();
-    await expect(workforce.getByLabel('Monthly call limit', { exact: true })).toHaveValue('20');
+    await workforce.getByRole('button', { name: 'Edit limits', exact: true }).click();
+    await expect(
+      workforce.getByRole('textbox', { name: 'Monthly call limit', exact: true }),
+    ).toHaveValue('20');
     await workforce.setViewportSize({ width: 390, height: 844 });
     await workforce.getByLabel('Reason', { exact: true }).fill('Trial ended');
     await workforce.getByRole('button', { name: 'Revoke allowance', exact: true }).click();
-    await expect(workforce.getByLabel('Monthly call limit', { exact: true })).toHaveValue('0');
+    await workforce
+      .getByRole('alertdialog')
+      .getByRole('button', { name: 'Revoke allowance', exact: true })
+      .click();
+    await expect(workforce.getByRole('dialog', { name: 'Edit limits', exact: true })).toHaveCount(
+      0,
+    );
+    await workforce.getByRole('button', { name: 'Edit limits', exact: true }).click();
+    await expect(
+      workforce.getByRole('textbox', { name: 'Monthly call limit', exact: true }),
+    ).toHaveValue('0');
+    await workforce
+      .getByRole('dialog', { name: 'Edit limits', exact: true })
+      .getByRole('button', { name: 'Close', exact: true })
+      .click();
+    await workforce.getByRole('tab', { name: 'Allowance history', exact: true }).click();
     await expect(
       workforce.getByRole('region', { name: 'Allowance history', exact: true }),
     ).toContainText('Trial ended');

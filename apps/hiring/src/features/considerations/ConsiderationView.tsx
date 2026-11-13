@@ -1,16 +1,23 @@
+import {
+  Breadcrumb,
+  BreadcrumbList,
+  BreadcrumbItem,
+  BreadcrumbSeparator,
+  BreadcrumbPage,
+} from '@umbrine/ui/components/breadcrumb';
 import { screeningOutcomeKey } from './screening/api';
 import { CaseInterviews } from '../interviews/CaseInterviews';
 import { InterviewPreparationView } from './preparation/InterviewPreparationView';
 import { useState } from 'react';
-import { ArrowUpRightIcon, FileTextIcon } from 'lucide-react';
-import { Button } from '@umbrine/ui/components/button';
+import { ArrowUpRightIcon, FileTextIcon, RefreshCwIcon } from 'lucide-react';
+import { Button, buttonVariants } from '@umbrine/ui/components/button';
 import { Markdown } from '@umbrine/ui/components/markdown';
 import { Link } from '@tanstack/react-router';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAccount } from '@umbrine/auth';
 import { useTranslation } from '@umbrine/i18n';
 import { QueryContent } from '@umbrine/ui/components/query-content';
-import { RecordTabs } from '@umbrine/ui/components/record-tabs';
+import { RecordTabs, type RecordSectionControl } from '@umbrine/ui/components/record-tabs';
 import { Card, CardHeader, CardContent } from '@umbrine/ui/components/card';
 import { FormattableMarkdownField } from '@umbrine/assistant';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
@@ -25,10 +32,12 @@ import { CandidateBackgroundSource } from './CandidateBackgroundSource';
 import { CandidateBriefView } from './brief/CandidateBriefView';
 import { considerationsApi, type ConsiderationDetail } from './api';
 export function ConsiderationView({
+  sections,
   organizationSlug,
   considerationSlug,
   initialTab,
 }: {
+  sections?: RecordSectionControl;
   organizationSlug: string;
   considerationSlug: string;
   initialTab?: 'preparation' | 'brief' | 'interviews';
@@ -45,6 +54,7 @@ export function ConsiderationView({
     <QueryContent state={query} loading={t(($) => $['cases.loading'])}>
       {(record) => (
         <ConsiderationRecord
+          sections={sections}
           organizationSlug={organizationSlug}
           initial={record}
           initialTab={initialTab}
@@ -54,10 +64,12 @@ export function ConsiderationView({
   );
 }
 function ConsiderationRecord({
+  sections,
   organizationSlug,
   initial,
   initialTab,
 }: {
+  sections?: RecordSectionControl;
   organizationSlug: string;
   initial: ConsiderationDetail;
   initialTab?: 'preparation' | 'brief' | 'interviews';
@@ -122,13 +134,33 @@ function ConsiderationRecord({
     <div className="grid min-w-0 gap-6">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="grid gap-2">
-          <Link
-            className="text-sm text-muted-foreground"
-            to="/organizations/$organizationSlug/candidates/$candidateSlug"
-            params={{ organizationSlug, candidateSlug: initial.candidate.slug }}
-          >
-            ← {t(($) => $['candidate.profile'])}
-          </Link>
+          <Breadcrumb>
+            <BreadcrumbList>
+              <BreadcrumbItem>
+                <Link
+                  to="/organizations/$organizationSlug/candidates"
+                  params={{ organizationSlug }}
+                >
+                  {t(($) => $['candidate.title'])}
+                </Link>
+              </BreadcrumbItem>
+              <BreadcrumbSeparator />
+              <BreadcrumbItem>
+                {' '}
+                <Link
+                  className="text-sm text-muted-foreground"
+                  to="/organizations/$organizationSlug/candidates/$candidateSlug"
+                  params={{ organizationSlug, candidateSlug: initial.candidate.slug }}
+                >
+                  ← {t(($) => $['candidate.profile'])}
+                </Link>
+              </BreadcrumbItem>
+              <BreadcrumbSeparator />
+              <BreadcrumbItem>
+                <BreadcrumbPage>{t(($) => $['cases.title'])}</BreadcrumbPage>
+              </BreadcrumbItem>
+            </BreadcrumbList>
+          </Breadcrumb>
           <h1 className="m-0 wrap-break-word">
             {editor.record.candidate.name || t(($) => $['candidate.untitled'])}
           </h1>
@@ -158,6 +190,7 @@ function ConsiderationRecord({
       <p className="m-0 text-sm text-muted-foreground">{t(($) => $['cases.caseHelp'])}</p>
       <ErrorMessage error={archive.error ?? refreshCv.error ?? permissions.error} />
       <RecordTabs
+        {...sections}
         defaultValue={initialTab}
         keepMounted
         label={t(($) => $['cases.title'])}
@@ -197,19 +230,14 @@ function ConsiderationRecord({
                         <FileTextIcon aria-hidden="true" className="size-4" />
                         {t(($) => $['cases.cv'])}
                       </h3>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        render={
-                          <Link
-                            to="/organizations/$organizationSlug/candidates/$candidateSlug"
-                            params={{ organizationSlug, candidateSlug: initial.candidate.slug }}
-                            search={{ tab: 'sources' }}
-                          />
-                        }
+                      <Link
+                        className={buttonVariants({ variant: 'outline', size: 'sm' })}
+                        to="/organizations/$organizationSlug/candidates/$candidateSlug"
+                        params={{ organizationSlug, candidateSlug: initial.candidate.slug }}
+                        search={{ tab: 'sources' }}
                       >
                         {t(($) => $['cases.editProfileCv'])}
-                      </Button>
+                      </Link>
                     </div>
                     <p className="m-0 text-xs text-muted-foreground">
                       {t(($) => $['cases.cvSnapshotHelp'])}
@@ -226,6 +254,7 @@ function ConsiderationRecord({
                             }
                             onClick={() => refreshCv.mutate()}
                           >
+                            <RefreshCwIcon aria-hidden="true" />
                             {t(($) => $['cases.refreshCv'])}
                           </Button>
                         )}

@@ -119,19 +119,27 @@ test('Personal roadmap keeps provisional sources, pinned skill work and retained
         }),
       );
       const page = await context.newPage();
+      page.setDefaultTimeout(15_000);
       await page.goto(growthOrigin + root + '/roadmap');
       await page.getByRole('button', { name: 'Start my roadmap', exact: true }).click();
       await page
         .getByRole('combobox', { name: 'Target profile', exact: true })
         .fill('Senior Backend');
       await page.getByRole('option', { name: 'Senior Backend Engineer · 1', exact: true }).click();
-      await expect(page.getByText('Baseline not recorded', { exact: true }).first()).toBeVisible();
+      await expect(
+        page.getByText('Starting level not recorded', { exact: true }).first(),
+      ).toBeVisible();
       const targetInput = page.getByRole('combobox', { name: 'Target profile', exact: true });
       await targetInput.fill('No matching profile');
       await expect(page.getByText('No matching options.', { exact: true })).toBeVisible();
       await targetInput.press('Escape');
       await expect(targetInput).toHaveValue('Senior Backend Engineer · 1');
+      await expect(page.locator('[data-slot=combobox-content]')).toBeHidden();
       await page.getByRole('tab', { name: 'Plan', exact: true }).click();
+      await expect(page.getByRole('tab', { name: 'Plan', exact: true })).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
       await page
         .getByLabel('Development focus starts (optional)', { exact: true })
         .fill('2026-11-01');
@@ -141,8 +149,8 @@ test('Personal roadmap keeps provisional sources, pinned skill work and retained
       await page
         .getByLabel('Planning notes', { exact: true })
         .fill('Focus on verifiable rollback practice.');
-      await page.getByRole('tab', { name: 'Baseline', exact: true }).click();
-      await page.getByRole('button', { name: 'Add baseline', exact: true }).click();
+      await page.getByRole('tab', { name: 'Starting levels', exact: true }).click();
+      await page.getByRole('button', { name: 'Add level', exact: true }).click();
       await page.getByRole('combobox', { name: 'Choose a skill', exact: true }).fill('Deployment');
       await page.getByRole('option', { name: 'Deployment rollback', exact: true }).click();
       await page.getByRole('combobox', { name: 'Choose a proficiency level', exact: true }).click();
@@ -163,10 +171,10 @@ test('Personal roadmap keeps provisional sources, pinned skill work and retained
       await expect(page.getByLabel('Assessment source', { exact: true })).toHaveValue(
         'Previous company PPR, signed summary.',
       );
-      await page.getByRole('button', { name: 'Record baseline', exact: true }).click();
+      await page.getByRole('button', { name: 'Record level', exact: true }).click();
       await expect(
         page
-          .getByRole('table', { name: 'Starting baseline', exact: true })
+          .getByRole('table', { name: 'Starting levels', exact: true })
           .getByText('Provisional · self-reported', { exact: true }),
       ).toBeVisible();
       await expect
@@ -188,6 +196,25 @@ test('Personal roadmap keeps provisional sources, pinned skill work and retained
       await page.getByRole('tab', { name: 'Objectives', exact: true }).click();
       await page.getByRole('button', { name: 'New objective', exact: true }).click();
       const panel = page.getByRole('dialog');
+      const detailsTab = panel.getByRole('tab', { name: 'Details', exact: true });
+      expect(
+        await detailsTab.evaluate((element) => element.getBoundingClientRect().height),
+      ).toBeGreaterThanOrEqual(40);
+      expect(
+        await detailsTab.evaluate((element) =>
+          Math.abs(
+            element.parentElement!.getBoundingClientRect().bottom -
+              element.getBoundingClientRect().bottom,
+          ),
+        ),
+      ).toBeLessThanOrEqual(1);
+      expect(
+        await detailsTab.evaluate((element) => getComputedStyle(element, '::after').bottom),
+      ).toBe('0px');
+      expect(
+        await detailsTab.evaluate((element) => parseFloat(getComputedStyle(element).paddingLeft)),
+      ).toBeGreaterThanOrEqual(12);
+
       await page
         .getByLabel('Objective title', { exact: true })
         .fill('Practice and document a production rollback');
@@ -231,6 +258,7 @@ test('Personal roadmap keeps provisional sources, pinned skill work and retained
         page.getByRole('alertdialog', { name: 'Leave with unsaved changes?' }),
       ).toBeVisible();
       await page.getByRole('button', { name: 'Stay on this page', exact: true }).click();
+      await expect(panel).toBeVisible();
       await expect(page.getByLabel('What did you accomplish?', { exact: true })).toHaveValue(
         'I completed the planned exercise. This has not been independently assessed.',
       );
@@ -255,6 +283,14 @@ test('Personal roadmap keeps provisional sources, pinned skill work and retained
         path: info.outputPath('roadmap-objective-desktop.png'),
         fullPage: true,
       });
+      await page.emulateMedia({ colorScheme: 'dark' });
+      await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(12, 21, 41)');
+      await page.screenshot({
+        path: info.outputPath('roadmap-objective-desktop-dark.png'),
+        fullPage: true,
+      });
+      await page.emulateMedia({ colorScheme: 'light' });
+      await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(241, 245, 252)');
       skill = await body<Schema['SkillDetail']>(
         await context.request.post(`${api}/skills/${skill.slug}/revise`, {
           headers,
@@ -284,7 +320,7 @@ test('Personal roadmap keeps provisional sources, pinned skill work and retained
           { exact: true },
         ),
       ).toBeVisible();
-      await page.getByRole('button', { name: 'Reopen for further work', exact: true }).click();
+      await page.getByRole('button', { name: 'Reopen', exact: true }).click();
       await panel.getByRole('tab', { name: 'Progress', exact: true }).click();
       await page.getByLabel('Progress notes', { exact: true }).fill('Corrected later notes.');
       await expect

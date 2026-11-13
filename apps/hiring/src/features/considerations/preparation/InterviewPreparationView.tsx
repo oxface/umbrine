@@ -1,3 +1,4 @@
+import { ListChecksIcon, SaveIcon, XIcon } from 'lucide-react';
 import { AssistantWorkspace } from '@umbrine/assistant';
 import { InterviewPreparationAssistant } from './InterviewPreparationAssistant';
 import { useId, useState } from 'react';
@@ -5,7 +6,6 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useAccount } from '@umbrine/auth';
 import { useTranslation } from '@umbrine/i18n';
-import { SaveIcon } from 'lucide-react';
 import { QueryContent } from '@umbrine/ui/components/query-content';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
 import { Button, buttonVariants } from '@umbrine/ui/components/button';
@@ -95,7 +95,12 @@ function PreparationRecord({
               }
             />
             {(editor.dirty || editor.save.error) && (
-              <Button variant="ghost" disabled={editor.pending} onClick={() => setDiscarding(true)}>
+              <Button
+                variant="outline"
+                disabled={editor.pending}
+                onClick={() => setDiscarding(true)}
+              >
+                <XIcon aria-hidden="true" />
                 {t(($) => $['interviewPreparation.discard'])}
               </Button>
             )}
@@ -135,6 +140,7 @@ function PreparationRecord({
               disabled={editor.pending}
               onClick={editor.reviewSources}
             >
+              <ListChecksIcon aria-hidden="true" />
               {t(($) => $['interviewPreparation.reviewSources'])}
             </Button>
           )}
@@ -159,6 +165,7 @@ function PreparationRecord({
               : t(($) => $['interviewPreparation.noWarnings'])}
         </p>
         <a href={`#${checksId}`} className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+          <ListChecksIcon aria-hidden="true" />
           {t(($) => $['interviewPreparation.viewChecks'])}
         </a>
       </div>
@@ -187,13 +194,17 @@ function PreparationRecord({
             {t(($) => $['interviewPreparation.discardHelp'])}
           </AlertDialogDescription>
           <AlertDialogFooter>
-            <AlertDialogCancel>{common(($) => $['actions.cancel'])}</AlertDialogCancel>
+            <AlertDialogCancel>
+              <XIcon aria-hidden="true" />
+              {common(($) => $['actions.cancel'])}
+            </AlertDialogCancel>
             <AlertDialogAction
               onClick={() => {
                 setDiscarding(false);
                 editor.discard.mutate();
               }}
             >
+              <XIcon aria-hidden="true" />
               {t(($) => $['interviewPreparation.discard'])}
             </AlertDialogAction>
           </AlertDialogFooter>

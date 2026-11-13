@@ -183,6 +183,9 @@ public interface IMyRoadmap
 /// <remarks>Every operation rechecks own-roadmap admission. Drafts are never exposed. Definition reads retain exact revisions; contextual visibility grants no write or assessment authority.</remarks>
 public interface IMyRoadmapFramework
 {
+    /// <summary>Lists a tenant-scoped skill's published revision numbers for explicit planning references; never exposes draft revisions.</summary>
+    Task<IReadOnlyList<int>> SkillRevisionsAsync(string slug, CancellationToken cancellationToken);
+
     Task<PagedResult<RoadmapDefinitionOption>> SkillsAsync(
         PageRequest page,
         string? search,

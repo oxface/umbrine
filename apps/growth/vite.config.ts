@@ -37,6 +37,8 @@ export default defineConfig(() => {
       tailwindcss(),
     ],
     resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
+    // Include lazy routes so first visits do not trigger dependency reloads mid-edit.
+    optimizeDeps: { entries: ['index.html', 'src/**/*.{ts,tsx}'] },
     server: { proxy },
   };
 });

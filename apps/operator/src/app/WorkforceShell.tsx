@@ -1,3 +1,4 @@
+import { LogInIcon, RefreshCwIcon } from 'lucide-react';
 import { workforceNavigation } from './navigation';
 import { Link, Outlet, useRouter, useRouterState } from '@tanstack/react-router';
 import { AppShell } from '@umbrine/app-shell';
@@ -40,6 +41,7 @@ export function WorkforceShell() {
         <div className="space-y-5">
           <h1>{t(($) => $.portal)}</h1>
           <Button nativeButton={false} render={<a href="/auth/login" />}>
+            <LogInIcon aria-hidden="true" />
             {t(($) => $.signIn)}
           </Button>
         </div>
@@ -54,6 +56,7 @@ export function WorkforceShell() {
               if (result.isSuccess) await router.invalidate();
             }}
           >
+            <RefreshCwIcon aria-hidden="true" />
             {common(($) => $['customerShell.tryAgain'])}
           </Button>
         </div>

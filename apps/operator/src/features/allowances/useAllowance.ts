@@ -7,6 +7,7 @@ export type AllowanceOverview = components['schemas']['AllowanceOverview'];
 export function useAllowance(
   slug: string | undefined,
   page: { pageIndex: number; pageSize: number },
+  historyEnabled = true,
 ) {
   const queryClient = useQueryClient();
   const session = useStaffSession();
@@ -35,6 +36,7 @@ export function useAllowance(
     meta: { errorDisplay: 'inline' },
   });
   const history = useQuery({
+    enabled: historyEnabled,
     queryKey: [...key, 'history', page],
     queryFn: () =>
       slug

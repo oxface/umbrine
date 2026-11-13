@@ -98,7 +98,7 @@ test('Interview content authors reusable questions and exercises with private du
   // A new link prefers the working draft over an older publication, without an extra click.
   await expect(
     definition.getByRole('combobox', { name: 'Criterion revision', exact: true }),
-  ).toContainText('Revision 2');
+  ).toHaveValue(/^Revision 2\b/);
   await definition.getByRole('button', { name: 'Add criterion', exact: true }).click();
   // Existing links stay explicitly pinned; select the publication for this publishable item.
   await definition.getByRole('combobox', { name: 'Criterion revision', exact: true }).click();
@@ -238,9 +238,9 @@ test('Interview content authors reusable questions and exercises with private du
   expect(csrfMissing.status()).toBe(400);
   await hiring.goto(libraryUrl);
   await hiring.getByRole('button', { name: 'New exercise', exact: true }).click();
-  await expect(
-    definition.getByRole('combobox', { name: 'Content kind', exact: true }),
-  ).toContainText('Practical exercise');
+  await expect(definition.getByRole('combobox', { name: 'Content kind', exact: true })).toHaveValue(
+    'Practical exercise',
+  );
   await hiring.goto(libraryUrl);
   await hiring.getByRole('combobox', { name: 'Content kind', exact: true }).click();
   await hiring.getByRole('option', { name: 'Question', exact: true }).click();

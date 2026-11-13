@@ -104,24 +104,42 @@ test('Opening types share criterion revisions, enforce publication, retain histo
     .getByLabel('Background notes', { exact: true })
     .fill('Focus on backend responsibilities.');
   await expect(saved).toBeVisible();
-  async function add(name: string, draft: boolean) {
+  const scope = definition.getByRole('region', { name: 'Assessment scope', exact: true });
+  const pickerPanel = hiring.getByRole('dialog', {
+    name: 'Add an existing criterion',
+    exact: true,
+  });
+  async function openPicker() {
     await definition
+      .getByRole('button', { name: 'Add an existing criterion', exact: true })
+      .click();
+  }
+  async function closeDetail(name: string) {
+    await hiring
+      .getByRole('dialog', { name, exact: true })
+      .getByRole('button', { name: 'Close', exact: true })
+      .click();
+  }
+  async function add(name: string, draft: boolean) {
+    await openPicker();
+    await pickerPanel
       .getByRole('combobox', { name: 'Add an existing criterion', exact: true })
       .fill(name);
     await hiring.getByRole('option', { name, exact: true }).click();
-    await definition.getByRole('combobox', { name: 'Criterion revision', exact: true }).click();
+    await pickerPanel.getByRole('combobox', { name: 'Criterion revision', exact: true }).click();
     const revision = hiring.getByRole('option', { name: /^Revision 1 ·/ });
     await expect(revision).toContainText(draft ? 'Draft' : 'Published');
     await expect(revision).toContainText(draft ? 'Updated' : 'Published');
     await revision.click();
-    await definition.getByRole('button', { name: 'Add criterion', exact: true }).click();
+    await pickerPanel.getByRole('button', { name: 'Add criterion', exact: true }).click();
+    await closeDetail(name);
     await expect(saved).toBeVisible();
   }
   await add('HTTP design', true);
   await add('Architecture', false);
-  const scope = definition.getByRole('region', { name: 'Assessment scope', exact: true });
-  await expect(scope.getByRole('listitem')).toHaveCount(2);
-  const picker = definition.getByRole('combobox', {
+  await expect(scope.getByRole('table').getByRole('row')).toHaveCount(3);
+  await openPicker();
+  const picker = pickerPanel.getByRole('combobox', {
     name: 'Add an existing criterion',
     exact: true,
   });
@@ -131,14 +149,17 @@ test('Opening types share criterion revisions, enforce publication, retain histo
       exact: true,
     }),
   ).toBeVisible();
-  await hiring.keyboard.press('Escape');
+  await hiring.getByRole('combobox', { name: 'Add an existing criterion', exact: true }).click();
+  await hiring
+    .getByRole('combobox', { name: 'Add an existing criterion', exact: true })
+    .press('Escape');
+  await pickerPanel.getByRole('button', { name: 'Close', exact: true }).click();
   const draftUrl = `${hiringOrigin}/organizations/${slug}/criteria/${http.slug}`;
-  const draftLink = scope.getByRole('link', { name: 'HTTP design', exact: true });
+  await scope.getByRole('button', { name: 'HTTP design', exact: true }).click();
+  const draftLink = hiring
+    .getByRole('dialog', { name: 'HTTP design', exact: true })
+    .getByRole('link', { name: 'HTTP design', exact: true });
   await expect(draftLink).toHaveAttribute('href', new URL(draftUrl).pathname);
-  await expect(scope.getByRole('link', { name: 'Architecture', exact: true })).toHaveAttribute(
-    'href',
-    /\/revisions\/1$/,
-  );
   await draftLink.click();
   await expect(hiring).toHaveURL(draftUrl);
   await expect(hiring.getByRole('button', { name: 'Publish revision', exact: true })).toBeVisible();
@@ -148,38 +169,53 @@ test('Opening types share criterion revisions, enforce publication, retain histo
   for (let index = 0; index < 24; index++)
     await criterion(`ZZ criterion ${String(index).padStart(2, '0')}`, false);
   await hiring.reload();
+  await openPicker();
   await picker.click();
   await expect(hiring.getByRole('option', { name: 'ZZ criterion 23', exact: true })).toHaveCount(0);
   await hiring.getByRole('button', { name: 'Load more criteria', exact: true }).click();
   await expect(hiring.getByRole('option', { name: 'ZZ criterion 23', exact: true })).toBeVisible();
   await expect(hiring.getByRole('option', { name: 'HTTP design', exact: true })).toHaveCount(0);
-  await hiring.keyboard.press('Escape');
-  await scope.getByRole('button', { name: 'Move Architecture up', exact: true }).click();
-  await expect(scope.getByRole('listitem').first()).toHaveAccessibleName('Architecture');
-  await expect(saved).toBeVisible();
-  await scope
-    .getByRole('listitem', { name: 'Architecture', exact: true })
-    .getByRole('button', { name: 'Preview rubric', exact: true })
-    .click();
+  await hiring.getByRole('combobox', { name: 'Add an existing criterion', exact: true }).click();
+  await hiring
+    .getByRole('combobox', { name: 'Add an existing criterion', exact: true })
+    .press('Escape');
+  await pickerPanel.getByRole('button', { name: 'Close', exact: true }).click();
+  await scope.getByRole('button', { name: 'Architecture', exact: true }).click();
+  const architecture = hiring.getByRole('dialog', { name: 'Architecture', exact: true });
   await expect(
-    scope
-      .getByRole('listitem', { name: 'Architecture', exact: true })
-      .getByText('Evidence for Expert.', { exact: true }),
-  ).toBeVisible();
+    architecture.getByRole('link', { name: 'Architecture', exact: true }),
+  ).toHaveAttribute('href', /\/revisions\/1$/);
+  await architecture.getByRole('button', { name: 'Move Architecture up', exact: true }).click();
+  await closeDetail('Architecture');
+  await expect(scope.getByRole('table').getByRole('row').nth(1)).toContainText('Architecture');
+  await expect(saved).toBeVisible();
+  await scope.getByRole('button', { name: 'Architecture', exact: true }).click();
+  const pageScroll = await hiring.evaluate(() => window.scrollY);
+  await architecture
+    .getByRole('combobox', { name: 'Change revision for Architecture', exact: true })
+    .click();
+  await expect(hiring.getByRole('listbox')).toBeVisible();
+  expect(await hiring.evaluate(() => window.scrollY)).toBe(pageScroll);
+  await architecture
+    .getByRole('combobox', { name: 'Change revision for Architecture', exact: true })
+    .press('Escape');
+  await expect(architecture).toHaveCSS('position', 'fixed');
+  await architecture.getByRole('button', { name: 'Preview rubric', exact: true }).click();
+  await expect(architecture.getByText('Evidence for Expert.', { exact: true })).toBeVisible();
+  await closeDetail('Architecture');
   await hiring.getByRole('button', { name: 'Publish revision', exact: true }).click();
   await expect(hiring.getByRole('alert')).toContainText('Publish all selected criterion revisions');
   await expect(hiring.getByRole('complementary')).toContainText('HTTP design');
-
   await hiring.setViewportSize({ width: 390, height: 844 });
   await hiring.screenshot({ path: '.artifacts/hiring/opening-type-mobile.png', fullPage: true });
   expect(
     await hiring.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
   ).toBe(true);
-  await scope.getByRole('button', { name: 'Remove Architecture', exact: true }).click();
-  await expect(scope.getByRole('listitem')).toHaveCount(1);
+  await scope.getByRole('button', { name: 'Architecture', exact: true }).click();
+  await architecture.getByRole('button', { name: 'Remove Architecture', exact: true }).click();
+  await expect(scope.getByRole('article')).toHaveCount(1);
   await expect(saved).toBeVisible();
   await add('Architecture', false);
-  await expect(saved).toBeVisible();
   await hiring.setViewportSize({ width: 1280, height: 900 });
 
   // An external maintainer's write must not be overwritten by a stale editor.
@@ -227,7 +263,9 @@ test('Opening types share criterion revisions, enforce publication, retain histo
   await hiring.getByRole('link', { name: 'Back to current opening type', exact: true }).click();
   await hiring.getByRole('button', { name: 'Start new revision', exact: true }).click();
   await expect(hiring.getByText('Editing revision 2', { exact: true })).toBeVisible();
-  await expect(definition.getByRole('listitem')).toHaveCount(2);
+  await expect(
+    definition.getByRole('table', { name: 'Assessment scope', exact: true }).getByRole('row'),
+  ).toHaveCount(3);
   await definition.getByLabel('Opening type name', { exact: true }).fill('.NET Developer v2');
   await expect(saved).toBeVisible();
   await hiring.screenshot({ path: '.artifacts/hiring/opening-type-desktop.png', fullPage: true });

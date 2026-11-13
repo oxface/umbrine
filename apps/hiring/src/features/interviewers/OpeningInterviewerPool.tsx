@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from '@umbrine/i18n';
-import { PlusIcon } from 'lucide-react';
+import { PlusIcon, RefreshCwIcon } from 'lucide-react';
 import { Button } from '@umbrine/ui/components/button';
 import { Card, CardHeader, CardContent, CardDescription } from '@umbrine/ui/components/card';
 import { QueryContent } from '@umbrine/ui/components/query-content';
@@ -113,6 +113,7 @@ export function OpeningInterviewerPool({
                 <ErrorMessage error={pool.candidates.error ?? pool.save.error} />
                 {pool.candidates.error && (
                   <Button variant="outline" onClick={() => void pool.candidates.refetch()}>
+                    <RefreshCwIcon aria-hidden="true" />
                     {common(($) => $['feedback.retry'])}
                   </Button>
                 )}

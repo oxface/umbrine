@@ -1,10 +1,11 @@
+import { CheckIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useAccount } from '@umbrine/auth';
 import { useTranslation } from '@umbrine/i18n';
 import { Badge } from '@umbrine/ui/components/badge';
-import { Button } from '@umbrine/ui/components/button';
+import { Button, buttonVariants } from '@umbrine/ui/components/button';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
 import { candidatesApi } from './api';
 
@@ -85,20 +86,17 @@ export function CandidateIdentityMatches({
                   disabled={disabled || match.candidate.isArchived}
                   onClick={() => onReuse(match.candidate.slug)}
                 >
+                  <CheckIcon aria-hidden="true" />
                   {t(($) => $['candidate.useExisting'])}
                 </Button>
               ) : (
-                <Button
-                  variant="outline"
-                  render={
-                    <Link
-                      to="/organizations/$organizationSlug/candidates/$candidateSlug"
-                      params={{ organizationSlug, candidateSlug: match.candidate.slug }}
-                    />
-                  }
+                <Link
+                  className={buttonVariants({ variant: 'outline' })}
+                  to="/organizations/$organizationSlug/candidates/$candidateSlug"
+                  params={{ organizationSlug, candidateSlug: match.candidate.slug }}
                 >
                   {t(($) => $['candidate.openProfile'])}
-                </Button>
+                </Link>
               )}
             </div>
           ))}

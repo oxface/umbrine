@@ -1,3 +1,4 @@
+import { RefreshCwIcon, PlusIcon, XIcon, Trash2Icon } from 'lucide-react';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from '@umbrine/i18n';
@@ -69,6 +70,7 @@ export function TagsView({ organizationSlug }: { organizationSlug: string }) {
                 void refresh();
               }}
             >
+              <RefreshCwIcon aria-hidden="true" />
               {t(($) => $.refreshTags)}
             </Button>
             {permissions.maintain && (
@@ -76,6 +78,7 @@ export function TagsView({ organizationSlug }: { organizationSlug: string }) {
                 disabled={editing !== null || deleting !== null}
                 onClick={() => setEditing('new')}
               >
+                <PlusIcon aria-hidden="true" />
                 {t(($) => $.newTag)}
               </Button>
             )}
@@ -168,7 +171,10 @@ function DeleteTag({
         </AlertDialogHeader>
         <ErrorMessage error={remove.error} />
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={remove.isPending}>{t(($) => $.cancel)}</AlertDialogCancel>
+          <AlertDialogCancel disabled={remove.isPending}>
+            <XIcon aria-hidden="true" />
+            {t(($) => $.cancel)}
+          </AlertDialogCancel>
           <AlertDialogAction
             variant="destructive"
             disabled={remove.isPending}
@@ -177,6 +183,7 @@ function DeleteTag({
               remove.mutate();
             }}
           >
+            <Trash2Icon aria-hidden="true" />
             {t(($) => $.confirmDeleteTag)}
           </AlertDialogAction>
         </AlertDialogFooter>

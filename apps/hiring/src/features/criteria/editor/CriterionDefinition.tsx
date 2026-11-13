@@ -1,4 +1,4 @@
-import { PlusIcon, Trash2Icon } from 'lucide-react';
+import { PlusIcon, Trash2Icon, RefreshCwIcon } from 'lucide-react';
 import { useTranslation } from '@umbrine/i18n';
 import { Button } from '@umbrine/ui/components/button';
 import { FormTextField } from '@umbrine/ui/components/form-text-field';
@@ -34,6 +34,7 @@ export function CriterionDefinition({ editor }: { editor: CriterionEditor }) {
         <ErrorMessage error={editor.error} />
         {editor.save.error && (
           <Button variant="outline" onClick={editor.retry}>
+            <RefreshCwIcon aria-hidden="true" />
             {t(($) => $['saveAgain'])}
           </Button>
         )}

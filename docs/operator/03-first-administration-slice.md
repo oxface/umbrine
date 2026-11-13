@@ -51,8 +51,11 @@ Nonzero local policies are explicit development/trial grants, not a shipped tier
 allowance directly; customer requests are not required. Future tiers, extra credits and
 pay-as-you-go funding remain undecided and deferred.
 
-Organization details currently show the allowance controls delivered by this slice. Add tabs
-for other operational areas when they are implemented; do not create placeholder tabs now.
+Organization details separate the delivered allowance Overview and History in addressable tabs.
+Overview shows current counters and limits; Edit limits opens a bounded panel with an audit
+reason and explicit Save. Revocation has a separate confirmation. Usage bars have actual positive
+limits as denominators; zero limits show disabled assistance rather than an invented percentage.
+Other operational areas remain deferred, without placeholder tabs.
 
 Reserved tokens are conservative admission accounting, not provider invoices or settled actual
 token usage. Provider endpoints and secrets remain deployment configuration and are never sent

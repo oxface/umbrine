@@ -1,3 +1,4 @@
+import { SaveIcon, XIcon, RefreshCwIcon } from 'lucide-react';
 import { useForm, useSelector } from '@tanstack/react-form';
 import { useEffect, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
@@ -104,9 +105,11 @@ export function TagForm({
             )}
           </form.Field>
           <Button type="submit" className="justify-self-start" disabled={pending}>
+            <SaveIcon aria-hidden="true" />
             {t(($) => (tag ? $.saveTag : $.newTag))}
           </Button>
           <Button type="button" variant="outline" disabled={pending} onClick={onCancel}>
+            <XIcon aria-hidden="true" />
             {t(($) => $.cancel)}
           </Button>
           {observed && save.error && (
@@ -116,6 +119,7 @@ export function TagForm({
               disabled={pending}
               onClick={() => reload.mutate()}
             >
+              <RefreshCwIcon aria-hidden="true" />
               {t(($) => $.reload)}
             </Button>
           )}

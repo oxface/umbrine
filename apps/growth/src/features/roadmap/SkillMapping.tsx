@@ -1,10 +1,10 @@
+import { LinkIcon } from 'lucide-react';
+import { useRoadmapOptions } from './useRoadmapOptions';
 import { useState } from 'react';
-import { useDebouncedValue } from '@umbrine/ui/hooks/use-debounced-value';
 import { useQuery } from '@tanstack/react-query';
 import { useAccount } from '@umbrine/auth';
 import { useTranslation } from '@umbrine/i18n';
 import { Button } from '@umbrine/ui/components/button';
-import { TextField } from '@umbrine/ui/components/text-field';
 import { FieldSelect } from '@umbrine/ui/components/field-select';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
 import { GapIndicator } from './GapIndicator';
@@ -28,18 +28,19 @@ export function SkillMapping({
 }) {
   const { t } = useTranslation('roadmap');
   const account = useAccount();
-  const [input, setSearch] = useState('');
-  const search = useDebouncedValue(input, 200);
   const [slug, setSlug] = useState('');
   const [revision, setRevision] = useState('1');
   const [levelKey, setLevelKey] = useState('');
   const [pointKey, setPointKey] = useState('');
-  const options = useQuery({
-    queryKey: ['roadmap-skill-options', account.user.id, organizationSlug, search],
-    queryFn: () => roadmapApi.skills(organizationSlug, search),
+  const picker = useRoadmapOptions(organizationSlug, 'skills');
+  const options = picker.query;
+  const number = Number(revision);
+  const revisions = useQuery({
+    queryKey: ['roadmap-skill-revisions', account.user.id, organizationSlug, slug],
+    queryFn: () => roadmapApi.skillRevisions(organizationSlug, slug),
+    enabled: !!slug,
     meta: { errorDisplay: 'inline' },
   });
-  const number = Number(revision);
   const source = useQuery({
     queryKey: ['roadmap-skill-source', account.user.id, organizationSlug, slug, number],
     queryFn: () => roadmapApi.skill(organizationSlug, slug, number),
@@ -63,41 +64,40 @@ export function SkillMapping({
   return (
     <fieldset className="grid min-w-0 gap-4 rounded-xl border border-border p-4">
       <legend className="px-2 text-sm font-medium">{actionLabel}</legend>
-      <ErrorMessage error={options.error ?? source.error} />
+      <ErrorMessage error={options.error ?? revisions.error ?? source.error} />
       <FieldSelect
         label={t(($) => $.selectSkill)}
-        onSearch={setSearch}
-        loading={options.isFetching}
+        {...picker.field}
         value={slug}
         options={[
           { value: '', label: t(($) => $.selectSkill) },
-          ...(options.data?.items ?? []).map((item) => ({ value: item.slug, label: item.name })),
+          ...picker.items.map((item) => ({ value: item.slug, label: item.name })),
         ]}
         onChange={(value) => {
           setSlug(value);
-          setRevision(
-            String(options.data?.items.find((item) => item.slug === value)?.revision ?? 1),
-          );
+          setRevision(String(picker.items.find((item) => item.slug === value)?.revision ?? 1));
           setLevelKey('');
           setPointKey('');
         }}
       />
-      {options.data && !options.data.items.length && (
+      {options.data && !picker.input && !picker.items.length && !options.isFetching && (
         <p className="text-sm">{t(($) => $.noDefinitions)}</p>
       )}
       {!!slug && (
-        <TextField
+        <FieldSelect
           label={t(($) => $.revision)}
-          type="number"
-          min="1"
-          step="1"
           value={revision}
+          loading={revisions.isFetching}
+          disabled={revisions.isPending || revisions.isError}
+          options={(revisions.data ?? [number]).map((value) => ({
+            value: String(value),
+            label: String(value),
+          }))}
           onChange={(value) => {
             setRevision(value);
             setLevelKey('');
             setPointKey('');
           }}
-          description={t(($) => $.revisionHelp)}
         />
       )}
       {source.data && (
@@ -147,6 +147,7 @@ export function SkillMapping({
           setPointKey('');
         }}
       >
+        <LinkIcon aria-hidden="true" />
         {actionLabel}
       </Button>
     </fieldset>

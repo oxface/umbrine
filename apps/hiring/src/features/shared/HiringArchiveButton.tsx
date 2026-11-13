@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useTranslation } from '@umbrine/i18n';
-import { ArchiveIcon, ArchiveRestoreIcon } from 'lucide-react';
-import { Button } from '@umbrine/ui/components/button';
+import { ArchiveIcon, ArchiveRestoreIcon, XIcon } from 'lucide-react';
+import { ActionsMenu } from '@umbrine/ui/components/actions-menu';
+import { DropdownMenuItem } from '@umbrine/ui/components/dropdown-menu';
 import {
   AlertDialog,
   AlertDialogContent,
@@ -29,10 +30,12 @@ export function HiringArchiveButton({
   const Icon = archived ? ArchiveRestoreIcon : ArchiveIcon;
   return (
     <>
-      <Button variant="outline" disabled={disabled || pending} onClick={() => setOpen(true)}>
-        <Icon aria-hidden="true" />
-        {label}
-      </Button>
+      <ActionsMenu disabled={disabled || pending}>
+        <DropdownMenuItem onClick={() => setOpen(true)}>
+          <Icon aria-hidden="true" />
+          {label}
+        </DropdownMenuItem>
+      </ActionsMenu>
       <AlertDialog open={open} onOpenChange={setOpen}>
         <AlertDialogContent>
           <AlertDialogTitle>{label}</AlertDialogTitle>
@@ -40,7 +43,10 @@ export function HiringArchiveButton({
             {t(($) => $[archived ? 'record.restoreHelp' : 'record.archiveHelp'])}
           </AlertDialogDescription>
           <AlertDialogFooter>
-            <AlertDialogCancel>{common(($) => $['actions.cancel'])}</AlertDialogCancel>
+            <AlertDialogCancel>
+              <XIcon aria-hidden="true" />
+              {common(($) => $['actions.cancel'])}
+            </AlertDialogCancel>
             <AlertDialogAction
               disabled={pending}
               onClick={() => {
@@ -48,6 +54,7 @@ export function HiringArchiveButton({
                 onConfirm();
               }}
             >
+              <Icon aria-hidden="true" />
               {label}
             </AlertDialogAction>
           </AlertDialogFooter>

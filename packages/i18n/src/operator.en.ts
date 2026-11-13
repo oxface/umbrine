@@ -1,4 +1,12 @@
 export default {
+  overview: 'Overview',
+  editLimits: 'Edit limits',
+  usageLimit: '{{used}} used / {{limit}} limit',
+  usageMetric: 'Usage against {{limit}}',
+  revokeTitle: 'Revoke allowance?',
+  revokeHelp:
+    'Set both limits to zero and disable new AI requests for this policy? Existing usage and work already admitted remain retained.',
+  cancel: 'Cancel',
   brand: 'Umbral',
   portal: 'Workforce administration',
   signIn: 'Sign in with workforce account',

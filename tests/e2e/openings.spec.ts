@@ -143,7 +143,8 @@ test('Opening preparation tailors selected revisions and applies private assista
   await expect(
     definition.getByRole('combobox', { name: 'Find an opening type', exact: true }),
   ).toHaveCount(0);
-  const testingSection = definition.getByRole('region', { name: 'Testing', exact: true });
+  await definition.getByRole('button', { name: 'Testing', exact: true }).click();
+  const testingSection = hiring.getByRole('dialog', { name: 'Testing', exact: true });
   await expect(testingSection).toBeVisible();
   await expect(testingSection.getByLabel('Assessment notes', { exact: true })).toHaveCSS(
     'font-weight',
@@ -188,18 +189,23 @@ test('Opening preparation tailors selected revisions and applies private assista
   await testingSection
     .getByLabel('Assessment notes', { exact: true })
     .fill('Boundary tests matter');
-  await definition
-    .getByRole('region', { name: 'Cloud', exact: true })
+  await testingSection.getByRole('button', { name: 'Close', exact: true }).click();
+  await definition.getByRole('button', { name: 'Cloud', exact: true }).click();
+  const cloudDetails = hiring.getByRole('dialog', { name: 'Cloud', exact: true });
+  await cloudDetails
     .getByRole('checkbox', { name: 'Include in assessment', exact: true })
     .uncheck();
-  await definition
+  await cloudDetails.getByRole('button', { name: 'Close', exact: true }).click();
+  await definition.getByRole('button', { name: 'Add an existing criterion', exact: true }).click();
+  const addition = hiring.getByRole('dialog', { name: 'Add an existing criterion', exact: true });
+  await addition
     .getByRole('combobox', { name: 'Add an existing criterion', exact: true })
     .fill('English');
   await hiring.getByRole('option', { name: 'English', exact: true }).click();
-  await definition.getByRole('combobox', { name: 'Criterion revision', exact: true }).click();
+  await addition.getByRole('combobox', { name: 'Criterion revision', exact: true }).click();
   await hiring.getByRole('option', { name: /Revision 1/ }).click();
-  await definition.getByRole('button', { name: 'Add criterion', exact: true }).click();
-  await expect(definition.getByRole('region', { name: 'English', exact: true })).toBeVisible();
+  await addition.getByRole('button', { name: 'Add criterion', exact: true }).click();
+  await expect(definition.getByRole('button', { name: 'English', exact: true })).toBeVisible();
   await expect(definition.getByRole('status').filter({ hasText: 'Draft saved' })).toBeVisible();
   await hiring.screenshot({
     path: '.artifacts/hiring/opening-definition-desktop.png',
@@ -385,7 +391,11 @@ test('Opening preparation tailors selected revisions and applies private assista
     true,
   );
   await hiring.getByRole('button', { name: 'Definition', exact: true }).click();
-  await hiring.getByRole('link', { name: 'AI Engineering', exact: true }).click();
+  await hiring.getByRole('button', { name: 'AI Engineering', exact: true }).click();
+  await hiring
+    .getByRole('dialog', { name: 'AI Engineering', exact: true })
+    .getByRole('link', { name: 'AI Engineering', exact: true })
+    .click();
   await expect(hiring).toHaveURL(`${hiringOrigin}/organizations/${slug}/criteria/${ai.slug}`);
   await expect(hiring.getByLabel('Criterion name', { exact: true })).toHaveValue('AI Engineering');
 });

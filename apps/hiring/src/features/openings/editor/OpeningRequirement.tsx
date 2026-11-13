@@ -13,7 +13,7 @@ import {
   CollapsibleTrigger,
   CollapsibleContent,
 } from '@umbrine/ui/components/collapsible';
-import { ChevronDownIcon, Trash2Icon } from 'lucide-react';
+import { ChevronDownIcon, Trash2Icon, RotateCcwIcon } from 'lucide-react';
 import { CriterionPreview } from '../../criteria/CriterionPreview';
 import type { components } from '@umbrine/api-client/schema';
 type Requirement = components['schemas']['OpeningRequirementDraft'];
@@ -28,7 +28,9 @@ export function OpeningRequirement({
   onResetRevision,
   disabled,
   organizationSlug,
+  canViewSources = true,
 }: {
+  canViewSources?: boolean;
   source: Source;
   value: Requirement;
   onChange: (value: Requirement) => void;
@@ -40,7 +42,10 @@ export function OpeningRequirement({
   organizationSlug: string;
 }) {
   const { t } = useTranslation('hiring');
-  const revisions = useCriterionRevisions(organizationSlug, source.criterionSlug);
+  const revisions = useCriterionRevisions(
+    organizationSlug,
+    canViewSources ? source.criterionSlug : undefined,
+  );
   const knownTarget =
     !value.targetLevelKey ||
     source.content.levels.some((level) => level.key === value.targetLevelKey);
@@ -91,7 +96,9 @@ export function OpeningRequirement({
                 },
               ]
         }
-        disabled={disabled || revisions.query.isPending || revisions.query.isError}
+        disabled={
+          disabled || !canViewSources || revisions.query.isPending || revisions.query.isError
+        }
         onChange={(revision) => onRevisionChange(Number(revision))}
       />
       <ErrorMessage error={revisions.query.error} />
@@ -106,6 +113,7 @@ export function OpeningRequirement({
             disabled={disabled}
             onClick={onResetRevision}
           >
+            <RotateCcwIcon aria-hidden="true" />
             {t(($) => $['openings.resetRevision'])}
           </Button>
         </div>

@@ -1,3 +1,4 @@
+import { Trash2Icon, PlusIcon } from 'lucide-react';
 import { useTranslation } from '@umbrine/i18n';
 import { Button } from '@umbrine/ui/components/button';
 import { TextField } from '@umbrine/ui/components/text-field';
@@ -74,7 +75,7 @@ export function ProgressEntries({
                 {editable && (
                   <Button
                     type="button"
-                    variant="ghost"
+                    variant="outline"
                     className="justify-self-start"
                     onClick={() =>
                       replace(index, {
@@ -84,6 +85,7 @@ export function ProgressEntries({
                       })
                     }
                   >
+                    <Trash2Icon aria-hidden="true" />
                     {t(($) => $.removeEvidence)}
                   </Button>
                 )}
@@ -102,13 +104,15 @@ export function ProgressEntries({
                   })
                 }
               >
+                <PlusIcon aria-hidden="true" />
                 {t(($) => $.addEvidence)}
               </Button>
               <Button
                 type="button"
-                variant="ghost"
+                variant="outline"
                 onClick={() => onChange(entries.filter((_, position) => position !== index))}
               >
+                <Trash2Icon aria-hidden="true" />
                 {t(($) => $.removeProgress)}
               </Button>
             </div>
@@ -129,6 +133,7 @@ export function ProgressEntries({
             ]);
           }}
         >
+          <PlusIcon aria-hidden="true" />
           {t(($) => $.addProgress)}
         </Button>
       )}

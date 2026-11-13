@@ -1,3 +1,4 @@
+import { RefreshCwIcon } from 'lucide-react';
 import { useTranslation } from '@umbrine/i18n';
 import { Button } from '@umbrine/ui/components/button';
 import { Card, CardContent, CardHeader } from '@umbrine/ui/components/card';
@@ -14,7 +15,10 @@ export function PortalRouteError() {
           <p className="m-0 text-sm text-muted-foreground">
             {t(($) => $['feedback.unexpectedDescription'])}
           </p>
-          <Button onClick={() => window.location.reload()}>{t(($) => $['feedback.reload'])}</Button>
+          <Button onClick={() => window.location.reload()}>
+            <RefreshCwIcon aria-hidden="true" />
+            {t(($) => $['feedback.reload'])}
+          </Button>
         </CardContent>
       </Card>
     </main>

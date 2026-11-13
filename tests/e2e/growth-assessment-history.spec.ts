@@ -119,14 +119,32 @@ test('Historical assessment keeps source text, scoped XP and corrections separat
       await page.getByRole('button', { name: 'Record historical source', exact: true }).click();
       await expect(page.getByText('Recorded source', { exact: true })).toBeVisible();
       await expect(page.getByLabel('Assessment title', { exact: true })).toHaveCount(0);
-      await page.getByText('Database operations · Above target', { exact: true }).click();
+      await expect(page.getByText('Matches target: 99', { exact: true })).toBeVisible();
+      await page.getByRole('tab', { name: 'Skills', exact: true }).click();
+      await page.getByRole('button', { name: 'Database operations', exact: true }).click();
+      const skillEditor = page.getByRole('dialog', { name: 'Database operations', exact: true });
+      await skillEditor.getByRole('tab', { name: 'Experience', exact: true }).click();
       await expect(page.getByText('Active production use only', { exact: true })).toBeVisible();
       await expect(page.getByText('Claimed XP (if stated): 1.25', { exact: true })).toBeVisible();
-      await expect(page.getByText('Matches target: 99', { exact: true })).toBeVisible();
+      await expect(page).toHaveURL(/tab=skills/);
+      await expect(page).toHaveURL(/skill=/);
+      await skillEditor.getByRole('button', { name: 'Close', exact: true }).click();
+      await page.getByRole('tab', { name: 'Conclusions', exact: true }).click();
       await page.getByText('Overall recommendation · Original PM', { exact: true }).click();
       await expect(
         page.getByText('Source conclusion stays attributable.', { exact: true }),
       ).toBeVisible();
+      await page.getByRole('tab', { name: 'Overview', exact: true }).click();
+      await page.goBack();
+      await expect(page.getByRole('tab', { name: 'Conclusions', exact: true })).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
+      await page.goForward();
+      await expect(page.getByRole('tab', { name: 'Overview', exact: true })).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
       await expectNoHorizontalOverflow(page);
       await page.screenshot({
         path: info.outputPath('historical-source-desktop.png'),
@@ -143,7 +161,7 @@ test('Historical assessment keeps source text, scoped XP and corrections separat
       await expect(page.getByText('Draft saved', { exact: true })).toBeVisible();
       await page.getByRole('button', { name: 'Record historical source', exact: true }).click();
       await expect(page.getByText('Recorded source', { exact: true })).toBeVisible();
-      await page.getByText('Transcription history', { exact: true }).click();
+      await page.getByRole('tab', { name: 'Transcription history', exact: true }).click();
       const previous = page
         .locator('details')
         .filter({ has: page.locator('summary', { hasText: 'Historical source recorded' }) });

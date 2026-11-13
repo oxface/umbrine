@@ -1,6 +1,7 @@
 import { useTranslation } from '@umbrine/i18n';
-import { CheckIcon, LoaderCircleIcon, CloudOffIcon, CircleDotIcon } from 'lucide-react';
+import { CheckIcon, CloudOffIcon, CircleDotIcon } from 'lucide-react';
 import { cn } from 'cn';
+import { Spinner } from './spinner';
 
 export function SaveStatus({
   state,
@@ -12,7 +13,7 @@ export function SaveStatus({
   const { t } = useTranslation('common');
   const Icon =
     state === 'saving'
-      ? LoaderCircleIcon
+      ? Spinner
       : state === 'error'
         ? CloudOffIcon
         : state === 'unsaved'

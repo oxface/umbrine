@@ -1,4 +1,5 @@
 export default {
+  'workspace.resize': 'Resize editor and assistant panes',
   'formatting.action': 'Format with AI',
   'formatting.title': 'Format {{field}}',
   'formatting.description':

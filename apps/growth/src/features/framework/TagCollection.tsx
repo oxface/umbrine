@@ -1,3 +1,6 @@
+import { ActionsMenu } from '@umbrine/ui/components/actions-menu';
+import { DropdownMenuItem } from '@umbrine/ui/components/dropdown-menu';
+import { PencilIcon, Trash2Icon } from 'lucide-react';
 import { useState } from 'react';
 import { useTable, type ColumnDef, type SortingState } from '@tanstack/react-table';
 import { useTranslation } from '@umbrine/i18n';
@@ -64,7 +67,7 @@ export function TagCollection({
             header: t(($) => $.tagActions),
             enableSorting: false,
             cell: ({ row }) => (
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <Button
                   variant="outline"
                   size="sm"
@@ -72,18 +75,21 @@ export function TagCollection({
                   aria-label={t(($) => $.editTag, { name: row.original.name })}
                   onClick={() => onEdit(row.original)}
                 >
+                  <PencilIcon aria-hidden="true" />
                   {t(($) => $.editTagAction)}
                 </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="text-destructive"
-                  disabled={disabled}
-                  aria-label={t(($) => $.deleteTag, { name: row.original.name })}
-                  onClick={() => onDelete(row.original)}
-                >
-                  {t(($) => $.deleteTagAction)}
-                </Button>
+                <ActionsMenu size="sm" recordName={row.original.name} disabled={disabled}>
+                  <DropdownMenuItem
+                    variant="destructive"
+
+                    disabled={disabled}
+                    aria-label={t(($) => $.deleteTag, { name: row.original.name })}
+                    onClick={() => onDelete(row.original)}
+                  >
+                    <Trash2Icon aria-hidden="true" />
+                    {t(($) => $.deleteTagAction)}
+                  </DropdownMenuItem>
+                </ActionsMenu>
               </div>
             ),
           } satisfies ColumnDef<typeof collectionTableFeatures, Tag>,

@@ -2,7 +2,6 @@ import { useTranslation } from '@umbrine/i18n';
 import { Card, CardContent, CardHeader } from '@umbrine/ui/components/card';
 import { FormTextField } from '@umbrine/ui/components/form-text-field';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
-import { EditorStatus } from '@/shared/EditorStatus';
 import type { SkillEditorState } from './useSkillEditor';
 import { SkillRubric } from './SkillRubric';
 import { TagChoices } from './TagChoices';
@@ -18,15 +17,6 @@ export function SkillDefinition({
     <Card className="min-w-0" role="region" aria-label={t(($) => $.editor)}>
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
         <h2 className="m-0 text-base font-semibold">{t(($) => $.editor)}</h2>
-        <EditorStatus
-          showStatus={editor.record.draft !== null && !editor.record.isArchived}
-          dirty={editor.dirty}
-          pending={editor.pending}
-          error={editor.error}
-          saveError={editor.save.error}
-          retry={editor.retry}
-          reload={() => editor.reload.mutate()}
-        />
       </CardHeader>
       <CardContent className="grid gap-6">
         <ErrorMessage error={editor.error ?? editor.tags.error} />

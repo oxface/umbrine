@@ -1,3 +1,4 @@
+import { UploadIcon, PencilIcon, RefreshCwIcon, XIcon } from 'lucide-react';
 import { useState } from 'react';
 import { AssistantWorkspace } from '@umbrine/assistant';
 import { OpeningTypeAssistant } from './OpeningTypeAssistant';
@@ -6,7 +7,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useAccount } from '@umbrine/auth';
 import { useTranslation } from '@umbrine/i18n';
 import { QueryContent } from '@umbrine/ui/components/query-content';
-import { RecordTabs } from '@umbrine/ui/components/record-tabs';
+import { RecordTabs, type RecordSectionControl } from '@umbrine/ui/components/record-tabs';
 import { Button } from '@umbrine/ui/components/button';
 import {
   AlertDialog,
@@ -26,9 +27,11 @@ import { OpeningTypeDefinition } from './OpeningTypeDefinition';
 import { OpeningTypeHistory } from './OpeningTypeHistory';
 
 export function OpeningTypeView({
+  sections,
   organizationSlug,
   openingTypeSlug,
 }: {
+  sections?: RecordSectionControl;
   organizationSlug: string;
   openingTypeSlug: string;
 }) {
@@ -54,6 +57,7 @@ export function OpeningTypeView({
       <QueryContent state={query} loading={t(($) => $['types.loadingRecord'])}>
         {(record) => (
           <OpeningTypeRecord
+            sections={sections}
             key={`${organizationSlug}:${openingTypeSlug}`}
             organizationSlug={organizationSlug}
             initial={record}
@@ -68,12 +72,14 @@ export function OpeningTypeView({
 }
 
 function OpeningTypeRecord({
+  sections,
   organizationSlug,
   initial,
   canMaintain,
   canViewCriteria,
   canMaintainCriteria,
 }: {
+  sections?: RecordSectionControl;
   organizationSlug: string;
   initial: OpeningType;
   canMaintain: boolean;
@@ -105,10 +111,12 @@ function OpeningTypeRecord({
               disabled={editor.dirty || editor.pending || !!editor.save.error}
               onClick={() => editor.publish.mutate()}
             >
+              <UploadIcon aria-hidden="true" />
               {t(($) => $['publish'])}
             </Button>
           ) : (
             <Button disabled={editor.pending} onClick={() => editor.revise.mutate()}>
+              <PencilIcon aria-hidden="true" />
               {t(($) => $['revise'])}
             </Button>
           ))}
@@ -147,10 +155,12 @@ function OpeningTypeRecord({
           disabled={editor.pending}
           onClick={() => setConfirmReload(true)}
         >
+          <RefreshCwIcon aria-hidden="true" />
           {t(($) => $['types.reload'])}
         </Button>
       )}
       <RecordTabs
+        {...sections}
         keepMounted
         label={t(($) => $['types.title'])}
         items={[
@@ -221,13 +231,17 @@ function OpeningTypeRecord({
           <AlertDialogTitle>{t(($) => $['types.reload'])}</AlertDialogTitle>
           <AlertDialogDescription>{t(($) => $['types.reloadHelp'])}</AlertDialogDescription>
           <AlertDialogFooter>
-            <AlertDialogCancel>{common(($) => $['actions.cancel'])}</AlertDialogCancel>
+            <AlertDialogCancel>
+              <XIcon aria-hidden="true" />
+              {common(($) => $['actions.cancel'])}
+            </AlertDialogCancel>
             <AlertDialogAction
               onClick={() => {
                 setConfirmReload(false);
                 editor.reload.mutate();
               }}
             >
+              <RefreshCwIcon aria-hidden="true" />
               {t(($) => $['types.reload'])}
             </AlertDialogAction>
           </AlertDialogFooter>

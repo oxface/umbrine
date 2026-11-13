@@ -1,3 +1,4 @@
+import { RefreshCwIcon, PencilIcon } from 'lucide-react';
 import { useTranslation } from '@umbrine/i18n';
 import { Button } from '@umbrine/ui/components/button';
 import { Input } from '@umbrine/ui/components/input';
@@ -80,6 +81,7 @@ export function PersonProfilePanel({
                 onClick={() => editor.save.reset()}
                 disabled={editor.save.error instanceof ApiError && editor.save.error.status === 409}
               >
+                <RefreshCwIcon aria-hidden="true" />
                 {t(($) => $['personView.retrySave'])}
               </Button>
               {editor.save.error instanceof ApiError && editor.save.error.status === 409 && (
@@ -106,6 +108,7 @@ export function PersonProfilePanel({
               }
               onClick={() => editor.apply.mutate()}
             >
+              <PencilIcon aria-hidden="true" />
               {editor.apply.isPending
                 ? t(($) => $['personView.applying'])
                 : t(($) => $['personView.applyProfile'])}

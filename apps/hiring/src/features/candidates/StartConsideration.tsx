@@ -15,7 +15,7 @@ import {
 import { Checkbox } from '@umbrine/ui/components/checkbox';
 import { Button } from '@umbrine/ui/components/button';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
-import { PlusIcon } from 'lucide-react';
+import { PlusIcon, RotateCcwIcon } from 'lucide-react';
 import { openingsApi } from '../openings/api';
 import { considerationsApi } from '../considerations/api';
 import type { components } from '@umbrine/api-client/schema';
@@ -96,10 +96,11 @@ export function StartConsideration({
           </ComboboxList>
           {query.hasNextPage && (
             <Button
-              variant="ghost"
+              variant="outline"
               disabled={query.isFetchingNextPage}
               onClick={() => void query.fetchNextPage()}
             >
+              <RotateCcwIcon aria-hidden="true" />
               {t(($) => $['cases.moreOpenings'])}
             </Button>
           )}

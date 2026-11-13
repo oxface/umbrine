@@ -332,10 +332,13 @@ test('Candidate context and brief support manual authoring, native refinement, h
   });
   const warningSummary = definition.getByRole('region', { name: 'Source warnings', exact: true });
   await warningSummary.getByRole('button', { name: 'Backend engineering', exact: true }).click();
-  const warningEditor = definition.getByRole('region', {
-    name: 'Edit source warnings',
-    exact: true,
-  });
+  const warningEditor = hiring
+    .getByRole('dialog', { name: 'Backend engineering', exact: true })
+    .getByRole('region', {
+      name: 'Edit source warnings',
+      exact: true,
+    });
+  await warningEditor.getByRole('button', { name: 'Source warning 1', exact: true }).click();
   await warningEditor
     .getByLabel('Issue to clarify', { exact: true })
     .fill('My warning: clarify recovery testing.');
@@ -406,14 +409,15 @@ test('Candidate context and brief support manual authoring, native refinement, h
     .getByRole('group', { name: 'Authoring workspace', exact: true })
     .getByRole('button', { name: 'Candidate brief', exact: true })
     .click();
-  await hiring.getByRole('button', { name: 'Archive', exact: true }).click();
+  await hiring.getByRole('button', { name: 'More actions', exact: true }).click();
+  await hiring.getByRole('menuitem', { name: 'Archive', exact: true }).click();
   await hiring
     .getByRole('alertdialog')
     .getByRole('button', { name: 'Archive', exact: true })
     .click();
   await expect.poll(async () => (await getCase()).isArchived).toBe(true);
-  await expect(hiring.getByRole('button', { name: 'Restore', exact: true })).toBeVisible();
-  await hiring.getByRole('button', { name: 'Restore', exact: true }).click();
+  await hiring.getByRole('button', { name: 'More actions', exact: true }).click();
+  await hiring.getByRole('menuitem', { name: 'Restore', exact: true }).click();
   await hiring
     .getByRole('alertdialog')
     .getByRole('button', { name: 'Restore', exact: true })
@@ -483,9 +487,7 @@ test('Candidate context and brief support manual authoring, native refinement, h
     path: '.artifacts/hiring/candidates/mobile-add-candidate.png',
     fullPage: true,
   });
-  await add
-    .getByRole('button', { name: 'Create candidate and add to Opening', exact: true })
-    .click();
+  await add.getByRole('button', { name: 'Create and add', exact: true }).click();
   await expect(hiring.getByRole('heading', { name: 'Taylor Quinn', exact: true })).toBeVisible();
   await expect(hiring.getByLabel('Screening notes', { exact: true })).toHaveValue('');
   await expect(

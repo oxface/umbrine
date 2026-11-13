@@ -94,10 +94,26 @@ test('Opening interview blueprint supports manual budgets, native refinement and
   await plan.getByLabel('Blueprint name', { exact: true }).fill('My interview plan');
   await plan.getByLabel('Interview budget (minutes)', { exact: true }).fill('30');
   await plan.getByRole('button', { name: 'Add section', exact: true }).click();
-  await plan.getByLabel('Section title', { exact: true }).fill('Technical discussion');
-  await plan.getByLabel('Responsible role', { exact: true }).fill('Technical interviewer');
-  await plan.getByLabel('Section budget (minutes)', { exact: true }).fill('40');
-  await plan.getByRole('checkbox', { name: 'Backend engineering', exact: true }).check();
+  await hiring
+    .getByRole('dialog')
+    .getByLabel('Section title', { exact: true })
+    .fill('Technical discussion');
+  await hiring
+    .getByRole('dialog')
+    .getByLabel('Responsible role', { exact: true })
+    .fill('Technical interviewer');
+  await hiring
+    .getByRole('dialog')
+    .getByLabel('Section budget (minutes)', { exact: true })
+    .fill('40');
+  await hiring
+    .getByRole('dialog')
+    .getByRole('checkbox', { name: 'Backend engineering', exact: true })
+    .check();
+  await hiring
+    .getByRole('dialog', { name: 'Technical discussion', exact: true })
+    .getByRole('button', { name: 'Close', exact: true })
+    .click();
   await expect(
     plan.getByText('Known section allocations exceed the overall interview budget.', {
       exact: true,
@@ -214,11 +230,24 @@ test('Opening interview blueprint supports manual budgets, native refinement and
   expect(saved.content.sections).toHaveLength(4);
   expect(saved.analysis.allocatedMinutes).toBe(60);
   await plan.getByRole('button', { name: 'Technical discussion', exact: true }).click();
-  await plan.getByRole('button', { name: 'Move down', exact: true }).click();
+  await hiring.getByRole('dialog').getByRole('button', { name: 'Move down', exact: true }).click();
   await expect.poll(async () => (await getBlueprint()).content.sections[2]?.key).toBe('technical');
+  await hiring
+    .getByRole('dialog', { name: 'Technical discussion', exact: true })
+    .getByRole('button', { name: 'Close', exact: true })
+    .click();
   await expect(plan.getByText(/Handoff at minute/).first()).toBeVisible();
   await hiring.screenshot({ path: '.artifacts/hiring/blueprints/desktop.png', fullPage: true });
+  await plan.getByRole('button', { name: 'Technical discussion', exact: true }).click();
   await hiring.setViewportSize({ width: 390, height: 844 });
+  const sectionPanel = hiring.getByRole('dialog', { name: 'Technical discussion', exact: true });
+  await expect(sectionPanel.getByLabel('Section title', { exact: true })).toHaveValue(
+    'Technical discussion',
+  );
+  await sectionPanel.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(
+    plan.getByRole('button', { name: 'Technical discussion', exact: true }),
+  ).toBeFocused();
   await expect(hiring.getByRole('button', { name: 'Assistant', exact: true })).toBeVisible();
   await hiring.getByRole('button', { name: 'Assistant', exact: true }).click();
   await expect(

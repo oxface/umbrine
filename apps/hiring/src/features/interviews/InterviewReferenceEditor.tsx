@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useForm, useSelector } from '@tanstack/react-form';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { PencilIcon } from 'lucide-react';
+import { PencilIcon, SaveIcon } from 'lucide-react';
 import { useAccount } from '@umbrine/auth';
 import { useTranslation } from '@umbrine/i18n';
 import { Button } from '@umbrine/ui/components/button';
@@ -114,6 +114,7 @@ export function InterviewReferenceEditor({
           </div>
           <SheetFooter>
             <Button disabled={save.isPending || !dirty} onClick={() => save.mutate()}>
+              <SaveIcon aria-hidden="true" />
               {t(($) => $['interviews.saveReference'])}
             </Button>
           </SheetFooter>
