@@ -22,12 +22,14 @@ internal static class MyRoadmapReadEndpoints
                 "/history",
                 (
                     string organizationSlug,
+                    Guid? roadmapId,
                     int? pageIndex,
                     int? pageSize,
                     IMyRoadmap service,
                     CancellationToken cancellationToken
                 ) =>
                     service.HistoryAsync(
+                        roadmapId,
                         new PageRequest(pageIndex ?? 0, pageSize ?? 25),
                         cancellationToken
                     )
@@ -38,6 +40,7 @@ internal static class MyRoadmapReadEndpoints
                 "/objectives",
                 (
                     string organizationSlug,
+                    Guid? roadmapId,
                     int? pageIndex,
                     int? pageSize,
                     string? skillSlug,
@@ -46,6 +49,7 @@ internal static class MyRoadmapReadEndpoints
                     CancellationToken cancellationToken
                 ) =>
                     service.ObjectivesAsync(
+                        roadmapId,
                         new PageRequest(pageIndex ?? 0, pageSize ?? 25),
                         skillSlug,
                         ParseState(state),
@@ -92,6 +96,7 @@ internal static class MyRoadmapReadEndpoints
             "in-progress" => RoadmapObjectiveState.InProgress,
             "self-completed" => RoadmapObjectiveState.SelfCompleted,
             "cancelled" => RoadmapObjectiveState.Cancelled,
+            "accepted" => RoadmapObjectiveState.Accepted,
             _ => throw new GrowthValidationException("collection.state.invalid"),
         };
 }

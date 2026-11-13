@@ -1,4 +1,22 @@
 export default {
+  'growth.roadmap.title-invalid': 'Use a roadmap title of at most 200 characters.',
+  'growth.roadmap.pending-reviews':
+    'Resolve pending objective agreement and completion reviews before closing this roadmap.',
+
+  'growth.review.approver-not-ready':
+    'The designated approver needs an active linked account and objective approval permission.',
+  'growth.review.approver-unavailable':
+    'Choose another active linked person as the objective approver.',
+  'growth.review.agreement-incomplete':
+    'Add a title, planned activities and evidence expectations before requesting agreement.',
+  'growth.review.claim-invalid': 'Check the completion description and selected progress entries.',
+  'growth.review.claim-incomplete':
+    'Describe the completed work and check the selected saved progress before submitting.',
+  'growth.review.explanation-required': 'Enter an assessment explanation.',
+  'growth.review.findings-invalid':
+    'Check the findings, their exact requirements and supporting evidence.',
+  'growth.review.joint-cancellation-required':
+    'Agreed objectives require joint cancellation. That operation is not available yet.',
   'growth.mentoring.kind-invalid': 'Choose Mentor or Reader.',
   'growth.mentoring.participant-unavailable': 'Choose another active, linked organization member.',
   'growth.mentoring.reassign-required':

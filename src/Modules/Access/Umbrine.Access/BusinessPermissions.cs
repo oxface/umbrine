@@ -13,7 +13,7 @@ internal sealed class BusinessPermissions(
     IActorContextAccessor actors,
     TimeProvider clock,
     IOptions<BusinessPermissionCatalog> permissions
-) : IBusinessPermissions
+) : IBusinessPermissions, IBusinessResponsibilityReadiness
 {
     private readonly Dictionary<string, BusinessPermissionDefinition> catalog =
         permissions.Value.Definitions.ToDictionary(x => x.Key, StringComparer.Ordinal);
@@ -44,6 +44,29 @@ internal sealed class BusinessPermissions(
             .Distinct(StringComparer.Ordinal)
             .Order(StringComparer.Ordinal)
             .ToArray();
+    }
+
+    public async Task<bool> IsReadyAsync(
+        Guid userId,
+        string permission,
+        CancellationToken cancellationToken
+    )
+    {
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        var caller = await authorization.RequireMemberAsync(db, cancellationToken);
+        var recipient = await db
+            .Memberships.AsNoTracking()
+            .SingleOrDefaultAsync(
+                x => x.OrganizationId == caller.OrganizationId && x.UserId == userId && x.IsActive,
+                cancellationToken
+            );
+        return recipient is not null
+            && catalog.ContainsKey(permission)
+            && (
+                await Direct(db, recipient).ContainsAsync(permission, cancellationToken)
+                || await AssignedRoles(db, recipient)
+                    .AnyAsync(x => x.Permissions.Contains(permission), cancellationToken)
+            );
     }
 
     private static IQueryable<string> Direct(AccessDbContext db, MembershipRow member) =>

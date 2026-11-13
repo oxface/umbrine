@@ -11,16 +11,34 @@ import { Button } from '@umbrine/ui/components/button';
 import { Trash2Icon } from 'lucide-react';
 import type { Baseline, ObjectiveContent } from './api';
 import { SavedValue } from './SavedValue';
+import { ObjectiveAssessment } from '../objective-reviews/ObjectiveAssessment';
 
 type Props = {
   organizationSlug: string;
   userId: string;
   objective: Objective;
+  reviewActionsDisabled?: boolean;
+  readOnly?: boolean;
 } & (
-  | { sharedPersonSlug: string; details?: never; editing?: never }
+  | {
+      sharedPersonSlug?: string;
+      assignedObjectiveSlug?: never;
+      details?: never;
+      editing?: never;
+      progressActions?: never;
+    }
+  | {
+      assignedObjectiveSlug: string;
+      sharedPersonSlug?: never;
+      details?: never;
+      editing?: never;
+      progressActions?: never;
+    }
   | {
       sharedPersonSlug?: never;
+      assignedObjectiveSlug?: never;
       details: ReactNode;
+      progressActions?: ReactNode;
       editing?: { baselines: Baseline[]; onChange: (content: ObjectiveContent) => void };
     }
 );
@@ -28,12 +46,17 @@ type Props = {
 export function ObjectiveWorkspace({
   organizationSlug,
   sharedPersonSlug,
+  assignedObjectiveSlug,
   details,
+  progressActions,
   editing,
   userId,
   objective,
+  reviewActionsDisabled,
+  readOnly,
 }: Props) {
   const { t } = useTranslation('roadmap');
+  const { t: reviewText } = useTranslation('objectiveReviews');
   return (
     <div className="space-y-4">
       <Badge variant="secondary">{t(($) => $[objective.state])}</Badge>
@@ -85,6 +108,7 @@ export function ObjectiveWorkspace({
                     <SkillReference
                       organizationSlug={organizationSlug}
                       sharedPersonSlug={sharedPersonSlug}
+                      assignedObjectiveSlug={assignedObjectiveSlug}
                       requirement={requirement}
                     />
                     {editing && (
@@ -128,14 +152,37 @@ export function ObjectiveWorkspace({
             label: t(($) => $.progressTab),
             count: objective.content.progress.length,
             content: (
-              <ProgressEntries
-                entries={objective.content.progress}
-                editable={!!editing}
-                onChange={
-                  editing
-                    ? (progress) => editing.onChange({ ...objective.content, progress })
-                    : undefined
+              <div className="space-y-5">
+                <ProgressEntries
+                  entries={objective.content.progress}
+                  editable={!!editing}
+                  onChange={
+                    editing
+                      ? (progress) => editing.onChange({ ...objective.content, progress })
+                      : undefined
+                  }
+                />
+                {progressActions}
+              </div>
+            ),
+          },
+          {
+            value: 'assessment',
+            label: reviewText(($) => $.assessment),
+            content: (
+              <ObjectiveAssessment
+                organizationSlug={organizationSlug}
+                userId={userId}
+                objective={objective}
+                scope={
+                  assignedObjectiveSlug
+                    ? { kind: 'assigned' }
+                    : sharedPersonSlug
+                      ? { kind: 'shared', personSlug: sharedPersonSlug }
+                      : { kind: 'own' }
                 }
+                disabled={reviewActionsDisabled}
+                readOnly={readOnly}
               />
             ),
           },
@@ -146,6 +193,7 @@ export function ObjectiveWorkspace({
               <RoadmapHistory
                 organizationSlug={organizationSlug}
                 sharedPersonSlug={sharedPersonSlug}
+                assignedObjectiveSlug={assignedObjectiveSlug}
                 objectiveSlug={objective.slug}
                 userId={userId}
               />

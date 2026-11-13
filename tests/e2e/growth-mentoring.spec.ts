@@ -134,7 +134,10 @@ test('Mentoring assignments share saved roadmaps with scoped readers and revoke 
     await readerPage.goto(growthOrigin + root + '/shared-roadmaps');
     await readerPage.getByRole('link', { name: 'Review Alex Mentor', exact: true }).click();
     await expect(
-      readerPage.getByText('This employee has not created a roadmap yet.', { exact: false }),
+      readerPage.getByText(
+        'There is no active roadmap. Previous roadmaps remain available in Roadmap history.',
+        { exact: false },
+      ),
     ).toBeVisible();
 
     let skill = await body<Schema['SkillDetail']>(
@@ -200,10 +203,11 @@ test('Mentoring assignments share saved roadmaps with scoped readers and revoke 
       await employee.request.post(api + '/growth/me/roadmap', { headers: employeeHeaders }),
     );
     plan = await body<Schema['RoadmapDetail']>(
-      await employee.request.put(api + '/growth/me/roadmap', {
+      await employee.request.put(`${api}/growth/me/roadmaps/${plan.id}`, {
         headers: employeeHeaders,
         data: {
           expectedVersion: plan.version,
+          title: 'First shared roadmap',
           content: {
             ...plan.content,
             notes: 'Saved planning context shared with mentors.',
@@ -223,7 +227,7 @@ test('Mentoring assignments share saved roadmaps with scoped readers and revoke 
       }),
     );
     let objective = await body<Schema['RoadmapObjectiveDetail']>(
-      await employee.request.post(api + '/growth/me/roadmap/objectives', {
+      await employee.request.post(`${api}/growth/me/roadmaps/${plan.id}/objectives`, {
         headers: employeeHeaders,
       }),
     );
@@ -333,6 +337,47 @@ test('Mentoring assignments share saved roadmaps with scoped readers and revoke 
     expect((await reader.request.get(`${api}/growth/mentoring/${subject.slug}`)).status()).toBe(
       403,
     );
+    await body(
+      await employee.request.post(`${api}/growth/me/roadmaps/${plan.id}/close`, {
+        headers: employeeHeaders,
+        data: { expectedVersion: plan.version },
+      }),
+    );
+    const nextPlan = await body<Schema['RoadmapDetail']>(
+      await employee.request.post(`${api}/growth/me/roadmap`, { headers: employeeHeaders }),
+    );
+    await readerPage.reload();
+    await expect(
+      readerPage.getByText('This roadmap is closed.', { exact: false }).first(),
+    ).toBeVisible();
+    await expect(
+      readerPage.getByRole('dialog', { name: 'Practice rollback', exact: true }),
+    ).toBeVisible();
+    await readerPage
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Close', exact: true })
+      .click();
+    await readerPage.getByRole('link', { name: 'Roadmap history', exact: true }).click();
+    await expect(
+      readerPage.getByRole('link', { name: 'First shared roadmap', exact: true }),
+    ).toBeVisible();
+    await expectNoHorizontalOverflow(readerPage);
+    await readerPage.screenshot({
+      path: info.outputPath('shared-roadmap-history-mobile.png'),
+      fullPage: true,
+    });
+    await readerPage.getByRole('link', { name: 'Active roadmap', exact: true }).click();
+    await expect(
+      readerPage.getByRole('heading', { name: 'Untitled roadmap', exact: true }),
+    ).toBeVisible();
+    expect(new URL(readerPage.url()).searchParams.get('roadmap')).toBe(nextPlan.id);
+    await readerPage.getByRole('link', { name: 'Roadmap history', exact: true }).click();
+    await readerPage.getByRole('link', { name: 'First shared roadmap', exact: true }).click();
+    await readerPage.getByRole('tab', { name: 'Objectives', exact: true }).click();
+    await readerPage.getByRole('link', { name: 'Practice rollback', exact: true }).click();
+    await expect(
+      readerPage.getByRole('dialog', { name: 'Practice rollback', exact: true }),
+    ).toBeVisible();
     await panel
       .getByRole('button', { name: 'Remove Mentoring reader as Reader', exact: true })
       .click();

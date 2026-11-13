@@ -1,4 +1,5 @@
 export default {
+  myReviews: 'My reviews',
   sharedRoadmaps: 'Shared roadmaps',
   mentoring: 'Mentoring',
   requirementChanged:

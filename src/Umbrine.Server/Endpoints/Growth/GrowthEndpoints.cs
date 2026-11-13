@@ -30,6 +30,8 @@ internal static class GrowthEndpoints
         MyAssessmentHistoryEndpoints.Map(framework.MapGroup("/me/assessment-history"));
         MentoringEndpoints.Map(framework.MapGroup("/mentoring"));
         SharedRoadmapEndpoints.Map(framework.MapGroup("/shared-roadmaps"));
+        ObjectiveReviewEndpoints.Map(framework);
+        MyRoadmapsEndpoints.Map(framework.MapGroup("/me/roadmaps"));
         var roadmap = framework.MapGroup("/me/roadmap");
         roadmap
             .MapGet(

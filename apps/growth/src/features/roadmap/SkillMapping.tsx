@@ -11,6 +11,7 @@ import { GapIndicator } from './GapIndicator';
 import { planningGap } from './planning-gap';
 import { roadmapApi, type Baseline, type Requirement } from './api';
 import { sharedRoadmapsApi } from '../mentoring/api';
+import { reviewApi } from '../objective-reviews/api';
 
 export function SkillMapping({
   organizationSlug,
@@ -157,12 +158,14 @@ export function SkillMapping({
 
 export function SkillReference({
   sharedPersonSlug,
+  assignedObjectiveSlug,
   organizationSlug,
   requirement,
   compact = false,
   defaultOpen = false,
 }: {
   sharedPersonSlug?: string;
+  assignedObjectiveSlug?: string;
   organizationSlug: string;
   requirement: Requirement;
   compact?: boolean;
@@ -173,21 +176,30 @@ export function SkillReference({
   const [open, setOpen] = useState(defaultOpen);
   const query = useQuery({
     queryKey: [
-      ...(sharedPersonSlug
-        ? ['growth-shared', account.user.id, organizationSlug, sharedPersonSlug, 'skill']
-        : ['roadmap-skill-source', account.user.id, organizationSlug]),
+      ...(assignedObjectiveSlug
+        ? ['growth-review', account.user.id, organizationSlug, assignedObjectiveSlug, 'skill']
+        : sharedPersonSlug
+          ? ['growth-shared', account.user.id, organizationSlug, sharedPersonSlug, 'skill']
+          : ['roadmap-skill-source', account.user.id, organizationSlug]),
       requirement.skillSlug,
       Number(requirement.revision),
     ],
     queryFn: () =>
-      sharedPersonSlug
-        ? sharedRoadmapsApi.skill(
+      assignedObjectiveSlug
+        ? reviewApi.skill(
             organizationSlug,
-            sharedPersonSlug,
+            assignedObjectiveSlug,
             requirement.skillSlug,
             requirement.revision,
           )
-        : roadmapApi.skill(organizationSlug, requirement.skillSlug, requirement.revision),
+        : sharedPersonSlug
+          ? sharedRoadmapsApi.skill(
+              organizationSlug,
+              sharedPersonSlug,
+              requirement.skillSlug,
+              requirement.revision,
+            )
+          : roadmapApi.skill(organizationSlug, requirement.skillSlug, requirement.revision),
     meta: { errorDisplay: 'inline' },
   });
   const source = query.error ? undefined : query.data?.content;

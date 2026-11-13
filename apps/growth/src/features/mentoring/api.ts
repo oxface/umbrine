@@ -56,12 +56,34 @@ export const mentoringApi = {
 export const sharedRoadmapsApi = {
   list: (organizationSlug: string, query: Page) =>
     unwrap(client.GET(shared, { params: { ...parameters(organizationSlug), query } })),
-  workspace: (organizationSlug: string, personSlug: string) =>
-    unwrap(client.GET(workspace, { params: subject(organizationSlug, personSlug) })),
+  workspace: (organizationSlug: string, personSlug: string, roadmapId?: string) =>
+    roadmapId
+      ? unwrap(
+          client.GET(`${workspace}/roadmaps/{roadmapId}`, {
+            params: { path: { organizationSlug, personSlug, roadmapId } },
+          }),
+        )
+      : unwrap(client.GET(workspace, { params: subject(organizationSlug, personSlug) })),
+  roadmaps: (
+    organizationSlug: string,
+    personSlug: string,
+    query: { pageIndex: number; pageSize: number },
+  ) =>
+    unwrap(
+      client.GET(`${workspace}/roadmaps`, {
+        params: { ...subject(organizationSlug, personSlug), query },
+      }),
+    ),
   objectives: (
     organizationSlug: string,
     personSlug: string,
-    query: { pageIndex: number; pageSize: number; skillSlug?: string; state?: string },
+    query: {
+      pageIndex: number;
+      pageSize: number;
+      skillSlug?: string;
+      state?: string;
+      roadmapId?: string;
+    },
   ) =>
     unwrap(
       client.GET(`${workspace}/objectives`, {
@@ -74,10 +96,19 @@ export const sharedRoadmapsApi = {
         params: { path: { organizationSlug, personSlug, objectiveSlug } },
       }),
     ),
-  history: (organizationSlug: string, personSlug: string, pageIndex: number, pageSize: number) =>
+  history: (
+    organizationSlug: string,
+    personSlug: string,
+    pageIndex: number,
+    pageSize: number,
+    roadmapId?: string,
+  ) =>
     unwrap(
       client.GET(`${workspace}/history`, {
-        params: { ...subject(organizationSlug, personSlug), query: { pageIndex, pageSize } },
+        params: {
+          ...subject(organizationSlug, personSlug),
+          query: { pageIndex, pageSize, roadmapId },
+        },
       }),
     ),
   objectiveHistory: (

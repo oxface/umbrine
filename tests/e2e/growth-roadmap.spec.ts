@@ -121,7 +121,7 @@ test('Personal roadmap keeps provisional sources, pinned skill work and retained
       const page = await context.newPage();
       page.setDefaultTimeout(15_000);
       await page.goto(growthOrigin + root + '/roadmap');
-      await page.getByRole('button', { name: 'Start my roadmap', exact: true }).click();
+      await page.getByRole('button', { name: 'Start roadmap', exact: true }).click();
       await page
         .getByRole('combobox', { name: 'Target profile', exact: true })
         .fill('Senior Backend');
@@ -320,8 +320,8 @@ test('Personal roadmap keeps provisional sources, pinned skill work and retained
           { exact: true },
         ),
       ).toBeVisible();
-      await page.getByRole('button', { name: 'Reopen', exact: true }).click();
       await panel.getByRole('tab', { name: 'Progress', exact: true }).click();
+      await page.getByRole('button', { name: 'Reopen', exact: true }).click();
       await page.getByLabel('Progress notes', { exact: true }).fill('Corrected later notes.');
       await expect
         .poll(
@@ -333,8 +333,8 @@ test('Personal roadmap keeps provisional sources, pinned skill work and retained
             ).content.progress[0].notes,
         )
         .toBe('Corrected later notes.');
-      await panel.getByRole('tab', { name: 'History', exact: true }).click();
-      await panel.locator('summary').filter({ hasText: 'Retained history' }).click();
+      await panel.getByRole('tab', { name: 'Change history', exact: true }).click();
+      await panel.locator('summary').filter({ hasText: 'Retained changes' }).click();
       await page
         .locator('summary')
         .filter({ hasText: 'Self-reported completion recorded' })
@@ -396,6 +396,81 @@ test('Personal roadmap keeps provisional sources, pinned skill work and retained
         path: info.outputPath('roadmap-overview-mobile.png'),
         fullPage: true,
       });
+      await page.getByRole('tab', { name: 'Plan', exact: true }).click();
+      await page.getByLabel('Roadmap title', { exact: true }).fill('2026 rollback development');
+      await expect
+        .poll(
+          async () =>
+            (
+              await body<Schema['MyRoadmapWorkspace']>(
+                await context.request.get(`${api}/me/roadmaps/${saved.id}`),
+              )
+            ).roadmap!.title,
+        )
+        .toBe('2026 rollback development');
+      await page.getByRole('link', { name: 'Active roadmap', exact: true }).click();
+      await expect(
+        page.getByRole('heading', { name: '2026 rollback development', exact: true }),
+      ).toBeVisible();
+      await page.getByRole('tab', { name: 'Plan', exact: true }).click();
+      await expect(page.getByRole('button', { name: 'Close roadmap', exact: true })).toBeEnabled();
+      await page.getByRole('button', { name: 'Close roadmap', exact: true }).click();
+      await page
+        .getByRole('alertdialog')
+        .getByRole('button', { name: 'Close roadmap', exact: true })
+        .click();
+      await expect(page.getByRole('alertdialog')).toHaveCount(0);
+      await expect(page.getByText('This roadmap is closed.', { exact: false })).toBeVisible();
+      await expect(page.getByLabel('Roadmap title', { exact: true })).toHaveCount(0);
+      await page.getByRole('link', { name: 'Active roadmap', exact: true }).click();
+      await page.getByRole('button', { name: 'Start roadmap', exact: true }).click();
+      await expect(page.getByRole('tab', { name: 'Overview', exact: true })).toBeVisible();
+      const next = (
+        await body<Schema['MyRoadmapWorkspace']>(await context.request.get(`${api}/me/roadmap`))
+      ).roadmap!;
+      expect(next.id).not.toBe(saved.id);
+      expect(next.content.baselines).toHaveLength(0);
+      expect(next.content.targetProfile).toBeNull();
+      await page.getByRole('link', { name: 'Roadmap history', exact: true }).click();
+      await expect(
+        page.getByRole('link', { name: '2026 rollback development', exact: true }),
+      ).toBeVisible();
+      await expectNoHorizontalOverflow(page);
+      await page.screenshot({ path: info.outputPath('roadmap-list-mobile.png'), fullPage: true });
+      await page.setViewportSize({ width: 1440, height: 1000 });
+      await page.screenshot({ path: info.outputPath('roadmap-list-desktop.png'), fullPage: true });
+      await page.getByRole('link', { name: '2026 rollback development', exact: true }).click();
+      await page.reload();
+      await expect(
+        page.getByRole('heading', { name: '2026 rollback development', exact: true }),
+      ).toBeVisible();
+      await expect(page.getByText('This roadmap is closed.', { exact: false })).toBeVisible();
+      await page.getByRole('tab', { name: 'Objectives', exact: true }).click();
+      await expect(page.getByRole('button', { name: 'New objective', exact: true })).toHaveCount(0);
+      await page
+        .getByRole('link', { name: 'Practice and document a production rollback', exact: true })
+        .click();
+      await expect(panel).toBeVisible();
+      await expect(panel.getByLabel('Objective title', { exact: true })).toHaveCount(0);
+      await panel.getByRole('tab', { name: 'Progress', exact: true }).click();
+      await expect(panel.getByText('Corrected later notes.', { exact: true })).toBeVisible();
+      await expectNoHorizontalOverflow(page);
+      await page.screenshot({
+        path: info.outputPath('closed-roadmap-objective-desktop.png'),
+        fullPage: true,
+      });
+      await page.setViewportSize({ width: 390, height: 844 });
+      await expectNoHorizontalOverflow(page);
+      await page.screenshot({
+        path: info.outputPath('closed-roadmap-objective-mobile.png'),
+        fullPage: true,
+      });
+      await panel.getByRole('button', { name: 'Close', exact: true }).click();
+      await page.getByRole('link', { name: 'Active roadmap', exact: true }).click();
+      await expect(
+        page.getByRole('heading', { name: 'Untitled roadmap', exact: true }),
+      ).toBeVisible();
+      expect(new URL(page.url()).searchParams.get('roadmap')).toBe(next.id);
     } finally {
       await context.close();
     }

@@ -162,10 +162,14 @@ public sealed class GrowthMentoringTests(FoundationFixture fixture)
         var own = coordinator.GetRequiredService<IMyRoadmap>();
         var plan = await own.CreateAsync(Token);
         plan = await own.SaveAsync(
+            plan.Id,
             new(plan.Content with { Notes = "Saved employee plan" }, plan.Version),
             Token
         );
-        var objective = await own.CreateObjectiveAsync(Token);
+        var objective = await own.CreateObjectiveAsync(
+            (await own.GetAsync(Token)).Roadmap!.Id,
+            Token
+        );
         objective = await own.SaveObjectiveAsync(
             objective.Slug,
             new(
@@ -190,7 +194,9 @@ public sealed class GrowthMentoringTests(FoundationFixture fixture)
         );
         Assert.Equal(
             1,
-            (await shared.ObjectivesAsync(setup.Subject.Slug, new(), null, null, Token)).TotalCount
+            (
+                await shared.ObjectivesAsync(setup.Subject.Slug, null, new(), null, null, Token)
+            ).TotalCount
         );
         Assert.Equal(
             objective.Content.Title,
@@ -198,7 +204,10 @@ public sealed class GrowthMentoringTests(FoundationFixture fixture)
                 .Content
                 .Title
         );
-        Assert.Equal(2, (await shared.HistoryAsync(setup.Subject.Slug, new(), Token)).TotalCount);
+        Assert.Equal(
+            2,
+            (await shared.HistoryAsync(setup.Subject.Slug, null, new(), Token)).TotalCount
+        );
         Assert.Equal(
             2,
             (
@@ -266,7 +275,7 @@ public sealed class GrowthMentoringTests(FoundationFixture fixture)
             Token
         );
         await Assert.ThrowsAsync<GrowthNotFoundException>(() =>
-            shared.HistoryAsync(setup.Subject.Slug, new(), Token)
+            shared.HistoryAsync(setup.Subject.Slug, null, new(), Token)
         );
         await assignments.ChangeAsync(
             setup.Subject.Slug,
@@ -332,6 +341,7 @@ public sealed class GrowthMentoringTests(FoundationFixture fixture)
         var own = admin.GetRequiredService<IMyRoadmap>();
         var plan = await own.CreateAsync(Token);
         plan = await own.SaveAsync(
+            plan.Id,
             new(
                 plan.Content with
                 {
@@ -341,7 +351,11 @@ public sealed class GrowthMentoringTests(FoundationFixture fixture)
             ),
             Token
         );
-        await own.SaveAsync(new(plan.Content with { Baselines = [] }, plan.Version), Token);
+        await own.SaveAsync(
+            plan.Id,
+            new(plan.Content with { Baselines = [] }, plan.Version),
+            Token
+        );
         skill = await skills.ReviseAsync(skill.Slug, skill.Version, Token);
         skill = await skills.PublishAsync(skill.Slug, skill.Version, Token);
         skill = await skills.ReviseAsync(skill.Slug, skill.Version, Token);
@@ -467,6 +481,78 @@ public sealed class GrowthMentoringTests(FoundationFixture fixture)
                     ).Participants
                 )
                 .IsAvailable
+        );
+    }
+
+    [Fact]
+    public async Task SharedRoadmap_ClosedHistory_RechecksAssignmentAndScopesEveryPlanToItsPerson()
+    {
+        var setup = await SetupAsync();
+        await GrantAsync(setup, setup.Mentor, GrowthPermissions.ViewAssignedRoadmaps);
+        await using var owner = fixture.Services(setup.Owner, setup.Organization.Id);
+        var assignments = owner.GetRequiredService<IMentoringAssignments>();
+        var set = await assignments.ChangeAsync(
+            setup.Subject.Slug,
+            new(setup.Mentor, RoadmapParticipantKind.Mentor, true, 0),
+            Token
+        );
+        var own = owner.GetRequiredService<IMyRoadmap>();
+        var first = await own.CreateAsync(Token);
+        var objective = await own.CreateObjectiveAsync(first.Id, Token);
+        await own.CloseAsync(first.Id, first.Version, Token);
+        var next = await own.CreateAsync(Token);
+        await using var mentor = fixture.Services(setup.Mentor, setup.Organization.Id);
+        var shared = mentor.GetRequiredService<ISharedRoadmaps>();
+        Assert.Equal(next.Id, (await shared.GetAsync(setup.Subject.Slug, Token)).Roadmap!.Id);
+        Assert.Equal(2, (await shared.RoadmapsAsync(setup.Subject.Slug, new(), Token)).TotalCount);
+        Assert.Equal(
+            RoadmapState.Closed,
+            (await shared.GetRoadmapAsync(setup.Subject.Slug, first.Id, Token)).Roadmap!.State
+        );
+        Assert.Equal(
+            objective.Slug,
+            Assert
+                .Single(
+                    (
+                        await shared.ObjectivesAsync(
+                            setup.Subject.Slug,
+                            first.Id,
+                            new(),
+                            null,
+                            null,
+                            Token
+                        )
+                    ).Items
+                )
+                .Slug
+        );
+        Assert.Empty(
+            (await shared.ObjectivesAsync(setup.Subject.Slug, null, new(), null, null, Token)).Items
+        );
+        Assert.Contains(
+            (await shared.HistoryAsync(setup.Subject.Slug, first.Id, new(), Token)).Items,
+            x => x.Action == "roadmap.closed"
+        );
+        Assert.Equal(
+            first.Id,
+            (await shared.GetObjectiveAsync(setup.Subject.Slug, objective.Slug, Token)).RoadmapId
+        );
+        await Assert.ThrowsAsync<GrowthNotFoundException>(() =>
+            shared.GetRoadmapAsync(setup.Subject.Slug, Guid.NewGuid(), Token)
+        );
+        await assignments.ChangeAsync(
+            setup.Subject.Slug,
+            new(setup.Mentor, RoadmapParticipantKind.Mentor, false, set.Version),
+            Token
+        );
+        await Assert.ThrowsAsync<GrowthNotFoundException>(() =>
+            shared.RoadmapsAsync(setup.Subject.Slug, new(), Token)
+        );
+        await Assert.ThrowsAsync<GrowthNotFoundException>(() =>
+            shared.GetRoadmapAsync(setup.Subject.Slug, first.Id, Token)
+        );
+        await Assert.ThrowsAsync<GrowthNotFoundException>(() =>
+            shared.GetObjectiveAsync(setup.Subject.Slug, objective.Slug, Token)
         );
     }
 

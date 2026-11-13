@@ -3,7 +3,7 @@ import { useRoadmapOptions } from './useRoadmapOptions';
 import { ToggleGroup, ToggleGroupItem } from '@umbrine/ui/components/toggle-group';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { useMutation, useQuery, useQueries } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueries, useQueryClient } from '@tanstack/react-query';
 import { useTable, type ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from '@umbrine/i18n';
 import { Button } from '@umbrine/ui/components/button';
@@ -21,26 +21,38 @@ import { CollectionResults } from '@umbrine/ui/components/collection-results';
 import { collectionTableFeatures } from '@umbrine/ui/lib/collection-table';
 import { useServerCollection } from '@umbrine/ui/hooks/use-server-collection';
 import { roadmapApi, type Baseline, type ObjectiveState } from './api';
-const states: ObjectiveState[] = ['planned', 'in-progress', 'self-completed', 'cancelled'];
+const states: ObjectiveState[] = [
+  'planned',
+  'in-progress',
+  'self-completed',
+  'accepted',
+  'cancelled',
+];
 export function RoadmapObjectives({
   organizationSlug,
   userId,
   objectiveSlug,
   baselines,
   sharedPersonSlug,
+  roadmapId,
+  readOnly = false,
 }: {
   organizationSlug: string;
   userId: string;
   objectiveSlug?: string;
   baselines: Baseline[];
   sharedPersonSlug?: string;
+  roadmapId: string;
+  readOnly?: boolean;
 }) {
   const { t } = useTranslation('roadmap');
+  const { t: reviewText } = useTranslation('objectiveReviews');
   const navigate = useNavigate();
   const list = useServerCollection();
+  const writable = !sharedPersonSlug && !readOnly;
   const prefix = sharedPersonSlug
-    ? ['growth-shared', userId, organizationSlug, sharedPersonSlug, 'objectives']
-    : ['growth-objectives', userId, organizationSlug];
+    ? ['growth-shared', userId, organizationSlug, sharedPersonSlug, 'objectives', roadmapId]
+    : ['growth-objectives', userId, organizationSlug, roadmapId];
   const loadObjectives = (query: {
     pageIndex: number;
     pageSize: number;
@@ -48,8 +60,8 @@ export function RoadmapObjectives({
     skillSlug?: string;
   }) =>
     sharedPersonSlug
-      ? sharedRoadmapsApi.objectives(organizationSlug, sharedPersonSlug, query)
-      : roadmapApi.objectives(organizationSlug, query);
+      ? sharedRoadmapsApi.objectives(organizationSlug, sharedPersonSlug, { ...query, roadmapId })
+      : roadmapApi.objectives(organizationSlug, { ...query, roadmapId });
 
   const [today, setToday] = useState(() => new Date().toLocaleDateString('en-CA'));
   useEffect(() => {
@@ -76,6 +88,10 @@ export function RoadmapObjectives({
         ? sharedRoadmapsApi.objective(organizationSlug, sharedPersonSlug, objectiveSlug!)
         : roadmapApi.objective(organizationSlug, objectiveSlug!),
     enabled: !!objectiveSlug,
+    select: (record) => {
+      if (record.roadmapId !== roadmapId) throw new Error(t(($) => $.unavailable));
+      return record;
+    },
     meta: { errorDisplay: 'inline' },
   });
   const openObjective = (slug?: string) =>
@@ -83,12 +99,22 @@ export function RoadmapObjectives({
       ? navigate({
           to: '/organizations/$organizationSlug/shared-roadmaps/$personSlug',
           params: { organizationSlug, personSlug: sharedPersonSlug },
-          search: (previous) => ({ ...previous, tab: 'objectives', objective: slug }),
+          search: (previous) => ({
+            ...previous,
+            roadmap: roadmapId,
+            tab: 'objectives',
+            objective: slug,
+          }),
         })
       : navigate({
           to: '/organizations/$organizationSlug/roadmap',
           params: { organizationSlug },
-          search: (previous) => ({ ...previous, tab: 'objectives', objective: slug }),
+          search: (previous) => ({
+            ...previous,
+            roadmap: roadmapId,
+            tab: 'objectives',
+            objective: slug,
+          }),
         });
   const [skill, setSkill] = useState('');
   const query = useQuery({
@@ -110,7 +136,7 @@ export function RoadmapObjectives({
         className="block wrap-break-word font-medium text-primary hover:underline"
         to="/organizations/$organizationSlug/shared-roadmaps/$personSlug"
         params={{ organizationSlug, personSlug: sharedPersonSlug }}
-        search={{ tab: 'objectives', objective: row.slug }}
+        search={{ roadmap: roadmapId, tab: 'objectives', objective: row.slug }}
       >
         {name(row)}
       </Link>
@@ -119,7 +145,7 @@ export function RoadmapObjectives({
         className="block wrap-break-word font-medium text-primary hover:underline"
         to="/organizations/$organizationSlug/roadmap"
         params={{ organizationSlug }}
-        search={{ tab: 'objectives', objective: row.slug }}
+        search={{ roadmap: roadmapId, tab: 'objectives', objective: row.slug }}
       >
         {name(row)}
       </Link>
@@ -130,7 +156,10 @@ export function RoadmapObjectives({
     {
       id: 'state',
       header: t(($) => $.state),
-      accessorFn: (row) => t(($) => $[row.state]),
+      accessorFn: (row) =>
+        row.assessmentStatus && row.assessmentStatus !== 'Draft'
+          ? `${t(($) => $[row.state])} · ${reviewText(($) => $[row.assessmentStatus!])}`
+          : t(($) => $[row.state]),
       enableSorting: false,
     },
     {
@@ -155,15 +184,19 @@ export function RoadmapObjectives({
     <section className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2>{t(($) => $.objectives)}</h2>
-        {!sharedPersonSlug && (
-          <CreateObjective organizationSlug={organizationSlug} onCreated={openObjective} />
+        {writable && (
+          <CreateObjective
+            roadmapId={roadmapId}
+            organizationSlug={organizationSlug}
+            onCreated={openObjective}
+          />
         )}
       </div>
       <p className="text-sm text-muted-foreground">
-        {t(($) => (sharedPersonSlug ? $.backlogReadHelp : $.backlogHelp))}
+        {t(($) => (!writable ? $.backlogReadHelp : $.backlogHelp))}
       </p>
       <div
-        className="grid grid-cols-2 gap-3 lg:grid-cols-4"
+        className="grid grid-cols-2 gap-3 lg:grid-cols-5"
         role="group"
         aria-label={t(($) => $.state)}
       >
@@ -217,6 +250,13 @@ export function RoadmapObjectives({
                         <Badge variant="secondary" className="h-auto whitespace-normal">
                           {t(($) => $[row.state])}
                         </Badge>
+                        {row.assessmentStatus &&
+                          row.assessmentStatus !== 'Draft' &&
+                          row.state !== 'accepted' && (
+                            <Badge variant="outline">
+                              {reviewText(($) => $[row.assessmentStatus!])}
+                            </Badge>
+                          )}
                         {recordLink(row)}
                         <p className="text-sm text-muted-foreground">
                           {row.dueOn ?? t(($) => $.noDeadline)}
@@ -256,7 +296,11 @@ export function RoadmapObjectives({
       {objectiveSlug && (
         <RecordPanel
           title={detail.data?.content.title || t(($) => $.untitled)}
-          description={t(($) => $.selfReported)}
+          description={
+            detail.data?.state === 'accepted'
+              ? reviewText(($) => $.authorityHelp)
+              : t(($) => $.selfReported)
+          }
           guardClose={false}
           onClose={() => {
             void openObjective();
@@ -270,6 +314,7 @@ export function RoadmapObjectives({
                   userId={userId}
                   sharedPersonSlug={sharedPersonSlug}
                   objective={objective}
+                  readOnly
                 />
               ) : (
                 <ObjectiveEditor
@@ -278,6 +323,7 @@ export function RoadmapObjectives({
                   userId={userId}
                   baselines={baselines}
                   initial={objective}
+                  readOnly={readOnly}
                 />
               )
             }
@@ -289,16 +335,22 @@ export function RoadmapObjectives({
 }
 
 function CreateObjective({
+  roadmapId,
   organizationSlug,
   onCreated,
 }: {
   organizationSlug: string;
+  roadmapId: string;
   onCreated: (slug: string) => Promise<void>;
 }) {
   const { t } = useTranslation('roadmap');
+  const client = useQueryClient();
   const create = useMutation({
-    mutationFn: () => roadmapApi.createObjective(organizationSlug),
-    onSuccess: (record) => onCreated(record.slug),
+    mutationFn: () => roadmapApi.createObjective(organizationSlug, roadmapId),
+    onSuccess: async (record) => {
+      await client.invalidateQueries({ queryKey: ['growth-objectives'] });
+      await onCreated(record.slug);
+    },
     meta: { errorDisplay: 'inline' },
   });
   return (

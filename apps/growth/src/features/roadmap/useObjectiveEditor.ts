@@ -7,7 +7,12 @@ export type ObjectiveAction =
   | { kind: 'start' | 'reopen' }
   | { kind: 'complete'; description: string }
   | { kind: 'cancel'; reason: string };
-export function useObjectiveEditor(organizationSlug: string, userId: string, initial: Objective) {
+export function useObjectiveEditor(
+  organizationSlug: string,
+  userId: string,
+  initial: Objective,
+  readOnly = false,
+) {
   const client = useQueryClient();
   const action = useMutation({
     mutationFn: (request: ObjectiveAction): Promise<Objective> => {
@@ -27,15 +32,24 @@ export function useObjectiveEditor(organizationSlug: string, userId: string, ini
   });
   const editor = useRecordEditor({
     initial,
-    editable: !action.isPending && (initial.state === 'planned' || initial.state === 'in-progress'),
+    editable:
+      !readOnly &&
+      !action.isPending &&
+      (initial.state === 'planned' || initial.state === 'in-progress'),
     queryKey: ['growth-objective', userId, organizationSlug, initial.slug],
     historyKey: ['growth-objective-history', userId, organizationSlug, initial.slug],
     valuesOf: (record: Objective) => ({ content: record.content }),
     saveRecord: (values, record) =>
       roadmapApi.saveObjective(organizationSlug, record.slug, values.content, record.version),
     loadRecord: () => roadmapApi.objective(organizationSlug, initial.slug),
-    onSaved: () =>
-      client.invalidateQueries({ queryKey: ['growth-objectives', userId, organizationSlug] }),
+    onSaved: async () => {
+      await Promise.all([
+        client.invalidateQueries({ queryKey: ['growth-objectives', userId, organizationSlug] }),
+        client.invalidateQueries({
+          queryKey: ['growth-own-review', userId, organizationSlug, initial.slug],
+        }),
+      ]);
+    },
   });
   const resetAction = action.reset;
   useEffect(() => {

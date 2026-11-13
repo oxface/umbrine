@@ -30,10 +30,10 @@ export default {
   unavailableCount: '{{count}} unavailable',
   unavailableHelp:
     'This participant is inactive or their account link changed. Remove the old assignment before adding a replacement.',
-  started: 'Started',
-  notStarted: 'Not started',
+  started: 'Active roadmap',
+  notStarted: 'No active roadmap',
   notStartedHelp:
-    'This employee has not created a roadmap yet. Assignments are ready when they do.',
+    'There is no active roadmap. Previous roadmaps remain available in Roadmap history.',
   roadmap: 'Roadmap',
   manage: 'Manage',
   managePerson: 'Manage participants for {{name}}',

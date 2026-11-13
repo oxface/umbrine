@@ -2,7 +2,7 @@
 
 This increment adds the access foundation for the [employee–mentor loop](02-first-internal-journey.md).
 Coordinators assign multiple mentors/readers, employees can inspect their participants, and assigned
-people can follow saved roadmaps. Objective agreement, completion claims, feedback publication,
+people can follow saved roadmaps. The [objective-review increment](03-objective-review-implementation.md) adds separate scoped approver assignments, agreement and completion claims. General feedback publication,
 independent starting-level confirmation, formal reviews and Growth assistants remain later work.
 Self-completion and starting levels retain their provisional meanings.
 
@@ -10,7 +10,8 @@ Self-completion and starting levels retain their provisional meanings.
 
 Growth owns `roadmap_participant_sets` and `roadmap_participants`. A set belongs to an applied
 Personnel person within the selected organization, independently of whether they have an account
-or roadmap. Reads and assignment changes never create a roadmap. The participant-set version is
+or roadmap. Assignments govern the person’s active and closed roadmaps; closing or starting a plan
+does not recreate or transfer these relationships. Reads and assignment changes never create a roadmap. The participant-set version is
 independent of the plan/objective versions, so assignment edits do not conflict with employee work.
 
 A participant records its kind (Mentor or Reader), explicit account ID, linked Personnel person ID
@@ -70,7 +71,7 @@ assignment alone is insufficient, without claiming to inspect another user's eff
 | --- | --- | --- |
 | `IMentoringAssignments` | `/mentoring` | Search/page coordination summaries; get a participant set, eligible candidate page and assignment history; change a participant with the expected set version. |
 | `IMyRoadmapParticipants` | `/me/roadmap/participants` | Read the current employee's participants using existing own-roadmap admission. |
-| `ISharedRoadmaps` | `/shared-roadmaps` | Search/page only assigned employees; read one workspace, objectives, retained history and contextual published definitions. |
+| `ISharedRoadmaps` | `/shared-roadmaps` | Search/page only assigned employees; read the active workspace or a retained plan by ID, page all assigned-person roadmaps, and read objectives, changes and contextual published definitions. |
 
 The write endpoint uses the existing organization/CSRF boundary. Other-person mutation methods are
 absent: `IMyRoadmap` still derives its owner from the actor. Own/shared objective lists reuse the

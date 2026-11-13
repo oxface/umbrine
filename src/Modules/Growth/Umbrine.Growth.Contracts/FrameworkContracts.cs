@@ -8,6 +8,7 @@ public static class GrowthPermissions
     public const string ManageOwnRoadmap = "growth.roadmap.manage-own";
     public const string CoordinateMentoring = "growth.mentoring.coordinate";
     public const string ViewAssignedRoadmaps = "growth.roadmap.view-assigned";
+    public const string ApproveAssignedObjectives = "growth.objective.approve-assigned";
     public const string ViewFramework = "growth.framework.view";
     public const string MaintainFramework = "growth.framework.maintain";
 }

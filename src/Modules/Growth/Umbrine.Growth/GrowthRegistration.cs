@@ -6,6 +6,7 @@ using Umbrine.Growth.Auditing;
 using Umbrine.Growth.Contracts;
 using Umbrine.Growth.Framework;
 using Umbrine.Growth.Mentoring;
+using Umbrine.Growth.ObjectiveReviews;
 using Umbrine.Growth.Persistence;
 using Umbrine.Growth.Roadmaps;
 
@@ -39,6 +40,25 @@ public static class GrowthRegistration
             new BusinessPermissionDefinition(GrowthPermissions.ViewAssignedRoadmaps)
         );
         services.AddScoped<MentoringAccess>();
+        services.AddSingleton(
+            new BusinessPermissionDefinition(GrowthPermissions.ApproveAssignedObjectives)
+        );
+        services.AddScoped<ObjectiveReviews.ObjectiveReviews>();
+        services.AddScoped<IMyObjectiveReviews>(provider =>
+            provider.GetRequiredService<ObjectiveReviews.ObjectiveReviews>()
+        );
+        services.AddScoped<IAssignedObjectiveReviews>(provider =>
+            provider.GetRequiredService<ObjectiveReviews.ObjectiveReviews>()
+        );
+        services.AddScoped<ISharedObjectiveReviews>(provider =>
+            provider.GetRequiredService<ObjectiveReviews.ObjectiveReviews>()
+        );
+        services.AddScoped<IObjectiveApprovers>(provider =>
+            provider.GetRequiredService<ObjectiveReviews.ObjectiveReviews>()
+        );
+        services.AddScoped<IMyObjectiveReviewWork>(provider =>
+            provider.GetRequiredService<ObjectiveReviews.ObjectiveReviews>()
+        );
         services.AddScoped<ParticipantDirectory>();
         services.AddScoped<IMentoringAssignments, MentoringAssignments>();
         services.AddScoped<IMyRoadmapParticipants, MyRoadmapParticipants>();

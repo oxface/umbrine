@@ -39,7 +39,7 @@ internal sealed class MentoringAssignments(
             .ToDictionaryAsync(x => x.PersonId, cancellationToken);
         var started = await db
             .Roadmaps.AsNoTracking()
-            .Where(x => ids.Contains(x.PersonId))
+            .Where(x => ids.Contains(x.PersonId) && x.State == RoadmapState.Active)
             .Select(x => x.PersonId)
             .ToArrayAsync(cancellationToken);
         var items = window

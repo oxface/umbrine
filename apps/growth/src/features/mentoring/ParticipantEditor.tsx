@@ -24,6 +24,7 @@ import {
 import { mentoringApi, type Participant, type ParticipantKind, type ParticipantSet } from './api';
 import { ParticipantList } from './ParticipantList';
 import { AssignmentHistory } from './AssignmentHistory';
+import { ObjectiveApprovers } from '../objective-reviews/ObjectiveApprovers';
 
 export function ParticipantEditor({
   organizationSlug,
@@ -37,6 +38,7 @@ export function ParticipantEditor({
   onClose: () => void;
 }) {
   const { t } = useTranslation('mentoring');
+  const { t: reviewText } = useTranslation('objectiveReviews');
   const client = useQueryClient();
   const queryKey = ['growth-participants', userId, organizationSlug, personSlug];
   const query = useQuery({
@@ -126,6 +128,17 @@ export function ParticipantEditor({
                         }}
                       />
                     </div>
+                  ),
+                },
+                {
+                  value: 'approvers',
+                  label: reviewText(($) => $.assignment),
+                  content: (
+                    <ObjectiveApprovers
+                      organizationSlug={organizationSlug}
+                      personSlug={personSlug}
+                      userId={userId}
+                    />
                   ),
                 },
                 {

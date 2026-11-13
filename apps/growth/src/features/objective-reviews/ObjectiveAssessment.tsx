@@ -1,0 +1,162 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { RefreshCwIcon } from 'lucide-react';
+import { useTranslation } from '@umbrine/i18n';
+import { Badge } from '@umbrine/ui/components/badge';
+import { Button } from '@umbrine/ui/components/button';
+import { QueryContent } from '@umbrine/ui/components/query-content';
+import type { Objective } from '../roadmap/api';
+import { reviewApi, reviewKey, type ReviewScope } from './api';
+import { OwnAssessment } from './OwnAssessment';
+import { ReviewHistory, AgreementSnapshot } from './ReviewHistory';
+import { ReviewDecision } from './ReviewDecision';
+
+export function ObjectiveAssessment({
+  organizationSlug,
+  userId,
+  objective,
+  scope,
+  disabled = false,
+  readOnly = false,
+}: {
+  organizationSlug: string;
+  userId: string;
+  objective: Objective;
+  scope: ReviewScope;
+  disabled?: boolean;
+  readOnly?: boolean;
+}) {
+  const { t } = useTranslation('objectiveReviews');
+  const { t: roadmapText } = useTranslation('roadmap');
+  const client = useQueryClient();
+  const key = reviewKey(userId, organizationSlug, objective.slug, scope);
+  const query = useQuery({
+    queryKey: key,
+    queryFn: () =>
+      scope.kind === 'own'
+        ? reviewApi.mine(organizationSlug, objective.slug)
+        : scope.kind === 'shared'
+          ? reviewApi.shared(organizationSlug, scope.personSlug, objective.slug)
+          : reviewApi.assigned(organizationSlug, objective.slug).then((result) => result.review),
+    meta: { errorDisplay: 'inline' },
+  });
+  const refresh = async () => {
+    if (scope.kind === 'shared') {
+      await client.invalidateQueries({
+        queryKey: ['growth-shared', userId, organizationSlug, scope.personSlug],
+      });
+      return;
+    }
+    await Promise.all([
+      client.invalidateQueries({ queryKey: key }),
+      client.invalidateQueries({ queryKey: ['growth-review-work', userId, organizationSlug] }),
+      client.invalidateQueries({
+        queryKey: ['growth-objective', userId, organizationSlug, objective.slug],
+      }),
+      client.invalidateQueries({ queryKey: ['growth-objectives', userId, organizationSlug] }),
+      ...(scope.kind === 'assigned'
+        ? [
+            client.invalidateQueries({
+              queryKey: ['growth-review', userId, organizationSlug, objective.slug, 'workspace'],
+            }),
+          ]
+        : []),
+    ]);
+  };
+  return (
+    <QueryContent state={query} loading={t(($) => $.loading)}>
+      {(review) => {
+        const agreement = review.agreementRequests.find(
+          (item) => item.id === review.currentAgreementId,
+        );
+        const pending = review.status === 'AgreementPending' || review.status === 'ClaimPending';
+        return (
+          <div className="space-y-5">
+            {review.isRoadmapClosed && (
+              <p className="text-sm text-muted-foreground">{roadmapText(($) => $.closedHelp)}</p>
+            )}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <Badge
+                variant={
+                  review.status === 'ClaimReturned' || review.status === 'AgreementReturned'
+                    ? 'destructive'
+                    : 'secondary'
+                }
+              >
+                {t(($) => $[review.status])}
+              </Badge>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={query.isFetching}
+                onClick={() => void refresh()}
+              >
+                <RefreshCwIcon aria-hidden="true" />
+                {t(($) => $.refresh)}
+              </Button>
+            </div>
+            <dl className="space-y-2 text-sm">
+              <div>
+                <dt className="text-muted-foreground">{t(($) => $.reference)}</dt>
+                <dd className="break-all font-mono">{objective.slug}</dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground">{t(($) => $.approver)}</dt>
+                <dd>{review.approver?.actor.displayName ?? t(($) => $.unassigned)}</dd>
+              </div>
+            </dl>
+            {review.approver && !review.approver.isReady && (
+              <p className="text-sm text-destructive">{t(($) => $.notReady)}</p>
+            )}
+            <p className="text-sm text-muted-foreground">{t(($) => $.authorityHelp)}</p>
+            {agreement && !(scope.kind === 'assigned' && pending) && (
+              <details className="rounded-lg border border-border p-4">
+                <summary className="cursor-pointer font-medium">{t(($) => $.agreement)}</summary>
+                <div className="mt-4">
+                  <AgreementSnapshot
+                    organizationSlug={organizationSlug}
+                    objectiveSlug={objective.slug}
+                    scope={scope}
+                    agreement={agreement}
+                  />
+                </div>
+              </details>
+            )}
+            {scope.kind === 'own' && (
+              <OwnAssessment
+                organizationSlug={organizationSlug}
+                userId={userId}
+                objective={objective}
+                review={review}
+                disabled={disabled || readOnly || review.isRoadmapClosed}
+                readOnly={readOnly}
+                fetching={query.isFetching}
+                onSaved={refresh}
+              />
+            )}
+            {scope.kind === 'assigned' && pending && !review.isRoadmapClosed && (
+              <ReviewDecision
+                organizationSlug={organizationSlug}
+                objectiveSlug={objective.slug}
+                userId={userId}
+                review={review}
+                onSaved={refresh}
+                reload={async () => {
+                  const fresh = await query.refetch();
+                  if (!fresh.data || fresh.error) throw fresh.error;
+                  return fresh.data;
+                }}
+              />
+            )}
+            {scope.kind === 'shared' && <p className="text-sm">{t(($) => $.readonly)}</p>}
+            <ReviewHistory
+              organizationSlug={organizationSlug}
+              objectiveSlug={objective.slug}
+              scope={scope}
+              review={review}
+            />
+          </div>
+        );
+      }}
+    </QueryContent>
+  );
+}

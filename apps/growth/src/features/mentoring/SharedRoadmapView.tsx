@@ -1,3 +1,7 @@
+import { Navigate } from '@tanstack/react-router';
+import { RoadmapHeading } from '../roadmap/RoadmapHeading';
+import { RoadmapArchive } from '../roadmap/RoadmapArchive';
+import { RoadmapNavigation } from '../roadmap/RoadmapNavigation';
 import { RoadmapWorkspace } from '../roadmap/RoadmapWorkspace';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect } from 'react';
@@ -18,18 +22,39 @@ export function SharedRoadmapView({
   personSlug,
   sections,
   objectiveSlug,
+  roadmapId,
+  showHistory = false,
 }: {
   organizationSlug: string;
   personSlug: string;
   sections: RecordSectionControl;
   objectiveSlug?: string;
+  roadmapId?: string;
+  showHistory?: boolean;
 }) {
   const { t } = useTranslation('mentoring');
   const access = useMentoringAccess(organizationSlug);
   const { lost, revoke, retry } = useSharedReadGuard(access.userId, organizationSlug, personSlug);
   const query = useQuery({
-    queryKey: ['growth-shared', access.userId, organizationSlug, personSlug, 'workspace'],
-    queryFn: () => sharedRoadmapsApi.workspace(organizationSlug, personSlug),
+    queryKey: [
+      'growth-shared',
+      access.userId,
+      organizationSlug,
+      personSlug,
+      'workspace',
+      roadmapId,
+      ...(roadmapId ? [] : [objectiveSlug]),
+    ],
+    staleTime: 0,
+    refetchOnMount: 'always',
+    queryFn: async () => {
+      const selected =
+        !roadmapId && objectiveSlug
+          ? (await sharedRoadmapsApi.objective(organizationSlug, personSlug, objectiveSlug))
+              .roadmapId
+          : roadmapId;
+      return sharedRoadmapsApi.workspace(organizationSlug, personSlug, selected);
+    },
     enabled: access.read && !lost,
     meta: { errorDisplay: 'inline' },
   });
@@ -38,7 +63,7 @@ export function SharedRoadmapView({
   }, [access.query.isSuccess, access.read, query.data, revoke]);
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0 flex-1">
           <h1>{t(($) => $.sharedRoadmaps)}</h1>
           <p>{t(($) => $.readOnlyHelp)}</p>
@@ -48,7 +73,7 @@ export function SharedRoadmapView({
             <LockKeyholeIcon aria-hidden="true" className="mr-1 size-3" />
             {t(($) => $.readOnly)}
           </Badge>
-          {access.read && !lost && (
+          {access.read && !lost && !showHistory && (
             <Button
               variant="outline"
               disabled={query.isFetching}
@@ -74,6 +99,13 @@ export function SharedRoadmapView({
         </div>
       )}
       {access.read && !lost && (
+        <RoadmapNavigation
+          organizationSlug={organizationSlug}
+          sharedPersonSlug={personSlug}
+          history={showHistory}
+        />
+      )}
+      {access.read && !lost && showHistory && (
         <QueryContent
           state={{ ...query, data: query.isFetchedAfterMount ? query.data : undefined }}
           loading={t(($) => $.loading)}
@@ -81,24 +113,62 @@ export function SharedRoadmapView({
           {(workspace) => (
             <>
               <h2>{t(($) => $.sharedWith, { name: workspace.displayName })}</h2>
-              {workspace.roadmap ? (
-                <RoadmapWorkspace
-                  organizationSlug={organizationSlug}
-                  userId={access.userId}
-                  sharedPersonSlug={personSlug}
-                  content={workspace.roadmap.content}
-                  sections={sections}
-                  objectiveSlug={objectiveSlug}
-                  participants={<ParticipantList participants={workspace.participants} />}
-                />
-              ) : (
-                <>
-                  <p>{t(($) => $.notStartedHelp)}</p>
-                  <ParticipantList participants={workspace.participants} />
-                </>
-              )}
+              <RoadmapArchive
+                organizationSlug={organizationSlug}
+                sharedPersonSlug={personSlug}
+                userId={access.userId}
+              />
             </>
           )}
+        </QueryContent>
+      )}
+      {access.read && !lost && !showHistory && (
+        <QueryContent
+          state={{ ...query, data: query.isFetchedAfterMount ? query.data : undefined }}
+          loading={t(($) => $.loading)}
+        >
+          {(workspace) =>
+            workspace.roadmap && !roadmapId ? (
+              <Navigate
+                to="/organizations/$organizationSlug/shared-roadmaps/$personSlug"
+                params={{ organizationSlug, personSlug }}
+                search={{
+                  roadmap: workspace.roadmap.id,
+                  objective: objectiveSlug,
+                  tab: sections.value,
+                }}
+                replace
+              />
+            ) : (
+              <>
+                <h2>{t(($) => $.sharedWith, { name: workspace.displayName })}</h2>
+                {workspace.roadmap ? (
+                  <>
+                    <RoadmapHeading
+                      title={workspace.roadmap.title}
+                      state={workspace.roadmap.state}
+                    />
+                    <RoadmapWorkspace
+                      organizationSlug={organizationSlug}
+                      userId={access.userId}
+                      sharedPersonSlug={personSlug}
+                      content={workspace.roadmap.content}
+                      roadmapId={workspace.roadmap.id}
+                      readOnly
+                      sections={sections}
+                      objectiveSlug={objectiveSlug}
+                      participants={<ParticipantList participants={workspace.participants} />}
+                    />
+                  </>
+                ) : (
+                  <>
+                    <p>{t(($) => $.notStartedHelp)}</p>
+                    <ParticipantList participants={workspace.participants} />
+                  </>
+                )}
+              </>
+            )
+          }
         </QueryContent>
       )}
     </div>

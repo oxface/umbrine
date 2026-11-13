@@ -1,5 +1,7 @@
 import { CheckCheckIcon, PlayIcon, RotateCcwIcon, XIcon } from 'lucide-react';
 import { useForm, useSelector } from '@tanstack/react-form';
+import { useQuery } from '@tanstack/react-query';
+import { reviewApi } from '../objective-reviews/api';
 import { useTranslation } from '@umbrine/i18n';
 import { Button } from '@umbrine/ui/components/button';
 import { FormTextField } from '@umbrine/ui/components/form-text-field';
@@ -7,16 +9,30 @@ import { useUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
 import type { Objective } from './api';
 import type { ObjectiveAction } from './useObjectiveEditor';
 export function ObjectiveActions({
+  organizationSlug,
+  userId,
   record,
   disabled,
   onAction,
 }: {
+  organizationSlug: string;
+  userId: string;
   record: Objective;
   disabled: boolean;
   onAction: (action: ObjectiveAction) => void;
 }) {
   const { t } = useTranslation('roadmap');
+  const review = useQuery({
+    queryKey: ['growth-own-review', userId, organizationSlug, record.slug],
+    queryFn: () => reviewApi.mine(organizationSlug, record.slug),
+    meta: { errorDisplay: 'inline' },
+  });
+  const canCancel =
+    !review.isPending &&
+    !review.error &&
+    !review.data?.agreementDecisions.some((decision) => decision.isAgreed);
   const completed = record.state === 'self-completed' || record.state === 'cancelled';
+  if (record.state === 'accepted') return null;
   return (
     <section className="space-y-4">
       <p className="text-sm">{t(($) => $.selfReported)}</p>
@@ -48,16 +64,18 @@ export function ObjectiveActions({
             disabled={disabled}
             onSubmit={(description) => onAction({ kind: 'complete', description })}
           />
-          <details>
-            <summary className="cursor-pointer text-sm">{t(($) => $.cancel)}</summary>
-            <div className="mt-4">
-              <DecisionForm
-                kind="cancel"
-                disabled={disabled}
-                onSubmit={(reason) => onAction({ kind: 'cancel', reason })}
-              />
-            </div>
-          </details>
+          {canCancel && (
+            <details>
+              <summary className="cursor-pointer text-sm">{t(($) => $.cancel)}</summary>
+              <div className="mt-4">
+                <DecisionForm
+                  kind="cancel"
+                  disabled={disabled}
+                  onSubmit={(reason) => onAction({ kind: 'cancel', reason })}
+                />
+              </div>
+            </details>
+          )}
         </>
       )}
     </section>

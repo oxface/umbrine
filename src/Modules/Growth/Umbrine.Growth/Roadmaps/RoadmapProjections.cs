@@ -15,7 +15,11 @@ internal static class RoadmapProjections
                 roadmap.Content.NextReviewOn,
                 roadmap.Content.Notes,
                 roadmap.Content.Baselines.ToArray()
-            )
+            ),
+            roadmap.Title,
+            roadmap.State,
+            roadmap.CreatedAt,
+            roadmap.ClosedAt
         );
 
     internal static RoadmapObjectiveDetail ToDetail(this RoadmapObjective objective) =>
@@ -40,6 +44,7 @@ internal static class RoadmapProjections
             ),
             objective.CompletedAt,
             objective.CompletionDescription,
-            objective.CancellationReason
+            objective.CancellationReason,
+            objective.RoadmapId
         );
 }

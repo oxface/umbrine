@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Umbrine.Growth.AssessmentHistory;
 using Umbrine.Growth.Framework;
 using Umbrine.Growth.Mentoring;
+using Umbrine.Growth.ObjectiveReviews;
 using Umbrine.Growth.Roadmaps;
 
 namespace Umbrine.Growth.Persistence;
@@ -30,11 +31,35 @@ public sealed partial class GrowthDbContext(
     internal DbSet<RoadmapObjective> RoadmapObjectives => Set<RoadmapObjective>();
     internal DbSet<RoadmapParticipants> RoadmapParticipantSets => Set<RoadmapParticipants>();
     internal DbSet<RoadmapParticipantRow> RoadmapParticipants => Set<RoadmapParticipantRow>();
+    internal DbSet<ObjectiveReview> ObjectiveReviews => Set<ObjectiveReview>();
+    internal DbSet<ObjectiveClaimDraftRow> ObjectiveClaimDrafts => Set<ObjectiveClaimDraftRow>();
+    internal DbSet<ObjectiveReviewRecord> ObjectiveReviewRecords => Set<ObjectiveReviewRecord>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema("growth");
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(GrowthDbContext).Assembly);
+        modelBuilder
+            .Entity<ObjectiveReview>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<ObjectiveClaimDraftRow>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<ObjectiveReviewRecord>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
         modelBuilder
             .Entity<RoadmapParticipants>()
             .HasTenantOwnership(

@@ -38,7 +38,7 @@ internal static class SharedRoadmapEndpoints
             .WithName("GetSharedGrowthRoadmap");
         group
             .MapGet(
-                "/{personSlug}/history",
+                "/{personSlug}/roadmaps",
                 (
                     string organizationSlug,
                     string personSlug,
@@ -47,8 +47,40 @@ internal static class SharedRoadmapEndpoints
                     ISharedRoadmaps service,
                     CancellationToken cancellationToken
                 ) =>
+                    service.RoadmapsAsync(
+                        personSlug,
+                        new PageRequest(pageIndex ?? 0, pageSize ?? 25),
+                        cancellationToken
+                    )
+            )
+            .WithName("ListAssignedGrowthRoadmaps");
+        group
+            .MapGet(
+                "/{personSlug}/roadmaps/{roadmapId:guid}",
+                (
+                    string organizationSlug,
+                    string personSlug,
+                    Guid roadmapId,
+                    ISharedRoadmaps service,
+                    CancellationToken cancellationToken
+                ) => service.GetRoadmapAsync(personSlug, roadmapId, cancellationToken)
+            )
+            .WithName("GetAssignedGrowthRoadmapById");
+        group
+            .MapGet(
+                "/{personSlug}/history",
+                (
+                    string organizationSlug,
+                    string personSlug,
+                    Guid? roadmapId,
+                    int? pageIndex,
+                    int? pageSize,
+                    ISharedRoadmaps service,
+                    CancellationToken cancellationToken
+                ) =>
                     service.HistoryAsync(
                         personSlug,
+                        roadmapId,
                         new PageRequest(pageIndex ?? 0, pageSize ?? 25),
                         cancellationToken
                     )
@@ -60,6 +92,7 @@ internal static class SharedRoadmapEndpoints
                 (
                     string organizationSlug,
                     string personSlug,
+                    Guid? roadmapId,
                     int? pageIndex,
                     int? pageSize,
                     string? skillSlug,
@@ -69,6 +102,7 @@ internal static class SharedRoadmapEndpoints
                 ) =>
                     service.ObjectivesAsync(
                         personSlug,
+                        roadmapId,
                         new PageRequest(pageIndex ?? 0, pageSize ?? 25),
                         skillSlug,
                         MyRoadmapReadEndpoints.ParseState(state),
