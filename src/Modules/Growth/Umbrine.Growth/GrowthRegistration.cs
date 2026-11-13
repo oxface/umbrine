@@ -5,6 +5,7 @@ using Umbrine.Growth.AssessmentHistory;
 using Umbrine.Growth.Auditing;
 using Umbrine.Growth.Contracts;
 using Umbrine.Growth.Framework;
+using Umbrine.Growth.Mentoring;
 using Umbrine.Growth.Persistence;
 using Umbrine.Growth.Roadmaps;
 
@@ -31,6 +32,17 @@ public static class GrowthRegistration
             )
         );
         services.AddSingleton(new BusinessPermissionDefinition(GrowthPermissions.ManageOwnRoadmap));
+        services.AddSingleton(
+            new BusinessPermissionDefinition(GrowthPermissions.CoordinateMentoring)
+        );
+        services.AddSingleton(
+            new BusinessPermissionDefinition(GrowthPermissions.ViewAssignedRoadmaps)
+        );
+        services.AddScoped<MentoringAccess>();
+        services.AddScoped<ParticipantDirectory>();
+        services.AddScoped<IMentoringAssignments, MentoringAssignments>();
+        services.AddScoped<IMyRoadmapParticipants, MyRoadmapParticipants>();
+        services.AddScoped<ISharedRoadmaps, SharedRoadmaps>();
         services.AddScoped<RoadmapAuthorization>();
         services.AddScoped<RoadmapFramework>();
         services.AddScoped<IMyRoadmapFramework>(provider =>

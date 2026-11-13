@@ -1,0 +1,18 @@
+import { useAccount } from '@umbrine/auth';
+import { useQuery } from '@tanstack/react-query';
+import { accessApi } from '@/shared/access/api';
+
+export function useMentoringAccess(organizationSlug: string) {
+  const { user } = useAccount();
+  const query = useQuery({
+    queryKey: ['permissions', user.id, organizationSlug],
+    queryFn: () => accessApi.permissions(organizationSlug),
+    meta: { errorDisplay: 'inline' },
+  });
+  return {
+    userId: user.id,
+    query,
+    coordinate: query.data?.includes('growth.mentoring.coordinate') ?? false,
+    read: query.data?.includes('growth.roadmap.view-assigned') ?? false,
+  };
+}

@@ -1,4 +1,4 @@
-import { PlusIcon, RefreshCwIcon } from 'lucide-react';
+import { PlusIcon } from 'lucide-react';
 import { useRoadmapOptions } from './useRoadmapOptions';
 import { ToggleGroup, ToggleGroupItem } from '@umbrine/ui/components/toggle-group';
 import { useEffect, useState } from 'react';
@@ -12,6 +12,9 @@ import { FieldSelect } from '@umbrine/ui/components/field-select';
 import { RecordPanel } from '@umbrine/ui/components/record-panel';
 import { Card, CardContent } from '@umbrine/ui/components/card';
 import { Badge } from '@umbrine/ui/components/badge';
+import { QueryContent } from '@umbrine/ui/components/query-content';
+import { ObjectiveWorkspace } from './ObjectiveWorkspace';
+import { sharedRoadmapsApi } from '../mentoring/api';
 import { ObjectiveEditor } from './ObjectiveEditor';
 import { CollectionPagination } from '@umbrine/ui/components/collection-pagination';
 import { CollectionResults } from '@umbrine/ui/components/collection-results';
@@ -24,15 +27,30 @@ export function RoadmapObjectives({
   userId,
   objectiveSlug,
   baselines,
+  sharedPersonSlug,
 }: {
   organizationSlug: string;
   userId: string;
   objectiveSlug?: string;
   baselines: Baseline[];
+  sharedPersonSlug?: string;
 }) {
   const { t } = useTranslation('roadmap');
   const navigate = useNavigate();
   const list = useServerCollection();
+  const prefix = sharedPersonSlug
+    ? ['growth-shared', userId, organizationSlug, sharedPersonSlug, 'objectives']
+    : ['growth-objectives', userId, organizationSlug];
+  const loadObjectives = (query: {
+    pageIndex: number;
+    pageSize: number;
+    state?: string;
+    skillSlug?: string;
+  }) =>
+    sharedPersonSlug
+      ? sharedRoadmapsApi.objectives(organizationSlug, sharedPersonSlug, query)
+      : roadmapApi.objectives(organizationSlug, query);
+
   const [today, setToday] = useState(() => new Date().toLocaleDateString('en-CA'));
   useEffect(() => {
     const timer = window.setInterval(
@@ -43,31 +61,40 @@ export function RoadmapObjectives({
   }, []);
   const totals = useQueries({
     queries: states.map((state) => ({
-      queryKey: ['growth-objectives', userId, organizationSlug, 'count', state],
-      queryFn: () => roadmapApi.objectives(organizationSlug, { pageIndex: 0, pageSize: 1, state }),
+      queryKey: [...prefix, 'count', state],
+      queryFn: () => loadObjectives({ pageIndex: 0, pageSize: 1, state }),
       meta: { errorDisplay: 'inline' },
     })),
   });
   const [view, setView] = useState<'cards' | 'table'>('cards');
   const detail = useQuery({
-    queryKey: ['growth-objective', userId, organizationSlug, objectiveSlug],
-    queryFn: () => roadmapApi.objective(organizationSlug, objectiveSlug!),
+    queryKey: sharedPersonSlug
+      ? ['growth-shared', userId, organizationSlug, sharedPersonSlug, 'objective', objectiveSlug]
+      : ['growth-objective', userId, organizationSlug, objectiveSlug],
+    queryFn: () =>
+      sharedPersonSlug
+        ? sharedRoadmapsApi.objective(organizationSlug, sharedPersonSlug, objectiveSlug!)
+        : roadmapApi.objective(organizationSlug, objectiveSlug!),
     enabled: !!objectiveSlug,
     meta: { errorDisplay: 'inline' },
   });
   const openObjective = (slug?: string) =>
-    navigate({
-      to: '/organizations/$organizationSlug/roadmap',
-      params: { organizationSlug },
-      search: (previous) => ({ ...previous, tab: 'objectives', objective: slug }),
-    });
+    sharedPersonSlug
+      ? navigate({
+          to: '/organizations/$organizationSlug/shared-roadmaps/$personSlug',
+          params: { organizationSlug, personSlug: sharedPersonSlug },
+          search: (previous) => ({ ...previous, tab: 'objectives', objective: slug }),
+        })
+      : navigate({
+          to: '/organizations/$organizationSlug/roadmap',
+          params: { organizationSlug },
+          search: (previous) => ({ ...previous, tab: 'objectives', objective: slug }),
+        });
   const [skill, setSkill] = useState('');
-  const picker = useRoadmapOptions(organizationSlug, 'skills');
-  const skillOptions = picker.query;
   const query = useQuery({
-    queryKey: ['growth-objectives', userId, organizationSlug, list.page, list.state, skill],
+    queryKey: [...prefix, list.page, list.state, skill],
     queryFn: () =>
-      roadmapApi.objectives(organizationSlug, {
+      loadObjectives({
         pageIndex: list.page.pageIndex,
         pageSize: list.page.pageSize,
         state: list.state || undefined,
@@ -75,13 +102,29 @@ export function RoadmapObjectives({
       }),
     meta: { errorDisplay: 'inline' },
   });
-  const create = useMutation({
-    mutationFn: () => roadmapApi.createObjective(organizationSlug),
-    onSuccess: (record) => openObjective(record.slug),
-    meta: { errorDisplay: 'inline' },
-  });
   type Row = NonNullable<typeof query.data>['items'][number];
   const name = (row: Row) => row.title || t(($) => $.untitled);
+  const recordLink = (row: Row) =>
+    sharedPersonSlug ? (
+      <Link
+        className="block wrap-break-word font-medium text-primary hover:underline"
+        to="/organizations/$organizationSlug/shared-roadmaps/$personSlug"
+        params={{ organizationSlug, personSlug: sharedPersonSlug }}
+        search={{ tab: 'objectives', objective: row.slug }}
+      >
+        {name(row)}
+      </Link>
+    ) : (
+      <Link
+        className="block wrap-break-word font-medium text-primary hover:underline"
+        to="/organizations/$organizationSlug/roadmap"
+        params={{ organizationSlug }}
+        search={{ tab: 'objectives', objective: row.slug }}
+      >
+        {name(row)}
+      </Link>
+    );
+
   const columns: ColumnDef<typeof collectionTableFeatures, Row>[] = [
     { id: 'title', header: t(($) => $.objectiveTitle), accessorFn: name, enableSorting: false },
     {
@@ -112,12 +155,13 @@ export function RoadmapObjectives({
     <section className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2>{t(($) => $.objectives)}</h2>
-        <Button disabled={create.isPending} onClick={() => create.mutate()}>
-          <PlusIcon aria-hidden="true" />
-          {t(($) => $.newObjective)}
-        </Button>
+        {!sharedPersonSlug && (
+          <CreateObjective organizationSlug={organizationSlug} onCreated={openObjective} />
+        )}
       </div>
-      <p className="text-sm text-muted-foreground">{t(($) => $.backlogHelp)}</p>
+      <p className="text-sm text-muted-foreground">
+        {t(($) => (sharedPersonSlug ? $.backlogReadHelp : $.backlogHelp))}
+      </p>
       <div
         className="grid grid-cols-2 gap-3 lg:grid-cols-4"
         role="group"
@@ -151,49 +195,29 @@ export function RoadmapObjectives({
           <ToggleGroupItem value="table">{t(($) => $.table)}</ToggleGroupItem>
         </ToggleGroup>
       </div>
-      <ErrorMessage error={query.error ?? skillOptions.error ?? create.error} />
-      <div className="max-w-xl">
-        <div className="space-y-3">
-          <FieldSelect
-            label={t(($) => $.skillFilter)}
-            {...picker.field}
-            value={skill}
-            options={[
-              { value: '', label: t(($) => $.allSkills) },
-              ...picker.items.map((item) => ({
-                value: item.slug,
-                label: item.name,
-              })),
-            ]}
-            onChange={(value) => {
-              setSkill(value);
-              list.setPageIndex(0);
-            }}
-          />
-        </div>
-      </div>
-      {query.isPending ? (
-        <p role="status">{t(($) => $.loading)}</p>
-      ) : (
-        query.data && (
+      {!sharedPersonSlug && (
+        <SkillFilter
+          organizationSlug={organizationSlug}
+          value={skill}
+          onChange={(value) => {
+            setSkill(value);
+            list.setPageIndex(0);
+          }}
+        />
+      )}
+      <QueryContent state={query} loading={t(($) => $.loading)}>
+        {(data) => (
           <div className="overflow-hidden rounded-xl border border-border bg-card">
-            {query.data.items.length ? (
+            {data.items.length ? (
               view === 'cards' ? (
                 <div className="grid gap-4 p-4 md:grid-cols-2 xl:grid-cols-3">
-                  {query.data.items.map((row) => (
+                  {data.items.map((row) => (
                     <Card key={row.slug} className="min-w-0">
                       <CardContent className="space-y-4 p-4">
                         <Badge variant="secondary" className="h-auto whitespace-normal">
                           {t(($) => $[row.state])}
                         </Badge>
-                        <Link
-                          className="block wrap-break-word font-medium text-primary hover:underline"
-                          to="/organizations/$organizationSlug/roadmap"
-                          params={{ organizationSlug }}
-                          search={{ tab: 'objectives', objective: row.slug }}
-                        >
-                          {name(row)}
-                        </Link>
+                        {recordLink(row)}
                         <p className="text-sm text-muted-foreground">
                           {row.dueOn ?? t(($) => $.noDeadline)}
                         </p>
@@ -212,28 +236,23 @@ export function RoadmapObjectives({
                   label={t(($) => $.objectives)}
                   identityColumn="title"
                   recordLabel={name}
-                  recordLink={(row) => (
-                    <Link
-                      to="/organizations/$organizationSlug/roadmap"
-                      params={{ organizationSlug }}
-                      search={{ tab: 'objectives', objective: row.slug }}
-                    />
-                  )}
+                  selectedRecordId={objectiveSlug}
+                  recordLink={recordLink}
                 />
               )
             ) : (
               <p className="p-6">{t(($) => $.emptyObjectives)}</p>
             )}
             <CollectionPagination
-              total={Number(query.data.totalCount)}
+              total={Number(data.totalCount)}
               pageIndex={list.page.pageIndex}
               pageSize={list.page.pageSize}
               onPageChange={list.setPageIndex}
               onPageSizeChange={list.setPageSize}
             />
           </div>
-        )
-      )}
+        )}
+      </QueryContent>
       {objectiveSlug && (
         <RecordPanel
           title={detail.data?.content.title || t(($) => $.untitled)}
@@ -243,25 +262,79 @@ export function RoadmapObjectives({
             void openObjective();
           }}
         >
-          <ErrorMessage error={detail.error} />
-          {detail.isPending && <p role="status">{t(($) => $.loading)}</p>}
-          {detail.error && (
-            <Button variant="outline" onClick={() => void detail.refetch()}>
-              <RefreshCwIcon aria-hidden="true" />
-              {t(($) => $.refresh)}
-            </Button>
-          )}
-          {detail.data && (
-            <ObjectiveEditor
-              key={objectiveSlug}
-              organizationSlug={organizationSlug}
-              userId={userId}
-              baselines={baselines}
-              initial={detail.data}
-            />
-          )}
+          <QueryContent state={detail} loading={t(($) => $.loading)}>
+            {(objective) =>
+              sharedPersonSlug ? (
+                <ObjectiveWorkspace
+                  organizationSlug={organizationSlug}
+                  userId={userId}
+                  sharedPersonSlug={sharedPersonSlug}
+                  objective={objective}
+                />
+              ) : (
+                <ObjectiveEditor
+                  key={objectiveSlug}
+                  organizationSlug={organizationSlug}
+                  userId={userId}
+                  baselines={baselines}
+                  initial={objective}
+                />
+              )
+            }
+          </QueryContent>
         </RecordPanel>
       )}
     </section>
+  );
+}
+
+function CreateObjective({
+  organizationSlug,
+  onCreated,
+}: {
+  organizationSlug: string;
+  onCreated: (slug: string) => Promise<void>;
+}) {
+  const { t } = useTranslation('roadmap');
+  const create = useMutation({
+    mutationFn: () => roadmapApi.createObjective(organizationSlug),
+    onSuccess: (record) => onCreated(record.slug),
+    meta: { errorDisplay: 'inline' },
+  });
+  return (
+    <div>
+      <Button disabled={create.isPending} onClick={() => create.mutate()}>
+        <PlusIcon aria-hidden="true" />
+        {t(($) => $.newObjective)}
+      </Button>
+      <ErrorMessage error={create.error} />
+    </div>
+  );
+}
+function SkillFilter({
+  organizationSlug,
+  value,
+  onChange,
+}: {
+  organizationSlug: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const { t } = useTranslation('roadmap');
+  const picker = useRoadmapOptions(organizationSlug, 'skills');
+  return (
+    <div className="max-w-xl">
+      <ErrorMessage error={picker.query.error} />
+      <FieldSelect
+        label={t(($) => $.skillFilter)}
+        {...picker.field}
+        value={value}
+        options={[
+          { value: '', label: t(($) => $.allSkills) },
+          ...picker.items.map((item) => ({ value: item.slug, label: item.name })),
+        ]}
+        onChange={onChange}
+      />
+    </div>
   );
 }

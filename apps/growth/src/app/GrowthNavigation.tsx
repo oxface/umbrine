@@ -1,9 +1,21 @@
 import { Link, useLocation } from '@tanstack/react-router';
-import { LayersIcon, ListChecksIcon, TagsIcon } from 'lucide-react';
+import { LayersIcon, ListChecksIcon, TagsIcon, UsersIcon, BookOpenIcon } from 'lucide-react';
 import { useTranslation } from '@umbrine/i18n';
 import { isPortalNavigationPath, PortalNavigationMenu } from '@umbrine/app-shell/portal-menu';
 
 const destinations = [
+  {
+    id: 'shared-roadmaps',
+    label: 'sharedRoadmaps',
+    icon: BookOpenIcon,
+    to: '/organizations/$organizationSlug/shared-roadmaps',
+  },
+  {
+    id: 'mentoring',
+    label: 'mentoring',
+    icon: UsersIcon,
+    to: '/organizations/$organizationSlug/mentoring',
+  },
   {
     id: 'roadmap',
     label: 'myRoadmap',

@@ -4,6 +4,7 @@ import { formatDateTime, useTranslation } from '@umbrine/i18n';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
 import { CollectionPagination } from '@umbrine/ui/components/collection-pagination';
 import { roadmapApi, type HistoryEntry } from './api';
+import { sharedRoadmapsApi } from '../mentoring/api';
 import { SkillReference } from './SkillMapping';
 const actions = [
   'roadmap.created',
@@ -27,10 +28,12 @@ function array(value: unknown): unknown[] {
   return Array.isArray(value) ? value : [];
 }
 export function RoadmapHistory({
+  sharedPersonSlug,
   organizationSlug,
   userId,
   objectiveSlug,
 }: {
+  sharedPersonSlug?: string;
   organizationSlug: string;
   userId: string;
   objectiveSlug?: string;
@@ -41,17 +44,31 @@ export function RoadmapHistory({
   const [size, setSize] = useState(25);
   const query = useQuery({
     queryKey: [
-      objectiveSlug ? 'growth-objective-history' : 'growth-roadmap-history',
-      userId,
-      organizationSlug,
+      ...(sharedPersonSlug
+        ? ['growth-shared', userId, organizationSlug, sharedPersonSlug, 'history']
+        : [
+            objectiveSlug ? 'growth-objective-history' : 'growth-roadmap-history',
+            userId,
+            organizationSlug,
+          ]),
       ...(objectiveSlug ? [objectiveSlug] : []),
       page,
       size,
     ],
     queryFn: () =>
-      objectiveSlug
-        ? roadmapApi.objectiveHistory(organizationSlug, objectiveSlug, page, size)
-        : roadmapApi.history(organizationSlug, page, size),
+      sharedPersonSlug
+        ? objectiveSlug
+          ? sharedRoadmapsApi.objectiveHistory(
+              organizationSlug,
+              sharedPersonSlug,
+              objectiveSlug,
+              page,
+              size,
+            )
+          : sharedRoadmapsApi.history(organizationSlug, sharedPersonSlug, page, size)
+        : objectiveSlug
+          ? roadmapApi.objectiveHistory(organizationSlug, objectiveSlug, page, size)
+          : roadmapApi.history(organizationSlug, page, size),
     enabled: open,
     meta: { errorDisplay: 'inline' },
   });
@@ -61,10 +78,15 @@ export function RoadmapHistory({
       <p className="text-sm">{t(($) => $.historyHelp)}</p>
       <ErrorMessage error={query.error} />
       {open && query.isPending && <p role="status">{t(($) => $.loading)}</p>}
-      {query.data?.items.map((entry) => (
-        <HistorySnapshot key={entry.id} organizationSlug={organizationSlug} entry={entry} />
+      {(!query.error ? query.data : undefined)?.items.map((entry) => (
+        <HistorySnapshot
+          sharedPersonSlug={sharedPersonSlug}
+          key={entry.id}
+          organizationSlug={organizationSlug}
+          entry={entry}
+        />
       ))}
-      {query.data && (
+      {!query.error && query.data && (
         <CollectionPagination
           total={Number(query.data.totalCount)}
           pageIndex={page}
@@ -80,9 +102,11 @@ export function RoadmapHistory({
   );
 }
 function HistorySnapshot({
+  sharedPersonSlug,
   organizationSlug,
   entry,
 }: {
+  sharedPersonSlug?: string;
   organizationSlug: string;
   entry: HistoryEntry;
 }) {
@@ -126,6 +150,7 @@ function HistorySnapshot({
             return (
               <div key={index} className="space-y-2">
                 <SkillReference
+                  sharedPersonSlug={sharedPersonSlug}
                   organizationSlug={organizationSlug}
                   requirement={{
                     skillSlug: text(reference.SkillSlug),

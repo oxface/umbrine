@@ -1,4 +1,4 @@
-import { PencilIcon, PlusIcon, Trash2Icon, SaveIcon } from 'lucide-react';
+import { PencilIcon, PlusIcon, Trash2Icon, SaveIcon, EyeIcon } from 'lucide-react';
 import { CollectionPagination } from '@umbrine/ui/components/collection-pagination';
 import { useForm, useSelector } from '@tanstack/react-form';
 import { useTranslation } from '@umbrine/i18n';
@@ -11,16 +11,19 @@ import { Badge } from '@umbrine/ui/components/badge';
 import { CollectionResults } from '@umbrine/ui/components/collection-results';
 import { collectionTableFeatures } from '@umbrine/ui/lib/collection-table';
 import { useUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
+import { SavedValue } from './SavedValue';
 import type { Baseline, Requirement } from './api';
 import { SkillMapping, SkillReference } from './SkillMapping';
 export function Baselines({
   organizationSlug,
   entries,
   onChange,
+  sharedPersonSlug,
 }: {
   organizationSlug: string;
   entries: Baseline[];
-  onChange: (entries: Baseline[]) => void;
+  sharedPersonSlug?: string;
+  onChange?: (entries: Baseline[]) => void;
 }) {
   const { t } = useTranslation('roadmap');
   const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 10 });
@@ -36,6 +39,7 @@ export function Baselines({
       cell: ({ row }) => (
         <SkillReference
           compact
+          sharedPersonSlug={sharedPersonSlug}
           organizationSlug={organizationSlug}
           requirement={{ ...row.original, pointKey: null }}
         />
@@ -66,11 +70,11 @@ export function Baselines({
     },
     {
       id: 'actions',
-      header: t(($) => $.edit),
+      header: t(($) => (onChange ? $.edit : $.viewRequirements)),
       cell: ({ row }) => (
         <Button variant="outline" onClick={() => setEditing(row.original)}>
-          <PencilIcon aria-hidden="true" />
-          {t(($) => $.edit)}
+          {onChange ? <PencilIcon aria-hidden="true" /> : <EyeIcon aria-hidden="true" />}
+          {t(($) => (onChange ? $.edit : $.viewRequirements))}
         </Button>
       ),
       enableSorting: false,
@@ -88,10 +92,12 @@ export function Baselines({
     <section className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2>{t(($) => $.baseline)}</h2>
-        <Button onClick={() => setEditing('new')}>
-          <PlusIcon aria-hidden="true" />
-          {t(($) => $.addBaseline)}
-        </Button>
+        {onChange && (
+          <Button onClick={() => setEditing('new')}>
+            <PlusIcon aria-hidden="true" />
+            {t(($) => $.addBaseline)}
+          </Button>
+        )}
       </div>
       <p className="text-sm text-muted-foreground">{t(($) => $.baselineHelp)}</p>
       {entries.length ? (
@@ -119,25 +125,46 @@ export function Baselines({
       )}
       {editing && (
         <RecordPanel
-          title={t(($) => (editing === 'new' ? $.addBaseline : $.editBaseline))}
+          title={t(($) =>
+            !onChange ? $.baseline : editing === 'new' ? $.addBaseline : $.editBaseline,
+          )}
+          description={!onChange ? t(($) => $.provisional) : undefined}
           onClose={() => setEditing(null)}
         >
-          <BaselineForm
-            organizationSlug={organizationSlug}
-            initial={editing === 'new' ? undefined : editing}
-            onSave={(entry) => {
-              onChange([
-                ...entries.filter(
-                  (item) =>
-                    item.skillSlug !== entry.skillSlug &&
-                    (editing === 'new' || item.skillSlug !== editing.skillSlug),
-                ),
-                entry,
-              ]);
-              setEditing(null);
-            }}
-          />
-          {editing !== 'new' && (
+          {onChange ? (
+            <BaselineForm
+              organizationSlug={organizationSlug}
+              initial={editing === 'new' ? undefined : editing}
+              onSave={(entry) => {
+                onChange([
+                  ...entries.filter(
+                    (item) =>
+                      item.skillSlug !== entry.skillSlug &&
+                      (editing === 'new' || item.skillSlug !== editing.skillSlug),
+                  ),
+                  entry,
+                ]);
+                setEditing(null);
+              }}
+            />
+          ) : (
+            editing !== 'new' && (
+              <>
+                <SkillReference
+                  organizationSlug={organizationSlug}
+                  sharedPersonSlug={sharedPersonSlug}
+                  requirement={{ ...editing, pointKey: null }}
+                  defaultOpen
+                />
+                <dl className="space-y-4">
+                  <SavedValue label={t(($) => $.baselineDate)} value={editing.assessedOn} />
+                  <SavedValue label={t(($) => $.baselineSource)} value={editing.source} />
+                  <SavedValue label={t(($) => $.baselineNotes)} value={editing.notes} />
+                </dl>
+              </>
+            )
+          )}
+          {onChange && editing !== 'new' && (
             <Button
               variant="destructive"
               onClick={() => {

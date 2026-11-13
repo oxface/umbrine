@@ -1,53 +1,115 @@
-import { useRoadmapOptions } from './useRoadmapOptions';
+import { Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useAccount } from '@umbrine/auth';
 import { useTranslation } from '@umbrine/i18n';
 import { FieldSelect } from '@umbrine/ui/components/field-select';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
-import { roadmapApi, type PlanContent } from './api';
+import { QueryContent } from '@umbrine/ui/components/query-content';
+import { roadmapApi, type PlanContent, type Baseline } from './api';
 import { TargetGaps } from './TargetGaps';
+import { useRoadmapOptions } from './useRoadmapOptions';
 import { useFrameworkPermissions } from '../framework/useFrameworkPermissions';
-import { Link } from '@tanstack/react-router';
-import type { Baseline } from './api';
+import { sharedRoadmapsApi } from '../mentoring/api';
+
 export function TargetProfile({
   organizationSlug,
   target,
   baselines,
   onChange,
+  sharedPersonSlug,
 }: {
   organizationSlug: string;
   target: PlanContent['targetProfile'];
   baselines: Baseline[];
-  onChange: (target: PlanContent['targetProfile']) => void;
+  onChange?: (target: PlanContent['targetProfile']) => void;
+  sharedPersonSlug?: string;
 }) {
   const { t } = useTranslation('roadmap');
-  const account = useAccount();
-  const permissions = useFrameworkPermissions(organizationSlug);
-  const picker = useRoadmapOptions(organizationSlug, 'profiles');
-  const list = picker.query;
+  const { user } = useAccount();
   const source = useQuery({
     queryKey: [
-      'roadmap-profile-source',
-      account.user.id,
-      organizationSlug,
+      ...(sharedPersonSlug
+        ? ['growth-shared', user.id, organizationSlug, sharedPersonSlug, 'profile']
+        : ['roadmap-profile-source', user.id, organizationSlug]),
       target?.slug,
       target?.revision,
     ],
-    queryFn: () => roadmapApi.profile(organizationSlug, target!.slug, target!.revision),
+    queryFn: () =>
+      sharedPersonSlug
+        ? sharedRoadmapsApi.profile(
+            organizationSlug,
+            sharedPersonSlug,
+            target!.slug,
+            target!.revision,
+          )
+        : roadmapApi.profile(organizationSlug, target!.slug, target!.revision),
     enabled: !!target,
     meta: { errorDisplay: 'inline' },
   });
+  return (
+    <section className="space-y-4">
+      <h2>{t(($) => $.target)}</h2>
+      {onChange && (
+        <TargetProfilePicker
+          organizationSlug={organizationSlug}
+          target={target}
+          name={source.data?.content.name}
+          onChange={onChange}
+        />
+      )}
+      <p className="text-sm">{t(($) => $.revisionHelp)}</p>
+      {target ? (
+        <QueryContent state={source} loading={t(($) => $.loading)}>
+          {(profile) => (
+            <>
+              <h3>{profile.content.name}</h3>
+              {profile.content.description && (
+                <p className="whitespace-pre-wrap wrap-break-word">{profile.content.description}</p>
+              )}
+              <TargetGaps
+                organizationSlug={organizationSlug}
+                sharedPersonSlug={sharedPersonSlug}
+                requirements={profile.content.requirements.map((item) => ({
+                  ...item,
+                  pointKey: null,
+                }))}
+                baselines={baselines}
+              />
+            </>
+          )}
+        </QueryContent>
+      ) : (
+        !onChange && <p>{t(($) => $.noTarget)}</p>
+      )}
+    </section>
+  );
+}
+
+function TargetProfilePicker({
+  organizationSlug,
+  target,
+  name,
+  onChange,
+}: {
+  organizationSlug: string;
+  target: PlanContent['targetProfile'];
+  name?: string;
+  onChange: (target: PlanContent['targetProfile']) => void;
+}) {
+  const { t } = useTranslation('roadmap');
+  const permissions = useFrameworkPermissions(organizationSlug);
+  const picker = useRoadmapOptions(organizationSlug, 'profiles');
+  const list = picker.query;
   const options = picker.items.map((item) => ({
     value: `${item.slug}:${item.revision}`,
     label: `${item.name} · ${item.revision}`,
   }));
   const selected = target ? `${target.slug}:${target.revision}` : '';
-  if (target && source.data && !picker.input && !options.some((item) => item.value === selected))
-    options.push({ value: selected, label: `${source.data.content.name} · ${target.revision}` });
+  if (target && name && !picker.input && !options.some((item) => item.value === selected))
+    options.push({ value: selected, label: `${name} · ${target.revision}` });
   return (
-    <section className="space-y-4">
-      <h2>{t(($) => $.target)}</h2>
-      <ErrorMessage error={list.error ?? source.error} />
+    <>
+      <ErrorMessage error={list.error} />
       <FieldSelect
         label={t(($) => $.target)}
         {...picker.field}
@@ -61,9 +123,8 @@ export function TargetProfile({
           }
         }}
       />
-      <p className="text-sm">{t(($) => $.revisionHelp)}</p>
       {list.data && !picker.search && !picker.input && !list.isFetching && !picker.items.length && (
-        <div className="rounded-lg border border-border bg-muted/40 p-4 text-sm space-y-2">
+        <div className="space-y-2 rounded-lg border border-border bg-muted/40 p-4 text-sm">
           <p>{t(($) => $.noPublishedProfiles)}</p>
           {permissions.view && (
             <Link
@@ -76,16 +137,6 @@ export function TargetProfile({
           )}
         </div>
       )}
-      {source.data && (
-        <TargetGaps
-          organizationSlug={organizationSlug}
-          requirements={source.data.content.requirements.map((item) => ({
-            ...item,
-            pointKey: null,
-          }))}
-          baselines={baselines}
-        />
-      )}
-    </section>
+    </>
   );
 }

@@ -19,7 +19,6 @@ export function ObjectiveActions({
   const completed = record.state === 'self-completed' || record.state === 'cancelled';
   return (
     <section className="space-y-4">
-      <p className="text-sm font-medium">{t(($) => $[record.state])}</p>
       <p className="text-sm">{t(($) => $.selfReported)}</p>
       {record.completionDescription && (
         <p className="whitespace-pre-wrap wrap-break-word">{record.completionDescription}</p>

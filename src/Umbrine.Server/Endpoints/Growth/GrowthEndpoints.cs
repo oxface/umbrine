@@ -1,4 +1,5 @@
 using Umbrine.Growth;
+using Umbrine.Growth.Contracts;
 using Umbrine.Server.Http;
 
 namespace Umbrine.Server.Endpoints.Growth;
@@ -27,7 +28,19 @@ internal static class GrowthEndpoints
         );
         SkillTagEndpoints.Map(framework.MapGroup("/tags"));
         MyAssessmentHistoryEndpoints.Map(framework.MapGroup("/me/assessment-history"));
+        MentoringEndpoints.Map(framework.MapGroup("/mentoring"));
+        SharedRoadmapEndpoints.Map(framework.MapGroup("/shared-roadmaps"));
         var roadmap = framework.MapGroup("/me/roadmap");
+        roadmap
+            .MapGet(
+                "/participants",
+                (
+                    string organizationSlug,
+                    IMyRoadmapParticipants service,
+                    CancellationToken cancellationToken
+                ) => service.GetAsync(cancellationToken)
+            )
+            .WithName("GetMyGrowthRoadmapParticipants");
         MyRoadmapReadEndpoints.Map(roadmap);
         MyRoadmapWriteEndpoints.Map(roadmap.MapGroup("").AddEndpointFilter<ValidateAntiforgery>());
         MyRoadmapFrameworkEndpoints.Map(roadmap.MapGroup("/framework"));

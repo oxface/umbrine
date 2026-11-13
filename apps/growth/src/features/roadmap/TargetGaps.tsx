@@ -13,13 +13,16 @@ import { ErrorMessage } from '@umbrine/ui/components/error-message';
 import { CollectionResults } from '@umbrine/ui/components/collection-results';
 import { collectionTableFeatures } from '@umbrine/ui/lib/collection-table';
 import { roadmapApi, type Baseline, type Requirement } from './api';
+import { sharedRoadmapsApi } from '../mentoring/api';
 import { planningGap } from './planning-gap';
 
 export function TargetGaps({
+  sharedPersonSlug,
   organizationSlug,
   requirements,
   baselines,
 }: {
+  sharedPersonSlug?: string;
   organizationSlug: string;
   requirements: Requirement[];
   baselines: Baseline[];
@@ -37,6 +40,7 @@ export function TargetGaps({
       header: t(($) => $.requirements),
       cell: ({ row }) => (
         <GapCell
+          sharedPersonSlug={sharedPersonSlug}
           organizationSlug={organizationSlug}
           requirement={row.original}
           baselines={baselines}
@@ -50,6 +54,7 @@ export function TargetGaps({
       header: t(($) => $.baselineColumn),
       cell: ({ row }) => (
         <GapCell
+          sharedPersonSlug={sharedPersonSlug}
           organizationSlug={organizationSlug}
           requirement={row.original}
           baselines={baselines}
@@ -63,6 +68,7 @@ export function TargetGaps({
       header: t(($) => $.targetColumn),
       cell: ({ row }) => (
         <GapCell
+          sharedPersonSlug={sharedPersonSlug}
           organizationSlug={organizationSlug}
           requirement={row.original}
           baselines={baselines}
@@ -87,6 +93,7 @@ export function TargetGaps({
       header: t(($) => $.gapColumn),
       cell: ({ row }) => (
         <GapCell
+          sharedPersonSlug={sharedPersonSlug}
           organizationSlug={organizationSlug}
           requirement={row.original}
           baselines={baselines}
@@ -130,7 +137,12 @@ export function TargetGaps({
           onClose={() => setSelected(null)}
         >
           <h3>{t(($) => $.targetColumn)}</h3>
-          <SkillReference organizationSlug={organizationSlug} requirement={selected} defaultOpen />
+          <SkillReference
+            sharedPersonSlug={sharedPersonSlug}
+            organizationSlug={organizationSlug}
+            requirement={selected}
+            defaultOpen
+          />
           <h3>{t(($) => $.baselineColumn)}</h3>
           {baselines.some((item) => item.skillSlug === selected.skillSlug) ? (
             baselines
@@ -138,6 +150,7 @@ export function TargetGaps({
               .map((item) => (
                 <SkillReference
                   key={item.skillSlug}
+                  sharedPersonSlug={sharedPersonSlug}
                   organizationSlug={organizationSlug}
                   requirement={{ ...item, pointKey: null }}
                 />
@@ -151,11 +164,13 @@ export function TargetGaps({
   );
 }
 function GapCell({
+  sharedPersonSlug,
   organizationSlug,
   requirement,
   baselines,
   part,
 }: {
+  sharedPersonSlug?: string;
   organizationSlug: string;
   requirement: Requirement;
   baselines: Baseline[];
@@ -166,29 +181,44 @@ function GapCell({
   const baseline = baselines.find((item) => item.skillSlug === requirement.skillSlug);
   const query = useQuery({
     queryKey: [
-      'roadmap-skill-source',
-      user.id,
-      organizationSlug,
+      ...(sharedPersonSlug
+        ? ['growth-shared', user.id, organizationSlug, sharedPersonSlug, 'skill']
+        : ['roadmap-skill-source', user.id, organizationSlug]),
       requirement.skillSlug,
       Number(requirement.revision),
     ],
-    queryFn: () => roadmapApi.skill(organizationSlug, requirement.skillSlug, requirement.revision),
+    queryFn: () =>
+      sharedPersonSlug
+        ? sharedRoadmapsApi.skill(
+            organizationSlug,
+            sharedPersonSlug,
+            requirement.skillSlug,
+            requirement.revision,
+          )
+        : roadmapApi.skill(organizationSlug, requirement.skillSlug, requirement.revision),
     meta: { errorDisplay: 'inline' },
   });
   const previous = useQuery({
     queryKey: [
-      'roadmap-skill-source',
-      user.id,
-      organizationSlug,
+      ...(sharedPersonSlug
+        ? ['growth-shared', user.id, organizationSlug, sharedPersonSlug, 'skill']
+        : ['roadmap-skill-source', user.id, organizationSlug]),
       requirement.skillSlug,
       Number(baseline?.revision ?? requirement.revision),
     ],
     queryFn: () =>
-      roadmapApi.skill(
-        organizationSlug,
-        requirement.skillSlug,
-        baseline?.revision ?? requirement.revision,
-      ),
+      sharedPersonSlug
+        ? sharedRoadmapsApi.skill(
+            organizationSlug,
+            sharedPersonSlug,
+            requirement.skillSlug,
+            baseline?.revision ?? requirement.revision,
+          )
+        : roadmapApi.skill(
+            organizationSlug,
+            requirement.skillSlug,
+            baseline?.revision ?? requirement.revision,
+          ),
     enabled: !!baseline && part === 'baseline',
     meta: { errorDisplay: 'inline' },
   });

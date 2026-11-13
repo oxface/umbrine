@@ -4,6 +4,7 @@ using Gloaming.Tenancy;
 using Microsoft.EntityFrameworkCore;
 using Umbrine.Growth.AssessmentHistory;
 using Umbrine.Growth.Framework;
+using Umbrine.Growth.Mentoring;
 using Umbrine.Growth.Roadmaps;
 
 namespace Umbrine.Growth.Persistence;
@@ -27,11 +28,27 @@ public sealed partial class GrowthDbContext(
 
     internal DbSet<Roadmap> Roadmaps => Set<Roadmap>();
     internal DbSet<RoadmapObjective> RoadmapObjectives => Set<RoadmapObjective>();
+    internal DbSet<RoadmapParticipants> RoadmapParticipantSets => Set<RoadmapParticipants>();
+    internal DbSet<RoadmapParticipantRow> RoadmapParticipants => Set<RoadmapParticipantRow>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema("growth");
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(GrowthDbContext).Assembly);
+        modelBuilder
+            .Entity<RoadmapParticipants>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<RoadmapParticipantRow>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
         modelBuilder
             .Entity<Skill>()
             .HasTenantOwnership(
