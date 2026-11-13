@@ -1,9 +1,9 @@
 import { useState } from 'react';
+import { useDebouncedValue } from '@umbrine/ui/hooks/use-debounced-value';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from '@umbrine/i18n';
 import { useAccount } from '@umbrine/auth';
 import { Button } from '@umbrine/ui/components/button';
-import { TextField } from '@umbrine/ui/components/text-field';
 import { FieldSelect } from '@umbrine/ui/components/field-select';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
 import { api, type ProfileContent } from './api';
@@ -18,7 +18,8 @@ export function ProfileRequirementPicker({
 }) {
   const { t } = useTranslation('growth');
   const account = useAccount();
-  const [search, setSearch] = useState('');
+  const [input, setSearch] = useState('');
+  const search = useDebouncedValue(input, 200);
   const [skillSlug, setSkillSlug] = useState('');
   const [number, setNumber] = useState<number>();
   const [levelKey, setLevelKey] = useState('');
@@ -51,7 +52,7 @@ export function ProfileRequirementPicker({
   const options = (list.data?.items ?? [])
     .filter((item) => !requirements.some((requirement) => requirement.skillSlug === item.slug))
     .map((item) => ({ value: item.slug, label: item.name || t(($) => $.untitled) }));
-  if (skill.data && !options.some((item) => item.value === skillSlug))
+  if (skill.data && !search && !options.some((item) => item.value === skillSlug))
     options.push({
       value: skillSlug,
       label: skill.data.published?.content.name ?? t(($) => $.untitled),
@@ -60,9 +61,10 @@ export function ProfileRequirementPicker({
     <fieldset className="grid gap-4 rounded-xl border border-border p-4">
       <legend className="px-2 text-sm font-medium">{t(($) => $.addRequirement)}</legend>
       <ErrorMessage error={list.error ?? skill.error ?? revision.error} />
-      <TextField label={t(($) => $.search)} value={search} onChange={setSearch} maxLength={200} />
       <FieldSelect
         label={t(($) => $.selectSkill)}
+        onSearch={setSearch}
+        loading={list.isFetching}
         value={skillSlug}
         options={[{ value: '', label: t(($) => $.selectSkill) }, ...options]}
         onChange={(value) => {

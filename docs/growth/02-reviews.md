@@ -100,6 +100,10 @@ Assessors work from the [assembled review inputs](#review-input-assembly), refer
 
 Allow comments and observations even when a skill level remains unchanged. Progress may be meaningful without yet meeting the next level's requirements; retain what improved and any remaining gaps alongside the applicable assessment. A level change is not required to record useful feedback.
 
+Retain the required target level separately from each assessor's assessed level and narrative. Each skill result must retain the requirement revision, prior-result references, new evidence/experience, limitations and remaining development needs without collapsing them into one grade. Narratives can describe recurring behavior across work examples; one isolated event need not establish a soft skill. A narrative need not repeat identical prose for every point, but silence about a required point cannot be treated as confirmed coverage.
+
+Historical source wording and skill/level labels remain available even when a newer framework has renamed, merged or split skills. Do not assign an old result to the current rubric solely by a similar name or infer point findings from a full-level rating. Unknown original criteria and ambiguous mappings remain explicit source limitations. The provisional baseline supports planning; it does not fabricate a native historical review or bypass independent confirmation.
+
 The reuse rules preserve requirement context and distinguish unchanged from changed requirements. [Roadmap completion and assessed rubric findings](02-development.md#completion-claims) retain their original scope. AI assistance can help organize sources and draft contributions under the [human-adoption rules](../platform/02-ai-assistance.md#feature-context-and-decisions); the common contribution process also works manually. Detailed source selection and presentation remain focused design.
 
 ## Contributions, consolidation and approval
@@ -123,6 +127,10 @@ A PPR can close with below-target skill findings and remaining development gaps.
 ### Final result
 
 A business approver approves the consolidated result and closes the review in one [final action](#closure-and-subsequent-assessments). The official outcome contains consolidated descriptions for each assessed skill and aggregated general feedback. Original contributions remain attributable and available to authorized participants. The result may inform a position change and the next roadmap. Compensation and finance are outside the initial scope.
+
+Retain each participant's overall conclusion separately from their per-skill results and the final consolidation. It can include improvement priorities, changes since the previous assessment and a recommended position/project movement. Preserve the reviewed current position and target context as of the review. A positive overall or promotion recommendation can coexist with a below-target skill; it neither erases that gap nor changes Personnel's position automatically. Comparison summaries must distinguish below target from unassessed and keep the comparison's profile/rubric context.
+
+If a result uses classification groups for summaries, retain the classification context used by that review. Later tag renaming, regrouping or deletion must not rewrite a closed result's grouping or counts. Derive comparison totals from the retained findings and scope rather than storing an unexplained summary number as the only record.
 
 By default, the reviewed person cannot formally confirm their own skill levels. Mentor, consolidator and final business approver responsibilities may otherwise be combined, with each applicable assignment and permission retained.
 

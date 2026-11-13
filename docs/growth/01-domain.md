@@ -25,6 +25,9 @@ A named set of career requirements selecting skills and their expected levels, s
 **Skill tag**:
 An organization-managed classification attached to a skill, optionally grouped into a dimension such as skill kind, technology or discipline. Tags describe skills; they do not establish assessment requirements.
 
+**Tag group**:
+An optional flat classification dimension, such as Kind or Technology, grouping related tags for filtering. A tag belongs to at most one group; a skill can have several tags from the same group. A group is not a skill category hierarchy, target profile or assessment permission.
+
 **Assessment capability**:
 A person's declared confidence in assessing selected skills or areas. It helps coordinate review coverage, independently of their confirmed proficiency or authority to read or assess a record.
 

@@ -5,6 +5,7 @@ namespace Umbrine.Growth.Contracts;
 
 public static class GrowthPermissions
 {
+    public const string ManageOwnRoadmap = "growth.roadmap.manage-own";
     public const string ViewFramework = "growth.framework.view";
     public const string MaintainFramework = "growth.framework.maintain";
 }
@@ -31,7 +32,14 @@ public sealed record SkillDraft(
 
 public sealed record SkillRevision(int Number, SkillDraft Content, bool IsPublished);
 
-public sealed record SkillSummary(string Slug, string Name, bool HasDraft, int? PublishedRevision);
+public sealed record SkillSummary(
+    string Slug,
+    string Name,
+    bool HasDraft,
+    int? PublishedRevision,
+    long Version,
+    bool IsArchived
+);
 
 public sealed record SkillDetail(
     Guid Id,
@@ -40,7 +48,8 @@ public sealed record SkillDetail(
     SkillRevision? Draft,
     SkillRevision? Published,
     IReadOnlyList<int> PublishedRevisions,
-    IReadOnlyList<Guid> TagIds
+    IReadOnlyList<Guid> TagIds,
+    bool IsArchived
 );
 
 public sealed record SaveSkillDraft(SkillDraft Content, long ExpectedVersion);
@@ -86,7 +95,7 @@ public sealed record TargetProfileDetail(
 
 public sealed record SaveTargetProfileDraft(TargetProfileDraft Content, long ExpectedVersion);
 
-public sealed record FrameworkHistoryEntry(
+public sealed record GrowthHistoryEntry(
     Guid Id,
     DateTimeOffset OccurredAt,
     string ActorId,
@@ -105,7 +114,9 @@ public interface ISkills
         string? search,
         string? state,
         Guid[]? tagIds,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        string? sort = null,
+        bool descending = false
     );
 
     /// <summary>Creates an incomplete draft with editable default proficiency labels.</summary>
@@ -142,6 +153,23 @@ public interface ISkills
         CancellationToken cancellationToken
     );
 
+    /// <summary>Archives a published skill from active discovery while retaining all revisions and references. Requires maintenance authority, the observed version and atomic audit.</summary>
+    Task<SkillDetail> ArchiveAsync(
+        string slug,
+        long expectedVersion,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Restores an archived skill to active discovery without changing its published revisions.</summary>
+    Task<SkillDetail> RestoreAsync(
+        string slug,
+        long expectedVersion,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Deletes only a never-published skill draft and its classifications, retaining an attributed audit snapshot. Published skills must be archived; stale or referenced deletion conflicts.</summary>
+    Task DeleteAsync(string slug, long expectedVersion, CancellationToken cancellationToken);
+
     /// <summary>Changes live classification without changing rubric revisions or published profile requirements.</summary>
     Task<SkillDetail> SetTagsAsync(
         string slug,
@@ -150,7 +178,7 @@ public interface ISkills
     );
 
     /// <summary>Returns a stable page of attributable accepted-change snapshots.</summary>
-    Task<PagedResult<FrameworkHistoryEntry>> HistoryAsync(
+    Task<PagedResult<GrowthHistoryEntry>> HistoryAsync(
         string slug,
         PageRequest page,
         CancellationToken cancellationToken
@@ -169,6 +197,9 @@ public interface ISkillTags
 
     /// <summary>Renames or regroups a tag, rejecting stale versions and duplicates.</summary>
     Task<SkillTag> SaveAsync(Guid id, SaveSkillTag request, CancellationToken cancellationToken);
+
+    /// <summary>Deletes a current tag and its skill classifications, rejecting stale versions. Affected skills receive new versions and audit snapshots; published requirements and retained history are unchanged.</summary>
+    Task DeleteAsync(Guid id, long expectedVersion, CancellationToken cancellationToken);
 }
 
 /// <summary>Maintains named target profiles with explicit references to published skill revisions and levels.</summary>
@@ -179,7 +210,10 @@ public interface ITargetProfiles
     Task<PagedResult<TargetProfileSummary>> ListAsync(
         PageRequest page,
         string? search,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        string? state = null,
+        string? sort = null,
+        bool descending = false
     );
 
     /// <summary>Creates an empty profile draft.</summary>
@@ -217,7 +251,7 @@ public interface ITargetProfiles
     );
 
     /// <summary>Returns a stable page of attributable profile changes and their exact requirements.</summary>
-    Task<PagedResult<FrameworkHistoryEntry>> HistoryAsync(
+    Task<PagedResult<GrowthHistoryEntry>> HistoryAsync(
         string slug,
         PageRequest page,
         CancellationToken cancellationToken

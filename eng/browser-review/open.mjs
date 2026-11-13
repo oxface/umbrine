@@ -67,7 +67,7 @@ if (ready.organizationSlug && role !== 'outsider') {
   path = `/organizations/${ready.organizationSlug}`;
   if (values.portal === 'personnel') path += '/people';
   if (values.portal === 'hiring') path += '/criteria';
-  if (values.portal === 'growth') path += '/skills';
+  if (values.portal === 'growth') path += '/roadmap';
 }
 run('goto', ready.origins[values.portal] + path);
 console.log(`Interactive E2E browser: pnpm exec playwright cli -s=${name} snapshot`);

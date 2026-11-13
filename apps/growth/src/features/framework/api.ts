@@ -12,6 +12,8 @@ export type PageQuery = {
   search?: string;
   state?: string;
   tagIds?: string[];
+  sort?: string;
+  descending?: boolean;
 };
 const skillPath = (organizationSlug: string, skillSlug: string) => ({
   path: { organizationSlug, skillSlug },
@@ -20,13 +22,6 @@ const profilePath = (organizationSlug: string, profileSlug: string) => ({
   path: { organizationSlug, profileSlug },
 });
 export const api = {
-  organizations: () => unwrap(client.GET('/api/organizations')),
-  permissions: (organizationSlug: string) =>
-    unwrap(
-      client.GET('/api/organizations/{organizationSlug}/permissions', {
-        params: parameters(organizationSlug),
-      }),
-    ),
   skills: (organizationSlug: string, query: PageQuery) =>
     unwrap(
       client.GET('/api/organizations/{organizationSlug}/growth/skills', {
@@ -78,6 +73,26 @@ export const api = {
         body: { expectedVersion },
       }),
     ),
+  archiveSkill: (organizationSlug: string, skillSlug: string, expectedVersion: Skill['version']) =>
+    unwrap(
+      client.POST('/api/organizations/{organizationSlug}/growth/skills/{skillSlug}/archive', {
+        params: skillPath(organizationSlug, skillSlug),
+        body: { expectedVersion },
+      }),
+    ),
+  restoreSkill: (organizationSlug: string, skillSlug: string, expectedVersion: Skill['version']) =>
+    unwrap(
+      client.POST('/api/organizations/{organizationSlug}/growth/skills/{skillSlug}/restore', {
+        params: skillPath(organizationSlug, skillSlug),
+        body: { expectedVersion },
+      }),
+    ),
+  deleteSkill: (organizationSlug: string, skillSlug: string, expectedVersion: Skill['version']) =>
+    unwrap(
+      client.DELETE('/api/organizations/{organizationSlug}/growth/skills/{skillSlug}', {
+        params: { ...skillPath(organizationSlug, skillSlug), query: { expectedVersion } },
+      }),
+    ),
   skillHistory: (
     organizationSlug: string,
     skillSlug: string,
@@ -119,6 +134,15 @@ export const api = {
       client.PUT('/api/organizations/{organizationSlug}/growth/tags/{id}', {
         params: { path: { organizationSlug, id: tag.id } },
         body: { name: tag.name, group: tag.group, expectedVersion: tag.version },
+      }),
+    ),
+  deleteTag: (organizationSlug: string, tag: Tag) =>
+    unwrap(
+      client.DELETE('/api/organizations/{organizationSlug}/growth/tags/{id}', {
+        params: {
+          path: { organizationSlug, id: tag.id },
+          query: { expectedVersion: tag.version },
+        },
       }),
     ),
   profiles: (organizationSlug: string, query: PageQuery) =>

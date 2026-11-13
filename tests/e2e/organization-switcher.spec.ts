@@ -25,8 +25,8 @@ test('each portal selects a sole organization and switches organization without 
   }
 
   async function switchOrganization(name: string) {
-    await page.getByRole('button', { name: 'Switch organization', exact: true }).click();
-    await page.getByRole('menuitem', { name, exact: true }).click();
+    await page.getByRole('combobox', { name: 'Switch organization', exact: true }).fill(name);
+    await page.getByRole('option', { name, exact: true }).click();
   }
 
   async function switchApp(name: string) {
@@ -40,11 +40,11 @@ test('each portal selects a sole organization and switches organization without 
   await page.goto(personnelOrigin);
   await expect(page).toHaveURL(new RegExp(`/organizations/${firstSlug}/people$`));
   await expect(
-    page.getByRole('button', { name: 'Switch organization', exact: true }),
-  ).toContainText(first);
+    page.getByRole('combobox', { name: 'Switch organization', exact: true }),
+  ).toHaveValue(first);
   await switchApp('Organization');
-  await page.getByRole('button', { name: 'Switch organization', exact: true }).click();
-  await page.getByRole('menuitem', { name: 'Manage organizations', exact: true }).click();
+  await page.getByRole('combobox', { name: 'Switch organization', exact: true }).click();
+  await page.getByRole('button', { name: 'Manage organizations', exact: true }).click();
   await expect(
     page.getByRole('heading', { name: 'Your organizations', exact: true }),
   ).toBeVisible();
@@ -65,8 +65,8 @@ test('each portal selects a sole organization and switches organization without 
   await expect(page).toHaveURL(new RegExp(`/organizations/${firstSlug}/people$`));
   await expect(page.getByRole('link', { name: 'Maple person', exact: true })).toBeVisible();
   await expect(
-    page.getByRole('button', { name: 'Switch organization', exact: true }),
-  ).toContainText(first);
+    page.getByRole('combobox', { name: 'Switch organization', exact: true }),
+  ).toHaveValue(first);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await switchApp('Organization');
   await expect(page).toHaveURL(new RegExp(`/organizations/${firstSlug}$`));

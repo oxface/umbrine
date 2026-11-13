@@ -13,7 +13,7 @@ async function body<T>(response: APIResponse): Promise<T> {
   return response.json() as Promise<T>;
 }
 
-test('Growth framework preserves pasted wording and pinned profile requirements with independent read access @smoke', async ({
+test('Growth framework shares authoring tables and forms, preserves pinned revisions and manages skill lifecycle @smoke', async ({
   browser,
 }, info) => {
   test.setTimeout(240000);
@@ -45,15 +45,25 @@ test('Growth framework preserves pasted wording and pinned profile requirements 
       const root = `/organizations/${ready.organizationSlug}`;
       const prefix = `/api${root}/growth`;
       await page.goto(growthOrigin + root + '/tags');
+      await page.getByRole('button', { name: 'New tag', exact: true }).click();
       await page.getByLabel('Tag name', { exact: true }).fill('Hard');
       await page.getByLabel('Group (optional)', { exact: true }).fill('Kind');
-      await page.getByRole('button', { name: 'New tag', exact: true }).click();
-      await expect(page.getByRole('heading', { name: 'Hard', exact: true })).toBeVisible();
+      await page.locator('form').getByRole('button', { name: 'New tag', exact: true }).click();
+      await expect(page.getByRole('cell', { name: 'Hard', exact: true })).toBeVisible();
+      await page.getByRole('button', { name: 'Edit Hard', exact: true }).click();
+      await page.getByLabel('Group (optional)', { exact: true }).fill('Skill kind');
+      await page.getByRole('button', { name: 'Save tag', exact: true }).click();
+      await expect(page.getByRole('cell', { name: 'Skill kind', exact: true })).toBeVisible();
+      await page.setViewportSize({ width: 390, height: 844 });
+      await expect(page.getByRole('article', { name: 'Hard', exact: true })).toBeVisible();
+      await expectNoHorizontalOverflow(page);
+      await page.screenshot({ path: info.outputPath('growth-tags-mobile.png'), fullPage: true });
+      await page.setViewportSize({ width: 1440, height: 1000 });
       await page.getByRole('button', { name: 'Apps', exact: true }).click();
       for (const [label, destination] of [
         ['Organization', organizationOrigin + root],
         ['Personnel', personnelOrigin + root + '/people'],
-        ['Growth', growthOrigin + root + '/skills'],
+        ['Growth', growthOrigin + root + '/roadmap'],
         ['Hiring', hiringOrigin + root + '/criteria'],
       ])
         await expect(
@@ -63,15 +73,18 @@ test('Growth framework preserves pasted wording and pinned profile requirements 
       await expect(page).toHaveURL(personnelOrigin + root + '/people');
       await page.getByRole('button', { name: 'Apps', exact: true }).click();
       await page.getByRole('menuitem', { name: 'Growth', exact: true }).click();
-      await expect(page).toHaveURL(growthOrigin + root + '/skills');
+      await expect(page).toHaveURL(growthOrigin + root + '/roadmap');
+      await page.getByRole('button', { name: 'Open navigation', exact: true }).click();
+      await page
+        .getByRole('navigation', { name: 'Growth', exact: true })
+        .getByRole('link', { name: 'Skills', exact: true })
+        .click();
       await page.getByRole('button', { name: 'New skill', exact: true }).click();
       await page.getByLabel('Name', { exact: true }).fill('.NET platform');
       await page
         .getByLabel('Description', { exact: true })
         .fill('Build and operate .NET services.');
-      const source =
-        '  Exact original expectations\nUse async; preserve this example.\n\nActive use: 1 XP per six months.  ';
-      await page.getByLabel('Original source text', { exact: true }).fill(source);
+      await expect(page.getByLabel('Original source text', { exact: true })).toHaveCount(0);
       for (const level of ['Basic', 'Intermediate', 'Advanced', 'Expert']) {
         const group = page.getByRole('group', { name: level, exact: true });
         await group
@@ -97,16 +110,13 @@ test('Growth framework preserves pasted wording and pinned profile requirements 
       const first = await body<Schema['SkillDetail']>(
         await context.request.get(`${growthOrigin}${prefix}/skills/${skillSlug}`),
       );
-      expect(first.published!.content.sourceText).toBe(source);
+      expect(first.published!.content.sourceText).toBe('');
       expect(first.published!.content.levels.at(-1)!.points[0].requiredXp).toBe(2);
       await expectNoHorizontalOverflow(page);
       await page.screenshot({ path: info.outputPath('growth-skill-desktop.png'), fullPage: true });
       await page.goto(growthOrigin + root + '/target-profiles');
       await page.getByRole('button', { name: 'New target profile', exact: true }).click();
       await page.getByLabel('Name', { exact: true }).fill('Backend Engineer/Senior');
-      await page
-        .getByLabel('Original source text', { exact: true })
-        .fill('Original career expectations.');
       await page.getByRole('combobox', { name: 'Select a published skill', exact: true }).click();
       await page.getByRole('option', { name: '.NET platform', exact: true }).click();
       await page.getByRole('combobox', { name: 'Select a proficiency level', exact: true }).click();
@@ -127,14 +137,84 @@ test('Growth framework preserves pasted wording and pinned profile requirements 
       await expect(
         page.getByRole('button', { name: 'Start a revision', exact: true }),
       ).toBeVisible();
+      await page.getByRole('tab', { name: 'Revisions', exact: true }).click();
       await page.getByRole('combobox', { name: 'Published revisions', exact: true }).click();
       await page.getByRole('option', { name: 'Revision 1', exact: true }).click();
-      await expect(page.getByRole('heading', { name: '.NET platform', exact: true })).toBeVisible();
-      await expect(page.getByLabel('Original source text', { exact: true })).toHaveValue(source);
+      await expect(
+        page.getByRole('heading', { name: '.NET platform · Revision 1', exact: true }),
+      ).toBeVisible();
+      await expect(page.getByLabel('Original source text', { exact: true })).toHaveCount(0);
       const profile = await body<Schema['TargetProfileDetail']>(
         await context.request.get(`${growthOrigin}${prefix}/target-profiles/${profileSlug}`),
       );
       expect(profile.published!.content.requirements[0].revision).toBe(1);
+      await page.goto(growthOrigin + root + '/tags');
+      await page.getByLabel('Search tags by name or group', { exact: true }).fill('Skill kind');
+      await page.getByRole('button', { name: 'Delete Hard', exact: true }).click();
+      await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+      await expect(page.getByRole('cell', { name: 'Hard', exact: true })).toBeVisible();
+      await page.getByRole('button', { name: 'Delete Hard', exact: true }).click();
+      await page.getByRole('button', { name: 'Delete tag', exact: true }).click();
+      await expect(page.getByText('No tags defined yet.', { exact: true })).toBeVisible();
+      const unclassified = await body<Schema['SkillDetail']>(
+        await context.request.get(`${growthOrigin}${prefix}/skills/${skillSlug}`),
+      );
+      expect(unclassified.tagIds).toEqual([]);
+      expect(unclassified.published!.number).toBe(2);
+      const unchangedProfile = await body<Schema['TargetProfileDetail']>(
+        await context.request.get(`${growthOrigin}${prefix}/target-profiles/${profileSlug}`),
+      );
+      expect(unchangedProfile.published!.content.requirements[0].revision).toBe(1);
+      await page.screenshot({ path: info.outputPath('growth-tags-desktop.png'), fullPage: true });
+
+      await page.goto(growthOrigin + root + '/skills');
+      await page.getByRole('button', { name: 'Columns', exact: true }).click();
+      await page.getByRole('checkbox', { name: 'Show Published', exact: true }).uncheck();
+      await page.getByRole('button', { name: 'Done', exact: true }).click();
+      await expect(page.getByRole('columnheader', { name: 'Published', exact: true })).toHaveCount(
+        0,
+      );
+      await page.getByRole('button', { name: 'Edit', exact: true }).click();
+      await expect(
+        page.getByRole('heading', { name: 'Updated .NET expectations', exact: true }),
+      ).toBeVisible();
+      await page.goto(growthOrigin + root + '/skills');
+      await page.getByRole('button', { name: 'Archive skill', exact: true }).click();
+      await page
+        .getByRole('alertdialog')
+        .getByRole('button', { name: 'Archive skill', exact: true })
+        .click();
+      await expect(
+        page.getByRole('link', { name: 'Updated .NET expectations', exact: true }),
+      ).toHaveCount(0);
+      await page.getByRole('combobox', { name: 'State', exact: true }).click();
+      await page.getByRole('option', { name: 'Archived', exact: true }).click();
+      await expect(
+        page.getByRole('link', { name: 'Updated .NET expectations', exact: true }),
+      ).toBeVisible();
+      await page.setViewportSize({ width: 390, height: 844 });
+      await expectNoHorizontalOverflow(page);
+      await page.screenshot({
+        path: info.outputPath('growth-archived-skill-mobile.png'),
+        fullPage: true,
+      });
+      await page.getByRole('button', { name: 'Restore skill', exact: true }).click();
+      await page
+        .getByRole('alertdialog')
+        .getByRole('button', { name: 'Restore skill', exact: true })
+        .click();
+      await page.getByRole('button', { name: 'New skill', exact: true }).click();
+      await page.getByLabel('Name', { exact: true }).fill('Discard this draft');
+      await expect(page.getByRole('button', { name: 'Delete draft', exact: true })).toBeEnabled();
+      await page.getByRole('button', { name: 'Delete draft', exact: true }).click();
+      await page
+        .getByRole('alertdialog')
+        .getByRole('button', { name: 'Delete draft', exact: true })
+        .click();
+      await expect(page).toHaveURL(growthOrigin + root + '/skills');
+      await expect(page.getByRole('link', { name: 'Discard this draft', exact: true })).toHaveCount(
+        0,
+      );
       await page.setViewportSize({ width: 390, height: 844 });
       await page.getByRole('button', { name: 'Open navigation', exact: true }).click();
       const navigation = page.getByRole('navigation', { name: 'Growth', exact: true });
@@ -142,12 +222,14 @@ test('Growth framework preserves pasted wording and pinned profile requirements 
       await navigation.getByRole('link', { name: 'Target profiles', exact: true }).click();
       await page.getByRole('link', { name: 'Backend Engineer/Senior', exact: true }).click();
       await expect(
-        page.getByText('.NET platform · revision 1 · Expert', { exact: true }),
+        page
+          .getByRole('region', { name: 'Editor', exact: true })
+          .getByText('.NET platform · revision 1 · Expert', { exact: true }),
       ).toBeVisible();
       await expectNoHorizontalOverflow(page);
       await page.screenshot({ path: info.outputPath('growth-profile-mobile.png'), fullPage: true });
-      await page.getByRole('button', { name: 'Switch organization', exact: true }).click();
-      await page.getByRole('menuitem', { name: 'Manage organizations', exact: true }).click();
+      await page.getByRole('combobox', { name: 'Switch organization', exact: true }).click();
+      await page.getByRole('button', { name: 'Manage organizations', exact: true }).click();
       await expect(page).toHaveURL(organizationOrigin + '/?manage=true');
       await expect(
         page.getByRole('heading', { name: 'Your organizations', exact: true }),

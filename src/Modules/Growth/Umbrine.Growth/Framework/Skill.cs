@@ -9,6 +9,7 @@ internal sealed class Skill
     public Guid Id { get; private set; }
     public string Slug { get; private set; } = "";
     public long Version { get; private set; } = 1;
+    public bool IsArchived { get; private set; }
     public int? DraftNumber { get; private set; } = 1;
     public int? PublishedNumber { get; private set; }
 
@@ -28,6 +29,7 @@ internal sealed class Skill
 
     internal void Save(SkillRevisionRow revision, SkillDraft content)
     {
+        RequireActive();
         RequireDraft(revision);
         revision.Edit(content);
         Version++;
@@ -35,6 +37,7 @@ internal sealed class Skill
 
     internal void Publish(SkillRevisionRow revision)
     {
+        RequireActive();
         RequireDraft(revision);
         revision.Publish();
         PublishedNumber = revision.Number;
@@ -44,6 +47,7 @@ internal sealed class Skill
 
     internal SkillRevisionRow Revise(SkillRevisionRow published)
     {
+        RequireActive();
         if (
             DraftNumber is not null
             || published.SkillId != Id
@@ -55,6 +59,30 @@ internal sealed class Skill
         DraftNumber = published.Number + 1;
         Version++;
         return SkillRevisionRow.Create(this, DraftNumber.Value, published.ToDraft());
+    }
+
+    internal void Archive(long expectedVersion)
+    {
+        EnsureVersionMatches(expectedVersion);
+        if (IsArchived || PublishedNumber is null)
+            throw new GrowthConflictException();
+        IsArchived = true;
+        Version++;
+    }
+
+    internal void Restore(long expectedVersion)
+    {
+        EnsureVersionMatches(expectedVersion);
+        if (!IsArchived)
+            throw new GrowthConflictException();
+        IsArchived = false;
+        Version++;
+    }
+
+    internal void RequireActive()
+    {
+        if (IsArchived)
+            throw new GrowthConflictException();
     }
 
     internal void RecordClassificationChange() => Version++;

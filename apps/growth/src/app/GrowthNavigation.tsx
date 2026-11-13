@@ -5,6 +5,12 @@ import { isPortalNavigationPath, PortalNavigationMenu } from '@umbrine/app-shell
 
 const destinations = [
   {
+    id: 'roadmap',
+    label: 'myRoadmap',
+    icon: ListChecksIcon,
+    to: '/organizations/$organizationSlug/roadmap',
+  },
+  {
     id: 'skills',
     label: 'skills',
     icon: ListChecksIcon,
@@ -15,6 +21,12 @@ const destinations = [
     label: 'profiles',
     icon: LayersIcon,
     to: '/organizations/$organizationSlug/target-profiles',
+  },
+  {
+    id: 'assessment-history',
+    label: 'assessmentHistory',
+    icon: LayersIcon,
+    to: '/organizations/$organizationSlug/assessment-history',
   },
   { id: 'tags', label: 'tags', icon: TagsIcon, to: '/organizations/$organizationSlug/tags' },
 ] as const;

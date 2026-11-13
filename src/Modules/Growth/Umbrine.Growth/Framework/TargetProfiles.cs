@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Umbrine.Contracts;
+using Umbrine.Growth.Auditing;
 using Umbrine.Growth.Contracts;
 using Umbrine.Growth.Persistence;
 
@@ -8,14 +9,17 @@ namespace Umbrine.Growth.Framework;
 internal sealed class TargetProfiles(
     GrowthDbContext db,
     FrameworkAuthorization authorization,
-    FrameworkAudit audit,
+    GrowthAudit audit,
     TimeProvider clock
 ) : ITargetProfiles
 {
     public async Task<PagedResult<TargetProfileSummary>> ListAsync(
         PageRequest page,
         string? search,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        string? state = null,
+        string? sort = null,
+        bool descending = false
     )
     {
         await authorization.EnsureCanViewFrameworkAsync(cancellationToken);
@@ -35,6 +39,13 @@ internal sealed class TargetProfiles(
                 HasDraft = profile.DraftNumber != null,
                 PublishedRevision = profile.PublishedNumber,
             };
+        if (state == "draft")
+            query = query.Where(x => x.HasDraft);
+        else if (state == "published")
+            query = query.Where(x => x.PublishedRevision != null);
+        else if (!string.IsNullOrEmpty(state))
+            throw new GrowthValidationException("collection.state.invalid");
+
         if (!string.IsNullOrWhiteSpace(search))
         {
             if (search.Length > 200)
@@ -51,8 +62,17 @@ internal sealed class TargetProfiles(
         }
 
         var total = await query.CountAsync(cancellationToken);
-        var rows = await query
-            .OrderBy(x => x.Name)
+        var ordered = sort switch
+        {
+            null or "" or "name" => descending
+                ? query.OrderByDescending(x => x.Name)
+                : query.OrderBy(x => x.Name),
+            "published" => descending
+                ? query.OrderByDescending(x => x.PublishedRevision)
+                : query.OrderBy(x => x.PublishedRevision),
+            _ => throw new GrowthValidationException("collection.sort.invalid"),
+        };
+        var rows = await ordered
             .ThenBy(x => x.Slug)
             .Skip(offset)
             .Take(page.PageSize)
@@ -200,7 +220,7 @@ internal sealed class TargetProfiles(
         return await GetProfileDetailAsync(profile, cancellationToken);
     }
 
-    public async Task<PagedResult<FrameworkHistoryEntry>> HistoryAsync(
+    public async Task<PagedResult<GrowthHistoryEntry>> HistoryAsync(
         string slug,
         PageRequest page,
         CancellationToken cancellationToken

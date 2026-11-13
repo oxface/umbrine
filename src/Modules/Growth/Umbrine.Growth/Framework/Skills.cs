@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using Umbrine.Contracts;
+using Umbrine.Growth.Auditing;
 using Umbrine.Growth.Contracts;
 using Umbrine.Growth.Persistence;
 
@@ -8,7 +10,7 @@ namespace Umbrine.Growth.Framework;
 internal sealed class Skills(
     GrowthDbContext db,
     FrameworkAuthorization authorization,
-    FrameworkAudit audit,
+    GrowthAudit audit,
     TimeProvider clock
 ) : ISkills
 {
@@ -25,17 +27,19 @@ internal sealed class Skills(
         string? search,
         string? state,
         Guid[]? tagIds,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        string? sort = null,
+        bool descending = false
     )
     {
         await authorization.EnsureCanViewFrameworkAsync(cancellationToken);
         var offset = page.Offset;
-        var skills = db.Skills.AsNoTracking();
+        var skills = db.Skills.AsNoTracking().Where(x => x.IsArchived == (state == "archived"));
         if (state == "draft")
             skills = skills.Where(x => x.DraftNumber != null);
         else if (state == "published")
             skills = skills.Where(x => x.PublishedNumber != null);
-        else if (!string.IsNullOrEmpty(state))
+        else if (!string.IsNullOrEmpty(state) && state != "archived")
             throw new GrowthValidationException("collection.state.invalid");
 
         if (tagIds is { Length: > 0 })
@@ -68,6 +72,8 @@ internal sealed class Skills(
             select new
             {
                 skill.Slug,
+                skill.Version,
+                skill.IsArchived,
                 revision.Name,
                 HasDraft = skill.DraftNumber != null,
                 PublishedRevision = skill.PublishedNumber,
@@ -88,12 +94,28 @@ internal sealed class Skills(
         }
 
         var total = await query.CountAsync(cancellationToken);
-        var rows = await query
-            .OrderBy(x => x.Name)
+        var ordered = sort switch
+        {
+            null or "" or "name" => descending
+                ? query.OrderByDescending(x => x.Name)
+                : query.OrderBy(x => x.Name),
+            "published" => descending
+                ? query.OrderByDescending(x => x.PublishedRevision)
+                : query.OrderBy(x => x.PublishedRevision),
+            _ => throw new GrowthValidationException("collection.sort.invalid"),
+        };
+        var rows = await ordered
             .ThenBy(x => x.Slug)
             .Skip(offset)
             .Take(page.PageSize)
-            .Select(x => new SkillSummary(x.Slug, x.Name, x.HasDraft, x.PublishedRevision))
+            .Select(x => new SkillSummary(
+                x.Slug,
+                x.Name,
+                x.HasDraft,
+                x.PublishedRevision,
+                x.Version,
+                x.IsArchived
+            ))
             .ToArrayAsync(cancellationToken);
         return new(rows, page.PageIndex, page.PageSize, total);
     }
@@ -216,6 +238,7 @@ internal sealed class Skills(
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var skill = await GetRequiredSkillAsync(slug, cancellationToken);
         skill.EnsureVersionMatches(request.ExpectedVersion);
+        skill.RequireActive();
         var requested = request.TagIds.ToArray();
         var selectedTags = await db
             .Tags.AsNoTracking()
@@ -252,7 +275,81 @@ internal sealed class Skills(
         return await GetSkillDetailAsync(skill, cancellationToken);
     }
 
-    public async Task<PagedResult<FrameworkHistoryEntry>> HistoryAsync(
+    public Task<SkillDetail> ArchiveAsync(
+        string slug,
+        long expectedVersion,
+        CancellationToken cancellationToken
+    ) =>
+        ChangeAvailabilityAsync(
+            slug,
+            expectedVersion,
+            skill => skill.Archive(expectedVersion),
+            "skill.archived",
+            cancellationToken
+        );
+
+    public Task<SkillDetail> RestoreAsync(
+        string slug,
+        long expectedVersion,
+        CancellationToken cancellationToken
+    ) =>
+        ChangeAvailabilityAsync(
+            slug,
+            expectedVersion,
+            skill => skill.Restore(expectedVersion),
+            "skill.restored",
+            cancellationToken
+        );
+
+    private async Task<SkillDetail> ChangeAvailabilityAsync(
+        string slug,
+        long expectedVersion,
+        Action<Skill> change,
+        string action,
+        CancellationToken cancellationToken
+    )
+    {
+        await authorization.EnsureCanMaintainFrameworkAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var skill = await GetRequiredSkillAsync(slug, cancellationToken);
+        skill.EnsureVersionMatches(expectedVersion);
+        change(skill);
+        var snapshot = await GetSkillDetailAsync(skill, cancellationToken);
+        audit.Stage("skill", skill.Id, skill.Version, action, snapshot);
+        await SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return snapshot;
+    }
+
+    public async Task DeleteAsync(
+        string slug,
+        long expectedVersion,
+        CancellationToken cancellationToken
+    )
+    {
+        await authorization.EnsureCanMaintainFrameworkAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var skill = await GetRequiredSkillAsync(slug, cancellationToken);
+        skill.EnsureVersionMatches(expectedVersion);
+        if (skill.PublishedNumber is not null)
+            throw new GrowthConflictException();
+        var snapshot = await GetSkillDetailAsync(skill, cancellationToken);
+        var revisions = await db
+            .SkillRevisions.Where(x => x.SkillId == skill.Id)
+            .ToArrayAsync(cancellationToken);
+        if (revisions.Any(x => x.IsPublished))
+            throw new GrowthConflictException();
+        db.SkillTags.RemoveRange(
+            await db.SkillTags.Where(x => x.SkillId == skill.Id).ToArrayAsync(cancellationToken)
+        );
+        db.SkillRevisions.RemoveRange(revisions);
+        db.Skills.Remove(skill);
+        audit.Stage("skill", skill.Id, skill.Version + 1, "skill.deleted", snapshot);
+        await SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+    }
+
+    public async Task<PagedResult<GrowthHistoryEntry>> HistoryAsync(
         string slug,
         PageRequest page,
         CancellationToken cancellationToken
@@ -327,7 +424,8 @@ internal sealed class Skills(
             revisions.SingleOrDefault(x => x.Number == skill.DraftNumber)?.ToDetail(),
             revisions.SingleOrDefault(x => x.Number == skill.PublishedNumber)?.ToDetail(),
             publishedNumbers,
-            tags
+            tags,
+            skill.IsArchived
         );
     }
 
@@ -338,6 +436,13 @@ internal sealed class Skills(
             await db.SaveChangesAsync(cancellationToken);
         }
         catch (DbUpdateConcurrencyException)
+        {
+            throw new GrowthConflictException();
+        }
+        catch (DbUpdateException exception)
+            when (exception.InnerException
+                    is PostgresException { SqlState: PostgresErrorCodes.ForeignKeyViolation }
+            )
         {
             throw new GrowthConflictException();
         }

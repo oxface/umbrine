@@ -5,5 +5,5 @@ export const Route = createFileRoute('/_authenticated/organizations/$organizatio
 });
 function View() {
   const { organizationSlug } = Route.useParams();
-  return <TagsView organizationSlug={organizationSlug} />;
+  return <TagsView key={organizationSlug} organizationSlug={organizationSlug} />;
 }

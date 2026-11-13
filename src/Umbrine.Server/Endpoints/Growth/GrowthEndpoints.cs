@@ -26,5 +26,10 @@ internal static class GrowthEndpoints
             profiles.MapGroup("").AddEndpointFilter<ValidateAntiforgery>()
         );
         SkillTagEndpoints.Map(framework.MapGroup("/tags"));
+        MyAssessmentHistoryEndpoints.Map(framework.MapGroup("/me/assessment-history"));
+        var roadmap = framework.MapGroup("/me/roadmap");
+        MyRoadmapReadEndpoints.Map(roadmap);
+        MyRoadmapWriteEndpoints.Map(roadmap.MapGroup("").AddEndpointFilter<ValidateAntiforgery>());
+        MyRoadmapFrameworkEndpoints.Map(roadmap.MapGroup("/framework"));
     }
 }

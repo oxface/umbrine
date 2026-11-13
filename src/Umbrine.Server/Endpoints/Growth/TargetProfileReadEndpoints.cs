@@ -15,13 +15,19 @@ internal static class TargetProfileReadEndpoints
                     int? pageIndex,
                     int? pageSize,
                     string? search,
+                    string? state,
+                    string? sort,
+                    bool? descending,
                     ITargetProfiles service,
                     CancellationToken cancellationToken
                 ) =>
                     service.ListAsync(
                         new PageRequest(pageIndex ?? 0, pageSize ?? 25),
                         search,
-                        cancellationToken
+                        cancellationToken,
+                        state,
+                        sort,
+                        descending ?? false
                     )
             )
             .WithName("ListGrowthTargetProfiles");

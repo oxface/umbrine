@@ -10,6 +10,29 @@ internal sealed class PersonnelDirectory(
     IOrganizationMemberDirectory members
 ) : IPersonnelDirectory
 {
+    public async Task<PersonnelDirectoryEntry?> FindByUserAsync(
+        Guid userId,
+        CancellationToken cancellationToken
+    )
+    {
+        var member = await members.FindAsync(userId, cancellationToken);
+        if (member is not { IsActive: true })
+            return null;
+        var person = await db
+            .People.AsNoTracking()
+            .Where(x => x.RecordedProfile != null && x.LinkedUserId == userId)
+            .Select(x => new
+            {
+                x.Id,
+                x.Slug,
+                x.RecordedProfile!.DisplayName,
+            })
+            .SingleOrDefaultAsync(cancellationToken);
+        return person is null
+            ? null
+            : new(person.Id, person.Slug, person.DisplayName, userId, true);
+    }
+
     public async Task<IReadOnlyList<PersonnelDirectoryEntry>> ListAsync(
         CancellationToken cancellationToken
     )

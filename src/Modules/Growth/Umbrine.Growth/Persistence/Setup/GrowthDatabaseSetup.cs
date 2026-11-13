@@ -22,8 +22,14 @@ public static class GrowthDatabaseSetup
             """
             GRANT USAGE ON SCHEMA growth TO umbrine_customer;
             GRANT SELECT, INSERT, UPDATE ON growth.skills, growth.target_profiles, growth.tags TO umbrine_customer;
+            GRANT DELETE ON growth.skills, growth.tags TO umbrine_customer;
             GRANT SELECT, INSERT, UPDATE, DELETE ON growth.skill_revisions, growth.skill_levels, growth.skill_points,
                 growth.skill_tags, growth.target_profile_revisions, growth.target_profile_requirements TO umbrine_customer;
+            GRANT SELECT, INSERT, UPDATE ON growth.roadmaps, growth.roadmap_objectives TO umbrine_customer;
+            GRANT SELECT, INSERT, UPDATE ON growth.historical_assessments TO umbrine_customer;
+            GRANT SELECT, INSERT, UPDATE, DELETE ON growth.assessment_participants, growth.assessment_skills,
+                growth.assessment_skill_contributions, growth.assessment_experience_claims,
+                growth.assessment_conclusions, growth.assessment_reported_summaries TO umbrine_customer;
             GRANT SELECT, INSERT ON growth.history TO umbrine_customer;
             """,
             connection

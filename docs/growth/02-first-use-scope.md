@@ -1,6 +1,6 @@
 # First-use scope: development, reviews and probation
 
-**Status: agreed scope, refined on 11 November 2026; the [framework increment](03-framework-implementation.md) is implemented. Remaining journeys and real-world acceptance are outstanding.** This page selects from existing business decisions and links their owning rules. It does not declare the earlier business examples executed or the detailed technical design complete.
+**Status: agreed scope, refined on 11 November 2026; the [framework](03-framework-implementation.md) and [personal roadmap](03-personal-roadmap-implementation.md) increments are implemented. Remaining journeys and real-world acceptance are outstanding.** This page selects from existing business decisions and links their owning rules. It does not declare the earlier business examples executed or the detailed technical design complete.
 
 ## Agreed immediate-use goals
 

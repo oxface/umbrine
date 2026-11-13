@@ -13,5 +13,11 @@ public sealed record PersonnelDirectoryEntry(
 /// is exposed. An applied Personnel profile can exist without a linked application account.</remarks>
 public interface IPersonnelDirectory
 {
+    /// <summary>Resolves a current applied profile linked to an active member, without exposing HR fields.</summary>
+    Task<PersonnelDirectoryEntry?> FindByUserAsync(
+        Guid userId,
+        CancellationToken cancellationToken
+    );
+
     Task<IReadOnlyList<PersonnelDirectoryEntry>> ListAsync(CancellationToken cancellationToken);
 }

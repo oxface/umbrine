@@ -2,7 +2,9 @@ using Gloaming.Auditing.EntityFrameworkCore;
 using Gloaming.Persistence.EntityFrameworkCore;
 using Gloaming.Tenancy;
 using Microsoft.EntityFrameworkCore;
+using Umbrine.Growth.AssessmentHistory;
 using Umbrine.Growth.Framework;
+using Umbrine.Growth.Roadmaps;
 
 namespace Umbrine.Growth.Persistence;
 
@@ -20,6 +22,11 @@ public sealed partial class GrowthDbContext(
     internal DbSet<SkillTagAssignment> SkillTags => Set<SkillTagAssignment>();
     internal DbSet<TargetProfile> Profiles => Set<TargetProfile>();
     internal DbSet<TargetProfileRevisionRow> ProfileRevisions => Set<TargetProfileRevisionRow>();
+
+    internal DbSet<HistoricalAssessment> HistoricalAssessments => Set<HistoricalAssessment>();
+
+    internal DbSet<Roadmap> Roadmaps => Set<Roadmap>();
+    internal DbSet<RoadmapObjective> RoadmapObjectives => Set<RoadmapObjective>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -88,6 +95,69 @@ public sealed partial class GrowthDbContext(
                 () => RequiredOrganization,
                 "OrganizationScope"
             );
+        modelBuilder
+            .Entity<Roadmap>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<RoadmapObjective>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<HistoricalAssessment>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<HistoricalParticipantRow>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<HistoricalSkillRow>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<HistoricalSkillContributionRow>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<HistoricalExperienceRow>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<HistoricalConclusionRow>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<HistoricalReportedSummaryRow>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
         var history = modelBuilder.ConfigureAudit("growth", "history");
         history.Property(x => x.Details).HasColumnType("jsonb");
         history.HasQueryFilter(x => x.TenantKey == RequiredOrganizationKey);
@@ -102,6 +172,9 @@ public sealed partial class GrowthDbContext(
         var profiles = ChangedProfileRevisions();
         if (profiles.Length > 0)
             RejectPublishedProfileChanges(profiles, PublishedProfileOwners(profiles).ToArray());
+        var assessments = ChangedHistoricalAssessmentIds();
+        if (assessments.Length > 0)
+            RejectRecordedAssessmentChanges(RecordedAssessments(assessments).ToArray());
         return base.SaveChanges(acceptAllChangesOnSuccess);
     }
 
@@ -122,6 +195,11 @@ public sealed partial class GrowthDbContext(
             RejectPublishedProfileChanges(
                 profiles,
                 await PublishedProfileOwners(profiles).ToArrayAsync(cancellationToken)
+            );
+        var assessments = ChangedHistoricalAssessmentIds();
+        if (assessments.Length > 0)
+            RejectRecordedAssessmentChanges(
+                await RecordedAssessments(assessments).ToArrayAsync(cancellationToken)
             );
         return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
     }

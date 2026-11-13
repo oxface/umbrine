@@ -1,0 +1,114 @@
+import { useForm, useSelector } from '@tanstack/react-form';
+import { useTranslation } from '@umbrine/i18n';
+import { Button } from '@umbrine/ui/components/button';
+import { FormTextField } from '@umbrine/ui/components/form-text-field';
+import { useUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
+import type { Objective } from './api';
+import type { ObjectiveAction } from './useObjectiveEditor';
+export function ObjectiveActions({
+  record,
+  disabled,
+  onAction,
+}: {
+  record: Objective;
+  disabled: boolean;
+  onAction: (action: ObjectiveAction) => void;
+}) {
+  const { t } = useTranslation('roadmap');
+  const completed = record.state === 'self-completed' || record.state === 'cancelled';
+  return (
+    <section className="space-y-4">
+      <p className="text-sm font-medium">{t(($) => $[record.state])}</p>
+      <p className="text-sm">{t(($) => $.selfReported)}</p>
+      {record.completionDescription && (
+        <p className="whitespace-pre-wrap wrap-break-word">{record.completionDescription}</p>
+      )}
+      {record.cancellationReason && (
+        <p className="whitespace-pre-wrap wrap-break-word">{record.cancellationReason}</p>
+      )}
+      {completed ? (
+        <Button disabled={disabled} onClick={() => onAction({ kind: 'reopen' })}>
+          {t(($) => $.reopen)}
+        </Button>
+      ) : (
+        <>
+          {record.state === 'planned' && (
+            <Button
+              variant="outline"
+              disabled={disabled}
+              onClick={() => onAction({ kind: 'start' })}
+            >
+              {t(($) => $.start)}
+            </Button>
+          )}
+          <DecisionForm
+            kind="complete"
+            disabled={disabled}
+            onSubmit={(description) => onAction({ kind: 'complete', description })}
+          />
+          <details>
+            <summary className="cursor-pointer text-sm">{t(($) => $.cancel)}</summary>
+            <div className="mt-4">
+              <DecisionForm
+                kind="cancel"
+                disabled={disabled}
+                onSubmit={(reason) => onAction({ kind: 'cancel', reason })}
+              />
+            </div>
+          </details>
+        </>
+      )}
+    </section>
+  );
+}
+function DecisionForm({
+  kind,
+  disabled,
+  onSubmit,
+}: {
+  kind: 'complete' | 'cancel';
+  disabled: boolean;
+  onSubmit: (text: string) => void;
+}) {
+  const { t } = useTranslation('roadmap');
+  const form = useForm({
+    defaultValues: { description: '' },
+    onSubmit: ({ value }) => {
+      if (value.description.trim()) onSubmit(value.description);
+    },
+  });
+  const text = useSelector(form.store, (state) => state.values.description);
+  useUnsavedChanges(!!text);
+  return (
+    <form
+      className="grid gap-4 rounded-xl border border-border p-4"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void form.handleSubmit();
+      }}
+    >
+      <form.Field
+        name="description"
+        validators={{ onSubmit: ({ value }) => (!value.trim() ? t(($) => $.required) : undefined) }}
+      >
+        {(field) => (
+          <FormTextField
+            field={field}
+            disabled={disabled}
+            label={t(($) => (kind === 'complete' ? $.completeDescription : $.cancellationReason))}
+            rows={4}
+          />
+        )}
+      </form.Field>
+      {kind === 'complete' && <p className="text-sm">{t(($) => $.completionHelp)}</p>}
+      <Button
+        type="submit"
+        className="justify-self-start"
+        variant={kind === 'complete' ? 'default' : 'outline'}
+        disabled={disabled || !text.trim()}
+      >
+        {t(($) => (kind === 'complete' ? $.complete : $.cancel))}
+      </Button>
+    </form>
+  );
+}

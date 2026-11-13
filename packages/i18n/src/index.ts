@@ -9,6 +9,8 @@ import hiring from './hiring.en';
 import assistant from './assistant.en';
 import operator from './operator.en';
 import growth from './growth.en';
+import roadmap from './roadmap.en';
+import assessmentHistory from './assessment-history.en';
 
 export const english = {
   common,
@@ -16,6 +18,8 @@ export const english = {
   personnel,
   hiring,
   growth,
+  roadmap,
+  assessmentHistory,
   assistant,
   operator,
   errors,
@@ -118,6 +122,8 @@ export function permissionLabel(key: string, locale = i18n.language) {
       return translate(($) => $['permission.hiring.interview-content.view']);
     case 'hiring.interview-content.maintain':
       return translate(($) => $['permission.hiring.interview-content.maintain']);
+    case 'growth.roadmap.manage-own':
+      return translate(($) => $['permission.growth.roadmap.manage-own']);
     case 'growth.framework.view':
       return translate(($) => $['permission.growth.framework.view']);
     case 'growth.framework.maintain':

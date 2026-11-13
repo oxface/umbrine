@@ -12,6 +12,8 @@ Focused development and review work. Growth owns its framework, evidence relatio
 | [02-first-internal-journey.md](02-first-internal-journey.md) | Initial Growth/Employee development journey, concrete AI-assisted objective/return/resubmission acceptance example, later review reuse and open behavior questions |
 | [02-first-use-scope.md](02-first-use-scope.md) | Agreed Growth goals/v1 boundary, required supporting setup, proposed simulation and shared context/navigation for DEV, REV and PRB acceptance cases |
 | [02-reviews.md](02-reviews.md) | Requests/HR initiation, full/partial scope, recurrence, independent overlapping assessments, coverage/deferrals, focused returns, input reuse, consolidation, cancellation, approval/closure, reassessment and business completion walkthrough |
+| [03-historical-assessment-implementation.md](03-historical-assessment-implementation.md) | Delivered private external assessment sources, scoped experience claims, transcription corrections and retained history |
+| [03-personal-roadmap-implementation.md](03-personal-roadmap-implementation.md) | Delivered self-tracking, provisional baselines, pinned objectives, evidence/history and own-person authorization |
 | [03-framework-implementation.md](03-framework-implementation.md) | Delivered manual catalogue, tags, target profiles, revision pinning, authorization, audit and portal composition |
 | [03-first-internal-journey.md](03-first-internal-journey.md) | Manual objective/completion dependencies, actor checks, proposed return/resubmission interfaces, agreed approver scope and pending evidence |
 
