@@ -10,6 +10,7 @@ import { ErrorMessage } from '@umbrine/ui/components/error-message';
 import { GapIndicator } from './GapIndicator';
 import { planningGap } from './planning-gap';
 import { roadmapApi, type Baseline, type Requirement } from './api';
+import { sharedRoadmapsApi } from '../mentoring/api';
 
 export function SkillMapping({
   organizationSlug,
@@ -155,11 +156,13 @@ export function SkillMapping({
 }
 
 export function SkillReference({
+  sharedPersonSlug,
   organizationSlug,
   requirement,
   compact = false,
   defaultOpen = false,
 }: {
+  sharedPersonSlug?: string;
   organizationSlug: string;
   requirement: Requirement;
   compact?: boolean;
@@ -170,16 +173,24 @@ export function SkillReference({
   const [open, setOpen] = useState(defaultOpen);
   const query = useQuery({
     queryKey: [
-      'roadmap-skill-source',
-      account.user.id,
-      organizationSlug,
+      ...(sharedPersonSlug
+        ? ['growth-shared', account.user.id, organizationSlug, sharedPersonSlug, 'skill']
+        : ['roadmap-skill-source', account.user.id, organizationSlug]),
       requirement.skillSlug,
       Number(requirement.revision),
     ],
-    queryFn: () => roadmapApi.skill(organizationSlug, requirement.skillSlug, requirement.revision),
+    queryFn: () =>
+      sharedPersonSlug
+        ? sharedRoadmapsApi.skill(
+            organizationSlug,
+            sharedPersonSlug,
+            requirement.skillSlug,
+            requirement.revision,
+          )
+        : roadmapApi.skill(organizationSlug, requirement.skillSlug, requirement.revision),
     meta: { errorDisplay: 'inline' },
   });
-  const source = query.data?.content;
+  const source = query.error ? undefined : query.data?.content;
   const level = source?.levels.find((item) => item.key === requirement.levelKey);
   const point = level?.points.find((item) => item.key === requirement.pointKey);
   const lower = level?.includesLowerLevels

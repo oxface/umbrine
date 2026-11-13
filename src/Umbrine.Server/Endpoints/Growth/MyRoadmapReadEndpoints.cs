@@ -84,7 +84,7 @@ internal static class MyRoadmapReadEndpoints
             .WithName("GetMyGrowthObjectiveHistory");
     }
 
-    private static RoadmapObjectiveState? ParseState(string? value) =>
+    internal static RoadmapObjectiveState? ParseState(string? value) =>
         value switch
         {
             null or "" => null,

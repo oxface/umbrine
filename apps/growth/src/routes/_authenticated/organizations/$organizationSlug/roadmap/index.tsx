@@ -3,7 +3,9 @@ import { RoadmapView } from '@/features/roadmap/RoadmapView';
 export const Route = createFileRoute('/_authenticated/organizations/$organizationSlug/roadmap/')({
   validateSearch: (search: Record<string, unknown>): { objective?: string; tab?: string } => ({
     objective: typeof search.objective === 'string' ? search.objective : undefined,
-    tab: ['overview', 'objectives', 'baseline', 'plan', 'history'].includes(String(search.tab))
+    tab: ['overview', 'objectives', 'baseline', 'plan', 'participants', 'history'].includes(
+      String(search.tab),
+    )
       ? String(search.tab)
       : undefined,
   }),

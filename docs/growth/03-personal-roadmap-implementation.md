@@ -3,8 +3,8 @@
 This increment supplies the self-tracked part of [roadmap planning](02-development.md#roadmap-planning-and-agreement).
 A linked employee can select a published target profile, record a sourced provisional baseline,
 plan objectives and deadlines, and retain dated progress notes and evidence. Human agreement,
-mentoring readership, baseline confirmation, formal reviews, experience conversion and AI
-assistance remain subsequent work. Self-completion does not create accepted coverage or a
+baseline confirmation, formal reviews, experience conversion and AI assistance remain subsequent
+work. The [mentoring increment](03-mentoring-implementation.md) adds scoped shared readership. Self-completion does not create accepted coverage or a
 confirmed Personnel skill level.
 
 ## Ownership and admission
@@ -19,7 +19,8 @@ Every operation requires `growth.roadmap.manage-own`, active organization admiss
 trusted link to an applied Personnel profile. The API derives the person from the human actor;
 it accepts no person or owner override. A changed link or revoked permission affects subsequent
 operations immediately. Technical administration and framework permissions grant no personal
-roadmap access. This increment supplies no other-person roadmap reads or assignment authority.
+roadmap access. Own-roadmap operations supply no other-person reads or assignment authority; those use the
+separate [mentoring contracts](03-mentoring-implementation.md).
 
 The scoped framework endpoints expose only published skills/profiles to an admitted roadmap owner.
 Employees do not need catalogue-maintenance permission or access to framework drafts to plan their
@@ -81,7 +82,7 @@ is consumed by both framework and roadmap views. Business forms use TanStack For
 collections use TanStack Table with server-side paging and skill/state filtering. Historical
 snapshots render retained business text and reference context rather than arbitrary JSON.
 
-The roadmap uses Overview, Objectives, Starting levels, Plan and History tabs. Mounted tab panels retain in-progress form state. Development focus starts/ends
+The roadmap uses Overview, Objectives, Starting levels, Plan, Participants and History tabs. Mounted tab panels retain in-progress form state. Development focus starts/ends
 bound the optional work window; Expected next review is an independent reminder. These labels
 and their help text distinguish planning from scheduling a formal PPR.
 

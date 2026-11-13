@@ -1,3 +1,4 @@
+import { RoadmapWorkspace } from './RoadmapWorkspace';
 import { RefreshCwIcon, PlusIcon } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from '@umbrine/i18n';
@@ -10,11 +11,8 @@ import { ErrorMessage } from '@umbrine/ui/components/error-message';
 import { EditorStatus } from '@/shared/EditorStatus';
 import { roadmapApi, type Plan, type Workspace } from './api';
 import { useRoadmapAccess } from './useRoadmapAccess';
-import { Baselines } from './Baselines';
-import { TargetProfile } from './TargetProfile';
-import { RoadmapObjectives } from './RoadmapObjectives';
-import { RoadmapHistory } from './RoadmapHistory';
-import { RecordTabs, type RecordSectionControl } from '@umbrine/ui/components/record-tabs';
+import { MyParticipants } from '../mentoring/MyParticipants';
+import { type RecordSectionControl } from '@umbrine/ui/components/record-tabs';
 import { QueryContent } from '@umbrine/ui/components/query-content';
 export function RoadmapView({
   sections,
@@ -77,10 +75,13 @@ export function RoadmapView({
                   />
                 </>
               ) : (
-                <Button disabled={create.isPending} onClick={() => create.mutate()}>
-                  <PlusIcon aria-hidden="true" />
-                  {t(($) => $.create)}
-                </Button>
+                <div className="space-y-6">
+                  <Button disabled={create.isPending} onClick={() => create.mutate()}>
+                    <PlusIcon aria-hidden="true" />
+                    {t(($) => $.create)}
+                  </Button>
+                  <MyParticipants organizationSlug={organizationSlug} />
+                </div>
               )}
             </>
           )}
@@ -135,114 +136,53 @@ function PlanEditor({
         retry={editor.retry}
         reload={() => editor.reload.mutate()}
       />
-      <RecordTabs
-        {...sections}
-        defaultValue={objectiveSlug ? 'objectives' : 'overview'}
-        label={t(($) => $.title)}
-        keepMounted
-        items={[
-          {
-            value: 'overview',
-            label: t(($) => $.overviewTab),
-            content: (
-              <>
-                <fieldset disabled={editor.reload.isPending} className="min-w-0 space-y-6">
-                  <TargetProfile
-                    organizationSlug={organizationSlug}
-                    baselines={content.baselines}
-                    target={content.targetProfile}
-                    onChange={(targetProfile) =>
-                      editor.form.setFieldValue('content.targetProfile', targetProfile)
+      <RoadmapWorkspace
+        organizationSlug={organizationSlug}
+        userId={userId}
+        content={content}
+        sections={sections}
+        objectiveSlug={objectiveSlug}
+        participants={<MyParticipants organizationSlug={organizationSlug} />}
+        editing={{
+          disabled: editor.reload.isPending,
+          onTargetChange: (targetProfile) =>
+            editor.form.setFieldValue('content.targetProfile', targetProfile),
+          onBaselinesChange: (entries) => editor.form.setFieldValue('content.baselines', entries),
+          plan: (
+            <fieldset disabled={editor.reload.isPending} className="min-w-0">
+              <Card>
+                <CardContent className="grid gap-5 p-4 sm:p-6">
+                  <p className="text-sm">{t(($) => $.datesHelp)}</p>
+                  <TextField
+                    type="date"
+                    label={t(($) => $.startsOn)}
+                    value={content.startsOn ?? ''}
+                    onChange={(value) =>
+                      editor.form.setFieldValue('content.startsOn', value || null)
                     }
                   />
-                </fieldset>
-              </>
-            ),
-          },
-          {
-            value: 'objectives',
-            label: t(($) => $.objectives),
-            content: (
-              <>
-                <RoadmapObjectives
-                  baselines={content.baselines}
-                  organizationSlug={organizationSlug}
-                  userId={userId}
-                  objectiveSlug={objectiveSlug}
-                />
-              </>
-            ),
-          },
-          {
-            value: 'plan',
-            label: t(($) => $.planTab),
-            content: (
-              <>
-                <fieldset disabled={editor.reload.isPending} className="min-w-0">
-                  <Card>
-                    <CardContent className="grid gap-5 p-4 sm:p-6">
-                      <p className="text-sm">{t(($) => $.datesHelp)}</p>
-                      <TextField
-                        type="date"
-                        label={t(($) => $.startsOn)}
-                        value={content.startsOn ?? ''}
-                        onChange={(value) =>
-                          editor.form.setFieldValue('content.startsOn', value || null)
-                        }
-                      />
-                      <TextField
-                        type="date"
-                        label={t(($) => $.endsOn)}
-                        value={content.endsOn ?? ''}
-                        onChange={(value) =>
-                          editor.form.setFieldValue('content.endsOn', value || null)
-                        }
-                      />
-                      <TextField
-                        type="date"
-                        label={t(($) => $.nextReview)}
-                        value={content.nextReviewOn ?? ''}
-                        onChange={(value) =>
-                          editor.form.setFieldValue('content.nextReviewOn', value || null)
-                        }
-                      />
-                      <editor.form.Field name="content.notes">
-                        {(field) => (
-                          <FormTextField field={field} label={t(($) => $.notes)} rows={5} />
-                        )}
-                      </editor.form.Field>
-                    </CardContent>
-                  </Card>
-                </fieldset>
-              </>
-            ),
-          },
-          {
-            value: 'baseline',
-            label: t(($) => $.baselineTab),
-            count: content.baselines.length,
-            content: (
-              <>
-                <fieldset disabled={editor.reload.isPending} className="min-w-0">
-                  <Baselines
-                    organizationSlug={organizationSlug}
-                    entries={content.baselines}
-                    onChange={(entries) => editor.form.setFieldValue('content.baselines', entries)}
+                  <TextField
+                    type="date"
+                    label={t(($) => $.endsOn)}
+                    value={content.endsOn ?? ''}
+                    onChange={(value) => editor.form.setFieldValue('content.endsOn', value || null)}
                   />
-                </fieldset>
-              </>
-            ),
-          },
-          {
-            value: 'history',
-            label: t(($) => $.historyTab),
-            content: (
-              <>
-                <RoadmapHistory organizationSlug={organizationSlug} userId={userId} />
-              </>
-            ),
-          },
-        ]}
+                  <TextField
+                    type="date"
+                    label={t(($) => $.nextReview)}
+                    value={content.nextReviewOn ?? ''}
+                    onChange={(value) =>
+                      editor.form.setFieldValue('content.nextReviewOn', value || null)
+                    }
+                  />
+                  <editor.form.Field name="content.notes">
+                    {(field) => <FormTextField field={field} label={t(($) => $.notes)} rows={5} />}
+                  </editor.form.Field>
+                </CardContent>
+              </Card>
+            </fieldset>
+          ),
+        }}
       />
     </>
   );

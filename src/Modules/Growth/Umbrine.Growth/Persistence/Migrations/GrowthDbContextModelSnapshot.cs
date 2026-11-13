@@ -853,6 +853,65 @@ namespace Umbrine.Growth.Persistence.Migrations
                         .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
                 });
 
+            modelBuilder.Entity("Umbrine.Growth.Mentoring.RoadmapParticipantRow", b =>
+                {
+                    b.Property<Guid>("OrganizationId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PersonId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Kind")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<Guid>("ParticipantPersonId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("OrganizationId", "PersonId", "UserId", "Kind");
+
+                    b.HasIndex("OrganizationId", "UserId", "ParticipantPersonId");
+
+                    b.ToTable("roadmap_participants", "growth");
+
+                    b
+                        .HasAnnotation("Gloaming:TenantContextMember", "Umbrine.Growth.Persistence.GrowthDbContext, Umbrine.Growth, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null|Property|RequiredOrganization")
+                        .HasAnnotation("Gloaming:TenantOwnershipFilter", "OrganizationScope")
+                        .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
+                });
+
+            modelBuilder.Entity("Umbrine.Growth.Mentoring.RoadmapParticipants", b =>
+                {
+                    b.Property<Guid>("OrganizationId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PersonId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.HasKey("OrganizationId", "PersonId");
+
+                    b.ToTable("roadmap_participant_sets", "growth");
+
+                    b
+                        .HasAnnotation("Gloaming:TenantContextMember", "Umbrine.Growth.Persistence.GrowthDbContext, Umbrine.Growth, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null|Property|RequiredOrganization")
+                        .HasAnnotation("Gloaming:TenantOwnershipFilter", "OrganizationScope")
+                        .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
+                });
+
             modelBuilder.Entity("Umbrine.Growth.Roadmaps.Roadmap", b =>
                 {
                     b.Property<Guid>("OrganizationId")
@@ -1165,6 +1224,15 @@ namespace Umbrine.Growth.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Umbrine.Growth.Mentoring.RoadmapParticipantRow", b =>
+                {
+                    b.HasOne("Umbrine.Growth.Mentoring.RoadmapParticipants", null)
+                        .WithMany("Participants")
+                        .HasForeignKey("OrganizationId", "PersonId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Umbrine.Growth.Roadmaps.RoadmapObjective", b =>
                 {
                     b.HasOne("Umbrine.Growth.Roadmaps.Roadmap", null)
@@ -1205,6 +1273,11 @@ namespace Umbrine.Growth.Persistence.Migrations
             modelBuilder.Entity("Umbrine.Growth.Framework.TargetProfileRevisionRow", b =>
                 {
                     b.Navigation("Requirements");
+                });
+
+            modelBuilder.Entity("Umbrine.Growth.Mentoring.RoadmapParticipants", b =>
+                {
+                    b.Navigation("Participants");
                 });
 #pragma warning restore 612, 618
         }

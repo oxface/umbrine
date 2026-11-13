@@ -1,4 +1,6 @@
 export default {
+  sharedRoadmaps: 'Shared roadmaps',
+  mentoring: 'Mentoring',
   requirementChanged:
     'This requirement changed while you were editing. Your choices are retained. Close and reopen it to review the latest requirement before applying changes.',
   compareLevels: 'Compare levels',

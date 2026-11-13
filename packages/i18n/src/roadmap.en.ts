@@ -1,4 +1,10 @@
 export default {
+  noValue: 'Not specified',
+  backlogReadHelp:
+    'Follow objectives in the backlog. Open an objective to see its saved details, requirements and progress.',
+  noProgress: 'No progress notes saved yet.',
+  noLinkedRequirements: 'No skill requirements linked.',
+  participants: 'Participants',
   viewMode: 'Objective layout',
   overviewTab: 'Overview',
   baselineTab: 'Starting levels',

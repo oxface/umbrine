@@ -1,4 +1,8 @@
 export default {
+  'growth.mentoring.kind-invalid': 'Choose Mentor or Reader.',
+  'growth.mentoring.participant-unavailable': 'Choose another active, linked organization member.',
+  'growth.mentoring.reassign-required':
+    'The participant account link changed. Remove the old assignment before adding it again.',
   'growth.assessment.invalid':
     'Check the source values, participant references, dates and field limits.',
   'growth.assessment.incomplete':

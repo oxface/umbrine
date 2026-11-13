@@ -27,7 +27,7 @@ These are business responsibilities, not a selected fixed-role implementation. [
 | Growth coordinator | Assign/change mentors and objective approvers; follow assignments and pending-work status | Permitted coordination scope and assignment-management authority; eligible participants; detailed roadmap/evidence reads need separate permission; pending work continues under the agreed handover rules. |
 | Framework maintainer | Prepare/publish definitions used by the objective | Framework-maintenance/publication permission; published revisions remain distinct from drafts and from revisions already adopted by objectives. |
 
-Every protected operation also needs trusted organization context, active membership and applicable [capability availability](../platform/02-organizations-and-access.md#independent-capability-controls). Technical membership/configuration administration does not confer private Growth access. Exact grants, participant eligibility and authorized queries remain focused design.
+Every protected operation also needs trusted organization context, active membership and applicable [capability availability](../platform/02-organizations-and-access.md#independent-capability-controls). Technical membership/configuration administration does not confer private Growth access. The [mentoring increment](03-mentoring-implementation.md) defines mentor/reader grants, eligibility and authorized queries. Baseline-confirmation and objective-approver policy/contracts remain focused design.
 
 ## Module interfaces to design
 
@@ -44,6 +44,12 @@ Module names below express ownership already documented; exact packaging of shar
 ## Approver access scope
 
 The [business access rules](02-development.md#objective-approver-access) establish the specialist approver's default scope; [mentor access](02-development.md#mentor-access) permits wider roadmap readership for assigned mentors with the relevant read permission. [Coordinator access](02-development.md#coordinator-access) distinguishes an operational overview from separately permitted content reads. Express those scopes through the authorization model while retaining independent source restrictions and separate approval authority. Detailed permission configuration remains focused design.
+
+## Delivered mentoring access foundation
+
+The [mentoring increment](03-mentoring-implementation.md) supplies coordinator-managed mentor/reader assignments, the employee's participant list and read-only shared roadmaps. Growth combines current Access capabilities with its own assignment predicates, retained account/person identities and tenant guards. Its contracts deliberately separate coordination metadata, assigned content reads and own-roadmap participants.
+
+This supplies the readership foundation for the selected loop. Objective agreement, feedback publication, completion submissions, narrowly scoped approver access and inbox handoffs still need their own business operations. Shared readership does not imply any of those authorities or a confirmed Personnel skill level.
 
 ## Concrete return and resubmission example
 
@@ -62,6 +68,6 @@ Growth enforces its transition and resource checks for every admitted caller. Ev
 
 ## Evidence and next design work
 
-The foundation now supplies live Access permission evaluation, native tenant filters/save guards and explicit Personnel/account linking. The [framework increment](03-framework-implementation.md) uses those mechanisms for organization-wide catalogue permissions. Employee/mentor relationship predicates, narrow Growth/Personnel contracts and consumer isolation/revocation tests remain implementation work for this objective loop. Delivered research is distinct from these consumer obligations; [identity evidence limits](../architecture/03-identity-and-isolation.md#evidence-and-open-questions) retain cloud/deployment qualifications without making production federation a prerequisite for local Growth development.
+The foundation now supplies live Access permission evaluation, native tenant filters/save guards and explicit Personnel/account linking. The [framework increment](03-framework-implementation.md) uses those mechanisms for organization-wide catalogue permissions. The mentoring increment now implements employee/mentor readership predicates and consumer isolation/revocation tests through the existing narrow Personnel directory. Agreement/claim authorization, objective-approver designation and inbox contracts remain implementation work for this objective loop. Delivered research is distinct from these consumer obligations; [identity evidence limits](../architecture/03-identity-and-isolation.md#evidence-and-open-questions) retain cloud/deployment qualifications without making production federation a prerequisite for local Growth development.
 
 Refine the example into the smallest module interfaces once the relevant research results and consumer design are available. Resolve actual policy choices as they arise; keep authorization-engine alternatives attached to the existing research. Formal review consolidation and reassessment, technology profiles and business completion review remain separate from this bounded transition example. The required AI workflows and their interfaces need corresponding design alongside these business actions; this map does not yet describe them.

@@ -83,31 +83,14 @@ internal sealed partial class MyRoadmap(
     )
     {
         var roadmap = await RequireRoadmapAsync(cancellationToken);
-        var offset = page.Offset;
-        if (state.HasValue && !Enum.IsDefined(state.Value))
-            throw new GrowthValidationException("collection.state.invalid");
-        if (skillSlug?.Length > 100)
-            throw new GrowthValidationException("growth.roadmap.reference-invalid");
-        var query = db.RoadmapObjectives.AsNoTracking().Where(x => x.RoadmapId == roadmap.Id);
-        if (!string.IsNullOrEmpty(skillSlug))
-            query = query.Where(x => x.Content.Requirements.Any(r => r.SkillSlug == skillSlug));
-        if (state.HasValue)
-            query = query.Where(x => x.State == state.Value);
-        var total = await query.CountAsync(cancellationToken);
-        var items = await query
-            .OrderBy(x => x.Content.DueOn)
-            .ThenBy(x => x.Id)
-            .Skip(offset)
-            .Take(page.PageSize)
-            .Select(x => new RoadmapObjectiveSummary(
-                x.Slug,
-                x.Version,
-                x.Content.Title,
-                x.State,
-                x.Content.DueOn
-            ))
-            .ToArrayAsync(cancellationToken);
-        return new(items, page.PageIndex, page.PageSize, total);
+        return await RoadmapQueries.ObjectivesAsync(
+            db,
+            roadmap.Id,
+            page,
+            skillSlug,
+            state,
+            cancellationToken
+        );
     }
 
     public async Task<RoadmapObjectiveDetail> GetObjectiveAsync(
