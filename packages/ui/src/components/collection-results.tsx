@@ -16,6 +16,7 @@ export function CollectionResults<T extends RowData>({
   recordLabel,
   recordLink,
   onOpenRecord,
+  selectedRecordId,
 }: {
   table: ReactTable<CollectionTableFeatures, T>;
   label: string;
@@ -23,12 +24,14 @@ export function CollectionResults<T extends RowData>({
   recordLabel: (record: T) => string;
   recordLink?: (record: T) => ReactElement<RecordLinkProps>;
   onOpenRecord?: (record: T) => void;
+  selectedRecordId?: string;
 }) {
   const interactive = !!(recordLink || onOpenRecord);
-  const identity = (record: T) =>
+  const identity = (record: T, selected = false) =>
     recordLink ? (
       cloneElement(recordLink(record), {
         'data-collection-record-link': true,
+        'aria-current': selected ? 'true' : undefined,
         className:
           'whitespace-normal wrap-break-word font-medium text-primary underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-ring',
         children: recordLabel(record),
@@ -38,6 +41,7 @@ export function CollectionResults<T extends RowData>({
         variant="link"
         className="h-auto justify-start whitespace-normal p-0 text-left"
         data-collection-record-link
+        aria-current={selected ? 'true' : undefined}
         onClick={() => onOpenRecord?.(record)}
       >
         {recordLabel(record)}
@@ -113,13 +117,14 @@ export function CollectionResults<T extends RowData>({
                 {table.getRowModel().rows.map((row) => (
                   <TableRow
                     key={row.id}
+                    data-state={row.id === selectedRecordId ? 'selected' : undefined}
                     className={interactive ? 'cursor-pointer focus-within:bg-muted/50' : undefined}
                     onClick={interactive ? openRecord : undefined}
                   >
                     {row.getVisibleCells().map((cell) => (
                       <TableCell className="px-4 py-3" key={cell.id}>
                         {interactive && cell.column.id === identityColumn ? (
-                          identity(row.original)
+                          identity(row.original, row.id === selectedRecordId)
                         ) : (
                           <table.FlexRender cell={cell} />
                         )}
@@ -135,7 +140,7 @@ export function CollectionResults<T extends RowData>({
               <article
                 key={row.id}
                 aria-label={recordLabel(row.original)}
-                className={`min-w-0 rounded-lg border border-border p-4 ${interactive ? 'cursor-pointer hover:bg-muted/50 focus-within:bg-muted/50' : ''}`}
+                className={`min-w-0 rounded-lg border border-border p-4 ${row.id === selectedRecordId ? 'bg-muted/50' : ''} ${interactive ? 'cursor-pointer hover:bg-muted/50 focus-within:bg-muted/50' : ''}`}
                 onClick={interactive ? openRecord : undefined}
               >
                 <div className="mb-3 flex min-w-0 items-center justify-between gap-3 font-medium">
@@ -144,7 +149,11 @@ export function CollectionResults<T extends RowData>({
                     .filter((cell) => cell.column.id === identityColumn)
                     .map((cell) => (
                       <span key={cell.id} className="min-w-0">
-                        {interactive ? identity(row.original) : <table.FlexRender cell={cell} />}
+                        {interactive ? (
+                          identity(row.original, row.id === selectedRecordId)
+                        ) : (
+                          <table.FlexRender cell={cell} />
+                        )}
                       </span>
                     ))}
                 </div>

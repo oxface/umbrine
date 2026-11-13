@@ -3,7 +3,7 @@ import { Textarea } from '@umbrine/ui/components/textarea';
 import { useQuery } from '@tanstack/react-query';
 import { useAccount } from '@umbrine/auth';
 import { useTranslation } from '@umbrine/i18n';
-import { Trash2Icon } from 'lucide-react';
+import { Trash2Icon, CheckIcon } from 'lucide-react';
 import { Button } from '@umbrine/ui/components/button';
 import { FieldSelect } from '@umbrine/ui/components/field-select';
 import {
@@ -173,6 +173,7 @@ export function InterviewerQualificationEditor({
                     }
                     onClick={() => confirm(qualification.maximumLevelKey)}
                   >
+                    <CheckIcon aria-hidden="true" />
                     {t(($) => $['registry.confirm'])}
                   </Button>
                 </div>

@@ -1,3 +1,4 @@
+import { PencilIcon, PlusIcon, Trash2Icon, SaveIcon } from 'lucide-react';
 import { CollectionPagination } from '@umbrine/ui/components/collection-pagination';
 import { useForm, useSelector } from '@tanstack/react-form';
 import { useTranslation } from '@umbrine/i18n';
@@ -68,6 +69,7 @@ export function Baselines({
       header: t(($) => $.edit),
       cell: ({ row }) => (
         <Button variant="outline" onClick={() => setEditing(row.original)}>
+          <PencilIcon aria-hidden="true" />
           {t(($) => $.edit)}
         </Button>
       ),
@@ -86,7 +88,10 @@ export function Baselines({
     <section className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2>{t(($) => $.baseline)}</h2>
-        <Button onClick={() => setEditing('new')}>{t(($) => $.addBaseline)}</Button>
+        <Button onClick={() => setEditing('new')}>
+          <PlusIcon aria-hidden="true" />
+          {t(($) => $.addBaseline)}
+        </Button>
       </div>
       <p className="text-sm text-muted-foreground">{t(($) => $.baselineHelp)}</p>
       {entries.length ? (
@@ -140,6 +145,7 @@ export function Baselines({
                 setEditing(null);
               }}
             >
+              <Trash2Icon aria-hidden="true" />
               {t(($) => $.removeBaseline)}
             </Button>
           )}
@@ -224,6 +230,7 @@ function BaselineForm({
         </form.Field>
         <p className="text-sm">{t(($) => $.baselineReplace)}</p>
         <Button type="submit" className="justify-self-start" disabled={!values.reference}>
+          <SaveIcon aria-hidden="true" />
           {t(($) => $.recordBaseline)}
         </Button>
       </form>

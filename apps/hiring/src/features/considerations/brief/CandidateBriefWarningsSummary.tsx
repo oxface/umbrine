@@ -2,7 +2,7 @@ import { candidateBriefSources, candidateBriefSourceLabel } from './candidate-br
 import { useMemo, useState } from 'react';
 import { useTable, type ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from '@umbrine/i18n';
-import { TriangleAlertIcon } from 'lucide-react';
+import { TriangleAlertIcon, EyeIcon } from 'lucide-react';
 import { Badge } from '@umbrine/ui/components/badge';
 import { Button } from '@umbrine/ui/components/button';
 import { Markdown } from '@umbrine/ui/components/markdown';
@@ -76,6 +76,7 @@ export function CandidateBriefWarningsSummary({
                 className="h-auto p-0"
                 onClick={() => setSource(key)}
               >
+                <EyeIcon aria-hidden="true" />
                 {t(($) => $[candidateBriefSourceLabel(key)])}
               </Button>
             ))}

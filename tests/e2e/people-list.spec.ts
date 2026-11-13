@@ -80,9 +80,9 @@ test('People collection filters the full result set, persists layout, and works 
   );
   await page.reload();
   await expect(table.getByRole('columnheader')).toHaveText(['Profile state', 'Person']);
-  await expect(collection.getByRole('combobox', { name: 'Rows per page', exact: true })).toHaveText(
-    '10',
-  );
+  await expect(
+    collection.getByRole('combobox', { name: 'Rows per page', exact: true }),
+  ).toHaveValue('10');
 
   const changed = await page.request.put(`${path}/${first!.slug}/draft`, {
     headers: { 'X-CSRF-TOKEN': csrfToken },

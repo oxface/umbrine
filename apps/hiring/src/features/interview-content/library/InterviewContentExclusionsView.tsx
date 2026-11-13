@@ -1,3 +1,4 @@
+import { RotateCcwIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTable, type ColumnDef } from '@tanstack/react-table';
@@ -88,6 +89,7 @@ export function InterviewContentExclusionsView({
           disabled={restore.isPending}
           onClick={() => restore.mutate(row.original.id)}
         >
+          <RotateCcwIcon aria-hidden="true" />
           {t(($) => $['content.restoreSuggestion'])}
         </Button>
       ),

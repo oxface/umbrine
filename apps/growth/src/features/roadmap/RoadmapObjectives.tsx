@@ -1,5 +1,7 @@
+import { PlusIcon, RefreshCwIcon } from 'lucide-react';
+import { useRoadmapOptions } from './useRoadmapOptions';
+import { ToggleGroup, ToggleGroupItem } from '@umbrine/ui/components/toggle-group';
 import { useEffect, useState } from 'react';
-import { useDebouncedValue } from '@umbrine/ui/hooks/use-debounced-value';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useMutation, useQuery, useQueries } from '@tanstack/react-query';
 import { useTable, type ColumnDef } from '@tanstack/react-table';
@@ -57,16 +59,11 @@ export function RoadmapObjectives({
     navigate({
       to: '/organizations/$organizationSlug/roadmap',
       params: { organizationSlug },
-      search: { objective: slug },
+      search: (previous) => ({ ...previous, tab: 'objectives', objective: slug }),
     });
   const [skill, setSkill] = useState('');
-  const [input, setSearch] = useState('');
-  const search = useDebouncedValue(input, 200);
-  const skillOptions = useQuery({
-    queryKey: ['roadmap-skill-options', userId, organizationSlug, search],
-    queryFn: () => roadmapApi.skills(organizationSlug, search),
-    meta: { errorDisplay: 'inline' },
-  });
+  const picker = useRoadmapOptions(organizationSlug, 'skills');
+  const skillOptions = picker.query;
   const query = useQuery({
     queryKey: ['growth-objectives', userId, organizationSlug, list.page, list.state, skill],
     queryFn: () =>
@@ -116,6 +113,7 @@ export function RoadmapObjectives({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2>{t(($) => $.objectives)}</h2>
         <Button disabled={create.isPending} onClick={() => create.mutate()}>
+          <PlusIcon aria-hidden="true" />
           {t(($) => $.newObjective)}
         </Button>
       </div>
@@ -142,32 +140,27 @@ export function RoadmapObjectives({
       </div>
       <ErrorMessage error={totals.find((result) => result.error)?.error ?? null} />
       <div className="flex gap-2" role="group" aria-label={t(($) => $.objectives)}>
-        <Button
-          variant={view === 'cards' ? 'secondary' : 'ghost'}
-          aria-pressed={view === 'cards'}
-          onClick={() => setView('cards')}
+        <ToggleGroup
+          aria-label={t(($) => $.viewMode)}
+          value={[view]}
+          onValueChange={(values) => {
+            if (values[0] === 'cards' || values[0] === 'table') setView(values[0]);
+          }}
         >
-          {t(($) => $.cards)}
-        </Button>
-        <Button
-          variant={view === 'table' ? 'secondary' : 'ghost'}
-          aria-pressed={view === 'table'}
-          onClick={() => setView('table')}
-        >
-          {t(($) => $.table)}
-        </Button>
+          <ToggleGroupItem value="cards">{t(($) => $.cards)}</ToggleGroupItem>
+          <ToggleGroupItem value="table">{t(($) => $.table)}</ToggleGroupItem>
+        </ToggleGroup>
       </div>
       <ErrorMessage error={query.error ?? skillOptions.error ?? create.error} />
       <div className="max-w-xl">
         <div className="space-y-3">
           <FieldSelect
             label={t(($) => $.skillFilter)}
-            onSearch={setSearch}
-            loading={skillOptions.isFetching}
+            {...picker.field}
             value={skill}
             options={[
               { value: '', label: t(($) => $.allSkills) },
-              ...(skillOptions.data?.items ?? []).map((item) => ({
+              ...picker.items.map((item) => ({
                 value: item.slug,
                 label: item.name,
               })),
@@ -197,7 +190,7 @@ export function RoadmapObjectives({
                           className="block wrap-break-word font-medium text-primary hover:underline"
                           to="/organizations/$organizationSlug/roadmap"
                           params={{ organizationSlug }}
-                          search={{ objective: row.slug }}
+                          search={{ tab: 'objectives', objective: row.slug }}
                         >
                           {name(row)}
                         </Link>
@@ -223,7 +216,7 @@ export function RoadmapObjectives({
                     <Link
                       to="/organizations/$organizationSlug/roadmap"
                       params={{ organizationSlug }}
-                      search={{ objective: row.slug }}
+                      search={{ tab: 'objectives', objective: row.slug }}
                     />
                   )}
                 />
@@ -254,6 +247,7 @@ export function RoadmapObjectives({
           {detail.isPending && <p role="status">{t(($) => $.loading)}</p>}
           {detail.error && (
             <Button variant="outline" onClick={() => void detail.refetch()}>
+              <RefreshCwIcon aria-hidden="true" />
               {t(($) => $.refresh)}
             </Button>
           )}

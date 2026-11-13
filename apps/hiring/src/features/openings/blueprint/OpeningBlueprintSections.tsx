@@ -1,3 +1,4 @@
+import { RecordWorkspace } from '@umbrine/ui/components/record-workspace';
 import { useState } from 'react';
 import { useTable, type ColumnDef } from '@tanstack/react-table';
 import { ArrowUpIcon, ArrowDownIcon, PlusIcon, Trash2Icon } from 'lucide-react';
@@ -110,133 +111,146 @@ export function OpeningBlueprintSections({ editor }: { editor: OpeningBlueprintE
           </Button>
         )}
       </div>
-      {sections.length > 0 ? (
-        <CollectionResults
-          table={table}
-          label={t(($) => $['blueprint.sections'])}
-          identityColumn="title"
-          recordLabel={(section) => section.title || t(($) => $['blueprint.untitled'])}
-          onOpenRecord={(section) => setSelected(section.key)}
-        />
-      ) : (
-        <p className="m-0 text-sm text-muted-foreground">{t(($) => $['blueprint.empty'])}</p>
-      )}
-      {section && (
-        <section
-          aria-label={t(($) => $['blueprint.sectionDetails'])}
-          className="grid gap-5 rounded-lg border border-border p-4"
-        >
-          <div className="flex flex-wrap justify-end gap-2">
-            {editor.editable && (
-              <>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={selectedIndex === 0}
-                  onClick={() => move(-1)}
-                >
-                  <ArrowUpIcon aria-hidden="true" />
-                  {t(($) => $['blueprint.moveUp'])}
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={selectedIndex === sections.length - 1}
-                  onClick={() => move(1)}
-                >
-                  <ArrowDownIcon aria-hidden="true" />
-                  {t(($) => $['blueprint.moveDown'])}
-                </Button>
-                <Button
-                  variant="destructive"
-                  size="sm"
-                  onClick={() => {
-                    editor.update({
-                      ...editor.content,
-                      sections: sections.filter((value) => value.key !== section.key),
-                    });
-                    setSelected(null);
-                  }}
-                >
-                  <Trash2Icon aria-hidden="true" />
-                  {t(($) => $['blueprint.removeSection'])}
-                </Button>
-              </>
-            )}
-          </div>
-          <TextField
-            label={t(($) => $['blueprint.sectionTitle'])}
-            value={section.title}
-            onChange={(title) => update({ ...section, title })}
-            disabled={!editor.editable}
-            maxLength={200}
+      <RecordWorkspace
+        title={section?.title || t(($) => $['blueprint.sectionDetails'])}
+        onClose={() => setSelected(null)}
+        detail={
+          section && (
+            <section
+              aria-label={t(($) => $['blueprint.sectionDetails'])}
+              className="grid gap-5 rounded-lg border border-border p-4"
+            >
+              <div className="flex flex-wrap justify-end gap-2">
+                {editor.editable && (
+                  <>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={selectedIndex === 0}
+                      onClick={() => move(-1)}
+                    >
+                      <ArrowUpIcon aria-hidden="true" />
+                      {t(($) => $['blueprint.moveUp'])}
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={selectedIndex === sections.length - 1}
+                      onClick={() => move(1)}
+                    >
+                      <ArrowDownIcon aria-hidden="true" />
+                      {t(($) => $['blueprint.moveDown'])}
+                    </Button>
+                    <Button
+                      variant="destructive"
+                      size="sm"
+                      onClick={() => {
+                        editor.update({
+                          ...editor.content,
+                          sections: sections.filter((value) => value.key !== section.key),
+                        });
+                        setSelected(null);
+                      }}
+                    >
+                      <Trash2Icon aria-hidden="true" />
+                      {t(($) => $['blueprint.removeSection'])}
+                    </Button>
+                  </>
+                )}
+              </div>
+              <TextField
+                label={t(($) => $['blueprint.sectionTitle'])}
+                value={section.title}
+                onChange={(title) => update({ ...section, title })}
+                disabled={!editor.editable}
+                maxLength={200}
+              />
+              <TextField
+                label={t(($) => $['blueprint.objective'])}
+                value={section.objective}
+                onChange={(objective) => update({ ...section, objective })}
+                disabled={!editor.editable}
+                maxLength={8000}
+                rows={3}
+              />
+              <TextField
+                label={t(($) => $['blueprint.responsibility'])}
+                description={t(($) => $['blueprint.responsibilityHelp'])}
+                value={section.responsibility}
+                onChange={(responsibility) => update({ ...section, responsibility })}
+                disabled={!editor.editable}
+                maxLength={200}
+              />
+              <MinutesField
+                label={t(($) => $['blueprint.sectionBudget'])}
+                value={section.minutes}
+                onChange={(minutes) => update({ ...section, minutes })}
+                disabled={!editor.editable}
+              />
+              <fieldset className="grid gap-3">
+                <legend className="mb-3 text-sm font-medium">
+                  {t(($) => $['blueprint.criteria'])}
+                </legend>
+                {included.map((criterion) => (
+                  <label key={criterion.criterionSlug} className="flex items-start gap-3 text-sm">
+                    <Checkbox
+                      checked={section.criterionSlugs.includes(criterion.criterionSlug)}
+                      disabled={!editor.editable}
+                      onCheckedChange={(checked) =>
+                        update({
+                          ...section,
+                          criterionSlugs: checked
+                            ? [...section.criterionSlugs, criterion.criterionSlug]
+                            : section.criterionSlugs.filter(
+                                (slug) => slug !== criterion.criterionSlug,
+                              ),
+                        })
+                      }
+                    />
+                    {criterion.content.name}
+                  </label>
+                ))}
+                {section.criterionSlugs
+                  .filter((slug) => !included.some((criterion) => criterion.criterionSlug === slug))
+                  .map((slug) => (
+                    <label key={slug} className="flex items-start gap-3 text-sm">
+                      <Checkbox
+                        checked
+                        disabled={!editor.editable}
+                        onCheckedChange={() =>
+                          update({
+                            ...section,
+                            criterionSlugs: section.criterionSlugs.filter(
+                              (value) => value !== slug,
+                            ),
+                          })
+                        }
+                      />
+                      {slug} · {t(($) => $['blueprint.unavailableCriterion'])}
+                    </label>
+                  ))}
+                <p className="m-0 text-xs text-muted-foreground">
+                  {t(($) => $['blueprint.criteriaHelp'])}
+                </p>
+              </fieldset>
+            </section>
+          )
+        }
+      >
+        {' '}
+        {sections.length > 0 ? (
+          <CollectionResults
+            selectedRecordId={selected ?? undefined}
+            table={table}
+            label={t(($) => $['blueprint.sections'])}
+            identityColumn="title"
+            recordLabel={(section) => section.title || t(($) => $['blueprint.untitled'])}
+            onOpenRecord={(section) => setSelected(section.key)}
           />
-          <TextField
-            label={t(($) => $['blueprint.objective'])}
-            value={section.objective}
-            onChange={(objective) => update({ ...section, objective })}
-            disabled={!editor.editable}
-            maxLength={8000}
-            rows={3}
-          />
-          <TextField
-            label={t(($) => $['blueprint.responsibility'])}
-            description={t(($) => $['blueprint.responsibilityHelp'])}
-            value={section.responsibility}
-            onChange={(responsibility) => update({ ...section, responsibility })}
-            disabled={!editor.editable}
-            maxLength={200}
-          />
-          <MinutesField
-            label={t(($) => $['blueprint.sectionBudget'])}
-            value={section.minutes}
-            onChange={(minutes) => update({ ...section, minutes })}
-            disabled={!editor.editable}
-          />
-          <fieldset className="grid gap-3">
-            <legend className="mb-3 text-sm font-medium">
-              {t(($) => $['blueprint.criteria'])}
-            </legend>
-            {included.map((criterion) => (
-              <label key={criterion.criterionSlug} className="flex items-start gap-3 text-sm">
-                <Checkbox
-                  checked={section.criterionSlugs.includes(criterion.criterionSlug)}
-                  disabled={!editor.editable}
-                  onCheckedChange={(checked) =>
-                    update({
-                      ...section,
-                      criterionSlugs: checked
-                        ? [...section.criterionSlugs, criterion.criterionSlug]
-                        : section.criterionSlugs.filter((slug) => slug !== criterion.criterionSlug),
-                    })
-                  }
-                />
-                {criterion.content.name}
-              </label>
-            ))}
-            {section.criterionSlugs
-              .filter((slug) => !included.some((criterion) => criterion.criterionSlug === slug))
-              .map((slug) => (
-                <label key={slug} className="flex items-start gap-3 text-sm">
-                  <Checkbox
-                    checked
-                    disabled={!editor.editable}
-                    onCheckedChange={() =>
-                      update({
-                        ...section,
-                        criterionSlugs: section.criterionSlugs.filter((value) => value !== slug),
-                      })
-                    }
-                  />
-                  {slug} · {t(($) => $['blueprint.unavailableCriterion'])}
-                </label>
-              ))}
-            <p className="m-0 text-xs text-muted-foreground">
-              {t(($) => $['blueprint.criteriaHelp'])}
-            </p>
-          </fieldset>
-        </section>
-      )}
+        ) : (
+          <p className="m-0 text-sm text-muted-foreground">{t(($) => $['blueprint.empty'])}</p>
+        )}
+      </RecordWorkspace>
     </section>
   );
 }

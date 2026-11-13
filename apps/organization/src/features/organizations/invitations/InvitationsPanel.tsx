@@ -1,3 +1,4 @@
+import { SendIcon, BanIcon } from 'lucide-react';
 import { invitationStatusLabel } from './invitation-labels';
 import { useLocale, useTranslation, formatDateTime } from '@umbrine/i18n';
 import { Card, CardHeader, CardDescription, CardContent } from '@umbrine/ui/components/card';
@@ -45,6 +46,7 @@ export function InvitationsPanel({ organizationSlug }: { organizationSlug: strin
           />
           <ErrorMessage error={create.error} />
           <Button type="submit" disabled={create.isPending}>
+            <SendIcon aria-hidden="true" />
             {create.isPending
               ? t(($) => $['invitationsPanel.creating'])
               : t(($) => $['invitationsPanel.sendInvitation'])}
@@ -93,6 +95,7 @@ export function InvitationsPanel({ organizationSlug }: { organizationSlug: strin
                   disabled={revoke.isPending}
                   onClick={() => revoke.mutate(invitation)}
                 >
+                  <BanIcon aria-hidden="true" />
                   {t(($) => $['invitationsPanel.revokeInvitation'])}
                 </Button>
               )}

@@ -9,6 +9,18 @@ internal static class MyRoadmapFrameworkEndpoints
     {
         framework
             .MapGet(
+                "/skills/{skillSlug}/revisions",
+                (
+                    string organizationSlug,
+                    string skillSlug,
+                    IMyRoadmapFramework service,
+                    CancellationToken cancellationToken
+                ) => service.SkillRevisionsAsync(skillSlug, cancellationToken)
+            )
+            .WithName("ListMyRoadmapSkillRevisions");
+
+        framework
+            .MapGet(
                 "/skills",
                 (
                     string organizationSlug,

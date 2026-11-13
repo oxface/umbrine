@@ -1,3 +1,4 @@
+import { SaveIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import {
@@ -138,6 +139,7 @@ export function BusinessRoleEditor({
             </div>
             <SheetFooter>
               <Button type="submit" disabled={!name.trim() || !dirty || save.isPending}>
+                <SaveIcon aria-hidden="true" />
                 {t(($) => $[save.isPending ? 'roles.saving' : 'roles.save'])}
               </Button>
             </SheetFooter>

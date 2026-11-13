@@ -1,13 +1,34 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { RoadmapView } from '@/features/roadmap/RoadmapView';
 export const Route = createFileRoute('/_authenticated/organizations/$organizationSlug/roadmap/')({
-  validateSearch: (search: Record<string, unknown>): { objective?: string } => ({
+  validateSearch: (search: Record<string, unknown>): { objective?: string; tab?: string } => ({
     objective: typeof search.objective === 'string' ? search.objective : undefined,
+    tab: ['overview', 'objectives', 'baseline', 'plan', 'history'].includes(String(search.tab))
+      ? String(search.tab)
+      : undefined,
   }),
   component: RouteComponent,
 });
 function RouteComponent() {
   const { organizationSlug } = Route.useParams();
-  const { objective } = Route.useSearch();
-  return <RoadmapView organizationSlug={organizationSlug} objectiveSlug={objective} />;
+  const { objective, tab } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  return (
+    <RoadmapView
+      organizationSlug={organizationSlug}
+      objectiveSlug={objective}
+      sections={{
+        value: tab ?? (objective ? 'objectives' : 'overview'),
+        onValueChange: (tab) => {
+          void navigate({
+            ignoreBlocker: true,
+            search: (previous) => ({
+              ...previous,
+              tab,
+            }),
+          });
+        },
+      }}
+    />
+  );
 }

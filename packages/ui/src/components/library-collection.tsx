@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { LibrarySummary, LibraryTable } from '../hooks/use-library-table';
 import type { ReactNode, ReactElement, AnchorHTMLAttributes } from 'react';
-import { SlidersHorizontalIcon } from 'lucide-react';
+import { SlidersHorizontalIcon, RotateCcwIcon } from 'lucide-react';
 import { useTranslation } from '@umbrine/i18n';
 import { Button } from './button';
 import { TextField } from './text-field';
@@ -9,6 +9,9 @@ import { FieldSelect } from './field-select';
 import { CollectionResults } from './collection-results';
 import { CollectionPagination } from './collection-pagination';
 import { CollectionSettings, CollectionColumns } from './collection-settings';
+import { Empty, EmptyHeader, EmptyTitle, EmptyDescription, EmptyContent } from './empty';
+import { Skeleton } from './skeleton';
+import { Spinner } from './spinner';
 
 export function LibraryCollection<T extends LibrarySummary = LibrarySummary>({
   collection,
@@ -62,7 +65,15 @@ export function LibraryCollection<T extends LibrarySummary = LibrarySummary>({
         </Button>
       </div>
       {query.isPending ? (
-        <p role="status">{loading}</p>
+        <div role="status" className="space-y-3 rounded-xl border border-border p-5">
+          <span className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Spinner />
+            {loading}
+          </span>
+          {[0, 1, 2].map((row) => (
+            <Skeleton key={row} className="h-12 w-full" />
+          ))}
+        </div>
       ) : (
         !query.error && (
           <div className="overflow-hidden rounded-xl border border-border bg-card">
@@ -75,7 +86,30 @@ export function LibraryCollection<T extends LibrarySummary = LibrarySummary>({
                 recordLink={recordLink}
               />
             ) : (
-              <p className="p-5 text-sm">{empty}</p>
+              <Empty>
+                <EmptyHeader>
+                  <EmptyTitle>
+                    {list.search || list.state ? t(($) => $['library.noMatches']) : empty}
+                  </EmptyTitle>
+                  {(list.search || list.state) && (
+                    <EmptyDescription>{t(($) => $['library.noMatchesHelp'])}</EmptyDescription>
+                  )}
+                </EmptyHeader>
+                {(list.search || list.state) && (
+                  <EmptyContent>
+                    <Button
+                      variant="outline"
+                      onClick={() => {
+                        list.setSearch('');
+                        list.setState('');
+                      }}
+                    >
+                      <RotateCcwIcon aria-hidden="true" />
+                      {t(($) => $['library.clearFilters'])}
+                    </Button>
+                  </EmptyContent>
+                )}
+              </Empty>
             )}
             <CollectionPagination
               total={Number(query.data?.totalCount ?? 0)}

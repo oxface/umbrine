@@ -1,3 +1,4 @@
+import { RefreshCwIcon } from 'lucide-react';
 import { InterviewContentMetadataFields } from './InterviewContentMetadataFields';
 import { useTranslation } from '@umbrine/i18n';
 import { Card, CardHeader, CardContent } from '@umbrine/ui/components/card';
@@ -45,6 +46,7 @@ export function InterviewContentDefinition({
         <ErrorMessage error={editor.save.error} />
         {editor.save.error && (
           <Button variant="outline" onClick={editor.retry}>
+            <RefreshCwIcon aria-hidden="true" />
             {t(($) => $['saveAgain'])}
           </Button>
         )}

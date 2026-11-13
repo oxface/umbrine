@@ -1,10 +1,11 @@
+import { RefreshCwIcon, XIcon } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useAccount } from '@umbrine/auth';
 import { useTranslation } from '@umbrine/i18n';
 import { QueryContent } from '@umbrine/ui/components/query-content';
-import { RecordTabs } from '@umbrine/ui/components/record-tabs';
+import { RecordTabs, type RecordSectionControl } from '@umbrine/ui/components/record-tabs';
 import { Button } from '@umbrine/ui/components/button';
 import {
   AlertDialog,
@@ -28,9 +29,11 @@ import { OpeningBlueprintView } from '../blueprint/OpeningBlueprintView';
 import { ConsiderationsList } from '../../considerations/ConsiderationsList';
 import { OpeningInterviewerPool } from '../../interviewers/OpeningInterviewerPool';
 export function OpeningView({
+  sections,
   organizationSlug,
   openingSlug,
 }: {
+  sections?: RecordSectionControl;
   organizationSlug: string;
   openingSlug: string;
 }) {
@@ -59,6 +62,7 @@ export function OpeningView({
       <QueryContent state={query} loading={t(($) => $['openings.loading'])}>
         {(record) => (
           <OpeningRecord
+            sections={sections}
             key={`${organizationSlug}:${openingSlug}`}
             organizationSlug={organizationSlug}
             openingSlug={openingSlug}
@@ -72,12 +76,14 @@ export function OpeningView({
   );
 }
 function OpeningRecord({
+  sections,
   organizationSlug,
   openingSlug,
   initial,
   canMaintain,
   canViewSources,
 }: {
+  sections?: RecordSectionControl;
   organizationSlug: string;
   openingSlug: string;
   initial: Opening;
@@ -108,6 +114,7 @@ function OpeningRecord({
           <p className="m-0 text-sm">{t(($) => $['openings.preparation'])}</p>
         </div>
         <Button variant="outline" disabled={editor.pending} onClick={() => setConfirmReload(true)}>
+          <RefreshCwIcon aria-hidden="true" />
           {t(($) => $['types.reload'])}
         </Button>
       </div>
@@ -116,6 +123,7 @@ function OpeningRecord({
         openingSlug={editor.record.slug}
       />
       <RecordTabs
+        {...sections}
         keepMounted
         label={t(($) => $['openings.title'])}
         items={[
@@ -194,13 +202,17 @@ function OpeningRecord({
           <AlertDialogTitle>{t(($) => $['types.reload'])}</AlertDialogTitle>
           <AlertDialogDescription>{t(($) => $['types.reloadHelp'])}</AlertDialogDescription>
           <AlertDialogFooter>
-            <AlertDialogCancel>{common(($) => $['actions.cancel'])}</AlertDialogCancel>
+            <AlertDialogCancel>
+              <XIcon aria-hidden="true" />
+              {common(($) => $['actions.cancel'])}
+            </AlertDialogCancel>
             <AlertDialogAction
               onClick={() => {
                 setConfirmReload(false);
                 editor.reload.mutate();
               }}
             >
+              <RefreshCwIcon aria-hidden="true" />
               {t(($) => $['types.reload'])}
             </AlertDialogAction>
           </AlertDialogFooter>

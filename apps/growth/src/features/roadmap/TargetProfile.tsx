@@ -1,5 +1,4 @@
-import { useState } from 'react';
-import { useDebouncedValue } from '@umbrine/ui/hooks/use-debounced-value';
+import { useRoadmapOptions } from './useRoadmapOptions';
 import { useQuery } from '@tanstack/react-query';
 import { useAccount } from '@umbrine/auth';
 import { useTranslation } from '@umbrine/i18n';
@@ -24,13 +23,8 @@ export function TargetProfile({
   const { t } = useTranslation('roadmap');
   const account = useAccount();
   const permissions = useFrameworkPermissions(organizationSlug);
-  const [input, setSearch] = useState('');
-  const search = useDebouncedValue(input, 200);
-  const list = useQuery({
-    queryKey: ['roadmap-profile-options', account.user.id, organizationSlug, search],
-    queryFn: () => roadmapApi.profiles(organizationSlug, search),
-    meta: { errorDisplay: 'inline' },
-  });
+  const picker = useRoadmapOptions(organizationSlug, 'profiles');
+  const list = picker.query;
   const source = useQuery({
     queryKey: [
       'roadmap-profile-source',
@@ -43,12 +37,12 @@ export function TargetProfile({
     enabled: !!target,
     meta: { errorDisplay: 'inline' },
   });
-  const options = (list.data?.items ?? []).map((item) => ({
+  const options = picker.items.map((item) => ({
     value: `${item.slug}:${item.revision}`,
     label: `${item.name} · ${item.revision}`,
   }));
   const selected = target ? `${target.slug}:${target.revision}` : '';
-  if (target && source.data && !search && !options.some((item) => item.value === selected))
+  if (target && source.data && !picker.input && !options.some((item) => item.value === selected))
     options.push({ value: selected, label: `${source.data.content.name} · ${target.revision}` });
   return (
     <section className="space-y-4">
@@ -56,8 +50,7 @@ export function TargetProfile({
       <ErrorMessage error={list.error ?? source.error} />
       <FieldSelect
         label={t(($) => $.target)}
-        onSearch={setSearch}
-        loading={list.isFetching}
+        {...picker.field}
         value={selected}
         options={[{ value: '', label: t(($) => $.noTarget) }, ...options]}
         onChange={(value) => {
@@ -69,7 +62,7 @@ export function TargetProfile({
         }}
       />
       <p className="text-sm">{t(($) => $.revisionHelp)}</p>
-      {list.data && !list.data.items.length && (
+      {list.data && !picker.search && !picker.input && !list.isFetching && !picker.items.length && (
         <div className="rounded-lg border border-border bg-muted/40 p-4 text-sm space-y-2">
           <p>{t(($) => $.noPublishedProfiles)}</p>
           {permissions.view && (

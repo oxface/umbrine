@@ -1,3 +1,7 @@
+import { Trash2Icon, UserPlusIcon, RefreshCwIcon } from 'lucide-react';
+import { RecordPanel } from '@umbrine/ui/components/record-panel';
+import { Item, ItemContent, ItemTitle } from '@umbrine/ui/components/item';
+import { Empty, EmptyTitle } from '@umbrine/ui/components/empty';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAccount } from '@umbrine/auth';
@@ -25,11 +29,12 @@ export function ResponsibleHrPanel({
   const account = useAccount();
   const client = useQueryClient();
   const [selected, setSelected] = useState('');
+  const [assigning, setAssigning] = useState(false);
   const candidates = useQuery({
     meta: { errorDisplay: 'inline' },
     queryKey: ['hr-candidates', account.user.id, organizationSlug],
     queryFn: () => api.responsibleHrCandidates(organizationSlug),
-    enabled: canAssign,
+    enabled: canAssign && assigning,
   });
   const available = candidates.error
     ? []
@@ -50,6 +55,7 @@ export function ResponsibleHrPanel({
       {
         onSuccess: () => {
           setSelected('');
+          setAssigning(false);
         },
       },
     );
@@ -61,40 +67,69 @@ export function ResponsibleHrPanel({
       </CardHeader>
       <CardContent className="flex flex-col gap-5">
         {person.responsibleHr.length === 0 && (
-          <p className="m-0 text-sm text-muted-foreground">{t(($) => $['hr.empty'])}</p>
+          <Empty>
+            <EmptyTitle>{t(($) => $['hr.empty'])}</EmptyTitle>
+          </Empty>
         )}
         <ul className="m-0 flex list-none flex-col gap-3 p-0">
           {person.responsibleHr.map((hr) => (
-            <li
-              key={hr.userId}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border p-4"
-            >
-              <div className="min-w-0">
-                <p className="m-0 wrap-break-word font-medium">
-                  {hr.displayName ??
-                    t(($) => $['personHistory.accountReference'], { id: hr.userId })}
-                </p>
-                <p className="mb-0 mt-1 text-xs text-muted-foreground">
-                  {t(($) => $[hr.isActive ? 'accountLink.active' : 'accountLink.inactive'])}
-                </p>
-              </div>
-              {canAssign && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  aria-label={t(($) => $['hr.removePerson'], { name: hr.displayName ?? hr.userId })}
-                  disabled={blocked || hrChange.isPending}
-                  onClick={() => change(hr.userId, false)}
-                >
-                  {t(($) => $['hr.remove'])}
-                </Button>
-              )}
+            <li key={hr.userId}>
+              <Item>
+                <ItemContent>
+                  <ItemTitle>
+                    {hr.displayName ??
+                      t(($) => $['personHistory.accountReference'], { id: hr.userId })}
+                  </ItemTitle>
+                  <p className="mb-0 mt-1 text-xs text-muted-foreground">
+                    {t(($) => $[hr.isActive ? 'accountLink.active' : 'accountLink.inactive'])}
+                  </p>
+                </ItemContent>
+                {canAssign && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    aria-label={t(($) => $['hr.removePerson'], {
+                      name: hr.displayName ?? hr.userId,
+                    })}
+                    disabled={blocked || hrChange.isPending}
+                    onClick={() => change(hr.userId, false)}
+                  >
+                    <Trash2Icon aria-hidden="true" />
+                    {t(($) => $['hr.remove'])}
+                  </Button>
+                )}
+              </Item>
             </li>
           ))}
         </ul>
         <p className="m-0 text-sm text-muted-foreground">{t(($) => $['hr.noGrant'])}</p>
+        {!assigning && <ErrorMessage error={hrChange.error} />}
+        {!assigning && hrChange.isSuccess && (
+          <p role="status" className="text-sm">
+            {t(($) => $['hr.updated'])}
+          </p>
+        )}
         {canAssign && (
-          <>
+          <Button
+            variant="outline"
+            className="self-start"
+            disabled={blocked || hrChange.isPending}
+            onClick={() => setAssigning(true)}
+          >
+            <UserPlusIcon aria-hidden="true" />
+            {t(($) => $['hr.assign'])}
+          </Button>
+        )}
+        {canAssign && assigning && (
+          <RecordPanel
+            title={t(($) => $['hr.assign'])}
+            description={t(($) => $['hr.noGrant'])}
+            busy={hrChange.isPending}
+            onClose={() => {
+              setAssigning(false);
+              setSelected('');
+            }}
+          >
             <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-end">
               <div className="min-w-0 flex-1 space-y-2">
                 <PeoplePicker
@@ -114,6 +149,7 @@ export function ResponsibleHrPanel({
                 disabled={blocked || hrChange.isPending || !member}
                 onClick={() => member && change(member.userId, true)}
               >
+                <UserPlusIcon aria-hidden="true" />
                 {t(($) => $['hr.assign'])}
               </Button>
             </div>
@@ -125,6 +161,7 @@ export function ResponsibleHrPanel({
                 disabled={candidates.isFetching}
                 onClick={() => void candidates.refetch()}
               >
+                <RefreshCwIcon aria-hidden="true" />
                 {t(($) => $['accountLink.retry'])}
               </Button>
             )}
@@ -139,6 +176,7 @@ export function ResponsibleHrPanel({
                   });
                 }}
               >
+                <RefreshCwIcon aria-hidden="true" />
                 {t(($) => $['accountLink.refresh'])}
               </Button>
             )}
@@ -153,7 +191,7 @@ export function ResponsibleHrPanel({
                 {t(($) => $['hr.updated'])}
               </p>
             )}
-          </>
+          </RecordPanel>
         )}
       </CardContent>
     </Card>

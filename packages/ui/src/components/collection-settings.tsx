@@ -1,6 +1,6 @@
 import { useTranslation } from '@umbrine/i18n';
 import type { ReactNode } from 'react';
-import { ArrowUpIcon, ArrowDownIcon } from 'lucide-react';
+import { ArrowUpIcon, ArrowDownIcon, RotateCcwIcon } from 'lucide-react';
 import { Button } from './button';
 import { Checkbox } from './checkbox';
 import {
@@ -68,7 +68,8 @@ export function CollectionColumns({
         <span className="text-sm font-medium">
           {t(($) => $['collection-settings.fieldsAndOrder'])}
         </span>
-        <Button variant="ghost" onClick={onReset}>
+        <Button variant="outline" onClick={onReset}>
+          <RotateCcwIcon aria-hidden="true" />
           {t(($) => $['collection-settings.resetColumns'])}
         </Button>
       </div>

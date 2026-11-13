@@ -1,3 +1,4 @@
+import { CheckIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useAccount } from '@umbrine/auth';
@@ -146,6 +147,7 @@ function ReferenceSelection({
           </p>
         )}
         <Button disabled={!text.trim() || text.length > 128000} onClick={() => onUse(text)}>
+          <CheckIcon aria-hidden="true" />
           {t(($) => $['interviews.useReference'])}
         </Button>
       </SheetFooter>

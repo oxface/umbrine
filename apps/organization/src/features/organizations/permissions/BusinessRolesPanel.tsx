@@ -1,4 +1,4 @@
-import { PlusIcon } from 'lucide-react';
+import { PlusIcon, PencilIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useLocale, useTranslation } from '@umbrine/i18n';
 import { permissionLabel } from '@umbrine/api-client';
@@ -84,6 +84,7 @@ export function BusinessRolesPanel({ organizationSlug }: { organizationSlug: str
                   <div className="flex items-start justify-between gap-3">
                     <h2 className="m-0 wrap-break-word text-base font-semibold">{role.name}</h2>
                     <Button variant="outline" size="sm" onClick={() => setEditing({ role })}>
+                      <PencilIcon aria-hidden="true" />
                       {t(($) => $['roles.edit'])}
                     </Button>
                   </div>

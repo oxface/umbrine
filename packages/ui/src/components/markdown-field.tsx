@@ -2,7 +2,7 @@ import { useState, type ComponentProps, type ReactNode } from 'react';
 import { Field } from '@base-ui/react/field';
 import { useTranslation } from '@umbrine/i18n';
 import { cn } from 'cn';
-import { Button } from './button';
+import { ToggleGroup, ToggleGroupItem } from './toggle-group';
 import { Markdown } from './markdown';
 import { Textarea } from './textarea';
 import type { TextField } from './text-field';
@@ -40,24 +40,16 @@ export function MarkdownField({
           className="flex flex-wrap items-center gap-1"
         >
           {!disabled && (
-            <>
-              <Button
-                variant="ghost"
-                size="sm"
-                aria-pressed={!preview}
-                onClick={() => setPreview(false)}
-              >
-                {t(($) => $['markdown.edit'])}
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                aria-pressed={preview}
-                onClick={() => setPreview(true)}
-              >
-                {t(($) => $['markdown.preview'])}
-              </Button>
-            </>
+            <ToggleGroup
+              aria-label={t(($) => $['markdown.controls'], { field: label })}
+              value={[preview ? 'preview' : 'edit']}
+              onValueChange={(values) => {
+                if (values.length) setPreview(values[0] === 'preview');
+              }}
+            >
+              <ToggleGroupItem value="edit">{t(($) => $['markdown.edit'])}</ToggleGroupItem>
+              <ToggleGroupItem value="preview">{t(($) => $['markdown.preview'])}</ToggleGroupItem>
+            </ToggleGroup>
           )}
           {actions}
         </div>

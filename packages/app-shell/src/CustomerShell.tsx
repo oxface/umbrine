@@ -1,3 +1,4 @@
+import { ChevronDownIcon, Grid2X2Icon, LogInIcon, RefreshCwIcon } from 'lucide-react';
 import { useRouter } from '@tanstack/react-router';
 import { PortalAccountMenu } from './PortalAccountMenu';
 import { useTranslation } from '@umbrine/i18n';
@@ -17,7 +18,6 @@ import {
   DropdownMenuLabel,
   DropdownMenuGroup,
 } from '@umbrine/ui/components/dropdown-menu';
-import { Grid2X2Icon, ChevronDownIcon } from 'lucide-react';
 
 export function CustomerShell({
   brand,
@@ -117,6 +117,7 @@ export function CustomerShell({
               data-slot="button"
               href={`/auth/login?returnUrl=${encodeURIComponent(returnUrl)}`}
             >
+              <LogInIcon aria-hidden="true" />
               {t(($) => $['customerShell.signInOrCreateAnAccount'])}
               <span aria-hidden="true">↗</span>
             </a>
@@ -130,6 +131,7 @@ export function CustomerShell({
                   if (result.isSuccess) await router.invalidate();
                 }}
               >
+                <RefreshCwIcon aria-hidden="true" />
                 {t(($) => $['customerShell.tryAgain'])}
               </Button>
             </>

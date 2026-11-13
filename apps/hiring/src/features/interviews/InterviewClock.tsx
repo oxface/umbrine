@@ -1,3 +1,4 @@
+import { ButtonGroup } from '@umbrine/ui/components/button-group';
 import {
   PlayIcon,
   PauseIcon,
@@ -114,7 +115,7 @@ export function InterviewClock({
         </span>
       )}
       {session.canManage && (
-        <>
+        <ButtonGroup aria-label={t(($) => $['interviews.clock'])}>
           {timing.status === interviewClockStatus.running ? (
             <Button
               variant="outline"
@@ -176,7 +177,7 @@ export function InterviewClock({
               <span className="hidden sm:inline">{t(($) => $['interviews.finishClock'])}</span>
             </Button>
           )}
-        </>
+        </ButtonGroup>
       )}
     </section>
   );

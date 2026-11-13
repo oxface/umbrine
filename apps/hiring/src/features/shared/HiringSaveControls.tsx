@@ -1,3 +1,4 @@
+import { RefreshCwIcon, XIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from '@umbrine/i18n';
 import { SaveStatus } from '@umbrine/ui/components/save-status';
@@ -39,11 +40,13 @@ export function HiringSaveControls({
       />
       {!!error && (
         <Button variant="outline" size="sm" disabled={pending || !editable} onClick={onRetry}>
+          <RefreshCwIcon aria-hidden="true" />
           {t(($) => $['saveAgain'])}
         </Button>
       )}
       {(dirty || !!error) && (
-        <Button variant="ghost" size="sm" disabled={pending} onClick={() => setOpen(true)}>
+        <Button variant="outline" size="sm" disabled={pending} onClick={() => setOpen(true)}>
+          <XIcon aria-hidden="true" />
           {t(($) => $['record.discard'])}
         </Button>
       )}
@@ -52,13 +55,17 @@ export function HiringSaveControls({
           <AlertDialogTitle>{t(($) => $['record.discard'])}</AlertDialogTitle>
           <AlertDialogDescription>{t(($) => $['record.discardHelp'])}</AlertDialogDescription>
           <AlertDialogFooter>
-            <AlertDialogCancel>{common(($) => $['actions.cancel'])}</AlertDialogCancel>
+            <AlertDialogCancel>
+              <XIcon aria-hidden="true" />
+              {common(($) => $['actions.cancel'])}
+            </AlertDialogCancel>
             <AlertDialogAction
               onClick={() => {
                 setOpen(false);
                 onDiscard();
               }}
             >
+              <XIcon aria-hidden="true" />
               {t(($) => $['record.discard'])}
             </AlertDialogAction>
           </AlertDialogFooter>

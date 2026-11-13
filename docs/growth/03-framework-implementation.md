@@ -60,6 +60,14 @@ Definition components remain separate from lifecycle/query composition, so futur
 use the existing Hiring assistant workspace and explicit proposal application boundaries. This
 increment does not add placeholder assistant controls or a new inference implementation.
 
+Rubric levels use a summary table with contextual editing, explicit move controls and a visible
+comparison of level wording, cumulative rules and experience thresholds. Target-profile
+requirements have a table and bounded Add/Edit panels; changing a requirement no longer requires
+removing it first. Existing revision/level references remain pinned. Published-skill search pages
+through eligible results and skips pages containing only already included skills. Query failures
+have retry feedback rather than appearing as empty results. Record tabs are addressable, while
+draft save/conflict recovery remains above them.
+
 Deleting a never-published skill removes its draft children and classifications in one audited
 transaction. Published skills require archive/restore instead; stale writes conflict. Archive hides
 skills from active discovery and new-selection pickers and blocks authoring until restoration.

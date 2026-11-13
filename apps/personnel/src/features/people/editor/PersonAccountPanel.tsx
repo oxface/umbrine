@@ -1,3 +1,4 @@
+import { RefreshCwIcon, BanIcon, XIcon, LinkIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAccount } from '@umbrine/auth';
@@ -128,6 +129,7 @@ export function PersonAccountPanel({
                     disabled={candidates.isFetching}
                     onClick={() => void candidates.refetch()}
                   >
+                    <RefreshCwIcon aria-hidden="true" />
                     {t(($) => $['accountLink.retry'])}
                   </Button>
                 )}
@@ -146,6 +148,7 @@ export function PersonAccountPanel({
                   await candidates.refetch();
                 }}
               >
+                <RefreshCwIcon aria-hidden="true" />
                 {t(($) => $['accountLink.refresh'])}
               </Button>
             )}
@@ -173,6 +176,7 @@ export function PersonAccountPanel({
                 });
               }}
             >
+              {link ? <BanIcon aria-hidden="true" /> : <LinkIcon aria-hidden="true" />}
               {t(($) => $[link ? 'accountLink.unlink' : 'accountLink.link'])}
             </Button>
             <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
@@ -214,7 +218,10 @@ export function PersonAccountPanel({
                   </div>
                 )}
                 <AlertDialogFooter>
-                  <AlertDialogCancel>{t(($) => $['accountLink.cancel'])}</AlertDialogCancel>
+                  <AlertDialogCancel>
+                    <XIcon aria-hidden="true" />
+                    {t(($) => $['accountLink.cancel'])}
+                  </AlertDialogCancel>
                   <AlertDialogAction
                     variant={confirm?.kind === 'unlink' ? 'destructive' : 'default'}
                     disabled={
@@ -225,6 +232,11 @@ export function PersonAccountPanel({
                     }
                     onClick={changed}
                   >
+                    {confirm?.kind === 'unlink' ? (
+                      <BanIcon aria-hidden="true" />
+                    ) : (
+                      <LinkIcon aria-hidden="true" />
+                    )}
                     {t(
                       ($) =>
                         $[confirm?.kind === 'unlink' ? 'accountLink.unlink' : 'accountLink.link'],

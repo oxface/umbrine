@@ -59,6 +59,9 @@ loading more and skips pages containing only selected entries. Empty results dis
 matches from matching criteria already included; a library link leads to ordinary criterion
 creation/editing. Scope rows expose draft/publication status, exact
 revision, rubric preview, revision selection, removal and move-up/down commands on desktop/mobile.
+The ordered scope is a shared table with selected-reference detail; adding opens a bounded panel.
+These surfaces retain the same owning draft and exact reference commands. Record sections use
+controlled URL state, with stable record keys across section changes.
 Linked draft previews refresh periodically; publication rechecks their actual state server-side.
 The type displays dependency blockers and links back to the relevant criterion editors.
 Draft links open the main criterion editor; published links retain their exact revision page.

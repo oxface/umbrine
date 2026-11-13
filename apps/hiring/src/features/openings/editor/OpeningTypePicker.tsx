@@ -1,3 +1,4 @@
+import { ListPlusIcon, CheckIcon } from 'lucide-react';
 import { useOpeningTypePicker } from './useOpeningTypePicker';
 import { useRevisionLabel } from '@/shared/revisions/useRevisionLabel';
 import { useTranslation } from '@umbrine/i18n';
@@ -43,6 +44,9 @@ export function OpeningTypePicker({
         items={typesQuery.data?.pages.flatMap((page) => page.items) ?? []}
         value={candidate}
         inputValue={input}
+        filter={null}
+        itemToStringValue={(item) => item.slug}
+        isItemEqualToValue={(a, b) => a.slug === b.slug}
         itemToStringLabel={(item) => item.name || t(($) => $['types.untitled'])}
         onValueChange={(item) => {
           setCandidate(item);
@@ -70,18 +74,26 @@ export function OpeningTypePicker({
               </ComboboxItem>
             )}
           </ComboboxList>
-          <ComboboxEmpty>{t(($) => $['types.empty'])}</ComboboxEmpty>
+          {!typesQuery.error && (
+            <ComboboxEmpty>
+              {typesQuery.isFetching ? t(($) => $['types.loading']) : t(($) => $['types.empty'])}
+            </ComboboxEmpty>
+          )}
+          {typesQuery.hasNextPage && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="m-1"
+              disabled={typesQuery.isFetching}
+              onClick={() => void typesQuery.fetchNextPage()}
+            >
+              <ListPlusIcon aria-hidden="true" />
+              {t(($) => $['openings.moreTypes'])}
+            </Button>
+          )}
+          <ErrorMessage error={typesQuery.error} />
         </ComboboxContent>
       </Combobox>
-      {typesQuery.hasNextPage && (
-        <Button
-          variant="ghost"
-          disabled={typesQuery.isFetching}
-          onClick={() => void typesQuery.fetchNextPage()}
-        >
-          {t(($) => $['openings.moreTypes'])}
-        </Button>
-      )}
       {candidate && (
         <>
           <FieldSelect
@@ -122,6 +134,7 @@ export function OpeningTypePicker({
               setInput('');
             }}
           >
+            <CheckIcon aria-hidden="true" />
             {t(($) => $['openings.useType'])}
           </Button>
         </>

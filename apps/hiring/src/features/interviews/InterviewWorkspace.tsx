@@ -1,3 +1,8 @@
+import {
+  ResizablePanelGroup,
+  ResizablePanel,
+  ResizableHandle,
+} from '@umbrine/ui/components/resizable';
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
@@ -301,71 +306,105 @@ function WorkspaceRecord({
       {reviewing ? (
         <InterviewNotesReview session={session} generalNotes={generalNotes} notes={notes} />
       ) : (
-        <div className="flex min-h-0 min-w-0 flex-1 gap-4">
-          {workspace.wide && (
-            <aside className="w-60 shrink-0 overflow-y-auto overscroll-contain rounded-xl border border-border bg-card p-3">
-              {agenda}
+        <ResizablePanelGroup
+          orientation="horizontal"
+          disabled={!workspace.wide}
+          className="min-h-0 min-w-0 flex-1"
+        >
+          <ResizablePanel
+            id="agenda"
+            defaultSize="20%"
+            minSize={workspace.wide ? 180 : 0}
+            maxSize={workspace.wide ? '30%' : undefined}
+            style={workspace.wide ? undefined : { display: 'none' }}
+          >
+            <aside className="h-full overflow-y-auto overscroll-contain rounded-xl border border-border bg-card p-3">
+              {workspace.wide && agenda}
             </aside>
-          )}
-          <InterviewQuestionPanel
-            session={session}
-            now={now}
-            current={current}
-            position={currentIndex + 1}
-            total={entries.length}
-            scrollPositions={workspace.scrollPositions}
-            onRememberScroll={workspace.rememberScroll}
-            tools={
-              !workspace.wide && (
-                <>
-                  <Button
-                    size="icon-sm"
-                    variant="ghost"
-                    aria-label={t(($) => $['interviews.agenda'])}
-                    title={t(($) => $['interviews.agenda'])}
-                    onClick={() => workspace.setAgendaOpen(true)}
-                  >
-                    <ListTreeIcon aria-hidden="true" />
-                  </Button>
-                  <Button
-                    size="icon-sm"
-                    variant="ghost"
-                    aria-label={t(($) => $['interviews.referenceAndNotes'])}
-                    title={t(($) => $['interviews.referenceAndNotes'])}
-                    onClick={() => workspace.setReferenceOpen(true)}
-                  >
-                    <PanelRightIcon aria-hidden="true" />
-                    {editor.values.generalNotes.trim() && (
-                      <FilePenLineIcon aria-hidden="true" className="size-3 text-primary" />
-                    )}
-                  </Button>
-                </>
-              )
-            }
-            notes={
-              current
-                ? notes(
-                    current.focus,
-                    t(
-                      ($) =>
-                        $[
-                          current.material ? 'interviews.questionNotes' : 'interviews.sectionNotes'
-                        ],
-                    ),
-                  )
-                : null
-            }
-            onPrevious={
-              entries[indexOfPrevious] ? () => selectTopic(entries[indexOfPrevious]!) : undefined
-            }
-            onNext={entries[indexOfNext] ? () => selectTopic(entries[indexOfNext]!) : undefined}
+          </ResizablePanel>
+          <ResizableHandle
+            aria-label={t(($) => $['interviews.resizeAgenda'])}
+            disabled={!workspace.wide}
+            style={workspace.wide ? undefined : { display: 'none' }}
           />
-          {workspace.wide && (
-            <aside className="w-[clamp(20rem,25vw,28rem)] shrink-0 rounded-xl border border-border bg-card p-4">
-              {reference}
+          <ResizablePanel
+            id="question"
+            defaultSize="50%"
+            minSize={workspace.wide ? 320 : 0}
+            className="flex min-h-0 flex-col"
+          >
+            <InterviewQuestionPanel
+              session={session}
+              now={now}
+              current={current}
+              position={currentIndex + 1}
+              total={entries.length}
+              scrollPositions={workspace.scrollPositions}
+              onRememberScroll={workspace.rememberScroll}
+              tools={
+                !workspace.wide && (
+                  <>
+                    <Button
+                      size="icon-sm"
+                      variant="ghost"
+                      aria-label={t(($) => $['interviews.agenda'])}
+                      title={t(($) => $['interviews.agenda'])}
+                      onClick={() => workspace.setAgendaOpen(true)}
+                    >
+                      <ListTreeIcon aria-hidden="true" />
+                    </Button>
+                    <Button
+                      size="icon-sm"
+                      variant="ghost"
+                      aria-label={t(($) => $['interviews.referenceAndNotes'])}
+                      title={t(($) => $['interviews.referenceAndNotes'])}
+                      onClick={() => workspace.setReferenceOpen(true)}
+                    >
+                      <PanelRightIcon aria-hidden="true" />
+                      {editor.values.generalNotes.trim() && (
+                        <FilePenLineIcon aria-hidden="true" className="size-3 text-primary" />
+                      )}
+                    </Button>
+                  </>
+                )
+              }
+              notes={
+                current
+                  ? notes(
+                      current.focus,
+                      t(
+                        ($) =>
+                          $[
+                            current.material
+                              ? 'interviews.questionNotes'
+                              : 'interviews.sectionNotes'
+                          ],
+                      ),
+                    )
+                  : null
+              }
+              onPrevious={
+                entries[indexOfPrevious] ? () => selectTopic(entries[indexOfPrevious]!) : undefined
+              }
+              onNext={entries[indexOfNext] ? () => selectTopic(entries[indexOfNext]!) : undefined}
+            />
+          </ResizablePanel>
+          <ResizableHandle
+            aria-label={t(($) => $['interviews.resizeReference'])}
+            disabled={!workspace.wide}
+            style={workspace.wide ? undefined : { display: 'none' }}
+          />
+          <ResizablePanel
+            id="reference"
+            defaultSize="30%"
+            minSize={workspace.wide ? 300 : 0}
+            style={workspace.wide ? undefined : { display: 'none' }}
+          >
+            <aside className="h-full min-h-0 rounded-xl border border-border bg-card p-4">
+              {workspace.wide && reference}
             </aside>
-          )}
-        </div>
+          </ResizablePanel>
+        </ResizablePanelGroup>
       )}
       {!reviewing && !workspace.wide && (
         <>

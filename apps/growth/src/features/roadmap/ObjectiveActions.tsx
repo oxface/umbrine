@@ -1,3 +1,4 @@
+import { CheckCheckIcon, PlayIcon, RotateCcwIcon, XIcon } from 'lucide-react';
 import { useForm, useSelector } from '@tanstack/react-form';
 import { useTranslation } from '@umbrine/i18n';
 import { Button } from '@umbrine/ui/components/button';
@@ -28,6 +29,7 @@ export function ObjectiveActions({
       )}
       {completed ? (
         <Button disabled={disabled} onClick={() => onAction({ kind: 'reopen' })}>
+          <RotateCcwIcon aria-hidden="true" />
           {t(($) => $.reopen)}
         </Button>
       ) : (
@@ -38,6 +40,7 @@ export function ObjectiveActions({
               disabled={disabled}
               onClick={() => onAction({ kind: 'start' })}
             >
+              <PlayIcon aria-hidden="true" />
               {t(($) => $.start)}
             </Button>
           )}
@@ -107,6 +110,7 @@ function DecisionForm({
         variant={kind === 'complete' ? 'default' : 'outline'}
         disabled={disabled || !text.trim()}
       >
+        {kind === 'complete' ? <CheckCheckIcon aria-hidden="true" /> : <XIcon aria-hidden="true" />}
         {t(($) => (kind === 'complete' ? $.complete : $.cancel))}
       </Button>
     </form>

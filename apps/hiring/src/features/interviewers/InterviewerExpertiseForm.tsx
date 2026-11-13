@@ -1,3 +1,4 @@
+import { SaveIcon, RefreshCwIcon } from 'lucide-react';
 import { useTranslation } from '@umbrine/i18n';
 import { Button } from '@umbrine/ui/components/button';
 import { Checkbox } from '@umbrine/ui/components/checkbox';
@@ -86,6 +87,7 @@ export function InterviewerExpertiseForm({
             disabled={editor.pending || !editor.dirty || editor.invalid}
             onClick={() => editor.save.mutate()}
           >
+            <SaveIcon aria-hidden="true" />
             {t(($) => $['expertise.save'])}
           </Button>
           <Button
@@ -93,6 +95,7 @@ export function InterviewerExpertiseForm({
             disabled={editor.pending}
             onClick={() => void editor.reloadSaved()}
           >
+            <RefreshCwIcon aria-hidden="true" />
             {t(($) => $['expertise.reload'])}
           </Button>
           {(editor.dirty || editor.pending || !!editor.error) && (

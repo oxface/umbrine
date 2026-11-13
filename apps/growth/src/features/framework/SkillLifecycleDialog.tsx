@@ -1,3 +1,4 @@
+import { ArchiveIcon, RotateCcwIcon, Trash2Icon, XIcon } from 'lucide-react';
 import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from '@umbrine/i18n';
 import {
@@ -67,7 +68,10 @@ export function SkillLifecycleDialog({
         </AlertDialogHeader>
         <ErrorMessage error={action.error} />
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={action.isPending}>{t(($) => $.cancel)}</AlertDialogCancel>
+          <AlertDialogCancel disabled={action.isPending}>
+            <XIcon aria-hidden="true" />
+            {t(($) => $.cancel)}
+          </AlertDialogCancel>
           <AlertDialogAction
             variant={kind === 'delete' ? 'destructive' : 'default'}
             disabled={action.isPending}
@@ -76,6 +80,13 @@ export function SkillLifecycleDialog({
               action.mutate();
             }}
           >
+            {kind === 'restore' ? (
+              <RotateCcwIcon aria-hidden="true" />
+            ) : kind === 'delete' ? (
+              <Trash2Icon aria-hidden="true" />
+            ) : (
+              <ArchiveIcon aria-hidden="true" />
+            )}
             {t(($) => $[`${kind}Skill`])}
           </AlertDialogAction>
         </AlertDialogFooter>

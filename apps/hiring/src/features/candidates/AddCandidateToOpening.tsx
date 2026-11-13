@@ -3,7 +3,7 @@ import { useInfiniteQuery, useMutation } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useAccount } from '@umbrine/auth';
 import { useTranslation } from '@umbrine/i18n';
-import { PlusIcon } from 'lucide-react';
+import { PlusIcon, ListPlusIcon } from 'lucide-react';
 import { Button } from '@umbrine/ui/components/button';
 import { Checkbox } from '@umbrine/ui/components/checkbox';
 import { UnsavedChangesDialog } from '@umbrine/ui/components/unsaved-changes-dialog';
@@ -184,10 +184,11 @@ function ExistingCandidatePicker({
           </ComboboxList>
           {query.hasNextPage && (
             <Button
-              variant="ghost"
+              variant="outline"
               disabled={query.isFetchingNextPage}
               onClick={() => void query.fetchNextPage()}
             >
+              <ListPlusIcon aria-hidden="true" />
               {t(($) => $['cases.moreCandidates'])}
             </Button>
           )}

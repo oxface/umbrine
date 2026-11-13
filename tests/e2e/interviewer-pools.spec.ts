@@ -317,9 +317,7 @@ test('Opening interviewer pool selects Personnel registry qualifications and com
     ),
   ).toBeVisible();
   await expect(editor.getByText('Updated assessment expectations', { exact: true })).toBeVisible();
-  await editor
-    .getByRole('button', { name: 'Confirm qualification for this rubric', exact: true })
-    .click();
+  await editor.getByRole('button', { name: 'Confirm qualification', exact: true }).click();
   await editor.getByRole('button', { name: 'Save expertise', exact: true }).click();
   await expect(editor).toHaveCount(0);
   await expect(
@@ -419,6 +417,7 @@ test('Opening interviewer pool selects Personnel registry qualifications and com
     'Technical interviewer is qualified on revision 2; this Opening uses revision 1.',
   );
   await hiring.getByRole('tab', { name: 'Definition', exact: true }).click();
+  await hiring.getByRole('button', { name: 'Testing', exact: true }).click();
   const requirement = hiring.getByRole('region', { name: 'Testing', exact: true });
   await expect(requirement).toContainText('This criterion has a newer published revision (2).');
   await hiring.screenshot({
@@ -438,6 +437,10 @@ test('Opening interviewer pool selects Personnel registry qualifications and com
         ?.revision;
     })
     .toBe(2);
+  await hiring
+    .getByRole('dialog', { name: 'Testing', exact: true })
+    .getByRole('button', { name: 'Close', exact: true })
+    .click();
   await hiring.getByRole('tab', { name: 'Interviewers', exact: true }).click();
   await expect(
     hiring.getByText('Every included criterion has qualified coverage', { exact: true }),

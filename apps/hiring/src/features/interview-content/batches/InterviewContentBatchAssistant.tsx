@@ -1,3 +1,4 @@
+import { CheckIcon } from 'lucide-react';
 import { Button } from '@umbrine/ui/components/button';
 import type { PreparationMaterialSettings } from './preparation-material-settings';
 import { useState } from 'react';
@@ -76,6 +77,7 @@ export function InterviewContentBatchAssistant({
               form.reset(preparationSettings);
             }}
           >
+            <CheckIcon aria-hidden="true" />
             {t(($) => $['materialHandoff.useSettings'])}
           </Button>
         </div>

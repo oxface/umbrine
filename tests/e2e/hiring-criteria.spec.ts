@@ -44,6 +44,7 @@ test('Hiring criterion authoring, private checkpoint resumption, explicit applic
   await hiring.keyboard.press('Escape');
   await hiring.getByRole('button', { name: 'New criterion', exact: true }).click();
   const definition = hiring.getByRole('region', { name: 'Definition', exact: true });
+  await expect.poll(async () => (await definition.boundingBox())?.width ?? 0).toBeGreaterThan(1000);
   let releaseSave: () => void = () => {};
   let saveCaptured: () => void = () => {};
   const saveGate = new Promise<void>((resolve) => {
@@ -97,6 +98,7 @@ test('Hiring criterion authoring, private checkpoint resumption, explicit applic
   await expect(workspace.getByRole('button', { name: 'Assistant', exact: true })).toBeInViewport();
   await workspace.getByRole('button', { name: 'Assistant', exact: true }).click();
   await expect(assistant).toBeVisible();
+  await expect.poll(async () => (await assistant.boundingBox())?.width ?? 0).toBeGreaterThan(320);
   await expect(definition).toBeHidden();
   await expect(assistant.getByLabel('Instructions', { exact: true })).toHaveValue(
     'Draft a complete HTTP API rubric from my background notes.',
@@ -263,7 +265,7 @@ test('Hiring criterion authoring, private checkpoint resumption, explicit applic
   }
   await expect(hiring.getByText('Revision 1 published', { exact: true })).toBeVisible();
   await expect(definition.getByRole('status').filter({ hasText: 'Draft saved' })).toHaveCount(0);
-  const criterionUrl = hiring.url();
+  const criterionUrl = `${hiringOrigin}${new URL(hiring.url()).pathname}`;
   await hiring.getByRole('tab', { name: 'Published revisions', exact: true }).click();
   const revisions = hiring.getByRole('table', { name: 'Published revisions', exact: true });
   await expect(revisions.getByRole('columnheader', { name: 'Published on' })).toBeVisible();
@@ -366,6 +368,7 @@ test('Hiring criterion authoring, private checkpoint resumption, explicit applic
   await hiring.setViewportSize({ width: 1280, height: 900 });
   await expect(definition).toBeVisible();
   await expect(assistant).toBeHidden();
+  await expect.poll(async () => (await definition.boundingBox())?.width ?? 0).toBeGreaterThan(1000);
   await hiring
     .getByRole('group', { name: 'Authoring layout', exact: true })
     .getByRole('button', { name: 'Split view', exact: true })

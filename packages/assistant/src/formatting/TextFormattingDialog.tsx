@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { LoaderCircleIcon, ChevronDownIcon } from 'lucide-react';
+import { LoaderCircleIcon, ChevronDownIcon, PencilIcon, CheckIcon, XIcon } from 'lucide-react';
 import { useTranslation } from '@umbrine/i18n';
 import { Button } from '@umbrine/ui/components/button';
 import { FormMarkdownField } from '@umbrine/ui/components/form-markdown-field';
@@ -118,6 +118,7 @@ export function TextFormattingDialog({
                 disabled={disabled || stale || editor.pending}
                 onClick={() => void editor.generate()}
               >
+                <PencilIcon aria-hidden="true" />
                 {t(($) => $[editor.values.markdown ? 'formatting.refine' : 'formatting.generate'])}
               </Button>
               <Button
@@ -127,9 +128,11 @@ export function TextFormattingDialog({
                   if (canApply) onApply(editor.values.markdown);
                 }}
               >
+                <CheckIcon aria-hidden="true" />
                 {t(($) => $['formatting.apply'])}
               </Button>
-              <Button variant="ghost" onClick={onClose}>
+              <Button variant="outline" onClick={onClose}>
+                <XIcon aria-hidden="true" />
                 {t(($) => $['formatting.discard'])}
               </Button>
             </div>

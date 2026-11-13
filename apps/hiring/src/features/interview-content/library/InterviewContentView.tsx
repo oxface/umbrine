@@ -1,3 +1,4 @@
+import { ListChecksIcon } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from '@umbrine/i18n';
 import { Button } from '@umbrine/ui/components/button';
@@ -28,6 +29,7 @@ export function InterviewContentView({ organizationSlug }: { organizationSlug: s
               />
             }
           >
+            <ListChecksIcon aria-hidden="true" />
             {t(($) => $['content.allContent'])}
           </Button>
           <Button
@@ -40,6 +42,7 @@ export function InterviewContentView({ organizationSlug }: { organizationSlug: s
               />
             }
           >
+            <ListChecksIcon aria-hidden="true" />
             {t(($) => $['content.exclusions'])}
           </Button>
         </div>

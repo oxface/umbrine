@@ -8,6 +8,8 @@ import {
   RotateCcwIcon,
   EyeOffIcon,
   ListFilterIcon,
+  XIcon,
+  BanIcon,
 } from 'lucide-react';
 import { useAccount } from '@umbrine/auth';
 import { useTranslation } from '@umbrine/i18n';
@@ -156,6 +158,7 @@ export function InterviewContentActions({
           <ErrorMessage error={remove.error} />
           <AlertDialogFooter>
             <AlertDialogCancel disabled={remove.isPending}>
+              <XIcon aria-hidden="true" />
               {common(($) => $['actions.cancel'])}
             </AlertDialogCancel>
             <AlertDialogAction
@@ -163,6 +166,7 @@ export function InterviewContentActions({
               disabled={remove.isPending}
               onClick={() => remove.mutate()}
             >
+              <Trash2Icon aria-hidden="true" />
               {t(($) => $['content.remove'])}
             </AlertDialogAction>
           </AlertDialogFooter>
@@ -186,9 +190,11 @@ export function InterviewContentActions({
           <ErrorMessage error={exclude.error} />
           <AlertDialogFooter>
             <AlertDialogCancel disabled={exclude.isPending}>
+              <XIcon aria-hidden="true" />
               {common(($) => $['actions.cancel'])}
             </AlertDialogCancel>
             <AlertDialogAction disabled={exclude.isPending} onClick={() => exclude.mutate()}>
+              <BanIcon aria-hidden="true" />
               {t(($) => $['content.exclude'])}
             </AlertDialogAction>
           </AlertDialogFooter>

@@ -1,3 +1,4 @@
+import { RotateCcwIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useAccount } from '@umbrine/auth';
@@ -68,7 +69,7 @@ export function OpeningTeamPersonPicker({
       />
       {value && (
         <Button
-          variant="ghost"
+          variant="outline"
           size="sm"
           className="justify-self-start"
           disabled={disabled}
@@ -77,6 +78,7 @@ export function OpeningTeamPersonPicker({
             setSearch('');
           }}
         >
+          <RotateCcwIcon aria-hidden="true" />
           {t(($) => $['preparation.clearAssignment'])}
         </Button>
       )}

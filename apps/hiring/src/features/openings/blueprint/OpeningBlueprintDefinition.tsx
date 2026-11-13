@@ -1,3 +1,4 @@
+import { RefreshCwIcon } from 'lucide-react';
 import { useTranslation } from '@umbrine/i18n';
 import { Card, CardHeader, CardContent } from '@umbrine/ui/components/card';
 import { FormTextField } from '@umbrine/ui/components/form-text-field';
@@ -49,6 +50,7 @@ export function OpeningBlueprintDefinition({ editor }: { editor: OpeningBlueprin
         <ErrorMessage error={editor.save.error ?? editor.reload.error} />
         {editor.save.error && (
           <Button variant="outline" onClick={editor.retry}>
+            <RefreshCwIcon aria-hidden="true" />
             {t(($) => $['saveAgain'])}
           </Button>
         )}

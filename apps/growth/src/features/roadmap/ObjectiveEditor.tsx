@@ -1,3 +1,4 @@
+import { Trash2Icon } from 'lucide-react';
 import { useTranslation } from '@umbrine/i18n';
 import { FormTextField } from '@umbrine/ui/components/form-text-field';
 import { TextField } from '@umbrine/ui/components/text-field';
@@ -34,9 +35,9 @@ export function ObjectiveEditor({
         retry={editor.retry}
         reload={editor.reload}
       />
-      <Tabs defaultValue="details" className="space-y-4">
-        <div className="overflow-x-auto">
-          <TabsList>
+      <Tabs defaultValue="details" className="min-w-0 gap-5">
+        <div className="min-w-0 overflow-x-auto">
+          <TabsList variant="line" className="h-11 min-w-full justify-start">
             <TabsTrigger value="details">{t(($) => $.objectiveDetails)}</TabsTrigger>
             <TabsTrigger value="requirements">{t(($) => $.requirementsTab)}</TabsTrigger>
             <TabsTrigger value="progress">{t(($) => $.progressTab)}</TabsTrigger>
@@ -98,7 +99,7 @@ export function ObjectiveEditor({
                 <SkillReference organizationSlug={organizationSlug} requirement={requirement} />
                 {editable && (
                   <Button
-                    variant="ghost"
+                    variant="outline"
                     onClick={() =>
                       editor.update({
                         ...editor.content,
@@ -108,6 +109,7 @@ export function ObjectiveEditor({
                       })
                     }
                   >
+                    <Trash2Icon aria-hidden="true" />
                     {t(($) => $.removeRequirement)}
                   </Button>
                 )}

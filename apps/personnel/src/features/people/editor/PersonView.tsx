@@ -3,7 +3,7 @@ import { Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { QueryContent } from '@umbrine/ui/components/query-content';
 import { PersonProfilePanel } from './PersonProfilePanel';
-import { RecordTabs } from '@umbrine/ui/components/record-tabs';
+import { RecordTabs, type RecordSectionControl } from '@umbrine/ui/components/record-tabs';
 import { SaveStatus } from '@umbrine/ui/components/save-status';
 
 import { useAccount } from '@umbrine/auth';
@@ -16,9 +16,11 @@ import { ResponsibleHrPanel } from './ResponsibleHrPanel';
 import { PersonHistory } from './PersonHistory';
 
 export function PersonView({
+  sections,
   organizationSlug,
   personSlug,
 }: {
+  sections?: RecordSectionControl;
   organizationSlug: string;
   personSlug: string;
 }) {
@@ -43,6 +45,7 @@ export function PersonView({
       <QueryContent state={person} loading={t(($) => $['personView.openingPerson'])}>
         {(data) => (
           <PersonEditor
+            sections={sections}
             key={`${organizationSlug}:${personSlug}`}
             organizationSlug={organizationSlug}
             person={data}
@@ -56,12 +59,14 @@ export function PersonView({
   );
 }
 function PersonEditor({
+  sections,
   organizationSlug,
   person,
   canManage,
   canLinkAccounts,
   canAssignHr,
 }: {
+  sections?: RecordSectionControl;
   organizationSlug: string;
   person: Person;
   canManage: boolean;
@@ -127,6 +132,7 @@ function PersonEditor({
         {canManage && <SaveStatus state={status} label={statusLabel} />}
       </div>
       <RecordTabs
+        {...sections}
         label={t(($) => $['personView.personSections'])}
         items={[
           { value: 'profile', label: t(($) => $['personView.profile']), content: profile },

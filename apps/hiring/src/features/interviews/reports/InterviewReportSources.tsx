@@ -1,3 +1,4 @@
+import { Trash2Icon } from 'lucide-react';
 import { useTranslation } from '@umbrine/i18n';
 import { Card, CardContent, CardHeader, CardTitle } from '@umbrine/ui/components/card';
 import { Button } from '@umbrine/ui/components/button';
@@ -60,6 +61,7 @@ export function InterviewReportSources({ editor }: { editor: InterviewReportEdit
                       )
                     }
                   >
+                    <Trash2Icon aria-hidden="true" />
                     {t(($) => $['report.removeMissingSources'])}
                   </Button>
                 </div>

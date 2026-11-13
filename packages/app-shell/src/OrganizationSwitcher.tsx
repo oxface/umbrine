@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from '@umbrine/i18n';
-import { Building2Icon, Settings2Icon } from 'lucide-react';
+import { Building2Icon, Settings2Icon, RefreshCwIcon } from 'lucide-react';
 import { Button } from '@umbrine/ui/components/button';
 import {
   Combobox,
@@ -94,7 +94,8 @@ export function OrganizationSwitcher({
           </ComboboxList>
           <div className="border-t border-border p-1">
             {failed && (
-              <Button className="w-full justify-start" variant="ghost" onClick={onRetry}>
+              <Button className="w-full justify-start" variant="outline" onClick={onRetry}>
+                <RefreshCwIcon aria-hidden="true" />
                 {t(($) => $['organizationSwitcher.retryLoadingOrganizations'])}
               </Button>
             )}

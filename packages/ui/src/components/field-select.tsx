@@ -1,6 +1,9 @@
+import { RefreshCwIcon, ListPlusIcon } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useTranslation } from '@umbrine/i18n';
 import { cn } from 'cn';
+import { Button } from './button';
+import { ErrorMessage } from './error-message';
 import {
   Combobox,
   ComboboxInput,
@@ -22,6 +25,10 @@ export function FieldSelect({
   onSearch,
   emptyText,
   loading = false,
+  hasMore = false,
+  onLoadMore,
+  error = null,
+  onRetry,
   className,
   compact = false,
   disabled = false,
@@ -33,6 +40,10 @@ export function FieldSelect({
   onSearch?: (query: string) => void;
   emptyText?: string;
   loading?: boolean;
+  hasMore?: boolean;
+  onLoadMore?: () => void;
+  error?: Error | null;
+  onRetry?: () => void;
   className?: string;
   compact?: boolean;
   disabled?: boolean;
@@ -57,7 +68,11 @@ export function FieldSelect({
       <Combobox
         items={items}
         filteredItems={
-          onSearch ? options.filter((option) => !query || option.value !== '') : undefined
+          error
+            ? []
+            : onSearch
+              ? options.filter((option) => !query || option.value !== '')
+              : undefined
         }
         filter={onSearch ? null : undefined}
         value={selected}
@@ -79,7 +94,7 @@ export function FieldSelect({
           }
         }}
         onValueChange={(option, details) => {
-          if (!option) {
+          if (!option || error) {
             details.cancel();
             return;
           }
@@ -91,18 +106,49 @@ export function FieldSelect({
       >
         <ComboboxInput id={id} disabled={disabled} className={cn(compact && 'w-24 shrink-0')} />
         <ComboboxContent>
-          <ComboboxEmpty>
-            {loading
-              ? t(($) => $['combobox.loading'])
-              : (emptyText ?? t(($) => $['combobox.noResults']))}
-          </ComboboxEmpty>
-          <ComboboxList>
+          {!error && (
+            <ComboboxEmpty>
+              {loading || hasMore
+                ? t(($) => $['combobox.loading'])
+                : (emptyText ?? t(($) => $['combobox.noResults']))}
+            </ComboboxEmpty>
+          )}
+          <ComboboxList aria-busy={loading}>
             {(option: Option) => (
               <ComboboxItem key={option.value} value={option}>
                 {option.label}
               </ComboboxItem>
             )}
           </ComboboxList>
+          {error && (
+            <div className="px-3 pb-2">
+              <ErrorMessage error={error} />
+              {onRetry && (
+                <Button size="sm" variant="outline" onClick={onRetry}>
+                  <RefreshCwIcon aria-hidden="true" />
+                  {t(($) => $['feedback.retry'])}
+                </Button>
+              )}
+            </div>
+          )}
+          {hasMore && onLoadMore && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="m-1"
+              disabled={loading}
+              onClick={onLoadMore}
+            >
+              <ListPlusIcon aria-hidden="true" />
+              {loading ? t(($) => $['combobox.loading']) : t(($) => $['combobox.loadMore'])}
+            </Button>
+          )}
+          {loading && items.length > 0 && !hasMore && (
+            <p role="status" className="m-0 px-3 py-2 text-xs text-muted-foreground">
+              {t(($) => $['combobox.loading'])}
+            </p>
+          )}
         </ComboboxContent>
       </Combobox>
     </div>

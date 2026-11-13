@@ -1,5 +1,12 @@
+import {
+  PencilIcon,
+  PlusIcon,
+  RefreshCwIcon,
+  RotateCcwIcon,
+  Trash2Icon,
+  XIcon,
+} from 'lucide-react';
 import { useState } from 'react';
-import { PencilIcon, XIcon } from 'lucide-react';
 import { Collapsible, CollapsibleContent } from '@umbrine/ui/components/collapsible';
 import { useTranslation } from '@umbrine/i18n';
 import { FormTextField } from '@umbrine/ui/components/form-text-field';
@@ -9,8 +16,9 @@ import { Button } from '@umbrine/ui/components/button';
 import { SaveStatus } from '@umbrine/ui/components/save-status';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
 import { CriterionRevisionPicker } from '../../../shared/criteria/CriterionRevisionPicker';
+import { RecordPanel } from '@umbrine/ui/components/record-panel';
 import { OpeningTypePicker } from './OpeningTypePicker';
-import { OpeningRequirement } from './OpeningRequirement';
+import { OpeningRequirements } from './OpeningRequirements';
 import type { OpeningEditor } from './useOpeningEditor';
 export function OpeningDefinition({
   organizationSlug,
@@ -22,6 +30,7 @@ export function OpeningDefinition({
   canViewSources: boolean;
 }) {
   const { t } = useTranslation('hiring');
+  const [addingCriterion, setAddingCriterion] = useState(false);
   const [changingType, setChangingType] = useState(false);
   const formatText = useOpeningTextFormatting(organizationSlug, editor.record.slug);
   const content = editor.content;
@@ -58,6 +67,7 @@ export function OpeningDefinition({
           disabled={editor.pending}
           onClick={editor.retry}
         >
+          <RefreshCwIcon aria-hidden="true" />
           {t(($) => $['openings.retrySave'])}
         </Button>
       )}
@@ -157,7 +167,7 @@ export function OpeningDefinition({
               />
               {content.openingType && (
                 <Button
-                  variant="ghost"
+                  variant="outline"
                   className="justify-self-start"
                   disabled={editor.pending || !canViewSources}
                   onClick={() => {
@@ -165,6 +175,7 @@ export function OpeningDefinition({
                     setChangingType(false);
                   }}
                 >
+                  <RotateCcwIcon aria-hidden="true" />
                   {t(($) => $['openings.clearType'])}
                 </Button>
               )}
@@ -177,74 +188,40 @@ export function OpeningDefinition({
         <p className="m-0 text-xs text-muted-foreground">
           {t(($) => $['openings.requirementsHelp'])}
         </p>
-        {source.criteria.map((criterion) => (
-          <OpeningRequirement
-            key={criterion.criterionSlug}
-            source={criterion}
-            organizationSlug={organizationSlug}
-            disabled={!editor.editable}
-            value={
-              content.requirements.find(
-                (item) => item.criterionSlug === criterion.criterionSlug,
-              ) ?? {
-                criterionSlug: criterion.criterionSlug,
-                targetLevelKey: null,
-                priority: null,
-                assessmentNotes: '',
-                isExcluded: false,
-                revisionOverride: null,
-              }
-            }
-            onChange={(value) =>
-              editor.update({
-                ...content,
-                requirements: [
-                  ...content.requirements.filter(
-                    (item) => item.criterionSlug !== criterion.criterionSlug,
-                  ),
-                  value,
-                ],
-              })
-            }
-            selectedRevision={
-              criterion.isInherited
-                ? (content.requirements.find(
-                    (item) => item.criterionSlug === criterion.criterionSlug,
-                  )?.revisionOverride ?? criterion.revision)
-                : (content.additionalCriteria.find(
-                    (item) => item.criterionSlug === criterion.criterionSlug,
-                  )?.revision ?? criterion.revision)
-            }
-            onRevisionChange={(revision) => editor.changeCriterionRevision(criterion, revision)}
-            onResetRevision={() => editor.resetCriterionRevision(criterion.criterionSlug)}
-            onRemove={() =>
-              editor.update({
-                ...content,
-                additionalCriteria: content.additionalCriteria.filter(
-                  (item) => item.criterionSlug !== criterion.criterionSlug,
-                ),
-                requirements: content.requirements.filter(
-                  (item) => item.criterionSlug !== criterion.criterionSlug,
-                ),
-              })
-            }
-          />
-        ))}
+        <OpeningRequirements
+          organizationSlug={organizationSlug}
+          editor={editor}
+          canViewSources={canViewSources}
+        />
         {editor.editable && (
-          <CriterionRevisionPicker
-            organizationSlug={organizationSlug}
-            selected={source.criteria.map((item) => ({
-              criterionSlug: item.criterionSlug,
-              revision: item.revision,
-            }))}
+          <Button
+            variant="outline"
+            className="justify-self-start"
             disabled={editor.pending || !canViewSources}
-            onAdd={(reference) =>
-              editor.update({
-                ...content,
-                additionalCriteria: [...content.additionalCriteria, reference],
-              })
-            }
-          />
+            onClick={() => setAddingCriterion(true)}
+          >
+            <PlusIcon aria-hidden="true" />
+            {t(($) => $['types.pick'])}
+          </Button>
+        )}
+        {addingCriterion && editor.editable && (
+          <RecordPanel title={t(($) => $['types.pick'])} onClose={() => setAddingCriterion(false)}>
+            <CriterionRevisionPicker
+              organizationSlug={organizationSlug}
+              selected={source.criteria.map((item) => ({
+                criterionSlug: item.criterionSlug,
+                revision: item.revision,
+              }))}
+              disabled={editor.pending || !canViewSources}
+              onAdd={(reference) => {
+                editor.update({
+                  ...content,
+                  additionalCriteria: [...content.additionalCriteria, reference],
+                });
+                setAddingCriterion(false);
+              }}
+            />
+          </RecordPanel>
         )}
         {unused.length > 0 && (
           <aside className="grid gap-3 rounded-lg border border-border p-4">
@@ -254,7 +231,7 @@ export function OpeningDefinition({
                 <span className="text-sm">{item.criterionSlug}</span>
                 {editor.editable && (
                   <Button
-                    variant="ghost"
+                    variant="outline"
                     size="sm"
                     onClick={() =>
                       editor.update({
@@ -265,6 +242,7 @@ export function OpeningDefinition({
                       })
                     }
                   >
+                    <Trash2Icon aria-hidden="true" />
                     {t(($) => $['openings.remove'])}
                   </Button>
                 )}

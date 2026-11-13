@@ -1,12 +1,17 @@
+import { CircleCheckIcon, CircleDotIcon, TriangleAlertIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { ChevronDownIcon, CircleCheckIcon, LoaderCircleIcon } from 'lucide-react';
 import { formatDateTime, useTranslation } from '@umbrine/i18n';
-import { Button } from '@umbrine/ui/components/button';
 import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from '@umbrine/ui/components/collapsible';
+  Message,
+  MessageContent,
+  MessageHeader,
+  MessageFooter,
+} from '@umbrine/ui/components/message';
+import { Bubble } from '@umbrine/ui/components/bubble';
+import { Marker } from '@umbrine/ui/components/marker';
+import { Trace } from '@umbrine/ui/components/trace';
+import { Spinner } from '@umbrine/ui/components/spinner';
+import { Alert, AlertDescription } from '@umbrine/ui/components/alert';
 
 export type AssistantMessage = {
   id: string;
@@ -15,7 +20,6 @@ export type AssistantMessage = {
   at: string;
   content?: ReactNode;
 };
-
 export function AssistantTimeline({
   messages,
   pending,
@@ -34,77 +38,64 @@ export function AssistantTimeline({
     discarded: t(($) => $['activity.discarded']),
     failed: t(($) => $['activity.failed']),
   };
-
   return (
     <div className="space-y-3">
       {messages.length > 0 && (
         <ol
-          className="m-0 max-h-96 list-none space-y-3 overflow-y-auto p-0"
+          className="m-0 max-h-96 list-none space-y-4 overflow-y-auto p-1"
           aria-label={t(($) => $['conversation'])}
         >
-          {messages.map((message) => (
-            <li
-              key={message.id}
-              className={
-                message.role === 'activity'
-                  ? 'flex flex-wrap items-center gap-x-2 gap-y-1 px-1 text-xs text-muted-foreground'
-                  : message.role === 'user'
-                    ? 'ml-4 rounded-lg bg-muted p-3'
-                    : 'mr-4 rounded-lg border border-border p-3'
-              }
-            >
-              {message.role === 'activity' ? (
-                <>
-                  <CircleCheckIcon className="size-3 shrink-0" aria-hidden="true" />
-                  <span>{activities[message.text] ?? t(($) => $['activity.updated'])}</span>
-                </>
-              ) : (
-                <>
-                  <p className="mb-1 text-xs font-medium">
-                    {message.role === 'user' ? t(($) => $['you']) : t(($) => $['assistant'])}
-                  </p>
-                  <p className="m-0 whitespace-pre-wrap wrap-break-word text-sm">
-                    {message.role === 'assistant' && message.text === 'proposal'
-                      ? t(($) => $['proposalReady'])
-                      : message.text}
-                  </p>
-                  {message.content && (
-                    <Collapsible className="mt-3">
-                      <CollapsibleTrigger render={<Button variant="outline" size="sm" />}>
-                        {t(($) => $['viewProposal'])}
-                        <ChevronDownIcon className="size-4" aria-hidden="true" />
-                      </CollapsibleTrigger>
-                      <CollapsibleContent className="mt-3 space-y-3 border-t border-border pt-3">
-                        {message.content}
-                      </CollapsibleContent>
-                    </Collapsible>
-                  )}
-                </>
-              )}
-              <time
-                className={
-                  message.role === 'activity'
-                    ? 'ml-auto'
-                    : 'mt-2 block text-xs text-muted-foreground'
-                }
-                dateTime={message.at}
-              >
-                {formatDateTime(message.at)}
-              </time>
-            </li>
-          ))}
+          {messages.map((message) => {
+            const time = <time dateTime={message.at}>{formatDateTime(message.at)}</time>;
+            const Icon =
+              message.text === 'failed'
+                ? TriangleAlertIcon
+                : message.text === 'applied'
+                  ? CircleCheckIcon
+                  : CircleDotIcon;
+            return (
+              <li key={message.id}>
+                {message.role === 'activity' ? (
+                  <Marker>
+                    <Icon className="size-3.5 shrink-0" aria-hidden="true" />
+                    <span>{activities[message.text] ?? t(($) => $['activity.updated'])}</span>
+                    <span className="ml-auto">{time}</span>
+                  </Marker>
+                ) : (
+                  <Message align={message.role === 'user' ? 'end' : 'start'}>
+                    <MessageContent>
+                      <MessageHeader>
+                        {message.role === 'user' ? t(($) => $['you']) : t(($) => $['assistant'])}
+                      </MessageHeader>
+                      <Bubble variant={message.role === 'user' ? 'default' : 'outline'}>
+                        <p className="m-0 whitespace-pre-wrap wrap-break-word text-sm">
+                          {message.role === 'assistant' && message.text === 'proposal'
+                            ? t(($) => $['proposalReady'])
+                            : message.text}
+                        </p>
+                        {message.content && (
+                          <Trace label={t(($) => $['viewProposal'])}>{message.content}</Trace>
+                        )}
+                      </Bubble>
+                      <MessageFooter>{time}</MessageFooter>
+                    </MessageContent>
+                  </Message>
+                )}
+              </li>
+            );
+          })}
         </ol>
       )}
       {pending && (
-        <p role="status" className="m-0 flex items-center gap-2 rounded-lg bg-muted p-3 text-sm">
-          <LoaderCircleIcon className="size-4 animate-spin" aria-hidden="true" />
+        <Marker role="status" className="rounded-lg bg-muted p-3">
+          <Spinner />
           {t(($) => $['working'])}
-        </p>
+        </Marker>
       )}
       {failed && (
-        <p role="status" className="m-0 text-sm text-destructive">
-          {t(($) => $['activity.failed'])}
-        </p>
+        <Alert variant="destructive" role="status">
+          <AlertDescription>{t(($) => $['activity.failed'])}</AlertDescription>
+        </Alert>
       )}
     </div>
   );

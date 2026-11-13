@@ -1,5 +1,12 @@
+import {
+  Breadcrumb,
+  BreadcrumbList,
+  BreadcrumbItem,
+  BreadcrumbSeparator,
+  BreadcrumbPage,
+} from '@umbrine/ui/components/breadcrumb';
 import { InterviewPublishedReports } from './InterviewPublishedReports';
-import { CheckIcon, FilePenLineIcon } from 'lucide-react';
+import { CheckIcon, FilePenLineIcon, ListChecksIcon } from 'lucide-react';
 import { InterviewReportResult } from './InterviewReportResult';
 import { InterviewReportCompletions } from './InterviewReportCompletions';
 import { useInterviewReportLifecycle } from './useInterviewReportLifecycle';
@@ -9,7 +16,7 @@ import { useAccount } from '@umbrine/auth';
 import { useTranslation } from '@umbrine/i18n';
 import { AssistantWorkspace } from '@umbrine/assistant';
 import { QueryContent } from '@umbrine/ui/components/query-content';
-import { RecordTabs } from '@umbrine/ui/components/record-tabs';
+import { RecordTabs, type RecordSectionControl } from '@umbrine/ui/components/record-tabs';
 import { Card, CardContent, CardHeader, CardTitle } from '@umbrine/ui/components/card';
 import { FormTextField } from '@umbrine/ui/components/form-text-field';
 import { FieldSelect } from '@umbrine/ui/components/field-select';
@@ -26,9 +33,11 @@ import { useInterviewReportEditor } from './useInterviewReportEditor';
 import { reportApi, type InterviewReport } from './api';
 
 export function InterviewReportView({
+  sections,
   organizationSlug,
   interviewSlug,
 }: {
+  sections?: RecordSectionControl;
   organizationSlug: string;
   interviewSlug: string;
 }) {
@@ -42,14 +51,18 @@ export function InterviewReportView({
   });
   return (
     <QueryContent state={query} loading={t(($) => $['report.loading'])}>
-      {(record) => <ReportRecord organizationSlug={organizationSlug} initial={record} />}
+      {(record) => (
+        <ReportRecord sections={sections} organizationSlug={organizationSlug} initial={record} />
+      )}
     </QueryContent>
   );
 }
 function ReportRecord({
+  sections,
   organizationSlug,
   initial,
 }: {
+  sections?: RecordSectionControl;
   organizationSlug: string;
   initial: InterviewReport;
 }) {
@@ -134,13 +147,30 @@ function ReportRecord({
   return (
     <div className="grid gap-6">
       <header className="grid gap-3">
-        <Link
-          to="/organizations/$organizationSlug/interviews/$interviewSlug"
-          params={{ organizationSlug, interviewSlug: initial.interviewSlug }}
-          className="text-sm text-muted-foreground underline"
-        >
-          ← {t(($) => $['report.back'])}
-        </Link>
+        <Breadcrumb>
+          <BreadcrumbList>
+            <BreadcrumbItem>
+              <Link to="/organizations/$organizationSlug/interviews" params={{ organizationSlug }}>
+                {t(($) => $['interviews.title'])}
+              </Link>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator />
+            <BreadcrumbItem>
+              {' '}
+              <Link
+                to="/organizations/$organizationSlug/interviews/$interviewSlug"
+                params={{ organizationSlug, interviewSlug: initial.interviewSlug }}
+                className="text-sm text-muted-foreground underline"
+              >
+                ← {t(($) => $['report.back'])}
+              </Link>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator />
+            <BreadcrumbItem>
+              <BreadcrumbPage>{t(($) => $['report.assessment'])}</BreadcrumbPage>
+            </BreadcrumbItem>
+          </BreadcrumbList>
+        </Breadcrumb>
         <h1 className="m-0">{initial.interview.candidateName}</h1>
         <p className="m-0 text-muted-foreground">
           {initial.interview.openingName} · {t(($) => $['report.assessment'])}
@@ -185,12 +215,14 @@ function ReportRecord({
           <p className="m-0 text-sm">{t(($) => $['report.stale'])}</p>
           {!editor.sourcesReviewed && (
             <Button variant="outline" className="justify-self-start" onClick={editor.reviewSources}>
+              <ListChecksIcon aria-hidden="true" />
               {t(($) => $['report.reviewSources'])}
             </Button>
           )}
         </section>
       )}
       <RecordTabs
+        {...sections}
         keepMounted
         label={t(($) => $['report.title'])}
         items={[

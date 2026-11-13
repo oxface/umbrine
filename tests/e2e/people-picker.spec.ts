@@ -97,12 +97,17 @@ test('people pickers distinguish actual relationships, filter configured roles a
     await personnel.goto(`${personnelOrigin}/organizations/${slug}/people/${target.slug}`);
     await personnel.getByRole('tab', { name: 'Responsible HR', exact: true }).click();
     const panel = personnel.getByRole('region', { name: 'Responsible HR', exact: true });
-    const filter = panel.getByRole('combobox', { name: 'Filter by role', exact: true });
-    const picker = panel.getByRole('combobox', { name: 'Responsible HR member', exact: true });
-    const assign = panel.getByRole('button', { name: 'Assign responsible HR', exact: true });
+    await panel.getByRole('button', { name: 'Assign responsible HR', exact: true }).click();
+    const assignment = personnel.getByRole('dialog', {
+      name: 'Assign responsible HR',
+      exact: true,
+    });
+    const filter = assignment.getByRole('combobox', { name: 'Filter by role', exact: true });
+    const picker = assignment.getByRole('combobox', { name: 'Responsible HR member', exact: true });
+    const assign = assignment.getByRole('button', { name: 'Assign responsible HR', exact: true });
     await filter.click();
     await personnel.getByRole('option', { name: 'Talent operations', exact: true }).click();
-    await panel.getByRole('checkbox', { name: 'Connected to me', exact: true }).check();
+    await assignment.getByRole('checkbox', { name: 'Connected to me', exact: true }).check();
     await personnel.setViewportSize({ width: 320, height: 740 });
     await picker.click();
     const option = personnel.getByRole('option', { name: new RegExp(hrUsername) });
@@ -152,14 +157,15 @@ test('people pickers distinguish actual relationships, filter configured roles a
     ).toBe(true);
     await personnel.reload();
     await personnel.getByRole('tab', { name: 'Responsible HR', exact: true }).click();
-    await panel.getByRole('checkbox', { name: 'Connected to me', exact: true }).check();
+    await panel.getByRole('button', { name: 'Assign responsible HR', exact: true }).click();
+    await assignment.getByRole('checkbox', { name: 'Connected to me', exact: true }).check();
     await picker.fill(hrUsername);
     await expect(
       personnel.getByText('No unassigned active members match.', { exact: true }),
     ).toBeVisible();
     await picker.press('Escape');
     await expect(assign).toBeDisabled();
-    await panel.getByRole('checkbox', { name: 'Connected to me', exact: true }).uncheck();
+    await assignment.getByRole('checkbox', { name: 'Connected to me', exact: true }).uncheck();
     await picker.fill(hrUsername);
     await expect(option).toBeVisible();
     await expect(option).not.toContainText('Your responsible HR');

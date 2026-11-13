@@ -23,3 +23,11 @@ after a long form. Controlled Base UI collapsibles keep both views mounted, so s
 record tabs and resizing preserve unsent instructions and the application-owned conversation.
 The switch uses pressed buttons with explicit controlled-panel IDs, without overriding native
 tab-panel visibility or mounting duplicate composers.
+
+View modes now compose the shared Base UI Toggle Group. The split uses keyboard-accessible
+resizable panels while retaining the single mounted editor/composer; widths last for the mounted
+workspace. Conversation turns use shared Message/Bubble, activity markers and proposal disclosure.
+These are sanitized user-facing activities and application-supplied artifacts, not model reasoning
+or executor traces. The instruction/send surface uses Input Group and keeps its existing explicit
+submission, unsent-text guard and failure retention. No AI SDK, new protocol or additional
+inference is introduced by these presentation components.

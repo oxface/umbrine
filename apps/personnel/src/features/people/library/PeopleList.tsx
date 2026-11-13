@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from '@umbrine/i18n';
 import { useState } from 'react';
-import { Columns3Icon, SlidersHorizontalIcon, XIcon } from 'lucide-react';
+import { Columns3Icon, SlidersHorizontalIcon, XIcon, RotateCcwIcon } from 'lucide-react';
 import { Button } from '@umbrine/ui/components/button';
 import { Input } from '@umbrine/ui/components/input';
 import { Checkbox } from '@umbrine/ui/components/checkbox';
@@ -131,7 +131,8 @@ export function PeopleList({
                 <XIcon aria-hidden="true" />
               </Button>
             )}
-            <Button variant="ghost" size="sm" onClick={list.clearFilters}>
+            <Button variant="outline" size="sm" onClick={list.clearFilters}>
+              <RotateCcwIcon aria-hidden="true" />
               {t(($) => $['peopleList.clearFilters'])}
             </Button>
           </div>
@@ -185,6 +186,7 @@ export function PeopleList({
           </p>
           {list.hasFilters && (
             <Button variant="outline" onClick={list.clearFilters}>
+              <RotateCcwIcon aria-hidden="true" />
               {t(($) => $['peopleList.resetFilters'])}
             </Button>
           )}
@@ -245,6 +247,7 @@ export function PeopleList({
               </label>
             ))}
             <Button variant="outline" className="mt-4" onClick={list.clearFilters}>
+              <RotateCcwIcon aria-hidden="true" />
               {t(($) => $['peopleList.clearFilters'])}
             </Button>
           </>

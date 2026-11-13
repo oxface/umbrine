@@ -1,3 +1,4 @@
+import { SaveIcon } from 'lucide-react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useTable, type ColumnDef } from '@tanstack/react-table';
@@ -68,6 +69,7 @@ export function AssessmentHistoryView({ organizationSlug }: { organizationSlug: 
         </div>
         {access.allowed && (
           <Button disabled={create.isPending} onClick={() => create.mutate()}>
+            <SaveIcon aria-hidden="true" />
             {t(($) => $.newRecord)}
           </Button>
         )}

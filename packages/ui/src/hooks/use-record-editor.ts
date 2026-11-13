@@ -1,5 +1,5 @@
 import { useForm, useSelector } from '@tanstack/react-form';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import {
   replaceEqualDeep,
   useMutation,
@@ -32,7 +32,8 @@ export function useRecordEditor<R extends { version: string | number | bigint },
   const [replacement, setReplacement] = useState(saved);
   const form = useForm({ defaultValues: replacement });
   const values = useSelector(form.store, (state) => state.values);
-  useEffect(() => {
+  // Apply an accepted snapshot before the browser can deliver another edit.
+  useLayoutEffect(() => {
     form.reset(replacement);
   }, [form, replacement]);
   // Transport property order is not an edit. Arrays, including evidence order, remain significant.
@@ -51,8 +52,8 @@ export function useRecordEditor<R extends { version: string | number | bigint },
     onSuccess: acknowledge,
   });
   const replaceFromSavedRecord = async (result: R) => {
-    await acknowledge(result);
     setReplacement(valuesOf(result));
+    await acknowledge(result);
     save.reset();
   };
   const reload = useMutation({

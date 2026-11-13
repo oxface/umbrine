@@ -85,7 +85,9 @@ cross-module foreign key, shared write transaction or copy of Access membership 
 and HR changes share one optimistic aggregate version; accepted assignment/removal changes and
 their typed V1 history snapshots commit together. Current-version no-ops create no history event.
 
-The UI uses the shared shadcn Base UI people picker to search unassigned active members.
+The UI shows assigned HR as shared list items. An explicit assignment action opens a bounded
+side panel and loads its eligible candidates; searching does not apply an assignment. The form
+uses the shared shadcn Base UI people picker to search unassigned active members.
 Its role filter accepts any configured active role, and Connected to me narrows to recorded HR
 relationships. Suggestions identify the caller's own responsible HR and colleagues sharing HR
 responsibility; a separate label identifies employees the caller supports. These hints come from

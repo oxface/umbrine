@@ -1,3 +1,4 @@
+import { RefreshCwIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAccount } from '@umbrine/auth';
@@ -96,6 +97,7 @@ export function CandidateBackgroundSource({
                     disabled={disabled || selection.isPending}
                     onClick={() => selection.mutate(true)}
                   >
+                    <RefreshCwIcon aria-hidden="true" />
                     {t(($) => $['cases.backgroundRefresh'])}
                   </Button>
                 </div>

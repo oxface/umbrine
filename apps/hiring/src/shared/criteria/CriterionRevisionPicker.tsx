@@ -4,7 +4,7 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useAccount } from '@umbrine/auth';
 import { useTranslation } from '@umbrine/i18n';
-import { PlusIcon } from 'lucide-react';
+import { PlusIcon, ListPlusIcon } from 'lucide-react';
 import {
   Combobox,
   ComboboxInput,
@@ -117,12 +117,13 @@ export function CriterionRevisionPicker({
             </ComboboxList>
             {query.hasNextPage && (
               <Button
-                variant="ghost"
+                variant="outline"
                 size="sm"
                 className="m-1"
                 disabled={query.isFetching}
                 onClick={() => void query.fetchNextPage()}
               >
+                <ListPlusIcon aria-hidden="true" />
                 {t(($) => $['types.loadMore'])}
               </Button>
             )}

@@ -135,7 +135,8 @@ See the [i18n package guide](../../packages/i18n/README.md) for adding text and 
 ## Shared record UI
 
 Organization uses General, Membership, Permissions and History tabs, showing restricted
-sections only to the relevant administrators. Person profiles use Profile and History tabs.
+sections only to the relevant administrators. Person profiles use Profile, Account link,
+Responsible HR and History tabs.
 `@umbrine/ui` owns shadcn Base UI Tabs, Cards, Dropdown Menu and Alert Dialog source, the horizontally
 scrollable `RecordTabs`, `SaveStatus` and generic `AuditHistory` timeline. Aggregate-specific
 adapters interpret versioned event payloads and own event labels/details. Unknown events retain
@@ -144,8 +145,72 @@ payload JSON. Loading/error/empty states, actor identity and local timestamp dis
 Current history endpoints remain limited to their latest 100 entries.
 
 Draft state and autosave stay above tab panels, so changing panels does not discard work.
+Accepted record replacements reset the form before browser input resumes; action/reload
+acknowledgements must not overwrite edits delivered after the transition.
 Tabs support native keyboard navigation and horizontal touch scrolling of the tab strip.
 Panel swipe gestures are not implemented; record forms retain native scrolling/selection.
+
+### Contextual record editing
+
+Record routes validate their section search parameters and pass controlled state to `RecordTabs`.
+Growth framework/roadmap/source records, Hiring records, Personnel profiles and Operator policies
+retain their selected section in the URL. Record keys contain identity, never the selected tab.
+Applications may bypass a navigation blocker for an explicit section change only when the
+same mounted editor or owning aggregate retains that work. Record/organization changes and
+browser navigation continue to use the shared guard. Short local tabs inside a panel remain
+presentation state rather than acquiring artificial routes.
+
+`RecordWorkspace` keeps the collection in place and opens its selected child in the shared
+modal overlay Sheet at every viewport width. Editors never resize or push the main collection.
+Business values and persistence remain above that surface. Selecting a row changes the child
+context without creating another aggregate, revision, save lifecycle or approval. Selected rows
+have a visible/current indication. Opening focuses the overlay heading without scrolling the
+underlying page; closing restores focus to the invoker or a visible selected collection control.
+Hidden retained tabs must not leave a modal focus trap active. Closing a child pane retains the
+owning aggregate's edits and autosave; independent scratch forms still guard dismissal.
+
+`RecordPanel` remains the shared modal Sheet for bounded forms. It supports persistent footer
+actions, guarded dismissal, busy commands and focus return. Its retained content is hidden when
+its owning tab is hidden. Pending child commands keep their own unsaved registration; applying
+one updates the owning form or executes the existing explicit business operation. A contextual
+form panel is distinct from application navigation; shadcn Sidebar is not its implementation.
+
+Historical skills, Growth rubric levels, Hiring requirements/scope, blueprint sections and
+findings use the collection/detail pattern. Target-profile requirement changes, responsible-HR
+assignment and allowance editing use bounded panels. Substantial record authoring and assistant
+workspaces retain full pages. Save/conflict recovery belongs above section tabs when it governs
+the complete record. Historical source readiness links reveal the relevant section and field.
+
+Business commands use a familiar decorative icon and a short verb label. Keep the principal
+Create, Save/Apply, Publish or next-step action visible; place secondary lifecycle commands in
+an end-aligned `ActionsMenu` using the existing Dropdown Menu. Row menus name their record.
+Menu triggers match the height of adjacent actions: compact in collection rows, regular in
+record headers. Action rows align their controls on the vertical center.
+Keep error recovery and blocking source repair visible beside the problem. Overflow does not
+remove reasons, confirmation, permissions or pending guards. Record-name links, tabs and choice
+values are navigation/inputs rather than commands requiring decorative action icons.
+
+Record tabs use a consistent height and horizontal padding, with their active underline touching
+the strip's bottom border. The objective editor uses the same line-tab presentation in its Sheet.
+The shared semantic color tokens use Full Party's blue palette in light and dark modes; Umbrine's
+existing system/light/dark preference and cross-portal synchronization remain authoritative.
+
+The shared Base UI compositions include grouped view modes, tooltips for titled action buttons,
+disclosure groups, persistent alerts, loading skeletons/spinners, empty states and semantic
+breadcrumbs. Markdown code fences use a shared readable/copyable code block without rendering
+raw HTML or requiring syntax highlighting. Essential errors and action explanations remain
+visible; hover help and transient notifications are supplementary.
+
+Resizable workspaces use `react-resizable-panels` 4.21.0 through the shared shadcn composition,
+including native separator keyboard interaction. Assistant editor/review widths and the wide
+interview agenda/question/reference allocation can be adjusted without moving persistence into
+presentation. These widths are local to the mounted workspace, not a new preference service.
+Narrow interview layouts retain their existing sheets. Inference percentages and skill attainment
+are not inferred from panel activity; Operator usage bars use actual bounded allowance counters.
+
+Portal development builds include route source in [Vite's dependency scan](https://vite.dev/config/dep-optimization-options.html#optimizedeps-entries).
+Lazy record routes must not discover UI dependencies only after a user starts editing: dependency
+reoptimization can otherwise reload the page and interrupt local input.
 
 The customer shell supplies compact account and Apps menus plus an organization switcher in
 both portals. Applications own membership-list queries and route changes; the shell owns selector

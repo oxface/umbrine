@@ -1,3 +1,4 @@
+import { XIcon, CheckIcon } from 'lucide-react';
 import { useForm } from '@tanstack/react-form';
 import { useTranslation } from '@umbrine/i18n';
 import { Button } from '@umbrine/ui/components/button';
@@ -79,6 +80,7 @@ export function ScreeningDecisionForm({
           <ErrorMessage error={record.error} />
           <AlertDialogFooter>
             <Button variant="outline" type="button" disabled={record.isPending} onClick={onClose}>
+              <XIcon aria-hidden="true" />
               {common(($) => $['actions.cancel'])}
             </Button>
             <form.Subscribe selector={(s) => [s.canSubmit, s.values.reason] as const}>
@@ -89,6 +91,7 @@ export function ScreeningDecisionForm({
                     !canSubmit || blocked || record.isPending || (required && !reason.trim())
                   }
                 >
+                  <CheckIcon aria-hidden="true" />
                   {t(($) => $[record.isPending ? 'screening.recording' : 'screening.confirm'])}
                 </Button>
               )}

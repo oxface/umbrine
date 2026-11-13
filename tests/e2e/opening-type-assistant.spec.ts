@@ -154,7 +154,7 @@ test('Opening type assistant refines catalogue choices and continues after atomi
   await expect(definition.getByLabel('Background notes', { exact: true })).toHaveValue(
     'Keep these saved notes unchanged.',
   );
-  await expect(definition.getByRole('listitem')).toHaveCount(2);
+  await expect(definition.getByRole('article')).toHaveCount(2);
   await hiring.screenshot({
     path: '.artifacts/hiring/opening-type-assistant-mobile-definition.png',
     fullPage: true,
@@ -240,5 +240,7 @@ test('Opening type assistant refines catalogue choices and continues after atomi
     true,
   );
   await hiring.goto(typeUrl);
-  await expect(definition.getByRole('listitem')).toHaveCount(2);
+  await expect(
+    definition.getByRole('table', { name: 'Assessment scope', exact: true }).getByRole('row'),
+  ).toHaveCount(3);
 });

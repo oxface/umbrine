@@ -1,3 +1,4 @@
+import { UploadIcon, PencilIcon } from 'lucide-react';
 import { useTranslation } from '@umbrine/i18n';
 import { Button } from '@umbrine/ui/components/button';
 export function FrameworkActions({
@@ -21,6 +22,7 @@ export function FrameworkActions({
   if (!maintain) return null;
   return (
     <Button disabled={dirty || pending || !!error} onClick={hasDraft ? publish : revise}>
+      {hasDraft ? <UploadIcon aria-hidden="true" /> : <PencilIcon aria-hidden="true" />}
       {t(($) => (hasDraft ? $.publish : $.revise))}
     </Button>
   );

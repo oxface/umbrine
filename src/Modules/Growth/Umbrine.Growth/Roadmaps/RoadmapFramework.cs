@@ -9,6 +9,26 @@ namespace Umbrine.Growth.Roadmaps;
 internal sealed class RoadmapFramework(GrowthDbContext db, RoadmapAuthorization authorization)
     : IMyRoadmapFramework
 {
+    public async Task<IReadOnlyList<int>> SkillRevisionsAsync(
+        string slug,
+        CancellationToken cancellationToken
+    )
+    {
+        await authorization.RequireSelfAsync(cancellationToken);
+        var numbers = await (
+            from skill in db.Skills.AsNoTracking()
+            join revision in db.SkillRevisions.AsNoTracking().IgnoreAutoIncludes()
+                on skill.Id equals revision.SkillId
+            where skill.Slug == slug && revision.IsPublished
+            orderby revision.Number descending
+            select revision.Number
+        ).ToArrayAsync(cancellationToken);
+        if (numbers.Length == 0)
+            throw new GrowthValidationException("growth.roadmap.reference-invalid");
+
+        return numbers;
+    }
+
     public async Task<PagedResult<RoadmapDefinitionOption>> SkillsAsync(
         PageRequest page,
         string? search,

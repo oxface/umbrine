@@ -2,6 +2,8 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { cn } from 'cn';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './table';
+import { isValidElement, type ReactNode } from 'react';
+import { CodeBlock } from './code-block';
 
 const allowedElements = [
   'p',
@@ -42,6 +44,19 @@ export function Markdown({ children, className }: { children: string; className?
         allowedElements={allowedElements}
         remarkPlugins={[remarkGfm]}
         components={{
+          pre: ({ children }) => {
+            const child = isValidElement<{ className?: string; children?: ReactNode }>(children)
+              ? children
+              : null;
+            return child && typeof child.props.children === 'string' ? (
+              <CodeBlock
+                code={child.props.children}
+                language={/language-([^\s]+)/.exec(child.props.className ?? '')?.[1]}
+              />
+            ) : (
+              <pre>{children}</pre>
+            );
+          },
           table: ({ children }) => <Table>{children}</Table>,
           thead: ({ children }) => <TableHeader>{children}</TableHeader>,
           tbody: ({ children }) => <TableBody>{children}</TableBody>,

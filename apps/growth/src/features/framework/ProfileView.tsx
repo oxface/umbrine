@@ -1,8 +1,9 @@
+import { EditorStatus } from '@/shared/EditorStatus';
 import { Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from '@umbrine/i18n';
 import { QueryContent } from '@umbrine/ui/components/query-content';
-import { RecordTabs } from '@umbrine/ui/components/record-tabs';
+import { RecordTabs, type RecordSectionControl } from '@umbrine/ui/components/record-tabs';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
 import { api, type Profile } from './api';
 import { useFrameworkPermissions } from './useFrameworkPermissions';
@@ -13,9 +14,11 @@ import { FrameworkHistory } from './FrameworkHistory';
 import { FrameworkRevisions } from './FrameworkRevisions';
 import { RequirementLabel } from './ProfileRequirementPicker';
 export function ProfileView({
+  sections,
   organizationSlug,
   profileSlug,
 }: {
+  sections?: RecordSectionControl;
   organizationSlug: string;
   profileSlug: string;
 }) {
@@ -44,6 +47,7 @@ export function ProfileView({
         <QueryContent state={query} loading={t(($) => $.loading)}>
           {(record) => (
             <ProfileRecord
+              sections={sections}
               key={`${permissions.userId}:${organizationSlug}:${profileSlug}`}
               organizationSlug={organizationSlug}
               userId={permissions.userId}
@@ -57,11 +61,13 @@ export function ProfileView({
   );
 }
 function ProfileRecord({
+  sections,
   organizationSlug,
   userId,
   initial,
   maintain,
 }: {
+  sections?: RecordSectionControl;
   organizationSlug: string;
   userId: string;
   initial: Profile;
@@ -94,7 +100,17 @@ function ProfileRecord({
       {!record.draft && (
         <p className="rounded-lg bg-muted p-4 text-sm">{t(($) => $.publishedHelp)}</p>
       )}
+      <EditorStatus
+        showStatus={record.draft !== null}
+        dirty={editor.dirty}
+        pending={editor.pending}
+        error={editor.error}
+        saveError={editor.save.error}
+        retry={editor.retry}
+        reload={() => editor.reload.mutate()}
+      />
       <RecordTabs
+        {...sections}
         keepMounted
         label={t(($) => $.profiles)}
         items={[

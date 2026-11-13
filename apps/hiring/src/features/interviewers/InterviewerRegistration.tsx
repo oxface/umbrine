@@ -1,3 +1,4 @@
+import { UserPlusIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAccount } from '@umbrine/auth';
@@ -91,6 +92,7 @@ export function InterviewerRegistration({
             disabled={!selected || register.isPending}
             onClick={() => selected && register.mutate(selected.id)}
           >
+            <UserPlusIcon aria-hidden="true" />
             {t(($) => $['registry.register'])}
           </Button>
         </div>

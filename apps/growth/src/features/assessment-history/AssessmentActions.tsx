@@ -1,3 +1,4 @@
+import { SaveIcon, PencilIcon } from 'lucide-react';
 import { useForm, useSelector } from '@tanstack/react-form';
 import { useTranslation } from '@umbrine/i18n';
 import { Button } from '@umbrine/ui/components/button';
@@ -16,10 +17,9 @@ export function AssessmentActions({
   const { t } = useTranslation('assessmentHistory');
   return (
     <section className="space-y-4">
-      <p className="font-medium">{t(($) => $[record.state])}</p>
-      <p className="text-sm">{t(($) => $.sourceBoundary)}</p>
       {record.state === 'draft' ? (
         <Button disabled={disabled} onClick={() => onAction(null)}>
+          <SaveIcon aria-hidden="true" />
           {t(($) => $.record)}
         </Button>
       ) : (
@@ -75,6 +75,7 @@ function CorrectionForm({
         type="submit"
         disabled={disabled || !text.trim()}
       >
+        <PencilIcon aria-hidden="true" />
         {t(($) => $.correction)}
       </Button>
     </form>

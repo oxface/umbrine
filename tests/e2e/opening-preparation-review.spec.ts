@@ -150,11 +150,16 @@ test('Opening preparation coordinates Personnel responsibilities and records adv
     .poll(async () => (await preparation()).openingVersion)
     .not.toBe(first.openingVersion);
   expect((await preparation()).status).toBe('Reviewed');
+  await hiring.getByRole('button', { name: 'Testing', exact: true }).click();
   await hiring
     .getByRole('region', { name: 'Testing', exact: true })
     .getByRole('combobox', { name: 'Priority', exact: true })
     .click();
   await hiring.getByRole('option', { name: 'High', exact: true }).click();
+  await hiring
+    .getByRole('dialog', { name: 'Testing', exact: true })
+    .getByRole('button', { name: 'Close', exact: true })
+    .click();
   await expect.poll(async () => (await preparation()).status).toBe('ChangedSinceReview');
   await hiring.getByRole('tab', { name: 'Team and review', exact: true }).click();
   await expect(team.getByText('Changed since review', { exact: true })).toBeVisible();

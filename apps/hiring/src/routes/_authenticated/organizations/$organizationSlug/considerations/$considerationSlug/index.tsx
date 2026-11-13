@@ -3,25 +3,27 @@ import { ConsiderationView } from '@/features/considerations/ConsiderationView';
 export const Route = createFileRoute(
   '/_authenticated/organizations/$organizationSlug/considerations/$considerationSlug/',
 )({
-  validateSearch: (
-    search: Record<string, unknown>,
-  ): { tab?: 'preparation' | 'brief' | 'interviews' } => ({
-    tab:
-      search.tab === 'preparation' || search.tab === 'brief' || search.tab === 'interviews'
-        ? search.tab
-        : undefined,
+  validateSearch: (search: Record<string, unknown>): { tab?: string } => ({
+    tab: ['context', 'brief', 'preparation', 'interviews', 'history'].includes(String(search.tab))
+      ? String(search.tab)
+      : undefined,
   }),
-  component: RouteComponent,
+  component: Page,
 });
-function RouteComponent() {
-  const { organizationSlug, considerationSlug } = Route.useParams();
+function Page() {
+  const params = Route.useParams();
   const { tab } = Route.useSearch();
+  const navigate = Route.useNavigate();
   return (
     <ConsiderationView
-      key={organizationSlug + considerationSlug + tab}
-      organizationSlug={organizationSlug}
-      considerationSlug={considerationSlug}
-      initialTab={tab}
+      key={JSON.stringify(params)}
+      {...params}
+      sections={{
+        value: tab ?? 'context',
+        onValueChange: (tab) => {
+          void navigate({ ignoreBlocker: true, search: (previous) => ({ ...previous, tab }) });
+        },
+      }}
     />
   );
 }

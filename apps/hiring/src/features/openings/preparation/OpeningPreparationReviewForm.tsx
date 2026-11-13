@@ -1,3 +1,4 @@
+import { RefreshCwIcon, CheckIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useForm, useSelector } from '@tanstack/react-form';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -90,6 +91,7 @@ export function OpeningPreparationReviewForm({
               review.reset();
             }}
           >
+            <RefreshCwIcon aria-hidden="true" />
             {t(($) => $['preparation.refreshBasis'])}
           </Button>
         </div>
@@ -104,6 +106,7 @@ export function OpeningPreparationReviewForm({
         disabled={review.isPending || changed || authoringPending || !preparation.canReview}
         onClick={() => review.mutate()}
       >
+        <CheckIcon aria-hidden="true" />
         {t(($) => $['preparation.recordReview'])}
       </Button>
     </div>

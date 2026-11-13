@@ -1,3 +1,4 @@
+import { XIcon, ArrowRightIcon } from 'lucide-react';
 import { useTranslation } from '@umbrine/i18n';
 import {
   AlertDialog,
@@ -36,8 +37,12 @@ export function UnsavedChangesDialog({
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>{t(($) => $['unsavedChanges.stay'])}</AlertDialogCancel>
+          <AlertDialogCancel>
+            <XIcon aria-hidden="true" />
+            {t(($) => $['unsavedChanges.stay'])}
+          </AlertDialogCancel>
           <AlertDialogAction variant="destructive" onClick={onLeave}>
+            <ArrowRightIcon aria-hidden="true" />
             {t(($) => $['unsavedChanges.leave'])}
           </AlertDialogAction>
         </AlertDialogFooter>

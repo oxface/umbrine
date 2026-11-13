@@ -1,3 +1,4 @@
+import { ListPlusIcon } from 'lucide-react';
 import { useId } from 'react';
 import { useTranslation } from '@umbrine/i18n';
 import {
@@ -77,7 +78,8 @@ export function PagedPersonPicker({
             )}
           </ComboboxList>
           {hasMore && (
-            <Button variant="ghost" size="sm" disabled={pending} onClick={onMore}>
+            <Button variant="outline" size="sm" disabled={pending} onClick={onMore}>
+              <ListPlusIcon aria-hidden="true" />
               {t(($) => $['expertise.more'])}
             </Button>
           )}

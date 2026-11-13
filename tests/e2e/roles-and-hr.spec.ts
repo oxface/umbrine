@@ -101,12 +101,14 @@ test('organization roles and separate responsible-HR assignment across both port
   const personUrl = personnel.url();
   await personnel.getByRole('tab', { name: 'Responsible HR', exact: true }).click();
   const hr = personnel.getByRole('region', { name: 'Responsible HR', exact: true });
+  await hr.getByRole('button', { name: 'Assign responsible HR', exact: true }).click();
+  const assignment = personnel.getByRole('dialog', { name: 'Assign responsible HR', exact: true });
   await expect
     .poll(async () => {
-      const input = await hr
+      const input = await assignment
         .getByRole('combobox', { name: 'Responsible HR member', exact: true })
         .boundingBox();
-      const button = await hr
+      const button = await assignment
         .getByRole('button', { name: 'Assign responsible HR', exact: true })
         .boundingBox();
       return input && button
@@ -114,9 +116,11 @@ test('organization roles and separate responsible-HR assignment across both port
         : Infinity;
     })
     .toBeLessThanOrEqual(1);
-  await hr.getByRole('combobox', { name: 'Responsible HR member', exact: true }).fill(username);
+  await assignment
+    .getByRole('combobox', { name: 'Responsible HR member', exact: true })
+    .fill(username);
   await personnel.getByRole('option', { name: new RegExp(username) }).click();
-  await hr.getByRole('button', { name: 'Assign responsible HR', exact: true }).click();
+  await assignment.getByRole('button', { name: 'Assign responsible HR', exact: true }).click();
   await expect(hr.getByRole('status')).toContainText('HR responsibility updated.');
   await expect(
     hr.getByRole('button', { name: `Remove ${memberName} as responsible HR`, exact: true }),
@@ -152,6 +156,7 @@ test('organization roles and separate responsible-HR assignment across both port
   await expect(readOnly.getByRole('button', { name: 'Apply profile', exact: true })).toHaveCount(0);
   // Responsible-HR assignment remains separately authorized even without profile editing.
   await readOnly.getByRole('tab', { name: 'Responsible HR', exact: true }).click();
+  await readOnly.getByRole('button', { name: 'Assign responsible HR', exact: true }).click();
   await expect(
     readOnly.getByRole('combobox', { name: 'Responsible HR member', exact: true }),
   ).toBeEnabled();
