@@ -1,15 +1,20 @@
 using Umbrine.Growth.Contracts;
+using Umbrine.Growth.ObjectiveReviews;
 
 namespace Umbrine.Growth.Roadmaps;
 
 internal sealed partial class MyRoadmap
 {
     public async Task<RoadmapObjectiveDetail> CreateObjectiveAsync(
+        Guid roadmapId,
         CancellationToken cancellationToken
     )
     {
-        var roadmap = await RequireRoadmapAsync(cancellationToken);
+        await RequireRoadmapAsync(roadmapId, cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var roadmap = await RoadmapWriteLock.AcquireAsync(db, roadmapId, cancellationToken);
+        await RequireRoadmapAsync(roadmapId, cancellationToken);
+        roadmap.RequireActive();
         var objective = RoadmapObjective.Create(roadmap, clock.GetUtcNow());
         db.RoadmapObjectives.Add(objective);
         audit.Stage(
@@ -36,7 +41,7 @@ internal sealed partial class MyRoadmap
         await framework.ValidateRequirementsAsync(request.Content.Requirements, cancellationToken);
         return await ChangeObjectiveAsync(
             objective,
-            () => objective.Save(request.Content, request.ExpectedVersion),
+            current => current.Save(request.Content, request.ExpectedVersion),
             "roadmap-objective.saved",
             cancellationToken
         );
@@ -51,7 +56,7 @@ internal sealed partial class MyRoadmap
         var objective = await RequireObjectiveAsync(slug, cancellationToken);
         return await ChangeObjectiveAsync(
             objective,
-            () => objective.Start(expectedVersion),
+            current => current.Start(expectedVersion),
             "roadmap-objective.started",
             cancellationToken
         );
@@ -66,7 +71,7 @@ internal sealed partial class MyRoadmap
         var objective = await RequireObjectiveAsync(slug, cancellationToken);
         return await ChangeObjectiveAsync(
             objective,
-            () => objective.Complete(request, clock.GetUtcNow()),
+            current => current.Complete(request, clock.GetUtcNow()),
             "roadmap-objective.self-completed",
             cancellationToken
         );
@@ -81,7 +86,7 @@ internal sealed partial class MyRoadmap
         var objective = await RequireObjectiveAsync(slug, cancellationToken);
         return await ChangeObjectiveAsync(
             objective,
-            () => objective.Reopen(expectedVersion),
+            current => current.Reopen(expectedVersion),
             "roadmap-objective.reopened",
             cancellationToken
         );
@@ -96,7 +101,7 @@ internal sealed partial class MyRoadmap
         var objective = await RequireObjectiveAsync(slug, cancellationToken);
         return await ChangeObjectiveAsync(
             objective,
-            () => objective.Cancel(request),
+            current => current.Cancel(request),
             "roadmap-objective.cancelled",
             cancellationToken
         );
@@ -104,13 +109,31 @@ internal sealed partial class MyRoadmap
 
     private async Task<RoadmapObjectiveDetail> ChangeObjectiveAsync(
         RoadmapObjective objective,
-        Action change,
+        Action<RoadmapObjective> change,
         string action,
         CancellationToken cancellationToken
     )
     {
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        change();
+        objective = await ObjectiveWriteLock.AcquireAsync(db, objective, cancellationToken);
+        await RequireRoadmapAsync(objective.RoadmapId, cancellationToken);
+        var review = await ObjectiveWriteLock.ReviewAsync(db, objective.Id, cancellationToken);
+        if (review?.Status == ObjectiveReviewStatus.Accepted)
+            throw new GrowthConflictException();
+        if (action == "roadmap-objective.cancelled" && review?.HasAgreedWork == true)
+            throw new GrowthValidationException("growth.review.joint-cancellation-required");
+        var before = ObjectiveWriteLock.Scope(objective);
+        change(objective);
+        if (
+            review is not null
+            && (
+                objective.State == RoadmapObjectiveState.Cancelled
+                || !ObjectiveWriteLock.SameScope(before, ObjectiveWriteLock.Scope(objective))
+            )
+        )
+            review.InvalidateScope();
+        if (review is not null && objective.State == RoadmapObjectiveState.Cancelled)
+            review.Status = ObjectiveReviewStatus.Draft;
         audit.Stage(
             "roadmap-objective",
             objective.Id,

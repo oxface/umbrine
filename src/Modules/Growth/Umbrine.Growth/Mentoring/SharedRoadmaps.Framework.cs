@@ -41,23 +41,29 @@ internal sealed partial class SharedRoadmaps
         HashSet<(string, int)> Profiles
     )> ReferencesAsync(string personSlug, CancellationToken cancellationToken)
     {
-        var roadmap = await RequireRoadmapAsync(personSlug, cancellationToken);
+        var person = await access.RequireAssignedAsync(personSlug, cancellationToken);
+        var roadmaps = await db
+            .Roadmaps.AsNoTracking()
+            .Where(x => x.PersonId == person.Id)
+            .ToArrayAsync(cancellationToken);
+        var roadmapIds = roadmaps.Select(x => x.Id).ToArray();
         var objectives = await db
             .RoadmapObjectives.AsNoTracking()
-            .Where(x => x.RoadmapId == roadmap.Id)
+            .Where(x => roadmapIds.Contains(x.RoadmapId))
             .ToArrayAsync(cancellationToken);
         var skills = new HashSet<(string, int)>();
         var profiles = new HashSet<(string, int)>();
-        AddPlan(roadmap.ToDetail().Content);
+        foreach (var roadmap in roadmaps)
+            AddPlan(roadmap.ToDetail().Content);
         foreach (var objective in objectives)
             AddRequirements(objective.Content.Requirements);
 
-        var roadmapKey = roadmap.Id.ToString("D");
+        var roadmapKeys = roadmapIds.Select(x => x.ToString("D")).ToArray();
         var objectiveKeys = objectives.Select(x => x.Id.ToString("D")).ToArray();
         var history = await db.Set<AuditRecord>()
             .AsNoTracking()
             .Where(x =>
-                (x.SubjectType == "roadmap" && x.SubjectKey == roadmapKey)
+                (x.SubjectType == "roadmap" && roadmapKeys.Contains(x.SubjectKey!))
                 || (x.SubjectType == "roadmap-objective" && objectiveKeys.Contains(x.SubjectKey!))
             )
             .Select(x => new { x.SubjectType, x.Details })

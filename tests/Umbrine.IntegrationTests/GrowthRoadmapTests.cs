@@ -120,6 +120,7 @@ public sealed class GrowthRoadmapTests(FoundationFixture fixture)
         var service = scope.GetRequiredService<IMyRoadmap>();
         var roadmap = await service.CreateAsync(Token);
         roadmap = await service.SaveAsync(
+            roadmap.Id,
             new(
                 new(
                     new(profile.Slug, 1),
@@ -142,7 +143,10 @@ public sealed class GrowthRoadmapTests(FoundationFixture fixture)
             ),
             Token
         );
-        var objective = await service.CreateObjectiveAsync(Token);
+        var objective = await service.CreateObjectiveAsync(
+            (await service.GetAsync(Token)).Roadmap!.Id,
+            Token
+        );
         var original = Objective(skill.Slug);
         objective = await service.SaveObjectiveAsync(
             objective.Slug,
@@ -153,6 +157,7 @@ public sealed class GrowthRoadmapTests(FoundationFixture fixture)
         Assert.Equal(RoadmapObjectiveState.InProgress, objective.State);
         // Independent roadmap editing does not stale an objective's version.
         roadmap = await service.SaveAsync(
+            roadmap.Id,
             new(roadmap.Content with { NextReviewOn = new(2027, 1, 15) }, roadmap.Version),
             Token
         );
@@ -221,6 +226,7 @@ public sealed class GrowthRoadmapTests(FoundationFixture fixture)
         Assert.Single(
             (
                 await service.ObjectivesAsync(
+                    null,
                     new(),
                     skill.Slug,
                     RoadmapObjectiveState.InProgress,
@@ -228,8 +234,10 @@ public sealed class GrowthRoadmapTests(FoundationFixture fixture)
                 )
             ).Items
         );
-        Assert.Empty((await service.ObjectivesAsync(new(), "other-skill", null, Token)).Items);
-        Assert.Equal(3, (await service.HistoryAsync(new(), Token)).TotalCount);
+        Assert.Empty(
+            (await service.ObjectivesAsync(null, new(), "other-skill", null, Token)).Items
+        );
+        Assert.Equal(3, (await service.HistoryAsync(null, new(), Token)).TotalCount);
     }
 
     [Fact]
@@ -244,6 +252,7 @@ public sealed class GrowthRoadmapTests(FoundationFixture fixture)
         var roadmap = await service.CreateAsync(Token);
         await Assert.ThrowsAsync<GrowthValidationException>(() =>
             service.SaveAsync(
+                roadmap.Id,
                 new(
                     roadmap.Content with
                     {
@@ -257,12 +266,14 @@ public sealed class GrowthRoadmapTests(FoundationFixture fixture)
         );
         await Assert.ThrowsAsync<GrowthValidationException>(() =>
             service.SaveAsync(
+                roadmap.Id,
                 new(roadmap.Content with { TargetProfile = new("missing", 1) }, roadmap.Version),
                 Token
             )
         );
         await Assert.ThrowsAsync<GrowthValidationException>(() =>
             service.SaveAsync(
+                roadmap.Id,
                 new(
                     roadmap.Content with
                     {
@@ -276,7 +287,10 @@ public sealed class GrowthRoadmapTests(FoundationFixture fixture)
                 Token
             )
         );
-        var objective = await service.CreateObjectiveAsync(Token);
+        var objective = await service.CreateObjectiveAsync(
+            (await service.GetAsync(Token)).Roadmap!.Id,
+            Token
+        );
         await Assert.ThrowsAsync<GrowthValidationException>(() =>
             service.CompleteObjectiveAsync(objective.Slug, new("", objective.Version), Token)
         );
@@ -336,7 +350,7 @@ public sealed class GrowthRoadmapTests(FoundationFixture fixture)
         await Assert.ThrowsAsync<GrowthConflictException>(() =>
             service.CompleteObjectiveAsync(objective.Slug, new("Done", objective.Version), Token)
         );
-        Assert.Equal(1, (await service.HistoryAsync(new(), Token)).TotalCount);
+        Assert.Equal(1, (await service.HistoryAsync(null, new(), Token)).TotalCount);
         Assert.Equal(
             3,
             (await service.ObjectiveHistoryAsync(objective.Slug, new(), Token)).TotalCount
@@ -364,7 +378,10 @@ public sealed class GrowthRoadmapTests(FoundationFixture fixture)
         await using var scope = fixture.Services(owner, organization.Id);
         var service = scope.GetRequiredService<IMyRoadmap>();
         var roadmap = await service.CreateAsync(Token);
-        var objective = await service.CreateObjectiveAsync(Token);
+        var objective = await service.CreateObjectiveAsync(
+            (await service.GetAsync(Token)).Roadmap!.Id,
+            Token
+        );
         await using (var outsider = fixture.Services(other, organization.Id))
         {
             var ownService = outsider.GetRequiredService<IMyRoadmap>();
@@ -415,7 +432,10 @@ public sealed class GrowthRoadmapTests(FoundationFixture fixture)
         await using var scope = fixture.Services(owner, organization.Id);
         var service = scope.GetRequiredService<IMyRoadmap>();
         await service.CreateAsync(Token);
-        var objective = await service.CreateObjectiveAsync(Token);
+        var objective = await service.CreateObjectiveAsync(
+            (await service.GetAsync(Token)).Roadmap!.Id,
+            Token
+        );
         await using var connection = new NpgsqlConnection(fixture.SetupConnectionString);
         await connection.OpenAsync(Token);
         await using var trigger = new NpgsqlCommand(
@@ -480,8 +500,14 @@ public sealed class GrowthRoadmapTests(FoundationFixture fixture)
         );
         var session = (await client.GetFromJsonAsync<Session>("/api/session", Token))!;
         client.DefaultRequestHeaders.Add("X-CSRF-TOKEN", session.CsrfToken);
-        (await client.PostAsync(path, null, Token)).EnsureSuccessStatusCode();
-        var response = await client.PostAsync(path + "/objectives", null, Token);
+        var created = await client.PostAsync(path, null, Token);
+        created.EnsureSuccessStatusCode();
+        var plan = (await created.Content.ReadFromJsonAsync<RoadmapDetail>(Token))!;
+        var response = await client.PostAsync(
+            $"/api/organizations/{organization.Slug}/growth/me/roadmaps/{plan.Id}/objectives",
+            null,
+            Token
+        );
         response.EnsureSuccessStatusCode();
         var objective = (await response.Content.ReadFromJsonAsync<RoadmapObjectiveDetail>(Token))!;
         Assert.Equal(RoadmapObjectiveState.Planned, objective.State);
@@ -491,7 +517,7 @@ public sealed class GrowthRoadmapTests(FoundationFixture fixture)
         );
         Assert.Equal(
             HttpStatusCode.UnprocessableEntity,
-            (await client.GetAsync(path + "/objectives?state=accepted", Token)).StatusCode
+            (await client.GetAsync(path + "/objectives?state=unknown", Token)).StatusCode
         );
         var (other, foreign) = await OrganizationAsync();
         await PersonAsync(other, foreign.Id, other);
@@ -514,6 +540,7 @@ public sealed class GrowthRoadmapTests(FoundationFixture fixture)
         var roadmap = scope.GetRequiredService<IMyRoadmap>();
         var plan = await roadmap.CreateAsync(Token);
         plan = await roadmap.SaveAsync(
+            plan.Id,
             new(
                 plan.Content with
                 {
@@ -541,10 +568,150 @@ public sealed class GrowthRoadmapTests(FoundationFixture fixture)
             (await definitions.SkillAsync(skill.Slug, 1, Token)).Content.Name
         );
         plan = await roadmap.SaveAsync(
+            plan.Id,
             new(plan.Content with { Notes = "Continue against the retained rubric" }, plan.Version),
             Token
         );
         Assert.Equal(skill.Slug, Assert.Single(plan.Content.Baselines).SkillSlug);
+    }
+
+    [Fact]
+    public async Task Roadmap_CloseAndStartAnother_RetainsHistoryAndRejectsLateWrites()
+    {
+        var (owner, organization) = await OrganizationAsync();
+        await PersonAsync(owner, organization.Id, owner);
+        await GrantAsync(owner, organization.Id, owner, GrowthPermissions.ManageOwnRoadmap);
+        await using var scope = fixture.Services(owner, organization.Id);
+        var service = scope.GetRequiredService<IMyRoadmap>();
+        var first = await service.CreateAsync(Token);
+        first = await service.SaveAsync(
+            first.Id,
+            new(first.Content with { Notes = "First plan" }, first.Version, "2026 development"),
+            Token
+        );
+        var objective = await service.CreateObjectiveAsync(first.Id, Token);
+        objective = await service.SaveObjectiveAsync(
+            objective.Slug,
+            new(
+                objective.Content with
+                {
+                    Title = "Unfinished work",
+                    Activities = "Keep this in its original plan",
+                    Progress =
+                    [
+                        new(
+                            "note",
+                            new(2026, 11, 1),
+                            "Exact retained notes",
+                            [new("Proof", null, "Original evidence")]
+                        ),
+                    ],
+                },
+                objective.Version
+            ),
+            Token
+        );
+        await Assert.ThrowsAsync<GrowthConflictException>(() =>
+            service.CloseAsync(first.Id, first.Version - 1, Token)
+        );
+        var closed = await service.CloseAsync(first.Id, first.Version, Token);
+        Assert.Equal(RoadmapState.Closed, closed.State);
+        Assert.NotNull(closed.ClosedAt);
+        Assert.Null((await service.GetAsync(Token)).Roadmap);
+        Assert.Equal(first.Id, (await service.GetRoadmapAsync(first.Id, Token)).Roadmap!.Id);
+        Assert.Single((await service.ObjectivesAsync(first.Id, new(), null, null, Token)).Items);
+
+        var next = await service.CreateAsync(Token);
+        Assert.NotEqual(first.Id, next.Id);
+        Assert.Equal(next.Id, (await service.GetAsync(Token)).Roadmap!.Id);
+        Assert.Empty((await service.ObjectivesAsync(null, new(), null, null, Token)).Items);
+        var history = await service.ListAsync(new(0, 1), Token);
+        Assert.Equal(2, history.TotalCount);
+        Assert.Equal(next.Id, Assert.Single(history.Items).Id);
+        Assert.Equal(first.Id, Assert.Single((await service.ListAsync(new(1, 1), Token)).Items).Id);
+        Assert.Equal(
+            "2026 development",
+            (await service.GetRoadmapAsync(first.Id, Token)).Roadmap!.Title
+        );
+        Assert.Contains(
+            (await service.HistoryAsync(first.Id, new(), Token)).Items,
+            x => x.Action == "roadmap.closed"
+        );
+
+        await Assert.ThrowsAsync<GrowthConflictException>(() =>
+            service.SaveAsync(
+                first.Id,
+                new(first.Content with { Notes = "Late save" }, closed.Version),
+                Token
+            )
+        );
+        await Assert.ThrowsAsync<GrowthConflictException>(() =>
+            service.CreateObjectiveAsync(first.Id, Token)
+        );
+        await Assert.ThrowsAsync<GrowthConflictException>(() =>
+            service.SaveObjectiveAsync(
+                objective.Slug,
+                new(objective.Content with { Title = "Late objective save" }, objective.Version),
+                Token
+            )
+        );
+        await Assert.ThrowsAsync<GrowthConflictException>(() =>
+            service.StartObjectiveAsync(objective.Slug, objective.Version, Token)
+        );
+        Assert.Equal("", (await service.GetAsync(Token)).Roadmap!.Content.Notes);
+        var retained = await service.GetObjectiveAsync(objective.Slug, Token);
+        Assert.Equal(first.Id, retained.RoadmapId);
+        Assert.Equal(
+            "Original evidence",
+            Assert.Single(Assert.Single(retained.Content.Progress).Evidence).SuppliedText
+        );
+        Assert.Equal(RoadmapObjectiveState.Planned, retained.State);
+
+        var other = await MemberAsync(owner, organization.Id);
+        await PersonAsync(owner, organization.Id, other);
+        await GrantAsync(owner, organization.Id, other, GrowthPermissions.ManageOwnRoadmap);
+        await using var outsider = fixture.Services(other, organization.Id);
+        var denied = outsider.GetRequiredService<IMyRoadmap>();
+        Assert.Empty((await denied.ListAsync(new(), Token)).Items);
+        await Assert.ThrowsAsync<GrowthNotFoundException>(() =>
+            denied.GetRoadmapAsync(first.Id, Token)
+        );
+        await Assert.ThrowsAsync<GrowthNotFoundException>(() =>
+            denied.ObjectivesAsync(first.Id, new(), null, null, Token)
+        );
+        await Assert.ThrowsAsync<GrowthNotFoundException>(() =>
+            denied.HistoryAsync(first.Id, new(), Token)
+        );
+        await Assert.ThrowsAsync<GrowthNotFoundException>(() =>
+            denied.CloseAsync(next.Id, next.Version, Token)
+        );
+    }
+
+    [Fact]
+    public async Task Roadmap_ConcurrentCreation_AllowsOnlyOneActivePerPerson()
+    {
+        var (owner, organization) = await OrganizationAsync();
+        await PersonAsync(owner, organization.Id, owner);
+        await GrantAsync(owner, organization.Id, owner, GrowthPermissions.ManageOwnRoadmap);
+        async Task<RoadmapDetail?> CreateAsync()
+        {
+            await using var scope = fixture.Services(owner, organization.Id);
+            try
+            {
+                return await scope.GetRequiredService<IMyRoadmap>().CreateAsync(Token);
+            }
+            catch (GrowthConflictException)
+            {
+                return null;
+            }
+        }
+
+        var attempts = await Task.WhenAll(CreateAsync(), CreateAsync());
+        Assert.Single(attempts, x => x is not null);
+        await using var fresh = fixture.Services(owner, organization.Id);
+        var service = fresh.GetRequiredService<IMyRoadmap>();
+        Assert.Single((await service.ListAsync(new(), Token)).Items);
+        Assert.NotNull((await service.GetAsync(Token)).Roadmap);
     }
 
     private static RoadmapObjectiveDraft Objective(string skillSlug) =>

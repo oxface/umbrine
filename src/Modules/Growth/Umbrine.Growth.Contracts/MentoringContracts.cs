@@ -120,8 +120,23 @@ public interface ISharedRoadmaps
 
     Task<SharedRoadmapWorkspace> GetAsync(string personSlug, CancellationToken cancellationToken);
 
+    /// <summary>Lists active and closed roadmaps for a currently assigned person.</summary>
+    Task<PagedResult<RoadmapSummary>> RoadmapsAsync(
+        string personSlug,
+        PageRequest page,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Reads one assigned person's retained roadmap; another person's ID grants no access.</summary>
+    Task<SharedRoadmapWorkspace> GetRoadmapAsync(
+        string personSlug,
+        Guid roadmapId,
+        CancellationToken cancellationToken
+    );
+
     Task<PagedResult<RoadmapObjectiveSummary>> ObjectivesAsync(
         string personSlug,
+        Guid? roadmapId,
         PageRequest page,
         string? skillSlug,
         RoadmapObjectiveState? state,
@@ -136,6 +151,7 @@ public interface ISharedRoadmaps
 
     Task<PagedResult<GrowthHistoryEntry>> HistoryAsync(
         string personSlug,
+        Guid? roadmapId,
         PageRequest page,
         CancellationToken cancellationToken
     );

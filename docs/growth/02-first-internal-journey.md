@@ -47,7 +47,7 @@ DEV-08 and DEV-09 are alternative branches before DEV-06. Repeat the ordinary au
 ## Remaining focused design
 
 - Detailed framework-maintenance permissions; the [direct publication flow](02-development.md#framework-publication) is agreed.
-- Objective-approver eligibility and detailed participant permissions; [assignments/handover](02-development.md#mentoring-and-approver-assignments), [specialist approver access scope](02-development.md#objective-approver-access), [mentor roadmap readership](02-development.md#mentor-access) and [coordinator overview/content separation](02-development.md#coordinator-access) are agreed.
+- Detailed participant permissions; independent objective-approver account eligibility, [assignments/handover](02-development.md#mentoring-and-approver-assignments), [specialist approver access scope](02-development.md#objective-approver-access), [mentor roadmap readership](02-development.md#mentor-access) and [coordinator overview/content separation](02-development.md#coordinator-access) are agreed. Formal-review assessor eligibility remains separate design.
 - Detailed setup for the [required supporting organization, Personnel and participant workflows](02-first-use-scope.md#supporting-setup).
 - Evidence format/limit choices, detailed inbox presentation, delivery preferences and reminder timing; the [objective/claim inbox handoffs](02-development.md#inbox-handoffs) are agreed.
 - Supporting application behavior, module contracts and permissions needed to exercise the journey.

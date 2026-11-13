@@ -23,9 +23,35 @@ public sealed record RoadmapPlan(
     IReadOnlyList<RoadmapBaseline> Baselines
 );
 
-public sealed record SaveRoadmapPlan(RoadmapPlan Content, long ExpectedVersion);
+public sealed record SaveRoadmapPlan(RoadmapPlan Content, long ExpectedVersion, string Title = "");
 
-public sealed record RoadmapDetail(Guid Id, long Version, RoadmapPlan Content);
+[JsonConverter(typeof(JsonStringEnumConverter<RoadmapState>))]
+public enum RoadmapState
+{
+    [JsonStringEnumMemberName("active")]
+    Active = 1,
+
+    [JsonStringEnumMemberName("closed")]
+    Closed = 2,
+}
+
+public sealed record RoadmapDetail(
+    Guid Id,
+    long Version,
+    RoadmapPlan Content,
+    string Title,
+    RoadmapState State,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset? ClosedAt
+);
+
+public sealed record RoadmapSummary(
+    Guid Id,
+    string Title,
+    RoadmapState State,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset? ClosedAt
+);
 
 public sealed record MyRoadmapWorkspace(
     string PersonSlug,
@@ -74,6 +100,9 @@ public enum RoadmapObjectiveState
 
     [JsonStringEnumMemberName("cancelled")]
     Cancelled = 4,
+
+    [JsonStringEnumMemberName("accepted")]
+    Accepted = 5,
 }
 
 public sealed record RoadmapObjectiveDetail(
@@ -83,7 +112,8 @@ public sealed record RoadmapObjectiveDetail(
     RoadmapObjectiveDraft Content,
     DateTimeOffset? CompletedAt,
     string CompletionDescription,
-    string CancellationReason
+    string CancellationReason,
+    Guid RoadmapId
 );
 
 public sealed record RoadmapObjectiveSummary(
@@ -91,7 +121,8 @@ public sealed record RoadmapObjectiveSummary(
     long Version,
     string Title,
     RoadmapObjectiveState State,
-    DateOnly? DueOn
+    DateOnly? DueOn,
+    ObjectiveReviewStatus AssessmentStatus = ObjectiveReviewStatus.Draft
 );
 
 public sealed record SaveRoadmapObjective(RoadmapObjectiveDraft Content, long ExpectedVersion);
@@ -107,14 +138,35 @@ public interface IMyRoadmap
     /// <summary>Reads the current linked person's workspace without creating data.</summary>
     Task<MyRoadmapWorkspace> GetAsync(CancellationToken cancellationToken);
 
-    /// <summary>Creates one continuing roadmap for the linked person; duplicate creation conflicts.</summary>
+    /// <summary>Reads a particular owned roadmap, including closed plans, without changing the active selection.</summary>
+    Task<MyRoadmapWorkspace> GetRoadmapAsync(Guid roadmapId, CancellationToken cancellationToken);
+
+    /// <summary>Lists the linked person's active and closed roadmaps, newest first.</summary>
+    Task<PagedResult<RoadmapSummary>> ListAsync(
+        PageRequest page,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Creates an active roadmap for the linked person; another active roadmap conflicts.</summary>
     Task<RoadmapDetail> CreateAsync(CancellationToken cancellationToken);
 
+    /// <summary>Closes an owned active roadmap without moving objectives or discarding evidence. Pending assessment requests must be resolved first.</summary>
+    Task<RoadmapDetail> CloseAsync(
+        Guid roadmapId,
+        long expectedVersion,
+        CancellationToken cancellationToken
+    );
+
     /// <summary>Saves planning context and sourced provisional baselines with exact published references.</summary>
-    Task<RoadmapDetail> SaveAsync(SaveRoadmapPlan request, CancellationToken cancellationToken);
+    Task<RoadmapDetail> SaveAsync(
+        Guid roadmapId,
+        SaveRoadmapPlan request,
+        CancellationToken cancellationToken
+    );
 
     /// <summary>Lists only the caller's objectives, optionally filtered by linked skill and self-tracking state.</summary>
     Task<PagedResult<RoadmapObjectiveSummary>> ObjectivesAsync(
+        Guid? roadmapId,
         PageRequest page,
         string? skillSlug,
         RoadmapObjectiveState? state,
@@ -122,7 +174,10 @@ public interface IMyRoadmap
     );
 
     /// <summary>Creates an incomplete personal objective independently of other objectives and roadmap edits.</summary>
-    Task<RoadmapObjectiveDetail> CreateObjectiveAsync(CancellationToken cancellationToken);
+    Task<RoadmapObjectiveDetail> CreateObjectiveAsync(
+        Guid roadmapId,
+        CancellationToken cancellationToken
+    );
 
     /// <summary>Loads one objective within the caller's roadmap.</summary>
     Task<RoadmapObjectiveDetail> GetObjectiveAsync(
@@ -167,6 +222,7 @@ public interface IMyRoadmap
 
     /// <summary>Reads the caller's retained planning snapshots.</summary>
     Task<PagedResult<GrowthHistoryEntry>> HistoryAsync(
+        Guid? roadmapId,
         PageRequest page,
         CancellationToken cancellationToken
     );

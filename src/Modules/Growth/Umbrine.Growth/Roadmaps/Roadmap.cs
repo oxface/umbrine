@@ -8,6 +8,10 @@ internal sealed class Roadmap
     public Guid OrganizationId { get; private set; }
     public Guid Id { get; private set; }
     public Guid PersonId { get; private set; }
+    public string Title { get; private set; } = "";
+    public RoadmapState State { get; private set; } = RoadmapState.Active;
+    public DateTimeOffset CreatedAt { get; private set; }
+    public DateTimeOffset? ClosedAt { get; private set; }
     public long Version { get; private set; } = 1;
     public RoadmapPlanData Content { get; private set; } = new();
 
@@ -17,14 +21,35 @@ internal sealed class Roadmap
             OrganizationId = organizationId,
             PersonId = personId,
             Id = Guid.CreateVersion7(now),
+            CreatedAt = now,
         };
 
-    internal void Save(RoadmapPlan content, long expectedVersion)
+    internal void Save(SaveRoadmapPlan request)
     {
+        RequireActive();
+        if (Version != request.ExpectedVersion)
+            throw new GrowthConflictException();
+        if (request.Title is null || request.Title.Length > 200)
+            throw new GrowthValidationException("growth.roadmap.title-invalid");
+        Title = request.Title;
+        Content = RoadmapPlanData.From(request.Content);
+        Version++;
+    }
+
+    internal void Close(long expectedVersion, DateTimeOffset now)
+    {
+        RequireActive();
         if (Version != expectedVersion)
             throw new GrowthConflictException();
-        Content = RoadmapPlanData.From(content);
+        State = RoadmapState.Closed;
+        ClosedAt = now;
         Version++;
+    }
+
+    internal void RequireActive()
+    {
+        if (State != RoadmapState.Active)
+            throw new GrowthConflictException();
     }
 }
 
@@ -131,6 +156,16 @@ internal sealed class RoadmapObjective
             throw new GrowthValidationException("growth.objective.reason-required");
         State = RoadmapObjectiveState.Cancelled;
         CancellationReason = request.Reason;
+        Version++;
+    }
+
+    internal void Accept(string description, DateTimeOffset now)
+    {
+        if (State is RoadmapObjectiveState.Accepted or RoadmapObjectiveState.Cancelled)
+            throw new GrowthConflictException();
+        State = RoadmapObjectiveState.Accepted;
+        CompletedAt = now;
+        CompletionDescription = description;
         Version++;
     }
 

@@ -1,0 +1,11 @@
+namespace Umbrine.Access.Contracts;
+
+/// <summary>Checks a named recipient's capability for a module-owned responsibility in the admitted organization.</summary>
+/// <remarks>This module-to-module lookup exposes no grant or role details and has no HTTP endpoint.
+/// The consuming module must first authorize its business operation and select the recipient from its
+/// own responsibility. Access rechecks caller admission, recipient membership and effective direct/role
+/// grants; unknown permissions and absent/inactive recipients return false.</remarks>
+public interface IBusinessResponsibilityReadiness
+{
+    Task<bool> IsReadyAsync(Guid userId, string permission, CancellationToken cancellationToken);
+}

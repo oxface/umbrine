@@ -5,6 +5,12 @@ import { isPortalNavigationPath, PortalNavigationMenu } from '@umbrine/app-shell
 
 const destinations = [
   {
+    id: 'reviews',
+    label: 'myReviews',
+    icon: ListChecksIcon,
+    to: '/organizations/$organizationSlug/reviews',
+  },
+  {
     id: 'shared-roadmaps',
     label: 'sharedRoadmaps',
     icon: BookOpenIcon,

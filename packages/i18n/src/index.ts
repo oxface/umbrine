@@ -12,6 +12,7 @@ import growth from './growth.en';
 import roadmap from './roadmap.en';
 import assessmentHistory from './assessment-history.en';
 import mentoring from './mentoring.en';
+import objectiveReviews from './objective-reviews.en';
 
 export const english = {
   common,
@@ -22,6 +23,7 @@ export const english = {
   roadmap,
   assessmentHistory,
   mentoring,
+  objectiveReviews,
   assistant,
   operator,
   errors,
@@ -130,6 +132,8 @@ export function permissionLabel(key: string, locale = i18n.language) {
       return translate(($) => $['permission.growth.mentoring.coordinate']);
     case 'growth.roadmap.view-assigned':
       return translate(($) => $['permission.growth.roadmap.view-assigned']);
+    case 'growth.objective.approve-assigned':
+      return translate(($) => $['permission.growth.objective.approve-assigned']);
     case 'growth.framework.view':
       return translate(($) => $['permission.growth.framework.view']);
     case 'growth.framework.maintain':

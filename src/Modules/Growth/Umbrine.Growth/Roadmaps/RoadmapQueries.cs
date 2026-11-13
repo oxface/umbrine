@@ -8,6 +8,26 @@ namespace Umbrine.Growth.Roadmaps;
 /// <summary>Projects one already-authorized roadmap's objectives; entry points retain admission ownership.</summary>
 internal static class RoadmapQueries
 {
+    internal static async Task<PagedResult<RoadmapSummary>> ListAsync(
+        GrowthDbContext db,
+        Guid personId,
+        PageRequest page,
+        CancellationToken cancellationToken
+    )
+    {
+        var offset = page.Offset;
+        var query = db.Roadmaps.AsNoTracking().Where(x => x.PersonId == personId);
+        var total = await query.CountAsync(cancellationToken);
+        var items = await query
+            .OrderByDescending(x => x.CreatedAt)
+            .ThenByDescending(x => x.Id)
+            .Skip(offset)
+            .Take(page.PageSize)
+            .Select(x => new RoadmapSummary(x.Id, x.Title, x.State, x.CreatedAt, x.ClosedAt))
+            .ToArrayAsync(cancellationToken);
+        return new(items, page.PageIndex, page.PageSize, total);
+    }
+
     internal static async Task<PagedResult<RoadmapObjectiveSummary>> ObjectivesAsync(
         GrowthDbContext db,
         Guid roadmapId,
@@ -39,7 +59,11 @@ internal static class RoadmapQueries
                 x.Version,
                 x.Content.Title,
                 x.State,
-                x.Content.DueOn
+                x.Content.DueOn,
+                db.ObjectiveReviews.Where(r => r.ObjectiveId == x.Id)
+                    .Select(r => (ObjectiveReviewStatus?)r.Status)
+                    .FirstOrDefault()
+                    ?? ObjectiveReviewStatus.Draft
             ))
             .ToArrayAsync(cancellationToken);
         return new(items, page.PageIndex, page.PageSize, total);

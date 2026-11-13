@@ -19,12 +19,14 @@ type Props = {
   organizationSlug: string;
   userId: string;
   content: PlanContent;
+  roadmapId: string;
+  readOnly?: boolean;
   sections?: RecordSectionControl;
   objectiveSlug?: string;
   participants: ReactNode;
-} & (
-  { sharedPersonSlug: string; editing?: never } | { sharedPersonSlug?: never; editing: PlanEditing }
-);
+  sharedPersonSlug?: string;
+  editing?: PlanEditing;
+};
 
 // The workspace owns roadmap structure and presentation. Admission, autosave and business
 // commands belong to its callers; shared readership never supplies editing capabilities.
@@ -32,6 +34,8 @@ export function RoadmapWorkspace({
   organizationSlug,
   userId,
   content,
+  roadmapId,
+  readOnly,
   sections,
   objectiveSlug,
   participants,
@@ -66,6 +70,9 @@ export function RoadmapWorkspace({
           label: t(($) => $.objectives),
           content: (
             <RoadmapObjectives
+              key={roadmapId}
+              roadmapId={roadmapId}
+              readOnly={readOnly}
               baselines={content.baselines}
               organizationSlug={organizationSlug}
               userId={userId}
@@ -112,6 +119,7 @@ export function RoadmapWorkspace({
           label: t(($) => $.historyTab),
           content: (
             <RoadmapHistory
+              roadmapId={roadmapId}
               organizationSlug={organizationSlug}
               userId={userId}
               sharedPersonSlug={sharedPersonSlug}

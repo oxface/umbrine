@@ -1,4 +1,30 @@
 export default {
+  roadmaps: 'Roadmaps',
+  currentRoadmap: 'Active roadmap',
+  roadmapHistory: 'Roadmap history',
+  roadmapHistoryHelp:
+    'All roadmaps remain available with their objectives, evidence and assessments. Closed roadmaps are read-only.',
+  roadmapName: 'Roadmap title',
+  roadmapStatus: 'Status',
+  untitledRoadmap: 'Untitled roadmap',
+  createdAt: 'Started',
+  closedAt: 'Closed',
+  active: 'Active',
+  closed: 'Closed',
+  noRoadmaps: 'No roadmaps yet.',
+  noActiveRoadmap:
+    'There is no active roadmap. Start a new one or open a previous roadmap from history.',
+  closedHelp:
+    'This roadmap is closed. Its objectives, evidence and assessments remain available for reference.',
+  closeRoadmap: 'Close roadmap',
+  closeRoadmapTitle: 'Close this roadmap?',
+  closeRoadmapHelp:
+    'The roadmap will become read-only. Unfinished objectives stay here, and nothing is copied into the next roadmap. Resolve pending assessment requests before closing.',
+  keepRoadmap: 'Keep active',
+  'roadmap.closed': 'Roadmap closed',
+
+  accepted: 'Accepted',
+  'roadmap-objective.accepted': 'Objective completion accepted',
   noValue: 'Not specified',
   backlogReadHelp:
     'Follow objectives in the backlog. Open an objective to see its saved details, requirements and progress.',
@@ -9,7 +35,7 @@ export default {
   overviewTab: 'Overview',
   baselineTab: 'Starting levels',
   planTab: 'Plan',
-  historyTab: 'History',
+  historyTab: 'Change history',
   requirementsTab: 'Requirements',
   progressTab: 'Progress',
   overview: 'Overview & gaps',
@@ -45,7 +71,7 @@ export default {
   intro:
     'Plan your development, record progress and keep evidence against published skill requirements.',
   noAccess: 'You need permission to manage your own Growth roadmap.',
-  create: 'Start my roadmap',
+  create: 'Start roadmap',
   person: 'Roadmap for {{name}}',
   plan: 'Development plan',
   target: 'Target profile',
@@ -126,7 +152,7 @@ export default {
   evidenceHelp:
     'Pasted evidence is saved with this work. External links are references; Umbrine has not inspected their contents.',
   removeEvidence: 'Remove evidence',
-  history: 'Retained history',
+  history: 'Retained changes',
   historyHelp: 'Earlier versions remain available after edits, reopening or cancellation.',
   historyVersion: 'Version {{version}} · {{actor}} · {{date}}',
   snapshot: 'Saved content',

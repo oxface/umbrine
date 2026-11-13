@@ -18,27 +18,6 @@ internal static class MyRoadmapWriteEndpoints
             .WithName("CreateMyGrowthRoadmap");
         writes
             .MapPut(
-                "",
-                (
-                    string organizationSlug,
-                    SaveRoadmapPlan request,
-                    IMyRoadmap service,
-                    CancellationToken cancellationToken
-                ) => service.SaveAsync(request, cancellationToken)
-            )
-            .WithName("SaveMyGrowthRoadmap");
-        writes
-            .MapPost(
-                "/objectives",
-                (
-                    string organizationSlug,
-                    IMyRoadmap service,
-                    CancellationToken cancellationToken
-                ) => service.CreateObjectiveAsync(cancellationToken)
-            )
-            .WithName("CreateMyGrowthObjective");
-        writes
-            .MapPut(
                 "/objectives/{objectiveSlug}",
                 (
                     string organizationSlug,

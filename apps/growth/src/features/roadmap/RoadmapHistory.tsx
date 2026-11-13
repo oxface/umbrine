@@ -5,9 +5,11 @@ import { ErrorMessage } from '@umbrine/ui/components/error-message';
 import { CollectionPagination } from '@umbrine/ui/components/collection-pagination';
 import { roadmapApi, type HistoryEntry } from './api';
 import { sharedRoadmapsApi } from '../mentoring/api';
+import { reviewApi } from '../objective-reviews/api';
 import { SkillReference } from './SkillMapping';
 const actions = [
   'roadmap.created',
+  'roadmap.closed',
   'roadmap.plan-saved',
   'roadmap-objective.created',
   'roadmap-objective.saved',
@@ -15,6 +17,7 @@ const actions = [
   'roadmap-objective.self-completed',
   'roadmap-objective.reopened',
   'roadmap-objective.cancelled',
+  'roadmap-objective.accepted',
 ] as const;
 function object(value: unknown): Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -28,15 +31,19 @@ function array(value: unknown): unknown[] {
   return Array.isArray(value) ? value : [];
 }
 export function RoadmapHistory({
+  roadmapId,
   sharedPersonSlug,
+  assignedObjectiveSlug,
   organizationSlug,
   userId,
   objectiveSlug,
 }: {
   sharedPersonSlug?: string;
+  assignedObjectiveSlug?: string;
   organizationSlug: string;
   userId: string;
   objectiveSlug?: string;
+  roadmapId?: string;
 }) {
   const { t } = useTranslation('roadmap');
   const [open, setOpen] = useState(false);
@@ -44,31 +51,36 @@ export function RoadmapHistory({
   const [size, setSize] = useState(25);
   const query = useQuery({
     queryKey: [
-      ...(sharedPersonSlug
-        ? ['growth-shared', userId, organizationSlug, sharedPersonSlug, 'history']
-        : [
-            objectiveSlug ? 'growth-objective-history' : 'growth-roadmap-history',
-            userId,
-            organizationSlug,
-          ]),
+      ...(assignedObjectiveSlug
+        ? ['growth-review', userId, organizationSlug, assignedObjectiveSlug, 'history']
+        : sharedPersonSlug
+          ? ['growth-shared', userId, organizationSlug, sharedPersonSlug, 'history']
+          : [
+              objectiveSlug ? 'growth-objective-history' : 'growth-roadmap-history',
+              userId,
+              organizationSlug,
+            ]),
       ...(objectiveSlug ? [objectiveSlug] : []),
+      roadmapId,
       page,
       size,
     ],
     queryFn: () =>
-      sharedPersonSlug
-        ? objectiveSlug
-          ? sharedRoadmapsApi.objectiveHistory(
-              organizationSlug,
-              sharedPersonSlug,
-              objectiveSlug,
-              page,
-              size,
-            )
-          : sharedRoadmapsApi.history(organizationSlug, sharedPersonSlug, page, size)
-        : objectiveSlug
-          ? roadmapApi.objectiveHistory(organizationSlug, objectiveSlug, page, size)
-          : roadmapApi.history(organizationSlug, page, size),
+      assignedObjectiveSlug
+        ? reviewApi.history(organizationSlug, assignedObjectiveSlug, page, size)
+        : sharedPersonSlug
+          ? objectiveSlug
+            ? sharedRoadmapsApi.objectiveHistory(
+                organizationSlug,
+                sharedPersonSlug,
+                objectiveSlug,
+                page,
+                size,
+              )
+            : sharedRoadmapsApi.history(organizationSlug, sharedPersonSlug, page, size, roadmapId)
+          : objectiveSlug
+            ? roadmapApi.objectiveHistory(organizationSlug, objectiveSlug, page, size)
+            : roadmapApi.history(organizationSlug, page, size, roadmapId),
     enabled: open,
     meta: { errorDisplay: 'inline' },
   });
@@ -81,6 +93,7 @@ export function RoadmapHistory({
       {(!query.error ? query.data : undefined)?.items.map((entry) => (
         <HistorySnapshot
           sharedPersonSlug={sharedPersonSlug}
+          assignedObjectiveSlug={assignedObjectiveSlug}
           key={entry.id}
           organizationSlug={organizationSlug}
           entry={entry}
@@ -103,10 +116,12 @@ export function RoadmapHistory({
 }
 function HistorySnapshot({
   sharedPersonSlug,
+  assignedObjectiveSlug,
   organizationSlug,
   entry,
 }: {
   sharedPersonSlug?: string;
+  assignedObjectiveSlug?: string;
   organizationSlug: string;
   entry: HistoryEntry;
 }) {
@@ -116,6 +131,7 @@ function HistorySnapshot({
   const snapshot = object(details.Snapshot);
   const content = object(snapshot.Content);
   const action = actions.find((item) => item === entry.action);
+  const title = text(content.Title) || text(snapshot.Title);
   const requirements = array(content.Requirements);
   const baselines = array(content.Baselines);
   return (
@@ -139,7 +155,7 @@ function HistorySnapshot({
               date: formatDateTime(entry.occurredAt),
             })}
           </p>
-          {text(content.Title) && <h3 className="text-base">{text(content.Title)}</h3>}
+          {title && <h3 className="text-base">{title}</h3>}
           {text(content.Activities) && <p>{text(content.Activities)}</p>}
           {text(content.EvidenceExpectations) && <p>{text(content.EvidenceExpectations)}</p>}
           {text(content.Notes) && <p>{text(content.Notes)}</p>}
@@ -151,6 +167,7 @@ function HistorySnapshot({
               <div key={index} className="space-y-2">
                 <SkillReference
                   sharedPersonSlug={sharedPersonSlug}
+                  assignedObjectiveSlug={assignedObjectiveSlug}
                   organizationSlug={organizationSlug}
                   requirement={{
                     skillSlug: text(reference.SkillSlug),

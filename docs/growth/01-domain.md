@@ -35,10 +35,10 @@ A person's declared confidence in assessing selected skills or areas. It helps c
 A person authorized to maintain and publish Growth skills, skill-level rubrics and career requirements.
 
 **Roadmap**:
-A person's ongoing plan of activities and objectives for addressing selected development needs. It can include predefined skill requirements and custom objectives, independently of a performance review's timing.
+A person's plan of activities and objectives for addressing selected development needs. It can include predefined skill requirements and custom objectives, independently of a performance review's timing. A person may retain several roadmaps, with at most one active; My roadmap opens the active record and roadmap history lists previous plans.
 
 **Planning period**:
-An optional dated planning horizon within a person's ongoing roadmap.
+An optional dated planning horizon within a roadmap; dates do not determine its active or closed state.
 
 **Starting baseline**:
 Dated skill ratings from previous assessments used to begin development planning. Self-reported ratings remain distinct from externally sourced ratings confirmed by an authorized person.

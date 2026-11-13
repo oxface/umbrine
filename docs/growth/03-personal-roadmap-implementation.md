@@ -2,7 +2,8 @@
 
 This increment supplies the self-tracked part of [roadmap planning](02-development.md#roadmap-planning-and-agreement).
 A linked employee can select a published target profile, record a sourced provisional baseline,
-plan objectives and deadlines, and retain dated progress notes and evidence. Human agreement,
+plan objectives and deadlines, and retain dated progress notes and evidence. The separate
+[objective-review increment](03-objective-review-implementation.md) adds human agreement and completion acceptance;
 baseline confirmation, formal reviews, experience conversion and AI assistance remain subsequent
 work. The [mentoring increment](03-mentoring-implementation.md) adds scoped shared readership. Self-completion does not create accepted coverage or a
 confirmed Personnel skill level.
@@ -10,7 +11,7 @@ confirmed Personnel skill level.
 ## Ownership and admission
 
 Growth owns `roadmaps` and `roadmap_objectives`, their state transitions, reference validation,
-audit snapshots and the `/growth/me/roadmap` operations. Personnel supplies a minimal current
+audit snapshots and the `/growth/me/roadmap` shortcut/objective operations plus `/growth/me/roadmaps` collection and identity-based writes. Personnel supplies a minimal current
 person/account lookup through `IPersonnelDirectory.FindByUserAsync`; Growth does not read private
 Personnel tables or expose contact/HR fields. The roadmap belongs to the Personnel person rather
 than to the account that happened to create it.
@@ -32,10 +33,25 @@ Draft numbers and other-organization definitions are excluded; exact retained pu
 readable. Skill/profile lookup windows support server paging, including continued browsing beyond
 the first page, with distinct loading/failure/empty presentation.
 
-## Continuing plan and pinned sources
+## Lifecycle and pinned sources
 
-A person has one continuing roadmap within an organization. Creation is explicit; reads do not
-create data. The plan can name an exact target-profile revision and optional focus-period dates,
+A person can retain several roadmaps within an organization, with at most one active. The root
+stores its title, Active/Closed state, creation and closure timestamps; a PostgreSQL partial unique
+index enforces the active constraint. Creation is explicit; reads do not create data. `My roadmap`
+resolves the active record and then pins its ID in the URL. The ordinary owner/shared workspace
+opens any retained roadmap by identity. Roadmap history is a paged list of records, independently
+of the per-record audit trail labeled Change history.
+
+Closing retains unfinished objectives and all evidence/review records without copying or moving
+them. Closed roadmap, objective and assessment writes conflict. Pending agreement or completion
+requests prevent closure, so a submission cannot be stranded while awaiting a decision. Closure,
+plan/objective edits and review transitions acquire the roadmap lock before any objective lock.
+Fresh state under that lock prevents a competing write from crossing closure. Plan saves and
+objective creation explicitly identify their roadmap; a delayed request cannot target a different
+active record after a new plan starts. Exact own/shared history reads recheck person ownership or
+current assignment. Mentor/reader assignments remain person-scoped across retained plans.
+
+The plan can name an exact target-profile revision and optional focus-period dates,
 a planning hint for the next review, and notes. These dates do not initiate or schedule a PPR.
 Changing the target profile does not rewrite existing objectives or baseline mappings.
 
@@ -66,7 +82,7 @@ requires a title, activities and an explicit description of the claimed result. 
 current objective content until explicit reopening. Cancellation records a reason without claiming
 completion. Reopening retains the earlier outcome, notes and evidence in immutable audit history.
 These operations act only on self-tracked work; the separate human-agreement and completion-claim
-workflow has not been implemented.
+workflow now uses the [objective-review contracts](03-objective-review-implementation.md). Accepted work has a separate Accepted state and cannot use the self-tracking reopen operation. Agreed work also cannot use unilateral self-tracking cancellation.
 
 Accepted writes commit their business change and full audit snapshot in one transaction. Tenant
 filters and save guards cover both roots; runtime history privileges remain append-only. Native
@@ -82,7 +98,7 @@ is consumed by both framework and roadmap views. Business forms use TanStack For
 collections use TanStack Table with server-side paging and skill/state filtering. Historical
 snapshots render retained business text and reference context rather than arbitrary JSON.
 
-The roadmap uses Overview, Objectives, Starting levels, Plan, Participants and History tabs. Mounted tab panels retain in-progress form state. Development focus starts/ends
+The roadmap uses Overview, Objectives, Starting levels, Plan, Participants and Change history tabs. Mounted tab panels retain in-progress form state. Development focus starts/ends
 bound the optional work window; Expected next review is an independent reminder. These labels
 and their help text distinguish planning from scheduling a formal PPR.
 
@@ -117,5 +133,5 @@ search fields remain dedicated filters of their tables.
 reads, revision pinning, independent versions, self-completion/reopening/cancellation, private
 ownership, stale/invalid operations, JSON-backed skill filtering, audit rollback and HTTP/CSRF
 admission. The original `GrowthFrameworkTests` remain regression coverage. Browser journeys cover
-personal planning and the existing framework navigation. These are verification paths; real-world
+personal planning, closing/starting roadmaps, retained history and existing framework navigation. These are verification paths; real-world
 acceptance and the full employee–mentor/PPR journeys remain outstanding.

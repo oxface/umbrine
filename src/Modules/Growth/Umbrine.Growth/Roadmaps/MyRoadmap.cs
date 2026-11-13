@@ -20,7 +20,10 @@ internal sealed partial class MyRoadmap(
         var person = await authorization.RequireSelfAsync(cancellationToken);
         var roadmap = await db
             .Roadmaps.AsNoTracking()
-            .SingleOrDefaultAsync(x => x.PersonId == person.Id, cancellationToken);
+            .SingleOrDefaultAsync(
+                x => x.PersonId == person.Id && x.State == RoadmapState.Active,
+                cancellationToken
+            );
         return new(person.Slug, person.DisplayName, roadmap?.ToDetail());
     }
 
@@ -28,7 +31,12 @@ internal sealed partial class MyRoadmap(
     {
         var person = await authorization.RequireSelfAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        if (await db.Roadmaps.AnyAsync(x => x.PersonId == person.Id, cancellationToken))
+        if (
+            await db.Roadmaps.AnyAsync(
+                x => x.PersonId == person.Id && x.State == RoadmapState.Active,
+                cancellationToken
+            )
+        )
             throw new GrowthConflictException();
         var roadmap = Roadmap.Create(db.RequiredOrganization, person.Id, clock.GetUtcNow());
         db.Roadmaps.Add(roadmap);
@@ -39,11 +47,15 @@ internal sealed partial class MyRoadmap(
     }
 
     public async Task<RoadmapDetail> SaveAsync(
+        Guid roadmapId,
         SaveRoadmapPlan request,
         CancellationToken cancellationToken
     )
     {
-        var roadmap = await RequireRoadmapAsync(cancellationToken);
+        await RequireRoadmapAsync(roadmapId, cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var roadmap = await RoadmapWriteLock.AcquireAsync(db, roadmapId, cancellationToken);
+        await RequireRoadmapAsync(roadmapId, cancellationToken);
         if (roadmap.Version != request.ExpectedVersion)
             throw new GrowthConflictException();
         RoadmapRules.ValidatePlan(
@@ -61,8 +73,7 @@ internal sealed partial class MyRoadmap(
             )),
             cancellationToken
         );
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        roadmap.Save(request.Content, request.ExpectedVersion);
+        roadmap.Save(request);
         audit.Stage(
             "roadmap",
             roadmap.Id,
@@ -76,13 +87,14 @@ internal sealed partial class MyRoadmap(
     }
 
     public async Task<PagedResult<RoadmapObjectiveSummary>> ObjectivesAsync(
+        Guid? roadmapId,
         PageRequest page,
         string? skillSlug,
         RoadmapObjectiveState? state,
         CancellationToken cancellationToken
     )
     {
-        var roadmap = await RequireRoadmapAsync(cancellationToken);
+        var roadmap = await RequireRoadmapAsync(roadmapId, cancellationToken);
         return await RoadmapQueries.ObjectivesAsync(
             db,
             roadmap.Id,
@@ -99,11 +111,12 @@ internal sealed partial class MyRoadmap(
     ) => (await RequireObjectiveAsync(slug, cancellationToken)).ToDetail();
 
     public async Task<PagedResult<GrowthHistoryEntry>> HistoryAsync(
+        Guid? roadmapId,
         PageRequest page,
         CancellationToken cancellationToken
     )
     {
-        var roadmap = await RequireRoadmapAsync(cancellationToken);
+        var roadmap = await RequireRoadmapAsync(roadmapId, cancellationToken);
         return await audit.HistoryAsync("roadmap", roadmap.Id, page, cancellationToken);
     }
 
@@ -117,11 +130,20 @@ internal sealed partial class MyRoadmap(
         return await audit.HistoryAsync("roadmap-objective", objective.Id, page, cancellationToken);
     }
 
-    private async Task<Roadmap> RequireRoadmapAsync(CancellationToken cancellationToken)
+    private async Task<Roadmap> RequireRoadmapAsync(
+        Guid? roadmapId,
+        CancellationToken cancellationToken
+    )
     {
         var person = await authorization.RequireSelfAsync(cancellationToken);
         return await db.Roadmaps.SingleOrDefaultAsync(
-                x => x.PersonId == person.Id,
+                x =>
+                    x.PersonId == person.Id
+                    && (
+                        roadmapId.HasValue
+                            ? x.Id == roadmapId.Value
+                            : x.State == RoadmapState.Active
+                    ),
                 cancellationToken
             ) ?? throw new GrowthNotFoundException();
     }
@@ -131,11 +153,13 @@ internal sealed partial class MyRoadmap(
         CancellationToken cancellationToken
     )
     {
-        var roadmap = await RequireRoadmapAsync(cancellationToken);
-        return await db.RoadmapObjectives.SingleOrDefaultAsync(
-                x => x.RoadmapId == roadmap.Id && x.Slug == slug,
-                cancellationToken
-            ) ?? throw new GrowthNotFoundException();
+        var person = await authorization.RequireSelfAsync(cancellationToken);
+        return await (
+                from objective in db.RoadmapObjectives
+                join roadmap in db.Roadmaps on objective.RoadmapId equals roadmap.Id
+                where roadmap.PersonId == person.Id && objective.Slug == slug
+                select objective
+            ).SingleOrDefaultAsync(cancellationToken) ?? throw new GrowthNotFoundException();
     }
 
     private async Task SaveChangesAsync(CancellationToken cancellationToken)

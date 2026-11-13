@@ -2,6 +2,7 @@ using Gloaming.Auditing.EntityFrameworkCore;
 using Gloaming.Persistence.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Umbrine.Growth.Framework;
+using Umbrine.Growth.ObjectiveReviews;
 
 namespace Umbrine.Growth.Persistence;
 
@@ -11,6 +12,12 @@ public sealed partial class GrowthDbContext
     {
         this.ValidateTenantChanges(() => RequiredOrganization);
         this.ValidateAuditChanges();
+        if (
+            ChangeTracker
+                .Entries<ObjectiveReviewRecord>()
+                .Any(x => x.State is EntityState.Modified or EntityState.Deleted)
+        )
+            throw new InvalidOperationException("Submitted Growth review records are immutable.");
         foreach (
             var entry in ChangeTracker
                 .Entries<SkillRevisionRow>()

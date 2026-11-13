@@ -1,4 +1,5 @@
 export default {
+  'permission.growth.objective.approve-assigned': 'Approve assigned Growth objectives',
   'actions.more': 'More actions',
   'actions.moreFor': 'More actions for {{name}}',
   'breadcrumb.label': 'Location',

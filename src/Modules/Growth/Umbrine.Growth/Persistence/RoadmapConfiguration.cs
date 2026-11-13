@@ -11,7 +11,18 @@ internal sealed class RoadmapConfiguration : IEntityTypeConfiguration<Roadmap>
         builder.ToTable("roadmaps");
         builder.HasKey(x => new { x.OrganizationId, x.Id });
         builder.Property(x => x.Id).ValueGeneratedNever();
-        builder.HasIndex(x => new { x.OrganizationId, x.PersonId }).IsUnique();
+        builder.HasIndex(x => new
+        {
+            x.OrganizationId,
+            x.PersonId,
+            x.Id,
+        });
+        builder
+            .HasIndex(x => new { x.OrganizationId, x.PersonId })
+            .IsUnique()
+            .HasFilter("\"State\" = 'Active'");
+        builder.Property(x => x.Title).HasMaxLength(200);
+        builder.Property(x => x.State).HasConversion<string>().HasMaxLength(16);
         builder.Property(x => x.Version).IsConcurrencyToken();
         builder.ComplexProperty(
             x => x.Content,
