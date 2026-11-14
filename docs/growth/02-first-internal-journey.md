@@ -6,9 +6,9 @@ This journey, selected for focused Growth design on 16 October 2026, remains the
 
 The founder can exercise a complete employee–mentor development loop:
 
-1. Agree one objective's planned work and evidence expectations with its designated objective approver, often a mentor.
+1. Agree one objective's planned work and evidence expectations with an assigned roadmap assessor, often a mentor.
 2. Submit a completion claim with a description and supporting evidence.
-3. Have the designated objective approver accept the claim or return it for further work and resubmission.
+3. Have any eligible assigned assessor accept the claim or return it for further work and resubmission.
 
 The [development rules](02-development.md) own objective agreement, cancellation, completion meaning and assessment reuse. This journey gives those rules a concrete first design target.
 
@@ -24,7 +24,7 @@ Design the employee–mentor journey with routine AI-assisted drafting from the 
 
 ## Business completion walkthrough
 
-This business acceptance example uses [Alex, Morgan and the sample rollback rubric](02-first-use-scope.md#business-acceptance-examples). Morgan is both Alex's mentor and this objective's designated approver. The agreed objective will require explaining rollback preparation/verification (T) and demonstrating a tested rollback (P), with a written explanation and test results as evidence. The linked behavior documents remain authoritative.
+This business acceptance example uses [Alex, Morgan and the sample rollback rubric](02-first-use-scope.md#business-acceptance-examples). Morgan is both Alex's mentor and an assessor assigned to this roadmap. The agreed objective will require explaining rollback preparation/verification (T) and demonstrating a tested rollback (P), with a written explanation and test results as evidence. The linked behavior documents remain authoritative.
 
 | Case | Given and action | Observable expected outcome | Owning rules |
 | --- | --- | --- | --- |
@@ -35,8 +35,8 @@ This business acceptance example uses [Alex, Morgan and the sample rollback rubr
 | DEV-05: revise and resubmit | Alex adds practical test results to the returned claim, saves unfinished changes, then explicitly submits the revised claim. | Saving alone does not resubmit. Morgan reviews the latest submitted revision. The earlier submission, T judgment and return explanation preserve their evidence and attribution. | [Claim revisions](02-development.md#completion-claims), [handoffs](02-development.md#inbox-handoffs), [history](../platform/02-shared-conventions.md#business-audit) |
 | DEV-06: accept and retain | Morgan records the P judgment and accepts the agreed objective's completion. | T and P retain their respective evidence and assessment context. The objective is completed; Alex's confirmed level stays at Level 1. | [Completion meaning](02-development.md#completion-claims), [Personnel levels](../personnel/02-people-and-relationships.md#confirmed-skill-levels) |
 | DEV-07: reuse in a later review | Casey initiates an authorized review including the accepted T/P judgments against matching unchanged requirements. | T/P satisfy those points without Alex retyping evidence or assessors approving them again. A new full-level confirmation still needs that review's explicit business approval. | [Reuse](02-development.md#assessment-reuse), [review inputs](02-reviews.md#review-input-assembly), [review case](02-reviews.md#business-completion-walkthrough) |
-| DEV-08: hand over unchanged pending work | Before completion, an authorized Growth coordinator assigns an eligible, permitted replacement objective approver. The agreement and pending claim are unchanged. | The replacement can review the pending claim without renewed agreement or employee resubmission. Mentoring and objective-approval responsibilities retain their separate assignments and readership. | [Approver handover](02-development.md#mentoring-and-approver-assignments) |
-| DEV-09: cancel unfinished work | Instead of completing the objective after DEV-04, Alex and the designated approver agree to cancel it with a reason. | Retain the T judgment, submitted evidence and history. Record cancellation rather than completion, and end obsolete objective actions/reminders. Cancellation supplies no full-level confirmation. | [Cancellation](02-development.md#objective-cancellation) |
+| DEV-08: hand over unchanged pending work | Before completion, an authorized Growth coordinator assigns an eligible, permitted replacement roadmap assessor. The agreement and pending claim are unchanged. | The replacement can review the pending claim without renewed agreement or employee resubmission. Mentoring and objective-approval responsibilities retain their separate assignments and readership. | [Approver handover](02-development.md#mentoring-and-approver-assignments) |
+| DEV-09: cancel unfinished work | Instead of completing the objective after DEV-04, Alex and an assigned assessor agree to cancel it with a reason. | Retain the T judgment, submitted evidence and history. Record cancellation rather than completion, and end obsolete objective actions/reminders. Cancellation supplies no full-level confirmation. | [Cancellation](02-development.md#objective-cancellation) |
 | DEV-10: track work without an approver | Before a mentor or approver is assigned, Alex records an objective, notes and evidence, then marks the work self-completed. | Planning and self-tracking work without an agreement request. The result remains visibly self-reported and creates no accepted rubric findings or confirmed level. Existing work can later be assessed without recreation. | [Planning/self-tracking](02-development.md#roadmap-planning-and-agreement) |
 | DEV-11: change reviewed source material | Alex requests an AI coverage check, then edits its notes before submitting a completion claim. Later, Alex edits notes used by an accepted claim. | The earlier AI check becomes outdated. The accepted judgment retains its exact submitted descriptions and evidence versions; later edits do not silently rewrite what Morgan assessed. | [AI review](02-development.md#ai-assistance), [evidence history](02-development.md#completion-claims) |
 
@@ -47,7 +47,7 @@ DEV-08 and DEV-09 are alternative branches before DEV-06. Repeat the ordinary au
 ## Remaining focused design
 
 - Detailed framework-maintenance permissions; the [direct publication flow](02-development.md#framework-publication) is agreed.
-- Detailed participant permissions; independent objective-approver account eligibility, [assignments/handover](02-development.md#mentoring-and-approver-assignments), [specialist approver access scope](02-development.md#objective-approver-access), [mentor roadmap readership](02-development.md#mentor-access) and [coordinator overview/content separation](02-development.md#coordinator-access) are agreed. Formal-review assessor eligibility remains separate design.
+- Detailed participant permissions; independent objective-approver account eligibility, [assignments/handover](02-development.md#mentoring-and-approver-assignments), [roadmap assessor access scope](02-development.md#objective-approver-access), [mentor roadmap readership](02-development.md#mentor-access) and [coordinator overview/content separation](02-development.md#coordinator-access) are agreed. Formal-review assessor eligibility remains separate design.
 - Detailed setup for the [required supporting organization, Personnel and participant workflows](02-first-use-scope.md#supporting-setup).
 - Evidence format/limit choices, detailed inbox presentation, delivery preferences and reminder timing; the [objective/claim inbox handoffs](02-development.md#inbox-handoffs) are agreed.
 - Supporting application behavior, module contracts and permissions needed to exercise the journey.

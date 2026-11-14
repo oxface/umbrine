@@ -24,7 +24,7 @@ import {
 import { mentoringApi, type Participant, type ParticipantKind, type ParticipantSet } from './api';
 import { ParticipantList } from './ParticipantList';
 import { AssignmentHistory } from './AssignmentHistory';
-import { ObjectiveApprovers } from '../objective-reviews/ObjectiveApprovers';
+import { RoadmapAssessors } from './RoadmapAssessors';
 
 export function ParticipantEditor({
   organizationSlug,
@@ -134,7 +134,7 @@ export function ParticipantEditor({
                   value: 'approvers',
                   label: reviewText(($) => $.assignment),
                   content: (
-                    <ObjectiveApprovers
+                    <RoadmapAssessors
                       organizationSlug={organizationSlug}
                       personSlug={personSlug}
                       userId={userId}

@@ -8,6 +8,8 @@ internal sealed class ObjectiveReview
     public Guid OrganizationId { get; set; }
     public Guid ObjectiveId { get; set; }
     public long Version { get; set; }
+
+    // Retained prior designation metadata; live decision authority comes only from roadmap assessors.
     public long AssignmentVersion { get; set; }
     public Guid? ApproverUserId { get; set; }
     public Guid? ApproverPersonId { get; set; }
@@ -21,12 +23,6 @@ internal sealed class ObjectiveReview
     internal void EnsureVersion(long version)
     {
         if (Version != version)
-            throw new GrowthConflictException();
-    }
-
-    internal void EnsureAssignment(long version)
-    {
-        if (AssignmentVersion != version)
             throw new GrowthConflictException();
     }
 

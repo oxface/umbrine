@@ -28,6 +28,8 @@ public static class GrowthDatabaseSetup
             GRANT SELECT, INSERT, UPDATE ON growth.roadmaps, growth.roadmap_objectives TO umbrine_customer;
             GRANT SELECT, INSERT, UPDATE ON growth.objective_reviews, growth.objective_claim_drafts TO umbrine_customer;
             GRANT SELECT, INSERT ON growth.objective_review_records TO umbrine_customer;
+            GRANT SELECT, INSERT, UPDATE ON growth.roadmap_assessor_sets TO umbrine_customer;
+            GRANT SELECT, INSERT, UPDATE, DELETE ON growth.roadmap_assessors TO umbrine_customer;
             GRANT SELECT, INSERT, UPDATE ON growth.roadmap_participant_sets TO umbrine_customer;
             GRANT SELECT, INSERT, UPDATE, DELETE ON growth.roadmap_participants TO umbrine_customer;
             GRANT SELECT, INSERT, UPDATE ON growth.historical_assessments TO umbrine_customer;

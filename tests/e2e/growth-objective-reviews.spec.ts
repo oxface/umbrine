@@ -207,24 +207,19 @@ test('Objective agreement and completion retain partial findings through return 
       name: 'Review Alex Mentor',
       exact: true,
     });
-    await assignments.getByRole('tab', { name: 'Objective approvers', exact: true }).click();
-    await assignments
-      .getByRole('row')
-      .filter({ hasText: objective.slug })
-      .getByRole('button', { name: 'Assign', exact: true })
-      .click();
+    await assignments.getByRole('tab', { name: 'Roadmap assessors', exact: true }).click();
     const assignmentForm = assignments
       .locator('form')
-      .filter({ has: coordinator.getByRole('combobox', { name: 'Choose approver', exact: true }) });
+      .filter({ has: coordinator.getByRole('combobox', { name: 'Choose assessor', exact: true }) });
     await assignmentForm
-      .getByRole('combobox', { name: 'Choose approver', exact: true })
+      .getByRole('combobox', { name: 'Choose assessor', exact: true })
       .fill('Review specialist');
     await coordinator.getByRole('option', { name: 'Review specialist', exact: true }).click();
     await assignmentForm.getByRole('button', { name: 'Assign', exact: true }).click();
-    await expect(assignments.getByRole('row').filter({ hasText: objective.slug })).toContainText(
-      'Review specialist',
-    );
-    await assignments.getByText('Approver history', { exact: true }).click();
+    await expect(
+      assignments.getByRole('listitem').filter({ hasText: 'Review specialist' }),
+    ).toBeVisible();
+    await assignments.getByText('Assessor history', { exact: true }).click();
     await expect(
       assignments.getByRole('article').filter({ hasText: 'Review specialist' }),
     ).toBeVisible();
@@ -238,7 +233,14 @@ test('Objective agreement and completion retain partial findings through return 
     await expect(own.getByText('Agreement requested', { exact: true })).toBeVisible();
     const reviewerPage = await specialist.newPage();
     await reviewerPage.goto(growthOrigin + root + '/reviews');
-    await reviewerPage.getByRole('link', { name: objective.content.title, exact: true }).click();
+    await expect(
+      reviewerPage.getByRole('link', { name: objective.content.title, exact: true }),
+    ).toBeVisible();
+    await reviewerPage.goto(
+      growthOrigin +
+        root +
+        `/shared-roadmaps/${subject.slug}?roadmap=${createdPlan.id}&tab=objectives&objective=${objective.slug}`,
+    );
     const review = reviewerPage.getByRole('dialog', { name: objective.content.title, exact: true });
     await review.getByRole('tab', { name: 'Assessment', exact: true }).click();
     await review
@@ -246,9 +248,9 @@ test('Objective agreement and completion retain partial findings through return 
       .fill('The activities and evidence expectations are agreed.');
     await review.getByRole('button', { name: 'Agree', exact: true }).click();
     await expect(review.getByText('Agreed', { exact: true }).first()).toBeVisible();
-    expect([403, 404]).toContain(
+    expect(
       (await specialist.request.get(`${api}/growth/shared-roadmaps/${subject.slug}`)).status(),
-    );
+    ).toBe(200);
     await own.getByRole('button', { name: 'Refresh', exact: true }).click();
     await expect(own.getByRole('region', { name: 'Completion draft', exact: true })).toBeVisible();
     await own
@@ -390,10 +392,14 @@ test('Objective agreement and completion retain partial findings through return 
     expect(plan.roadmap!.content.baselines).toHaveLength(0);
     await body(
       await owner.request.put(
-        `${api}/growth/mentoring/${subject.slug}/objectives/${objective.slug}/approver`,
+        `${api}/growth/mentoring/${subject.slug}/roadmaps/${createdPlan.id}/assessors`,
         {
           headers: ownerHeaders,
-          data: { userId: null, expectedAssignmentVersion: saved.assignmentVersion },
+          data: {
+            userId: ready.sessions.reader.userId,
+            isAssigned: false,
+            expectedVersion: saved.assignmentVersion,
+          },
         },
       ),
     );
@@ -401,7 +407,7 @@ test('Objective agreement and completion retain partial findings through return 
     await expect(
       reviewerPage
         .getByRole('alert')
-        .filter({ hasText: 'You do not have access to these reviews.' }),
+        .filter({ hasText: 'Access to this roadmap is no longer available.' }),
     ).toBeVisible();
     await expect(
       reviewerPage.getByRole('textbox', { name: 'Assessment explanation', exact: true }),

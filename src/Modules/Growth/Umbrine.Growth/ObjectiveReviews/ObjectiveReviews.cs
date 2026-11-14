@@ -14,20 +14,15 @@ namespace Umbrine.Growth.ObjectiveReviews;
 internal sealed partial class ObjectiveReviews(
     GrowthDbContext db,
     RoadmapFramework framework,
+    RoadmapAssessorDirectory assessors,
     RoadmapAuthorization owners,
     MentoringAccess mentoring,
     IPersonnelDirectory people,
     IBusinessPermissions permissions,
-    IBusinessResponsibilityReadiness readiness,
     IActorContextAccessor actors,
     GrowthAudit audit,
     TimeProvider clock
-)
-    : IMyObjectiveReviews,
-        IAssignedObjectiveReviews,
-        ISharedObjectiveReviews,
-        IObjectiveApprovers,
-        IMyObjectiveReviewWork
+) : IMyObjectiveReviews, IAssignedObjectiveReviews, ISharedObjectiveReviews, IMyObjectiveReviewWork
 {
     private async Task<RoadmapObjective> OwnObjectiveAsync(
         string slug,
@@ -91,11 +86,15 @@ internal sealed partial class ObjectiveReviews(
         var person = await ReviewerAsync(cancellationToken);
         return await (
                 from objective in db.RoadmapObjectives.AsNoTracking()
-                join review in db.ObjectiveReviews on objective.Id equals review.ObjectiveId
+                join roadmap in db.Roadmaps.AsNoTracking() on objective.RoadmapId equals roadmap.Id
                 where
                     objective.Slug == slug
-                    && review.ApproverUserId == person.UserId
-                    && review.ApproverPersonId == person.Id
+                    && roadmap.PersonId != person.Id
+                    && db.RoadmapAssessors.Any(a =>
+                        a.RoadmapId == roadmap.Id
+                        && a.UserId == person.UserId
+                        && a.PersonId == person.Id
+                    )
                 select objective
             ).SingleOrDefaultAsync(cancellationToken) ?? throw new GrowthNotFoundException();
     }
@@ -111,31 +110,17 @@ internal sealed partial class ObjectiveReviews(
         return new(userId, person.Id, person.DisplayName);
     }
 
-    private async Task<ObjectiveApprover?> ApproverAsync(
-        ObjectiveReview? review,
-        CancellationToken cancellationToken
-    )
-    {
-        if (review?.ApproverUserId is not { } userId || review.ApproverPersonId is not { } personId)
-            return null;
-        var current = await people.FindByUserAsync(userId, cancellationToken);
-        var ready =
-            current?.Id == personId
-            && await readiness.IsReadyAsync(
-                userId,
-                GrowthPermissions.ApproveAssignedObjectives,
-                cancellationToken
-            );
-        return new(new(userId, personId, review.ApproverName), ready);
-    }
-
     private async Task RequireReadyAsync(
-        ObjectiveReview review,
+        RoadmapObjective objective,
         CancellationToken cancellationToken
     )
     {
-        if ((await ApproverAsync(review, cancellationToken))?.IsReady != true)
-            throw new GrowthValidationException("growth.review.approver-not-ready");
+        if (
+            !(await assessors.GetAsync(objective.RoadmapId, cancellationToken)).Assessors.Any(x =>
+                x.IsReady
+            )
+        )
+            throw new GrowthValidationException("growth.review.assessor-not-ready");
     }
 
     private async Task<ObjectiveReviewDetail> DetailAsync(
@@ -150,11 +135,26 @@ internal sealed partial class ObjectiveReviews(
             .ObjectiveClaimDrafts.AsNoTracking()
             .SingleOrDefaultAsync(x => x.ObjectiveId == objective.Id, cancellationToken);
         var records = await RecordsAsync(objective.Id, cancellationToken);
+        var assignment = await assessors.GetAsync(objective.RoadmapId, cancellationToken);
+        var actor = await ActorAsync(cancellationToken);
+        var canDecide =
+            assignment.State == RoadmapState.Active
+            && assignment.Assessors.Any(x =>
+                x.Actor.UserId == actor.UserId && x.Actor.PersonId == actor.PersonId && x.IsReady
+            )
+            && await permissions.IsAllowedAsync(
+                GrowthPermissions.ApproveAssignedObjectives,
+                cancellationToken
+            )
+            && !await db.Roadmaps.AnyAsync(
+                x => x.Id == objective.RoadmapId && x.PersonId == actor.PersonId,
+                cancellationToken
+            );
         return new(
             objective.Slug,
             review?.Version ?? 0,
-            review?.AssignmentVersion ?? 0,
-            await ApproverAsync(review, cancellationToken),
+            assignment.Version,
+            assignment.Assessors,
             review?.Status ?? ObjectiveReviewStatus.Draft,
             review?.AgreedRequestId,
             review?.CurrentSubmissionId,
@@ -180,7 +180,8 @@ internal sealed partial class ObjectiveReviews(
                 .AnyAsync(
                     x => x.Id == objective.RoadmapId && x.State == RoadmapState.Closed,
                     cancellationToken
-                )
+                ),
+            canDecide
         );
     }
 
@@ -208,6 +209,7 @@ internal sealed partial class ObjectiveReviews(
             throw new GrowthConflictException();
         var review = await ObjectiveWriteLock.ReviewAsync(db, objective.Id, cancellationToken);
         await change(objective, review);
+        review ??= db.ObjectiveReviews.Local.SingleOrDefault(x => x.ObjectiveId == objective.Id);
         audit.Stage(
             "objective-review",
             objective.Id,
@@ -265,10 +267,10 @@ internal sealed partial class ObjectiveReviews(
         CancellationToken cancellationToken
     )
     {
-        var person = await mentoring.RequireAssignedAsync(personSlug, cancellationToken);
-        return await DetailAsync(
-            await PersonObjectiveAsync(person.Id, objectiveSlug, cancellationToken),
-            cancellationToken
-        );
+        await mentoring.RequireReaderAsync(cancellationToken);
+        var person = await mentoring.FindPersonAsync(personSlug, cancellationToken);
+        var objective = await PersonObjectiveAsync(person.Id, objectiveSlug, cancellationToken);
+        await mentoring.RequireRoadmapAsync(personSlug, objective.RoadmapId, cancellationToken);
+        return await DetailAsync(objective, cancellationToken);
     }
 }

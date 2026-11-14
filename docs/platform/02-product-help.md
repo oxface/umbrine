@@ -7,8 +7,8 @@ People can browse workflows across Organization, Personnel, Hiring and Growth in
 module groupings and filters organize the guides. Help does not depend on selecting an organization.
 Contextual question-mark controls link to that common destination and the relevant article/section.
 
-This is a separate frontend from Growth objective assistance and the agreed
-[Growth assignment simplification](../growth/02-development.md#roadmap-assessor-simplification).
+This is a separate frontend from Growth objective assistance and the delivered
+[Growth assignment model](../growth/02-development.md#roadmap-assessor-simplification).
 `apps/help` owns public routes and the common Markdown corpus. It reuses the shared reader,
 heading transform, controls and theme. Canonical article addresses are `/{module}/{article}`
 with stable section anchors, such as `/growth/planning#help-baseline`. The original Growth guides
@@ -83,8 +83,7 @@ in the static help bundle. Keep customer-facing and workforce-only guide discove
   the same catalogue containing all delivered modules' workflows.
 - Use a page's question-mark control to reach the relevant guide/section in that global reader.
 - Follow account setup, mentoring and objective review with two ordinary linked accounts,
-  using the documented commands and explicit business permissions. Readable objective references
-  belong to the separate Growth assignment increment.
+  using the documented commands and explicit business permissions. The coordinator assigns assessors once per roadmap; admitted users work with objective titles.
 - Understand who may make a decision, whether another assessor must also act, and what AI coverage means.
 - Read and navigate guides on desktop/mobile with keyboard focus and accessible control labels.
 - Detect missing/duplicate article identifiers, broken contextual destinations and invalid internal

@@ -8,6 +8,7 @@ import { RoadmapObjectives } from './RoadmapObjectives';
 import { Baselines } from './Baselines';
 import { RoadmapHistory } from './RoadmapHistory';
 import { SavedValue } from './SavedValue';
+import { RoadmapAssessorList } from '../mentoring/AssessorList';
 
 type PlanEditing = {
   disabled: boolean;
@@ -113,7 +114,21 @@ export function RoadmapWorkspace({
             </fieldset>
           ),
         },
-        { value: 'participants', label: t(($) => $.participants), content: participants },
+        {
+          value: 'participants',
+          label: t(($) => $.participants),
+          content: (
+            <div className="space-y-6">
+              {participants}
+              <RoadmapAssessorList
+                organizationSlug={organizationSlug}
+                userId={userId}
+                roadmapId={roadmapId}
+                personSlug={sharedPersonSlug}
+              />
+            </div>
+          ),
+        },
         {
           value: 'history',
           label: t(($) => $.historyTab),

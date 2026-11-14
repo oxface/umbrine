@@ -9,10 +9,10 @@ export default {
   'growth.roadmap.pending-reviews':
     'Resolve pending objective agreement and completion reviews before closing this roadmap.',
 
-  'growth.review.approver-not-ready':
-    'The designated approver needs an active linked account and objective approval permission.',
-  'growth.review.approver-unavailable':
-    'Choose another active linked person as the objective approver.',
+  'growth.review.assessor-not-ready':
+    'Assign at least one independent assessor with an active linked account and objective approval permission.',
+  'growth.review.assessor-unavailable':
+    'Choose another active linked person as the roadmap assessor.',
   'growth.review.agreement-incomplete':
     'Add a title, planned activities and evidence expectations before requesting agreement.',
   'growth.review.claim-invalid': 'Check the completion description and selected progress entries.',

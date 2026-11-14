@@ -4,32 +4,32 @@ import { formatDateTime, useTranslation } from '@umbrine/i18n';
 import { QueryContent } from '@umbrine/ui/components/query-content';
 import { CollectionPagination } from '@umbrine/ui/components/collection-pagination';
 import { mentoringApi } from './api';
-import { reviewApi } from '../objective-reviews/api';
+import { assessorsApi } from './assessors-api';
 
 export function AssignmentHistory({
   organizationSlug,
   personSlug,
   userId,
-  objectiveSlug,
+  roadmapId,
 }: {
   organizationSlug: string;
   personSlug: string;
   userId: string;
-  objectiveSlug?: string;
+  roadmapId?: string;
 }) {
   const { t } = useTranslation('mentoring');
   const { t: reviewText } = useTranslation('objectiveReviews');
   const [page, setPage] = useState({ pageIndex: 0, pageSize: 10 });
   const query = useQuery({
-    queryKey: objectiveSlug
-      ? ['growth-approver-history', userId, organizationSlug, personSlug, objectiveSlug, page]
+    queryKey: roadmapId
+      ? ['growth-assessor-history', userId, organizationSlug, personSlug, roadmapId, page]
       : ['growth-assignment-history', userId, organizationSlug, personSlug, page],
     queryFn: () =>
-      objectiveSlug
-        ? reviewApi.assignmentHistory(
+      roadmapId
+        ? assessorsApi.history(
             organizationSlug,
             personSlug,
-            objectiveSlug,
+            roadmapId,
             page.pageIndex,
             page.pageSize,
           )
@@ -44,12 +44,12 @@ export function AssignmentHistory({
           {data.items.map((entry) => {
             const details = object(entry.details);
             const snapshot = object(details.Snapshot);
-            const approver = object(object(snapshot.Approver).Actor);
+            const assessors = Array.isArray(snapshot.Assessors) ? snapshot.Assessors : [];
             const participants = Array.isArray(snapshot.Participants) ? snapshot.Participants : [];
             return (
               <article key={entry.id} className="space-y-3 rounded-xl border border-border p-4">
                 <h3>
-                  {objectiveSlug
+                  {roadmapId
                     ? reviewText(($) => $.assignmentChanged)
                     : t(($) =>
                         entry.action === 'roadmap-participant.added' ? $.added : $.removed,
@@ -65,11 +65,12 @@ export function AssignmentHistory({
                         : '',
                   })}
                 </p>
-                {objectiveSlug ? (
+                {roadmapId ? (
                   <p>
-                    {typeof approver.DisplayName === 'string'
-                      ? approver.DisplayName
-                      : reviewText(($) => $.unassigned)}
+                    {assessors
+                      .map((value) => object(object(value).Actor).DisplayName)
+                      .filter((name) => typeof name === 'string')
+                      .join(', ') || reviewText(($) => $.unassigned)}
                   </p>
                 ) : participants.length ? (
                   <ul>

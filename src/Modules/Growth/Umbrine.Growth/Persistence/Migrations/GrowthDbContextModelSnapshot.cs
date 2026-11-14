@@ -962,6 +962,61 @@ namespace Umbrine.Growth.Persistence.Migrations
                         .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
                 });
 
+            modelBuilder.Entity("Umbrine.Growth.Mentoring.RoadmapAssessorRow", b =>
+                {
+                    b.Property<Guid>("OrganizationId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("RoadmapId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<Guid>("PersonId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("OrganizationId", "RoadmapId", "UserId");
+
+                    b.HasIndex("OrganizationId", "UserId", "PersonId");
+
+                    b.ToTable("roadmap_assessors", "growth");
+
+                    b
+                        .HasAnnotation("Gloaming:TenantContextMember", "Umbrine.Growth.Persistence.GrowthDbContext, Umbrine.Growth, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null|Property|RequiredOrganization")
+                        .HasAnnotation("Gloaming:TenantOwnershipFilter", "OrganizationScope")
+                        .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
+                });
+
+            modelBuilder.Entity("Umbrine.Growth.Mentoring.RoadmapAssessorSetRow", b =>
+                {
+                    b.Property<Guid>("OrganizationId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("RoadmapId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.HasKey("OrganizationId", "RoadmapId");
+
+                    b.ToTable("roadmap_assessor_sets", "growth");
+
+                    b
+                        .HasAnnotation("Gloaming:TenantContextMember", "Umbrine.Growth.Persistence.GrowthDbContext, Umbrine.Growth, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null|Property|RequiredOrganization")
+                        .HasAnnotation("Gloaming:TenantOwnershipFilter", "OrganizationScope")
+                        .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
+                });
+
             modelBuilder.Entity("Umbrine.Growth.Mentoring.RoadmapParticipantRow", b =>
                 {
                     b.Property<Guid>("OrganizationId")
@@ -1681,6 +1736,24 @@ namespace Umbrine.Growth.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Umbrine.Growth.Mentoring.RoadmapAssessorRow", b =>
+                {
+                    b.HasOne("Umbrine.Growth.Mentoring.RoadmapAssessorSetRow", null)
+                        .WithMany("Assessors")
+                        .HasForeignKey("OrganizationId", "RoadmapId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Umbrine.Growth.Mentoring.RoadmapAssessorSetRow", b =>
+                {
+                    b.HasOne("Umbrine.Growth.Roadmaps.Roadmap", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId", "RoadmapId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Umbrine.Growth.Mentoring.RoadmapParticipantRow", b =>
                 {
                     b.HasOne("Umbrine.Growth.Mentoring.RoadmapParticipants", null)
@@ -1775,6 +1848,11 @@ namespace Umbrine.Growth.Persistence.Migrations
             modelBuilder.Entity("Umbrine.Growth.Framework.TargetProfileRevisionRow", b =>
                 {
                     b.Navigation("Requirements");
+                });
+
+            modelBuilder.Entity("Umbrine.Growth.Mentoring.RoadmapAssessorSetRow", b =>
+                {
+                    b.Navigation("Assessors");
                 });
 
             modelBuilder.Entity("Umbrine.Growth.Mentoring.RoadmapParticipants", b =>

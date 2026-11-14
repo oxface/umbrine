@@ -6,7 +6,6 @@ export type ReviewStatus = Schema['ObjectiveReviewStatus'];
 export type FindingDraft = Schema['ObjectiveFindingDraft'];
 export type ClaimDecision = Schema['ObjectiveClaimDecision'];
 export type ReviewSummary = Schema['ObjectiveReviewSummary'];
-export type Coordination = Schema['ObjectiveCoordinationSummary'];
 const root = '/api/organizations/{organizationSlug}/growth' as const;
 const own = `${root}/me/roadmap/objectives/{objectiveSlug}/review` as const;
 const assigned = `${root}/objective-reviews` as const;
@@ -14,21 +13,6 @@ const subject = (organizationSlug: string, objectiveSlug: string) => ({
   path: { organizationSlug, objectiveSlug },
 });
 export const reviewApi = {
-  assignmentHistory: (
-    organizationSlug: string,
-    personSlug: string,
-    objectiveSlug: string,
-    pageIndex: number,
-    pageSize: number,
-  ) =>
-    unwrap(
-      client.GET(`${root}/mentoring/{personSlug}/objectives/{objectiveSlug}/approver-history`, {
-        params: {
-          path: { organizationSlug, personSlug, objectiveSlug },
-          query: { pageIndex, pageSize },
-        },
-      }),
-    ),
   mine: (organizationSlug: string, objectiveSlug: string) =>
     unwrap(client.GET(own, { params: subject(organizationSlug, objectiveSlug) })),
   shared: (organizationSlug: string, personSlug: string, objectiveSlug: string) =>
@@ -107,29 +91,6 @@ export const reviewApi = {
     unwrap(
       client.GET(`${assigned}/{objectiveSlug}/history`, {
         params: { ...subject(organizationSlug, objectiveSlug), query: { pageIndex, pageSize } },
-      }),
-    ),
-  assignments: (
-    organizationSlug: string,
-    personSlug: string,
-    pageIndex: number,
-    pageSize: number,
-  ) =>
-    unwrap(
-      client.GET(`${root}/mentoring/{personSlug}/objectives`, {
-        params: { path: { organizationSlug, personSlug }, query: { pageIndex, pageSize } },
-      }),
-    ),
-  assign: (
-    organizationSlug: string,
-    personSlug: string,
-    objectiveSlug: string,
-    body: Schema['ChangeObjectiveApprover'],
-  ) =>
-    unwrap(
-      client.PUT(`${root}/mentoring/{personSlug}/objectives/{objectiveSlug}/approver`, {
-        params: { path: { organizationSlug, personSlug, objectiveSlug } },
-        body,
       }),
     ),
 };

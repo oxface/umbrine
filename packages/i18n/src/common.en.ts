@@ -48,7 +48,7 @@ export default {
   'library.columns': 'Columns',
 
   'permission.growth.roadmap.manage-own': 'Manage own Growth roadmap',
-  'permission.growth.mentoring.coordinate': 'Coordinate Growth mentors and readers',
+  'permission.growth.mentoring.coordinate': 'Coordinate Growth participants',
   'permission.growth.roadmap.view-assigned': 'View assigned Growth roadmaps',
   'customerApplications.growth': 'Growth',
   'permission.growth.framework.view': 'View Growth framework',

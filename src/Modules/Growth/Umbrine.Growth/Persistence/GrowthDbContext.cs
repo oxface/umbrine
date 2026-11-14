@@ -35,6 +35,8 @@ public sealed partial class GrowthDbContext(
     internal DbSet<RoadmapObjective> RoadmapObjectives => Set<RoadmapObjective>();
     internal DbSet<RoadmapParticipants> RoadmapParticipantSets => Set<RoadmapParticipants>();
     internal DbSet<RoadmapParticipantRow> RoadmapParticipants => Set<RoadmapParticipantRow>();
+    internal DbSet<RoadmapAssessorSetRow> RoadmapAssessorSets => Set<RoadmapAssessorSetRow>();
+    internal DbSet<RoadmapAssessorRow> RoadmapAssessors => Set<RoadmapAssessorRow>();
     internal DbSet<ObjectiveReview> ObjectiveReviews => Set<ObjectiveReview>();
     internal DbSet<ObjectiveClaimDraftRow> ObjectiveClaimDrafts => Set<ObjectiveClaimDraftRow>();
     internal DbSet<ObjectiveReviewRecord> ObjectiveReviewRecords => Set<ObjectiveReviewRecord>();
@@ -48,6 +50,20 @@ public sealed partial class GrowthDbContext(
     {
         modelBuilder.HasDefaultSchema("growth");
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(GrowthDbContext).Assembly);
+        modelBuilder
+            .Entity<RoadmapAssessorSetRow>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<RoadmapAssessorRow>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
         modelBuilder
             .Entity<ObjectiveReview>()
             .HasTenantOwnership(

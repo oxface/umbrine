@@ -42,8 +42,7 @@ internal sealed partial class SharedRoadmaps
     )> ReferencesAsync(string personSlug, CancellationToken cancellationToken)
     {
         var person = await access.RequireAssignedAsync(personSlug, cancellationToken);
-        var roadmaps = await db
-            .Roadmaps.AsNoTracking()
+        var roadmaps = await (await access.ReadableRoadmapsAsync(cancellationToken))
             .Where(x => x.PersonId == person.Id)
             .ToArrayAsync(cancellationToken);
         var roadmapIds = roadmaps.Select(x => x.Id).ToArray();

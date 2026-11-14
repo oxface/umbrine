@@ -6,8 +6,7 @@ The [global Help portal](../platform/02-product-help.md) records setup, mentor/r
 planning, objective-review and assistant workflows in its shared Markdown corpus. It distinguishes
 delivered eligibility/evidence checks from planned assessor capabilities and formal consolidation.
 Growth's question-mark controls open the corresponding public article/section in a new tab.
-The [roadmap-assessor simplification](02-development.md#roadmap-assessor-simplification) is separately
-agreed Growth work.
+The [roadmap-assessor simplification](02-development.md#roadmap-assessor-simplification) is implemented with any-one decision authority and separate person-wide mentoring readership.
 
 ## Reading order
 
@@ -22,7 +21,7 @@ agreed Growth work.
 | [03-historical-assessment-implementation.md](03-historical-assessment-implementation.md) | Delivered private external assessment sources, scoped experience claims, transcription corrections and retained history |
 | [03-mentoring-implementation.md](03-mentoring-implementation.md) | Coordinator-managed mentors/readers, scoped shared roadmap reads, participant visibility and live revocation |
 | [03-objective-assistance-implementation.md](03-objective-assistance-implementation.md) | Private objective drafting, completion preparation, source-pinned advisory coverage and explicit adoption |
-| [03-objective-review-implementation.md](03-objective-review-implementation.md) | Manual objective agreement, retained completion submissions/findings, scoped approvers, handover and Growth review work |
+| [03-objective-review-implementation.md](03-objective-review-implementation.md) | Manual objective agreement, retained completion submissions/findings, roadmap assessors, handover and Growth review work |
 | [03-personal-roadmap-implementation.md](03-personal-roadmap-implementation.md) | Delivered roadmap lifecycle/history, self-tracking, provisional baselines, pinned objectives, evidence and own-person authorization |
 | [03-framework-implementation.md](03-framework-implementation.md) | Delivered manual catalogue, tags, target profiles, revision pinning, authorization, audit and portal composition |
 | [03-first-internal-journey.md](03-first-internal-journey.md) | Delivered manual objective loop, ownership/access and assistance and remaining inbox/delivery and review interfaces |
