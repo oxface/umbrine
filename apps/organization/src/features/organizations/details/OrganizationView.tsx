@@ -1,3 +1,4 @@
+import { ContextHelp } from '@umbrine/app-shell/help';
 import type { ComponentProps } from 'react';
 import { useTranslation } from '@umbrine/i18n';
 import { Link } from '@tanstack/react-router';
@@ -77,7 +78,14 @@ function OrganizationDetails({ organizationSlug }: { organizationSlug: string })
           <p className="mb-2 text-xs font-medium uppercase tracking-widest text-muted-foreground">
             {t(($) => $['organizationView.organization'])}
           </p>
-          <h1 className="mb-2 wrap-break-word">{data.name}</h1>
+          <div className="flex items-start gap-2">
+            <h1 className="mb-2 wrap-break-word">{data.name}</h1>
+            <ContextHelp
+              article="organization/access"
+              section="permissions"
+              label={t(($) => $['organizationView.organization'])}
+            />
+          </div>
           <p className="mb-0 text-sm">
             {t(($) => $['organizationView.manageYourOrganizationSSettingsAndAccess'])}
           </p>

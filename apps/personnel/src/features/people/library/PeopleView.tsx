@@ -1,3 +1,4 @@
+import { ContextHelp } from '@umbrine/app-shell/help';
 import { PlusIcon } from 'lucide-react';
 import { useTranslation } from '@umbrine/i18n';
 import { useNavigate } from '@tanstack/react-router';
@@ -44,7 +45,14 @@ export function PeopleView({ organizationSlug }: { organizationSlug: string }) {
           <p className="mb-2 text-xs font-medium uppercase tracking-widest text-muted-foreground">
             {t(($) => $['peopleView.personnel'])}
           </p>
-          <h1 className="mb-2">{t(($) => $['peopleView.people'])}</h1>
+          <div className="flex items-start gap-2">
+            <h1 className="mb-2">{t(($) => $['peopleView.people'])}</h1>
+            <ContextHelp
+              article="personnel/people"
+              section="profiles"
+              label={t(($) => $['peopleView.people'])}
+            />
+          </div>
           <p className="mb-0 text-sm">
             {t(($) => $['peopleView.preparePersonRecordsIndependentlyOfAccountsAndOrganization'])}
           </p>

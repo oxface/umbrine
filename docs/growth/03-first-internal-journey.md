@@ -59,6 +59,22 @@ change restarts agreement/review for that objective. Accepting the objective cha
 Personnel skill level. These manual operations are implemented; later PPR carry-forward
 still needs its own matching, consolidation and approval contracts.
 
+## Immediate next slice
+
+The [global Help portal](../platform/02-product-help.md) supplies one public reader/catalogue,
+with contextual links and Markdown guides across modules. Hosted browser acceptance remains pending.
+
+Separately, the selected next Growth business increment is
+[readable objectives and roadmap assessor assignment](02-development.md#roadmap-assessor-simplification).
+It removes the routine technical-reference exchange and per-objective designation from the intended
+employee–mentor journey. The selected policy assigns assessors to one particular roadmap and lets any one
+eligible assessor decide; person-wide mentoring readership remains separate. The actual decision
+maker and source revision remain attributable, and competing decisions require stale-state handling.
+The current manual approval operations remain until that implementation; Help guides must distinguish
+the delivered assignment flow from the selected upcoming roadmap-assessor behavior.
+The [help renderer comparison](../architecture/03-ui-and-calendar.md#markdown-workflow-help) recommends
+the existing Markdown/UI stack used by the separate public Help frontend.
+
 ## Remaining release interfaces
 
 | Dependency | Needed interaction and current limit |

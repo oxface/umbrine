@@ -13,7 +13,9 @@
     "./portal-menu": "./src/PortalNavigationMenu.tsx",
     "./query-client": "./src/query-client.ts",
     "./route-error": "./src/PortalRouteError.tsx",
-    "./account-menu": "./src/PortalAccountMenu.tsx"
+    "./account-menu": "./src/PortalAccountMenu.tsx",
+    "./help": "./src/help.tsx",
+    "./help-destination": "./src/help-destination.ts"
   },
   "peerDependencies": {
     "react": "19.3.1",

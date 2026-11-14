@@ -1,3 +1,4 @@
+import { ContextHelp } from '@umbrine/app-shell/help';
 import { Navigate, useNavigate } from '@tanstack/react-router';
 import { RefreshCwIcon, PlusIcon } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -67,9 +68,14 @@ export function RoadmapView({
   });
   return (
     <div className="space-y-6">
-      <h1>
-        {t(($) => (showHistory || query.data?.roadmap?.state === 'closed' ? $.roadmaps : $.title))}
-      </h1>
+      <div className="flex items-start gap-2">
+        <h1>
+          {t(($) =>
+            showHistory || query.data?.roadmap?.state === 'closed' ? $.roadmaps : $.title,
+          )}
+        </h1>
+        <ContextHelp label={t(($) => $.title)} article="growth/planning" section="target" />
+      </div>
       <p>{t(($) => $.intro)}</p>
       <ErrorMessage error={access.query.error ?? create.error} />
       {!access.query.isPending && !access.query.error && !access.allowed && (

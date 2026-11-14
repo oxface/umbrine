@@ -3,7 +3,13 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { readFile, rm } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
-import { organizationOrigin, personnelOrigin, hiringOrigin, growthOrigin } from './environment';
+import {
+  organizationOrigin,
+  personnelOrigin,
+  hiringOrigin,
+  growthOrigin,
+  helpOrigin,
+} from './environment';
 import { expectNoHorizontalOverflow } from './layout';
 import type { components } from '../../packages/api-client/src/generated/api';
 const execute = promisify(execFile);
@@ -46,6 +52,16 @@ test('Growth framework shares authoring tables and forms, preserves pinned revis
       const root = `/organizations/${ready.organizationSlug}`;
       const prefix = `/api${root}/growth`;
       await page.goto(growthOrigin + root + '/tags');
+      const [guide] = await Promise.all([
+        context.waitForEvent('page'),
+        page
+          .getByRole('link', { name: 'Help with Tags (opens in a new tab)', exact: true })
+          .click(),
+      ]);
+      await expect(guide).toHaveURL(helpOrigin + '/growth/framework#help-tags');
+      await expect(guide.locator('#help-tags')).toBeInViewport();
+      await expect(page).toHaveURL(growthOrigin + root + '/tags');
+      await guide.close();
       await page.getByRole('button', { name: 'New tag', exact: true }).click();
       await page.getByLabel('Tag name', { exact: true }).fill('Hard');
       await page.getByLabel('Group (optional)', { exact: true }).fill('Kind');

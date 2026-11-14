@@ -1,3 +1,4 @@
+import { ContextHelp } from '@umbrine/app-shell/help';
 import { RecordTabs } from '@umbrine/ui/components/record-tabs';
 import { QueryContent } from '@umbrine/ui/components/query-content';
 import { AssessmentReadiness } from './AssessmentReadiness';
@@ -86,7 +87,14 @@ function AssessmentEditor({
   const editor = useAssessmentEditor(organizationSlug, userId, initial);
   return (
     <>
-      <h1 className="wrap-break-word">{editor.values.content.title || t(($) => $.untitled)}</h1>
+      <div className="flex items-start gap-2">
+        <h1 className="wrap-break-word">{editor.values.content.title || t(($) => $.untitled)}</h1>
+        <ContextHelp
+          label={t(($) => $.title)}
+          article="growth/assessment-history"
+          section="record"
+        />
+      </div>
       <p className="text-sm">{t(($) => $.sourceBoundary)}</p>
       <EditorStatus
         dirty={editor.dirty}

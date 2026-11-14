@@ -26,10 +26,19 @@ public static class UmbrineTopology
         var personnelPortal = CustomerApplications.AddPersonnelPortal(builder, server, profile);
         var hiringPortal = CustomerApplications.AddHiringPortal(builder, server, profile);
         var growthPortal = CustomerApplications.AddGrowthPortal(builder, server, profile);
+        var helpPortal = CustomerApplications.AddHelpPortal(builder, profile);
+        helpPortal.WithEnvironment(
+            "VITE_ORGANIZATION_ORIGIN",
+            organizationPortal.GetEndpoint("http", KnownNetworkIdentifiers.LocalhostNetwork)
+        );
         foreach (
             var portal in new[] { organizationPortal, personnelPortal, hiringPortal, growthPortal }
         )
         {
+            portal.WithEnvironment(
+                "VITE_HELP_ORIGIN",
+                helpPortal.GetEndpoint("http", KnownNetworkIdentifiers.LocalhostNetwork)
+            );
             portal.WithEnvironment(
                 "VITE_ORGANIZATION_ORIGIN",
                 organizationPortal.GetEndpoint("http", KnownNetworkIdentifiers.LocalhostNetwork)
@@ -66,6 +75,10 @@ public static class UmbrineTopology
             "operator-portal",
             "apps/operator",
             profile.OperatorPortalHttpsPort
+        );
+        operatorPortal.WithEnvironment(
+            "VITE_HELP_ORIGIN",
+            helpPortal.GetEndpoint("http", KnownNetworkIdentifiers.LocalhostNetwork)
         );
 
         Mail.Configure(builder, worker, organizationPortal, profile);

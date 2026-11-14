@@ -1,3 +1,4 @@
+import { ContextHelp } from '@umbrine/app-shell/help';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { PlusIcon } from 'lucide-react';
@@ -40,7 +41,14 @@ export function ProfilesView({ organizationSlug }: { organizationSlug: string })
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="mb-2">{t(($) => $.profiles)}</h1>
+          <div className="flex items-start gap-2">
+            <h1 className="mb-2">{t(($) => $.profiles)}</h1>
+            <ContextHelp
+              label={t(($) => $.profiles)}
+              article="growth/framework"
+              section="profiles"
+            />
+          </div>
           <p className="m-0 text-sm">{t(($) => $.profilesDescription)}</p>
         </div>
         {permissions.maintain && (

@@ -1,3 +1,4 @@
+import { ContextHelp } from '@umbrine/app-shell/help';
 import { Navigate } from '@tanstack/react-router';
 import { RoadmapHeading } from '../roadmap/RoadmapHeading';
 import { RoadmapArchive } from '../roadmap/RoadmapArchive';
@@ -65,7 +66,14 @@ export function SharedRoadmapView({
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0 flex-1">
-          <h1>{t(($) => $.sharedRoadmaps)}</h1>
+          <div className="flex items-start gap-2">
+            <h1>{t(($) => $.sharedRoadmaps)}</h1>
+            <ContextHelp
+              label={t(($) => $.sharedRoadmaps)}
+              article="growth/mentoring"
+              section="shared-work"
+            />
+          </div>
           <p>{t(($) => $.readOnlyHelp)}</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">

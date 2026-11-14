@@ -16,6 +16,7 @@ pnpm-lock.yaml
 .playwright-cli/
 # Documentation has its own review workflow; format source/configuration in this slice.
 docs/
+**/features/help/content/**/*.md
 README.md
 src/Umbrine.Server/wwwroot/
 

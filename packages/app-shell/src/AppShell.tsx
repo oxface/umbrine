@@ -5,6 +5,7 @@ import './style.css';
 import { ThemeSwitcher } from './ThemeSwitcher';
 import type { ContentLayout } from './content-layout';
 import { TooltipProvider } from '@umbrine/ui/components/tooltip';
+import { ContextHelp } from './help';
 
 export function AppShell({
   brand,
@@ -13,6 +14,7 @@ export function AppShell({
   organizationNavigation,
   portalNavigation,
   footer,
+  activity = <PortalActivityIndicator />,
   children,
   contentLayout = 'standard',
 }: {
@@ -22,6 +24,7 @@ export function AppShell({
   organizationNavigation?: ReactNode;
   portalNavigation?: ReactNode;
   footer?: ReactNode;
+  activity?: ReactNode;
   children: ReactNode;
   contentLayout?: ContentLayout;
 }) {
@@ -47,7 +50,8 @@ export function AppShell({
             </nav>
           )}
           <div data-testid="topbar-account" className="account flex items-center gap-3">
-            <PortalActivityIndicator />
+            {activity}
+            <ContextHelp />
             <ThemeSwitcher />
             {account}
           </div>

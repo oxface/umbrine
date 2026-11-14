@@ -1,3 +1,4 @@
+import { ContextHelp } from '@umbrine/app-shell/help';
 import { useQuery } from '@tanstack/react-query';
 import { useTable, type ColumnDef } from '@tanstack/react-table';
 import { UsersIcon, RefreshCwIcon } from 'lucide-react';
@@ -97,7 +98,14 @@ export function MentoringView({
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1>{t(($) => $.mentoring)}</h1>
+          <div className="flex items-start gap-2">
+            <h1>{t(($) => $.mentoring)}</h1>
+            <ContextHelp
+              label={t(($) => $.mentoring)}
+              article="growth/mentoring"
+              section="assign"
+            />
+          </div>
           <p>{t(($) => $.mentoringHelp)}</p>
         </div>
         {access.coordinate && (

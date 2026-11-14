@@ -47,7 +47,14 @@ Dated skill ratings from previous assessments used to begin development planning
 A development goal within a person's roadmap, with planned activities and evidence expectations. It may target selected points from one or more skill-level rubrics or a custom development need.
 
 **Objective approver**:
-A person designated to agree a roadmap objective's planned work and evidence expectations and to accept or return its completion claims.
+A person who records agreement on a roadmap objective's planned work/evidence or accepts or returns
+its completion claim.
+
+**Roadmap assessor**:
+A person assigned to assess objectives within one particular roadmap, independently of the employee.
+Any one assigned assessor can make an objective's agreement or completion decision; the actual
+decision maker remains attributable. This responsibility is distinct from a formal performance
+review's designated assessor.
 
 **Completion claim**:
 An employee's submission that an agreed roadmap objective has been completed, supported by a description and evidence.
@@ -122,4 +129,4 @@ The approved consolidated assessments for individual skills, together with aggre
 An assignment between a mentor and mentee for supporting development, which can continue across project assignments.
 
 **Growth coordinator**:
-A person authorized to manage mentoring assignments and designate objective approvers within Growth.
+A person authorized to manage mentoring, readership and assessment assignments within Growth.

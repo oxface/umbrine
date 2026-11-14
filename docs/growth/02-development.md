@@ -80,6 +80,65 @@ Authorized Growth coordinators can see mentor/objective-approver assignments and
 
 Detailed roadmap and evidence access requires a separately granted read permission. Coordination authority does not itself grant that readership. Source-specific permissions and assessment feedback-release boundaries continue to apply.
 
+### Roadmap assessor simplification
+
+**Selected next Growth business slice; not implemented.** Replace routine objective-by-objective approver
+designation with explicit assessor participation for one identified roadmap. Any one eligible
+assessor can agree planned work or accept/return a completion submission for an objective in that
+roadmap; approval from every assessor is not required. The preceding assignment rules describe
+the delivered model until this change is implemented. Formal PPR contribution/consolidation
+remains a separate workflow.
+
+The employee should identify work by its title, with a short readable reference only when useful.
+Raw objective slugs and a copy/paste exchange with a coordinator are not the business workflow.
+Show objective titles only to actors already admitted to that content. Remove the routine
+per-objective coordination table instead of granting objective-title access to every coordinator.
+
+Selected behavior:
+
+- The coordinator adds authorized independent assessors once for a specific roadmap. Every such assessor
+  can review its objectives without another objective-specific designation. Mentors can also be
+  assessors through an explicit assignment; the person-level mentoring relationship alone does
+  not supply it. Readers do not acquire decision authority. Keep skill/tag capability declarations
+  advisory rather than introducing a skill-by-skill authorization matrix.
+- Assessor admission permits the selected roadmap and the ordinary saved material needed to assess
+  its objectives. It does not grant access to other roadmaps, private assistant conversations,
+  external historical assessment sources or HR/formal-review feedback. Existing mentor/reader
+  relationships continue to govern person-wide active/history readership separately. Closed
+  roadmaps remain read-only.
+- Retain the two distinct human decisions: agreement on planned work/evidence and acceptance or
+  return of the submitted completion. Saving or self-completion does not trigger either decision.
+  Consider batch agreement as a UI convenience only after preserving each objective's exact
+  submitted scope and attributable decision; it is not a prerequisite for removing repetitive assignment.
+- Keep one durable decision for a particular pending request/submission revision, attributed to
+  the actual actor. The first valid decision resolves that pending request for all assessors.
+  Another assessor may handle a later step or resubmission. Competing decisions must detect the
+  changed revision/status and require reload; introducing a separate claim/reservation workflow
+  is unnecessary. Removing or replacing an assessor preserves valid agreements, pending submissions
+  and earlier decisions rather than forcing unchanged work through agreement again.
+- Keep coordinator-managed assignment, live membership/account-link/permission checks and the
+  employee's inability to formally approve their own work. An assessor relationship identifies
+  permitted scope; the applicable business permission remains necessary.
+- Starting a new roadmap requires new explicit assessor assignments; the previous roadmap's
+  assignments do not carry over automatically. Granting a broad assessor
+  relationship must not silently convert a prior objective-only assignment into authority to read
+  or decide unrelated work. Preserve earlier decisions, source snapshots and actual actor attribution.
+- Keep objective acceptance, accepted point findings and officially confirmed skill levels distinct.
+  This simplification does not introduce formal PPR or update Personnel proficiency automatically.
+
+For example, Alex has Morgan and Taylor participating as assessors on roadmap A. Morgan agrees
+an objective by title. Alex then submits completion evidence, and Taylor accepts it. Both decisions
+retain their actual actors; Morgan does not need to approve Taylor's acceptance. A competing
+decision against that same pending revision fails as stale. Neither assessor automatically
+receives assessment authority for Alex's next roadmap B, while Morgan's separate mentoring
+relationship can continue to provide history access.
+
+The [dedicated global Help slice](../platform/02-product-help.md) separately owns the shared
+reader, catalogue and contextual links across portals. Record the final assignment policy,
+agreement/completion steps and coverage meanings there, with question-mark links from the
+participant, objective and review workspaces. The guide must explain the implemented policy;
+it must not present these proposed changes as available before they ship.
+
 ## Rubric coverage
 
 A roadmap can plan coverage of all or selected points within a skill-level rubric. An objective can target points from one or more rubrics, including different skills. One objective may address several points, and one point may require work across several objectives or activities. Planned activities and evidence expectations explain how the employee intends to address those points.

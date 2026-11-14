@@ -14,6 +14,7 @@ Shared product behavior, admission/availability and cross-application convention
 | [02-data-and-content.md](02-data-and-content.md) | Attachments, required baseline imports/repeat corrections and IMP acceptance cases, export direction, definition history and removal |
 | [02-ai-assistance.md](02-ai-assistance.md) | Core AI direction, manual/AI-assisted authoring, saved context, refinement/resumption, private dialogue, human authority and inference privacy/funding |
 | [02-shared-conventions.md](02-shared-conventions.md) | Interaction, contextual people selection, independent assessments, language, calendars, views, service and audit expectations |
+| [02-product-help.md](02-product-help.md) | Dedicated global Markdown Help slice, shared catalogue/reader, contextual controls, article ownership and acceptance |
 
 ## Ownership and dependencies
 

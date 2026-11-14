@@ -1,3 +1,4 @@
+import { ContextHelp } from '@umbrine/app-shell/help';
 import { useTranslation } from '@umbrine/i18n';
 import { Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
@@ -114,9 +115,16 @@ function PersonEditor({
           <p className="mb-2 text-xs font-medium uppercase tracking-widest text-muted-foreground">
             {t(($) => $['personView.personnel'])}
           </p>
-          <h1 className="mb-2 wrap-break-word">
-            {editor.recorded?.displayName || t(($) => $['personView.personDraft'])}
-          </h1>
+          <div className="flex items-start gap-2">
+            <h1 className="mb-2 wrap-break-word">
+              {editor.recorded?.displayName || t(($) => $['personView.personDraft'])}
+            </h1>
+            <ContextHelp
+              article="personnel/people"
+              section="account-links"
+              label={t(($) => $['personView.people'])}
+            />
+          </div>
           <p className="mb-0 text-sm">
             {t(
               ($) =>

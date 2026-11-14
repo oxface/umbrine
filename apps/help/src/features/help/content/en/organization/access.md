@@ -1,0 +1,39 @@
+# Invite people and configure access
+
+Bring colleagues into the organization and give them the business permissions their work needs.
+
+## Invite a colleague {#invitations}
+
+1. Open the organization in **Organization** and choose **Membership**.
+2. Enter the colleague's sign-in email and send an invitation.
+3. The colleague opens the invitation and accepts it while signed in with that email.
+
+Sending an invitation does not create membership. An accepted invitation creates membership;
+it does not create a Personnel profile or assign business permissions.
+
+## Assign business roles {#permissions}
+
+An authorized permissions manager opens **Permissions → Roles**, creates or edits a role, selects
+its permissions and assigns members. A role is an organization-defined bundle of permissions.
+Use **Direct grants** for individual exceptions when useful.
+
+Permissions from active roles and direct grants add together. Clearing one source leaves other
+sources in effect. An inactive role grants no permissions. A role name or job title alone does not
+establish a person's business relationship to an employee or record.
+
+Technical administration, permission-grant authority and business permissions are distinct. For
+example, a Growth coordinator can manage assignments without automatically reading everyone's
+development notes.
+
+## Connect a Personnel record {#people}
+
+When a workflow needs employee identity, follow [People and account links](/personnel/people).
+Contact email text does not establish that link. Membership, a Personnel link and a workflow
+assignment each have their own purpose.
+
+## When access is missing {#troubleshooting}
+
+Check that the intended account is signed in, the correct organization is selected, membership is
+active and the required business permission is granted. For assigned work, check the current
+business relationship as well. [Growth setup](/getting-started/accounts#help-permissions) gives
+a concrete example for employee, mentor and coordinator permissions.

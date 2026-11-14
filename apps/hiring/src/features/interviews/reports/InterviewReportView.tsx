@@ -1,3 +1,4 @@
+import { ContextHelp } from '@umbrine/app-shell/help';
 import {
   Breadcrumb,
   BreadcrumbList,
@@ -171,7 +172,14 @@ function ReportRecord({
             </BreadcrumbItem>
           </BreadcrumbList>
         </Breadcrumb>
-        <h1 className="m-0">{initial.interview.candidateName}</h1>
+        <div className="flex min-w-0 items-start gap-2">
+          <h1 className="m-0">{initial.interview.candidateName}</h1>
+          <ContextHelp
+            article="hiring/assessment"
+            section="publication"
+            label={t(($) => $['interviews.title'])}
+          />
+        </div>
         <p className="m-0 text-muted-foreground">
           {initial.interview.openingName} · {t(($) => $['report.assessment'])}
         </p>

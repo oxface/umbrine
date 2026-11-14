@@ -1,3 +1,4 @@
+import { ContextHelp } from '@umbrine/app-shell/help';
 import type { ReactNode } from 'react';
 import { useTranslation } from '@umbrine/i18n';
 import { Badge } from '@umbrine/ui/components/badge';
@@ -59,7 +60,14 @@ export function ObjectiveWorkspace({
   const { t: reviewText } = useTranslation('objectiveReviews');
   return (
     <div className="space-y-4">
-      <Badge variant="secondary">{t(($) => $[objective.state])}</Badge>
+      <div className="flex items-center justify-between gap-2">
+        <Badge variant="secondary">{t(($) => $[objective.state])}</Badge>
+        <ContextHelp
+          label={reviewText(($) => $.assessment)}
+          article="growth/objective-review"
+          section="agreement"
+        />
+      </div>
       <RecordTabs
         label={objective.content.title || t(($) => $.untitled)}
         keepMounted
