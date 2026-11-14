@@ -8,6 +8,7 @@ import type { Objective } from '../roadmap/api';
 import { reviewApi, reviewKey, type ReviewScope } from './api';
 import { OwnAssessment } from './OwnAssessment';
 import { ReviewHistory, AgreementSnapshot } from './ReviewHistory';
+import { AttachedCoverage } from '../objective-assistance/AttachedCoverage';
 import { ReviewDecision } from './ReviewDecision';
 
 export function ObjectiveAssessment({
@@ -137,6 +138,7 @@ export function ObjectiveAssessment({
               <ReviewDecision
                 organizationSlug={organizationSlug}
                 objectiveSlug={objective.slug}
+                objective={objective}
                 userId={userId}
                 review={review}
                 onSaved={refresh}
@@ -148,6 +150,13 @@ export function ObjectiveAssessment({
               />
             )}
             {scope.kind === 'shared' && <p className="text-sm">{t(($) => $.readonly)}</p>}
+            <AttachedCoverage
+              sourceVersion={`${objective.version}:${review.version}:${review.claimDraft.version}`}
+              organizationSlug={organizationSlug}
+              userId={userId}
+              objectiveSlug={objective.slug}
+              scope={scope.kind === 'own' ? { kind: 'own', purpose: 'Completion' } : scope}
+            />
             <ReviewHistory
               organizationSlug={organizationSlug}
               objectiveSlug={objective.slug}

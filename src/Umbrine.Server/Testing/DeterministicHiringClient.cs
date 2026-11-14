@@ -23,6 +23,8 @@ internal sealed class DeterministicHiringClient : IHiringChatClientFactory
         )
         {
             cancellationToken.ThrowIfCancellationRequested();
+            if (ObjectiveAssistanceFixtureResponses.IsObjectiveAssistance(messages))
+                return Task.FromResult(ObjectiveAssistanceFixtureResponses.Respond(messages));
             if (TextFormattingFixtureResponses.IsFormatting(messages))
                 return Task.FromResult(TextFormattingFixtureResponses.Respond(messages));
             if (InterviewPreparationFixtureResponses.IsPreparation(messages))

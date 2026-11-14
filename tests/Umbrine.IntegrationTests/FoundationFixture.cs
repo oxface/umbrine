@@ -207,6 +207,7 @@ public sealed class FoundationFixture : IAsyncLifetime
         );
         services.AddScoped<IInferenceAllowance, InferenceAllowance>();
         services.AddSingleton<IHiringChatClientFactory>(InferenceClients);
+        services.AddSingleton<Umbrine.Inference.IInferenceChatClients>(InferenceClients);
         AddProtection(services);
         services.AddSingleton<IInvitationRecipient>(new TestRecipient(verifiedEmail));
         if (clock is not null)

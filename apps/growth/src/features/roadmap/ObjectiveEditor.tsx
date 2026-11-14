@@ -1,3 +1,6 @@
+import { useState } from 'react';
+import { ObjectiveAssistant } from '../objective-assistance/ObjectiveAssistant';
+import { roadmapApi } from './api';
 import { ObjectiveWorkspace } from './ObjectiveWorkspace';
 import { useTranslation } from '@umbrine/i18n';
 import { FormTextField } from '@umbrine/ui/components/form-text-field';
@@ -20,7 +23,8 @@ export function ObjectiveEditor({
   readOnly?: boolean;
 }) {
   const { t } = useTranslation('roadmap');
-  const editor = useObjectiveEditor(organizationSlug, userId, initial, readOnly);
+  const [applying, setApplying] = useState(false);
+  const editor = useObjectiveEditor(organizationSlug, userId, initial, readOnly || applying);
   const editable = editor.editable && !editor.reloading;
   const retainedDraft = editor.dirty || editor.pending || !!editor.error;
   return (
@@ -41,7 +45,7 @@ export function ObjectiveEditor({
         readOnly={readOnly}
         objective={{ ...editor.record, content: editor.content }}
         reviewActionsDisabled={
-          editor.dirty || editor.pending || !!editor.save.error || !!editor.error
+          applying || editor.dirty || editor.pending || !!editor.save.error || !!editor.error
         }
         editing={editable ? { baselines, onChange: editor.update } : undefined}
         progressActions={
@@ -50,7 +54,7 @@ export function ObjectiveEditor({
               organizationSlug={organizationSlug}
               userId={userId}
               record={editor.record}
-              disabled={editor.dirty || editor.pending || !!editor.save.error}
+              disabled={applying || editor.dirty || editor.pending || !!editor.save.error}
               onAction={(action) => editor.action.mutate(action)}
             />
           )
@@ -58,6 +62,23 @@ export function ObjectiveEditor({
         details={
           readOnly && !retainedDraft ? undefined : (
             <div className="grid gap-5">
+              {!readOnly && (
+                <ObjectiveAssistant
+                  organizationSlug={organizationSlug}
+                  userId={userId}
+                  objective={editor.record}
+                  scope={{ kind: 'own', purpose: 'Objective' }}
+                  disabled={
+                    applying || editor.dirty || editor.pending || !!editor.error || !editor.editable
+                  }
+                  onApplying={setApplying}
+                  onApplied={async () =>
+                    editor.replaceFromSavedRecord(
+                      await roadmapApi.objective(organizationSlug, initial.slug),
+                    )
+                  }
+                />
+              )}
               <editor.form.Field name="content.title">
                 {(field) => (
                   <FormTextField

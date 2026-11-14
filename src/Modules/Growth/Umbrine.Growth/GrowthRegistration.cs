@@ -6,6 +6,7 @@ using Umbrine.Growth.Auditing;
 using Umbrine.Growth.Contracts;
 using Umbrine.Growth.Framework;
 using Umbrine.Growth.Mentoring;
+using Umbrine.Growth.ObjectiveAssistance;
 using Umbrine.Growth.ObjectiveReviews;
 using Umbrine.Growth.Persistence;
 using Umbrine.Growth.Roadmaps;
@@ -38,6 +39,18 @@ public static class GrowthRegistration
         );
         services.AddSingleton(
             new BusinessPermissionDefinition(GrowthPermissions.ViewAssignedRoadmaps)
+        );
+        services.AddScoped<ObjectiveAssistanceSources>();
+        services.AddScoped<ObjectiveAssistanceRunner>();
+        services.AddScoped<ObjectiveAssistanceConversations>();
+        services.AddScoped<IMyObjectiveAssistance>(provider =>
+            provider.GetRequiredService<ObjectiveAssistanceConversations>()
+        );
+        services.AddScoped<IAssignedObjectiveAssistance>(provider =>
+            provider.GetRequiredService<ObjectiveAssistanceConversations>()
+        );
+        services.AddScoped<ISharedObjectiveAssistance>(provider =>
+            provider.GetRequiredService<ObjectiveAssistanceConversations>()
         );
         services.AddScoped<MentoringAccess>();
         services.AddSingleton(

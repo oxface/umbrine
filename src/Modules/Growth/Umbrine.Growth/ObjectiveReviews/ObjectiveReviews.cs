@@ -90,7 +90,7 @@ internal sealed partial class ObjectiveReviews(
     {
         var person = await ReviewerAsync(cancellationToken);
         return await (
-                from objective in db.RoadmapObjectives
+                from objective in db.RoadmapObjectives.AsNoTracking()
                 join review in db.ObjectiveReviews on objective.Id equals review.ObjectiveId
                 where
                     objective.Slug == slug

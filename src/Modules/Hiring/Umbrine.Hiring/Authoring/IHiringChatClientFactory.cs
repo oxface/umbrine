@@ -1,9 +1,5 @@
-using Microsoft.Extensions.AI;
+using Umbrine.Inference;
 
 namespace Umbrine.Hiring.Authoring;
 
-public interface IHiringChatClientFactory
-{
-    bool IsAvailable { get; }
-    IChatClient Create(string model);
-}
+public interface IHiringChatClientFactory : IInferenceChatClients { }

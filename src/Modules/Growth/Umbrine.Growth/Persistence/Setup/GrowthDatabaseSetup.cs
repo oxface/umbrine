@@ -34,6 +34,8 @@ public static class GrowthDatabaseSetup
             GRANT SELECT, INSERT, UPDATE, DELETE ON growth.assessment_participants, growth.assessment_skills,
                 growth.assessment_skill_contributions, growth.assessment_experience_claims,
                 growth.assessment_conclusions, growth.assessment_reported_summaries TO umbrine_customer;
+            GRANT SELECT, INSERT, UPDATE ON growth.objective_assistance_conversations TO umbrine_customer;
+            GRANT SELECT, INSERT ON growth.objective_assistance_results, growth.agent_checkpoints, growth.agent_history, growth.conversation_entries TO umbrine_customer;
             GRANT SELECT, INSERT ON growth.history TO umbrine_customer;
             """,
             connection

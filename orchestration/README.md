@@ -42,8 +42,8 @@ solution folder, with standard `Properties/launchSettings.json` files. Open that
 in VS Code/C# Dev Kit for project-aware editing and navigation. Runnable backend projects
 are explicit AppHost project references; the SDK generates their typed `Projects.*` metadata.
 Manual sessions use the pinned npm CLI; automated tests use the matching native testing package. Aspire CLI 13.6.4 requires
-a plain central `Aspire.Hosting.AppHost` version (`13.6.4`); exact-range syntax such as
-`[13.6.4]` builds but fails CLI version parsing. Dependency locks fix the resolved version.
+a plain central `Aspire.Hosting.AppHost` version (currently `13.6.5`); exact-range syntax
+failed CLI version parsing in the observed 13.6.4 run. Dependency locks fix the resolved version.
 
 `packages.lock.json` remains required for the AppHosts, native test project and shared library. These are
 current NuGet dependency locks regenerated for the SDK projects, not file-based remnants.

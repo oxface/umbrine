@@ -1,0 +1,50 @@
+using Microsoft.Agents.AI;
+using Microsoft.Agents.AI.Compaction;
+using Microsoft.Extensions.AI;
+using Umbrine.Inference;
+
+namespace Umbrine.Inference.Authoring;
+
+/// <summary>Bounds assistant working history independently of the visible conversation's lifetime.</summary>
+public static class AgentHistoryPolicy
+{
+    private const int MaximumWorkingTokens = 131072;
+
+    /// <summary>Caps stored user turns independently of working-context compaction and inference allowance.</summary>
+    public const int MaximumConversationTurns = 100;
+
+    /// <summary>Admits the complete current input using the same native token estimate as history compaction.</summary>
+    /// <remarks>Rejects oversized input without truncating it. This estimate excludes retained history, static instructions and tool schemas.</remarks>
+    public static ChatMessage CreateInputMessage(string serializedInput) =>
+        AgentInputAdmission.CreateMessage(serializedInput);
+
+    /// <summary>Creates a native reducer that retains recent complete user turns, including their tool exchanges.</summary>
+    /// <remarks>
+    /// Retains up to 24 turns, reducing sooner above 128K estimated history tokens while preserving
+    /// the newest two turns. This is a retention threshold, not a hard limit on a single request or
+    /// an in-flight tool loop. Reduction makes no model calls and never edits the visible transcript.
+    /// </remarks>
+    public static IChatReducer CreateReducer()
+    {
+#pragma warning disable MAAI001 // Native compaction is experimental in the pinned MAF version.
+        return new SlidingWindowCompactionStrategy(
+            CompactionTriggers.Any(
+                CompactionTriggers.TurnsExceed(24),
+                CompactionTriggers.TokensExceed(MaximumWorkingTokens)
+            ),
+            minimumPreservedTurns: 2
+        ).AsChatReducer();
+#pragma warning restore MAAI001
+    }
+
+    public static ChatHistoryProvider CreateInMemoryProvider() =>
+        new InMemoryChatHistoryProvider(
+            new()
+            {
+                ChatReducer = CreateReducer(),
+                ReducerTriggerEvent = InMemoryChatHistoryProviderOptions
+                    .ChatReducerTriggerEvent
+                    .AfterMessageAdded,
+            }
+        );
+}

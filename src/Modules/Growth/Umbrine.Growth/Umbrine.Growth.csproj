@@ -1,6 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <InternalsVisibleTo Include="Umbrine.InferenceTests" />
     <PackageReference Include="Gloaming.ActorIdentity" />
+    <PackageReference Include="Gloaming.Agents.EntityFrameworkCore" />
+    <PackageReference Include="Gloaming.Agents.Workflows" />
+    <PackageReference Include="Gloaming.Agents.Workflows.EntityFrameworkCore" />
+    <PackageReference Include="Gloaming.Conversations.EntityFrameworkCore" />
+    <ProjectReference Include="../../../Umbrine.Inference/Umbrine.Inference.csproj" />
     <PackageReference Include="Gloaming.Tenancy" />
     <PackageReference Include="Gloaming.Persistence.EntityFrameworkCore" />
     <PackageReference Include="Gloaming.Auditing.EntityFrameworkCore" />

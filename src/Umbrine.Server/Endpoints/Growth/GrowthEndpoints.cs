@@ -31,6 +31,7 @@ internal static class GrowthEndpoints
         MentoringEndpoints.Map(framework.MapGroup("/mentoring"));
         SharedRoadmapEndpoints.Map(framework.MapGroup("/shared-roadmaps"));
         ObjectiveReviewEndpoints.Map(framework);
+        ObjectiveAssistanceEndpoints.Map(framework);
         MyRoadmapsEndpoints.Map(framework.MapGroup("/me/roadmaps"));
         var roadmap = framework.MapGroup("/me/roadmap");
         roadmap

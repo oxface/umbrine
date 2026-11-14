@@ -175,6 +175,30 @@
       "umbrine.contracts": {
         "type": "Project"
       },
+      "umbrine.growth": {
+        "type": "Project",
+        "dependencies": {
+          "Gloaming.ActorIdentity": "[1.0.0-local.1793799717115.g3b793e78, 1.0.0-local.1793799717115.g3b793e78]",
+          "Gloaming.Agents.EntityFrameworkCore": "[1.0.0-local.1793799717115.g3b793e78, 1.0.0-local.1793799717115.g3b793e78]",
+          "Gloaming.Agents.Workflows": "[1.0.0-local.1793799717115.g3b793e78, 1.0.0-local.1793799717115.g3b793e78]",
+          "Gloaming.Agents.Workflows.EntityFrameworkCore": "[1.0.0-local.1793799717115.g3b793e78, 1.0.0-local.1793799717115.g3b793e78]",
+          "Gloaming.Auditing.EntityFrameworkCore": "[1.0.0-local.1793799717115.g3b793e78, 1.0.0-local.1793799717115.g3b793e78]",
+          "Gloaming.Conversations.EntityFrameworkCore": "[1.0.0-local.1793799717115.g3b793e78, 1.0.0-local.1793799717115.g3b793e78]",
+          "Gloaming.Persistence.EntityFrameworkCore": "[1.0.0-local.1793799717115.g3b793e78, 1.0.0-local.1793799717115.g3b793e78]",
+          "Gloaming.Tenancy": "[1.0.0-local.1793799717115.g3b793e78, 1.0.0-local.1793799717115.g3b793e78]",
+          "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.3, 10.0.3]",
+          "Umbrine.Access.Contracts": "[1.0.0, )",
+          "Umbrine.Growth.Contracts": "[1.0.0, )",
+          "Umbrine.Inference": "[1.0.0, )",
+          "Umbrine.Personnel.Contracts": "[1.0.0, )"
+        }
+      },
+      "umbrine.growth.contracts": {
+        "type": "Project",
+        "dependencies": {
+          "Umbrine.Contracts": "[1.0.0, )"
+        }
+      },
       "umbrine.hiring": {
         "type": "Project",
         "dependencies": {
@@ -205,6 +229,7 @@
         "dependencies": {
           "Gloaming.Auditing.EntityFrameworkCore": "[1.0.0-local.1793799717115.g3b793e78, 1.0.0-local.1793799717115.g3b793e78]",
           "Microsoft.Agents.AI.OpenAI": "[1.26.0, 1.26.0]",
+          "Microsoft.Agents.AI.Workflows": "[1.26.0, 1.26.0]",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.3, 10.0.3]",
           "OpenAI": "[2.14.0, 2.14.0]",
           "Umbrine.Contracts": "[1.0.0, )"

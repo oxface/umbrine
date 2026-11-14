@@ -137,4 +137,4 @@ generic shared UI package.
 handover, capability readiness/revocation, independent authority, tenant/CSRF boundaries,
 concurrent resubmission/decision and audit rollback. The browser journey covers coordinator,
 employee and specialist operation of the shared desktop/mobile panels. Complete DEV journey
-acceptance still requires the deferred assistant, delivery and later-review integration.
+acceptance includes the [objective assistant](03-objective-assistance-implementation.md); delivery, later-review integration and browser acceptance remain open.

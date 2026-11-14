@@ -1,0 +1,89 @@
+using System.Text.Json;
+using Gloaming.Conversations.EntityFrameworkCore;
+using Umbrine.Growth.Contracts;
+using Umbrine.Growth.Persistence;
+
+namespace Umbrine.Growth.ObjectiveAssistance;
+
+/// <summary>Growth's private visible payloads, in the caller's locked conversation transaction.</summary>
+/// <remarks>Append flushes tracked changes without committing. Native stores own sequence and append-only enforcement.</remarks>
+internal sealed class ObjectiveAssistanceTranscript(
+    GrowthDbContext db,
+    ObjectiveAssistanceConversationRow row
+)
+{
+    private readonly EfConversationTranscript<GrowthDbContext> store = new(
+        db,
+        db.RequiredOrganizationKey,
+        row.Id.ToString("D")
+    );
+
+    internal Task AppendAsync(
+        string type,
+        string text,
+        ObjectiveAssistanceProposal? proposal,
+        DateTimeOffset at,
+        CancellationToken cancellationToken
+    ) =>
+        store.AppendAsync(
+            Guid.CreateVersion7(at),
+            type,
+            1,
+            JsonSerializer.SerializeToElement(
+                new Payload(
+                    text,
+                    proposal,
+                    row.Model,
+                    row.Deployment,
+                    ObjectiveAssistanceAgent.PromptVersion
+                ),
+                JsonSerializerOptions.Web
+            ),
+            at,
+            cancellationToken
+        );
+
+    internal async Task<ObjectiveAssistanceMessage[]> ReadAsync(CancellationToken cancellationToken)
+    {
+        var messages = new List<ObjectiveAssistanceMessage>();
+        long cursor = 0;
+        while (true)
+        {
+            var page = await store.ReadAsync(cursor, cancellationToken: cancellationToken);
+            if (page.Count == 0)
+                return messages.ToArray();
+            foreach (var entry in page)
+            {
+                if (
+                    entry.SchemaVersion != 1
+                    || entry.Type is not ("instruction" or "proposal" or "activity")
+                )
+                    throw new InvalidOperationException("Unknown Growth transcript payload.");
+                var payload =
+                    JsonSerializer.Deserialize<Payload>(entry.Payload, JsonSerializerOptions.Web)
+                    ?? throw new InvalidOperationException("Missing Growth transcript payload.");
+                messages.Add(
+                    new(
+                        entry.Id,
+                        entry.Type == "instruction" ? "user"
+                            : entry.Type == "proposal" ? "assistant"
+                            : "activity",
+                        payload.Text,
+                        payload.Proposal,
+                        entry.OccurredAt
+                    )
+                );
+            }
+
+            cursor = page[^1].Sequence;
+        }
+    }
+
+    private sealed record Payload(
+        string Text,
+        ObjectiveAssistanceProposal? Proposal,
+        string Model,
+        string Deployment,
+        string PromptVersion
+    );
+}
