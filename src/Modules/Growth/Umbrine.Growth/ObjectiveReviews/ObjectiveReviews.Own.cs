@@ -18,10 +18,17 @@ internal sealed partial class ObjectiveReviews
             async (objective, existing) =>
             {
                 await RequireOwnerAsync(objective, cancellationToken);
-                var review = RequireReview(existing);
+                var review =
+                    existing
+                    ?? new ObjectiveReview
+                    {
+                        OrganizationId = db.RequiredOrganization,
+                        ObjectiveId = objective.Id,
+                        Status = ObjectiveReviewStatus.Draft,
+                    };
                 review.EnsureVersion(request.ExpectedVersion);
                 objective.EnsureVersion(request.ExpectedObjectiveVersion);
-                await RequireReadyAsync(review, cancellationToken);
+                await RequireReadyAsync(objective, cancellationToken);
                 if (
                     review.Status
                         is not (
@@ -41,6 +48,8 @@ internal sealed partial class ObjectiveReviews
                     || string.IsNullOrWhiteSpace(scope.EvidenceExpectations)
                 )
                     throw new GrowthValidationException("growth.review.agreement-incomplete");
+                if (existing is null)
+                    db.ObjectiveReviews.Add(review);
                 var id = Guid.CreateVersion7(clock.GetUtcNow());
                 Record(
                     objective,
@@ -134,7 +143,7 @@ internal sealed partial class ObjectiveReviews
                 var review = RequireReview(existing);
                 review.EnsureVersion(request.ExpectedVersion);
                 objective.EnsureVersion(request.ExpectedObjectiveVersion);
-                await RequireReadyAsync(review, cancellationToken);
+                await RequireReadyAsync(objective, cancellationToken);
                 if (
                     review.AgreedRequestId is not { } agreementId
                     || review.Status

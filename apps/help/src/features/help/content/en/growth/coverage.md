@@ -31,8 +31,8 @@ for every linked point or establish full-level proficiency.
 
 ## Who can assess {#eligibility}
 
-Today, eligibility requires active organization membership, the correct account-to-person link,
-an explicit objective designation, approval permission and independence from the employee.
+Eligibility requires active organization membership, the correct account-to-person link,
+an explicit assignment to that roadmap, approval permission and independence from the employee.
 The system does not infer expertise from a title, mentor relationship or skill level.
 
 Skill/tag-based assessment capability declarations are planned. They will help suggest participants

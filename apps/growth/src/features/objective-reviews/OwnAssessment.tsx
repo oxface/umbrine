@@ -76,7 +76,7 @@ export function OwnAssessment({
               disabled ||
               command.isPending ||
               fetching ||
-              !review.approver?.isReady ||
+              !review.assessors.some((item) => item.isReady) ||
               objective.state === 'cancelled'
             }
             onClick={() => command.mutate({ kind: 'agreement' })}
@@ -95,7 +95,7 @@ export function OwnAssessment({
           busy={command.isPending}
           disabled={disabled || terminal}
           terminal={terminal}
-          submitBlocked={fetching || !canSubmit || !review.approver?.isReady}
+          submitBlocked={fetching || !canSubmit || !review.assessors.some((item) => item.isReady)}
           onSaved={async () => {
             await client.invalidateQueries({
               queryKey: reviewKey(userId, organizationSlug, objective.slug, { kind: 'own' }),

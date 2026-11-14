@@ -207,7 +207,12 @@ internal sealed class ObjectiveAssistanceSources(
             kind == ObjectiveAssistanceKind.Objective ? objective.Version : 0,
             draft?.Version ?? 0,
             review?.Version ?? 0,
-            review?.AssignmentVersion ?? 0,
+            await db
+                .RoadmapAssessorSets.AsNoTracking()
+                .Where(x => x.RoadmapId == objective.RoadmapId)
+                .Select(x => (long?)x.Version)
+                .SingleOrDefaultAsync(cancellationToken)
+                ?? 0,
             new(
                 kind == ObjectiveAssistanceKind.Objective ? null : agreement?.Id,
                 kind == ObjectiveAssistanceKind.SubmittedClaim ? submission?.Id : null,

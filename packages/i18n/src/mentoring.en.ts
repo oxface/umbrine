@@ -3,14 +3,14 @@ export default {
     'Access to this roadmap is no longer available. Refresh to check your current access.',
   mentoring: 'Mentoring',
   mentoringHelp:
-    'Coordinate mentors and readers. Assignment does not grant editing or approval authority.',
+    'Coordinate mentors, readers and roadmap assessors. Each responsibility also needs its business permission.',
   sharedRoadmaps: 'Shared roadmaps',
-  sharedHelp: 'Follow saved development plans shared with you as a mentor or reader.',
+  sharedHelp: 'Follow development plans shared with you as a mentor, reader or roadmap assessor.',
   participants: 'Participants',
   participantsHelp:
     'Your Growth coordinator manages who can follow this roadmap. Private assistant conversations stay private.',
   permissionHelp:
-    'Participants also need the assigned-roadmap read permission. Assignment alone does not grant access.',
+    'Mentors and readers need roadmap read permission; assessors need objective approval permission. Assignment supplies scope, not permission.',
   noParticipants: 'No mentors or readers assigned yet.',
   noAccess: 'You do not have permission to open this area.',
   empty: 'No people match this search.',
@@ -20,6 +20,7 @@ export default {
   employee: 'Employee',
   person: 'Person',
   mentor: 'Mentor',
+  assessor: 'Assessor',
   reader: 'Reader',
   mentors: 'Mentors',
   readers: 'Readers',
@@ -49,9 +50,10 @@ export default {
   cancel: 'Cancel',
   refresh: 'Refresh',
   close: 'Close',
-  readOnly: 'Read only',
+  readOnly: 'Plan read only',
   sharedWith: 'Roadmap for {{name}}',
-  readOnlyHelp: 'Follow saved development plans, objectives and evidence.',
+  readOnlyHelp:
+    'Follow saved development plans, objectives and evidence. Assigned assessors can make decisions in Assessment.',
   history: 'Assignment history',
   added: 'Participant added',
   removed: 'Participant removed',

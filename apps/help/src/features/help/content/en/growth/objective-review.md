@@ -2,22 +2,19 @@
 
 Agree what an objective should accomplish, then submit the completed work for a human decision.
 
-## Set up the approver {#assignment}
+## Set up assessors {#assignment}
 
-In the current implementation, a coordinator designates an approver for each objective in
-**Mentoring → Manage → Objective approvers**. The employee can find the objective reference in its
-**Assessment** tab. The approver must be someone other than the employee, with an active linked
-account and **Approve assigned Growth objectives** permission. A mentor can also be the approver.
+A coordinator assigns assessors once in **Mentoring → Manage → Roadmap assessors**. Select the roadmap by date and status, then choose an eligible person and **Assign**. The employee sees their assessors under **My roadmap → Participants** and in an objective's **Assessment** tab.
 
-The next assignment increment will replace this reference exchange with assessor assignments for
-one roadmap. Any one eligible assessor will be able to decide; every assessor will not have to approve.
-For now, use the per-objective designation above.
+An assessor must be someone other than the employee, with an active linked account and **Approve assigned Growth objectives** permission. A mentor can also be an assessor through this explicit assignment. Any one eligible assessor can decide; every assessor does not have to approve. Objectives are shown by title in **Shared roadmaps** and **My reviews**.
+
+New roadmaps need their own assignments. Removing an assessor preserves valid agreements and pending submissions. Another assigned assessor can continue without repeating unchanged work.
 
 ## Agree the planned work {#agreement}
 
 1. The employee saves the planned activities, evidence expectations and requirement links.
 2. In **Assessment**, the employee chooses **Request agreement**.
-3. The approver opens **My reviews**, reads the submitted plan and chooses **Agree** or **Return**
+3. An assessor opens **My reviews** or the objective in **Shared roadmaps**, reads the submitted plan and chooses **Agree** or **Return**
    with an explanation.
 
 Saving an objective does not request agreement. Substantial changes to agreed work or its requirement
@@ -36,9 +33,9 @@ not submit it.
 
 ## Accept or return {#decision}
 
-The approver reviews the submitted snapshot, adds requirement findings and chooses **Accept** or
+Any one eligible assessor reviews the submitted snapshot, adds requirement findings and chooses **Accept** or
 **Return** with an explanation. A return keeps the objective open. Improve the work and **Resubmit**;
-earlier demonstrated findings can be explicitly retained under the same agreement.
+earlier demonstrated findings can be explicitly retained under the same agreement. Another assigned assessor can decide the next submission. If two people decide the same revision, the first valid decision wins and the other must reload.
 
 Acceptance freezes the agreed objective work. It does not create findings for unassessed rubric
 points, confirm a whole skill level, update Personnel proficiency or complete a formal performance review.

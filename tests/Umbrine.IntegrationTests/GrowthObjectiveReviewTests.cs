@@ -121,17 +121,7 @@ public sealed partial class GrowthObjectiveReviewTests(FoundationFixture fixture
         await using var old = fixture.Services(setup.Reviewer, setup.Organization.Id);
         var previous = old.GetRequiredService<IAssignedObjectiveReviews>();
         await previous.GetAsync(setup.Objective.Slug, Token);
-        await using (var scope = fixture.Services(setup.Owner, setup.Organization.Id))
-        {
-            await scope
-                .GetRequiredService<IObjectiveApprovers>()
-                .ChangeAsync(
-                    setup.Person.Slug,
-                    setup.Objective.Slug,
-                    new(setup.Replacement, submitted.AssignmentVersion),
-                    Token
-                );
-        }
+        await ReplaceAssessorAsync(setup, setup.Replacement);
 
         await Assert.ThrowsAsync<GrowthNotFoundException>(() =>
             previous.GetAsync(setup.Objective.Slug, Token)
@@ -160,28 +150,31 @@ public sealed partial class GrowthObjectiveReviewTests(FoundationFixture fixture
         await using (var coordinator = fixture.Services(setup.Owner, setup.Organization.Id))
         {
             var history = await coordinator
-                .GetRequiredService<IObjectiveApprovers>()
-                .HistoryAsync(setup.Person.Slug, setup.Objective.Slug, new(), Token);
-            Assert.Equal(2, history.TotalCount);
+                .GetRequiredService<IRoadmapAssessors>()
+                .HistoryAsync(setup.Person.Slug, setup.Objective.RoadmapId, new(), Token);
+            Assert.Equal(3, history.TotalCount);
             Assert.Contains(
                 history.Items,
                 entry =>
                     entry
                         .Details.GetProperty("Snapshot")
-                        .GetProperty("Approver")
-                        .GetProperty("Actor")
-                        .GetProperty("UserId")
-                        .GetGuid() == setup.Reviewer
+                        .GetProperty("Assessors")
+                        .EnumerateArray()
+                        .Any(x =>
+                            x.GetProperty("Actor").GetProperty("UserId").GetGuid() == setup.Reviewer
+                        )
             );
             Assert.Contains(
                 history.Items,
                 entry =>
                     entry
                         .Details.GetProperty("Snapshot")
-                        .GetProperty("Approver")
-                        .GetProperty("Actor")
-                        .GetProperty("UserId")
-                        .GetGuid() == setup.Replacement
+                        .GetProperty("Assessors")
+                        .EnumerateArray()
+                        .Any(x =>
+                            x.GetProperty("Actor").GetProperty("UserId").GetGuid()
+                            == setup.Replacement
+                        )
             );
             Assert.All(
                 history.Items,
@@ -268,52 +261,64 @@ public sealed partial class GrowthObjectiveReviewTests(FoundationFixture fixture
     }
 
     [Fact]
-    public async Task ObjectiveReview_SpecialistAdmission_SeparatesCoordinationReadershipAndApprovalWithLiveReadiness()
+    public async Task Unit_RoadmapAssessorAdmission_SeparatesCoordinationReadershipAndApprovalWithLiveReadiness()
     {
         var setup = await SetupAsync();
         await using var admin = fixture.Services(setup.Owner, setup.Organization.Id);
-        var coordinate = admin.GetRequiredService<IObjectiveApprovers>();
+        var coordinate = admin.GetRequiredService<IRoadmapAssessors>();
         var metadata = Assert.Single(
             (await coordinate.ListAsync(setup.Person.Slug, new(), Token)).Items
         );
-        Assert.Equal(setup.Objective.Slug, metadata.ObjectiveSlug);
-        Assert.True(metadata.Approver!.IsReady);
+        Assert.Equal(setup.Objective.RoadmapId, metadata.RoadmapId);
+        var set = await coordinate.GetAsync(setup.Person.Slug, metadata.RoadmapId, Token);
+        Assert.True(Assert.Single(set.Assessors).IsReady);
         var extra = await admin
             .GetRequiredService<IMyRoadmap>()
-            .CreateObjectiveAsync(
-                (await admin.GetRequiredService<IMyRoadmap>().GetAsync(Token)).Roadmap!.Id,
-                Token
-            );
-        var noOp = await coordinate.ChangeAsync(setup.Person.Slug, extra.Slug, new(null, 0), Token);
-        Assert.Equal(0, noOp.AssignmentVersion);
-        var assignedExtra = await coordinate.ChangeAsync(
+            .CreateObjectiveAsync(metadata.RoadmapId, Token);
+        var noOp = await coordinate.ChangeAsync(
             setup.Person.Slug,
-            extra.Slug,
-            new(setup.Replacement, 0),
+            metadata.RoadmapId,
+            new(setup.Reviewer, true, set.Version),
             Token
         );
-        Assert.Equal(1, assignedExtra.AssignmentVersion);
+        Assert.Equal(set.Version, noOp.Version);
+        await Assert.ThrowsAsync<GrowthConflictException>(() =>
+            coordinate.ChangeAsync(
+                setup.Person.Slug,
+                metadata.RoadmapId,
+                new(setup.Reviewer, true, 0),
+                Token
+            )
+        );
         await Assert.ThrowsAsync<GrowthValidationException>(() =>
             coordinate.ChangeAsync(
                 setup.Person.Slug,
-                setup.Objective.Slug,
-                new(setup.Owner, metadata.AssignmentVersion),
+                metadata.RoadmapId,
+                new(setup.Owner, true, set.Version),
                 Token
             )
         );
         await using var reviewer = fixture.Services(setup.Reviewer, setup.Organization.Id);
         var assigned = reviewer.GetRequiredService<IAssignedObjectiveReviews>();
+        await assigned.GetAsync(extra.Slug, Token);
         Assert.Single((await assigned.ListAsync(new(), "rollback", Token)).Items);
         await assigned.SkillAsync(setup.Objective.Slug, setup.SkillSlug, 1, Token);
-        await Assert.ThrowsAsync<AccessDeniedException>(() =>
-            reviewer.GetRequiredService<ISharedRoadmaps>().GetAsync(setup.Person.Slug, Token)
+        Assert.Equal(
+            metadata.RoadmapId,
+            (
+                await reviewer
+                    .GetRequiredService<ISharedRoadmaps>()
+                    .GetAsync(setup.Person.Slug, Token)
+            )
+                .Roadmap!
+                .Id
         );
         await Assert.ThrowsAsync<AccessDeniedException>(() =>
             reviewer.GetRequiredService<IMyRoadmap>().GetAsync(Token)
         );
         await Assert.ThrowsAsync<AccessDeniedException>(() =>
             reviewer
-                .GetRequiredService<IObjectiveApprovers>()
+                .GetRequiredService<IRoadmapAssessors>()
                 .ListAsync(setup.Person.Slug, new(), Token)
         );
         var unrelated = await admin.GetRequiredService<ISkills>().CreateAsync(Token);
@@ -331,25 +336,36 @@ public sealed partial class GrowthObjectiveReviewTests(FoundationFixture fixture
                 Token
             );
         Assert.False(
-            (
-                await admin
-                    .GetRequiredService<IMyObjectiveReviews>()
-                    .GetAsync(setup.Objective.Slug, Token)
-            )
-                .Approver!
+            Assert
+                .Single(
+                    (
+                        await admin
+                            .GetRequiredService<IMyObjectiveReviews>()
+                            .GetAsync(setup.Objective.Slug, Token)
+                    ).Assessors
+                )
                 .IsReady
         );
         await Assert.ThrowsAsync<AccessDeniedException>(() =>
             assigned.GetAsync(setup.Objective.Slug, Token)
         );
+        await Assert.ThrowsAsync<AccessDeniedException>(() =>
+            reviewer
+                .GetRequiredService<ISharedRoadmaps>()
+                .GetRoadmapAsync(setup.Person.Slug, metadata.RoadmapId, Token)
+        );
         await Assert.ThrowsAsync<GrowthValidationException>(() =>
             admin
                 .GetRequiredService<IMyObjectiveReviews>()
-                .RequestAgreementAsync(
-                    setup.Objective.Slug,
-                    new(metadata.AssignmentVersion, setup.Objective.Version),
-                    Token
-                )
+                .RequestAgreementAsync(setup.Objective.Slug, new(0, setup.Objective.Version), Token)
+        );
+        await Assert.ThrowsAsync<GrowthValidationException>(() =>
+            coordinate.ChangeAsync(
+                setup.Person.Slug,
+                metadata.RoadmapId,
+                new(setup.Reviewer, true, set.Version),
+                Token
+            )
         );
         var readiness = admin.GetRequiredService<IBusinessResponsibilityReadiness>();
         Assert.False(
@@ -362,8 +378,8 @@ public sealed partial class GrowthObjectiveReviewTests(FoundationFixture fixture
         Assert.False(await readiness.IsReadyAsync(setup.Replacement, "unknown.permission", Token));
         await coordinate.ChangeAsync(
             setup.Person.Slug,
-            setup.Objective.Slug,
-            new(setup.Replacement, metadata.AssignmentVersion),
+            metadata.RoadmapId,
+            new(setup.Replacement, true, set.Version),
             Token
         );
         await using var replacement = fixture.Services(setup.Replacement, setup.Organization.Id);
@@ -545,15 +561,28 @@ public sealed partial class GrowthObjectiveReviewTests(FoundationFixture fixture
         var own = await admin
             .GetRequiredService<IMyObjectiveReviews>()
             .GetAsync(setup.Objective.Slug, Token);
-        Assert.False(own.Approver!.IsReady);
-        await admin
-            .GetRequiredService<IObjectiveApprovers>()
-            .ChangeAsync(
+        Assert.False(Assert.Single(own.Assessors).IsReady);
+        var assignments = admin.GetRequiredService<IRoadmapAssessors>();
+        await Assert.ThrowsAsync<GrowthValidationException>(() =>
+            assignments.ChangeAsync(
                 setup.Person.Slug,
-                setup.Objective.Slug,
-                new(setup.Reviewer, own.AssignmentVersion),
+                setup.Objective.RoadmapId,
+                new(setup.Reviewer, true, own.AssignmentVersion),
                 Token
-            );
+            )
+        );
+        var removed = await assignments.ChangeAsync(
+            setup.Person.Slug,
+            setup.Objective.RoadmapId,
+            new(setup.Reviewer, false, own.AssignmentVersion),
+            Token
+        );
+        await assignments.ChangeAsync(
+            setup.Person.Slug,
+            setup.Objective.RoadmapId,
+            new(setup.Reviewer, true, removed.Version),
+            Token
+        );
         Assert.Equal(
             setup.Objective.Slug,
             (await assigned.GetAsync(setup.Objective.Slug, Token)).Objective.Slug
@@ -781,8 +810,8 @@ public sealed partial class GrowthObjectiveReviewTests(FoundationFixture fixture
             Token
         );
         await scope
-            .GetRequiredService<IObjectiveApprovers>()
-            .ChangeAsync(person.Slug, objective.Slug, new(reviewer, 0), Token);
+            .GetRequiredService<IRoadmapAssessors>()
+            .ChangeAsync(person.Slug, objective.RoadmapId, new(reviewer, true, 0), Token);
         return new(
             subject,
             owner,

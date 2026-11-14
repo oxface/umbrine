@@ -27,7 +27,7 @@ permissions, or direct grants for individual exceptions.
 | -------------------------------------- | ------------------------------------- |
 | Employee planning their work | Manage own Growth roadmap |
 | Mentor or reader following shared work | View assigned Growth roadmaps |
-| Coordinator managing participants | Coordinate Growth mentors and readers |
+| Coordinator managing participants | Coordinate Growth participants |
 | Person deciding assigned objectives | Approve assigned Growth objectives |
 
 One person can hold several responsibilities. You can coordinate your own mentor assignment when

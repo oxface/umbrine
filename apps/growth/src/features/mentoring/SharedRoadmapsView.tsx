@@ -22,7 +22,7 @@ export function SharedRoadmapsView({ organizationSlug }: { organizationSlug: str
   const query = useQuery({
     queryKey: ['growth-shared-list', access.userId, organizationSlug, list.query],
     queryFn: () => sharedRoadmapsApi.list(organizationSlug, list.query),
-    enabled: access.read,
+    enabled: access.shared,
     meta: { errorDisplay: 'inline' },
   });
   const columns: ColumnDef<typeof collectionTableFeatures, SharedSummary>[] = [
@@ -35,7 +35,11 @@ export function SharedRoadmapsView({ organizationSlug }: { organizationSlug: str
     {
       id: 'role',
       header: t(($) => $.role),
-      accessorFn: (row) => row.kinds.map((kind) => t(($) => $[kind])).join(', '),
+      accessorFn: (row) =>
+        [
+          ...row.kinds.map((kind) => t(($) => $[kind])),
+          ...(row.isAssessor ? [t(($) => $.assessor)] : []),
+        ].join(', '),
       enableSorting: false,
     },
     {
@@ -69,7 +73,7 @@ export function SharedRoadmapsView({ organizationSlug }: { organizationSlug: str
           </div>
           <p>{t(($) => $.sharedHelp)}</p>
         </div>
-        {access.read && (
+        {access.shared && (
           <Button
             variant="outline"
             onClick={() => void query.refetch()}
@@ -81,10 +85,10 @@ export function SharedRoadmapsView({ organizationSlug }: { organizationSlug: str
         )}
       </div>
       <ErrorMessage error={access.query.error} />
-      {!access.query.isPending && !access.query.error && !access.read && (
+      {!access.query.isPending && !access.query.error && !access.shared && (
         <p>{t(($) => $.noAccess)}</p>
       )}
-      {access.read && (
+      {access.shared && (
         <>
           <TextField
             label={t(($) => $.search)}

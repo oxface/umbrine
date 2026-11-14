@@ -25,8 +25,6 @@ public enum ObjectiveFindingOutcome
 
 public sealed record ObjectiveReviewActor(Guid UserId, Guid PersonId, string DisplayName);
 
-public sealed record ObjectiveApprover(ObjectiveReviewActor Actor, bool IsReady);
-
 public sealed record ObjectiveAgreementScope(
     string Title,
     string Activities,
@@ -91,7 +89,7 @@ public sealed record ObjectiveReviewDetail(
     string ObjectiveSlug,
     long Version,
     long AssignmentVersion,
-    ObjectiveApprover? Approver,
+    IReadOnlyList<RoadmapAssessor> Assessors,
     ObjectiveReviewStatus Status,
     Guid? CurrentAgreementId,
     Guid? CurrentSubmissionId,
@@ -100,7 +98,8 @@ public sealed record ObjectiveReviewDetail(
     IReadOnlyList<ObjectiveAgreementDecision> AgreementDecisions,
     IReadOnlyList<ObjectiveClaimSubmission> Submissions,
     IReadOnlyList<ObjectiveClaimDecision> Decisions,
-    bool IsRoadmapClosed
+    bool IsRoadmapClosed,
+    bool CanDecide
 );
 
 public sealed record ObjectiveReviewWorkspace(
@@ -120,15 +119,6 @@ public sealed record ObjectiveReviewSummary(
     bool IsOwn,
     Guid RoadmapId
 );
-
-public sealed record ObjectiveCoordinationSummary(
-    string ObjectiveSlug,
-    long AssignmentVersion,
-    ObjectiveApprover? Approver,
-    ObjectiveReviewStatus Status
-);
-
-public sealed record ChangeObjectiveApprover(Guid? UserId, long ExpectedAssignmentVersion);
 
 public sealed record RequestObjectiveAgreement(long ExpectedVersion, long ExpectedObjectiveVersion);
 
@@ -162,31 +152,6 @@ public sealed record DecideObjectiveClaim(
     long ExpectedAssignmentVersion
 );
 
-/// <summary>Coordinates objective-specific responsibility without conferring content access.</summary>
-/// <remarks>Requires live coordination capability. Assignment versions are independent of drafts;
-/// replacements retain unchanged agreements and submissions. Every mutation retains atomic audit.</remarks>
-public interface IObjectiveApprovers
-{
-    /// <summary>Reads attributed designation snapshots without disclosing objective content.</summary>
-    Task<PagedResult<GrowthHistoryEntry>> HistoryAsync(
-        string personSlug,
-        string objectiveSlug,
-        PageRequest page,
-        CancellationToken cancellationToken
-    );
-    Task<PagedResult<ObjectiveCoordinationSummary>> ListAsync(
-        string personSlug,
-        PageRequest page,
-        CancellationToken cancellationToken
-    );
-    Task<ObjectiveCoordinationSummary> ChangeAsync(
-        string personSlug,
-        string objectiveSlug,
-        ChangeObjectiveApprover request,
-        CancellationToken cancellationToken
-    );
-}
-
 /// <summary>Own-person agreement and completion submissions; never confirms a skill level.</summary>
 /// <remarks>Derives the employee from the current linked account. Explicit submissions retain immutable
 /// sources; saving drafts does not submit them. All operations reevaluate live admission.</remarks>
@@ -210,10 +175,9 @@ public interface IMyObjectiveReviews
     );
 }
 
-/// <summary>Reviews precisely designated objectives using a separate approval capability.</summary>
-/// <remarks>Designation and current account/person identities restrict every read and decision.
-/// Definitions are limited to this objective's current or retained requirements; whole-roadmap access
-/// and private assistant dialogue are not included. Decisions target exact current submitted sources.</remarks>
+/// <summary>Reviews objectives through an explicit roadmap assessor assignment and approval capability.</summary>
+/// <remarks>Roadmap assignment and current account/person identities restrict every read and decision.
+/// Definitions are limited to this objective's current or retained requirements; private assistant dialogue is not included. Decisions target exact current submitted sources.</remarks>
 public interface IAssignedObjectiveReviews
 {
     Task<PagedResult<ObjectiveReviewSummary>> ListAsync(
@@ -248,7 +212,7 @@ public interface IAssignedObjectiveReviews
     );
 }
 
-/// <summary>Reads applied review records through existing whole-roadmap admission without decision authority.</summary>
+/// <summary>Reads applied review records through roadmap admission; decisions remain separate authorized operations.</summary>
 public interface ISharedObjectiveReviews
 {
     Task<ObjectiveReviewDetail> GetAsync(

@@ -29,19 +29,26 @@ internal sealed partial class ObjectiveReviews
         var needle = MentoringAssignments.Search(search);
         var directory = await people.ListAsync(cancellationToken);
         var rows = await (
-            from review in db.ObjectiveReviews.AsNoTracking()
-            join objective in db.RoadmapObjectives.AsNoTracking()
-                on review.ObjectiveId equals objective.Id
+            from objective in db.RoadmapObjectives.AsNoTracking()
             join roadmap in db.Roadmaps.AsNoTracking() on objective.RoadmapId equals roadmap.Id
+            join currentReview in db.ObjectiveReviews.AsNoTracking()
+                on objective.Id equals currentReview.ObjectiveId
+                into reviews
+            from review in reviews.DefaultIfEmpty()
             where
                 (
                     canApprove
-                    && review.ApproverUserId == actor.UserId
-                    && review.ApproverPersonId == actor.PersonId
+                    && roadmap.PersonId != actor.PersonId
+                    && db.RoadmapAssessors.Any(a =>
+                        a.RoadmapId == roadmap.Id
+                        && a.UserId == actor.UserId
+                        && a.PersonId == actor.PersonId
+                    )
                 )
                 || (
                     canOwn
                     && roadmap.PersonId == actor.PersonId
+                    && review != null
                     && (
                         review.Status == ObjectiveReviewStatus.ClaimReturned
                         || review.Status == ObjectiveReviewStatus.AgreementReturned
@@ -53,7 +60,7 @@ internal sealed partial class ObjectiveReviews
                 roadmap.PersonId,
                 roadmap.State,
                 Objective = objective,
-                review.Status,
+                Status = review == null ? ObjectiveReviewStatus.Draft : review.Status,
             }
         ).ToArrayAsync(cancellationToken);
         var items = rows.Select(x => new

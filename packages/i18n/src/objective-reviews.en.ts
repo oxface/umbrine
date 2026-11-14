@@ -2,21 +2,29 @@ export default {
   assessment: 'Assessment',
   reviews: 'My reviews',
   reviewsHelp: 'Review agreed work and completion submissions, or follow up on returned work.',
-  assignment: 'Objective approvers',
-  approverHistory: 'Approver history',
-  assignmentChanged: 'Approver changed',
+  assignment: 'Roadmap assessors',
+  assessorHistory: 'Assessor history',
+  assignmentChanged: 'Assessors changed',
   assignmentHelp:
-    'Use the objective reference shown to the employee. Assignment grants access only to this objective when approval permission is also present.',
-  reference: 'Objective reference',
-  approver: 'Approver',
-  unassigned: 'No approver assigned',
+    'Assign assessors once for a roadmap. Any one eligible assessor can agree planned work or accept or return a completion. New roadmaps need their own assignments.',
+  assessors: 'Assessors',
+  pendingReviews: 'Pending reviews',
+  unassigned: 'No assessors assigned',
+  unavailable: 'Not ready',
   notReady:
-    'Approver is not ready. Check their organization membership, person link and approval permission.',
-  chooseApprover: 'Choose approver',
+    'No assigned assessor is ready. Check their organization membership, person link and approval permission.',
+  chooseAssessor: 'Choose assessor',
+  eligibleHelp:
+    'The person needs an active organization account, an applied Personnel link and objective approval permission.',
   assign: 'Assign',
+  manage: 'Manage',
+  noRoadmaps: 'The employee has not started a roadmap yet.',
+  anyAssessorHelp:
+    'Any one assigned assessor with approval permission can decide. Mentoring alone does not grant decision authority.',
   remove: 'Remove',
-  removeApproverHelp:
-    'Remove {{name}} from {{objective}}? Retained work stays available, but pending review needs a new approver.',
+  removeAssessor: 'Remove {{name}}',
+  removeAssessorHelp:
+    'Remove {{name}} from this roadmap? Earlier decisions and pending submissions remain. Another assigned assessor can continue the review.',
   refresh: 'Refresh',
   noAccess: 'You do not have access to these reviews.',
   loading: 'Loading assessment…',
@@ -24,6 +32,7 @@ export default {
   search: 'Search reviews',
   employee: 'Employee',
   objective: 'Objective',
+  untitledObjective: 'Untitled objective',
   status: 'Status',
   needsAction: 'Your action needed',
   Draft: 'Not agreed',
@@ -77,6 +86,6 @@ export default {
   noAgreement:
     'Request agreement on the planned activities and evidence expectations before submitting completed work.',
   readonly:
-    'Saved review records are visible here. Only the designated approver can record decisions.',
-  accepted: 'This objective was accepted by its designated approver.',
+    'Saved review records are visible here. A roadmap assessor with approval permission can record decisions.',
+  accepted: 'An assigned assessor accepted this objective.',
 };

@@ -34,8 +34,8 @@ implementation evidence, not a replacement for Growth's own assessment semantics
 | --- | --- |
 | Employee | Current trusted person/account link plus own-roadmap capability; prepare work, request agreement, submit/revise claims. Self-completion remains self-reported. |
 | Mentor or reader | Explicit current relationship and roadmap read capability; follow saved objectives, applied notes and review records. No approval authority from readership. |
-| Objective approver | Independent active linked account, per-objective designation and approval capability; default scope is only that objective and permitted supporting sources. |
-| Growth coordinator | Coordinate relationships, objective approvers and pending status; content readership needs its own relationship/capability. |
+| Roadmap assessor | Independent active linked account, explicit per-roadmap assignment and approval capability; any one eligible assessor may decide its objective requests. |
+| Growth coordinator | Coordinate relationships, roadmap assessors and pending status; content readership needs its own relationship/capability. |
 | Baseline confirmer | Future independent, scoped confirmation of externally sourced starting ratings; no fabricated historical native PPR. |
 | Framework maintainer | Prepare/publish definitions; publications do not rewrite references already adopted by objectives or reviews. |
 
@@ -59,21 +59,14 @@ change restarts agreement/review for that objective. Accepting the objective cha
 Personnel skill level. These manual operations are implemented; later PPR carry-forward
 still needs its own matching, consolidation and approval contracts.
 
-## Immediate next slice
+## Global Help and assessor assignments
 
 The [global Help portal](../platform/02-product-help.md) supplies one public reader/catalogue,
 with contextual links and Markdown guides across modules. Hosted browser acceptance remains pending.
-
-Separately, the selected next Growth business increment is
-[readable objectives and roadmap assessor assignment](02-development.md#roadmap-assessor-simplification).
-It removes the routine technical-reference exchange and per-objective designation from the intended
-employee–mentor journey. The selected policy assigns assessors to one particular roadmap and lets any one
-eligible assessor decide; person-wide mentoring readership remains separate. The actual decision
-maker and source revision remain attributable, and competing decisions require stale-state handling.
-The current manual approval operations remain until that implementation; Help guides must distinguish
-the delivered assignment flow from the selected upcoming roadmap-assessor behavior.
-The [help renderer comparison](../architecture/03-ui-and-calendar.md#markdown-workflow-help) recommends
-the existing Markdown/UI stack used by the separate public Help frontend.
+The [roadmap-assessor model](02-development.md#roadmap-assessor-simplification) assigns independent assessors
+once per roadmap and lets any one eligible assessor decide. Person-wide mentoring readership remains
+separate. The actual decision maker and source revision remain attributable; competing decisions reject
+stale state. Help now describes this implemented workflow. Further release interfaces remain below.
 
 ## Remaining release interfaces
 

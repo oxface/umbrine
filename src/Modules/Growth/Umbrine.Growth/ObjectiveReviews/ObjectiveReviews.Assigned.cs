@@ -21,18 +21,24 @@ internal sealed partial class ObjectiveReviews
         var needle = MentoringAssignments.Search(search);
         var directory = await people.ListAsync(cancellationToken);
         var rows = await (
-            from review in db.ObjectiveReviews.AsNoTracking()
-            join objective in db.RoadmapObjectives.AsNoTracking()
-                on review.ObjectiveId equals objective.Id
+            from objective in db.RoadmapObjectives.AsNoTracking()
             join roadmap in db.Roadmaps.AsNoTracking() on objective.RoadmapId equals roadmap.Id
-            where review.ApproverUserId == actor.UserId && review.ApproverPersonId == actor.Id
+            join currentReview in db.ObjectiveReviews.AsNoTracking()
+                on objective.Id equals currentReview.ObjectiveId
+                into reviews
+            from review in reviews.DefaultIfEmpty()
+            where
+                roadmap.PersonId != actor.Id
+                && db.RoadmapAssessors.Any(a =>
+                    a.RoadmapId == roadmap.Id && a.UserId == actor.UserId && a.PersonId == actor.Id
+                )
             orderby objective.Id
             select new
             {
                 roadmap.PersonId,
                 roadmap.State,
                 Objective = objective,
-                review.Status,
+                Status = review == null ? ObjectiveReviewStatus.Draft : review.Status,
             }
         ).ToArrayAsync(cancellationToken);
         var matches = rows.Select(x => new
@@ -138,12 +144,27 @@ internal sealed partial class ObjectiveReviews
     }
 
     private async Task RequireCurrentReviewerAsync(
-        ObjectiveReview review,
+        RoadmapObjective objective,
+        long expectedAssignmentVersion,
         CancellationToken cancellationToken
     )
     {
         var actor = await ReviewerAsync(cancellationToken);
-        if (review.ApproverUserId != actor.UserId || review.ApproverPersonId != actor.Id)
+        var assignment = await assessors.GetAsync(objective.RoadmapId, cancellationToken);
+        if (
+            !assignment.Assessors.Any(x =>
+                x.Actor.UserId == actor.UserId && x.Actor.PersonId == actor.Id && x.IsReady
+            )
+        )
+            throw new GrowthNotFoundException();
+        if (assignment.Version != expectedAssignmentVersion)
+            throw new GrowthConflictException();
+        if (
+            await db.Roadmaps.AnyAsync(
+                x => x.Id == objective.RoadmapId && x.PersonId == actor.Id,
+                cancellationToken
+            )
+        )
             throw new GrowthNotFoundException();
     }
 
@@ -160,9 +181,12 @@ internal sealed partial class ObjectiveReviews
             async (objective, existing) =>
             {
                 var review = RequireReview(existing);
-                await RequireCurrentReviewerAsync(review, cancellationToken);
+                await RequireCurrentReviewerAsync(
+                    objective,
+                    request.ExpectedAssignmentVersion,
+                    cancellationToken
+                );
                 review.EnsureVersion(request.ExpectedVersion);
-                review.EnsureAssignment(request.ExpectedAssignmentVersion);
                 ValidateExplanation(request.Explanation);
                 if (
                     review.Status != ObjectiveReviewStatus.AgreementPending
@@ -217,9 +241,12 @@ internal sealed partial class ObjectiveReviews
             async (objective, existing) =>
             {
                 var review = RequireReview(existing);
-                await RequireCurrentReviewerAsync(review, cancellationToken);
+                await RequireCurrentReviewerAsync(
+                    objective,
+                    request.ExpectedAssignmentVersion,
+                    cancellationToken
+                );
                 review.EnsureVersion(request.ExpectedVersion);
-                review.EnsureAssignment(request.ExpectedAssignmentVersion);
                 ValidateExplanation(request.Explanation);
                 if (
                     review.Status != ObjectiveReviewStatus.ClaimPending

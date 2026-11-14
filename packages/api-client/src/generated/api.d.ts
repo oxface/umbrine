@@ -3268,6 +3268,38 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/organizations/{organizationSlug}/growth/me/roadmaps/{roadmapId}/assessors': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['GetMyGrowthRoadmapAssessors'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/growth/shared-roadmaps/{personSlug}/roadmaps/{roadmapId}/assessors': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['GetSharedGrowthRoadmapAssessors'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/organizations/{organizationSlug}/growth/shared-roadmaps/{personSlug}/objectives/{objectiveSlug}/review': {
     parameters: {
       query?: never;
@@ -3460,14 +3492,14 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/organizations/{organizationSlug}/growth/mentoring/{personSlug}/objectives/{objectiveSlug}/approver-history': {
+  '/api/organizations/{organizationSlug}/growth/mentoring/{personSlug}/roadmaps': {
     parameters: {
       query?: never;
       header?: never;
       path?: never;
       cookie?: never;
     };
-    get: operations['GetGrowthObjectiveApproverHistory'];
+    get: operations['ListGrowthRoadmapAssessorAssignments'];
     put?: never;
     post?: never;
     delete?: never;
@@ -3476,15 +3508,15 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/organizations/{organizationSlug}/growth/mentoring/{personSlug}/objectives': {
+  '/api/organizations/{organizationSlug}/growth/mentoring/{personSlug}/roadmaps/{roadmapId}/assessors': {
     parameters: {
       query?: never;
       header?: never;
       path?: never;
       cookie?: never;
     };
-    get: operations['ListGrowthObjectiveApprovers'];
-    put?: never;
+    get: operations['GetGrowthRoadmapAssessors'];
+    put: operations['ChangeGrowthRoadmapAssessor'];
     post?: never;
     delete?: never;
     options?: never;
@@ -3492,15 +3524,15 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/organizations/{organizationSlug}/growth/mentoring/{personSlug}/objectives/{objectiveSlug}/approver': {
+  '/api/organizations/{organizationSlug}/growth/mentoring/{personSlug}/roadmaps/{roadmapId}/assessor-history': {
     parameters: {
       query?: never;
       header?: never;
       path?: never;
       cookie?: never;
     };
-    get?: never;
-    put: operations['ChangeGrowthObjectiveApprover'];
+    get: operations['GetGrowthRoadmapAssessorHistory'];
+    put?: never;
     post?: never;
     delete?: never;
     options?: never;
@@ -4432,18 +4464,19 @@ export interface components {
       sectionKey: null | string;
       materialSlug: null | string;
     };
-    ChangeObjectiveApprover: {
-      /** Format: uuid */
-      userId: null | string;
-      /** Format: int64 */
-      expectedAssignmentVersion: number | string;
-    };
     ChangeOrganizationSlug: {
       slug: string;
       /** Format: int64 */
       expectedVersion: number | string;
     };
     ChangeResponsibleHr: {
+      /** Format: uuid */
+      userId: string;
+      isAssigned: boolean;
+      /** Format: int64 */
+      expectedVersion: number | string;
+    };
+    ChangeRoadmapAssessor: {
       /** Format: uuid */
       userId: string;
       isAssigned: boolean;
@@ -5493,10 +5526,6 @@ export interface components {
       dueOn: null | string;
       requirements: components['schemas']['ObjectiveRequirement'][];
     };
-    ObjectiveApprover: {
-      actor: components['schemas']['ObjectiveReviewActor'];
-      isReady: boolean;
-    };
     ObjectiveAssistanceApplication: {
       conversation: components['schemas']['ObjectiveAssistanceConversation'];
       reviewComment: null | string;
@@ -5567,13 +5596,6 @@ export interface components {
       /** Format: date-time */
       submittedAt: string;
     };
-    ObjectiveCoordinationSummary: {
-      objectiveSlug: string;
-      /** Format: int64 */
-      assignmentVersion: number | string;
-      approver: null | components['schemas']['ObjectiveApprover'];
-      status: components['schemas']['ObjectiveReviewStatus'];
-    };
     ObjectiveCoverageItem: {
       requirementKey: string;
       outcome: components['schemas']['CoverageOutcome'];
@@ -5637,7 +5659,7 @@ export interface components {
       version: number | string;
       /** Format: int64 */
       assignmentVersion: number | string;
-      approver: null | components['schemas']['ObjectiveApprover'];
+      assessors: components['schemas']['RoadmapAssessor'][];
       status: components['schemas']['ObjectiveReviewStatus'];
       /** Format: uuid */
       currentAgreementId: null | string;
@@ -5649,6 +5671,7 @@ export interface components {
       submissions: components['schemas']['ObjectiveClaimSubmission'][];
       decisions: components['schemas']['ObjectiveClaimDecision'][];
       isRoadmapClosed: boolean;
+      canDecide: boolean;
     };
     /**
      * @default Draft
@@ -6233,15 +6256,6 @@ export interface components {
       /** Format: int32 */
       totalCount: number | string;
     };
-    PagedResultOfObjectiveCoordinationSummary: {
-      items: components['schemas']['ObjectiveCoordinationSummary'][];
-      /** Format: int32 */
-      pageIndex: number | string;
-      /** Format: int32 */
-      pageSize: number | string;
-      /** Format: int32 */
-      totalCount: number | string;
-    };
     PagedResultOfObjectiveReviewSummary: {
       items: components['schemas']['ObjectiveReviewSummary'][];
       /** Format: int32 */
@@ -6307,6 +6321,15 @@ export interface components {
     };
     PagedResultOfPreparationMaterial: {
       items: components['schemas']['PreparationMaterial'][];
+      /** Format: int32 */
+      pageIndex: number | string;
+      /** Format: int32 */
+      pageSize: number | string;
+      /** Format: int32 */
+      totalCount: number | string;
+    };
+    PagedResultOfRoadmapAssessorSummary: {
+      items: components['schemas']['RoadmapAssessorSummary'][];
       /** Format: int32 */
       pageIndex: number | string;
       /** Format: int32 */
@@ -6683,6 +6706,31 @@ export interface components {
       /** Format: int64 */
       expectedVersion: number | string;
     };
+    RoadmapAssessor: {
+      actor: components['schemas']['ObjectiveReviewActor'];
+      isReady: boolean;
+    };
+    RoadmapAssessorSet: {
+      /** Format: uuid */
+      roadmapId: string;
+      /** Format: int64 */
+      version: number | string;
+      state: components['schemas']['RoadmapState'];
+      assessors: components['schemas']['RoadmapAssessor'][];
+    };
+    RoadmapAssessorSummary: {
+      /** Format: uuid */
+      roadmapId: string;
+      state: components['schemas']['RoadmapState'];
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      closedAt: null | string;
+      /** Format: int32 */
+      assessorCount: number | string;
+      /** Format: int32 */
+      pendingReviewCount: number | string;
+    };
     RoadmapBaseline: {
       skillSlug: string;
       /** Format: int32 */
@@ -7010,6 +7058,7 @@ export interface components {
       personSlug: string;
       displayName: string;
       kinds: components['schemas']['RoadmapParticipantKind'][];
+      isAssessor: boolean;
       hasRoadmap: boolean;
     };
     SharedRoadmapWorkspace: {
@@ -23870,6 +23919,125 @@ export interface operations {
       };
     };
   };
+  GetMyGrowthRoadmapAssessors: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        roadmapId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['RoadmapAssessorSet'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  GetSharedGrowthRoadmapAssessors: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        personSlug: string;
+        roadmapId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['RoadmapAssessorSet'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
   GetSharedGrowthObjectiveReview: {
     parameters: {
       query?: never;
@@ -24608,7 +24776,7 @@ export interface operations {
       };
     };
   };
-  GetGrowthObjectiveApproverHistory: {
+  ListGrowthRoadmapAssessorAssignments: {
     parameters: {
       query?: {
         pageIndex?: number | string;
@@ -24618,7 +24786,193 @@ export interface operations {
       path: {
         organizationSlug: string;
         personSlug: string;
-        objectiveSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PagedResultOfRoadmapAssessorSummary'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  GetGrowthRoadmapAssessors: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        personSlug: string;
+        roadmapId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['RoadmapAssessorSet'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ChangeGrowthRoadmapAssessor: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        personSlug: string;
+        roadmapId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ChangeRoadmapAssessor'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['RoadmapAssessorSet'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  GetGrowthRoadmapAssessorHistory: {
+    parameters: {
+      query?: {
+        pageIndex?: number | string;
+        pageSize?: number | string;
+      };
+      header?: never;
+      path: {
+        organizationSlug: string;
+        personSlug: string;
+        roadmapId: string;
       };
       cookie?: never;
     };
@@ -24631,132 +24985,6 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['PagedResultOfGrowthHistoryEntry'];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-    };
-  };
-  ListGrowthObjectiveApprovers: {
-    parameters: {
-      query?: {
-        pageIndex?: number | string;
-        pageSize?: number | string;
-      };
-      header?: never;
-      path: {
-        organizationSlug: string;
-        personSlug: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['PagedResultOfObjectiveCoordinationSummary'];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-    };
-  };
-  ChangeGrowthObjectiveApprover: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        organizationSlug: string;
-        personSlug: string;
-        objectiveSlug: string;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['ChangeObjectiveApprover'];
-      };
-    };
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ObjectiveCoordinationSummary'];
         };
       };
       /** @description Unauthorized */

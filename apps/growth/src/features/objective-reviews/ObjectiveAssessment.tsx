@@ -42,9 +42,15 @@ export function ObjectiveAssessment({
   });
   const refresh = async () => {
     if (scope.kind === 'shared') {
-      await client.invalidateQueries({
-        queryKey: ['growth-shared', userId, organizationSlug, scope.personSlug],
-      });
+      await Promise.all([
+        client.invalidateQueries({
+          queryKey: ['growth-shared', userId, organizationSlug, scope.personSlug],
+        }),
+        client.invalidateQueries({ queryKey: ['growth-review-work', userId, organizationSlug] }),
+        client.invalidateQueries({
+          queryKey: ['growth-review', userId, organizationSlug, objective.slug],
+        }),
+      ]);
       return;
     }
     await Promise.all([
@@ -95,21 +101,19 @@ export function ObjectiveAssessment({
                 {t(($) => $.refresh)}
               </Button>
             </div>
-            <dl className="space-y-2 text-sm">
-              <div>
-                <dt className="text-muted-foreground">{t(($) => $.reference)}</dt>
-                <dd className="break-all font-mono">{objective.slug}</dd>
-              </div>
-              <div>
-                <dt className="text-muted-foreground">{t(($) => $.approver)}</dt>
-                <dd>{review.approver?.actor.displayName ?? t(($) => $.unassigned)}</dd>
-              </div>
-            </dl>
-            {review.approver && !review.approver.isReady && (
-              <p className="text-sm text-destructive">{t(($) => $.notReady)}</p>
-            )}
+            <div className="space-y-2 text-sm">
+              <h3>{t(($) => $.assessors)}</h3>
+              <p>
+                {review.assessors.map((item) => item.actor.displayName).join(', ') ||
+                  t(($) => $.unassigned)}
+              </p>
+              <p className="text-muted-foreground">{t(($) => $.anyAssessorHelp)}</p>
+              {review.assessors.length > 0 && !review.assessors.some((item) => item.isReady) && (
+                <p className="text-destructive">{t(($) => $.notReady)}</p>
+              )}
+            </div>
             <p className="text-sm text-muted-foreground">{t(($) => $.authorityHelp)}</p>
-            {agreement && !(scope.kind === 'assigned' && pending) && (
+            {agreement && !(review.canDecide && pending) && (
               <details className="rounded-lg border border-border p-4">
                 <summary className="cursor-pointer font-medium">{t(($) => $.agreement)}</summary>
                 <div className="mt-4">
@@ -134,7 +138,7 @@ export function ObjectiveAssessment({
                 onSaved={refresh}
               />
             )}
-            {scope.kind === 'assigned' && pending && !review.isRoadmapClosed && (
+            {scope.kind !== 'own' && review.canDecide && pending && !review.isRoadmapClosed && (
               <ReviewDecision
                 organizationSlug={organizationSlug}
                 objectiveSlug={objective.slug}
@@ -149,7 +153,9 @@ export function ObjectiveAssessment({
                 }}
               />
             )}
-            {scope.kind === 'shared' && <p className="text-sm">{t(($) => $.readonly)}</p>}
+            {scope.kind === 'shared' && !review.canDecide && (
+              <p className="text-sm">{t(($) => $.readonly)}</p>
+            )}
             <AttachedCoverage
               sourceVersion={`${objective.version}:${review.version}:${review.claimDraft.version}`}
               organizationSlug={organizationSlug}

@@ -2,7 +2,7 @@
 
 This increment adds the access foundation for the [employee–mentor loop](02-first-internal-journey.md).
 Coordinators assign multiple mentors/readers, employees can inspect their participants, and assigned
-people can follow saved roadmaps. The [objective-review increment](03-objective-review-implementation.md) adds separate scoped approver assignments, agreement and completion claims. General feedback publication,
+people can follow saved roadmaps. The [objective-review increment](03-objective-review-implementation.md) adds separate roadmap assessor assignments, agreement and completion claims. General feedback publication,
 independent starting-level confirmation, formal reviews and Growth assistants remain later work.
 Self-completion and starting levels retain their provisional meanings.
 

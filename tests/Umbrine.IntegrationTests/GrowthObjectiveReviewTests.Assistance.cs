@@ -292,13 +292,7 @@ public sealed partial class GrowthObjectiveReviewTests
             new("Check exact submission", objective.Version),
             Token
         );
-        await own.GetRequiredService<IObjectiveApprovers>()
-            .ChangeAsync(
-                setup.Person.Slug,
-                objective.Slug,
-                new(setup.Replacement, pending.AssignmentVersion),
-                Token
-            );
+        await ReplaceAssessorAsync(setup, setup.Replacement);
         await Assert.ThrowsAsync<GrowthNotFoundException>(() =>
             checks.LatestAsync(objective.Slug, Token)
         );

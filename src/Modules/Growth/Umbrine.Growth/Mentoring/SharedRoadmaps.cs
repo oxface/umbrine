@@ -26,8 +26,20 @@ internal sealed partial class SharedRoadmaps(
         var reader = await access.RequireReaderAsync(cancellationToken);
         var offset = page.Offset;
         var needle = MentoringAssignments.Search(search);
-        var assignments = await access.Assignments(reader).ToArrayAsync(cancellationToken);
-        var ids = assignments.Select(x => x.PersonId).Distinct().ToArray();
+        var assignments = await (
+            await access.ReaderAssignmentsAsync(reader, cancellationToken)
+        ).ToArrayAsync(cancellationToken);
+        var visible = await access.ReadableRoadmapsAsync(cancellationToken);
+        var assessmentPeople = await (
+            from roadmap in visible
+            join assessor in db.RoadmapAssessors.AsNoTracking()
+                on roadmap.Id equals assessor.RoadmapId
+            where assessor.UserId == reader.UserId && assessor.PersonId == reader.Id
+            select roadmap.PersonId
+        )
+            .Distinct()
+            .ToArrayAsync(cancellationToken);
+        var ids = assignments.Select(x => x.PersonId).Concat(assessmentPeople).Distinct().ToArray();
         var matches = (await people.ListAsync(cancellationToken))
             .Where(x => ids.Contains(x.Id) && MentoringAssignments.Matches(x.DisplayName, needle))
             .OrderBy(x => x.DisplayName, StringComparer.Ordinal)
@@ -35,8 +47,7 @@ internal sealed partial class SharedRoadmaps(
             .ToArray();
         var window = matches.Skip(offset).Take(page.PageSize).ToArray();
         var windowIds = window.Select(x => x.Id).ToArray();
-        var started = await db
-            .Roadmaps.AsNoTracking()
+        var started = await visible
             .Where(x => windowIds.Contains(x.PersonId) && x.State == RoadmapState.Active)
             .Select(x => x.PersonId)
             .ToArrayAsync(cancellationToken);
@@ -50,6 +61,7 @@ internal sealed partial class SharedRoadmaps(
                         .Select(x => x.Kind)
                         .Order()
                         .ToArray(),
+                    assessmentPeople.Contains(person.Id),
                     started.Contains(person.Id)
                 ))
                 .ToArray(),
@@ -65,12 +77,12 @@ internal sealed partial class SharedRoadmaps(
     )
     {
         var subject = await access.RequireAssignedAsync(personSlug, cancellationToken);
-        var roadmap = await db
-            .Roadmaps.AsNoTracking()
-            .SingleOrDefaultAsync(
-                x => x.PersonId == subject.Id && x.State == RoadmapState.Active,
-                cancellationToken
-            );
+        var roadmap = await (await access.ReadableRoadmapsAsync(cancellationToken))
+            .Where(x => x.PersonId == subject.Id)
+            .OrderBy(x => x.State)
+            .ThenByDescending(x => x.CreatedAt)
+            .ThenByDescending(x => x.Id)
+            .FirstOrDefaultAsync(cancellationToken);
         var set = await participants.GetAsync(subject, cancellationToken);
         return new(subject.Slug, subject.DisplayName, roadmap?.ToDetail(), set.Participants);
     }
@@ -130,19 +142,16 @@ internal sealed partial class SharedRoadmaps(
     )
     {
         var person = await access.RequireAssignedAsync(personSlug, cancellationToken);
-        return await db
-                .Roadmaps.AsNoTracking()
-                .SingleOrDefaultAsync(
-                    x =>
-                        x.PersonId == person.Id
-                        && (
-                            roadmapId.HasValue
-                                ? x.Id == roadmapId.Value
-                                : x.State == RoadmapState.Active
-                        ),
-                    cancellationToken
-                )
-            ?? throw new GrowthNotFoundException();
+        return await (await access.ReadableRoadmapsAsync(cancellationToken)).SingleOrDefaultAsync(
+                x =>
+                    x.PersonId == person.Id
+                    && (
+                        roadmapId.HasValue
+                            ? x.Id == roadmapId.Value
+                            : x.State == RoadmapState.Active
+                    ),
+                cancellationToken
+            ) ?? throw new GrowthNotFoundException();
     }
 
     private async Task<RoadmapObjective> RequireObjectiveAsync(
@@ -151,10 +160,11 @@ internal sealed partial class SharedRoadmaps(
         CancellationToken cancellationToken
     )
     {
-        var person = await access.RequireAssignedAsync(personSlug, cancellationToken);
+        var visible = await access.ReadableRoadmapsAsync(cancellationToken);
+        var person = await access.FindPersonAsync(personSlug, cancellationToken);
         return await (
                 from objective in db.RoadmapObjectives.AsNoTracking()
-                join roadmap in db.Roadmaps.AsNoTracking() on objective.RoadmapId equals roadmap.Id
+                join roadmap in visible on objective.RoadmapId equals roadmap.Id
                 where roadmap.PersonId == person.Id && objective.Slug == objectiveSlug
                 select objective
             ).SingleOrDefaultAsync(cancellationToken) ?? throw new GrowthNotFoundException();
@@ -167,7 +177,19 @@ internal sealed partial class SharedRoadmaps(
     )
     {
         var person = await access.RequireAssignedAsync(personSlug, cancellationToken);
-        return await RoadmapQueries.ListAsync(db, person.Id, page, cancellationToken);
+        var offset = page.Offset;
+        var query = (await access.ReadableRoadmapsAsync(cancellationToken)).Where(x =>
+            x.PersonId == person.Id
+        );
+        var count = await query.CountAsync(cancellationToken);
+        var items = await query
+            .OrderByDescending(x => x.CreatedAt)
+            .ThenByDescending(x => x.Id)
+            .Skip(offset)
+            .Take(page.PageSize)
+            .Select(x => new RoadmapSummary(x.Id, x.Title, x.State, x.CreatedAt, x.ClosedAt))
+            .ToArrayAsync(cancellationToken);
+        return new(items, page.PageIndex, page.PageSize, count);
     }
 
     public async Task<SharedRoadmapWorkspace> GetRoadmapAsync(

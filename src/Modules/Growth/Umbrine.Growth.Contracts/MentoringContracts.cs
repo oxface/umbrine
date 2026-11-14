@@ -50,6 +50,7 @@ public sealed record SharedRoadmapSummary(
     string PersonSlug,
     string DisplayName,
     IReadOnlyList<RoadmapParticipantKind> Kinds,
+    bool IsAssessor,
     bool HasRoadmap
 );
 
@@ -106,7 +107,7 @@ public interface IMyRoadmapParticipants
     Task<RoadmapParticipantSet> GetAsync(CancellationToken cancellationToken);
 }
 
-/// <summary>Reads saved roadmaps through explicit mentor/reader relationships and a separate read grant.</summary>
+/// <summary>Reads saved roadmaps through person-wide mentor/reader relationships or particular roadmap assessor assignments.</summary>
 /// <remarks>Every operation checks current membership, participant account/person link and assignment.
 /// Lists filter before counting/paging. These reads expose neither private assistant conversations nor
 /// unrelated HR/review records; referenced definitions must occur in the permitted record or its history.</remarks>
@@ -120,7 +121,7 @@ public interface ISharedRoadmaps
 
     Task<SharedRoadmapWorkspace> GetAsync(string personSlug, CancellationToken cancellationToken);
 
-    /// <summary>Lists active and closed roadmaps for a currently assigned person.</summary>
+    /// <summary>Lists only the active and closed roadmaps admitted through the current relationships and capabilities.</summary>
     Task<PagedResult<RoadmapSummary>> RoadmapsAsync(
         string personSlug,
         PageRequest page,

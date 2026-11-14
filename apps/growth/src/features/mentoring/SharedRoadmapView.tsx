@@ -56,12 +56,12 @@ export function SharedRoadmapView({
           : roadmapId;
       return sharedRoadmapsApi.workspace(organizationSlug, personSlug, selected);
     },
-    enabled: access.read && !lost,
+    enabled: access.shared && !lost,
     meta: { errorDisplay: 'inline' },
   });
   useEffect(() => {
-    if (access.query.isSuccess && !access.read && query.data) revoke();
-  }, [access.query.isSuccess, access.read, query.data, revoke]);
+    if (access.query.isSuccess && !access.shared && query.data) revoke();
+  }, [access.query.isSuccess, access.shared, query.data, revoke]);
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
@@ -81,7 +81,7 @@ export function SharedRoadmapView({
             <LockKeyholeIcon aria-hidden="true" className="mr-1 size-3" />
             {t(($) => $.readOnly)}
           </Badge>
-          {access.read && !lost && !showHistory && (
+          {access.shared && !lost && !showHistory && (
             <Button
               variant="outline"
               disabled={query.isFetching}
@@ -94,10 +94,10 @@ export function SharedRoadmapView({
         </div>
       </div>
       <ErrorMessage error={access.query.error} />
-      {!access.query.isPending && !access.query.error && !access.read && (
+      {!access.query.isPending && !access.query.error && !access.shared && (
         <p>{t(($) => $.noAccess)}</p>
       )}
-      {lost && access.read && (
+      {lost && access.shared && (
         <div className="space-y-3">
           <p role="alert">{t(($) => $.accessLost)}</p>
           <Button variant="outline" onClick={retry}>
@@ -106,14 +106,14 @@ export function SharedRoadmapView({
           </Button>
         </div>
       )}
-      {access.read && !lost && (
+      {access.shared && !lost && (
         <RoadmapNavigation
           organizationSlug={organizationSlug}
           sharedPersonSlug={personSlug}
           history={showHistory}
         />
       )}
-      {access.read && !lost && showHistory && (
+      {access.shared && !lost && showHistory && (
         <QueryContent
           state={{ ...query, data: query.isFetchedAfterMount ? query.data : undefined }}
           loading={t(($) => $.loading)}
@@ -130,7 +130,7 @@ export function SharedRoadmapView({
           )}
         </QueryContent>
       )}
-      {access.read && !lost && !showHistory && (
+      {access.shared && !lost && !showHistory && (
         <QueryContent
           state={{ ...query, data: query.isFetchedAfterMount ? query.data : undefined }}
           loading={t(($) => $.loading)}

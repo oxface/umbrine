@@ -17,7 +17,7 @@ saved progress entries. It can prepare a description or check each applicable re
 written support, gaps, contradictions and insufficient information. Verification questions help a
 person assess the work; **written support never verifies that the work happened**.
 
-The designated independent approver has a separate private conversation. It receives the exact
+Each assigned independent assessor has a separate private conversation. It receives the exact
 immutable submitted claim and agreement, their published requirements and eligible earlier human
 findings. Later unsent employee descriptions or changed current notes are excluded. A suggested
 comment can populate the ordinary local decision draft. Findings and acceptance/return still need
@@ -25,7 +25,7 @@ an explicit human decision through the existing review operations.
 
 Conversations, instructions and unapplied proposals are private to the current author account and
 its retained Personnel link. Every read, turn, refinement and Apply rechecks live ownership or
-objective designation/capability. Whole-roadmap readers receive only reports explicitly attached
+roadmap assignment/capability. Whole-roadmap readers receive only reports explicitly attached
 to the objective, never conversations or unapplied suggested descriptions/reviewer comments. Attached reports retain their analyzed description, notes,
 evidence, exact requirement descriptions, attribution and execution provenance. URLs remain
 unfetched references. No historical HR assessment record enters a specialist's context.

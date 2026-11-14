@@ -40,7 +40,7 @@ export function MyReviewsView({
     {
       id: 'objective',
       header: t(($) => $.objective),
-      accessorFn: (row) => row.title || row.objectiveSlug,
+      accessorFn: (row) => row.title || t(($) => $.untitledObjective),
       enableSorting: false,
     },
     {
@@ -79,7 +79,7 @@ export function MyReviewsView({
         params={{ organizationSlug }}
         search={{ tab: 'objectives', objective: row.objectiveSlug, roadmap: row.roadmapId }}
       >
-        {row.title || row.objectiveSlug}
+        {row.title || t(($) => $.untitledObjective)}
       </Link>
     ) : (
       <Link
@@ -88,7 +88,7 @@ export function MyReviewsView({
         params={{ organizationSlug }}
         search={{ objective: row.objectiveSlug }}
       >
-        {row.title || row.objectiveSlug}
+        {row.title || t(($) => $.untitledObjective)}
       </Link>
     );
   return (
@@ -129,7 +129,7 @@ export function MyReviewsView({
                     table={table}
                     label={t(($) => $.reviews)}
                     identityColumn="objective"
-                    recordLabel={(row) => row.title || row.objectiveSlug}
+                    recordLabel={(row) => row.title || t(($) => $.untitledObjective)}
                     recordLink={link}
                     selectedRecordId={objectiveSlug}
                   />

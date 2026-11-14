@@ -18,7 +18,7 @@ needs the assigned-roadmap read permission described in [Accounts and access](/g
 
 ## Follow shared work {#shared-work}
 
-The mentor opens **Shared roadmaps** and selects the employee. Saved objectives, notes, evidence and
+The mentor or assigned assessor opens **Shared roadmaps** and selects the employee. Saved objectives, notes, evidence and
 review records are available through that relationship. The employee sees their participants in
 **My roadmap → Participants**.
 
@@ -33,9 +33,14 @@ add the replacement. The relationship does not transfer to a different person or
 
 ## Mentoring and assessment {#assessment}
 
-Today, mentoring provides readership. Objective decisions use a separate designation and approval
-permission; see [Objective review](/growth/objective-review#help-assignment).
+Mentoring provides readership across the employee's roadmap history. Decisions need an explicit assessor assignment for the particular roadmap and **Approve assigned Growth objectives** permission.
 
-The selected next increment will let a coordinator assign assessors once to a particular roadmap.
-Any one eligible assessor will be able to make its objective decisions. The mentor relationship will
-continue separately across roadmap history. This simplification is not available yet.
+1. The coordinator opens **Mentoring → Manage → Roadmap assessors**.
+2. Select the roadmap by its creation date and **Active** or **Closed** status.
+3. On an active roadmap, choose an eligible person and **Assign**. Repeat for other assessors if useful.
+
+A person must have an active organization account linked to an applied Personnel profile, approval permission, and be someone other than the employee. A mentor may also be an assessor, but neither responsibility supplies the other automatically.
+
+Any one eligible assessor can agree work or accept/return a completion. They need not divide skills or approve every other's decisions. Another assessor can handle a later step. See [Objective review](/growth/objective-review#help-assignment).
+
+Assignments apply only to the selected roadmap. The next roadmap needs its own assessors. Removing an assessor retains earlier decisions and pending submissions, so another assigned assessor can continue. Closed roadmaps keep their history and are read-only.

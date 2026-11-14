@@ -40,7 +40,7 @@ export function AssignedObjectivePanel({
     <RecordPanel
       title={
         !lost && !query.error && access.approve && query.isFetchedAfterMount
-          ? query.data?.objective.content.title || t(($) => $.objective)
+          ? query.data?.objective.content.title || t(($) => $.untitledObjective)
           : t(($) => $.objective)
       }
       description={

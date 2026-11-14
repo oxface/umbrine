@@ -271,7 +271,7 @@ test('Mentoring assignments share saved roadmaps with scoped readers and revoke 
     await expect(employeePage.getByRole('button', { name: 'Add', exact: true })).toHaveCount(0);
 
     await readerPage.reload();
-    await expect(readerPage.getByText('Read only', { exact: true })).toBeVisible();
+    await expect(readerPage.getByText('Plan read only', { exact: true })).toBeVisible();
     await expect(
       readerPage.getByRole('heading', { name: 'Backend engineer', exact: true }),
     ).toBeVisible();

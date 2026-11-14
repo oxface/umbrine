@@ -66,9 +66,9 @@ public static class GrowthRegistration
         services.AddScoped<ISharedObjectiveReviews>(provider =>
             provider.GetRequiredService<ObjectiveReviews.ObjectiveReviews>()
         );
-        services.AddScoped<IObjectiveApprovers>(provider =>
-            provider.GetRequiredService<ObjectiveReviews.ObjectiveReviews>()
-        );
+        services.AddScoped<RoadmapAssessorDirectory>();
+        services.AddScoped<IRoadmapAssessorReadership, RoadmapAssessorReadership>();
+        services.AddScoped<IRoadmapAssessors, RoadmapAssessorAssignments>();
         services.AddScoped<IMyObjectiveReviewWork>(provider =>
             provider.GetRequiredService<ObjectiveReviews.ObjectiveReviews>()
         );
