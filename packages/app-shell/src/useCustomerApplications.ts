@@ -41,8 +41,9 @@ const customerApplications = [
 
 export type CustomerApplicationId = (typeof customerApplications)[number]['id'];
 export type CustomerPortalEnvironment = Readonly<
-  Partial<Record<(typeof customerApplications)[number]['originKey'], string>> &
-    Record<string, unknown>
+  Partial<Record<(typeof customerApplications)[number]['originKey'], string>> & {
+    VITE_HELP_ORIGIN?: string;
+  } & Record<string, unknown>
 >;
 export type ApplicationMenuItem = {
   id: string;

@@ -6,6 +6,7 @@ import { OrganizationSwitcher } from './OrganizationSwitcher';
 import type { CustomerApplicationId, CustomerPortalEnvironment } from './useCustomerApplications';
 import { usePortalShell } from './usePortalShell';
 import { PortalNavigationGuard } from './PortalNavigationGuard';
+import { HelpProvider } from './help';
 
 export type PortalShellDefinition = {
   application: CustomerApplicationId;
@@ -22,9 +23,11 @@ export type PortalShellDefinition = {
 export function createPortalShell(definition: PortalShellDefinition) {
   return function PortalShell() {
     return (
-      <PortalNavigationGuard>
-        <PortalShellContent definition={definition} />
-      </PortalNavigationGuard>
+      <HelpProvider environment={definition.environment}>
+        <PortalNavigationGuard>
+          <PortalShellContent definition={definition} />
+        </PortalNavigationGuard>
+      </HelpProvider>
     );
   };
 }

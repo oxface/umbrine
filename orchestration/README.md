@@ -57,7 +57,7 @@ Its wiring is split into:
 
 - `UmbrineTopology.cs`: explicit composition of the current application graph.
 - `Infrastructure.cs`: PostgreSQL, pgAdmin, runtime credentials and Azurite.
-- `CustomerApplications.cs`: finite Migrator, customer backend and Organization/Personnel/Hiring/Growth portals.
+- `CustomerApplications.cs`: finite Migrator, customer backend, Organization/Personnel/Hiring/Growth portals and public Help frontend.
 - `Identity.cs`: Keycloak and each portal's exact OIDC callbacks.
 - `Mail.cs`: shared Mailpit inbox, application SMTP settings and configured invitation-link origin.
 - `AppHostProfile.cs`: stable local ports, dynamic E2E endpoints, database name and persistence choices.
@@ -100,6 +100,7 @@ retains a separate launch-profile port, while native test hosting disables the d
 | Personnel portal HTTPS | 17445 | Dynamic |
 | Hiring portal HTTPS | 17446 | Dynamic |
 | Growth portal HTTPS | 17449 | Dynamic |
+| Public Help portal HTTPS | 17450 | Dynamic |
 | Keycloak (HTTPS with Aspire developer certificate) | 17081 | Dynamic |
 | Keycloak management | 17082 | Dynamic |
 | PostgreSQL | 17032 | Dynamic |

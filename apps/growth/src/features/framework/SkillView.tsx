@@ -1,3 +1,4 @@
+import { ContextHelp } from '@umbrine/app-shell/help';
 import { ArchiveIcon, RotateCcwIcon, Trash2Icon } from 'lucide-react';
 import { ActionsMenu } from '@umbrine/ui/components/actions-menu';
 import { DropdownMenuItem } from '@umbrine/ui/components/dropdown-menu';
@@ -91,7 +92,10 @@ function SkillRecord({
     <div className="grid min-w-0 gap-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="mb-2 wrap-break-word">{editor.content.name || t(($) => $.untitled)}</h1>
+          <div className="flex items-start gap-2">
+            <h1 className="mb-2 wrap-break-word">{editor.content.name || t(($) => $.untitled)}</h1>
+            <ContextHelp label={t(($) => $.skills)} article="growth/framework" section="skills" />
+          </div>
           <p className="m-0 text-sm">
             {record.isArchived
               ? t(($) => $.archived)

@@ -1,3 +1,4 @@
+import { ContextHelp } from '@umbrine/app-shell/help';
 import { Link } from '@tanstack/react-router';
 import { PlusIcon } from 'lucide-react';
 import { useTranslation } from '@umbrine/i18n';
@@ -14,7 +15,10 @@ export function SkillsView({ organizationSlug }: { organizationSlug: string }) {
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="mb-2">{t(($) => $.skills)}</h1>
+          <div className="flex items-start gap-2">
+            <h1 className="mb-2">{t(($) => $.skills)}</h1>
+            <ContextHelp label={t(($) => $.skills)} article="growth/framework" section="skills" />
+          </div>
           <p className="m-0 text-sm">{t(($) => $.skillsDescription)}</p>
         </div>
         {state.permissions.maintain && (

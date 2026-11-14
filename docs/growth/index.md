@@ -2,6 +2,13 @@
 
 Focused development and review work. Growth owns its framework, evidence relationships, roadmaps and assessments; Personnel owns company-relationship decisions.
 
+The [global Help portal](../platform/02-product-help.md) records setup, mentor/reader assignment,
+planning, objective-review and assistant workflows in its shared Markdown corpus. It distinguishes
+delivered eligibility/evidence checks from planned assessor capabilities and formal consolidation.
+Growth's question-mark controls open the corresponding public article/section in a new tab.
+The [roadmap-assessor simplification](02-development.md#roadmap-assessor-simplification) is separately
+agreed Growth work.
+
 ## Reading order
 
 | Document | Read for |

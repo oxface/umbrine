@@ -1,3 +1,4 @@
+import { ContextHelp } from '@umbrine/app-shell/help';
 import { Link } from '@tanstack/react-router';
 import { PlusIcon } from 'lucide-react';
 import { useTranslation } from '@umbrine/i18n';
@@ -14,7 +15,14 @@ export function CriteriaView({ organizationSlug }: { organizationSlug: string })
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="mb-2">{t(($) => $['criteria'])}</h1>
+          <div className="flex items-start gap-2">
+            <h1 className="mb-2">{t(($) => $['criteria'])}</h1>
+            <ContextHelp
+              article="hiring/preparation"
+              section="definitions"
+              label={t(($) => $['criteria'])}
+            />
+          </div>
           <p className="m-0 text-sm">{t(($) => $['criteriaDescription'])}</p>
         </div>
         {canCreate && (

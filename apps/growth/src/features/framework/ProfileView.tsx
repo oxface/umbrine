@@ -1,3 +1,4 @@
+import { ContextHelp } from '@umbrine/app-shell/help';
 import { EditorStatus } from '@/shared/EditorStatus';
 import { Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
@@ -80,7 +81,14 @@ function ProfileRecord({
     <div className="grid min-w-0 gap-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="mb-2 wrap-break-word">{editor.content.name || t(($) => $.untitled)}</h1>
+          <div className="flex items-start gap-2">
+            <h1 className="mb-2 wrap-break-word">{editor.content.name || t(($) => $.untitled)}</h1>
+            <ContextHelp
+              label={t(($) => $.profiles)}
+              article="growth/framework"
+              section="profiles"
+            />
+          </div>
           <p className="m-0 text-sm">
             {t(($) => $.revision, {
               number: record.draft?.number ?? record.published?.number ?? 0,

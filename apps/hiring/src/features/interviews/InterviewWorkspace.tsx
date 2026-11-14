@@ -1,3 +1,4 @@
+import { ContextHelp } from '@umbrine/app-shell/help';
 import {
   ResizablePanelGroup,
   ResizablePanel,
@@ -245,9 +246,16 @@ function WorkspaceRecord({
             <ArrowLeftIcon aria-hidden="true" className="size-4" />
           </Link>
           <div className="flex min-w-0 flex-1 items-baseline gap-3">
-            <h1 className="m-0 truncate text-lg" title={session.candidateName}>
-              {session.candidateName}
-            </h1>
+            <div className="flex min-w-0 items-start gap-2">
+              <h1 className="m-0 truncate text-lg" title={session.candidateName}>
+                {session.candidateName}
+              </h1>
+              <ContextHelp
+                article="hiring/interview"
+                section="notes"
+                label={t(($) => $['interviews.title'])}
+              />
+            </div>
             <span
               className="hidden truncate text-xs text-muted-foreground sm:inline"
               title={session.name}

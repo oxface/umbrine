@@ -1,3 +1,4 @@
+import { ContextHelp } from '@umbrine/app-shell/help';
 import { PlusIcon } from 'lucide-react';
 import { useTranslation } from '@umbrine/i18n';
 import { useState, type SubmitEvent } from 'react';
@@ -34,7 +35,14 @@ export function OrganizationsView({ manage }: { manage?: boolean }) {
       <div className="page-heading">
         <div>
           <p className="eyebrow">{t(($) => $['organizationsView.yourWorkspace'])}</p>
-          <h1>{t(($) => $['organizationsView.yourOrganizations'])}</h1>
+          <div className="flex items-start gap-2">
+            <h1>{t(($) => $['organizationsView.yourOrganizations'])}</h1>
+            <ContextHelp
+              article="getting-started/overview"
+              section="workspaces"
+              label={t(($) => $['organizationsView.yourOrganizations'])}
+            />
+          </div>
           <p>{t(($) => $['organizationsView.chooseWhereYouWantToWorkOrStart'])}</p>
         </div>
         <span className="quiet-label">{account.user.displayName}</span>

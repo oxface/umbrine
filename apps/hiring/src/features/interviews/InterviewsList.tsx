@@ -1,3 +1,4 @@
+import { ContextHelp } from '@umbrine/app-shell/help';
 import { useQuery } from '@tanstack/react-query';
 import { useTable, type ColumnDef } from '@tanstack/react-table';
 import { Link } from '@tanstack/react-router';
@@ -58,7 +59,14 @@ export function InterviewsList({
     <div className="grid gap-6">
       {!considerationSlug && (
         <div>
-          <h1 className="mb-2">{t(($) => $['interviews.title'])}</h1>
+          <div className="flex min-w-0 items-start gap-2">
+            <h1 className="mb-2">{t(($) => $['interviews.title'])}</h1>
+            <ContextHelp
+              article="hiring/interview"
+              section="session"
+              label={t(($) => $['interviews.title'])}
+            />
+          </div>
           <p className="m-0 text-sm text-muted-foreground">
             {t(($) => $['interviews.description'])}
           </p>

@@ -1,3 +1,4 @@
+import { ContextHelp } from '@umbrine/app-shell/help';
 import { Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTable, type ColumnDef } from '@tanstack/react-table';
@@ -94,7 +95,14 @@ export function MyReviewsView({
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1>{t(($) => $.reviews)}</h1>
+          <div className="flex items-start gap-2">
+            <h1>{t(($) => $.reviews)}</h1>
+            <ContextHelp
+              label={t(($) => $.reviews)}
+              article="growth/objective-review"
+              section="decision"
+            />
+          </div>
           <p>{t(($) => $.reviewsHelp)}</p>
         </div>
         {allowed && (

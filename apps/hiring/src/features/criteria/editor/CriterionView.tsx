@@ -1,3 +1,4 @@
+import { ContextHelp } from '@umbrine/app-shell/help';
 import { UploadIcon, PencilIcon } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
@@ -74,7 +75,16 @@ function CriterionRecord({
     <div className="grid min-w-0 gap-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="mb-2 wrap-break-word">{editor.content.name || t(($) => $['untitled'])}</h1>
+          <div className="flex items-start gap-2">
+            <h1 className="mb-2 wrap-break-word">
+              {editor.content.name || t(($) => $['untitled'])}
+            </h1>
+            <ContextHelp
+              article="hiring/preparation"
+              section="definitions"
+              label={t(($) => $['criteria'])}
+            />
+          </div>
           <p className="m-0 text-sm">
             {record.draft
               ? t(($) => $['editingRevision'], { number: record.draft.number })

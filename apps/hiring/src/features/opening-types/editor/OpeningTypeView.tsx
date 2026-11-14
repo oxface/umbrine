@@ -1,3 +1,4 @@
+import { ContextHelp } from '@umbrine/app-shell/help';
 import { UploadIcon, PencilIcon, RefreshCwIcon, XIcon } from 'lucide-react';
 import { useState } from 'react';
 import { AssistantWorkspace } from '@umbrine/assistant';
@@ -96,9 +97,16 @@ function OpeningTypeRecord({
     <div className="grid min-w-0 gap-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="mb-2 wrap-break-word">
-            {editor.content.name || t(($) => $['types.untitled'])}
-          </h1>
+          <div className="flex items-start gap-2">
+            <h1 className="mb-2 wrap-break-word">
+              {editor.content.name || t(($) => $['types.untitled'])}
+            </h1>
+            <ContextHelp
+              article="hiring/preparation"
+              section="definitions"
+              label={t(($) => $['types.title'])}
+            />
+          </div>
           <p className="m-0 text-sm">
             {record.draft
               ? t(($) => $['editingRevision'], { number: record.draft.number })

@@ -104,6 +104,21 @@ internal static class CustomerApplications
         string name,
         string directory,
         int? port
+    ) =>
+        AddFrontend(builder, name, directory, port)
+            .WithEnvironment("API_HTTPS", server.GetEndpoint("https"))
+            .WaitFor(server);
+
+    internal static IResourceBuilder<ViteAppResource> AddHelpPortal(
+        IDistributedApplicationBuilder builder,
+        AppHostProfile profile
+    ) => AddFrontend(builder, "help-portal", "apps/help", profile.HelpPortalHttpsPort);
+
+    private static IResourceBuilder<ViteAppResource> AddFrontend(
+        IDistributedApplicationBuilder builder,
+        string name,
+        string directory,
+        int? port
     )
     {
         var repository = Path.GetFullPath("../..", builder.AppHostDirectory);
@@ -114,9 +129,7 @@ internal static class CustomerApplications
             // AddViteApp owns one endpoint. Certificate wiring upgrades its scheme to HTTPS.
             .WithEndpoint("http", endpoint => endpoint.Port = port)
             .WithHttpsDeveloperCertificate()
-            .WithHttpHealthCheck("/", endpointName: "http")
-            .WithEnvironment("API_HTTPS", server.GetEndpoint("https"))
-            .WaitFor(server);
+            .WithHttpHealthCheck("/", endpointName: "http");
 #pragma warning restore ASPIRECERTIFICATES001
     }
 }

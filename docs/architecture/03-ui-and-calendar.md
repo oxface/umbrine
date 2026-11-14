@@ -101,6 +101,68 @@ Sources checked 30 October 2026: [TanStack authenticated routes](https://tanstac
 These native facilities supply navigation and request plumbing; they do not move authorization
 or CSRF validation into the browser.
 
+## Markdown workflow help
+
+The [product-help specification](../platform/02-product-help.md) owns the immediate user-facing
+scope: one global reader/catalogue and a common destination from every portal, independent of
+organization selection. The public `apps/help` frontend uses the `react-markdown`/`remark-gfm` renderer
+plus a small article catalogue, shared reader and feature-owned contextual-link adapter.
+Its articles live in `apps/help/src/features/help/content/en/**/*.md`; Vite discovers them without
+an article enumeration in React code. The shared reader and question-mark link live in the UI package.
+Public routes use `/{module}/{article}` and a shared index; the first path segment supplies topic filtering.
+The frontend has no session setup or API proxy. Its shell composes shared presentation with the
+activity indicator disabled, so no QueryClient/session provider is required for reading guides.
+
+`react-markdown` already maps parsed elements to shared React components. Vite imports `.md`
+content as strings through `?raw`, and literal `import.meta.glob` patterns can load a collection
+of articles. These facilities supply content loading and rendering without another site runtime.
+See [react-markdown](https://github.com/remarkjs/react-markdown),
+[Vite raw imports](https://vite.dev/guide/assets#importing-asset-as-string) and
+[glob imports](https://vite.dev/guide/features#glob-import).
+
+| Option | Primary-source capabilities | Fit for the immediate slice |
+| --- | --- | --- |
+| Existing renderer | React element mapping and remark/rehype extension points; raw Markdown loading is already supported by Vite. | Recommended: reuse Umbrine's shell, router, shared table/code presentation and semantic theme. |
+| [VitePress](https://vitepress.dev/guide/what-is-vitepress) | Markdown static-site generation with a documentation theme; content can use Vue components. | Appropriate for a dedicated docs site, but adds a Vue/site boundary to the existing React portals. |
+| [Docusaurus](https://docusaurus.io/docs/markdown-features) | React documentation site with its own content/routes/theme; its normal Markdown processing uses MDX. | More site architecture than this in-app reader needs. |
+| [Fumadocs](https://www.fumadocs.dev/docs/mdx/vite) | React content/docs framework; its Vite integration supports other Vite apps as well as documented framework integrations. | Closest larger alternative if the documentation scope grows. Verify the current plain TanStack Router SPA integration before adopting it; TanStack Start support alone is not that evidence. |
+
+The fit assessments above are architectural judgments based on the existing application and the
+linked official capabilities. The selected implementation extends the existing Markdown pipeline.
+MDX supports JSX, expressions and imports; ordinary workflow articles need none of those features
+([MDX format](https://mdxjs.com/docs/what-is-mdx/)).
+
+The shared shell owns discovery of the common Help destination. Business features supply explicit
+contextual article/section targets; they do not maintain isolated reader/catalogue copies. Keep
+article identity independent of portal origin and organization slug. The shared `HelpProvider` supplies the configured `VITE_HELP_ORIGIN`; header and feature controls
+construct the same destination with the shared `helpDestination` function and open a new tab.
+Features supply a translated subject label and article/section identity, retaining business ownership
+of guide accuracy. Help does not carry organization slugs, account data or a return URL in its links.
+If the Help origin is absent, controls remain unavailable rather than guessing an application-local route.
+
+The current `Markdown` component skips raw HTML and uses an element allowlist and safe URL
+transformation. Help adds an opt-in remark transform with IDs prefixed `help-`; ordinary business
+Markdown is unaffected. Authors use headings such as `## Agree planned work {#agreement}` for stable
+targets. Headings without an explicit ID get a text-derived ID with suffixes for duplicates; renaming
+those headings can change their targets. The same parsed-heading logic supplies rendering IDs and
+the contents list. The first H1 supplies the article title and the first paragraph supplies the index
+description. The reader renders that title once. Article IDs come from the `.md` filenames.
+Frontend checks validate internal article/section links and page-owned contextual destinations.
+See [heading-ID behavior](https://docusaurus.io/docs/markdown-features/toc#heading-ids)
+and [rehype-slug's security considerations](https://github.com/rehypejs/rehype-slug#security).
+
+TanStack Router already supports `Link.hash` and `hashScrollIntoView`. Load the article before
+trying to navigate to its heading. The reader scrolls only to a known rendered heading after mounting,
+including cold/hash navigation, and recovers to the index/contents for unknown destinations.
+See [hash links](https://tanstack.com/router/latest/docs/guide/navigation#hash-links).
+Articles use canonical links such as `/growth/planning#help-baseline`. Contextual controls use
+ordinary cross-origin links with `target="_blank"` and `rel="noopener noreferrer"`, leaving the source
+form and its unsaved-change guard in place. Define asset/business-link
+conventions when those article capabilities are needed;
+Vite's raw string import does not rewrite Markdown image/link destinations by itself. The present
+renderer does not admit images or every GFM-generated element; supporting those requires an
+intentional shared rendering change.
+
 ## Language contracts
 
 English is the initial UI language, with frontend text structured for later localization. Backend business contracts should carry stable error/message codes, structured parameters and status/enum values rather than user-facing English wording. Frontend code owns localized presentation. Email templates are an explicit exception; do not introduce a general backend translation engine. This does not require translating user-authored business content.

@@ -1,4 +1,4 @@
-import ReactMarkdown from 'react-markdown';
+import ReactMarkdown, { type Options } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { cn } from 'cn';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './table';
@@ -34,7 +34,15 @@ const allowedElements = [
 ];
 
 // Source text never becomes raw HTML; the library retains its safe URL transformation.
-export function Markdown({ children, className }: { children: string; className?: string }) {
+export function Markdown({
+  children,
+  className,
+  remarkPlugins = [],
+}: {
+  children: string;
+  className?: string;
+  remarkPlugins?: NonNullable<Options['remarkPlugins']>;
+}) {
   return (
     <div
       className={cn('markdown-content min-w-0 text-sm leading-relaxed wrap-break-word', className)}
@@ -42,7 +50,7 @@ export function Markdown({ children, className }: { children: string; className?
       <ReactMarkdown
         skipHtml
         allowedElements={allowedElements}
-        remarkPlugins={[remarkGfm]}
+        remarkPlugins={[remarkGfm, ...remarkPlugins]}
         components={{
           pre: ({ children }) => {
             const child = isValidElement<{ className?: string; children?: ReactNode }>(children)

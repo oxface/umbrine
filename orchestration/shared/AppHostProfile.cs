@@ -7,6 +7,7 @@ public sealed record AppHostProfile(bool PersistData, string DatabaseName)
     public int? OrganizationPortalHttpsPort { get; init; }
     public int? PersonnelPortalHttpsPort { get; init; }
     public int? GrowthPortalHttpsPort { get; init; }
+    public int? HelpPortalHttpsPort { get; init; }
     public int? HiringPortalHttpsPort { get; init; }
     public int? OperatorPortalHttpsPort { get; init; }
     public int? OperatorHttpsPort { get; init; }
@@ -30,6 +31,7 @@ public sealed record AppHostProfile(bool PersistData, string DatabaseName)
             PersonnelPortalHttpsPort = 17445,
             HiringPortalHttpsPort = 17446,
             GrowthPortalHttpsPort = 17449,
+            HelpPortalHttpsPort = 17450,
             OperatorPortalHttpsPort = 17447,
             OperatorHttpsPort = 17448,
             OperatorHttpPort = 17090,

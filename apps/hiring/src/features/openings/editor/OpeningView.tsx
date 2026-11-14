@@ -1,3 +1,4 @@
+import { ContextHelp } from '@umbrine/app-shell/help';
 import { RefreshCwIcon, XIcon } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
@@ -108,9 +109,16 @@ function OpeningRecord({
           {editor.record.draft.code && (
             <p className="mb-2 text-sm text-muted-foreground">{editor.record.draft.code}</p>
           )}
-          <h1 className="mb-2 wrap-break-word">
-            {editor.content.name || t(($) => $['openings.untitled'])}
-          </h1>
+          <div className="flex items-start gap-2">
+            <h1 className="mb-2 wrap-break-word">
+              {editor.content.name || t(($) => $['openings.untitled'])}
+            </h1>
+            <ContextHelp
+              article="hiring/preparation"
+              section="opening"
+              label={t(($) => $['openings.title'])}
+            />
+          </div>
           <p className="m-0 text-sm">{t(($) => $['openings.preparation'])}</p>
         </div>
         <Button variant="outline" disabled={editor.pending} onClick={() => setConfirmReload(true)}>
