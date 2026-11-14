@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { ObjectiveAssistant } from '../objective-assistance/ObjectiveAssistant';
+import type { Objective } from '../roadmap/api';
 import { useForm, useSelector } from '@tanstack/react-form';
 import { useMutation, useQueries, useQueryClient } from '@tanstack/react-query';
 import { CheckIcon, CornerDownLeftIcon, PlusIcon, RefreshCwIcon, Trash2Icon } from 'lucide-react';
@@ -15,6 +17,7 @@ import { AgreementSnapshot, ClaimSnapshot } from './ReviewHistory';
 export function ReviewDecision({
   organizationSlug,
   objectiveSlug,
+  objective,
   userId,
   review,
   onSaved,
@@ -22,11 +25,13 @@ export function ReviewDecision({
 }: {
   organizationSlug: string;
   objectiveSlug: string;
+  objective: Objective;
   userId: string;
   review: Review;
   onSaved: () => Promise<unknown>;
   reload: () => Promise<Review>;
 }) {
+  const [applying, setApplying] = useState(false);
   const { t } = useTranslation('objectiveReviews');
   const client = useQueryClient();
   const [snapshot, setSnapshot] = useState(review);
@@ -162,7 +167,7 @@ export function ReviewDecision({
     ) ?? [];
   const stale =
     changed || (decide.error && 'status' in decide.error && decide.error.status === 409);
-  const busy = decide.isPending || !!stale;
+  const busy = decide.isPending || applying || !!stale;
   useUnsavedChanges(decide.isPending || !!values.explanation || !!values.findings.length);
   if (!agreement || (!isAgreement && !claim)) return null;
   return (
@@ -197,6 +202,21 @@ export function ReviewDecision({
             {t(($) => $.discardReload)}
           </Button>
         </div>
+      )}
+      {!isAgreement && (
+        <ObjectiveAssistant
+          organizationSlug={organizationSlug}
+          userId={userId}
+          objective={objective}
+          scope={{ kind: 'assigned' }}
+          sourceVersion={`${snapshot.version}:${snapshot.assignmentVersion}`}
+          disabled={busy}
+          onApplying={setApplying}
+          onApplied={async (comment) => {
+            if (comment !== null) form.setFieldValue('explanation', comment);
+            await onSaved();
+          }}
+        />
       )}
       <form
         className="space-y-5"

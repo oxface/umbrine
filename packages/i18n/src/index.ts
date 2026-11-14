@@ -13,6 +13,7 @@ import roadmap from './roadmap.en';
 import assessmentHistory from './assessment-history.en';
 import mentoring from './mentoring.en';
 import objectiveReviews from './objective-reviews.en';
+import objectiveAssistance from './objective-assistance.en';
 
 export const english = {
   common,
@@ -24,6 +25,7 @@ export const english = {
   assessmentHistory,
   mentoring,
   objectiveReviews,
+  objectiveAssistance,
   assistant,
   operator,
   errors,

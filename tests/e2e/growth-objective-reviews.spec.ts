@@ -1,4 +1,10 @@
-import { test, expect, type APIResponse, type BrowserContext } from '@playwright/test';
+import {
+  test,
+  expect,
+  type APIResponse,
+  type BrowserContext,
+  type Locator,
+} from '@playwright/test';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { readFile, rm } from 'node:fs/promises';
@@ -18,6 +24,22 @@ async function headers(context: BrowserContext) {
     await context.request.get(growthOrigin + '/api/session'),
   );
   return { 'X-CSRF-TOKEN': session.csrfToken };
+}
+
+// Uses the ordinary overlay forms; execution remains part of the selected browser journey.
+async function attachCoverage(panel: Locator, instruction: string) {
+  await panel.getByRole('button', { name: 'Check coverage', exact: true }).click();
+  const assistant = panel.getByRole('region', { name: 'Drafting assistant', exact: true });
+  await assistant.getByRole('textbox', { name: 'Instructions', exact: true }).fill(instruction);
+  await assistant.getByRole('button', { name: 'Draft with AI', exact: true }).click();
+  await expect(assistant.getByText('Needs evidence', { exact: true }).first()).toBeVisible();
+  await assistant
+    .getByRole('checkbox', { name: 'Attach coverage to the objective', exact: true })
+    .check();
+  await assistant.getByRole('button', { name: 'Apply proposal', exact: true }).click();
+  await expect(assistant.getByRole('button', { name: 'Apply proposal', exact: true })).toHaveCount(
+    0,
+  );
 }
 
 test('Objective agreement and completion retain partial findings through return and resubmission with a scoped specialist @smoke', async ({
@@ -240,9 +262,25 @@ test('Objective agreement and completion retain partial findings through return 
       .getByRole('checkbox', { name: '2026-11-01 · Written explanation', exact: true })
       .check();
     await expect(own.getByRole('button', { name: 'Submit', exact: true })).toBeEnabled();
+    await attachCoverage(own, 'Private employee coverage instruction');
+    await expect(own.locator('summary').filter({ hasText: 'Coverage report' })).toHaveCount(1);
+    await expect(own.getByRole('button', { name: 'Submit', exact: true })).toBeEnabled();
     await own.getByRole('button', { name: 'Submit', exact: true }).click();
     await expect(own.getByText('Completion submitted', { exact: true })).toBeVisible();
     await review.getByRole('button', { name: 'Refresh', exact: true }).click();
+    await attachCoverage(review, 'Private specialist coverage instruction');
+    await expect(review.getByRole('button', { name: 'Accept', exact: true })).toBeDisabled();
+    const attachedReports = await body<Schema['AppliedObjectiveAssistance'][]>(
+      await specialist.request.get(
+        `${api}/growth/objective-reviews/${objective.slug}/assistance/results`,
+      ),
+    );
+    expect(attachedReports).toHaveLength(2);
+    expect(JSON.stringify(attachedReports)).not.toContain('Private employee coverage instruction');
+    expect(JSON.stringify(attachedReports)).not.toContain(
+      'Private specialist coverage instruction',
+    );
+
     await review
       .getByRole('textbox', { name: 'Assessment explanation', exact: true })
       .fill('Theory is demonstrated. Add practical test evidence.');

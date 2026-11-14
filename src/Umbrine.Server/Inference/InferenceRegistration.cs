@@ -24,6 +24,9 @@ internal static class InferenceRegistration
             )
         );
         builder.Services.AddScoped<IInferenceAllowance, InferenceAllowance>();
+        builder.Services.AddSingleton<IInferenceChatClients>(provider =>
+            provider.GetRequiredService<IHiringChatClientFactory>()
+        );
         if (builder.Configuration.GetValue<bool>("Inference:DeterministicTestClient"))
         {
             if (!builder.Environment.IsDevelopment())

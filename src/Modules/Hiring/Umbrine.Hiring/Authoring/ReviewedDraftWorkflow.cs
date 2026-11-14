@@ -2,6 +2,7 @@ using Microsoft.Agents.AI;
 using Microsoft.Agents.AI.Workflows;
 using Microsoft.Extensions.AI;
 using Umbrine.Hiring.Contracts.Authoring;
+using Umbrine.Inference.Authoring;
 
 namespace Umbrine.Hiring.Authoring;
 
@@ -22,31 +23,19 @@ internal static class ReviewedDraftWorkflow
         where TReview : class
     {
         var prepare = new PrepareInput<TInput>(definition, createMessage);
-        var binding = new AIAgentBinding(
-            agent,
-            new AIAgentHostOptions
-            {
-                ForwardIncomingMessages = false,
-                EmitAgentUpdateEvents = false,
-                EmitAgentResponseEvents = true,
-            }
-        );
         var result = new PrepareReview<TInput, TProposal, TReview>(
             definition,
             readProposal,
             createReview
         );
-        var review = RequestPort.Create<TReview, AuthoringReviewResponse<TInput>>("draft-review");
         var decide = new AuthoringReviewExecutor<TInput, TProposal>("draft-decision", definition);
-        return new WorkflowBuilder(prepare)
-            .WithName(definition)
-            .AddEdge(prepare, binding)
-            .AddEdge(binding, result)
-            .AddEdge(result, review)
-            .AddEdge(review, decide)
-            .AddEdge(decide, prepare)
-            .WithOutputFrom(decide)
-            .Build();
+        return ReviewedAgentWorkflow.Build<TReview, AuthoringReviewResponse<TInput>>(
+            definition,
+            prepare,
+            agent,
+            result,
+            decide
+        );
     }
 
     [SendsMessage(typeof(List<ChatMessage>))]

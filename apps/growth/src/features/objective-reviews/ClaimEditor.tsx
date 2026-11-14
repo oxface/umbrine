@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { ObjectiveAssistant } from '../objective-assistance/ObjectiveAssistant';
 import { CheckCheckIcon, CopyIcon, SendIcon } from 'lucide-react';
 import { useTranslation } from '@umbrine/i18n';
 import { Button } from '@umbrine/ui/components/button';
@@ -31,10 +33,11 @@ export function ClaimEditor({
   onSubmit: (version: Review['claimDraft']['version']) => void;
   onSaved: () => Promise<unknown>;
 }) {
+  const [applying, setApplying] = useState(false);
   const { t } = useTranslation('objectiveReviews');
   const editor = useRecordEditor({
     initial: review.claimDraft,
-    editable: !busy && !disabled,
+    editable: !busy && !disabled && !applying,
     queryKey: ['growth-claim-draft', userId, organizationSlug, objective.slug],
     historyKey: ['growth-own-review', userId, organizationSlug, objective.slug],
     valuesOf: (draft: Review['claimDraft']) => ({
@@ -76,14 +79,14 @@ export function ClaimEditor({
             field={field}
             rows={5}
             maxLength={16000}
-            disabled={busy || disabled}
+            disabled={busy || disabled || applying}
             label={t(($) => $.description)}
           />
         )}
       </editor.form.Field>
       <Button
         variant="outline"
-        disabled={busy || disabled}
+        disabled={busy || disabled || applying}
         onClick={() => {
           editor.form.setFieldValue(
             'description',
@@ -105,7 +108,7 @@ export function ClaimEditor({
           <label key={entry.key} className="flex items-start gap-3 text-sm">
             <Checkbox
               className="mt-1"
-              disabled={busy || disabled}
+              disabled={busy || disabled || applying}
               checked={progressKeys.includes(entry.key)}
               onCheckedChange={(checked) =>
                 editor.form.setFieldValue(
@@ -123,9 +126,35 @@ export function ClaimEditor({
         ))}
       </fieldset>
       {!terminal && (
+        <ObjectiveAssistant
+          organizationSlug={organizationSlug}
+          userId={userId}
+          objective={objective}
+          scope={{ kind: 'own', purpose: 'Completion' }}
+          sourceVersion={`${review.version}:${editor.record.version}`}
+          disabled={
+            busy ||
+            disabled ||
+            applying ||
+            editor.dirty ||
+            editor.pending ||
+            !!editor.save.error ||
+            !!editor.reload.error
+          }
+          onApplying={setApplying}
+          onApplied={async () => {
+            await editor.replaceFromSavedRecord(
+              (await reviewApi.mine(organizationSlug, objective.slug)).claimDraft,
+            );
+            await onSaved();
+          }}
+        />
+      )}
+      {!terminal && (
         <Button
           disabled={
             busy ||
+            applying ||
             disabled ||
             submitBlocked ||
             editor.dirty ||

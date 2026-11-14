@@ -3,6 +3,7 @@
     <OutputType>Exe</OutputType>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../../src/Modules/Growth/Umbrine.Growth/Umbrine.Growth.csproj" />
     <PackageReference Include="xunit.v3.mtp-v2" />
     <ProjectReference Include="../../src/Modules/Hiring/Umbrine.Hiring/Umbrine.Hiring.csproj" />
     <ProjectReference Include="../Umbrine.InferenceEvals/Umbrine.InferenceEvals.csproj" />

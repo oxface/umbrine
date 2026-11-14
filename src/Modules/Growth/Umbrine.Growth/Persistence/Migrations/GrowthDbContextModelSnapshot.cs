@@ -27,6 +27,76 @@ namespace Umbrine.Growth.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Gloaming.Agents.EntityFrameworkCore.AgentHistorySnapshot", b =>
+                {
+                    b.Property<string>("PartitionKey")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("ConversationKey")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Id")
+                        .HasColumnType("text");
+
+                    b.Property<string>("AgentKey")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Messages")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("ParentId")
+                        .HasColumnType("text");
+
+                    b.Property<string>("SessionKey")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.HasKey("PartitionKey", "ConversationKey", "Id");
+
+                    b.ToTable("agent_history", "growth");
+                });
+
+            modelBuilder.Entity("Gloaming.Agents.Workflows.EntityFrameworkCore.AgentCheckpoint", b =>
+                {
+                    b.Property<string>("PartitionKey")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("ConversationKey")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("CheckpointId")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ParentId")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Payload")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<long>("Sequence")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("SessionId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("PartitionKey", "ConversationKey", "CheckpointId");
+
+                    b.HasIndex("PartitionKey", "ConversationKey", "SessionId", "Sequence")
+                        .IsUnique();
+
+                    b.ToTable("agent_checkpoints", "growth");
+                });
+
             modelBuilder.Entity("Gloaming.Auditing.EntityFrameworkCore.AuditRecord", b =>
                 {
                     b.Property<Guid>("Id")
@@ -101,6 +171,45 @@ namespace Umbrine.Growth.Persistence.Migrations
                     b.ToTable("history", "growth");
 
                     b.HasAnnotation("Gloaming:Audit", true);
+                });
+
+            modelBuilder.Entity("Gloaming.Conversations.EntityFrameworkCore.ConversationEntry", b =>
+                {
+                    b.Property<string>("PartitionKey")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("ConversationKey")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("OccurredAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Payload")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("SchemaVersion")
+                        .HasColumnType("integer");
+
+                    b.Property<long>("Sequence")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("PartitionKey", "ConversationKey", "Id");
+
+                    b.HasIndex("PartitionKey", "ConversationKey", "Sequence")
+                        .IsUnique();
+
+                    b.ToTable("conversation_entries", "growth");
                 });
 
             modelBuilder.Entity("Umbrine.Growth.AssessmentHistory.HistoricalAssessment", b =>
@@ -912,6 +1021,210 @@ namespace Umbrine.Growth.Persistence.Migrations
                         .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
                 });
 
+            modelBuilder.Entity("Umbrine.Growth.ObjectiveAssistance.ObjectiveAssistanceConversationRow", b =>
+                {
+                    b.Property<Guid>("OrganizationId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("CheckpointId")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Deployment")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("Model")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<Guid>("ObjectiveId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("OwnerPersonId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("RequestId")
+                        .HasColumnType("text");
+
+                    b.Property<string>("SessionId")
+                        .HasColumnType("text");
+
+                    b.Property<string>("SourceKey")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("WorkflowVersion")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Proposal", "Umbrine.Growth.ObjectiveAssistance.ObjectiveAssistanceConversationRow.Proposal#ObjectiveAssistanceProposalData", b1 =>
+                        {
+                            b1.Property<string>("Narrative")
+                                .IsRequired();
+
+                            b1.ComplexCollection(typeof(List<Dictionary<string, object>>), "Coverage", "Umbrine.Growth.ObjectiveAssistance.ObjectiveAssistanceConversationRow.Proposal#ObjectiveAssistanceProposalData.Coverage#ObjectiveCoverageData", b2 =>
+                                {
+                                    b2.IsRequired();
+
+                                    b2.PrimitiveCollection<string>("EvidenceKeys")
+                                        .IsRequired();
+
+                                    b2.Property<string>("Explanation")
+                                        .IsRequired();
+
+                                    b2.Property<string>("Outcome")
+                                        .IsRequired();
+
+                                    b2.Property<string>("RequirementKey")
+                                        .IsRequired();
+
+                                    b2.PrimitiveCollection<string>("VerificationQuestions")
+                                        .IsRequired();
+                                });
+
+                            b1.ComplexProperty(typeof(Dictionary<string, object>), "Objective", "Umbrine.Growth.ObjectiveAssistance.ObjectiveAssistanceConversationRow.Proposal#ObjectiveAssistanceProposalData.Objective#ObjectivePlanProposalData", b2 =>
+                                {
+                                    b2.Property<string>("Activities")
+                                        .IsRequired();
+
+                                    b2.Property<DateOnly?>("DueOn");
+
+                                    b2.Property<string>("EvidenceExpectations")
+                                        .IsRequired();
+
+                                    b2.Property<string>("Title")
+                                        .IsRequired();
+
+                                    b2.ComplexCollection(typeof(List<Dictionary<string, object>>), "Requirements", "Umbrine.Growth.ObjectiveAssistance.ObjectiveAssistanceConversationRow.Proposal#ObjectiveAssistanceProposalData.Objective#ObjectivePlanProposalData.Requirements#ObjectiveRequirement", b3 =>
+                                        {
+                                            b3.IsRequired();
+
+                                            b3.Property<string>("LevelKey")
+                                                .IsRequired();
+
+                                            b3.Property<string>("PointKey");
+
+                                            b3.Property<int>("Revision");
+
+                                            b3.Property<string>("SkillSlug")
+                                                .IsRequired();
+                                        });
+                                });
+
+                            b1
+                                .ToJson("Proposal")
+                                .HasColumnType("jsonb");
+                        });
+
+                    b.ComplexCollection(typeof(List<Dictionary<string, object>>), "Requirements", "Umbrine.Growth.ObjectiveAssistance.ObjectiveAssistanceConversationRow.Requirements#ObjectiveCoverageRequirementData", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<string>("Description")
+                                .IsRequired();
+
+                            b1.Property<string>("Key")
+                                .IsRequired();
+
+                            b1.ComplexProperty(typeof(Dictionary<string, object>), "Reference", "Umbrine.Growth.ObjectiveAssistance.ObjectiveAssistanceConversationRow.Requirements#ObjectiveCoverageRequirementData.Reference#ObjectiveRequirement", b2 =>
+                                {
+                                    b2.Property<string>("LevelKey")
+                                        .IsRequired();
+
+                                    b2.Property<string>("PointKey");
+
+                                    b2.Property<int>("Revision");
+
+                                    b2.Property<string>("SkillSlug")
+                                        .IsRequired();
+                                });
+
+                            b1
+                                .ToJson("Requirements")
+                                .HasColumnType("jsonb");
+                        });
+
+                    b.HasKey("OrganizationId", "Id");
+
+                    b.HasIndex("OrganizationId", "ObjectiveId", "OwnerId", "OwnerPersonId", "Kind", "UpdatedAt");
+
+                    b.ToTable("objective_assistance_conversations", "growth");
+
+                    b
+                        .HasAnnotation("Gloaming:TenantContextMember", "Umbrine.Growth.Persistence.GrowthDbContext, Umbrine.Growth, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null|Property|RequiredOrganization")
+                        .HasAnnotation("Gloaming:TenantOwnershipFilter", "OrganizationScope")
+                        .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
+                });
+
+            modelBuilder.Entity("Umbrine.Growth.ObjectiveAssistance.ObjectiveAssistanceResultRow", b =>
+                {
+                    b.Property<Guid>("OrganizationId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("AppliedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<JsonDocument>("Content")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<Guid>("ObjectiveId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("SourceKey")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.HasKey("OrganizationId", "Id");
+
+                    b.HasIndex("OrganizationId", "ObjectiveId", "AppliedAt");
+
+                    b.ToTable("objective_assistance_results", "growth");
+
+                    b
+                        .HasAnnotation("Gloaming:TenantContextMember", "Umbrine.Growth.Persistence.GrowthDbContext, Umbrine.Growth, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null|Property|RequiredOrganization")
+                        .HasAnnotation("Gloaming:TenantOwnershipFilter", "OrganizationScope")
+                        .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
+                });
+
             modelBuilder.Entity("Umbrine.Growth.ObjectiveReviews.ObjectiveClaimDraftRow", b =>
                 {
                     b.Property<Guid>("OrganizationId")
@@ -1374,6 +1687,24 @@ namespace Umbrine.Growth.Persistence.Migrations
                         .WithMany("Participants")
                         .HasForeignKey("OrganizationId", "PersonId")
                         .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Umbrine.Growth.ObjectiveAssistance.ObjectiveAssistanceConversationRow", b =>
+                {
+                    b.HasOne("Umbrine.Growth.Roadmaps.RoadmapObjective", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId", "ObjectiveId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Umbrine.Growth.ObjectiveAssistance.ObjectiveAssistanceResultRow", b =>
+                {
+                    b.HasOne("Umbrine.Growth.Roadmaps.RoadmapObjective", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId", "ObjectiveId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 

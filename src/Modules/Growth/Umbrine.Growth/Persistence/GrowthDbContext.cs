@@ -1,10 +1,14 @@
+using Gloaming.Agents.EntityFrameworkCore;
+using Gloaming.Agents.Workflows.EntityFrameworkCore;
 using Gloaming.Auditing.EntityFrameworkCore;
+using Gloaming.Conversations.EntityFrameworkCore;
 using Gloaming.Persistence.EntityFrameworkCore;
 using Gloaming.Tenancy;
 using Microsoft.EntityFrameworkCore;
 using Umbrine.Growth.AssessmentHistory;
 using Umbrine.Growth.Framework;
 using Umbrine.Growth.Mentoring;
+using Umbrine.Growth.ObjectiveAssistance;
 using Umbrine.Growth.ObjectiveReviews;
 using Umbrine.Growth.Roadmaps;
 
@@ -16,7 +20,7 @@ public sealed partial class GrowthDbContext(
 ) : DbContext(options)
 {
     internal Guid RequiredOrganization => Guid.Parse(RequiredOrganizationKey);
-    private string RequiredOrganizationKey => tenants.Current.RequireTenant().Value;
+    internal string RequiredOrganizationKey => tenants.Current.RequireTenant().Value;
     internal DbSet<Skill> Skills => Set<Skill>();
     internal DbSet<SkillRevisionRow> SkillRevisions => Set<SkillRevisionRow>();
     internal DbSet<SkillLevel> SkillLevels => Set<SkillLevel>();
@@ -34,6 +38,11 @@ public sealed partial class GrowthDbContext(
     internal DbSet<ObjectiveReview> ObjectiveReviews => Set<ObjectiveReview>();
     internal DbSet<ObjectiveClaimDraftRow> ObjectiveClaimDrafts => Set<ObjectiveClaimDraftRow>();
     internal DbSet<ObjectiveReviewRecord> ObjectiveReviewRecords => Set<ObjectiveReviewRecord>();
+
+    internal DbSet<ObjectiveAssistanceConversationRow> ObjectiveAssistanceConversations =>
+        Set<ObjectiveAssistanceConversationRow>();
+    internal DbSet<ObjectiveAssistanceResultRow> ObjectiveAssistanceResults =>
+        Set<ObjectiveAssistanceResultRow>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -200,6 +209,32 @@ public sealed partial class GrowthDbContext(
                 () => RequiredOrganization,
                 "OrganizationScope"
             );
+        modelBuilder
+            .Entity<ObjectiveAssistanceConversationRow>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<ObjectiveAssistanceResultRow>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder.ConfigureAgentCheckpoints("growth");
+        modelBuilder.ConfigureAgentHistory("growth");
+        modelBuilder.ConfigureConversationTranscript("growth");
+        modelBuilder
+            .Entity<AgentCheckpoint>()
+            .HasQueryFilter(x => x.PartitionKey == RequiredOrganizationKey);
+        modelBuilder
+            .Entity<AgentHistorySnapshot>()
+            .HasQueryFilter(x => x.PartitionKey == RequiredOrganizationKey);
+        modelBuilder
+            .Entity<ConversationEntry>()
+            .HasQueryFilter(x => x.PartitionKey == RequiredOrganizationKey);
         var history = modelBuilder.ConfigureAudit("growth", "history");
         history.Property(x => x.Details).HasColumnType("jsonb");
         history.HasQueryFilter(x => x.TenantKey == RequiredOrganizationKey);

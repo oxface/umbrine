@@ -4,8 +4,8 @@ Design map for the [selected journey](02-first-internal-journey.md). The manual
 [roadmap](03-personal-roadmap-implementation.md), [mentoring](03-mentoring-implementation.md)
 and [objective-review](03-objective-review-implementation.md) increments supply self-tracking,
 shared readership and the ordinary agreement/completion loop. The released journey also
-requires assistants, Employee inbox/delivery and later-review reuse. Those remain separate
-from the delivered manual operations.
+includes [objective assistants](03-objective-assistance-implementation.md). Employee inbox/delivery
+and later-review reuse remain separate from the delivered operations.
 
 ## Settled ownership and reuse
 
@@ -20,8 +20,8 @@ permissions; no shared Hiring/Growth assessment aggregate or general review engi
 The current [review implementation](03-objective-review-implementation.md) records concrete
 operation contracts, concurrency, source retention and tenant guards.
 
-Reuse the shared inference allowance, Microsoft Agent Framework execution, private persisted
-conversations/checkpoints and assistant UI when adding Growth assistance. Growth owns context
+Growth assistance reuses the shared inference allowance, Microsoft Agent Framework execution,
+private persisted conversations/checkpoints and assistant UI. Growth owns context
 selection, prompts, typed proposals, validation and business effects. Read the
 [inference implementation guide](../architecture/implementation/03-inference-evals-implementation.md)
 and [API reference](../architecture/implementation/03-agent-framework-api.md) before changing
@@ -63,7 +63,7 @@ still needs its own matching, consolidation and approval contracts.
 
 | Dependency | Needed interaction and current limit |
 | --- | --- |
-| Growth assistance | Draft/refine roadmap objectives and review claim coverage on explicit request. Use exact retained business inputs and permitted evidence; private dialogue/unapplied proposals stay private. Agents and their contracts/evals are not implemented. |
+| Growth assistance | Draft/refine roadmap objectives and review claim coverage on explicit request. Use exact retained business inputs and permitted evidence; private dialogue/unapplied proposals stay private. Objective/completion assistants and their contracts/evals are implemented; browser and live-provider acceptance remain pending. |
 | Employee personal work | Aggregate Growth-owned current responsibilities and navigate to permitted domain actions. Growth's My reviews collection exists; the cross-module Employee inbox and packaging do not. An inbox entry must not authorize or complete work. |
 | Notifications and reminders | Durable in-app/email delivery, current-recipient checks, deduplication and stopping obsolete reminders. Invitation email outbox delivery and UI error toasts are not this business notification service. Event/outbox contracts, preferences and timing need design. |
 | Evidence attachments | Existing text and HTTP/HTTPS references support the manual loop without fetching URLs. File formats, limits, storage interfaces and source-specific retrieval require separate design. |

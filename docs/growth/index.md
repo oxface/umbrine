@@ -14,10 +14,11 @@ Focused development and review work. Growth owns its framework, evidence relatio
 | [02-reviews.md](02-reviews.md) | Requests/HR initiation, full/partial scope, recurrence, independent overlapping assessments, coverage/deferrals, focused returns, input reuse, consolidation, cancellation, approval/closure, reassessment and business completion walkthrough |
 | [03-historical-assessment-implementation.md](03-historical-assessment-implementation.md) | Delivered private external assessment sources, scoped experience claims, transcription corrections and retained history |
 | [03-mentoring-implementation.md](03-mentoring-implementation.md) | Coordinator-managed mentors/readers, scoped shared roadmap reads, participant visibility and live revocation |
+| [03-objective-assistance-implementation.md](03-objective-assistance-implementation.md) | Private objective drafting, completion preparation, source-pinned advisory coverage and explicit adoption |
 | [03-objective-review-implementation.md](03-objective-review-implementation.md) | Manual objective agreement, retained completion submissions/findings, scoped approvers, handover and Growth review work |
 | [03-personal-roadmap-implementation.md](03-personal-roadmap-implementation.md) | Delivered roadmap lifecycle/history, self-tracking, provisional baselines, pinned objectives, evidence and own-person authorization |
 | [03-framework-implementation.md](03-framework-implementation.md) | Delivered manual catalogue, tags, target profiles, revision pinning, authorization, audit and portal composition |
-| [03-first-internal-journey.md](03-first-internal-journey.md) | Delivered manual objective loop, ownership/access and remaining assistant, inbox/delivery and review interfaces |
+| [03-first-internal-journey.md](03-first-internal-journey.md) | Delivered manual objective loop, ownership/access and assistance and remaining inbox/delivery and review interfaces |
 
 ## Ownership and dependencies
 

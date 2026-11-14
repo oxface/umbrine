@@ -1,4 +1,10 @@
 export default {
+  'growth.assistance.instruction-invalid': 'Enter an instruction of up to 16,000 characters.',
+  'growth.assistance.input-too-long': 'These sources are too large for one assistant request.',
+  'growth.assistance.selection-invalid': 'Select the changes to apply.',
+  'growth.assistance.conversation-full': 'Start a fresh conversation to continue.',
+  'growth.assistance.kind-invalid': 'This assistance action is unavailable.',
+
   'growth.roadmap.title-invalid': 'Use a roadmap title of at most 200 characters.',
   'growth.roadmap.pending-reviews':
     'Resolve pending objective agreement and completion reviews before closing this roadmap.',

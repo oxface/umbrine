@@ -6,6 +6,7 @@
     "node": ">=24.21.0 <25"
   },
   "scripts": {
+    "evals:objectives:offline": "pnpm evals:offline --Evaluation:Agent=growth-objective-assistance",
     "evals:text-formatting:offline": "pnpm evals:offline --Evaluation:Agent=text-formatting",
     "evals:text-formatting:smoke": "pnpm evals:smoke --environment Evaluation__Agent=text-formatting --environment Evaluation__Case=pdf-cv --environment Evaluation__JudgeModel=gpt-6.1-terra --environment Evaluation__MaxCalls=2",
     "evals:text-formatting:regression": "pnpm evals:regression --environment Evaluation__Agent=text-formatting --environment Evaluation__JudgeModel=gpt-6.1-terra --environment Evaluation__MaxCalls=8",

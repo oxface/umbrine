@@ -37,6 +37,8 @@ public sealed class CriterionTestClients : IHiringChatClientFactory
             owner.Requests.Enqueue(messages.ToArray());
             if (owner.BeforeResponse is { } before)
                 await before(cancellationToken);
+            if (ObjectiveAssistanceFixtureResponses.IsObjectiveAssistance(messages))
+                return ObjectiveAssistanceFixtureResponses.Respond(messages);
             if (TextFormattingFixtureResponses.IsFormatting(messages))
                 return TextFormattingFixtureResponses.Respond(messages);
             if (InterviewPreparationFixtureResponses.IsPreparation(messages))

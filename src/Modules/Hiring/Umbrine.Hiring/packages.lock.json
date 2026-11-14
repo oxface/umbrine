@@ -546,6 +546,7 @@
         "dependencies": {
           "Gloaming.Auditing.EntityFrameworkCore": "[1.0.0-local.1793799717115.g3b793e78, 1.0.0-local.1793799717115.g3b793e78]",
           "Microsoft.Agents.AI.OpenAI": "[1.26.0, 1.26.0]",
+          "Microsoft.Agents.AI.Workflows": "[1.26.0, 1.26.0]",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.3, 10.0.3]",
           "OpenAI": "[2.14.0, 2.14.0]",
           "Umbrine.Contracts": "[1.0.0, )"
