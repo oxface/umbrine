@@ -31,3 +31,15 @@ a replacement account; their owning workflows check the current identities.
 The person's People Partner assignment records who is responsible for them. It is separate from
 permission roles and does not itself grant access. Growth mentor/reader assignments are managed
 in [Growth → Mentoring](/growth/mentoring), independently of this HR relationship.
+
+## Confirmed skills
+
+The **Confirmed skills** tab shows explicit approved [performance review outcomes](../growth/performance-reviews#help-current-standing). It preserves withdrawals and exposes no private assessor feedback. Planning baselines and historical transcriptions are separate provisional sources.
+
+## Assign role profiles {#role-profiles}
+
+Open the person's **Role profiles** tab and choose **Assign profile**. Select a published role profile, effective dates and a reason. Job title and career level are optional company descriptions. This requires **Assign employee role profiles** and Personnel viewing authority; ordinary profile management or responsible-HR assignment is insufficient.
+
+Different profiles can be assigned concurrently. **End assignment** retains its history. A later published revision does not automatically change an existing assignment. End the earlier assignment and add the intended revision with its effective dates. These assignments describe expected work, not confirmed proficiency. A successful review does not automatically change the employee's job assignment.
+
+Personnel is the people-management application. The future Employee portal will present permitted personal data and work from Personnel, Growth and other modules; it will use the same person record.

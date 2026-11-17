@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from '@umbrine/i18n';
 import { RecordTabs, type RecordSectionControl } from '@umbrine/ui/components/record-tabs';
 import { Card, CardContent } from '@umbrine/ui/components/card';
-import type { PlanContent, Baseline } from './api';
+import type { PlanContent, Baseline, Requirement } from './api';
 import { TargetProfile } from './TargetProfile';
 import { RoadmapObjectives } from './RoadmapObjectives';
 import { Baselines } from './Baselines';
@@ -15,6 +15,8 @@ type PlanEditing = {
   onTargetChange: (target: PlanContent['targetProfile']) => void;
   onBaselinesChange: (baselines: Baseline[]) => void;
   plan: ReactNode;
+  baselineAssistance?: ReactNode;
+  objectivePlanning?: (requirements: Requirement[]) => ReactNode;
 };
 type Props = {
   organizationSlug: string;
@@ -62,6 +64,7 @@ export function RoadmapWorkspace({
                 baselines={content.baselines}
                 target={content.targetProfile}
                 onChange={editing?.onTargetChange}
+                planning={editing?.objectivePlanning}
               />
             </fieldset>
           ),
@@ -104,7 +107,8 @@ export function RoadmapWorkspace({
           label: t(($) => $.baselineTab),
           count: content.baselines.length,
           content: (
-            <fieldset disabled={editing?.disabled} className="min-w-0">
+            <fieldset disabled={editing?.disabled} className="min-w-0 space-y-4">
+              {editing?.baselineAssistance}
               <Baselines
                 organizationSlug={organizationSlug}
                 sharedPersonSlug={sharedPersonSlug}

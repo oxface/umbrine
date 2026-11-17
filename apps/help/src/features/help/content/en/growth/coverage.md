@@ -40,9 +40,9 @@ and flag likely gaps, rather than acting as a skill-by-skill permission matrix.
 
 ## Performance review coverage {#performance-review}
 
-Formal performance review is a later workflow. Its selected design permits overlapping assessors
+Formal performance review permits overlapping assessors
 and reuse of matching accepted findings. Self-assessment supplies input but cannot independently
 confirm proficiency. A below-target human rating still counts as assessed.
 
 An unassessed requirement needs focused follow-up or explicit deferral. Deferral cannot support a
-dependent full-level confirmation. Consolidation and formal review approval are not implemented yet.
+dependent full-level confirmation. See [Performance reviews](performance-reviews#help-consolidate) for consolidation, explicit deferrals and final approval.

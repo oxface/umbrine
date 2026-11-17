@@ -12,7 +12,7 @@ using Umbrine.Personnel.Contracts;
 namespace Umbrine.IntegrationTests;
 
 [Collection("Foundation")]
-public sealed class GrowthRoadmapTests(FoundationFixture fixture)
+public sealed partial class GrowthRoadmapTests(FoundationFixture fixture)
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 

@@ -24,8 +24,15 @@ public static class PersonnelRegistration
                 postgres => postgres.MigrationsHistoryTable("__migrations", "personnel")
             )
         );
-        services.AddScoped<IPeople, People>();
+        services.AddSingleton(
+            new BusinessPermissionDefinition(PersonnelPermissions.AssignRoleProfile)
+        );
+        services.AddScoped<People>();
+        services.AddScoped<IPeople>(p => p.GetRequiredService<People>());
+        services.AddScoped<IPersonRoleProfiles>(p => p.GetRequiredService<People>());
+        services.AddScoped<IPersonRoleProfileDirectory, PersonRoleProfileDirectory>();
         services.AddScoped<IPersonnelDirectory, PersonnelDirectory>();
+        services.AddScoped<IPersonnelResponsibilities, PersonnelResponsibilities>();
         return services;
     }
 }

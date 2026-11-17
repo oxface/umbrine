@@ -107,12 +107,10 @@ export function ObjectiveAssessment({
                 {review.assessors.map((item) => item.actor.displayName).join(', ') ||
                   t(($) => $.unassigned)}
               </p>
-              <p className="text-muted-foreground">{t(($) => $.anyAssessorHelp)}</p>
               {review.assessors.length > 0 && !review.assessors.some((item) => item.isReady) && (
                 <p className="text-destructive">{t(($) => $.notReady)}</p>
               )}
             </div>
-            <p className="text-sm text-muted-foreground">{t(($) => $.authorityHelp)}</p>
             {agreement && !(review.canDecide && pending) && (
               <details className="rounded-lg border border-border p-4">
                 <summary className="cursor-pointer font-medium">{t(($) => $.agreement)}</summary>

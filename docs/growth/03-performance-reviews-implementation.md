@@ -1,0 +1,121 @@
+# Native performance review implementation
+
+Growth owns full and partial PPRs through preparation, independent assessment stages, consolidation,
+final approval/closure and explicit recognized-level outcomes. Business behavior is defined in
+[performance reviews](02-reviews.md); the public [Help article](../../apps/help/src/features/help/content/en/growth/performance-reviews.md)
+records the user workflow. Roadmap archiving and company job assignments retain separate authority and lifecycles.
+
+## Authority and visibility
+
+`IPerformanceReviews` owns the application operations. Preparation and initiation require both
+`growth.review.prepare` and Personnel's employee-specific responsible-HR assignment. The narrow
+`IPersonnelResponsibilities` contract checks that assignment without private profile access or
+requiring HR to have their own linked person. The employee uses their current trusted account link
+and own-roadmap permission. Other contributors need `growth.review.contribute` and an explicit
+assignment in this review. Roadmap assessor and mentor relationships grant no formal PPR authority.
+
+Consolidation, approval, stage return, source inclusion and cancellation have separate permissions.
+Consolidator and final approver can be the same independent person with both assignments and grants.
+Assigned HR, designated coordinators and the consolidator can perform scoped stage returns when
+separately permitted; cancellation additionally requires current responsible-HR assignment.
+Membership, account links, assignments and grants are checked on every operation.
+
+Each read assembles a filtered contract. Private drafts are returned only to their author. A stage
+retains the exact IDs of submissions it has disclosed: returning it preserves those originals but
+new peer revisions remain hidden until collection closes again. An employee sees their own work and
+progress metadata before closure; other feedback and consolidation are released only at final
+approval. Cancellation does not cross that release boundary. Process reasons are filtered separately
+from progress metadata. Assistant inputs use the same admitted contract.
+
+## Persistence and transitions
+
+The Growth schema uses relational review headers, ordered stages, participant assignments, selected
+skills, draft findings, consolidated findings and explicit level outcomes. Rubric/classification
+snapshots, immutable submissions and source documents retain their versioned content. Submitted
+records retain their own scope, so later explicit scope adoption cannot reinterpret earlier feedback.
+Source documents, submissions, process records and approved level outcomes are append-only; finished
+review business records are guarded against further edits.
+
+A tenant-qualified review row lock serializes mutations. Participant draft versions are independent;
+autosaves do not increment the header version. Required submissions close the current stage and
+activate the next configured stage, or consolidation. A per-person transaction lock prevents two
+reviews from being initiated concurrently. Multiple preparation drafts are allowed.
+
+Review transitions compare observed header and contribution/consolidation versions. Consolidation
+records an input stamp over source version and participant submissions. Source inclusion, scoped
+returns, participant changes and definition adoption require reconsideration before approval.
+Accepted writes and audit commit in one transaction. Approval fixes the exact consolidation,
+creates explicit level outcomes, releases feedback and closes in one action.
+
+HR can add, retire or replace assessors and hand over consolidation/approval with reasons. Explicit
+scope adoption pins published definitions, retains submitted rubrics and reopens affected work;
+unrelated completed work remains. Focused returns retain original submissions and mark revisions
+made after disclosure. No-op changes still validate the supplied version.
+
+## Sources and recognized levels
+
+Initiation assembles prior approved standing and matching roadmap material that the initiating
+actor is permitted to read. Explicit source inclusion can add later material from an admitted
+employee or roadmap participant. It retains original finding, rubric revision, author, date and
+only referenced proof. Provisional roadmap starting levels remain labeled as such; importing their
+underlying private historical documents is not implicit. Review source inclusion grants no access
+to unrelated roadmap history, HR documents or assistant dialogue.
+
+Matching unchanged demonstrated point findings carry coverage without a new sign-off. Conflicting
+findings need current human assessment. Consolidation may explicitly defer unassessed requirements
+with reasons; it cannot invent coverage where no admitted observation or carried finding exists.
+A below-target assessed level can close normally. Selected-point judgments do not establish a full
+level. Full-skill withdrawals require supporting full-skill Not demonstrated assessment.
+
+`IConfirmedSkillLevels` projects Growth's approved explicit confirmations and withdrawals. Personnel
+reads it after professional-profile authorization and exposes minimal provenance in **Confirmed
+skills**, without copying mutable level state or exposing private feedback. The latest explicit
+outcome wins, including withdrawal; omitting/unassessing a skill retains its prior standing. No
+cross-module write transaction, publication outbox or second Personnel approval is introduced.
+
+## Profile setup, reuse and self-assessment preparation
+
+Preparation retains canonical published current/target role-profile references and populates full profile scope through the normal preparation save core. Its narrow published-profile directory never exposes draft definitions or private Personnel data. Personnel owns dated profile assignments; a sole currently effective assignment supplies a draft default. Suggested mentors/active-roadmap assessors are explicitly selected and checked for live responsibility permissions.
+
+Findings retain New assessment, Carried forward or Reaffirmed basis and the included prior source ID. The same save cores validate source ownership, matching rubric revisions, supported previous levels and the prohibition on confirming carried work. Carrying forward changes no standing/date. Reaffirmation uses normal human assessment and full-level confirmation checks.
+
+**Prepare self-assessment** explicitly includes matching permitted roadmap plans/progress/evidence, then fills missing narratives without assigning outcomes or points. It preserves existing human edits and records source snapshots atomically with the draft. The UI confirms sharing the included material with review participants. Private assistant conversations remain excluded. Scoped revision requests retain recipient IDs and affected skills, so each recipient receives their reason without exposing peer feedback; the active reason is visible outside history.
+
+## Workspace and assistance
+
+The Growth portal provides a collection and one shared tabbed workspace with setup, progress,
+assessments, result, sources and history. Tables and overlay skill/coordination panels use shared
+Base UI components, TanStack Form, Table and the existing autosave/unsaved-change composition.
+Commands use icons, concise labels and primary/overflow placement. Refused reads or mutations
+remove protected cached content before retrying the current admission.
+
+`IPerformanceReviewAssistance` uses the existing native MAF reviewed-draft graph, EF checkpoints,
+working history, visible private transcript and inference allowance. Preparation, contribution and
+consolidation agents capture current stage-filtered sources. Consolidation requires a complete per-skill draft and specific overall conclusion, with explicit deferrals for unsupported or conflicting results. Explicit adoption rechecks freshness
+under the review lock and uses the same draft-writing cores as manual forms; draft, audit and
+native decision commit together. Adoption/discard invoke no provider. AI cannot submit, approve,
+advance a stage or select an official level confirmation/withdrawal.
+
+`growth-performance-review` selects the native Microsoft evaluation suite for preparation,
+source-faithful assessment and consolidation. Deterministic fixture execution and semantic judging
+remain separate evidence; no paid run is implicit in the offline checks.
+
+## Verification and remaining boundaries
+
+Disposable PostgreSQL integration cases cover stage privacy, independent drafts/submissions,
+returns/disclosure, source reuse, reassignment, partial scope, deferral, tenant/CSRF boundaries,
+closure/audit rollback and confirmation–retention–withdrawal–reconfirmation. Native assistant tests
+reconstruct persisted conversations between turns, reject stale application and check peer-context
+isolation. Desktop/mobile Playwright coverage exercises HR scope selection and initiation,
+independent assessments, feedback release at closure and confirmed standing in Personnel. The
+connected role walkthrough also exercises source inclusion, consolidation assistance and the next
+roadmap. The expanded profile-assignment, bulk reuse, self-assessment preparation and visible-return
+browser journeys are written but their current run remains pending after the hosted test exceeded
+its shared-VM memory cap. Their native integration checks pass. Live-provider and real-company
+acceptance remain pending; deterministic fixtures do not establish model usefulness.
+
+Employee review requests, recurrence/reminder delivery, broader Employee inbox integration,
+structured experience/project ingestion, independent confirmation of historical starting levels and
+Personnel probation decisions retain their separate scope. Approved closure dates are retained for
+future recurrence. Migrations are module-owned; fresh disposable-database checks do not apply them
+to a running persistent developer database.

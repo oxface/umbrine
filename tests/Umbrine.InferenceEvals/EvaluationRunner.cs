@@ -15,6 +15,10 @@ public static partial class EvaluationRunner
 
         var suite = settings.Agent switch
         {
+            "growth-planning" => Growth.PlanningEvaluationSuite.Load(settings.Calibration),
+            "growth-performance-review" => Growth.PerformanceReviewEvaluationSuite.Load(
+                settings.Calibration
+            ),
             "growth-objective-assistance" => Growth.ObjectiveAssistanceEvaluationSuite.Load(
                 settings.Calibration
             ),

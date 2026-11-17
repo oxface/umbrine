@@ -22,6 +22,11 @@ public sealed class CriterionTestClients : IHiringChatClientFactory
         Umbrine.Hiring.Contracts.OpeningTypes.OpeningTypeProposal
     >? TransformOpeningTypeProposal { get; set; }
 
+    public Func<
+        Umbrine.Growth.Contracts.GrowthPlanningProposal,
+        Umbrine.Growth.Contracts.GrowthPlanningProposal
+    >? TransformPlanningProposal { get; set; }
+
     public IChatClient Create(string model) => new Client(this);
 
     private sealed class Client(CriterionTestClients owner) : IChatClient
@@ -37,6 +42,13 @@ public sealed class CriterionTestClients : IHiringChatClientFactory
             owner.Requests.Enqueue(messages.ToArray());
             if (owner.BeforeResponse is { } before)
                 await before(cancellationToken);
+            if (PlanningDraftFixtureResponses.IsPlanning(messages))
+                return PlanningDraftFixtureResponses.Respond(
+                    messages,
+                    owner.TransformPlanningProposal
+                );
+            if (PerformanceReviewFixtureResponses.IsReview(messages))
+                return PerformanceReviewFixtureResponses.Respond(messages);
             if (ObjectiveAssistanceFixtureResponses.IsObjectiveAssistance(messages))
                 return ObjectiveAssistanceFixtureResponses.Respond(messages);
             if (TextFormattingFixtureResponses.IsFormatting(messages))

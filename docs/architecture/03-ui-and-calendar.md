@@ -66,6 +66,12 @@ carrying an individual record into another organization. Single-destination port
 artificial menu. This is a lightweight ownership convention, not the full Feature-Sliced Design
 layer taxonomy. Follow the official [TanStack route-tree conventions](https://tanstack.com/router/latest/docs/framework/react/routing/route-trees) when adding routes.
 
+### Record navigation and actionable feedback
+
+Primary collections open their records as navigable detail pages with stable links. An aggregate's child requirements, findings, assignments and evidence may use overlay panels inside that workspace. A short create panel can lead into the created record's page. Settings entries without a substantial detail workspace can retain compact editors. My reviews opens an objective review page; the Hiring interviewer registry opens the interviewer profile page. Opening-specific interviewer expertise remains contextual child work.
+
+Show the current workflow outcome together with its permitted reason, attribution, affected work and next action in the working view. A returned status cannot require opening history to discover the requested revision. History retains earlier events; contextual Help explains general rules. Stage/privacy filtering belongs to the business read model, including explicit revision recipients. Shared `WorkflowNotice` owns presentation only. Closed PPRs initially open their released result.
+
 ### Authentication and request proof
 
 Private route files live below the pathless `_authenticated` layout. Its `beforeLoad` uses

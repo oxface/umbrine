@@ -10,6 +10,12 @@ Before initiation, HR coordinates the review's scope, participants, availability
 
 Normally, end the employee's previous performance review through approved closure or [cancellation](#review-cancellation) before starting the next one in the same organization. This applies to full, partial and early reviews. It governs separate review processes; assessors within one review still contribute in parallel according to its configured stages. Detailed handling of exceptions and preparation for a subsequent review remains focused design.
 
+### Profile-based setup and participant suggestions
+
+Personnel owns dated current role-profile assignments; Growth owns the definitions. Preparation selects current and target published profiles with their exact revisions. A single current Personnel assignment is suggested automatically; concurrent assignments require HR's choice. **Use full profile** replaces the draft scope with every profile skill and expected level after explicit confirmation. **Add profile skills** adds missing entries without overwriting existing selections. HR can still prepare a custom or partial scope. Profile selection never proves achievement or changes the person's company assignment.
+
+Existing mentors and assessors on the active roadmap are suggested with current responsibility readiness. HR confirms formal review assignments; suggestions confer no authority. One participant table allows the same independent person to hold compatible assessment, consolidation and approval responsibilities. Ordered stages remain configurable.
+
 ## Review scope and occasions
 
 Performance reviews can cover the full relevant assessment scope or selected skills, rubric points and other career requirements. Full and partial describe coverage within the same review process, including reviews addressing a closed outcome. They follow the same independent contribution, consolidation and final approval/closure rules. Previously assessed requirements can supply inputs under the [assessment reuse rules](02-development.md#assessment-reuse); a partial review does not require repeating every earlier assessment.
@@ -92,6 +98,12 @@ Once findings are included, apply the normal evidence and assessment-reuse rules
 
 Detailed source selection, permission grants, handling of changed inputs and presentation remain open. Assembly works with recorded sources directly; [AI-assisted drafting](#ai-and-historical-inputs) uses this material under the shared human-authority rules.
 
+## Carrying forward and reaffirming earlier levels
+
+A participant can carry a retained prior result forward or explicitly reaffirm its unchanged level. Both retain the source reference and exact rubric revision. **Carry forward** preserves its original date and provisional/approved status; it is not a fresh assessment, supplies no new requirement coverage and cannot select confirmation or withdrawal. **Reaffirm level** is the current human's assessment at the same previous level, with their current observations and assessed requirements. A changed rubric requires assessment against the changed expectations rather than implicit equivalence. Bulk actions apply only to selected skills.
+
+Omitted or carried-forward skills keep existing official standing. An explicit approved reaffirmation can establish a new assessment date only when ordinary full-skill evidence and coverage checks pass. Provisional starting ratings are not promoted merely by copying them.
+
 ## Assessing and reusing prior material
 
 Use one assessment contribution process for all assessors, including the employee when self-assessment is configured. Within the review's selected scope, each assessor assesses the points they have information to judge. Points they cannot judge can remain unassessed, with an optional comment, under the shared contribution rules.
@@ -105,6 +117,25 @@ Retain the required target level separately from each assessor's assessed level 
 Historical source wording and skill/level labels remain available even when a newer framework has renamed, merged or split skills. Do not assign an old result to the current rubric solely by a similar name or infer point findings from a full-level rating. Unknown original criteria and ambiguous mappings remain explicit source limitations. The provisional baseline supports planning; it does not fabricate a native historical review or bypass independent confirmation.
 
 The reuse rules preserve requirement context and distinguish unchanged from changed requirements. [Roadmap completion and assessed rubric findings](02-development.md#completion-claims) retain their original scope. AI assistance can help organize sources and draft contributions under the [human-adoption rules](../platform/02-ai-assistance.md#feature-context-and-decisions); the common contribution process also works manually. Detailed source selection and presentation remain focused design.
+
+### Assessed levels and not demonstrated
+
+Distinguish a rating at a defined level, **Not demonstrated**, and **Not assessed**. Not demonstrated
+means the assessor judged that no defined level was demonstrated under the retained skill rubric;
+it counts as assessed. Not assessed supplies no judgment, even if there is an explanatory comment.
+A rating below the profile target remains a rating at that attained level. Do not collapse these
+meanings into an empty level selector or interpret a missing answer as failed proficiency.
+
+This applies to one-level abilities as well: an assessor can judge the ability demonstrated,
+not demonstrated, or not assessed. There is no need to invent an extra proficiency level in the
+organization's rubric. A point-level gap or missing evidence alone is not a full-skill judgment.
+
+An assessor's Not demonstrated contribution does not itself remove a recognized level. The final
+consolidated result must explicitly select a supported full-skill Not demonstrated outcome and
+the corresponding level withdrawal. Business approval then clears that skill's current recognized
+level while preserving the earlier confirmation, the new judgment, its evidence and attribution.
+Selected-point findings, omitted skills, unassessed results and deferrals cannot withdraw a level.
+Drafts, returns and review cancellation apply neither confirmations nor withdrawals.
 
 ## Contributions, consolidation and approval
 
@@ -207,4 +238,6 @@ This business acceptance example continues the [shared Alex/Morgan scenario](02-
 
 ## Open questions
 
-Request handling and preparation checks, detailed coordinator/HR permissions, participant eligibility, exact review configuration, permission checks implementing participant/employee access, reassignment, focused-return dependency checks, exceptions to sequential reviews, definition-adoption restart behavior and stale-input checks require focused design. [Assessment stages](#assessment-stages) own detailed configuration; [review input assembly](#review-input-assembly) owns source inclusion/change handling; [recurrence](#regular-review-recurrence) owns detailed scheduling questions. Employee requests, assigned HR initiation, manual scope/participant adjustment, the default self-assessment/parallel-assessor sequence, overlapping assessor coverage, automatic normal stage progression, configurable consolidation responsibility, [coverage resolution](#coverage-and-unresolved-requirements), [review revisions](#review-revisions), [focused returns preserving valid unaffected work](#returning-to-an-earlier-stage), [cancellation](#review-cancellation), the common contribution process, automatic carry-forward of accepted unchanged requirements, shared full/partial recurrence treatment and ordinary new assessments for reconsidering prior judgments are agreed. The broad sequence and required AI drafting workflows are agreed. Detailed workflow behavior and schemas remain open; [release scope](../release-scope.md) records the agreed baseline and its completion review.
+The [native increment](03-performance-reviews-implementation.md) implements configurable stages, live role/participant admission, focused returns, explicit scope adoption, reassignment, immutable submitted definitions and source freshness. Its current eligibility accepts active organization accounts for independent responsibilities; only employee self-service requires a trusted Personnel link.
+
+Request handling and preparation checks, detailed coordinator/HR permissions, participant eligibility, exact review configuration, permission checks implementing participant/employee access, reassignment, focused-return dependency checks, exceptions to sequential reviews, definition-adoption restart behavior and stale-input checks require focused design. [Assessment stages](#assessment-stages) own detailed configuration; [review input assembly](#review-input-assembly) owns source inclusion/change handling; [recurrence](#regular-review-recurrence) owns detailed scheduling questions. Employee requests, assigned HR initiation, manual scope/participant adjustment, the default self-assessment/parallel-assessor sequence, overlapping assessor coverage, automatic normal stage progression, configurable consolidation responsibility, [coverage resolution](#coverage-and-unresolved-requirements), [review revisions](#review-revisions), [focused returns preserving valid unaffected work](#returning-to-an-earlier-stage), [cancellation](#review-cancellation), the common contribution process, automatic carry-forward of accepted unchanged requirements, shared full/partial recurrence treatment and ordinary new assessments for reconsidering prior judgments are agreed. The broad sequence and required AI drafting workflows are agreed. Broader preparation/availability coordination, request/reminder delivery, sequential-review exceptions and source-ingestion expansion remain open; [release scope](../release-scope.md) records the agreed baseline and its completion review.

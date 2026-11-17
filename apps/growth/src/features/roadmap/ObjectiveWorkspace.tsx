@@ -12,6 +12,7 @@ import { Button } from '@umbrine/ui/components/button';
 import { Trash2Icon } from 'lucide-react';
 import type { Baseline, ObjectiveContent } from './api';
 import { SavedValue } from './SavedValue';
+import { ObjectiveFeedback } from '../objective-reviews/ObjectiveFeedback';
 import { ObjectiveAssessment } from '../objective-reviews/ObjectiveAssessment';
 
 type Props = {
@@ -68,6 +69,18 @@ export function ObjectiveWorkspace({
           section="agreement"
         />
       </div>
+      <ObjectiveFeedback
+        organizationSlug={organizationSlug}
+        userId={userId}
+        objectiveSlug={objective.slug}
+        scope={
+          assignedObjectiveSlug
+            ? { kind: 'assigned' }
+            : sharedPersonSlug
+              ? { kind: 'shared', personSlug: sharedPersonSlug }
+              : { kind: 'own' }
+        }
+      />
       <RecordTabs
         label={objective.content.title || t(($) => $.untitled)}
         keepMounted

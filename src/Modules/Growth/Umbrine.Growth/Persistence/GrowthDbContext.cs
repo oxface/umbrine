@@ -10,6 +10,9 @@ using Umbrine.Growth.Framework;
 using Umbrine.Growth.Mentoring;
 using Umbrine.Growth.ObjectiveAssistance;
 using Umbrine.Growth.ObjectiveReviews;
+using Umbrine.Growth.PerformanceReviews;
+using Umbrine.Growth.PerformanceReviews.Assistance;
+using Umbrine.Growth.PlanningAssistance;
 using Umbrine.Growth.Roadmaps;
 
 namespace Umbrine.Growth.Persistence;
@@ -21,6 +24,8 @@ public sealed partial class GrowthDbContext(
 {
     internal Guid RequiredOrganization => Guid.Parse(RequiredOrganizationKey);
     internal string RequiredOrganizationKey => tenants.Current.RequireTenant().Value;
+    internal DbSet<PlanningDraftConversationRow> PlanningDraftConversations =>
+        Set<PlanningDraftConversationRow>();
     internal DbSet<Skill> Skills => Set<Skill>();
     internal DbSet<SkillRevisionRow> SkillRevisions => Set<SkillRevisionRow>();
     internal DbSet<SkillLevel> SkillLevels => Set<SkillLevel>();
@@ -45,6 +50,15 @@ public sealed partial class GrowthDbContext(
         Set<ObjectiveAssistanceConversationRow>();
     internal DbSet<ObjectiveAssistanceResultRow> ObjectiveAssistanceResults =>
         Set<ObjectiveAssistanceResultRow>();
+
+    internal DbSet<PerformanceReview> PerformanceReviews => Set<PerformanceReview>();
+    internal DbSet<ReviewParticipantRow> ReviewParticipants => Set<ReviewParticipantRow>();
+    internal DbSet<ReviewDraftConversationRow> ReviewDraftConversations =>
+        Set<ReviewDraftConversationRow>();
+    internal DbSet<ReviewSourceRow> ReviewSources => Set<ReviewSourceRow>();
+    internal DbSet<ReviewSubmissionRow> ReviewSubmissions => Set<ReviewSubmissionRow>();
+    internal DbSet<ReviewEventRow> ReviewEvents => Set<ReviewEventRow>();
+    internal DbSet<ReviewLevelOutcomeRow> ReviewLevelOutcomes => Set<ReviewLevelOutcomeRow>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -239,6 +253,90 @@ public sealed partial class GrowthDbContext(
                 () => RequiredOrganization,
                 "OrganizationScope"
             );
+        modelBuilder
+            .Entity<PerformanceReview>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<ReviewStageRow>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<ReviewScopeRow>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<ReviewParticipantRow>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<ReviewDraftFindingRow>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<ReviewConsolidatedFindingRow>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<ReviewSubmissionRow>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<ReviewEventRow>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<ReviewLevelOutcomeRow>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<ReviewSourceRow>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<ReviewDraftConversationRow>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<PlanningDraftConversationRow>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
         modelBuilder.ConfigureAgentCheckpoints("growth");
         modelBuilder.ConfigureAgentHistory("growth");
         modelBuilder.ConfigureConversationTranscript("growth");
@@ -259,6 +357,9 @@ public sealed partial class GrowthDbContext(
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
         ValidateChanges();
+        RejectFinishedReviewChanges(
+            FinishedPerformanceReviews(ChangedPerformanceReviewIds()).Any()
+        );
         var skills = ChangedSkillRevisions();
         if (skills.Length > 0)
             RejectPublishedSkillChanges(skills, PublishedSkillOwners(skills).ToArray());
@@ -277,6 +378,10 @@ public sealed partial class GrowthDbContext(
     )
     {
         ValidateChanges();
+        RejectFinishedReviewChanges(
+            await FinishedPerformanceReviews(ChangedPerformanceReviewIds())
+                .AnyAsync(cancellationToken)
+        );
         var skills = ChangedSkillRevisions();
         if (skills.Length > 0)
             RejectPublishedSkillChanges(

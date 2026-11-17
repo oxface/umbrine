@@ -11,6 +11,7 @@ import { readFile, rm } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { growthOrigin, organizationOrigin, personnelOrigin, hiringOrigin } from './environment';
 import { expectNoHorizontalOverflow } from './layout';
+import { fundOrganization } from './workforce';
 import type { components } from '../../packages/api-client/src/generated/api';
 type Schema = components['schemas'];
 const execute = promisify(execFile);
@@ -42,6 +43,26 @@ async function attachCoverage(panel: Locator, instruction: string) {
   );
 }
 
+async function recordFinding(
+  review: Locator,
+  requirement: string,
+  explanation: string,
+  evidence: string,
+) {
+  const row = review.getByRole('row').filter({ hasText: requirement });
+  await row
+    .getByRole('combobox', { name: `Outcome: ${requirement}`, exact: true })
+    .fill('Demonstrated');
+  await review.page().getByRole('option', { name: 'Demonstrated', exact: true }).click();
+  await row
+    .getByRole('textbox', { name: `Finding explanation: ${requirement}`, exact: true })
+    .fill(explanation);
+  await row.getByRole('button', { name: /Evidence/ }).click();
+  const panel = review.page().getByRole('dialog', { name: 'Evidence', exact: true });
+  await panel.getByRole('checkbox', { name: evidence, exact: true }).check();
+  await panel.getByRole('button', { name: 'Close', exact: true }).click();
+}
+
 test('Objective agreement and completion retain partial findings through return and resubmission with a scoped specialist @smoke', async ({
   browser,
 }, info) => {
@@ -67,6 +88,7 @@ test('Objective agreement and completion retain partial findings through return 
       organizationSlug: string;
       sessions: Record<string, { path: string; userId: string }>;
     };
+    await fundOrganization(browser, ready.organizationSlug);
     for (const role of ['owner', 'maintainer', 'reader'])
       contexts.push(
         await browser.newContext({
@@ -236,12 +258,10 @@ test('Objective agreement and completion retain partial findings through return 
     await expect(
       reviewerPage.getByRole('link', { name: objective.content.title, exact: true }),
     ).toBeVisible();
-    await reviewerPage.goto(
-      growthOrigin +
-        root +
-        `/shared-roadmaps/${subject.slug}?roadmap=${createdPlan.id}&tab=objectives&objective=${objective.slug}`,
-    );
-    const review = reviewerPage.getByRole('dialog', { name: objective.content.title, exact: true });
+    await reviewerPage.getByRole('link', { name: objective.content.title, exact: true }).click();
+    await expect(reviewerPage).toHaveURL(new RegExp(`/reviews/${objective.slug}`));
+    await expect(reviewerPage.getByRole('dialog')).toHaveCount(0);
+    const review = reviewerPage.getByRole('main');
     await review.getByRole('tab', { name: 'Assessment', exact: true }).click();
     await review
       .getByRole('textbox', { name: 'Assessment explanation', exact: true })
@@ -286,20 +306,20 @@ test('Objective agreement and completion retain partial findings through return 
     await review
       .getByRole('textbox', { name: 'Assessment explanation', exact: true })
       .fill('Theory is demonstrated. Add practical test evidence.');
-    await review.getByRole('button', { name: 'Add finding', exact: true }).click();
-    await review.getByRole('combobox', { name: 'Requirement', exact: true }).click();
-    await reviewerPage
-      .getByRole('option', { name: 'Safe rollback · Basic · Explain rollback', exact: true })
-      .click();
-    await review.getByRole('combobox', { name: 'Outcome', exact: true }).click();
-    await reviewerPage.getByRole('option', { name: 'Demonstrated', exact: true }).click();
-    await review
-      .getByRole('textbox', { name: 'Finding explanation', exact: true })
-      .fill('The explanation covers preparation and verification.');
-    await review.getByRole('checkbox', { name: 'Explanation', exact: true }).check();
+    await recordFinding(
+      review,
+      'Safe rollback · Basic · Explain rollback',
+      'The explanation covers preparation and verification.',
+      'Explanation',
+    );
     await review.getByRole('button', { name: 'Return', exact: true }).click();
     await expect(review.getByText('Completion returned', { exact: true }).first()).toBeVisible();
     await own.getByRole('button', { name: 'Refresh', exact: true }).click();
+    await own.getByRole('tab', { name: 'Details', exact: true }).click();
+    await expect(
+      own.getByText('Theory is demonstrated. Add practical test evidence.', { exact: true }),
+    ).toBeVisible();
+    await own.getByRole('tab', { name: 'Assessment', exact: true }).click();
     await own
       .getByRole('textbox', { name: 'Completion description', exact: true })
       .fill('I explained rollback and supplied a successful practical run.');
@@ -317,17 +337,12 @@ test('Objective agreement and completion retain partial findings through return 
         exact: true,
       }),
     ).toBeChecked();
-    await review.getByRole('button', { name: 'Add finding', exact: true }).click();
-    await review.getByRole('combobox', { name: 'Requirement', exact: true }).click();
-    await reviewerPage
-      .getByRole('option', { name: 'Safe rollback · Basic · Demonstrate rollback', exact: true })
-      .click();
-    await review.getByRole('combobox', { name: 'Outcome', exact: true }).click();
-    await reviewerPage.getByRole('option', { name: 'Demonstrated', exact: true }).click();
-    await review
-      .getByRole('textbox', { name: 'Finding explanation', exact: true })
-      .fill('The test output demonstrates rollback and subsequent health verification.');
-    await review.getByRole('checkbox', { name: 'Test output', exact: true }).check();
+    await recordFinding(
+      review,
+      'Safe rollback · Basic · Demonstrate rollback',
+      'The test output demonstrates rollback and subsequent health verification.',
+      'Test output',
+    );
     let draftBlocked = false;
     const heldDraft = new Promise<void>((resolve) => {
       unblockDraft = resolve;

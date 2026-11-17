@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+import { Checkbox } from '@umbrine/ui/components/checkbox';
 import { ListChecksIcon } from 'lucide-react';
 import { CollectionPagination } from '@umbrine/ui/components/collection-pagination';
 import { Button } from '@umbrine/ui/components/button';
@@ -21,13 +23,20 @@ export function TargetGaps({
   organizationSlug,
   requirements,
   baselines,
+  planning,
 }: {
   sharedPersonSlug?: string;
   organizationSlug: string;
   requirements: Requirement[];
   baselines: Baseline[];
+  planning?: (requirements: Requirement[]) => ReactNode;
 }) {
   const { t } = useTranslation('roadmap');
+  const { t: growthText } = useTranslation('growth');
+  const [selectedSkills, setSelectedSkills] = useState<string[]>([]);
+  const plannedRequirements = requirements.filter((item) =>
+    selectedSkills.includes(item.skillSlug),
+  );
   const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 10 });
   const pageIndex = Math.min(
     pagination.pageIndex,
@@ -35,6 +44,38 @@ export function TargetGaps({
   );
   const [selected, setSelected] = useState<Requirement | null>(null);
   const columns: ColumnDef<typeof collectionTableFeatures, Requirement>[] = [
+    ...(planning
+      ? [
+          {
+            id: 'selection',
+            header: () => (
+              <Checkbox
+                aria-label={growthText(($) => $.planning.selectAll)}
+                checked={
+                  requirements.length > 0 && plannedRequirements.length === requirements.length
+                }
+                onCheckedChange={(checked) =>
+                  setSelectedSkills(checked ? requirements.map((item) => item.skillSlug) : [])
+                }
+              />
+            ),
+            cell: ({ row }: { row: { original: Requirement } }) => (
+              <Checkbox
+                aria-label={growthText(($) => $.planning.selectGap)}
+                checked={selectedSkills.includes(row.original.skillSlug)}
+                onCheckedChange={(checked) =>
+                  setSelectedSkills((previous) =>
+                    checked
+                      ? [...previous, row.original.skillSlug]
+                      : previous.filter((slug) => slug !== row.original.skillSlug),
+                  )
+                }
+              />
+            ),
+            enableSorting: false,
+          },
+        ]
+      : []),
     {
       id: 'skill',
       header: t(($) => $.requirements),
@@ -115,6 +156,14 @@ export function TargetGaps({
     <section className="space-y-3">
       <h2>{t(($) => $.gaps)}</h2>
       <p className="text-sm text-muted-foreground">{t(($) => $.gapsHelp)}</p>
+      {planning && (
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="text-sm">
+            {growthText(($) => $.planning.selectedSkills, { count: plannedRequirements.length })}
+          </p>
+          {planning(plannedRequirements)}
+        </div>
+      )}
       <div className="overflow-hidden rounded-xl border border-border">
         <CollectionResults
           table={table}

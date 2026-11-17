@@ -19,8 +19,17 @@ Personnel's record of a person's leave or sickness, with its dates, category and
 **Confirmed skill level**:
 The proficiency in a [Growth skill](../growth/01-domain.md) that the organization currently recognizes for a person. It is distinct from the rubric defining a level and the assessment recorded by a particular review.
 
-**Position assignment**:
-A person's company position and seniority over a specified period. It is distinct from responsibilities on a particular project and from an authorization role.
+**Job title**:
+The organization's name for a person's job, such as Software Engineer or Architect. A title alone does not establish a universal career level or grant application authority.
+
+**Career level**:
+The organization's description of seniority and expected scope of responsibility, such as Senior or Principal. It is distinct from proficiency in an individual Growth skill.
+
+**Role-profile assignment**:
+A dated assignment of a person to a published Growth role-profile revision, with optional company job title and career level. Concurrent assignments may describe different company responsibilities. The assignment records expectations; it does not confirm that all required skills are demonstrated.
+
+**Position**:
+A specific organizational post that can be occupied or vacant. Position/headcount management is future scope; it is not another name for a technical skill level. Project-specific working responsibilities remain Projects-owned.
 
 **Onboarding**:
 The coordinated work of bringing a person into the company, including preparing their company records and access for their responsibilities.

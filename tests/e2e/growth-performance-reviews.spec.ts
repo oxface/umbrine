@@ -1,0 +1,500 @@
+import {
+  test,
+  expect,
+  type APIResponse,
+  type BrowserContext,
+  type Locator,
+} from '@playwright/test';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+import { readFile, rm } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
+import { growthOrigin, organizationOrigin, personnelOrigin, hiringOrigin } from './environment';
+import { expectNoHorizontalOverflow } from './layout';
+import type { components } from '../../packages/api-client/src/generated/api';
+type Schema = components['schemas'];
+const execute = promisify(execFile);
+test.use({ actionTimeout: 15_000 });
+async function body<T>(response: APIResponse): Promise<T> {
+  expect(response.ok(), await response.text()).toBe(true);
+  return response.json() as Promise<T>;
+}
+async function headers(context: BrowserContext) {
+  const session = await body<{ csrfToken: string }>(
+    await context.request.get(growthOrigin + '/api/session'),
+  );
+  return { 'X-CSRF-TOKEN': session.csrfToken };
+}
+async function choose(panel: Locator, label: string, value: string) {
+  await panel.getByRole('combobox', { name: label, exact: true }).fill(value);
+  await panel.page().getByRole('option', { name: value, exact: true }).click();
+}
+
+test('Formal PPR releases feedback at approval and shows confirmed standing in Personnel @smoke', async ({
+  browser,
+}) => {
+  test.setTimeout(240000);
+  const directory = resolve('.artifacts/browser-review', `performance-review-${Date.now()}`);
+  const contexts: BrowserContext[] = [];
+  try {
+    await execute('node', ['eng/browser-review/setup.mjs'], {
+      env: {
+        ...process.env,
+        UMBRINE_REVIEW_OUTPUT_DIRECTORY: directory,
+        UMBRINE_REVIEW_ORGANIZATION_NAME: `PPR ${Date.now()}`,
+        UMBRINE_REVIEW_ORGANIZATION_ORIGIN: organizationOrigin,
+        UMBRINE_REVIEW_PERSONNEL_ORIGIN: personnelOrigin,
+        UMBRINE_REVIEW_HIRING_ORIGIN: hiringOrigin,
+        UMBRINE_REVIEW_GROWTH_ORIGIN: growthOrigin,
+        UMBRINE_REVIEW_IDENTITY_ORIGIN: process.env.UMBRINE_E2E_IDENTITY_ORIGIN,
+      },
+    });
+    const ready = JSON.parse(await readFile(join(directory, 'ready.json'), 'utf8')) as {
+      organizationSlug: string;
+      sessions: Record<string, { path: string; userId: string }>;
+    };
+    for (const role of ['owner', 'maintainer', 'reader'])
+      contexts.push(
+        await browser.newContext({
+          storageState: ready.sessions[role].path,
+          ignoreHTTPSErrors: true,
+          viewport:
+            role === 'maintainer' ? { width: 390, height: 844 } : { width: 1440, height: 1000 },
+        }),
+      );
+    const [hr, employee, assessor] = contexts;
+    const auth = await headers(hr);
+    const root = `/organizations/${ready.organizationSlug}`;
+    const api = `${growthOrigin}/api${root}`;
+    const people = await body<Schema['PersonSummary'][]>(
+      await hr.request.get(api + '/personnel/people'),
+    );
+    const summary = people.find((p) => p.displayName === 'Review Alex Mentor')!;
+    const person = await body<Schema['PersonDetail']>(
+      await hr.request.get(`${api}/personnel/people/${summary.slug}`),
+    );
+    await body(
+      await hr.request.put(`${api}/personnel/people/${person.slug}/responsible-hr`, {
+        headers: auth,
+        data: {
+          expectedVersion: person.version,
+          userId: ready.sessions.owner.userId,
+          isAssigned: true,
+        },
+      }),
+    );
+    await body(
+      await hr.request.put(`${api}/business-grants/${ready.sessions.reader.userId}`, {
+        headers: auth,
+        data: { permission: 'growth.review.contribute', isGranted: true, expectedVersion: 0 },
+      }),
+    );
+    let skill = await body<Schema['SkillDetail']>(
+      await hr.request.post(api + '/growth/skills', { headers: auth }),
+    );
+    skill = await body<Schema['SkillDetail']>(
+      await hr.request.put(`${api}/growth/skills/${skill.slug}/draft`, {
+        headers: auth,
+        data: {
+          expectedVersion: skill.version,
+          content: {
+            name: 'Rollback ability',
+            description: '',
+            sourceText: '',
+            levels: [
+              {
+                key: 'basic',
+                label: 'Basic',
+                description: '',
+                includesLowerLevels: true,
+                lowerLevelExceptions: '',
+                points: [
+                  { key: 'practice', description: 'Demonstrate recovery.', requiredXp: null },
+                ],
+              },
+            ],
+          },
+        },
+      }),
+    );
+    await body(
+      await hr.request.post(`${api}/growth/skills/${skill.slug}/publish`, {
+        headers: auth,
+        data: { expectedVersion: skill.version },
+      }),
+    );
+    let second = await body<Schema['SkillDetail']>(
+      await hr.request.post(api + '/growth/skills', { headers: auth }),
+    );
+    second = await body<Schema['SkillDetail']>(
+      await hr.request.put(`${api}/growth/skills/${second.slug}/draft`, {
+        headers: auth,
+        data: {
+          expectedVersion: second.version,
+          content: { ...skill.draft!.content, name: 'Release planning' },
+        },
+      }),
+    );
+    await body(
+      await hr.request.post(`${api}/growth/skills/${second.slug}/publish`, {
+        headers: auth,
+        data: { expectedVersion: second.version },
+      }),
+    );
+    let profile = await body<Schema['TargetProfileDetail']>(
+      await hr.request.post(api + '/growth/target-profiles', { headers: auth }),
+    );
+    profile = await body<Schema['TargetProfileDetail']>(
+      await hr.request.put(`${api}/growth/target-profiles/${profile.slug}/draft`, {
+        headers: auth,
+        data: {
+          expectedVersion: profile.version,
+          content: {
+            name: 'Reliable delivery engineer',
+            description: 'Review the complete role profile.',
+            sourceText: '',
+            requirements: [
+              { skillSlug: skill.slug, revision: 1, levelKey: 'basic' },
+              { skillSlug: second.slug, revision: 1, levelKey: 'basic' },
+            ],
+          },
+        },
+      }),
+    );
+    await body(
+      await hr.request.post(`${api}/growth/target-profiles/${profile.slug}/publish`, {
+        headers: auth,
+        data: { expectedVersion: profile.version },
+      }),
+    );
+    const blank = await body<Schema['PerformanceReviewDetail']>(
+      await hr.request.post(api + '/growth/performance-reviews', {
+        headers: auth,
+        data: { personSlug: person.slug },
+      }),
+    );
+    const blankPage = await hr.newPage();
+    await blankPage.goto(growthOrigin + root + '/performance-reviews/' + blank.id);
+    await expect(
+      blankPage.getByRole('combobox', { name: 'Current role profile', exact: true }),
+    ).toBeVisible();
+    await expect(
+      blankPage.getByRole('combobox', { name: 'Current role profile', exact: true }),
+    ).toHaveValue('Choose a published profile');
+    await body(
+      await hr.request.post(`${api}/growth/performance-reviews/${blank.id}/cancel`, {
+        headers: auth,
+        data: { expectedVersion: blank.version, reason: 'Empty profile setup verified.' },
+      }),
+    );
+    await blankPage.close();
+    const rolePage = await hr.newPage();
+    await rolePage.goto(personnelOrigin + root + '/people/' + person.slug);
+    await rolePage.getByRole('tab', { name: 'Role profiles', exact: true }).click();
+    await rolePage.getByRole('button', { name: 'Assign profile', exact: true }).click();
+    const rolePanel = rolePage.getByRole('dialog', { name: 'Assign profile', exact: true });
+    await choose(rolePanel, 'Role profile', 'Reliable delivery engineer');
+    await rolePanel
+      .getByRole('textbox', { name: 'Job title (optional)', exact: true })
+      .fill('Software engineer');
+    await rolePanel.getByLabel('Effective from', { exact: true }).fill('2026-01-01');
+    await rolePanel
+      .getByRole('textbox', { name: 'Reason', exact: true })
+      .fill('Record current role expectations.');
+    await rolePanel.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(rolePanel).toBeHidden();
+    await rolePage.close();
+    const employeeAuth = await headers(employee);
+    const plan = await body<Schema['RoadmapDetail']>(
+      await employee.request.post(api + '/growth/me/roadmap', { headers: employeeAuth }),
+    );
+    let objective = await body<Schema['RoadmapObjectiveDetail']>(
+      await employee.request.post(`${api}/growth/me/roadmaps/${plan.id}/objectives`, {
+        headers: employeeAuth,
+      }),
+    );
+    objective = await body<Schema['RoadmapObjectiveDetail']>(
+      await employee.request.put(`${api}/growth/me/roadmap/objectives/${objective.slug}`, {
+        headers: employeeAuth,
+        data: {
+          expectedVersion: objective.version,
+          content: {
+            ...objective.content,
+            title: 'Practice reliable delivery',
+            activities: 'Plan and run a staging exercise.',
+            requirements: [
+              { skillSlug: skill.slug, revision: 1, levelKey: 'basic', pointKey: 'practice' },
+            ],
+            progress: [
+              {
+                key: 'practice-log',
+                recordedOn: '2026-11-01',
+                notes: 'Recovery practice notes retained for self-assessment.',
+                evidence: [],
+              },
+            ],
+          },
+        },
+      }),
+    );
+    let review = await body<Schema['PerformanceReviewDetail']>(
+      await hr.request.post(api + '/growth/performance-reviews', {
+        headers: auth,
+        data: { personSlug: person.slug },
+      }),
+    );
+    const path = `${api}/growth/performance-reviews/${review.id}`;
+    review = await body<Schema['PerformanceReviewDetail']>(
+      await hr.request.put(path + '/preparation', {
+        headers: auth,
+        data: {
+          expectedVersion: review.version,
+          content: {
+            ...review.preparation,
+            title: 'Current proficiency review',
+            consolidatorUserId: ready.sessions.owner.userId,
+            approverUserId: ready.sessions.owner.userId,
+            stages: [
+              {
+                key: 'self',
+                name: 'Self-assessment',
+                participants: [{ userId: ready.sessions.maintainer.userId, required: true }],
+              },
+              {
+                key: 'assessment',
+                name: 'Independent assessment',
+                participants: [{ userId: ready.sessions.reader.userId, required: true }],
+              },
+            ],
+            skills: [],
+          },
+        },
+      }),
+    );
+    const url = growthOrigin + root + '/performance-reviews/' + review.id;
+    const hrPage = await hr.newPage();
+    await hrPage.goto(url);
+    await hrPage.getByRole('tab', { name: 'Setup', exact: true }).click();
+    await expect(
+      hrPage.getByRole('combobox', { name: 'Current role profile', exact: true }),
+    ).toHaveValue('Reliable delivery engineer');
+    await hrPage.getByRole('button', { name: 'Use full profile', exact: true }).click();
+    const scopePanel = hrPage.getByRole('alertdialog');
+    await scopePanel.getByRole('button', { name: 'Use full profile', exact: true }).click();
+    await expect(scopePanel).toBeHidden();
+    await expect(hrPage.getByText('Release planning', { exact: false }).last()).toBeVisible();
+    await expect(hrPage.getByRole('button', { name: 'Start review', exact: true })).toBeEnabled();
+    await hrPage.getByRole('button', { name: 'Start review', exact: true }).click();
+    await expect(hrPage.getByRole('button', { name: 'Start review', exact: true })).toBeHidden();
+    review = await body<Schema['PerformanceReviewDetail']>(await hr.request.get(path));
+    expect(review.state).toBe('Assessing');
+    const employeePage = await employee.newPage();
+    await employeePage.goto(url);
+    await employeePage.getByRole('tab', { name: 'Assessments', exact: true }).click();
+    await employeePage
+      .getByRole('button', { name: 'Prepare self-assessment', exact: true })
+      .click();
+    const prepare = employeePage.getByRole('alertdialog');
+    await prepare.getByRole('button', { name: 'Prepare self-assessment', exact: true }).click();
+    await expect(prepare).toBeHidden();
+    await employeePage
+      .getByRole('region', { name: 'My assessment', exact: true })
+      .getByRole('button', { name: 'Rollback ability', exact: true })
+      .click();
+    const selfPanel = employeePage.getByRole('dialog');
+    await expect(selfPanel.getByRole('textbox', { name: 'Assessment', exact: true })).toHaveValue(
+      /Recovery practice notes retained/,
+    );
+    await expect(selfPanel.getByRole('combobox', { name: 'Finding', exact: true })).toHaveValue(
+      'Not assessed',
+    );
+    await selfPanel.getByRole('button', { name: 'Close', exact: true }).click();
+    await employeePage
+      .getByRole('textbox', { name: 'Overall conclusion', exact: true })
+      .fill('Please assess my recorded work.');
+    await expect(
+      employeePage.getByRole('button', { name: 'Submit assessment', exact: true }),
+    ).toBeEnabled();
+    await employeePage.getByRole('button', { name: 'Submit assessment', exact: true }).click();
+    await expectNoHorizontalOverflow(employeePage);
+    const assessorPage = await assessor.newPage();
+    await assessorPage.goto(url);
+    await assessorPage.getByRole('tab', { name: 'Assessments', exact: true }).click();
+    for (const name of ['Rollback ability', 'Release planning']) {
+      await assessorPage
+        .getByRole('region', { name: 'My assessment', exact: true })
+        .getByRole('button', { name, exact: true })
+        .click();
+      const panel = assessorPage.getByRole('dialog');
+      await choose(panel, 'Finding', 'Demonstrated');
+      await choose(panel, 'Assessed level', 'Basic');
+      await panel
+        .getByRole('textbox', { name: 'Assessment', exact: true })
+        .fill('Observed a practical recovery exercise.');
+      await panel
+        .getByRole('checkbox', { name: 'Basic · Demonstrate recovery.', exact: true })
+        .check();
+      await expect(assessorPage.getByText('Draft saved', { exact: true })).toBeVisible();
+      await panel.getByRole('button', { name: 'Close', exact: true }).click();
+    }
+    await assessorPage
+      .getByRole('textbox', { name: 'Overall conclusion', exact: true })
+      .fill('The basic ability was demonstrated.');
+    await expect(
+      assessorPage.getByRole('button', { name: 'Submit assessment', exact: true }),
+    ).toBeEnabled();
+    await assessorPage.getByRole('button', { name: 'Submit assessment', exact: true }).click();
+    const privateProgress = await body<Schema['PerformanceReviewDetail']>(
+      await employee.request.get(path),
+    );
+    expect(privateProgress.consolidation).toBeNull();
+    expect(
+      privateProgress.contributions.every(
+        (c) =>
+          c.participantId ===
+          review.participants.find((p) => p.person.userId === ready.sessions.maintainer.userId)!.id,
+      ),
+    ).toBe(true);
+    await hrPage.goto(url);
+    await hrPage.getByRole('tab', { name: 'Result', exact: true }).click();
+    for (const name of ['Rollback ability', 'Release planning']) {
+      await hrPage.getByRole('button', { name, exact: true }).click();
+      const panel = hrPage.getByRole('dialog');
+      await choose(panel, 'Finding', 'Demonstrated');
+      await choose(panel, 'Assessed level', 'Basic');
+      await panel
+        .getByRole('textbox', { name: 'Assessment', exact: true })
+        .fill('Human observations support the complete basic level.');
+      await panel
+        .getByRole('checkbox', { name: 'Basic · Demonstrate recovery.', exact: true })
+        .check();
+      await choose(panel, 'Current standing', 'Confirm assessed level');
+      await expect(hrPage.getByText('Draft saved', { exact: true })).toBeVisible();
+      await panel.getByRole('button', { name: 'Close', exact: true }).click();
+    }
+    await hrPage
+      .getByRole('textbox', { name: 'Overall conclusion', exact: true })
+      .fill('Confirm the current level; continue planning future growth.');
+    await expect(
+      hrPage.getByRole('button', { name: 'Request approval', exact: true }),
+    ).toBeEnabled();
+    await hrPage.getByRole('button', { name: 'Request approval', exact: true }).click();
+    await hrPage.getByRole('tab', { name: 'Progress', exact: true }).click();
+    await hrPage.getByRole('button', { name: 'Approve and close', exact: true }).click();
+    await expect(
+      hrPage.getByText(
+        'Approved result. Confirmed skill levels are updated. Your roadmap remains a separate development plan.',
+        { exact: true },
+      ),
+    ).toBeVisible();
+    await expectNoHorizontalOverflow(hrPage);
+    await employeePage.reload();
+    await employeePage.getByRole('tab', { name: 'Result', exact: true }).click();
+    await expect(
+      employeePage.getByRole('textbox', { name: 'Overall conclusion', exact: true }),
+    ).toHaveValue('Confirm the current level; continue planning future growth.');
+    await expectNoHorizontalOverflow(employeePage);
+    await hrPage.goto(personnelOrigin + root + '/people/' + person.slug);
+    await hrPage.getByRole('tab', { name: 'Confirmed skills', exact: true }).click();
+    await expect(
+      hrPage.getByRole('tab', { name: 'Confirmed skills', exact: true }),
+    ).toHaveAttribute('aria-selected', 'true');
+    await expect(hrPage.getByRole('cell', { name: 'Rollback ability', exact: true })).toBeVisible();
+    await expect(hrPage.getByRole('cell', { name: 'Basic', exact: true })).toHaveCount(2);
+    await employeePage.goto(growthOrigin + root + '/roadmap');
+    await employeePage.getByRole('button', { name: 'Archive roadmap', exact: true }).click();
+    const archive = employeePage.getByRole('alertdialog');
+    await expect(
+      archive.getByText('Unfinished objectives: 1. They will remain in this archived plan.', {
+        exact: true,
+      }),
+    ).toBeVisible();
+    await archive.getByRole('button', { name: 'Archive roadmap', exact: true }).click();
+    await expect(archive).toBeHidden();
+    expect(
+      (await body<Schema['PerformanceReviewDetail']>(await employee.request.get(path))).state,
+    ).toBe('Closed');
+    let next = await body<Schema['PerformanceReviewDetail']>(
+      await hr.request.post(api + '/growth/performance-reviews', {
+        headers: auth,
+        data: { personSlug: person.slug },
+      }),
+    );
+    const nextPath = `${api}/growth/performance-reviews/${next.id}`;
+    next = await body<Schema['PerformanceReviewDetail']>(
+      await hr.request.put(nextPath + '/preparation', {
+        headers: auth,
+        data: {
+          expectedVersion: next.version,
+          content: {
+            ...review.preparation,
+            title: 'Revisit current standing',
+            skills: [
+              { skillSlug: skill.slug, revision: 1, targetLevelKey: 'basic', pointKeys: [] },
+              { skillSlug: second.slug, revision: 1, targetLevelKey: 'basic', pointKeys: [] },
+            ],
+          },
+        },
+      }),
+    );
+    next = await body<Schema['PerformanceReviewDetail']>(
+      await hr.request.post(nextPath + '/initiate', {
+        headers: auth,
+        data: { expectedVersion: next.version },
+      }),
+    );
+    await employeePage.goto(growthOrigin + root + '/performance-reviews/' + next.id);
+    await employeePage
+      .getByRole('checkbox', { name: 'Select all review skills', exact: true })
+      .check();
+    await employeePage.getByRole('button', { name: 'Carry forward (2)', exact: true }).click();
+    await expect(employeePage.getByText('Draft saved', { exact: true })).toBeVisible();
+    let retained = await body<Schema['PerformanceReviewDetail']>(
+      await employee.request.get(nextPath),
+    );
+    const ownId = retained.participants.find(
+      (person) => person.person.userId === ready.sessions.maintainer.userId,
+    )!.id;
+    expect(
+      retained.contributions
+        .find((item) => item.participantId === ownId && !item.submittedAt)!
+        .content.skills.every(
+          (item) =>
+            item.basis === 'CarriedForward' &&
+            item.levelKey === null &&
+            item.levelDecision === 'Retain',
+        ),
+    ).toBe(true);
+    await employeePage
+      .getByRole('region', { name: 'My assessment', exact: true })
+      .getByRole('button', { name: 'Rollback ability', exact: true })
+      .click();
+    const previous = employeePage.getByRole('dialog');
+    await previous.getByRole('button', { name: 'Reaffirm level', exact: true }).click();
+    await expect(employeePage.getByText('Draft saved', { exact: true })).toBeVisible();
+    await previous.getByRole('button', { name: 'Close', exact: true }).click();
+    retained = await body<Schema['PerformanceReviewDetail']>(await employee.request.get(nextPath));
+    expect(
+      retained.contributions
+        .find((item) => item.participantId === ownId && !item.submittedAt)!
+        .content.skills.find((item) => item.skillSlug === skill.slug)!.basis,
+    ).toBe('Reaffirmed');
+    const standing = await body<Schema['PersonSkillLevel'][]>(
+      await hr.request.get(`${api}/personnel/people/${person.slug}/skill-levels`),
+    );
+    expect(standing.every((item) => item.reviewId === review.id)).toBe(true);
+    next = await body<Schema['PerformanceReviewDetail']>(await hr.request.get(nextPath));
+    await body(
+      await hr.request.post(nextPath + '/cancel', {
+        headers: auth,
+        data: {
+          expectedVersion: next.version,
+          reason: 'Reuse draft verified; retain the earlier approved review.',
+        },
+      }),
+    );
+  } finally {
+    await Promise.all(contexts.map((context) => context.close()));
+    await rm(directory, { recursive: true, force: true });
+  }
+});

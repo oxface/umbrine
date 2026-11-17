@@ -5,6 +5,19 @@ import { AuditHistory, type AuditEventPresentation } from '@umbrine/ui/component
 type Entry = components['schemas']['PersonHistoryEntry'];
 function event(entry: Entry, t: TFunction<'personnel'>): AuditEventPresentation {
   const detail = entry.details;
+  if (detail.kind === 'person.role-assignment-changed.v1')
+    return {
+      title: t(($) => (entry.action === 'person.role-ended' ? $['roles.end'] : $['roles.assign'])),
+      details: (
+        <div className="space-y-2">
+          <p>
+            {detail.assignment.profile.name} · {detail.assignment.startsOn} —{' '}
+            {detail.assignment.endsOn ?? '—'}
+          </p>
+          <p>{detail.reason}</p>
+        </div>
+      ),
+    };
   if (detail.kind === 'person.responsible-hr-changed.v1')
     return {
       title: t(

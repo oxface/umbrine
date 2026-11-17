@@ -8,5 +8,6 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
     <ProjectReference Include="../Umbrine.Personnel.Contracts/Umbrine.Personnel.Contracts.csproj" />
     <ProjectReference Include="../../Access/Umbrine.Access.Contracts/Umbrine.Access.Contracts.csproj" />
+    <ProjectReference Include="../../Growth/Umbrine.Growth.Contracts/Umbrine.Growth.Contracts.csproj" />
   </ItemGroup>
 </Project>

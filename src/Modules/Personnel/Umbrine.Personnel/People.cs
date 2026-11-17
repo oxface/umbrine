@@ -17,7 +17,9 @@ internal sealed partial class People(
     IBusinessPermissions permissions,
     IOrganizationMemberDirectory members,
     IActorContextAccessor actors,
-    TimeProvider clock
+    TimeProvider clock,
+    Umbrine.Growth.Contracts.IConfirmedSkillLevels confirmedLevels,
+    Umbrine.Growth.Contracts.IRoleProfileDirectory roleProfiles
 ) : IPeople
 {
     public async Task<IReadOnlyList<PersonSummary>> ListAsync(CancellationToken cancellationToken)
@@ -155,6 +157,8 @@ internal sealed partial class People(
                 {
                     ("person.responsible-hr-changed", 1) =>
                         x.Details.Deserialize<PersonResponsibleHrChangedV1>()!,
+                    ("person.role-assigned" or "person.role-ended", 1) =>
+                        x.Details.Deserialize<PersonRoleAssignmentChangedV1>()!,
                     ("person.created", 1) => x.Details.Deserialize<PersonCreatedV1>()!,
                     ("person.draft-saved", 1) => x.Details.Deserialize<PersonDraftSavedV1>()!,
                     ("person.profile-applied", 1) =>

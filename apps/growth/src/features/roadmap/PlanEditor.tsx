@@ -1,3 +1,4 @@
+import { PlanningAssistant } from '../planning-assistance/PlanningAssistant';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from '@umbrine/i18n';
 import { useRecordEditor } from '@umbrine/ui/hooks/use-record-editor';
@@ -97,6 +98,38 @@ export function PlanEditor({
                   editor.form.setFieldValue('content.targetProfile', targetProfile),
                 onBaselinesChange: (entries) =>
                   editor.form.setFieldValue('content.baselines', entries),
+                baselineAssistance: (
+                  <PlanningAssistant
+                    organizationSlug={organizationSlug}
+                    userId={userId}
+                    target={{ kind: 'Baseline', roadmapId: initial.id, skillSlug: null }}
+                    version={editor.record.version}
+                    selectedRequirements={[]}
+                    disabled={
+                      editor.dirty || editor.pending || !!editor.save.error || !!editor.reload.error
+                    }
+                    onApplied={async (result) => {
+                      if (result.roadmap) await editor.replaceFromSavedRecord(result.roadmap);
+                    }}
+                  />
+                ),
+                objectivePlanning: (requirements) => (
+                  <PlanningAssistant
+                    organizationSlug={organizationSlug}
+                    userId={userId}
+                    target={{ kind: 'Objectives', roadmapId: initial.id, skillSlug: null }}
+                    version={editor.record.version}
+                    selectedRequirements={requirements}
+                    disabled={
+                      editor.dirty || editor.pending || !!editor.save.error || !!editor.reload.error
+                    }
+                    onApplied={async () => {
+                      await client.invalidateQueries({
+                        queryKey: ['growth-objectives', userId, organizationSlug, initial.id],
+                      });
+                    }}
+                  />
+                ),
                 plan: (
                   <fieldset disabled={!active || editor.reload.isPending} className="min-w-0">
                     <Card>

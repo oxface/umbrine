@@ -57,6 +57,8 @@ internal sealed class PersonRow
     public required PersonProfile DraftProfile { get; set; }
     public PersonProfile? RecordedProfile { get; set; }
     public Guid? LinkedUserId { get; set; }
+    public System.Text.Json.JsonDocument RoleAssignments { get; set; } =
+        System.Text.Json.JsonDocument.Parse("[]");
     public Guid[] ResponsibleHrUserIds { get; set; } = [];
     public long Version { get; set; } = 1;
 }

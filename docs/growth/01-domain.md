@@ -19,8 +19,11 @@ A specific assessable expectation within a Growth skill-level rubric.
 **Career requirements**:
 The expected skill levels and other criteria for a job and seniority within an organization.
 
-**Target profile**:
-A named set of career requirements selecting skills and their expected levels, such as Backend Engineer/Senior.
+**Role profile**:
+A reusable, named set of career requirements selecting skills and their expected levels, such as Senior .NET Engineer. It describes expectations rather than an individual's demonstrated proficiency. Growth owns its definitions and published revisions.
+
+**Target role profile**:
+A role profile selected as the development or review target. This is a use of a role profile, not a separate kind of definition or an automatic company job assignment.
 
 **Skill tag**:
 An organization-managed classification attached to a skill, optionally grouped into a dimension such as skill kind, technology or discipline. Tags describe skills; they do not establish assessment requirements.
@@ -94,6 +97,15 @@ A review participant expected to contribute judgments within the review's scope.
 
 **Unassessed**:
 A skill for which a participant has not supplied an assessment, whether or not they supplied a comment. This is distinct from a low proficiency rating.
+
+**Not demonstrated**:
+An assessment that no defined proficiency level was demonstrated for a skill against the assessed rubric. It is an assessed outcome, distinct from unassessed or a rating below the target that still attains a defined level.
+
+**Level confirmation**:
+An explicit approved assessment outcome establishing a person's recognized full skill level, with its assessment source and rubric context.
+
+**Level withdrawal**:
+An explicit approved assessment outcome ending recognition of a previously confirmed skill level. The earlier confirmation remains part of assessment history.
 
 **Consolidation**:
 The aggregation stage that prepares a single assessment for each skill from attributable assessor contributions, including the resolution of conflicting assessments and the aggregation of general feedback.

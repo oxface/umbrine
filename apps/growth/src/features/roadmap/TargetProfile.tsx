@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+import type { Requirement } from './api';
 import { Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useAccount } from '@umbrine/auth';
@@ -17,12 +19,14 @@ export function TargetProfile({
   baselines,
   onChange,
   sharedPersonSlug,
+  planning,
 }: {
   organizationSlug: string;
   target: PlanContent['targetProfile'];
   baselines: Baseline[];
   onChange?: (target: PlanContent['targetProfile']) => void;
   sharedPersonSlug?: string;
+  planning?: (requirements: Requirement[]) => ReactNode;
 }) {
   const { t } = useTranslation('roadmap');
   const { user } = useAccount();
@@ -74,6 +78,7 @@ export function TargetProfile({
                   pointKey: null,
                 }))}
                 baselines={baselines}
+                planning={planning}
               />
             </>
           )}

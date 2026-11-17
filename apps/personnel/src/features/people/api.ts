@@ -103,6 +103,13 @@ export const api = {
         },
       ),
     ),
+  skillLevels: (organizationSlug: string, personSlug: string) =>
+    unwrap(
+      client.GET(
+        '/api/organizations/{organizationSlug}/personnel/people/{personSlug}/skill-levels',
+        { params: path(organizationSlug, personSlug) },
+      ),
+    ),
   history: (organizationSlug: string, personSlug: string) =>
     unwrap(
       client.GET('/api/organizations/{organizationSlug}/personnel/people/{personSlug}/history', {

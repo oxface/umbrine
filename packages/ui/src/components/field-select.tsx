@@ -19,6 +19,7 @@ type Option = { value: string; label: string };
 // Typing is a query; only choosing an option changes the business value.
 export function FieldSelect({
   label,
+  labelHidden = false,
   value,
   options,
   onChange,
@@ -34,6 +35,7 @@ export function FieldSelect({
   disabled = false,
 }: {
   label: string;
+  labelHidden?: boolean;
   value: string;
   options: Option[];
   onChange: (value: string) => void;
@@ -62,7 +64,10 @@ export function FieldSelect({
       : options;
   return (
     <div className={cn('grid min-w-0 gap-1.5', compact && 'flex items-center gap-2', className)}>
-      <label htmlFor={id} className="text-xs font-medium text-muted-foreground">
+      <label
+        htmlFor={id}
+        className={cn('text-xs font-medium text-muted-foreground', labelHidden && 'sr-only')}
+      >
         {label}
       </label>
       <Combobox

@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using Umbrine.Growth.Framework;
 using Umbrine.Growth.ObjectiveAssistance;
 using Umbrine.Growth.ObjectiveReviews;
+using Umbrine.Growth.PerformanceReviews;
 
 namespace Umbrine.Growth.Persistence;
 
@@ -31,6 +32,23 @@ public sealed partial class GrowthDbContext
                 .Any(x => x.State is EntityState.Modified or EntityState.Deleted)
         )
             throw new InvalidOperationException("Submitted Growth review records are immutable.");
+        if (
+            ChangeTracker
+                .Entries<ReviewSourceRow>()
+                .Any(x => x.State is EntityState.Modified or EntityState.Deleted)
+            || ChangeTracker
+                .Entries<ReviewSubmissionRow>()
+                .Any(x => x.State is EntityState.Modified or EntityState.Deleted)
+            || ChangeTracker
+                .Entries<ReviewEventRow>()
+                .Any(x => x.State is EntityState.Modified or EntityState.Deleted)
+            || ChangeTracker
+                .Entries<ReviewLevelOutcomeRow>()
+                .Any(x => x.State is EntityState.Modified or EntityState.Deleted)
+        )
+            throw new InvalidOperationException(
+                "Submitted performance review records are immutable."
+            );
         foreach (
             var entry in ChangeTracker
                 .Entries<SkillRevisionRow>()

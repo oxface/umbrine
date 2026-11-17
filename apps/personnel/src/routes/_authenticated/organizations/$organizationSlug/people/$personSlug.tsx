@@ -4,7 +4,14 @@ export const Route = createFileRoute(
   '/_authenticated/organizations/$organizationSlug/people/$personSlug',
 )({
   validateSearch: (search: Record<string, unknown>): { tab?: string } => ({
-    tab: ['profile', 'account', 'responsible-hr', 'history'].includes(String(search.tab))
+    tab: [
+      'profile',
+      'account',
+      'responsible-hr',
+      'history',
+      'skill-levels',
+      'role-profiles',
+    ].includes(String(search.tab))
       ? String(search.tab)
       : undefined,
   }),

@@ -6,9 +6,21 @@ public static class PersonnelPermissions
 {
     public const string View = "personnel.people.view";
     public const string Manage = "personnel.people.manage";
+    public const string AssignRoleProfile = "personnel.people.assign-role-profile";
     public const string AssignHr = "personnel.people.assign-hr";
     public const string LinkAccounts = "personnel.people.link-accounts";
 }
+
+public sealed record PersonSkillLevel(
+    string SkillSlug,
+    string SkillName,
+    int Revision,
+    string? LevelKey,
+    string? LevelLabel,
+    bool IsWithdrawn,
+    DateTimeOffset ConfirmedAt,
+    Guid ReviewId
+);
 
 public sealed record PersonProfile(string DisplayName, string? ContactEmail);
 
@@ -84,6 +96,7 @@ public sealed record PersonHistoryEntry(
 [JsonDerivedType(typeof(PersonAccountLinkedV1), "person.account-linked.v1")]
 [JsonDerivedType(typeof(PersonAccountUnlinkedV1), "person.account-unlinked.v1")]
 [JsonDerivedType(typeof(PersonResponsibleHrChangedV1), "person.responsible-hr-changed.v1")]
+[JsonDerivedType(typeof(PersonRoleAssignmentChangedV1), "person.role-assignment-changed.v1")]
 [JsonDerivedType(typeof(UnknownPersonHistory), "unknown")]
 public abstract record PersonHistoryDetails;
 
@@ -111,6 +124,12 @@ public sealed record PersonResponsibleHrChangedV1(
     bool IsAssigned
 ) : PersonHistoryDetails;
 
+public sealed record PersonRoleAssignmentChangedV1(
+    long Version,
+    PersonRoleAssignment Assignment,
+    string Reason
+) : PersonHistoryDetails;
+
 public sealed record UnknownPersonHistory : PersonHistoryDetails;
 
 /// <summary>Manages organization-scoped personnel records independently of application accounts.</summary>
@@ -119,6 +138,12 @@ public interface IPeople
 {
     /// <summary>Lists personnel in the current organization, including drafts.</summary>
     Task<IReadOnlyList<PersonSummary>> ListAsync(CancellationToken cancellationToken);
+
+    /// <summary>Reads approved skill standing and minimal provenance after professional-profile authorization; private review feedback is excluded.</summary>
+    Task<IReadOnlyList<PersonSkillLevel>> SkillLevelsAsync(
+        string slug,
+        CancellationToken cancellationToken
+    );
 
     /// <summary>Creates an unapplied profile draft without requiring an application account.</summary>
     Task<PersonDetail> CreateAsync(PersonProfile draft, CancellationToken cancellationToken);

@@ -296,11 +296,6 @@ export function RoadmapObjectives({
       {objectiveSlug && (
         <RecordPanel
           title={detail.data?.content.title || t(($) => $.untitled)}
-          description={
-            detail.data?.state === 'accepted'
-              ? reviewText(($) => $.authorityHelp)
-              : t(($) => $.selfReported)
-          }
           guardClose={false}
           onClose={() => {
             void openObjective();

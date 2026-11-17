@@ -13,7 +13,9 @@ internal sealed class GrowthExceptionHandler : IExceptionHandler
     {
         (int Status, string Code)? problem = exception switch
         {
-            ObjectiveAssistanceUnavailableException => (503, "inference.unavailable"),
+            ObjectiveAssistanceUnavailableException
+            or PerformanceReviewAssistanceUnavailableException
+            or GrowthPlanningAssistanceUnavailableException => (503, "inference.unavailable"),
             GrowthConflictException => (409, "record.conflict"),
             GrowthValidationException validation => (422, validation.Code),
             GrowthNotFoundException => (404, "growth.record.not-found"),

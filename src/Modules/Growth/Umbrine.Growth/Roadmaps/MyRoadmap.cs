@@ -12,7 +12,8 @@ internal sealed partial class MyRoadmap(
     RoadmapAuthorization authorization,
     RoadmapFramework framework,
     GrowthAudit audit,
-    TimeProvider clock
+    TimeProvider clock,
+    RoadmapStartingLevels startingLevels
 ) : IMyRoadmap
 {
     public async Task<MyRoadmapWorkspace> GetAsync(CancellationToken cancellationToken)
@@ -38,7 +39,12 @@ internal sealed partial class MyRoadmap(
             )
         )
             throw new GrowthConflictException();
-        var roadmap = Roadmap.Create(db.RequiredOrganization, person.Id, clock.GetUtcNow());
+        var roadmap = Roadmap.Create(
+            db.RequiredOrganization,
+            person.Id,
+            clock.GetUtcNow(),
+            await startingLevels.ListAsync(person.Id, cancellationToken)
+        );
         db.Roadmaps.Add(roadmap);
         audit.Stage("roadmap", roadmap.Id, roadmap.Version, "roadmap.created", roadmap.ToDetail());
         await SaveChangesAsync(cancellationToken);
@@ -52,8 +58,20 @@ internal sealed partial class MyRoadmap(
         CancellationToken cancellationToken
     )
     {
-        await RequireRoadmapAsync(roadmapId, cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var result = await SaveCoreAsync(roadmapId, request, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return result;
+    }
+
+    /// <summary>Writes and flushes the authorized plan in the caller's transaction; never commits it.</summary>
+    internal async Task<RoadmapDetail> SaveCoreAsync(
+        Guid roadmapId,
+        SaveRoadmapPlan request,
+        CancellationToken cancellationToken
+    )
+    {
+        await RequireRoadmapAsync(roadmapId, cancellationToken);
         var roadmap = await RoadmapWriteLock.AcquireAsync(db, roadmapId, cancellationToken);
         await RequireRoadmapAsync(roadmapId, cancellationToken);
         if (roadmap.Version != request.ExpectedVersion)
@@ -73,6 +91,12 @@ internal sealed partial class MyRoadmap(
             )),
             cancellationToken
         );
+        await startingLevels.ValidateSourcesAsync(
+            roadmap.PersonId,
+            request.Content.Baselines,
+            roadmap.Content.Baselines,
+            cancellationToken
+        );
         roadmap.Save(request);
         audit.Stage(
             "roadmap",
@@ -82,7 +106,6 @@ internal sealed partial class MyRoadmap(
             roadmap.ToDetail()
         );
         await SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
         return roadmap.ToDetail();
     }
 

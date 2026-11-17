@@ -7,8 +7,8 @@ People/HR management, employment relationships, dated unit/location affiliations
 | Document | Read for |
 | --- | --- |
 | [01-overview.md](01-overview.md) | Audience, journeys and scope |
-| [01-domain.md](01-domain.md) | People and company relationships, baseline working hours, position/HR assignments, confirmed skill levels, onboarding/offboarding, affiliations/reporting, probation/presets and PIP vocabulary |
-| [02-people-and-relationships.md](02-people-and-relationships.md) | Person records, restricted HR, HR responsibility, concurrent positions/history/direct management, future staffing's baseline working hours, confirmed skill levels/reassessment, dated affiliations/reporting and PER acceptance cases |
+| [01-domain.md](01-domain.md) | People and company relationships, baseline working hours, job/profile and HR assignments, confirmed skill levels, onboarding/offboarding, affiliations/reporting, probation/presets and PIP vocabulary |
+| [02-people-and-relationships.md](02-people-and-relationships.md) | Person records, restricted HR, HR responsibility, dated role-profile assignments and company job context, future staffing's baseline working hours, confirmed skill levels/reassessment, dated affiliations/reporting and PER acceptance cases |
 | [02-onboarding-and-offboarding.md](02-onboarding-and-offboarding.md) | Presets/AI preparation, onboarding deadline changes/result validity, offboarding deadlines/end-date changes, separate access review, HR coordination, lifecycle, returning people/access handover and ONB/OFF/RET acceptance cases |
 | [02-probation.md](02-probation.md) | Probation ownership, the founder's full-assessment example, reusable setup, employee participation, direct HR decision authority, extensions/cancellation and business completion walkthrough |
 | [02-performance-improvement.md](02-performance-improvement.md) | Deferred PIP journey: preparation/initiation, employee participation, acknowledgment, progress/outcomes, amendments, direct HR authority and remaining design |

@@ -15,13 +15,19 @@ internal sealed class Roadmap
     public long Version { get; private set; } = 1;
     public RoadmapPlanData Content { get; private set; } = new();
 
-    internal static Roadmap Create(Guid organizationId, Guid personId, DateTimeOffset now) =>
+    internal static Roadmap Create(
+        Guid organizationId,
+        Guid personId,
+        DateTimeOffset now,
+        IReadOnlyList<RoadmapBaseline>? baselines = null
+    ) =>
         new()
         {
             OrganizationId = organizationId,
             PersonId = personId,
             Id = Guid.CreateVersion7(now),
             CreatedAt = now,
+            Content = new() { Baselines = baselines?.ToList() ?? [] },
         };
 
     internal void Save(SaveRoadmapPlan request)

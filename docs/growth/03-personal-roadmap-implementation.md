@@ -4,7 +4,7 @@ This increment supplies the self-tracked part of [roadmap planning](02-developme
 A linked employee can select a published target profile, record a sourced provisional baseline,
 plan objectives and deadlines, and retain dated progress notes and evidence. The separate
 [objective-review increment](03-objective-review-implementation.md) adds human agreement and completion acceptance;
-baseline confirmation, formal reviews, experience conversion and AI assistance remain subsequent
+independent historical baseline confirmation and experience conversion remain subsequent
 work. The [mentoring increment](03-mentoring-implementation.md) adds scoped shared readership. Self-completion does not create accepted coverage or a
 confirmed Personnel skill level.
 
@@ -135,3 +135,5 @@ ownership, stale/invalid operations, JSON-backed skill filtering, audit rollback
 admission. The original `GrowthFrameworkTests` remain regression coverage. Browser journeys cover
 personal planning, closing/starting roadmaps, retained history and existing framework navigation. These are verification paths; real-world
 acceptance and the full employee–mentor/PPR journeys remain outstanding.
+
+[Planning assistance](03-planning-assistance-implementation.md) now adds provisional baseline and selected-gap objective drafts, and new roadmaps copy current approved standing with provenance. [Native PPR](03-performance-reviews-implementation.md) supplies the separate skill-confirmation workflow.

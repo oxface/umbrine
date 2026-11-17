@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router';
 import { PencilIcon, PlusIcon, Trash2Icon, SaveIcon, EyeIcon } from 'lucide-react';
 import { CollectionPagination } from '@umbrine/ui/components/collection-pagination';
 import { useForm, useSelector } from '@tanstack/react-form';
@@ -57,7 +58,17 @@ export function Baselines({
       header: t(($) => $.baselineSource),
       cell: ({ row }) => (
         <span className="line-clamp-2 max-w-sm whitespace-normal wrap-break-word">
-          {row.original.source}
+          {row.original.sourceReviewId && !sharedPersonSlug ? (
+            <Link
+              to="/organizations/$organizationSlug/performance-reviews/$reviewId"
+              params={{ organizationSlug, reviewId: row.original.sourceReviewId }}
+              className="text-primary underline"
+            >
+              {row.original.source}
+            </Link>
+          ) : (
+            row.original.source
+          )}
         </span>
       ),
       enableSorting: false,
@@ -65,7 +76,11 @@ export function Baselines({
     {
       id: 'status',
       header: t(($) => $.gapColumn),
-      cell: () => <Badge variant="secondary">{t(($) => $.provisional)}</Badge>,
+      cell: ({ row }) => (
+        <Badge variant="secondary">
+          {t(($) => (row.original.sourceReviewId ? $.approvedSnapshot : $.provisional))}
+        </Badge>
+      ),
       enableSorting: false,
     },
     {

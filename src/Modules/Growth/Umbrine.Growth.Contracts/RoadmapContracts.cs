@@ -11,7 +11,8 @@ public sealed record RoadmapBaseline(
     string LevelKey,
     DateOnly AssessedOn,
     string Source,
-    string Notes
+    string Notes,
+    Guid? SourceReviewId = null
 );
 
 public sealed record RoadmapPlan(
@@ -147,7 +148,7 @@ public interface IMyRoadmap
         CancellationToken cancellationToken
     );
 
-    /// <summary>Creates an active roadmap for the linked person; another active roadmap conflicts.</summary>
+    /// <summary>Creates an active roadmap seeded from current approved levels for the linked person; another active roadmap conflicts.</summary>
     Task<RoadmapDetail> CreateAsync(CancellationToken cancellationToken);
 
     /// <summary>Closes an owned active roadmap without moving objectives or discarding evidence. Pending assessment requests must be resolved first.</summary>
