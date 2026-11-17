@@ -170,10 +170,6 @@ internal sealed partial class PerformanceReviews
             .ObjectiveReviewRecords.AsNoTracking()
             .Where(x => ids.Contains(x.ObjectiveId))
             .ToArrayAsync(cancellationToken);
-        var currentReviews = await db
-            .ObjectiveReviews.AsNoTracking()
-            .Where(x => ids.Contains(x.ObjectiveId))
-            .ToDictionaryAsync(x => x.ObjectiveId, cancellationToken);
         foreach (var objective in objectives)
         {
             if (includeProgress)
@@ -219,15 +215,9 @@ internal sealed partial class PerformanceReviews
                 }
             }
 
-            if (
-                !currentReviews.TryGetValue(objective.Id, out var review)
-                || review.AgreedRequestId == null
-            )
-                continue;
             var submissions = records
                 .Where(x => x.ObjectiveId == objective.Id && x.Kind == "claim-submission")
                 .Select(x => x.Read<ObjectiveClaimSubmission>())
-                .Where(x => x.AgreementId == review.AgreedRequestId)
                 .ToDictionary(x => x.Id);
             foreach (
                 var decision in records

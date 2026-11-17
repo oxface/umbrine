@@ -5,6 +5,10 @@ export const reviewKey = (userId: string, organizationSlug: string, id: string) 
   organizationSlug,
   id,
 ];
+export const reviewMutationKey = (userId: string, organizationSlug: string, id: string) => [
+  ...reviewKey(userId, organizationSlug, id),
+  'mutation',
+];
 export async function reviewRefused(
   client: QueryClient,
   userId: string,

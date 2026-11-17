@@ -7,8 +7,14 @@ namespace Umbrine.IntegrationTests;
 
 public sealed partial class GrowthObjectiveReviewTests
 {
-    [Fact]
-    public async Task PerformanceReview_AcceptedUnchangedFindings_CarryCoverageWithoutRepeatedAssessorSignoff()
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task Unit_AcceptedUnchangedFindings_CarryCoverageAcrossObjectiveAgreementChanges(
+        bool changeActivities,
+        bool agreeAgain
+    )
     {
         var s = await SetupAsync();
         var agreed = await AgreeAsync(s);
@@ -31,11 +37,14 @@ public sealed partial class GrowthObjectiveReviewTests
         {
             var roadmap = employee.GetRequiredService<IMyRoadmap>();
             var objective = await roadmap.GetObjectiveAsync(s.Objective.Slug, Token);
-            await roadmap.SaveObjectiveAsync(
+            var edited = await roadmap.SaveObjectiveAsync(
                 objective.Slug,
                 new(
                     objective.Content with
                     {
+                        Activities = changeActivities
+                            ? objective.Content.Activities + "\nAdd another practical exercise"
+                            : objective.Content.Activities,
                         Progress =
                         [
                             new(
@@ -50,17 +59,38 @@ public sealed partial class GrowthObjectiveReviewTests
                 ),
                 Token
             );
+            s = s with { Objective = edited };
         }
 
-        var revised = await SubmitAsync(s, returned, "Later completion description");
-        await DecideAsync(
-            s,
-            s.Reviewer,
-            revised,
-            true,
-            [],
-            returned.Decisions.Single().Findings.Select(finding => finding.Id).ToArray()
-        );
+        if (!changeActivities)
+        {
+            var revised = await SubmitAsync(s, returned, "Later completion description");
+            await DecideAsync(
+                s,
+                s.Reviewer,
+                revised,
+                true,
+                [],
+                returned.Decisions.Single().Findings.Select(finding => finding.Id).ToArray()
+            );
+        }
+        else if (agreeAgain)
+        {
+            var newAgreement = await AgreeAsync(s);
+            Assert.NotEqual(agreed.CurrentAgreementId, newAgreement.CurrentAgreementId);
+        }
+        else
+        {
+            await using var employee = fixture.Services(s.Owner, s.Organization.Id);
+            Assert.Null(
+                (
+                    await employee
+                        .GetRequiredService<IMyObjectiveReviews>()
+                        .GetAsync(s.Objective.Slug, Token)
+                ).CurrentAgreementId
+            );
+        }
+
         await using var owner = fixture.Services(s.Owner, s.Organization.Id);
         var grants = owner.GetRequiredService<IBusinessPermissions>();
         foreach (
@@ -112,6 +142,10 @@ public sealed partial class GrowthObjectiveReviewTests
         review = await prepare.InitiateAsync(review.Id, review.Version, Token);
         Assert.Equal(2, review.Sources.Count(x => x.Kind == "roadmap-finding"));
         var theory = Assert.Single(review.Sources, source => source.PointKey == "theory");
+        var originalDecision = Assert.Single(returned.Decisions);
+        Assert.Equal(1, theory.Revision);
+        Assert.Equal(originalDecision.DecidedBy.DisplayName, theory.Author);
+        Assert.Equal(originalDecision.DecidedAt, theory.AssessedAt);
         var theoryNotes = Assert.Single(theory.Evidence, entry => entry.Key == "note");
         Assert.Equal("Written explanation", theoryNotes.Notes);
         Assert.Equal("original evidence", Assert.Single(theoryNotes.Evidence).SuppliedText);

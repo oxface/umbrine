@@ -48,7 +48,7 @@ internal sealed class ObjectiveClaimDraftRow
     public string Description { get; set; } = "";
     public string[] ProgressKeys { get; set; } = [];
 
-    internal ObjectiveClaimDraft ToDetail() => new(Version, Description, ProgressKeys);
+    internal ObjectiveClaimDraft ToDetail() => new(Version, Description, ProgressKeys.ToArray());
 }
 
 internal sealed class ObjectiveReviewRecord

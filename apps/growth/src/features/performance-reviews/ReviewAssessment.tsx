@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useIsMutating, useQueryClient } from '@tanstack/react-query';
 import { useTable, type ColumnDef } from '@tanstack/react-table';
 import { SendIcon, CheckIcon, CopyIcon } from 'lucide-react';
 import { useTranslation } from '@umbrine/i18n';
@@ -13,9 +13,10 @@ import { collectionTableFeatures } from '@umbrine/ui/lib/collection-table';
 import { Checkbox } from '@umbrine/ui/components/checkbox';
 import { PriorResult, priorResult, reusedFinding } from './ReviewReuse';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
+import { useUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
 import { EditorStatus } from '@/shared/EditorStatus';
 import { performanceApi, type Review, type Content, type Scope, type Finding } from './api';
-import { reviewKey, reviewRefused } from './query-keys';
+import { reviewKey, reviewMutationKey, reviewRefused } from './query-keys';
 import { useReviewMutation } from './useReviewMutation';
 import { ReviewAssistant } from './ReviewAssistant';
 import { PrepareSelfAssessment } from './PrepareSelfAssessment';
@@ -107,9 +108,14 @@ function AssessmentEditor({
         review.stages.find((s) => !s.isClosed)?.position
     : review.canConsolidate;
   const initial = useMemo(() => editRecord(review, participantId), [review, participantId]);
+  const transitioning =
+    useIsMutating({
+      mutationKey: reviewMutationKey(userId, organizationSlug, review.id),
+    }) > 0;
+  useUnsavedChanges(transitioning);
   const editor = useRecordEditor({
     initial,
-    editable: active && !assistanceApplying,
+    editable: active && !assistanceApplying && !transitioning,
     queryKey: [
       'growth-performance-edit',
       userId,
@@ -146,7 +152,7 @@ function AssessmentEditor({
     if (editor.reload.error)
       void reviewRefused(queryClient, userId, organizationSlug, review.id, editor.reload.error);
   }, [queryClient, userId, organizationSlug, review.id, editor.save.error, editor.reload.error]);
-  const submit = useReviewMutation(organizationSlug, userId, review.id, () =>
+  const submit = useReviewMutation(organizationSlug, userId, review.id, (): Promise<Review> =>
     participantId
       ? performanceApi.submitContribution(organizationSlug, review.id, participantId, {
           expectedReviewVersion: editor.record.review.version,
@@ -157,16 +163,21 @@ function AssessmentEditor({
           expectedVersion: editor.record.version,
         }),
   );
-  const prepareSelf = useReviewMutation(organizationSlug, userId, review.id, async () => {
-    if (!participantId) throw new Error('A self-assessment participant is required.');
-    const result = await performanceApi.prepareSelf(organizationSlug, review.id, participantId, {
-      expectedReviewVersion: editor.record.review.version,
-      expectedVersion: editor.record.version,
-    });
-    await editor.replaceFromSavedRecord(editRecord(result, participantId));
-    return result;
-  });
-  const reconsider = useReviewMutation(organizationSlug, userId, review.id, () =>
+  const prepareSelf = useReviewMutation(
+    organizationSlug,
+    userId,
+    review.id,
+    async (): Promise<Review> => {
+      if (!participantId) throw new Error('A self-assessment participant is required.');
+      const result = await performanceApi.prepareSelf(organizationSlug, review.id, participantId, {
+        expectedReviewVersion: editor.record.review.version,
+        expectedVersion: editor.record.version,
+      });
+      await editor.replaceFromSavedRecord(editRecord(result, participantId));
+      return result;
+    },
+  );
+  const reconsider = useReviewMutation(organizationSlug, userId, review.id, (): Promise<Review> =>
     performanceApi.saveConsolidation(organizationSlug, review.id, {
       expectedReviewVersion: editor.record.review.version,
       expectedVersion: editor.record.version,
@@ -194,7 +205,7 @@ function AssessmentEditor({
       aria-label={t(($) => (participantId ? $.ownAssessment : $.latestResult))}
       className="space-y-5"
     >
-      <fieldset disabled={assistanceApplying} className="contents">
+      <fieldset disabled={assistanceApplying || transitioning} className="contents">
         <h2>{t(($) => (participantId ? $.ownAssessment : $.latestResult))}</h2>
         {(active || editor.dirty || editor.pending || editor.save.error) && (
           <EditorStatus
@@ -387,6 +398,7 @@ function AssessmentEditor({
               disabled={
                 !active ||
                 assistanceApplying ||
+                transitioning ||
                 (!!participant?.requestedSkills.length &&
                   !participant.requestedSkills.includes(selectedScope.skillSlug))
               }
@@ -408,6 +420,7 @@ function AssessmentEditor({
               disabled={
                 !active ||
                 assistanceApplying ||
+                transitioning ||
                 (!!participant?.requestedSkills.length &&
                   !participant.requestedSkills.includes(selectedScope.skillSlug))
               }

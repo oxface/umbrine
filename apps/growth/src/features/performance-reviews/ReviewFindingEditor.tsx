@@ -137,7 +137,7 @@ export function ReviewFindingEditor({
                 </section>
               )}
               {consolidated &&
-                finding.outcome === 'NotAssessed' &&
+                (finding.outcome === 'NotAssessed' || scope.pointKeys.length > 0) &&
                 (finding.basis !== 'CarriedForward' ||
                   sources.some(
                     (source) =>
