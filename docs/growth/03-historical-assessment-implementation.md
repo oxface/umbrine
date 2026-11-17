@@ -43,7 +43,8 @@ edits still belong to the single transcription draft and optimistic version.
 Every operation requires live organization admission, `growth.roadmap.manage-own` and the current
 trusted Personnel person/account link. Queries and history are restricted to that person. Framework
 maintenance, technical administration and source participant names do not grant access to another
-person's record. Mentor, PM and HR sharing belongs to the later assignment/review increment.
+person's record. Mentoring and objective-review assignments do not grant access to these private
+source documents; permitted PPR sources must be included explicitly through review operations.
 
 The API lives under `/api/organizations/{organizationSlug}/growth/me/assessment-history` and supports
 paged listing/history, create, get, save, record and correct. Writes require CSRF and optimistic

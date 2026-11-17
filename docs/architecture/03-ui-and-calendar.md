@@ -126,17 +126,10 @@ See [react-markdown](https://github.com/remarkjs/react-markdown),
 [Vite raw imports](https://vite.dev/guide/assets#importing-asset-as-string) and
 [glob imports](https://vite.dev/guide/features#glob-import).
 
-| Option | Primary-source capabilities | Fit for the immediate slice |
-| --- | --- | --- |
-| Existing renderer | React element mapping and remark/rehype extension points; raw Markdown loading is already supported by Vite. | Recommended: reuse Umbrine's shell, router, shared table/code presentation and semantic theme. |
-| [VitePress](https://vitepress.dev/guide/what-is-vitepress) | Markdown static-site generation with a documentation theme; content can use Vue components. | Appropriate for a dedicated docs site, but adds a Vue/site boundary to the existing React portals. |
-| [Docusaurus](https://docusaurus.io/docs/markdown-features) | React documentation site with its own content/routes/theme; its normal Markdown processing uses MDX. | More site architecture than this in-app reader needs. |
-| [Fumadocs](https://www.fumadocs.dev/docs/mdx/vite) | React content/docs framework; its Vite integration supports other Vite apps as well as documented framework integrations. | Closest larger alternative if the documentation scope grows. Verify the current plain TanStack Router SPA integration before adopting it; TanStack Start support alone is not that evidence. |
-
-The fit assessments above are architectural judgments based on the existing application and the
-linked official capabilities. The selected implementation extends the existing Markdown pipeline.
-MDX supports JSX, expressions and imports; ordinary workflow articles need none of those features
-([MDX format](https://mdxjs.com/docs/what-is-mdx/)).
+The reader reuses Umbrine's shell, router, Markdown rendering and semantic theme instead of adding
+a separate documentation-site runtime. Workflow articles need ordinary Markdown, not executable
+JSX, expressions or imports. A larger documentation engine requires a concrete need beyond the
+current catalogue, search and contextual links.
 
 The shared shell owns discovery of the common Help destination. Business features supply explicit
 contextual article/section targets; they do not maintain isolated reader/catalogue copies. Keep
@@ -295,6 +288,13 @@ The simple square monogram is a provisional shell mark, not a finalized brand/lo
 Generated shadcn source must follow the installed Base UI contract. Tabs use native
 `data-orientation` attributes and forward orientation to the primitive root; avoid registry CSS
 that assumes unsupported `data-horizontal`/`data-vertical` flags.
+
+When adopting a control from the [shadcn catalogue](https://ui.shadcn.com/docs/components), inspect
+its Base variant, dependencies and locked-version compatibility rather than relying on its name.
+Some entries compose native HTML or other libraries. Availability is not a product requirement;
+reuse an existing local composition when it already supplies the behavior. AI Elements may inform
+assistant presentation, but do not replace the native MAF workflow, private history, checkpoint
+or explicit business-adoption contracts with an example chat transport or client-side rollback.
 
 ### Collection workspaces
 

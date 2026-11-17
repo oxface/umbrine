@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Umbrine.Access.Contracts;
 using Umbrine.Growth.Contracts;
 using Umbrine.Growth.Experience;
+using Umbrine.Growth.Framework;
 
 namespace Umbrine.Growth.PerformanceReviews;
 
@@ -207,7 +208,9 @@ internal sealed partial class PerformanceReviews
         )
         {
             var rubric = row.Skills.Single(x => x.SkillSlug == finding.SkillSlug).ToDetail().Rubric;
-            var required = FullLevelPoints(rubric, finding.LevelKey!)
+            var required = SkillRequirements
+                .ForLevel(rubric.Levels, finding.LevelKey!)
+                .SelectMany(x => x.Points)
                 .Where(x => x.RequiredXp.HasValue)
                 .Select(x => x.RequiredXp!.Value)
                 .DefaultIfEmpty(0)

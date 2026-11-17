@@ -1,12 +1,8 @@
 # Growth framework implementation
 
-The first Growth increment supplies manual framework authoring and publication. The subsequent
-[personal-roadmap increment](03-personal-roadmap-implementation.md) adds self-tracked planning
-and progress. [Mentoring](03-mentoring-implementation.md), [native PPR](03-performance-reviews-implementation.md)
-and [skill drafting assistance](03-planning-assistance-implementation.md) extend that foundation.
-Independent historical starting-level confirmation remains
-under the [first-use scope](02-first-use-scope.md). Definition
-publication does not assess a person or confirm proficiency.
+Growth owns manual and assisted framework authoring and immutable publication.
+[Roadmaps](03-roadmaps-implementation.md) consume pinned definitions; [assistance](03-assistance-implementation.md#planning-and-skill-drafts)
+saves unpublished skill drafts. Publication does not assess a person or confirm proficiency.
 
 ## Ownership and composition
 
@@ -21,7 +17,7 @@ publication does not assess a person or confirm proficiency.
 
 Growth does not reference Hiring implementation or persistence. It follows the delivered revision,
 authorization and authoring patterns without introducing a shared assessment aggregate or review
-engine. No inference dependency is needed for this manual framework increment.
+engine. Manual framework operations require no inference.
 
 ## Definitions and publication
 
@@ -36,7 +32,7 @@ Draft saving permits incomplete content. Publication validates the full definiti
 revision copies the last publication without changing it. Authors enter or paste wording directly
 into definition fields. Raw import/source text is not presented in authoring, published-revision
 or history views; existing provenance remains stored without becoming a required form field.
-File/spreadsheet import UI is not implemented. [Skill drafting assistance](03-planning-assistance-implementation.md)
+File/spreadsheet import UI is not implemented. [Skill drafting assistance](03-assistance-implementation.md#planning-and-skill-drafts)
 uses editable rubrics; tag and role-profile authoring agents are separate future scope.
 
 Target profiles have their own drafts, publications and optimistic versions. Each requirement
@@ -59,9 +55,8 @@ state filtering execute before database paging; a returned page is never sorted 
 
 Skill/profile records use the shared QueryContent, RecordTabs, Card, labelled form controls and
 save/error recovery patterns. Editor, change history and published revisions have distinct tabs.
-Definition components remain separate from lifecycle/query composition, so future assistance can
-use the existing Hiring assistant workspace and explicit proposal application boundaries. This
-increment does not add placeholder assistant controls or a new inference implementation.
+Definition components remain separate from lifecycle/query composition. Skill assistance uses the
+shared assistant workspace and explicit proposal application boundaries.
 
 Rubric levels use a summary table with contextual editing, explicit move controls and a visible
 comparison of level wording, cumulative rules and experience thresholds. Target-profile
@@ -100,13 +95,13 @@ rubric. Split queries avoid multiplying source text across nested level/point ro
 
 `growth.framework.view` permits framework reads; `growth.framework.maintain` permits reads and
 writes. Technical administration grants neither. These are organization-wide framework permissions;
-they do not establish future employee/mentor roadmap readership or assessment authority. Existing
+they establish neither roadmap readership nor assessment authority. Existing
 Access roles/direct grants and live membership checks supply admission and revocation behavior.
 
 The `growth` schema uses native tenant ownership filters, save guards and composite relationships.
 Published revision and child mutations are rejected by synchronous and asynchronous save paths.
 Runtime credentials cannot rewrite audit history, alter the schema or read migration bookkeeping.
-Arbitrary raw SQL remains a privileged boundary; PostgreSQL RLS is not selected by this increment.
+Arbitrary raw SQL remains a privileged boundary; PostgreSQL RLS is not selected.
 
 Each accepted write commits its business mutation and a tenant-scoped, attributed audit snapshot
 in one transaction. Source text, rubric point context and explicit profile references remain

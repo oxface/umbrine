@@ -3,6 +3,7 @@ using Gloaming.Auditing.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Umbrine.Contracts;
 using Umbrine.Growth.Contracts;
+using Umbrine.Growth.Framework;
 using Umbrine.Growth.Mentoring;
 using Umbrine.Growth.Roadmaps;
 
@@ -414,17 +415,8 @@ internal sealed partial class ObjectiveReviews
     {
         if (scope.PointKey is not null)
             return scope == reference;
-        var selected = levels
-            .Select((level, index) => (level, index))
-            .Single(x => x.level.Key == scope.LevelKey);
-        var target = levels
-            .Select((level, index) => (level, index))
-            .Single(x => x.level.Key == reference.LevelKey);
-        return selected.index == target.index
-            || (
-                selected.index > target.index
-                && selected.level.IncludesLowerLevels
-                && string.IsNullOrWhiteSpace(selected.level.LowerLevelExceptions)
-            );
+        return SkillRequirements
+            .ForLevel(levels, scope.LevelKey)
+            .Any(level => level.Key == reference.LevelKey);
     }
 }

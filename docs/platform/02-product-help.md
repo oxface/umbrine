@@ -11,8 +11,8 @@ This is a separate frontend from Growth objective assistance and the delivered
 [Growth assignment model](../growth/02-development.md#roadmap-assessor-simplification).
 `apps/help` owns public routes and the common Markdown corpus. It reuses the shared reader,
 heading transform, controls and theme. Canonical article addresses are `/{module}/{article}`
-with stable section anchors, such as `/growth/planning#help-baseline`. The original Growth guides
-now live in that corpus alongside Organization, Personnel, Hiring and getting-started guides.
+with stable section anchors, such as `/growth/planning#help-baseline`. The corpus includes Growth,
+Organization, Personnel, Hiring and getting-started guides.
 The shell exposes the same Help destination on customer and workforce sign-in/selection screens.
 The public portal has no session, organization lookup, API proxy or backend readiness dependency.
 Hosted browser acceptance remains pending; extend the experience from user feedback.

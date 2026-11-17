@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Umbrine.Access.Contracts;
 using Umbrine.Growth.Contracts;
+using Umbrine.Growth.Framework;
 
 namespace Umbrine.Growth.PerformanceReviews;
 
@@ -279,7 +280,10 @@ internal sealed partial class PerformanceReviews
                 throw new GrowthValidationException("growth.review.full-skill-decision-required");
             if (finding.LevelDecision == ReviewLevelDecision.Confirm)
             {
-                var required = FullLevelPoints(rubric, finding.LevelKey!).Select(x => x.Key);
+                var required = SkillRequirements
+                    .ForLevel(rubric.Levels, finding.LevelKey!)
+                    .SelectMany(x => x.Points)
+                    .Select(x => x.Key);
                 if (required.Any(x => !finding.AssessedPointKeys.Contains(x)))
                     throw new GrowthValidationException("growth.review.level-coverage-incomplete");
             }
@@ -287,14 +291,5 @@ internal sealed partial class PerformanceReviews
 
         if (complete && consolidated && content.Skills.Count != row.Skills.Count)
             throw new GrowthValidationException("growth.review.coverage-incomplete");
-    }
-
-    private static IEnumerable<RubricPointDraft> FullLevelPoints(SkillDraft rubric, string levelKey)
-    {
-        var level = rubric.Levels.Single(x => x.Key == levelKey);
-        var position = rubric.Levels.ToList().FindIndex(x => x.Key == levelKey);
-        return (level.IncludesLowerLevels ? rubric.Levels.Take(position + 1) : [level]).SelectMany(
-            x => x.Points
-        );
     }
 }

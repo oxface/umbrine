@@ -1,18 +1,19 @@
 import type { ReactElement } from 'react';
 import { CircleHelpIcon } from 'lucide-react';
-import { Button } from './button';
+import { buttonVariants } from './button';
+import { Tooltip, TooltipContent, TooltipTrigger } from './tooltip';
 
 export function HelpLink({ label, render }: { label: string; render: ReactElement }) {
   return (
-    <Button
-      variant="ghost"
-      size="icon"
-      nativeButton={false}
-      render={render}
-      aria-label={label}
-      title={label}
-    >
-      <CircleHelpIcon aria-hidden="true" />
-    </Button>
+    <Tooltip>
+      <TooltipTrigger
+        render={render}
+        className={buttonVariants({ variant: 'ghost', size: 'icon' })}
+        aria-label={label}
+      >
+        <CircleHelpIcon aria-hidden="true" />
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
   );
 }

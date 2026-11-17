@@ -1,9 +1,8 @@
 # Relational Hiring business state
 
-Implemented 4 November 2026 following the clarified storage preference: use ordinary columns and
-related tables for static business structures. JSONB is reserved for documents that actually need
-a flexible/versioned shape in the same table. This supersedes the earlier business-payload JSON
-mapping in the Opening, criterion, content and interviewer implementation records.
+Use ordinary columns and related tables for static Hiring business structures. JSONB is reserved
+for documents needing a flexible/versioned shape in the same table. This document owns the current
+storage model for Opening, criterion, content and interviewer mechanisms.
 
 ## Model and ownership
 
@@ -26,7 +25,7 @@ person-ID sets remain native typed PostgreSQL arrays; they are not JSON document
 registry. Blueprint scalars use `opening_blueprints`; ordered sections and assessment-area links
 use `opening_blueprint_sections` and `opening_blueprint_section_criteria`.
 
-Every new child has explicit organization ownership, a composite key including its parent,
+Every child has explicit organization ownership, a composite key including its parent,
 and a parent foreign key. Both save paths retain Gloaming tenant guards. Published rubric/content
 revisions also reject child-only changes, including when automatic change detection is disabled.
 Runtime grants cover the child operations each feature needs. Database lists/counts filter through
@@ -42,9 +41,8 @@ they retain native typed EF JSON mappings. Heterogeneous audit entries, native M
 working history and visible generic transcript entries retain their owning versioned serializers.
 There is no application JSON conversion layer for ordinary business records.
 
-MAF graph decisions remain unchanged. The extra provider-switch alias refresh branches were
-removed: a new conversation uses the configured provider; existing pending state is not repaired
-or migrated when providers/deployments change. There is no legacy-state bridge.
+New conversations use the configured provider. Existing pending state is not repaired or migrated
+when providers/deployments change; provider choice does not change MAF graph ownership.
 
 ## Migration and library boundary
 
@@ -76,9 +74,8 @@ save paths. Scaffolding these native-value changes produced empty schema operati
 generated snapshots and the pending Hiring migration's target model needed updating. Historical
 Personnel migration targets are unchanged.
 
-The [Gloaming handoff](../architecture/implementation/03-foundation-implementation.md) contains the
-full inventory. All entries have been assessed: direct text, selected-type and Personnel profile
-values are adopted. Existing criterion/header scalars, qualification/requirement details, labels,
+The [foundation guide](../architecture/implementation/03-foundation-implementation.md) owns package
+pins. Direct text, selected-type and Personnel profile values use native inline complex mappings. Existing criterion/header scalars, qualification/requirement details, labels,
 review fields and answer guidance remain ordinary scalar properties: grouping them would require
 new types without removing an existing duplicated value representation. Collection/reference rows
 retain keys, positions and relationships. EF 10's complex-collection and key-member limits are
@@ -88,7 +85,7 @@ audit/framework documents and native primitive arrays retain their existing mapp
 
 ## Collection replacement and application projections
 
-The follow-up replaces manual key reconciliation in criterion levels/defaults, Opening requirements
+Snapshot replacement is used for criterion levels/defaults, Opening requirements
 and additional criteria, interviewer qualifications, interview-content criterion/guidance trees,
 and blueprint section/criterion trees. Small child factories build validated snapshots; indexed
 `Select` establishes persisted order. EF tracks replacement of both flat lists and nested trees,

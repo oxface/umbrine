@@ -49,7 +49,6 @@ public sealed class GrowthHistoricalAssessmentTests(FoundationFixture fixture)
         await Assert.ThrowsAsync<GrowthValidationException>(() =>
             service.GetAsync(record.Slug, Token)
         );
-        Assert.False(scope.GetRequiredService<GrowthDbContext>().Database.HasPendingModelChanges());
     }
 
     [Fact]

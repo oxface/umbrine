@@ -71,17 +71,11 @@ internal sealed partial class PerformanceReviews
                     )
                 )
                     return saved;
-                var material = sources
-                    .Where(source =>
+                var material = ReviewSourceSelection.ForPreparation(
+                    sources.Where(source =>
                         source.SkillSlug == scope.SkillSlug && source.Revision == scope.Revision
                     )
-                    .GroupBy(source => (source.Kind, source.ScopeKey))
-                    .Select(group =>
-                        group
-                            .OrderByDescending(source => source.AssessedAt)
-                            .ThenByDescending(source => source.Id)
-                            .First()
-                    );
+                );
                 var narrative = string.Join(
                     "\n\n",
                     material.Select(source =>

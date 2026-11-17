@@ -17,7 +17,6 @@ export function planningGap(
   if (current < required) return { kind: 'below', distance: required - current };
   if (current === required) return { kind: 'meets' };
   const higher = levels[current];
-  return higher.includesLowerLevels && !higher.lowerLevelExceptions.trim()
-    ? { kind: 'meets' }
-    : { kind: 'unknown' };
+  return inheritsLowerLevels(higher) ? { kind: 'meets' } : { kind: 'unknown' };
 }
+import { inheritsLowerLevels } from '../framework/skill-requirements.ts';

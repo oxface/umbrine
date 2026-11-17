@@ -31,6 +31,8 @@ public sealed partial class GrowthObjectiveReviewTests
             {
                 PersonnelPermissions.AssignHr,
                 PerformanceReviewPermissions.Prepare,
+                PerformanceReviewPermissions.Contribute,
+                PerformanceReviewPermissions.IncludeSources,
             }
         )
             await grants.ChangeAsync(s.Owner, new(permission, true, 0), Token);
@@ -59,7 +61,11 @@ public sealed partial class GrowthObjectiveReviewTests
                 {
                     ConsolidatorUserId = s.Reviewer,
                     ApproverUserId = s.Reviewer,
-                    Stages = [new("assessment", "Independent assessment", [new(s.Reviewer, true)])],
+                    Stages =
+                    [
+                        new("self", "Self-assessment", [new(s.Owner, true)]),
+                        new("assessment", "Independent assessment", [new(s.Reviewer, true)]),
+                    ],
                     Skills = [new(s.SkillSlug, 1, "basic", [])],
                 },
                 review.Version
@@ -76,10 +82,44 @@ public sealed partial class GrowthObjectiveReviewTests
                     Assert.Single(Assert.Single(x.Evidence).Evidence).SuppliedText
                 )
         );
+
+        var self = review.Participants.Single(item => item.Person.UserId == s.Owner);
+        review = await prepare.PrepareSelfAssessmentAsync(
+            review.Id,
+            self.Id,
+            new(review.Version, self.Version),
+            Token
+        );
+        var selfDraft = Assert.Single(
+            review.Contributions,
+            item => item.ParticipantId == self.Id && item.SubmittedAt == null
+        );
+        var narrative = Assert.Single(selfDraft.Content.Skills).Narrative;
+        Assert.Contains("Explained rollback", narrative);
+        Assert.Contains("Demonstrated rollback", narrative);
+        review = await prepare.SaveContributionAsync(
+            review.Id,
+            self.Id,
+            new(
+                selfDraft.Version,
+                selfDraft.Content with
+                {
+                    OverallConclusion = "Reuse the accepted objective work",
+                }
+            ),
+            Token
+        );
+        review = await prepare.SubmitContributionAsync(
+            review.Id,
+            self.Id,
+            new(review.Version, review.Participants.Single(item => item.Id == self.Id).Version),
+            Token
+        );
+
         await using var reviewer = fixture.Services(s.Reviewer, s.Organization.Id);
         var service = reviewer.GetRequiredService<IPerformanceReviews>();
         review = await service.GetAsync(review.Id, Token);
-        var participant = Assert.Single(review.Participants);
+        var participant = review.Participants.Single(item => item.Person.UserId == s.Reviewer);
         review = await service.SaveContributionAsync(
             review.Id,
             participant.Id,
@@ -92,7 +132,10 @@ public sealed partial class GrowthObjectiveReviewTests
         review = await service.SubmitContributionAsync(
             review.Id,
             participant.Id,
-            new(review.Version, review.Participants[0].Version),
+            new(
+                review.Version,
+                review.Participants.Single(item => item.Id == participant.Id).Version
+            ),
             Token
         );
         review = await service.SaveConsolidationAsync(

@@ -1,12 +1,16 @@
 # First-use scope: development, reviews and probation
 
-**Status: the framework, roadmap/mentoring/objective loop, assisted planning, native PPR and practical experience/XP are implemented. Independent historical starting-level confirmation and supporting release workflows remain below. Real-world acceptance is outstanding.** This page selects from existing business decisions and links their owning rules. It does not declare the earlier business examples executed or the detailed technical design complete.
+The framework, roadmap/mentoring/objective loop, assisted planning, native PPR and practical
+experience/XP are implemented. Independent historical starting-level confirmation and supporting
+release workflows remain below. Acceptance is deferred until a suitable real-life case is available,
+such as the founder's own roadmap. Automated regression and bounded evaluations do not establish
+business acceptance. This page owns first-use scope and the DEV acceptance examples.
 
 ## Agreed immediate-use goals
 
 Within Growth, the founder wants complete workflows they can use directly. Company-side Hiring now precedes Growth in the overall [v1 priority sequence](../release-scope.md#v1-priorities-and-scope-definition); the goals below remain required:
 
-- The [employee–mentor objective/completion loop](02-first-internal-journey.md).
+- The [employee–mentor objective/completion loop](#employee-and-mentor-development-journey).
 - An end-to-end [performance review](02-reviews.md), including its approved result and application of explicit full-level confirmations in Personnel.
 - [Probation](../personnel/02-probation.md), which the founder can simulate with a mentee currently in probation. Its supporting assessment uses the ordinary Growth review workflow; Personnel records the separate probation outcome.
 
@@ -14,10 +18,10 @@ These priorities are also [required first-release journeys](../release-scope.md#
 
 ## Delivered and remaining
 
-The original development-to-review loop now includes published role profiles, dated Personnel
+The development-to-review loop includes published role profiles, dated Personnel
 assignments, provisional starting levels, gap planning, shared roadmaps, objective agreement and
 assessment, advisory coverage checks, private assistant drafts, and full/partial PPR through
-published results and explicit confirmed skill levels. The implementation guides linked below own
+released results and explicit confirmed skill levels. The implementation guides linked below own
 the exact boundaries and verification evidence.
 
 [Practical experience and XP](03-practical-experience-implementation.md) now records reusable
@@ -34,13 +38,34 @@ Personnel probation cases/presets/outcomes. Probation uses the existing review w
 a second assessment engine. Target-profile/tag authoring assistance also remains undelivered;
 manual authoring is available. Framework spreadsheet imports remain outside v1.
 
-Acceptance testing can begin for the delivered development-to-review loop without waiting for
-those remaining workflows. Desktop/mobile regression covers recorded-work preparation, bulk XP
+The delivered development-to-review loop is available for real-life use without waiting for
+those remaining workflows. Its acceptance remains deferred until that use occurs. Desktop/mobile regression covers recorded-work preparation, bulk XP
 proposals, optional self/consolidation coverage checks, final approval and subsequent review reuse.
 Bounded live coverage evaluations and judge calibration provide model-quality evidence for those
 checks. Practical-experience acceptance, usefulness across all assistant workflows and an end-to-end
 real-company scenario remain open; automated checks do not replace that acceptance or complete the
 broader v1 scope.
+
+## Supporting interfaces still required
+
+- Employee personal work must aggregate Growth-owned current responsibilities and navigate to
+  permitted domain actions. Growth's My reviews exists; the cross-module inbox does not. An inbox
+  entry cannot authorize or complete business work.
+- Notifications/reminders require durable in-app/email delivery, current-recipient checks,
+  deduplication and stopping obsolete reminders. Invitation email and UI error messages do not
+  provide this service; event/outbox contracts, preferences and timing still need design.
+- Evidence currently uses supplied text and unfetched HTTP/HTTPS references. File formats, limits,
+  storage interfaces and source-specific retrieval require separate design.
+- Historical starting-rating confirmation needs independent scoped authority and cannot manufacture
+  native review approvals or point findings.
+- Joint cancellation initiation/confirmation, reopening accepted work and deliberate reuse against
+  changed requirements remain design work. Technology profiles and project/time integration retain
+  their separate scope.
+
+[Personal work](../platform/02-personal-work.md), [AI rules](../platform/02-ai-assistance.md) and
+[identity evidence limits](../architecture/03-identity-and-isolation.md#evidence-and-open-questions)
+own the shared contracts. New consumer interfaces still need authorization/revocation and atomicity
+evidence; local identity does not establish production federation readiness.
 
 ## V1 feature boundary
 
@@ -61,7 +86,9 @@ Technology profiles and CV workflows retain their [non-core deferred status](02-
 
 ## Supporting setup
 
-The following business dependencies are required for the selected workflows. Existing owning documents supply the rules and detailed configuration remains focused design. The [supporting foundation](../release-scope.md#foundation-for-the-first-useful-workflows) supplies organization/access and basic Personnel capabilities.
+The following dependencies support the selected workflows. Owning documents distinguish current
+configuration from the remaining release work. The [supporting foundation](../release-scope.md#foundation-for-the-first-useful-workflows)
+supplies organization/access and basic Personnel capabilities.
 
 | Area | Supporting setup or result path |
 | --- | --- |
@@ -86,7 +113,10 @@ The simplest proposed simulation uses two application users:
 | Founder | Mentor/objective approver; organization setup and framework maintenance; assigned HR; review consolidator and final business approver; probation decision. Each responsibility needs its applicable assignment and permission. |
 | Mentee | Prepare development work and evidence, submit completion claims and self-assessment, contribute to probation and read permitted progress/results. |
 
-Combined responsibilities do not create automatic authority. Configure their assignments and business permissions explicitly and retain attribution for each action; detailed eligibility and grant mechanisms remain focused design. By default, a person cannot formally confirm their own levels or starting baseline. Additional assessors can be included in the configured stages when needed.
+Combined responsibilities do not create automatic authority. Configure the current assignments and
+business permissions explicitly and retain attribution for each action. Formal level confirmation
+requires an independent approver; historical baseline confirmation remains undelivered. Additional
+assessors can be included in the configured review stages when needed.
 
 1. Establish the organization and participant memberships. Prepare Personnel records in parallel, link the intended users through the trusted flow, and assign business permissions and employee-specific HR responsibility.
 2. Prepare/publish the relevant framework, assign the mentor/objective approver, and configure probation dates, expectations, responsible people and its review preset. AI helps draft the supporting review setup; HR checks and adjusts the configuration, people and timing.
@@ -94,11 +124,15 @@ Combined responsibilities do not create automatic authority. Configure their ass
 4. Assigned, authorized HR explicitly initiates the review at the appropriate point. Run the configured assessment stages, consolidation and business approval. The approved review releases feedback under its normal rules and applies explicitly confirmed full skill levels in Personnel.
 5. Record the separate, authorized Personnel probation outcome, using the assessment. Preserve the case, supporting review and attributable history.
 
-Exact configuration, participant eligibility/permissions, source interfaces and detailed business completion checks remain focused design. Release inclusion is agreed in the [release baseline](../release-scope.md). [Existing research prerequisites](../architecture/03-structure-and-stack.md) continue to apply before active development.
+The [release baseline](../release-scope.md) owns inclusion. Current authorization and source mechanisms
+are documented in [roadmaps](03-roadmaps-implementation.md), [mentoring](03-mentoring-implementation.md)
+and [native PPR](03-performance-reviews-implementation.md). Remaining behavior choices stay below.
 
 ## Remaining focused design
 
-The owning [development](02-development.md#open-questions), [review](02-reviews.md#open-questions) and [probation](../personnel/02-probation.md#evidence-and-open-questions) documents retain detailed eligibility/permissions, configuration, recurrence scheduling, source selection/change checks, return mechanics and case/review coordination. The two-user simulation remains a proposed way to exercise the selected behavior; its combined responsibilities are not a mandatory organization model.
+The owning [development](02-development.md#open-questions), [review](02-reviews.md#open-questions) and
+[probation](../personnel/02-probation.md#evidence-and-open-questions) documents retain unresolved policy,
+recurrence/delivery, broader source ingestion and probation/review coordination. The two-user simulation remains a proposed way to exercise the selected behavior; its combined responsibilities are not a mandatory organization model.
 
 ## Business acceptance examples
 
@@ -112,10 +146,39 @@ The sample skill is **Deployment rollback**. Its published Level 2 rubric has tw
 
 | Cases | Concrete outcome |
 | --- | --- |
-| DEV: [Employee–mentor loop](02-first-internal-journey.md#business-completion-walkthrough) | Accept T and P through returned and resubmitted work; retain Level 1 until a separate review confirms a full level. Exercise independent agreement, handover and cancellation branches. |
+| DEV: [Employee–mentor loop](02-first-use-scope.md#business-completion-walkthrough) | Accept T and P through returned and resubmitted work; retain Level 1 until a separate review confirms a full level. Exercise independent agreement, handover and cancellation branches. |
 | REV: [Performance review](02-reviews.md#business-completion-walkthrough) | Reuse T/P, collect staged contributions, consolidate and explicitly confirm Level 2. Exercise stage returns, later-work inclusion, partial findings and cancellation without rewriting closed reviews. |
 | PRB: [Probation](../personnel/02-probation.md#business-completion-walkthrough) | Use the ordinary review to inform a separately authorized Personnel outcome, extension or cancellation. |
 
 Repeat selected assisted-authoring cases with complete manual input while inference is available and again when unavailable, under the [one authoring workflow](../platform/02-ai-assistance.md#one-authoring-workflow). Generation, explicit application and the feature's normal business transition remain separate actions.
 
 Dated recurrence cases use the agreed [approval/closure anchor](02-reviews.md#regular-review-recurrence), including early partial reviews. Initial HR-set targets, cancellation behavior and shared full/partial recurrence remain part of the same bounded acceptance pass.
+
+## Employee and mentor development journey
+
+Agree planned work and evidence with an assigned roadmap assessor, submit a completion claim,
+then accept or return it for revision. Saving never makes the next business transition. Solo
+self-tracking remains available independently of agreement or the next review date. Required
+assistance supports the same human actions under the [shared authoring rules](../platform/02-ai-assistance.md#one-authoring-workflow).
+
+### Business completion walkthrough
+
+This business acceptance example uses [Alex, Morgan and the sample rollback rubric](02-first-use-scope.md#business-acceptance-examples). Morgan is both Alex's mentor and an assessor assigned to this roadmap. The agreed objective will require explaining rollback preparation/verification (T) and demonstrating a tested rollback (P), with a written explanation and test results as evidence. The linked behavior documents remain authoritative.
+
+| Case | Given and action | Observable expected outcome | Owning rules |
+| --- | --- | --- | --- |
+| DEV-01: prepare and refine | Alex requests an objective addressing T/P, reviews and applies the first AI proposal to the draft, then edits the explanation activity and requests refinement of the practical activity. | The refinement arrives as a proposal. Alex's explanation edit survives applying the selected practical refinement. The result stays an editable, unagreed draft; generation does not make an agreement decision. | [Drafting](02-development.md#ai-assistance), [shared authoring](../platform/02-ai-assistance.md#one-authoring-workflow), [refinement](../platform/02-ai-assistance.md#iterative-drafting-and-refinement) |
+| DEV-02: resume | Alex leaves and later returns to the saved objective draft and conversation. Morgan reads the objective with the appropriate permission. | Alex can continue from the saved draft and earlier feedback. Morgan's objective readership does not reveal Alex's private drafting dialogue. | [Resumption](../platform/02-ai-assistance.md#iterative-drafting-and-refinement), [conversation visibility](../platform/02-ai-assistance.md#conversation-visibility) |
+| DEV-03: request and record agreement | Alex saves the draft, then explicitly requests Morgan's agreement on T/P work and evidence expectations. | Saving alone creates no agreement request. The explicit request creates Morgan's inbox work and notification. Morgan records agreement for this objective; other draft objectives do not hold it up. | [Agreement](02-development.md#roadmap-planning-and-agreement), [handoffs](02-development.md#inbox-handoffs) |
+| DEV-04: submit theory evidence | After agreement, Alex submits the written explanation without practical test results. Morgan uses AI review assistance, then judges the evidence. | Morgan receives the review work. AI highlights missing practical evidence and suggests verification questions. Morgan retains a positive T judgment and returns the claim for P. The objective remains open and Alex's confirmed level remains Level 1. | [Claim review](02-development.md#ai-assistance), [partial judgments](02-development.md#completion-claims) |
+| DEV-05: revise and resubmit | Alex adds practical test results to the returned claim, saves unfinished changes, then explicitly submits the revised claim. | Saving alone does not resubmit. Morgan reviews the latest submitted revision. The earlier submission, T judgment and return explanation preserve their evidence and attribution. | [Claim revisions](02-development.md#completion-claims), [handoffs](02-development.md#inbox-handoffs), [history](../platform/02-shared-conventions.md#business-audit) |
+| DEV-06: accept and retain | Morgan records the P judgment and accepts the agreed objective's completion. | T and P retain their respective evidence and assessment context. The objective is completed; Alex's confirmed level stays at Level 1. | [Completion meaning](02-development.md#completion-claims), [Personnel levels](../personnel/02-people-and-relationships.md#confirmed-skill-levels) |
+| DEV-07: reuse in a later review | Casey initiates an authorized review including the accepted T/P judgments against matching unchanged requirements. | T/P satisfy those points without Alex retyping evidence or assessors approving them again. A new full-level confirmation still needs that review's explicit business approval. | [Reuse](02-development.md#assessment-reuse), [review inputs](02-reviews.md#review-input-assembly), [review case](02-reviews.md#business-completion-walkthrough) |
+| DEV-08: hand over unchanged pending work | Before completion, an authorized Growth coordinator assigns an eligible, permitted replacement roadmap assessor. The agreement and pending claim are unchanged. | The replacement can review the pending claim without renewed agreement or employee resubmission. Mentoring and objective-approval responsibilities retain their separate assignments and readership. | [Approver handover](02-development.md#mentoring-and-approver-assignments) |
+| DEV-09: cancel unfinished work | Instead of completing the objective after DEV-04, Alex and an assigned assessor agree to cancel it with a reason. | Retain the T judgment, submitted evidence and history. Record cancellation rather than completion, and end obsolete objective actions/reminders. Cancellation supplies no full-level confirmation. | [Cancellation](02-development.md#objective-cancellation) |
+| DEV-10: track work without an approver | Before a mentor or approver is assigned, Alex records an objective, notes and evidence, then marks the work self-completed. | Planning and self-tracking work without an agreement request. The result remains visibly self-reported and creates no accepted rubric findings or confirmed level. Existing work can later be assessed without recreation. | [Planning/self-tracking](02-development.md#roadmap-planning-and-agreement) |
+| DEV-11: change reviewed source material | Alex requests an AI coverage check, then edits its notes before submitting a completion claim. Later, Alex edits notes used by an accepted claim. | The earlier AI check becomes outdated. The accepted judgment retains its exact submitted descriptions and evidence versions; later edits do not silently rewrite what Morgan assessed. | [AI review](02-development.md#ai-assistance), [evidence history](02-development.md#completion-claims) |
+
+The [inbox handoffs](02-development.md#inbox-handoffs) let each participant find their next action. [Participant access](02-development.md#mentoring-and-approver-assignments) and [shared AI rules](../platform/02-ai-assistance.md) govern the records and evidence available throughout. Remaining behavior choices stay in their owning documents below.
+
+DEV-08 and DEV-09 are alternative branches before DEV-06. Repeat the ordinary authoring and review actions with complete manual input while inference is available, and again when it is unavailable. The same explicit agreement, submission and completion decisions remain available under the [manual/AI authoring rules](../platform/02-ai-assistance.md#one-authoring-workflow).

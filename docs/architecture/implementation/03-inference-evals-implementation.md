@@ -1,8 +1,8 @@
 # MAF inference, workflow recovery and evaluations
 
-Implementation record, 28–29 October 2026. [ADR 0009](../adr/0009-use-microsoft-agent-framework.md)
+Current inference, recovery and evaluation mechanisms. [ADR 0009](../adr/0009-use-microsoft-agent-framework.md)
 selects Microsoft Agent Framework (MAF); [pinned API reference](03-agent-framework-api.md)
-owns API/source evidence and recovery pitfalls. The subsequent [criterion authoring implementation](../../hiring/03-criterion-authoring-implementation.md) now connects customer inference endpoints, explicit persisted organization allowance policies, private PostgreSQL conversations/checkpoints, an editor and business adoption.
+owns API/source evidence and recovery pitfalls. The [criterion authoring implementation](../../hiring/03-criterion-authoring-implementation.md) connects customer inference endpoints, explicit persisted organization allowance policies, private PostgreSQL conversations/checkpoints, an editor and business adoption.
 
 ## Ownership and client configuration
 
@@ -48,8 +48,8 @@ bounds; the selected rating scale is input configuration, with a business-owned 
 default. The agent no longer hardcodes the scale.
 Both authoring prompts preserve substantive source expectations, qualifiers and examples at their
 original rubric levels unless the user requests summarization. Paraphrasing is allowed; silently
-dropping distinct assessment content is not. The Criterion output allowance was raised from 4K
-to 32K to accommodate detailed rubrics; this reserves capacity rather than requiring long output.
+dropping distinct assessment content is not. The 32K Criterion output allowance accommodates detailed rubrics; it reserves capacity rather than
+requiring long output.
 The semantic judges and source-detail regression/calibration cases enforce the same distinction.
 Opening type proposals also distinguish an additive Extend intent from broader reconciliation.
 The intent accompanies the existing Reuse/Revise operation: Extend with full content updates an
@@ -61,7 +61,7 @@ calls to accommodate the 104-call two-model comparison and 117-call Opening type
 
 ## Working-context retention
 
-Follow-up 31 October 2026: both Hiring authoring flows now pass the shared Hiring-owned
+Hiring authoring flows pass the shared Hiring-owned
 `AuthoringHistoryPolicy` native reducer to Gloaming's EF history provider. Default standalone
 in-memory history uses the same policy. MAF's `SlidingWindowCompactionStrategy` keeps complete
 user turns and their tool exchanges together: retain up to 24 turns, reduce sooner above
@@ -69,15 +69,13 @@ user turns and their tool exchanges together: retain up to 24 turns, reduce soon
 no model calls. Explicitly supplied history providers remain the caller's responsibility.
 The separate conversation lifetime cap is 100 stored user turns; it does not reset when working
 history is compacted. Earlier turns remain in the complete visible transcript.
-The allowance transport separately rejects serialized message payloads over 2 MiB, replacing its
-old 120,000-byte cap that could refuse calls before the expanded token window was reached.
+The allowance transport separately rejects serialized message payloads over 2 MiB.
 Allowance reservations still conservatively count encoded bytes plus output/instruction overhead.
 
 The shared composer has no HTML character cutoff: pasted messages stay intact. Both authoring
 agents admit their complete serialized current input (draft, Background notes, instructions and,
 for Opening types, the previous proposal) using MAF's native `CompactionMessageIndex` estimate
-against the same 128K budget. This replaces the original 4,000-character instruction limit and
-24,000/240,000-character serialized-input limits. Oversized submissions return the localized
+against the same 128K budget. Oversized submissions return the localized
 input-limit error before inference; the composer retains them for editing. Its height grows from
 four to ten lines, then scrolls internally on desktop and mobile.
 
@@ -91,8 +89,7 @@ transcript remains complete, as do audit and committed checkpoint ownership. No 
 compaction algorithm or Gloaming change is introduced. The native compaction API is experimental
 in MAF 1.26.0; its diagnostic suppression is limited to the policy factory.
 
-The [coding review](../03-structure-and-stack.md)
-records the inspected API and the adopted coding-convention follow-up. Production-workflow tests reconstruct
+Production-workflow tests reconstruct
 both authoring graphs from PostgreSQL between turns and verify that older working context is
 removed while all submitted visible instructions remain available.
 
@@ -205,9 +202,9 @@ turns. Accept returns a domain outcome; saving/publication still requires the ca
 concurrency and explicit adoption checks. Human review is distinct from native tool approval.
 The criterion agent currently needs no tools.
 
-### Native turn buffering and executor alternatives
+### Native turn buffering
 
-Source inspection on 29 October confirms that the buffer is a `List<ChatMessage>` in native
+At the pinned revision the buffer is a `List<ChatMessage>` in native
 `StatefulExecutor` workflow state. It is not the agent's conversation history and does not
 assemble HTTP/SSE token fragments. Single messages and message collections append to that
 state. A received `TurnToken` invokes the derived handler with the accumulated list. After a
@@ -226,51 +223,19 @@ downstream message contract. Sources: [chat protocol](https://github.com/microso
 [state handling](https://github.com/microsoft/agent-framework/blob/9c8a3514a15a702f81bfda456d80c7ccaa4d2712/dotnet/src/Microsoft.Agents.AI.Workflows/StatefulExecutor.cs),
 [agent host](https://github.com/microsoft/agent-framework/blob/9c8a3514a15a702f81bfda456d80c7ccaa4d2712/dotnet/src/Microsoft.Agents.AI.Workflows/Specialized/AIAgentHostExecutor.cs).
 
-The following is design pseudocode, not a second implemented workflow. Both approaches use
-MAF for graph routing, native checkpoints and the typed human-review port:
-
-```text
-A. Native agent binding                    B. Typed executor calls the agent
-
-PrepareInput(input)                        DraftCriterion(input)
-  save current input                         save current input
-  send messages + TurnToken                   ensure native AgentSession
-                                             result = await agent.RunAsync<CriterionDraft>(
-Native agent host                              message, session)
-  ensure native AgentSession                 validate generated candidate
-  await agent.RunAsync(...)                   save proposal
-  send response messages                     send CriterionReviewRequest
-  send completion TurnToken
-                                           Native checkpoint hooks on this executor:
-PrepareReview (ChatProtocolExecutor)          serialize session with agent.SerializeSessionAsync
-  on messages: append to turn buffer          restore with agent.DeserializeSessionAsync
-  on token: native typed conversion
-  validate generated candidate             Both continue to:
-  save proposal                              RequestPort -> accept/refine/discard
-  send CriterionReviewRequest
-```
-
-Approach B is valid MAF usage and makes the typed input/output flow more direct. Its executor
-must preserve the native session across iterations and graph restoration; saving only the
-proposal or recreating the session on every turn loses history. It also takes responsibility
-for exposing future tool-approval/external-input interruptions to the graph. Native agent
-function invocation still works, but an arbitrary `Executor` does not automatically gain the
-built-in agent host's request-port integration. There is no need for a custom graph scheduler
-or checkpoint format in either approach.
-
-For the planned native tool/HITL capabilities, the current recommendation is A, with the protocol
-adapter kept small and [domain rules](../../hiring/03-criterion-authoring-implementation.md)
-owned outside it. B remains a reasonable option for an intentionally simple typed generation
-step if its smaller visible graph justifies owning the session/interaction adapter. No change
-of executor approach was selected in this review.
+The current graphs use the native agent binding and a small protocol adapter. A typed executor
+that directly calls `agent.RunAsync<T>` is a possible future composition, but must retain and
+restore the native session and explicitly expose tool-approval/external-input interruptions to
+the graph. A plain executor does not inherit the native agent host's request-port integration.
+Use the current binding when those protocol capabilities are needed; neither composition requires
+a custom scheduler or checkpoint format.
 
 ## Recovery verification and production hosting
 
 Retain one integration test for **our criterion graph**: generate, restore/refine, then
 restore/accept. Each stage reconstructs the graph, agent, checkpoint manager and native file
 store. It checks that our stored proposal, pending request and native conversation survive;
-refinement makes one new fixture call and acceptance makes none. This replaces the separate
-recovery executable and framework-only tool/parallel-port/evaluation tests. It is an integration
+refinement makes one new fixture call and acceptance makes none. It is an integration
 test of Umbrine wiring, not a model-quality eval or a new framework checkpoint specification.
 
 The test drains `WatchStreamAsync(blockOnPendingRequest: false)` through the completed superstep
@@ -285,8 +250,7 @@ The [API reference](03-agent-framework-api.md) records those boundaries and nati
 
 ## Provider and secret setup
 
-Direct OpenAI is the local/live-evaluation default as of 4 November 2026, following the
-end of the Azure trial. `Inference:Provider` selects `OpenAI` or `Foundry`; this changes only
+Direct OpenAI is the local/live-evaluation default. `Inference:Provider` selects `OpenAI` or `Foundry`; this changes only
 client composition. MAF agents, native graphs, durable history/checkpoints, allowance admission,
 Microsoft evaluators and native reports retain their existing ownership.
 
@@ -523,8 +487,7 @@ The local generic budget/gate/matrix implementation has been removed.
 
 ### Aspire testing framework implementation
 
-The founder approved this migration on 29 October. `Aspire.Hosting.Testing` **13.6.4** replaces
-manual JavaScript lifecycle management for automated evals and E2E. The official
+`Aspire.Hosting.Testing` **13.6.4** owns lifecycle management for automated evals and E2E. The official
 [testing overview](https://aspire.dev/testing/overview/) describes native ownership, resource
 cleanup, a disabled dashboard and randomized proxy ports. Pinned APIs were inspected with
 `dotnet-inspect`; SourceLink identifies Aspire commit
@@ -548,7 +511,7 @@ no provider calls. Live generation still consumes provider tokens with `Judge=fa
 judges adds calls. Rejudging an existing response also consumes judge tokens even when no new
 generation is needed. Offline success verifies contracts and wiring, not fresh model behavior.
 
-The 29 October development direction is to run offline checks routinely, select affected cases
+Run offline checks routinely, select affected cases
 for live checks when changing an agent/prompt/schema/settings, then run one bounded relevant
 regression suite before completing that feature slice. Use the agent's configured model; model
 comparisons remain explicit. Compute cost from the selected dataset/targets and suite generation/judge bounds. All paid runs retain an explicit allowance.
