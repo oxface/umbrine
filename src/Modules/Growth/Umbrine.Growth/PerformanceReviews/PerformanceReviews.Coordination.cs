@@ -199,6 +199,18 @@ internal sealed partial class PerformanceReviews
             .ToArray();
         if (changed.Length == 0)
             return await DetailAsync(row, access, cancellationToken);
+        var revisionSkills = changed
+            .Where(x => request.Skills.Any(s => s.SkillSlug == x))
+            .ToArray();
+        var addedSkills = request.Skills.Any(x => !prior.Any(old => old.SkillSlug == x.SkillSlug));
+        var affected = row
+            .Participants.Where(x =>
+                x.IsActive
+                && x.SubmissionId != null
+                && revisionSkills.Length > 0
+                && (addedSkills || x.Findings.Any(f => revisionSkills.Contains(f.SkillSlug)))
+            )
+            .ToArray();
         await PinScopeAsync(row, request.Skills, cancellationToken);
         audit.Stage(
             "performance-review-scope",
@@ -242,20 +254,8 @@ internal sealed partial class PerformanceReviews
             participant.Version++;
         }
 
-        var affected = row
-            .Participants.Where(x =>
-                x.IsActive
-                && x.SubmissionId != null
-                && prior.Any(old => changed.Contains(old.SkillSlug))
-                && x.Findings.Any(f => changed.Contains(f.SkillSlug))
-            )
-            .ToArray();
         if (row.State != PerformanceReviewState.Draft && affected.Length > 0)
-            Reopen(
-                row,
-                affected,
-                changed.Where(x => row.Skills.Any(s => s.SkillSlug == x)).ToArray()
-            );
+            Reopen(row, affected, revisionSkills);
         else if (row.State == PerformanceReviewState.AwaitingApproval)
             row.State = PerformanceReviewState.Consolidating;
         foreach (var finding in row.Findings.Where(x => changed.Contains(x.SkillSlug)).ToArray())

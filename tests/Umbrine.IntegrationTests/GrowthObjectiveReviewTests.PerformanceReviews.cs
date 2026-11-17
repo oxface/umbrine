@@ -13,16 +13,53 @@ public sealed partial class GrowthObjectiveReviewTests
         var s = await SetupAsync();
         var agreed = await AgreeAsync(s);
         var submitted = await SubmitAsync(s, agreed, "Theory and practical observations");
-        await DecideAsync(
+        var returned = await DecideAsync(
             s,
             s.Reviewer,
             submitted,
-            true,
+            false,
             [
-                Finding(s, "theory", "Explained rollback", "note:0"),
+                Finding(s, "theory", "Explained rollback", "note:0") with
+                {
+                    EvidenceKeys = ["claim", "note:notes", "note:0"],
+                },
                 Finding(s, "practical", "Demonstrated rollback", "note:0"),
             ],
             []
+        );
+        await using (var employee = fixture.Services(s.Owner, s.Organization.Id))
+        {
+            var roadmap = employee.GetRequiredService<IMyRoadmap>();
+            var objective = await roadmap.GetObjectiveAsync(s.Objective.Slug, Token);
+            await roadmap.SaveObjectiveAsync(
+                objective.Slug,
+                new(
+                    objective.Content with
+                    {
+                        Progress =
+                        [
+                            new(
+                                "note",
+                                new(2026, 11, 1),
+                                "Later corrected notes",
+                                [new("Explanation", null, "later corrected evidence")]
+                            ),
+                        ],
+                    },
+                    objective.Version
+                ),
+                Token
+            );
+        }
+
+        var revised = await SubmitAsync(s, returned, "Later completion description");
+        await DecideAsync(
+            s,
+            s.Reviewer,
+            revised,
+            true,
+            [],
+            returned.Decisions.Single().Findings.Select(finding => finding.Id).ToArray()
         );
         await using var owner = fixture.Services(s.Owner, s.Organization.Id);
         var grants = owner.GetRequiredService<IBusinessPermissions>();
@@ -74,14 +111,18 @@ public sealed partial class GrowthObjectiveReviewTests
         );
         review = await prepare.InitiateAsync(review.Id, review.Version, Token);
         Assert.Equal(2, review.Sources.Count(x => x.Kind == "roadmap-finding"));
-        Assert.All(
-            review.Sources,
-            x =>
-                Assert.Equal(
-                    "original evidence",
-                    Assert.Single(Assert.Single(x.Evidence).Evidence).SuppliedText
-                )
+        var theory = Assert.Single(review.Sources, source => source.PointKey == "theory");
+        var theoryNotes = Assert.Single(theory.Evidence, entry => entry.Key == "note");
+        Assert.Equal("Written explanation", theoryNotes.Notes);
+        Assert.Equal("original evidence", Assert.Single(theoryNotes.Evidence).SuppliedText);
+        Assert.Equal(
+            "Theory and practical observations",
+            Assert.Single(theory.Evidence, entry => entry.Key == "claim").Notes
         );
+        var practical = Assert.Single(review.Sources, source => source.PointKey == "practical");
+        var practicalEvidence = Assert.Single(practical.Evidence);
+        Assert.Empty(practicalEvidence.Notes);
+        Assert.Equal("original evidence", Assert.Single(practicalEvidence.Evidence).SuppliedText);
 
         var self = review.Participants.Single(item => item.Person.UserId == s.Owner);
         review = await prepare.PrepareSelfAssessmentAsync(

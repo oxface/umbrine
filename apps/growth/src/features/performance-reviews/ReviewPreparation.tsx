@@ -29,9 +29,10 @@ export function ReviewPreparation({
   const { t } = useTranslation('performanceReviews');
   const queryClient = useQueryClient();
   const [scopeOpen, setScopeOpen] = useState(false);
+  const [assistanceApplying, setAssistanceApplying] = useState(false);
   const editor = useRecordEditor({
     initial: review,
-    editable: review.canPrepare,
+    editable: review.canPrepare && !assistanceApplying,
     queryKey: reviewKey(userId, organizationSlug, review.id),
     historyKey: ['growth-performance-reviews', userId, organizationSlug],
     valuesOf: (value: Review) => value.preparation,
@@ -80,7 +81,7 @@ export function ReviewPreparation({
   ];
   const set = editor.form.setFieldValue;
   return (
-    <div className="space-y-5">
+    <fieldset disabled={assistanceApplying} className="space-y-5 min-w-0">
       {review.canPrepare && (
         <EditorStatus
           dirty={editor.dirty}
@@ -346,6 +347,7 @@ export function ReviewPreparation({
           kind="Preparation"
           disabled={editor.dirty || editor.pending || !!editor.save.error || initiate.isPending}
           onApplied={editor.replaceFromSavedRecord}
+          onApplying={setAssistanceApplying}
         />
       )}
       {review.canPrepare && (
@@ -373,6 +375,6 @@ export function ReviewPreparation({
           }}
         />
       )}
-    </div>
+    </fieldset>
   );
 }

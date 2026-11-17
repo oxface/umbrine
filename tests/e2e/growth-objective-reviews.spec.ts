@@ -47,7 +47,7 @@ async function recordFinding(
   review: Locator,
   requirement: string,
   explanation: string,
-  evidence: string,
+  evidence: string[],
 ) {
   const row = review.getByRole('row').filter({ hasText: requirement });
   await row
@@ -59,7 +59,7 @@ async function recordFinding(
     .fill(explanation);
   await row.getByRole('button', { name: /Evidence/ }).click();
   const panel = review.page().getByRole('dialog', { name: 'Supporting evidence', exact: true });
-  await panel.getByRole('checkbox', { name: evidence, exact: true }).check();
+  for (const name of evidence) await panel.getByRole('checkbox', { name, exact: true }).check();
   await panel.getByRole('button', { name: 'Close', exact: true }).click();
 }
 
@@ -310,7 +310,7 @@ test('Objective agreement and completion retain partial findings through return 
       review,
       'Safe rollback · Basic · Explain rollback',
       'The explanation covers preparation and verification.',
-      'Explanation',
+      ['Explanation', 'Completion description', 'Progress notes: Written explanation'],
     );
     await review.getByRole('button', { name: 'Return', exact: true }).click();
     await expect(review.getByText('Completion returned', { exact: true }).first()).toBeVisible();
@@ -343,7 +343,7 @@ test('Objective agreement and completion retain partial findings through return 
       review,
       'Safe rollback · Basic · Demonstrate rollback',
       'The test output demonstrates rollback and subsequent health verification.',
-      'Test output',
+      ['Test output'],
     );
     let draftBlocked = false;
     const heldDraft = new Promise<void>((resolve) => {
@@ -403,6 +403,11 @@ test('Objective agreement and completion retain partial findings through return 
     expect(saved.decisions).toHaveLength(2);
     expect(saved.claimDraft.description).toBe(saved.submissions[1].description);
     expect(saved.decisions[1].retainedFindingIds).toEqual([saved.decisions[0].findings[0].id]);
+    expect(saved.decisions[0].findings[0].content.evidenceKeys).toEqual([
+      'theory:0',
+      'claim',
+      'theory:notes',
+    ]);
     const plan = await body<Schema['MyRoadmapWorkspace']>(
       await employee.request.get(`${api}/growth/me/roadmap`),
     );

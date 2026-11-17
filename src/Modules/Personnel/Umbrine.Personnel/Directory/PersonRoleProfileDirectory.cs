@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Umbrine.Access.Contracts;
 using Umbrine.Personnel.Contracts;
@@ -18,13 +17,25 @@ internal sealed class PersonRoleProfileDirectory(
     )
     {
         await permissions.ListMineAsync(cancellationToken);
-        var data = await db
-            .People.AsNoTracking()
-            .Where(x => x.Id == personId && x.RecordedProfile != null)
-            .Select(x => x.RoleAssignments)
-            .SingleOrDefaultAsync(cancellationToken);
-        return (data?.Deserialize<PersonRoleAssignment[]>() ?? [])
-            .Where(x => x.StartsOn <= effectiveOn && (x.EndsOn == null || x.EndsOn >= effectiveOn))
-            .ToArray();
+        return await db
+            .RoleAssignments.AsNoTracking()
+            .Where(x =>
+                x.PersonId == personId
+                && x.StartsOn <= effectiveOn
+                && (x.EndsOn == null || x.EndsOn >= effectiveOn)
+                && db.People.Any(person =>
+                    person.Id == x.PersonId && person.RecordedProfile != null
+                )
+            )
+            .OrderBy(x => x.Position)
+            .Select(x => new PersonRoleAssignment(
+                x.Id,
+                new PersonRoleProfileReference(x.ProfileSlug, x.ProfileRevision, x.ProfileName),
+                x.JobTitle,
+                x.CareerLevel,
+                x.StartsOn,
+                x.EndsOn
+            ))
+            .ToArrayAsync(cancellationToken);
     }
 }

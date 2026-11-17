@@ -38,6 +38,39 @@ public sealed class GrowthFrameworkTests(FoundationFixture fixture)
             ]
         );
 
+    [Theory]
+    [InlineData("runtime")]
+    [InlineData("RUNTIME")]
+    public async Task Unit_PointKeysRepeatedAcrossLevels_RejectsAmbiguousCoverageWithoutSaving(
+        string repeatedKey
+    )
+    {
+        var (owner, organization) = await OrganizationAsync();
+        await using var scope = fixture.Services(owner, organization.Id);
+        var skills = scope.GetRequiredService<ISkills>();
+        var skill = await skills.CreateAsync(Token);
+        var content = Complete();
+        var ambiguous = content with
+        {
+            Levels =
+            [
+                content.Levels[0],
+                content.Levels[1] with
+                {
+                    Points = [new(repeatedKey, "A distinct advanced expectation", null)],
+                },
+            ],
+        };
+        var error = await Assert.ThrowsAsync<GrowthValidationException>(() =>
+            skills.SaveDraftAsync(skill.Slug, new(ambiguous, skill.Version), Token)
+        );
+        Assert.Equal("growth.skill.levels-invalid", error.Code);
+        await using var fresh = fixture.Services(owner, organization.Id);
+        var unchanged = await fresh.GetRequiredService<ISkills>().GetAsync(skill.Slug, Token);
+        Assert.Equal(skill.Version, unchanged.Version);
+        Assert.Single((await skills.HistoryAsync(skill.Slug, new(), Token)).Items);
+    }
+
     [Fact]
     public async Task Framework_PublicationRevisionAndTagChanges_PreservesPinnedProfileAndVerbatimSource()
     {

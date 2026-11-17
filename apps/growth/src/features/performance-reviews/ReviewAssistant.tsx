@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { SparklesIcon } from 'lucide-react';
 import { AssistantPanel } from '@umbrine/assistant';
 import { useTranslation } from '@umbrine/i18n';
@@ -7,8 +7,11 @@ import { ErrorMessage } from '@umbrine/ui/components/error-message';
 import type { DraftProposal } from './assistance-api';
 import type { Review } from './api';
 import { useReviewAssistance, type ReviewAssistanceProps } from './useReviewAssistance';
+import { useUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
 
-export function ReviewAssistant(props: ReviewAssistanceProps) {
+export function ReviewAssistant(
+  props: ReviewAssistanceProps & { onApplying: (value: boolean) => void },
+) {
   const { t } = useTranslation('performanceReviews');
   const [open, setOpen] = useState(false);
   const [activated, setActivated] = useState(false);
@@ -41,6 +44,7 @@ function Session({
   participantId,
   disabled,
   onApplied,
+  onApplying,
 }: Parameters<typeof ReviewAssistant>[0]) {
   const { t } = useTranslation('performanceReviews');
   const { status, latest, conversation, send, apply, discard, blocked, startFresh } =
@@ -53,6 +57,11 @@ function Session({
       disabled,
       onApplied,
     });
+  useEffect(() => {
+    onApplying(apply.isPending);
+    return () => onApplying(false);
+  }, [apply.isPending, onApplying]);
+  useUnsavedChanges(send.isPending || apply.isPending || discard.isPending);
   return (
     <div className="space-y-3">
       <ErrorMessage error={status.error ?? latest.error} />

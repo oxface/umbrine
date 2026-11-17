@@ -77,6 +77,20 @@ public sealed partial class GrowthDbContext(
                 "OrganizationScope"
             );
         modelBuilder
+            .Entity<ExperienceSkillRow>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<ExperienceEvidenceRow>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
             .Entity<ExperiencePolicyRow>()
             .HasTenantOwnership(
                 x => x.OrganizationId,

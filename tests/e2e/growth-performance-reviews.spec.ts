@@ -4,6 +4,7 @@ import {
   type APIResponse,
   type BrowserContext,
   type Locator,
+  type Page,
 } from '@playwright/test';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -29,6 +30,37 @@ async function headers(context: BrowserContext) {
 async function choose(panel: Locator, label: string, value: string) {
   await panel.getByRole('combobox', { name: label, exact: true }).fill(value);
   await panel.page().getByRole('option', { name: value, exact: true }).click();
+}
+
+async function applyAssistantWithPendingGuard(page: Page, field: Locator, action: Locator) {
+  await page.getByRole('button', { name: 'Draft with assistant', exact: true }).click();
+  const assistant = page.getByRole('region', { name: 'Drafting assistant', exact: true });
+  await assistant.getByRole('button', { name: 'Draft with AI', exact: true }).click();
+  const apply = assistant.getByRole('button', { name: 'Apply proposal', exact: true });
+  await expect(apply).toBeEnabled();
+  let releaseAdoption = () => {};
+  const heldAdoption = new Promise<void>((resolve) => {
+    releaseAdoption = resolve;
+  });
+  let adoptionRequested = false;
+  const pattern = '**/assistance/*/adopt';
+  await page.route(pattern, async (route) => {
+    adoptionRequested = true;
+    await heldAdoption;
+    await route.continue();
+  });
+  try {
+    await apply.click();
+    await expect.poll(() => adoptionRequested).toBe(true);
+    await expect(field).toBeDisabled();
+    await expect(action).toBeDisabled();
+  } finally {
+    releaseAdoption();
+  }
+  await expect(field).toBeEnabled();
+  await expect(apply).toBeHidden();
+  await page.unroute(pattern);
+  await page.getByRole('button', { name: 'Draft with assistant', exact: true }).click();
 }
 
 test('Formal PPR releases feedback at approval and shows confirmed standing in Personnel @smoke', async ({
@@ -281,6 +313,41 @@ test('Formal PPR releases feedback at approval and shows confirmed standing in P
         },
       }),
     );
+    const experiencePage = await employee.newPage();
+    await experiencePage.goto(growthOrigin + root + '/experience/' + experience.id);
+    let releaseExperienceSave = () => {};
+    const heldExperienceSave = new Promise<void>((resolve) => {
+      releaseExperienceSave = resolve;
+    });
+    let experienceSaveRequested = false;
+    await experiencePage.route(`**/growth/me/experience/${experience.id}`, async (route) => {
+      if (route.request().method() === 'PUT' && !experienceSaveRequested) {
+        experienceSaveRequested = true;
+        await heldExperienceSave;
+      }
+      await route.continue();
+    });
+    const experienceTitle = experiencePage.getByRole('textbox', { name: 'Title', exact: true });
+    const responsibilities = experiencePage.getByRole('textbox', {
+      name: 'Your responsibilities and activities',
+      exact: true,
+    });
+    const newerResponsibilities = 'Newer human edits made while the title save is pending.';
+    try {
+      await experienceTitle.fill('  Reliable delivery project  ');
+      await expect.poll(() => experienceSaveRequested).toBe(true);
+      await responsibilities.fill(newerResponsibilities);
+    } finally {
+      releaseExperienceSave();
+    }
+    await expect(experienceTitle).toHaveValue('Reliable delivery project');
+    await expect(responsibilities).toHaveValue(newerResponsibilities);
+    await expect(experiencePage.getByText('Draft saved', { exact: true })).toBeVisible();
+    const savedExperience = await body<Schema['ExperienceDetail']>(
+      await employee.request.get(`${api}/growth/me/experience/${experience.id}`),
+    );
+    expect(savedExperience.content.responsibilities).toBe(newerResponsibilities);
+    await experiencePage.close();
     let review = await body<Schema['PerformanceReviewDetail']>(
       await hr.request.post(api + '/growth/performance-reviews', {
         headers: auth,
@@ -327,6 +394,11 @@ test('Formal PPR releases feedback at approval and shows confirmed standing in P
     await scopePanel.getByRole('button', { name: 'Use full profile', exact: true }).click();
     await expect(scopePanel).toBeHidden();
     await expect(hrPage.getByText('Release planning', { exact: false }).last()).toBeVisible();
+    await applyAssistantWithPendingGuard(
+      hrPage,
+      hrPage.getByRole('textbox', { name: 'Title', exact: true }),
+      hrPage.getByRole('button', { name: 'Start review', exact: true }),
+    );
     await expect(hrPage.getByRole('button', { name: 'Start review', exact: true })).toBeEnabled();
     await hrPage.getByRole('button', { name: 'Start review', exact: true }).click();
     await expect(hrPage.getByRole('button', { name: 'Start review', exact: true })).toBeHidden();
@@ -388,6 +460,11 @@ test('Formal PPR releases feedback at approval and shows confirmed standing in P
     const assessorPage = await assessor.newPage();
     await assessorPage.goto(url);
     await assessorPage.getByRole('tab', { name: 'Assessments', exact: true }).click();
+    await applyAssistantWithPendingGuard(
+      assessorPage,
+      assessorPage.getByRole('textbox', { name: 'Overall conclusion', exact: true }),
+      assessorPage.getByRole('button', { name: 'Submit assessment', exact: true }),
+    );
     const assessmentNames = [skill, second]
       .sort((a, b) => b.slug.localeCompare(a.slug))
       .map((item) => item.draft?.content.name ?? item.published?.content.name ?? '');

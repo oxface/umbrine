@@ -173,9 +173,8 @@ internal sealed class PracticalExperience(
             PersonId = person.Id,
             Id = Guid.CreateVersion7(clock.GetUtcNow()),
             Title = "Untitled experience",
-            Content = JsonSerializer.SerializeToDocument(
-                new ExperienceDraft("Untitled experience", "", today, today, "", "", [], [])
-            ),
+            StartsOn = today,
+            EndsOn = today,
         };
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         db.ExperienceEntries.Add(row);
@@ -208,9 +207,10 @@ internal sealed class PracticalExperience(
         if (row.Version != request.ExpectedVersion || row.IsArchived)
             throw new GrowthConflictException();
         var skills = new List<ExperienceSkill>();
+        var skillIds = new Dictionary<string, Guid>();
         foreach (var item in request.Content.Skills)
         {
-            var name = await (
+            var definition = await (
                 from skill in db.Skills.AsNoTracking()
                 join revision in db.SkillRevisions.AsNoTracking().IgnoreAutoIncludes()
                     on new { SkillId = skill.Id, Number = skill.PublishedNumber } equals new
@@ -219,26 +219,18 @@ internal sealed class PracticalExperience(
                         Number = (int?)revision.Number,
                     }
                 where skill.Slug == item.SkillSlug && !skill.IsArchived
-                select revision.Name
+                select new { skill.Id, revision.Name }
             ).SingleOrDefaultAsync(cancellationToken);
             // Retained archived references stay editable; new archived references cannot be introduced.
-            if (name is null)
-                name = row.Detail()
-                    .Content.Skills.SingleOrDefault(x => x.SkillSlug == item.SkillSlug)
-                    ?.SkillName;
+            var retained = row.Skills.SingleOrDefault(x => x.SkillSlug == item.SkillSlug);
+            var name = definition?.Name ?? retained?.SkillName;
             if (name is null)
                 throw new GrowthValidationException("growth.roadmap.reference-invalid");
             skills.Add(item with { SkillName = name });
+            skillIds.Add(item.SkillSlug, definition?.Id ?? retained!.SkillId);
         }
 
-        row.Title = request.Content.Title.Trim();
-        row.Content = JsonSerializer.SerializeToDocument(
-            request.Content with
-            {
-                Title = row.Title,
-                Skills = skills,
-            }
-        );
+        row.Edit(request.Content with { Skills = skills }, skillIds);
         row.Version++;
         audit.Stage("practical-experience", row.Id, row.Version, "experience.saved", row.Detail());
         await SaveChangesAsync(cancellationToken);

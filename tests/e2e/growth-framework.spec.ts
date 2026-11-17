@@ -55,7 +55,7 @@ test('Growth framework shares authoring tables and forms, preserves pinned revis
       const [guide] = await Promise.all([
         context.waitForEvent('page'),
         page
-          .getByRole('link', { name: 'Help with Tags (opens in a new tab)', exact: true })
+          .getByRole('link', { name: 'Help with Skill tags (opens in a new tab)', exact: true })
           .click(),
       ]);
       await expect(guide).toHaveURL(helpOrigin + '/growth/framework#help-tags');
@@ -266,7 +266,7 @@ test('Growth framework shares authoring tables and forms, preserves pinned revis
       await page.getByRole('button', { name: 'Open navigation', exact: true }).click();
       const navigation = page.getByRole('navigation', { name: 'Growth', exact: true });
       await expectNoHorizontalOverflow(page);
-      await navigation.getByRole('link', { name: 'Target profiles', exact: true }).click();
+      await navigation.getByRole('link', { name: 'Role profiles', exact: true }).click();
       await page.getByRole('link', { name: 'Backend Engineer/Senior', exact: true }).click();
       await expect(
         page

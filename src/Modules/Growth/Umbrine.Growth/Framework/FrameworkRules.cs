@@ -33,10 +33,6 @@ internal static class FrameworkRules
                         && decimal.Round(x.RequiredXp.Value, 4) != x.RequiredXp.Value
                     )
                 )
-                || level
-                    .Points.Select(x => x.Key)
-                    .Distinct(StringComparer.OrdinalIgnoreCase)
-                    .Count() != level.Points.Count
             )
                 throw new GrowthValidationException("growth.skill.levels-invalid");
             if (
@@ -53,6 +49,11 @@ internal static class FrameworkRules
             )
                 throw new GrowthValidationException("growth.skill.incomplete");
         }
+
+        // Review findings identify points by key across the skill's cumulative levels.
+        var pointKeys = content.Levels.SelectMany(x => x.Points).Select(x => x.Key).ToArray();
+        if (pointKeys.Distinct(StringComparer.OrdinalIgnoreCase).Count() != pointKeys.Length)
+            throw new GrowthValidationException("growth.skill.levels-invalid");
     }
 
     internal static void ValidateProfile(TargetProfileDraft content, bool complete)

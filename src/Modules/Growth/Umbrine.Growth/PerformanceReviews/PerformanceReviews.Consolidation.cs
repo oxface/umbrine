@@ -160,9 +160,11 @@ internal sealed partial class PerformanceReviews
             consolidated: true
         );
         await ValidateExperienceThresholdsAsync(row, cancellationToken);
-        // A consolidation resolves human observations; it cannot invent an assessment where every assessor abstained.
+        // Self-assessment is context, not independent support for an official level decision.
         var ids = row
-            .Participants.Where(x => x.SubmissionId != null && !x.NeedsRevision)
+            .Participants.Where(x =>
+                !x.IsSelfAssessment && x.SubmissionId != null && !x.NeedsRevision
+            )
             .Select(x => x.SubmissionId!.Value)
             .ToArray();
         var submissions = await db

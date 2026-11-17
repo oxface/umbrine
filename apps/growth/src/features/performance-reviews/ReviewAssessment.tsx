@@ -109,7 +109,7 @@ function AssessmentEditor({
   const initial = useMemo(() => editRecord(review, participantId), [review, participantId]);
   const editor = useRecordEditor({
     initial,
-    editable: active,
+    editable: active && !assistanceApplying,
     queryKey: [
       'growth-performance-edit',
       userId,
@@ -311,6 +311,7 @@ function AssessmentEditor({
             onApplied={async (result) =>
               editor.replaceFromSavedRecord(editRecord(result, participantId))
             }
+            onApplying={setAssistanceApplying}
           />
         )}
         <ErrorMessage error={submit.error} />

@@ -153,13 +153,25 @@ export function ReviewDecision({
     .filter(
       (point, index, list) => list.findIndex((other) => other.value === point.value) === index,
     );
-  const evidence =
-    claim?.progress.flatMap((entry) =>
-      entry.evidence.map((item, index) => ({
-        value: `${entry.key}:${index}`,
-        label: item.label || entry.notes,
-      })),
-    ) ?? [];
+  const evidence = claim
+    ? [
+        { value: 'claim', label: t(($) => $.description) },
+        ...claim.progress.flatMap((entry) => [
+          ...(entry.notes.trim()
+            ? [
+                {
+                  value: `${entry.key}:notes`,
+                  label: t(($) => $.progressNotes, { notes: entry.notes }),
+                },
+              ]
+            : []),
+          ...entry.evidence.map((item, index) => ({
+            value: `${entry.key}:${index}`,
+            label: item.label || entry.notes,
+          })),
+        ]),
+      ]
+    : [];
   const stale =
     changed || (decide.error && 'status' in decide.error && decide.error.status === 409);
   const busy = decide.isPending || applying || !!stale;

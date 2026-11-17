@@ -78,6 +78,7 @@ export default {
   NotAssessed: 'Not assessed',
   findingExplanation: 'Finding explanation',
   evidence: 'Supporting evidence',
+  progressNotes: 'Progress notes: {{notes}}',
   noEvidence: 'No supplied evidence in this submission.',
   externalReference: 'External reference; Umbrine has not retrieved or verified it.',
   retained: 'Retain earlier demonstrated findings',

@@ -9,6 +9,68 @@ namespace Umbrine.IntegrationTests;
 
 public sealed partial class GrowthPerformanceReviewTests
 {
+    [Theory]
+    [InlineData(false, false, "growth.review.coverage-incomplete")]
+    [InlineData(true, false, "growth.review.coverage-incomplete")]
+    [InlineData(true, true, "growth.review.withdrawal-not-supported")]
+    public async Task Unit_SelfAssessmentWithoutIndependentSupport_RejectsOfficialLevelDecision(
+        bool withdraw,
+        bool independentlyAssessed,
+        string expectedCode
+    )
+    {
+        var s = await SetupAsync();
+        var review = await StartAsync(s, selfAssessment: true);
+        var self = review.Participants.Single(x => x.IsSelfAssessment);
+        var selfContent = Content(s, "Employee's own account");
+        if (withdraw)
+            selfContent = selfContent with
+            {
+                Skills =
+                [
+                    selfContent.Skills[0] with
+                    {
+                        Outcome = ReviewFindingOutcome.NotDemonstrated,
+                        LevelKey = null,
+                    },
+                ],
+            };
+
+        review = await SaveAsync(s, s.Employee, review.Id, self.Id, selfContent);
+        await SubmitAsync(s, s.Employee, review, self.Id);
+        await AssessAsync(
+            s,
+            review.Id,
+            independentlyAssessed
+                ? Content(s, "Independent observation supports proficiency, not withdrawal")
+                : new([], "No independent observation")
+        );
+        var decision = selfContent with
+        {
+            Skills =
+            [
+                selfContent.Skills[0] with
+                {
+                    LevelDecision = withdraw
+                        ? ReviewLevelDecision.Withdraw
+                        : ReviewLevelDecision.Confirm,
+                },
+            ],
+        };
+        var error = await Assert.ThrowsAsync<GrowthValidationException>(() =>
+            CloseAsync(s, review.Id, decision)
+        );
+        Assert.Equal(expectedCode, error.Code);
+        Assert.Equal(
+            PerformanceReviewState.Consolidating,
+            (await GetAsync(s, s.Hr, review.Id)).State
+        );
+        await using var scope = fixture.Services(s.Hr, s.Organization);
+        Assert.Empty(
+            await scope.GetRequiredService<IConfirmedSkillLevels>().ListAsync(s.Person.Id, Token)
+        );
+    }
+
     [Fact]
     public async Task PerformanceReview_PartialPointResult_CannotConfirmOrWithdrawAFullLevel()
     {

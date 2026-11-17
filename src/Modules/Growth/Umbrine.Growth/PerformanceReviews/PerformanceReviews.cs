@@ -161,46 +161,74 @@ internal sealed partial class PerformanceReviews(
         CancellationToken cancellationToken
     )
     {
-        await ActorAsync(cancellationToken);
-        var admitted = new List<PerformanceReviewSummary>();
-        foreach (
-            var row in await db
-                .PerformanceReviews.AsNoTracking()
-                .OrderByDescending(x => x.CreatedAt)
-                .ThenByDescending(x => x.Id)
-                .ToArrayAsync(cancellationToken)
-        )
-        {
-            try
-            {
-                await AdmitAsync(row, cancellationToken);
-            }
-            catch (AccessDeniedException)
-            {
-                continue;
-            }
+        var (user, _) = await ActorAsync(cancellationToken);
+        var granted = await permissions.ListMineAsync(cancellationToken);
+        var ownPersonId = (await people.FindByUserAsync(user, cancellationToken))?.Id;
+        var manageOwn = granted.Contains(GrowthPermissions.ManageOwnRoadmap);
+        var prepare = granted.Contains(PerformanceReviewPermissions.Prepare);
+        var contribute = granted.Contains(PerformanceReviewPermissions.Contribute);
+        var consolidate = granted.Contains(PerformanceReviewPermissions.Consolidate);
+        var approve = granted.Contains(PerformanceReviewPermissions.Approve);
+        var returns = granted.Contains(PerformanceReviewPermissions.ReturnStage);
+        var cancel = granted.Contains(PerformanceReviewPermissions.Cancel);
+        var hrPersonIds =
+            prepare || returns || cancel
+                ? (
+                    await responsibilities.ListResponsiblePersonIdsAsync(user, cancellationToken)
+                ).ToArray()
+                : [];
 
-            admitted.Add(
-                new(
-                    row.Id,
-                    row.Title,
-                    Subject(row),
-                    row.State,
-                    row.Stages.SingleOrDefault(x => x.Position == row.ActiveStage)?.Name,
-                    row.Participants.Count(x =>
-                        x.IsActive && x.Required && (x.SubmissionId == null || x.NeedsRevision)
-                    ),
-                    row.ClosedAt
-                )
+        // Match detail admission before counting/paging; private assessment graphs are never list inputs.
+        var query = db
+            .PerformanceReviews.AsNoTracking()
+            .IgnoreAutoIncludes()
+            .Where(row =>
+                manageOwn && row.PersonId == ownPersonId
+                || (prepare || cancel) && hrPersonIds.Contains(row.PersonId)
+                || returns
+                    && (
+                        row.CoordinatorUserIds.Contains(user)
+                        || row.ConsolidatorUserId == user
+                        || hrPersonIds.Contains(row.PersonId)
+                    )
+                || (ownPersonId == null || row.PersonId != ownPersonId)
+                    && (
+                        consolidate && row.ConsolidatorUserId == user
+                        || approve && row.ApproverUserId == user
+                        || contribute
+                            && row.Participants.Any(participant =>
+                                participant.IsActive
+                                && participant.UserId == user
+                                && (
+                                    row.State == PerformanceReviewState.Draft
+                                    || !participant.IsSelfAssessment
+                                )
+                            )
+                    )
             );
-        }
-
-        return new(
-            admitted.Skip(page.Offset).Take(page.PageSize).ToArray(),
-            page.PageIndex,
-            page.PageSize,
-            admitted.Count
-        );
+        var total = await query.CountAsync(cancellationToken);
+        var rows = await query
+            .OrderByDescending(row => row.CreatedAt)
+            .ThenByDescending(row => row.Id)
+            .Skip(page.Offset)
+            .Take(page.PageSize)
+            .Select(row => new PerformanceReviewSummary(
+                row.Id,
+                row.Title,
+                new ReviewSubject(row.PersonId, row.PersonSlug, row.PersonName),
+                row.State,
+                row.Stages.Where(stage => stage.Position == row.ActiveStage)
+                    .Select(stage => stage.Name)
+                    .SingleOrDefault(),
+                row.Participants.Count(participant =>
+                    participant.IsActive
+                    && participant.Required
+                    && (participant.SubmissionId == null || participant.NeedsRevision)
+                ),
+                row.ClosedAt
+            ))
+            .ToArrayAsync(cancellationToken);
+        return new(rows, page.PageIndex, page.PageSize, total);
     }
 
     public async Task<IReadOnlyList<ReviewSubject>> SubjectsAsync(

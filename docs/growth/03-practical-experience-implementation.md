@@ -15,7 +15,12 @@ Framework maintenance authorizes explicit XP-policy application. No title, coord
 technical administration grant implies experience access or confirmation authority.
 
 Growth owns experience entries, immutable policy revisions and append-only approved experience
-outcomes. Entry saves/archive use optimistic versions and atomic audit; policies use observed
+outcomes. Editable entries use relational scalar columns and ordered skill/evidence child rows;
+skill references and child ownership use tenant-scoped foreign keys. Approved outcomes and retained
+review/audit snapshots keep their immutable documents. The forward relational migration preserves
+existing values, child order and versions before removing the editable JSON column.
+
+Entry saves/archive use optimistic versions and atomic audit; policies use observed
 revision and unique tenant/revision insertion. Runtime roles cannot delete entries or update/delete
 policies and approved outcomes. Tenant ownership and finished-review guards cover the new rows.
 Module migrations are generated without applying them to persistent developer data.

@@ -113,6 +113,60 @@ public sealed partial class GrowthPerformanceReviewTests
     }
 
     [Fact]
+    public async Task PracticalExperience_OrderedEvidenceChanges_RetainsValuesAcrossFreshReads()
+    {
+        var s = await SetupAsync();
+        var first = await ExperienceAsync(s);
+        await using (var employee = fixture.Services(s.Employee, s.Organization))
+        {
+            var service = employee.GetRequiredService<IPracticalExperience>();
+            var current = await service.GetAsync(first.Id, null, Token);
+            var changed = await service.SaveAsync(
+                first.Id,
+                new(
+                    current.Version,
+                    current.Content with
+                    {
+                        Evidence =
+                        [
+                            new("Second", null, "Keep text"),
+                            new("First", "https://example.test/first", ""),
+                        ],
+                    }
+                ),
+                Token
+            );
+            await service.SaveAsync(
+                first.Id,
+                new(
+                    changed.Version,
+                    changed.Content with
+                    {
+                        Evidence = changed.Content.Evidence.Reverse().ToArray(),
+                    }
+                ),
+                Token
+            );
+        }
+
+        await using var reader = fixture.Services(s.Employee, s.Organization);
+        var reloaded = await reader
+            .GetRequiredService<IPracticalExperience>()
+            .GetAsync(first.Id, null, Token);
+        Assert.Collection(
+            reloaded.Content.Evidence,
+            first => Assert.Equal("First", first.Label),
+            second => Assert.Equal("Second", second.Label)
+        );
+        Assert.Equal("https://example.test/first", reloaded.Content.Evidence[0].Url);
+        Assert.Null(reloaded.Content.Evidence[1].Url);
+        Assert.Equal("Keep text", reloaded.Content.Evidence[1].SuppliedText);
+        Assert.Equal(first.Content.StartsOn, reloaded.Content.StartsOn);
+        Assert.Equal(first.Content.EndsOn, reloaded.Content.EndsOn);
+        Assert.Equal(6, Assert.Single(reloaded.Content.Skills).ActiveMonths);
+    }
+
+    [Fact]
     public async Task PracticalExperience_PersonWideReadershipAndTenantBoundary_RechecksAssignmentsAndCsrf()
     {
         var s = await SetupAsync();
