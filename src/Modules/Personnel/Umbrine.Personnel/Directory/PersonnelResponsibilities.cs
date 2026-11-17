@@ -10,6 +10,20 @@ internal sealed class PersonnelResponsibilities(
     IOrganizationMemberDirectory members
 ) : IPersonnelResponsibilities
 {
+    public async Task<IReadOnlyList<Guid>> ListResponsiblePersonIdsAsync(
+        Guid userId,
+        CancellationToken cancellationToken
+    )
+    {
+        if (await members.FindAsync(userId, cancellationToken) is not { IsActive: true })
+            return [];
+        return await db
+            .People.AsNoTracking()
+            .Where(x => x.RecordedProfile != null && x.ResponsibleHrUserIds.Contains(userId))
+            .Select(x => x.Id)
+            .ToArrayAsync(cancellationToken);
+    }
+
     public async Task<bool> IsResponsibleHrAsync(
         Guid personId,
         Guid userId,

@@ -41,7 +41,12 @@ export function PerformanceReviewView({
       </Link>
       <QueryContent state={query} loading={t(($) => $.loading)}>
         {(review) => (
-          <ReviewWorkspace organizationSlug={organizationSlug} review={review} userId={user.id} />
+          <ReviewWorkspace
+            key={`${user.id}:${organizationSlug}:${review.id}`}
+            organizationSlug={organizationSlug}
+            review={review}
+            userId={user.id}
+          />
         )}
       </QueryContent>
     </div>

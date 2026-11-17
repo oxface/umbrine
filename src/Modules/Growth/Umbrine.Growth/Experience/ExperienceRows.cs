@@ -11,22 +11,75 @@ internal sealed class ExperienceRow
     public long Version { get; set; } = 1;
     public bool IsArchived { get; set; }
     public string Title { get; set; } = "";
-    public JsonDocument Content { get; set; } = null!;
+    public string Context { get; set; } = "";
+    public DateOnly StartsOn { get; set; }
+    public DateOnly EndsOn { get; set; }
+    public string Frequency { get; set; } = "";
+    public string Responsibilities { get; set; } = "";
+    private List<ExperienceSkillRow> skills = [];
+    private List<ExperienceEvidenceRow> evidence = [];
+    public IReadOnlyList<ExperienceSkillRow> Skills => skills.AsReadOnly();
+    public IReadOnlyList<ExperienceEvidenceRow> Evidence => evidence.AsReadOnly();
 
-    internal ExperienceDetail Detail()
+    internal void Edit(ExperienceDraft content, IReadOnlyDictionary<string, Guid> skillIds)
     {
-        var content = Content.Deserialize<ExperienceDraft>()!;
-        return new(
-            Id,
-            Version,
-            IsArchived,
-            content,
-            decimal.Round(ExperienceMath.CalendarMonths(content.StartsOn, content.EndsOn), 4)
-        );
+        Title = content.Title.Trim();
+        Context = content.Context;
+        StartsOn = content.StartsOn;
+        EndsOn = content.EndsOn;
+        Frequency = content.Frequency;
+        Responsibilities = content.Responsibilities;
+        skills = content
+            .Skills.Select(
+                (skill, position) =>
+                    new ExperienceSkillRow
+                    {
+                        OrganizationId = OrganizationId,
+                        EntryId = Id,
+                        Position = position,
+                        SkillId = skillIds[skill.SkillSlug],
+                        SkillSlug = skill.SkillSlug,
+                        SkillName = skill.SkillName,
+                        ActiveMonths = skill.ActiveMonths,
+                    }
+            )
+            .ToList();
+        evidence = content
+            .Evidence.Select(
+                (item, position) =>
+                    new ExperienceEvidenceRow
+                    {
+                        OrganizationId = OrganizationId,
+                        EntryId = Id,
+                        Position = position,
+                        Label = item.Label,
+                        Url = item.Url,
+                        SuppliedText = item.SuppliedText,
+                    }
+            )
+            .ToList();
     }
+}
 
-    internal ExperienceSnapshot Snapshot() =>
-        new(Id, Version, Content.Deserialize<ExperienceDraft>()!);
+internal sealed class ExperienceSkillRow
+{
+    public Guid OrganizationId { get; set; }
+    public Guid EntryId { get; set; }
+    public int Position { get; set; }
+    public Guid SkillId { get; set; }
+    public string SkillSlug { get; set; } = "";
+    public string SkillName { get; set; } = "";
+    public decimal ActiveMonths { get; set; }
+}
+
+internal sealed class ExperienceEvidenceRow
+{
+    public Guid OrganizationId { get; set; }
+    public Guid EntryId { get; set; }
+    public int Position { get; set; }
+    public string Label { get; set; } = "";
+    public string? Url { get; set; }
+    public string SuppliedText { get; set; } = "";
 }
 
 internal sealed class ExperiencePolicyRow

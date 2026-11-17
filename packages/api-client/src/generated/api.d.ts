@@ -5112,6 +5112,8 @@ export interface components {
       report: components['schemas']['ReviewCoverageProposal'];
       model: string;
       promptVersion: string;
+      /** Format: int64 */
+      contributionVersion: null | number | string;
     };
     ApplyCandidateBriefProposal: {
       /** Format: int64 */

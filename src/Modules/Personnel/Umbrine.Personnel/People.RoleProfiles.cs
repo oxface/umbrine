@@ -1,5 +1,3 @@
-using System.Text.Json;
-using Microsoft.EntityFrameworkCore;
 using Umbrine.Contracts;
 using Umbrine.Growth.Contracts;
 using Umbrine.Personnel.Contracts;
@@ -83,7 +81,22 @@ internal sealed partial class People : IPersonRoleProfiles
             request.StartsOn,
             request.EndsOn
         );
-        row.RoleAssignments = JsonSerializer.SerializeToDocument(assignments.Append(assignment));
+        row.AddRoleAssignment(
+            new Persistence.PersonRoleAssignmentRow
+            {
+                OrganizationId = row.OrganizationId,
+                PersonId = row.Id,
+                Id = assignment.Id,
+                Position = row.RoleAssignments.Count,
+                ProfileSlug = assignment.Profile.Slug,
+                ProfileRevision = assignment.Profile.Revision,
+                ProfileName = assignment.Profile.Name,
+                JobTitle = assignment.JobTitle,
+                CareerLevel = assignment.CareerLevel,
+                StartsOn = assignment.StartsOn,
+                EndsOn = assignment.EndsOn,
+            }
+        );
         row.Version++;
         StageHistoryEntry(
             row,
@@ -115,9 +128,7 @@ internal sealed partial class People : IPersonRoleProfiles
         if (assignment.EndsOn != null || request.EndsOn < assignment.StartsOn)
             throw new PersonnelValidationException("personnel.role.invalid");
         assignment = assignment with { EndsOn = request.EndsOn };
-        row.RoleAssignments = JsonSerializer.SerializeToDocument(
-            assignments.Select(x => x.Id == assignmentId ? assignment : x)
-        );
+        row.RoleAssignments.Single(x => x.Id == assignmentId).EndsOn = request.EndsOn;
         row.Version++;
         StageHistoryEntry(
             row,
@@ -130,7 +141,19 @@ internal sealed partial class People : IPersonRoleProfiles
     }
 
     private static PersonRoleAssignments Roles(Persistence.PersonRow row) =>
-        new(row.Version, row.RoleAssignments.Deserialize<PersonRoleAssignment[]>()!);
+        new(
+            row.Version,
+            row.RoleAssignments.OrderBy(x => x.Position)
+                .Select(x => new PersonRoleAssignment(
+                    x.Id,
+                    new(x.ProfileSlug, x.ProfileRevision, x.ProfileName),
+                    x.JobTitle,
+                    x.CareerLevel,
+                    x.StartsOn,
+                    x.EndsOn
+                ))
+                .ToArray()
+        );
 
     private async Task RequireRoleAssignmentAsync(CancellationToken cancellationToken)
     {

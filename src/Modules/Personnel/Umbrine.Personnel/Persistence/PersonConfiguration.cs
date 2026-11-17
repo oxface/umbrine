@@ -40,7 +40,15 @@ internal sealed class PersonConfiguration : IEntityTypeConfiguration<PersonRow>
             .IsUnique()
             .HasDatabaseName("ux_people_linked_account");
         builder.Property(x => x.ResponsibleHrUserIds).HasColumnType("uuid[]");
-        builder.Property(x => x.RoleAssignments).HasColumnType("jsonb");
+        builder
+            .HasMany(x => x.RoleAssignments)
+            .WithOne()
+            .HasForeignKey(x => new { x.OrganizationId, x.PersonId });
+        builder
+            .Navigation(x => x.RoleAssignments)
+            .HasField("roleAssignments")
+            .UsePropertyAccessMode(PropertyAccessMode.Field)
+            .AutoInclude();
         builder.Property(x => x.Version).IsConcurrencyToken();
     }
 }

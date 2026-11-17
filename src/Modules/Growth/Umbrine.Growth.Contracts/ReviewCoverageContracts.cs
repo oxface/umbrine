@@ -57,7 +57,8 @@ public sealed record AppliedReviewCoverage(
     ReviewCoverageContext Source,
     ReviewCoverageProposal Report,
     string Model,
-    string PromptVersion
+    string PromptVersion,
+    long? ContributionVersion
 );
 
 public sealed record ReviewExperienceProposal(

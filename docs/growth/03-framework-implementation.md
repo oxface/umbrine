@@ -24,7 +24,8 @@ engine. Manual framework operations require no inference.
 Skills have stable identities and public slugs, optimistic versions, an editable draft and
 immutable numbered publications. Initial proficiency labels are Basic, Intermediate, Advanced
 and Expert; maintainers can change the labels, descriptions and number of levels. Levels and
-assessable points retain explicit keys and order. A level includes lower-level expectations by
+assessable points retain explicit keys and order. Point keys are unique across all levels in a
+skill revision, so review coverage cannot conflate distinct expectations. A level includes lower-level expectations by
 default; opting out requires an explanation before publication. Optional point-level XP thresholds
 are numeric requirements, not experience calculations or confirmations.
 

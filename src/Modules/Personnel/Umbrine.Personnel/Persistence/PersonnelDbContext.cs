@@ -14,11 +14,20 @@ public sealed class PersonnelDbContext(
     internal Guid RequiredOrganization => Guid.Parse(RequiredOrganizationKey);
     private string RequiredOrganizationKey => tenants.Current.RequireTenant().Value;
     internal DbSet<PersonRow> People => Set<PersonRow>();
+    internal DbSet<PersonRoleAssignmentRow> RoleAssignments => Set<PersonRoleAssignmentRow>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema("personnel");
         modelBuilder.ApplyConfiguration(new PersonConfiguration());
+        modelBuilder.ApplyConfiguration(new PersonRoleAssignmentConfiguration());
+        modelBuilder
+            .Entity<PersonRoleAssignmentRow>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
         modelBuilder
             .Entity<PersonRow>()
             .HasTenantOwnership(
@@ -57,8 +66,11 @@ internal sealed class PersonRow
     public required PersonProfile DraftProfile { get; set; }
     public PersonProfile? RecordedProfile { get; set; }
     public Guid? LinkedUserId { get; set; }
-    public System.Text.Json.JsonDocument RoleAssignments { get; set; } =
-        System.Text.Json.JsonDocument.Parse("[]");
+    private List<PersonRoleAssignmentRow> roleAssignments = [];
+    public IReadOnlyList<PersonRoleAssignmentRow> RoleAssignments => roleAssignments.AsReadOnly();
     public Guid[] ResponsibleHrUserIds { get; set; } = [];
     public long Version { get; set; } = 1;
+
+    internal void AddRoleAssignment(PersonRoleAssignmentRow assignment) =>
+        roleAssignments.Add(assignment);
 }

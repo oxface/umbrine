@@ -33,7 +33,12 @@ internal sealed partial class PerformanceReviews
             conversation.Model,
             await new ReviewDraftTranscript(db, conversation).LastProposalPromptVersionAsync(
                 cancellationToken
-            )
+            ),
+            input
+                .Review.Contributions.SingleOrDefault(x =>
+                    x.ParticipantId == conversation.ParticipantId && x.SubmittedAt is null
+                )
+                ?.Version
         );
         db.ReviewCoverageReports.Add(
             new()
@@ -59,26 +64,29 @@ internal sealed partial class PerformanceReviews
         CancellationToken cancellationToken
     )
     {
-        var visibleParticipants = review
+        var visibleContributions = review
             .Contributions.Where(x => x.SubmittedAt is not null)
-            .Select(x => x.ParticipantId)
-            .Distinct()
             .ToArray();
-        var rows = await db
-            .ReviewCoverageReports.AsNoTracking()
-            .Where(x =>
-                x.ReviewId == review.Id
-                && (
-                    x.ParticipantId != null
-                        && (
-                            x.OwnerId == userId
-                            || visibleParticipants.Contains(x.ParticipantId.Value)
-                        )
-                    || x.ParticipantId == null && canSeeCombined
+        var visibleVersions = visibleContributions
+            .GroupBy(x => x.ParticipantId)
+            .Select(group => new { ParticipantId = group.Key, Version = group.Max(x => x.Version) })
+            .ToArray();
+        var reports = db.ReviewCoverageReports.AsNoTracking().Where(x => x.ReviewId == review.Id);
+        var admitted = reports.Where(x =>
+            x.ParticipantId != null && x.OwnerId == userId
+            || x.ParticipantId == null && canSeeCombined
+        );
+        foreach (var visible in visibleVersions)
+            admitted = admitted.Union(
+                reports.Where(x =>
+                    x.ParticipantId == visible.ParticipantId
+                    && x.Content.RootElement.GetProperty("ContributionVersion").GetInt64()
+                        <= visible.Version
                 )
-            )
-            .OrderBy(x => x.Id)
-            .ToArrayAsync(cancellationToken);
+            );
+
+        // Admit the analyzed revision in SQL before reading its retained private material.
+        var rows = await admitted.OrderBy(x => x.Id).ToArrayAsync(cancellationToken);
         return rows.Select(row =>
             {
                 var report = row.Content.Deserialize<AppliedReviewCoverage>()!;

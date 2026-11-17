@@ -6,6 +6,157 @@ namespace Umbrine.IntegrationTests;
 
 public sealed partial class GrowthPerformanceReviewTests
 {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Unit_AddedReviewScope_ReopensCompletedContributionsAndPreservesSubmissions(
+        bool replaceExisting
+    )
+    {
+        var s = await SetupAsync();
+        var review = await StartAsync(s);
+        await AssessAsync(s, review.Id, Content(s, "Original full skill assessment"));
+        await using var hr = fixture.Services(s.Hr, s.Organization);
+        var skills = hr.GetRequiredService<ISkills>();
+        var extra = await skills.CreateAsync(Token);
+        extra = await skills.SaveDraftAsync(
+            extra.Slug,
+            new(
+                new(
+                    "Additional ability",
+                    "",
+                    "",
+                    [
+                        new(
+                            "basic",
+                            "Demonstrated",
+                            "",
+                            [new("practice", "Demonstrate the added ability", null)]
+                        ),
+                    ]
+                ),
+                extra.Version
+            ),
+            Token
+        );
+        await skills.PublishAsync(extra.Slug, extra.Version, Token);
+        var service = hr.GetRequiredService<IPerformanceReviews>();
+        review = await service.GetAsync(review.Id, Token);
+        var selections = replaceExisting
+            ? new ReviewSkillSelection[] { new(extra.Slug, 1, "basic", []) }
+            : [.. review.Preparation.Skills, new(extra.Slug, 1, "basic", [])];
+        review = await service.ChangeScopeAsync(
+            review.Id,
+            new(review.Version, selections, "Assess the newly selected ability"),
+            Token
+        );
+        Assert.Equal(PerformanceReviewState.Assessing, review.State);
+        Assert.All(
+            review.Participants.Where(x => x.IsActive),
+            participant =>
+            {
+                Assert.True(participant.NeedsRevision);
+                Assert.Equal([extra.Slug], participant.RequestedSkills);
+            }
+        );
+        Assert.All(
+            review.Contributions.Where(x => x.SubmittedAt != null),
+            contribution =>
+            {
+                Assert.Equal(s.Skill, Assert.Single(contribution.Scope).SkillSlug);
+                Assert.Equal(
+                    "Original full skill assessment",
+                    Assert.Single(contribution.Content.Skills).Narrative
+                );
+            }
+        );
+
+        var addedFinding = Assert.Single(Content(s, "New ability observed").Skills) with
+        {
+            SkillSlug = extra.Slug,
+        };
+        var content = new ReviewContributionContent(
+            replaceExisting
+                ? [addedFinding]
+                : [.. Content(s, "Original full skill assessment").Skills, addedFinding],
+            "Reconsidered the extended scope"
+        );
+        await AssessAsync(s, review.Id, content);
+        review = await CloseAsync(s, review.Id, content);
+        Assert.Equal(PerformanceReviewState.Closed, review.State);
+    }
+
+    [Fact]
+    public async Task Unit_RemovedReviewScope_PreservesCompletedUnrelatedWork()
+    {
+        var s = await SetupAsync();
+        var review = await StartAsync(s);
+        await using var hr = fixture.Services(s.Hr, s.Organization);
+        var skills = hr.GetRequiredService<ISkills>();
+        var extra = await skills.CreateAsync(Token);
+        extra = await skills.SaveDraftAsync(
+            extra.Slug,
+            new(
+                new(
+                    "Removable ability",
+                    "",
+                    "",
+                    [
+                        new(
+                            "basic",
+                            "Demonstrated",
+                            "",
+                            [new("practice", "Demonstrate the removable ability", null)]
+                        ),
+                    ]
+                ),
+                extra.Version
+            ),
+            Token
+        );
+        await skills.PublishAsync(extra.Slug, extra.Version, Token);
+        var service = hr.GetRequiredService<IPerformanceReviews>();
+        review = await service.ChangeScopeAsync(
+            review.Id,
+            new(
+                review.Version,
+                [.. review.Preparation.Skills, new(extra.Slug, 1, "basic", [])],
+                "Extend the scope"
+            ),
+            Token
+        );
+        var content = Content(s, "Retained assessment");
+        await AssessAsync(
+            s,
+            review.Id,
+            content with
+            {
+                Skills =
+                [
+                    .. content.Skills,
+                    Assert.Single(content.Skills) with
+                    {
+                        SkillSlug = extra.Slug,
+                    },
+                ],
+            }
+        );
+        review = await service.GetAsync(review.Id, Token);
+        review = await service.ChangeScopeAsync(
+            review.Id,
+            new(review.Version, [new(s.Skill, 1, "basic", [])], "Remove unrelated scope"),
+            Token
+        );
+        Assert.Equal(PerformanceReviewState.Consolidating, review.State);
+        Assert.All(review.Participants, participant => Assert.False(participant.NeedsRevision));
+        Assert.All(
+            review.Contributions.Where(x => x.SubmittedAt != null),
+            contribution => Assert.Equal(2, contribution.Scope.Count)
+        );
+        review = await CloseAsync(s, review.Id, content);
+        Assert.Equal(PerformanceReviewState.Closed, review.State);
+    }
+
     [Fact]
     public async Task PerformanceReview_AddAndRetireAssessor_PreservesOriginalAssignmentsAndChecksLiveAuthority()
     {

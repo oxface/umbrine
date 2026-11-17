@@ -49,7 +49,12 @@ export function useRecordEditor<R extends { version: string | number | bigint },
   const save = useMutation({
     meta: { errorDisplay: 'inline' },
     mutationFn: (snapshot: V) => saveRecord(snapshot, record),
-    onSuccess: acknowledge,
+    onSuccess: (result: R, snapshot: V) => {
+      // Accept canonical server values only when the submitted fields have no newer edits.
+      if (replaceEqualDeep(snapshot, form.state.values) === snapshot)
+        setReplacement(valuesOf(result));
+      return acknowledge(result);
+    },
   });
   const replaceFromSavedRecord = async (result: R) => {
     setReplacement(valuesOf(result));

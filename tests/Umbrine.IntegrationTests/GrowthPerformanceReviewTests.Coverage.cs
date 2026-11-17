@@ -8,6 +8,87 @@ namespace Umbrine.IntegrationTests;
 public sealed partial class GrowthPerformanceReviewTests
 {
     [Fact]
+    public async Task Unit_ReturnedSelfCoverage_WaitsForRevisedSubmissionDisclosure()
+    {
+        var s = await SetupAsync();
+        await fixture.SetInferenceLimit(s.Organization.ToString("D"), 1000, 100000000);
+        var review = await StartAsync(s, selfAssessment: true);
+        var self = review.Participants.Single(x => x.Person.UserId == s.Employee);
+        review = await SaveAsync(s, s.Employee, review.Id, self.Id, Content(s, "Original account"));
+        await using var employee = fixture.Services(s.Employee, s.Organization);
+        var assistant = employee.GetRequiredService<IPerformanceReviewAssistance>();
+        var check = await assistant.GenerateAsync(
+            review.Id,
+            new(ReviewAssistanceKind.SelfCoverage, self.Id, "Check my account", review.Version),
+            Token
+        );
+        review = await assistant.AdoptAsync(
+            review.Id,
+            check.Id,
+            new(check.Version, review.Version),
+            Token
+        );
+        var originalReport = Assert.Single(review.CoverageReports!).Id;
+        review = await SubmitAsync(s, s.Employee, review, self.Id);
+        Assert.Equal(
+            originalReport,
+            Assert.Single((await GetAsync(s, s.First, review.Id)).CoverageReports!).Id
+        );
+
+        await using var hr = fixture.Services(s.Hr, s.Organization);
+        var reviews = hr.GetRequiredService<IPerformanceReviews>();
+        review = await reviews.ReturnAsync(
+            review.Id,
+            new(review.Version, [self.Id], [s.Skill], "Clarify this work"),
+            Token
+        );
+        review = await SaveAsync(
+            s,
+            s.Employee,
+            review.Id,
+            self.Id,
+            Content(s, "Private revised account")
+        );
+        check = await assistant.GenerateAsync(
+            review.Id,
+            new(
+                ReviewAssistanceKind.SelfCoverage,
+                self.Id,
+                "Check revised account",
+                review.Version
+            ),
+            Token
+        );
+        review = await assistant.AdoptAsync(
+            review.Id,
+            check.Id,
+            new(check.Version, review.Version),
+            Token
+        );
+        Assert.Equal(2, review.CoverageReports!.Count);
+        var assessor = await GetAsync(s, s.First, review.Id);
+        Assert.Equal(originalReport, Assert.Single(assessor.CoverageReports!).Id);
+        Assert.DoesNotContain("Private revised account", JsonSerializer.Serialize(assessor));
+
+        // An additional save makes the report outdated, but it remains attached to this revision's release.
+        review = await SaveAsync(
+            s,
+            s.Employee,
+            review.Id,
+            self.Id,
+            Content(s, "Final revised account")
+        );
+        review = await SubmitAsync(s, s.Employee, review, self.Id);
+        assessor = await GetAsync(s, s.First, review.Id);
+        Assert.Equal(2, assessor.CoverageReports!.Count);
+        Assert.Contains(
+            "Private revised account",
+            JsonSerializer.Serialize(assessor.CoverageReports)
+        );
+        Assert.All(assessor.CoverageReports!, report => Assert.True(report.IsOutdated));
+    }
+
+    [Fact]
     public async Task ReviewCoverage_PrivateSelfCheckAndExplicitAttachment_RetainsStagePrivacyAndNeverSubmits()
     {
         var s = await SetupAsync();
