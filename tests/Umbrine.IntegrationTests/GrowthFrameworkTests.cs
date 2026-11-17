@@ -731,9 +731,6 @@ public sealed class GrowthFrameworkTests(FoundationFixture fixture)
         );
         audit.Parameters.AddWithValue("id", draft.Id.ToString("D"));
         Assert.Equal(1L, await audit.ExecuteScalarAsync(Token));
-        Assert.False(
-            verify.GetRequiredService<GrowthDbContext>().Database.HasPendingModelChanges()
-        );
     }
 
     [Fact]

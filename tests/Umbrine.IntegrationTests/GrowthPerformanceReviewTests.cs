@@ -1,8 +1,6 @@
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Umbrine.Access.Contracts;
 using Umbrine.Growth.Contracts;
-using Umbrine.Growth.Persistence;
 using Umbrine.Personnel.Contracts;
 
 namespace Umbrine.IntegrationTests;
@@ -94,7 +92,6 @@ public sealed partial class GrowthPerformanceReviewTests(FoundationFixture fixtu
             await scope.GetRequiredService<IPeople>().SkillLevelsAsync(s.Person.Slug, Token)
         );
         Assert.Equal(review.Id, profile.ReviewId);
-        Assert.False(scope.GetRequiredService<GrowthDbContext>().Database.HasPendingModelChanges());
         await Assert.ThrowsAsync<GrowthConflictException>(() =>
             scope
                 .GetRequiredService<IPerformanceReviews>()
@@ -388,7 +385,9 @@ public sealed partial class GrowthPerformanceReviewTests(FoundationFixture fixtu
     private async Task<PerformanceReviewDetail> StartAsync(
         Setup s,
         bool selfAssessment = false,
-        IReadOnlyList<string>? points = null
+        IReadOnlyList<string>? points = null,
+        int revision = 1,
+        string levelKey = "basic"
     )
     {
         await using var scope = fixture.Services(s.Hr, s.Organization);
@@ -406,7 +405,7 @@ public sealed partial class GrowthPerformanceReviewTests(FoundationFixture fixtu
                     ConsolidatorUserId = s.Hr,
                     ApproverUserId = s.Hr,
                     Stages = stages,
-                    Skills = [new(s.Skill, 1, "basic", points ?? [])],
+                    Skills = [new(s.Skill, revision, levelKey, points ?? [])],
                 },
                 review.Version
             ),

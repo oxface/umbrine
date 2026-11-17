@@ -1,4 +1,5 @@
 using Umbrine.Growth.Contracts;
+using Umbrine.Growth.Framework;
 
 namespace Umbrine.Growth.Assistance;
 
@@ -46,14 +47,8 @@ public static class CoverageRules
         string? pointKey = null
     )
     {
-        var level = skill.Levels.Single(x => x.Key == levelKey);
-        var included =
-            pointKey is not null
-            || !level.IncludesLowerLevels
-            || !string.IsNullOrWhiteSpace(level.LowerLevelExceptions)
-                ? new[] { level }
-                : skill.Levels.TakeWhile(x => x.Key != level.Key).Append(level).ToArray();
-        return included
+        return SkillRequirements
+            .ForLevel(skill.Levels, levelKey, pointKey)
             .SelectMany(current =>
             {
                 var points = pointKey is null

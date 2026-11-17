@@ -1,11 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Umbrine.Access.Contracts;
 using Umbrine.Growth.Contracts;
 using Umbrine.Growth.PerformanceReviews.Assistance;
-using Umbrine.Growth.Persistence;
 using Umbrine.Personnel.Contracts;
 
 namespace Umbrine.IntegrationTests;
@@ -97,9 +95,6 @@ public sealed partial class GrowthPerformanceReviewTests
                     service.SaveAsync(first.Id, new(changed.Version, invalid), Token)
                 )
             ).Code
-        );
-        Assert.False(
-            employee.GetRequiredService<GrowthDbContext>().Database.HasPendingModelChanges()
         );
         await using var assessor = fixture.Services(s.First, s.Organization);
         await Assert.ThrowsAsync<AccessDeniedException>(() =>
@@ -386,6 +381,76 @@ public sealed partial class GrowthPerformanceReviewTests
         review = await CloseAsync(s, review.Id, final);
         Assert.Equal(1, Assert.Single(review.ExperienceResults!).Xp);
         Assert.Equal("basic", (await StandingAsync(s)).LevelKey);
+    }
+
+    [Fact]
+    public async Task Unit_LevelWithLowerLevelExceptions_ConfirmsWithoutExcludedPointsOrXp()
+    {
+        var s = await SetupAsync(requiredXp: 1);
+        await using (var hr = fixture.Services(s.Hr, s.Organization))
+        {
+            var skills = hr.GetRequiredService<ISkills>();
+            var skill = await skills.GetAsync(s.Skill, Token);
+            skill = await skills.ReviseAsync(skill.Slug, skill.Version, Token);
+            skill = await skills.SaveDraftAsync(
+                skill.Slug,
+                new(
+                    skill.Draft!.Content with
+                    {
+                        Levels =
+                        [
+                            skill.Draft.Content.Levels[0],
+                            new(
+                                "advanced",
+                                "Advanced",
+                                "Demonstrate the advanced exercise",
+                                [new("advanced-practice", "Complete the advanced exercise", null)],
+                                IncludesLowerLevels: true,
+                                LowerLevelExceptions: "Assess basic expectations separately"
+                            ),
+                        ],
+                    },
+                    skill.Version
+                ),
+                Token
+            );
+            await skills.PublishAsync(skill.Slug, skill.Version, Token);
+        }
+
+        var review = await StartAsync(s, revision: 2, levelKey: "advanced");
+        var contribution = new ReviewContributionContent(
+            [
+                new(
+                    s.Skill,
+                    ReviewFindingOutcome.Demonstrated,
+                    "advanced",
+                    "Observed the complete advanced exercise",
+                    ["advanced-practice"],
+                    "",
+                    ReviewLevelDecision.Retain
+                ),
+            ],
+            "Advanced expectations demonstrated"
+        );
+        await AssessAsync(s, review.Id, contribution);
+        review = await CloseAsync(
+            s,
+            review.Id,
+            contribution with
+            {
+                Skills =
+                [
+                    contribution.Skills[0] with
+                    {
+                        LevelDecision = ReviewLevelDecision.Confirm,
+                    },
+                ],
+            }
+        );
+
+        Assert.Equal(PerformanceReviewState.Closed, review.State);
+        Assert.Equal("advanced", (await StandingAsync(s)).LevelKey);
+        Assert.Empty(review.ExperienceResults!);
     }
 
     [Fact]

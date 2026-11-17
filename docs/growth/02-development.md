@@ -90,6 +90,12 @@ Objective acceptance, accepted point findings and officially confirmed skill lev
 
 ## Rubric coverage
 
+All consumers use the published inheritance choice consistently. Opting out of lower-level
+requirements excludes both lower-level rubric points and their numeric XP gates from that level;
+planning, coverage, level confirmation and XP views must agree on the applicable requirements.
+Written lower-level exceptions require human interpretation; they do not automatically include
+every lower-level point or its XP threshold. A selected point applies only to its own level.
+
 A roadmap can plan coverage of all or selected points within a skill-level rubric. An objective can target points from one or more rubrics, including different skills. One objective may address several points, and one point may require work across several objectives or activities. Planned activities and evidence expectations explain how the employee intends to address those points.
 
 An eligible roadmap assessor records which points the evidence demonstrates and which remain gaps. Existing judgments can be reused under the [assessment reuse rules](#assessment-reuse). The [completion rules](#completion-claims) distinguish those judgments from completion of the objective's agreed work.
@@ -197,4 +203,19 @@ Checks remain author-private unless their report and analyzed saved material are
 
 ## Open questions
 
-Detailed framework/tag-maintenance and baseline-confirmation permissions, assessment-capability maintenance, formal-review assessor eligibility, submission/return mechanics, reopening accepted work, comparison and carry-forward of changed requirements, XP conversion configuration, detailed mentor/coordinator permissions and module contracts remain focused design. Objective-approver independence/account eligibility, [roadmap-assessor access scope](#objective-approver-access), [mentor's wider roadmap readership](#mentor-access) and [coordinator overview with separate content readership](#coordinator-access) are agreed. Any special coordination policy for PIP-linked development work requires separate consideration under the [Personnel PIP rules](../personnel/02-performance-improvement.md); PIP case authority remains separate. Roadmap/objective drafting and explicit-request completion-claim review assistance are required for release. Detailed completion checks remain under review through [release scope](../release-scope.md); additional AI use cases require separate scope decisions.
+Independent historical-baseline confirmation authority, advisory assessment-capability maintenance,
+joint cancellation initiation/confirmation, reopening accepted work and deliberate carry-forward
+against changed requirements remain design work. Detailed notification/reminder timing, preferences
+and the cross-module Employee inbox remain with [personal work](../platform/02-personal-work.md).
+Target-profile/tag authoring assistance, technology profiles and project/time integration retain their
+[scope boundaries](02-first-use-scope.md).
+
+Current framework, mentor/reader, coordinator and roadmap-assessor permissions and source/version
+checks are recorded in the implementation guides. Formal review eligibility, returns and source
+adoption follow [native PPR](03-performance-reviews-implementation.md); broader coordination and
+source ingestion remain with the [review questions](02-reviews.md#open-questions). PIP-linked
+coordination requires separate consideration under [Personnel PIP rules](../personnel/02-performance-improvement.md).
+
+Required roadmap/objective drafting and completion-claim assistance are implemented. Their
+usefulness and business acceptance remain deferred until real-life use; additional AI workflows
+need separate scope decisions under [release scope](../release-scope.md).

@@ -1,6 +1,8 @@
-# First Personnel implementation
+# Personnel profile and responsibility implementation
 
-Delivered increment, 27 October 2026. This implements basic person profiles and explicit organization-wide Personnel permissions. [People behavior](02-people-and-relationships.md) owns the broader business direction. Explicit manual account linking and responsible-HR assignments were added on 28 October 2026; company relationships and onboarding remain subsequent slices.
+Personnel supplies basic profiles, explicit account links, responsible-HR assignments and
+organization-scoped permissions. [People behavior](02-people-and-relationships.md) owns broader
+company relationships; onboarding/offboarding and probation remain future workflows.
 
 ## Observable workflow
 
@@ -104,16 +106,16 @@ Names, role labels and relationship descriptions are searchable. Unknown or unav
 filters fall back to All roles. This is local filtering over an organization-scoped response;
 server search/paging and project/mentor relationships remain future owning-module work.
 
-It waits
-for draft persistence and prevents overlapping profile/account/HR commands. Conflicts preserve
+The editor waits for draft persistence and prevents overlapping profile/account/HR commands. Conflicts preserve
 the current view and offer an explicit refresh; they never overwrite a newer aggregate version.
 Suspension retains responsibility and history, shows the member as unavailable, and prevents a
 new assignment. A coordinator can remove a retained inactive assignment. Role or permission
 revocation is enforced on the next protected operation, without token renewal.
 
-Review/onboarding/PIP start permissions and their employee-specific HR predicates belong to
-those future process implementations. This slice does not implement process initiation or a
-substitute authorization engine.
+Growth uses the narrow `IPersonnelResponsibilities` contract to check assigned-HR authority for
+[native PPR](../growth/03-performance-reviews-implementation.md#authority-and-visibility). Personnel
+retains responsibility ownership; review preparation/initiation needs its separate Growth permissions.
+Onboarding and PIP initiation remain future owning-process work.
 
 ## Hosts and frontend
 
@@ -121,8 +123,7 @@ The customer Server composes Personnel endpoints under the existing admitted, ca
 
 ### People collection
 
-On 28 October 2026 the operations-table layout became the production People collection.
-It uses only the current summary fields: person name, profile state (Draft/Registered) and
+The People collection uses the current summary fields: person name, profile state (Draft/Registered) and
 unapplied draft changes. Search matches the displayed name, including the untitled fallback;
 state and changes filters combine. No people-list email, employment status, department or HR
 assignment is inferred from the prototype fixtures. Create remains an explicit Manage-only
@@ -146,11 +147,9 @@ criteria stay visible even if their controls are unpinned. Hiding the sorted fie
 ordering. Preferences control presentation and never grant access; a failed/revoked list request
 hides previously cached results and shows an error/retry state.
 
-The retired synthetic A/B/C lab has been removed from application code, query switches and
-launch commands. The [research note](../architecture/03-structure-and-stack.md)
-retains the comparison/verdict. Each production row/card now has an explicit right-edge Open
-link in addition to its person name. Both are ordinary links to the same profile and preserve
-normal browser navigation. Accessible link labels include the person name.
+Each row/card has an explicit right-edge Open link in addition to its person name. Both are
+ordinary links to the same profile and preserve normal browser navigation. Accessible link labels
+include the person name.
 
 Visible copy, column/status labels, audit descriptions, save states and confirmations now use
 the typed frontend [i18n runtime](../architecture/03-ui-and-calendar.md#language-contracts).

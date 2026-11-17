@@ -13,6 +13,7 @@ import { planningGap } from './planning-gap';
 import { roadmapApi, type Baseline, type Requirement } from './api';
 import { sharedRoadmapsApi } from '../mentoring/api';
 import { reviewApi } from '../objective-reviews/api';
+import { requirementLevels } from '../framework/skill-requirements';
 
 export function SkillMapping({
   organizationSlug,
@@ -206,11 +207,10 @@ export function SkillReference({
   const source = query.error ? undefined : query.data?.content;
   const level = source?.levels.find((item) => item.key === requirement.levelKey);
   const point = level?.points.find((item) => item.key === requirement.pointKey);
-  const lower = level?.includesLowerLevels
-    ? (source?.levels.slice(
-        0,
-        source.levels.findIndex((item) => item.key === level.key),
-      ) ?? [])
+  const lower = source
+    ? requirementLevels(source.levels, requirement.levelKey, requirement.pointKey).filter(
+        (item) => item.key !== requirement.levelKey,
+      )
     : [];
   const label = query.isPending
     ? t(($) => $.loading)

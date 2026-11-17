@@ -1,8 +1,7 @@
 # Shared Hiring authoring composition
 
-Implemented 1 November 2026. Criterion, Opening type and Opening authoring compose the same
-`CriterionDraftingSteps`. This replaces the nested `DraftCriterion` tool, in-memory result
-cache, modified output schemas and response-rewriting middleware.
+Criterion, Opening type and Opening authoring compose the same `CriterionDraftingSteps`. Native
+flat graph composition retains typed results, separate agent sessions and explicit human adoption.
 
 ## Ownership and typed flow
 
@@ -84,15 +83,10 @@ does not make provider calls exactly once. A failed scoped execution is discarde
 
 MAF 1.26.0 also supports `BindAsExecutor` for native nested workflows, but it is deliberately not
 used here. Its workflow host retains an in-memory child checkpoint manager and serializes that
-manager into parent checkpoints. The initial nested composition made the disposable integration
-database grow to 991 MB after several refinement turns and took over three minutes to reach the
-seventh-turn assertion. A second probe used just one child containing the flat Criterion batch;
-both 26-turn test cases completed in about 23 seconds total. The Opening type checkpoint reached
-1,733,938 JSON characters for the same small fixture, exceeding its 524,288-character regression
-ceiling. One level is functional and much cheaper than three; it still retains child history
-inside parent state. Flat executor composition avoids nesting checkpoint histories while
-retaining shared code. This is a pinned implementation observation, not a general rejection of
-MAF sub-workflows. The compaction regression bounds checkpoint size for its fixed small fixture.
+manager into parent checkpoints. Retaining child checkpoint histories inside parent state amplifies checkpoint size across
+refinements. Flat executor composition avoids that amplification while retaining shared code.
+This is a pinned MAF implementation constraint rather than a general rejection of sub-workflows;
+the compaction regression bounds checkpoint size for its fixed small fixture.
 
 The assembled proposal enters the native typed human-review request directly. No code changes
 the agent's messages, raw transport response or streaming events to attach rubric content. Human
@@ -115,9 +109,8 @@ application logic or substitute a second payload model. EF uses its native track
 materialization; no value converter or manual JSON serializer is involved. Ordinary callers cannot
 mutate tracked content through returned collections. Both save guards still inspect nested edits.
 
-The earlier `DirectAuthoringValues` metadata migration remains in history. The later relational
-business migration changes business storage; conversation document mappings retain the native
-encapsulated-collection pattern described here.
+Business storage is relational; versioned conversation documents retain the native encapsulated-collection
+pattern described here.
 
 Current workflow definitions are `criterion-authoring-v8`, `opening-type-authoring-v4` and
 `opening-authoring-v5`. The parent versions changed because assembly now sends directly to the

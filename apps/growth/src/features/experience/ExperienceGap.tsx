@@ -3,6 +3,7 @@ import { useAccount } from '@umbrine/auth';
 import { useTranslation } from '@umbrine/i18n';
 import type { components } from '@umbrine/api-client/schema';
 import { experienceApi, experienceKey } from './api';
+import { requirementLevels } from '../framework/skill-requirements';
 type Skill = components['schemas']['SkillDraft'];
 export function ExperienceGap({
   organizationSlug,
@@ -21,17 +22,13 @@ export function ExperienceGap({
 }) {
   const { user } = useAccount();
   const { t } = useTranslation('experience');
-  const index = rubric.levels.findIndex((level) => level.key === levelKey);
-  const level = rubric.levels[index];
-  const required = level
-    ? Math.max(
-        0,
-        ...(level.includesLowerLevels ? rubric.levels.slice(0, index + 1) : [level])
-          .flatMap((l) => l.points)
-          .filter((point) => !pointKey || point.key === pointKey)
-          .map((point) => Number(point.requiredXp ?? 0)),
-      )
-    : 0;
+  const required = Math.max(
+    0,
+    ...requirementLevels(rubric.levels, levelKey, pointKey)
+      .flatMap((level) => level.points)
+      .filter((point) => !pointKey || point.key === pointKey)
+      .map((point) => Number(point.requiredXp ?? 0)),
+  );
   const query = useQuery({
     queryKey: [...experienceKey(user.id, organizationSlug), personSlug ?? 'own', 'workspace'],
     queryFn: () => experienceApi.workspace(organizationSlug, personSlug),

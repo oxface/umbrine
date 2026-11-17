@@ -1,10 +1,10 @@
 # Mentoring assignments and shared roadmaps
 
-This increment adds the access foundation for the [employee–mentor loop](02-first-internal-journey.md).
+Person-wide assignments provide readership for the [employee–mentor loop](02-first-use-scope.md#employee-and-mentor-development-journey).
 Coordinators assign multiple mentors/readers, employees can inspect their participants, and assigned
-people can follow saved roadmaps. The [objective-review increment](03-objective-review-implementation.md) adds separate roadmap assessor assignments, agreement and completion claims. Formal feedback publication belongs to [native PPR](03-performance-reviews-implementation.md),
-and private assistance to the [objective](03-objective-assistance-implementation.md) and
-[planning](03-planning-assistance-implementation.md) workflows. Independent historical
+people can follow saved roadmaps. The [objective-review workflow](03-roadmaps-implementation.md#roadmap-assessor-authority) adds separate roadmap assessor assignments, agreement and completion claims. Formal feedback publication belongs to [native PPR](03-performance-reviews-implementation.md),
+and private assistance to the [objective](03-assistance-implementation.md#objective-drafting-and-claim-coverage) and
+[planning](03-assistance-implementation.md#planning-and-skill-drafts) workflows. Independent historical
 starting-level confirmation remains separate future work.
 Self-completion and starting levels retain their provisional meanings.
 
@@ -18,7 +18,7 @@ independent of the plan/objective versions, so assignment edits do not conflict 
 
 A participant records its kind (Mentor or Reader), explicit account ID, linked Personnel person ID
 and retained display name. New assignments require another active organization member with an applied,
-linked Personnel profile. Both kinds are read-only in this increment; neither grants objective approval.
+linked Personnel profile. Both kinds are read-only; neither grants objective approval.
 One employee can have several of each, including a person participating in both capacities. Duplicate
 assignments of the same kind are idempotent after checking the expected version and current link.
 
@@ -30,7 +30,7 @@ active membership and the current account/person association determine usable ac
 Accepted changes update the set and append attributable full snapshots in one transaction. Optimistic
 conflicts preserve the newer set. Removing a participant removes that current relationship, retaining
 prior snapshots. The module-owned migration, runtime grants, tenant query filters and save guards cover
-both new entities. Runtime history remains append-only.
+both entities. Runtime history remains append-only.
 
 ## Permission and resource checks
 

@@ -14,6 +14,7 @@ import { useUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
 import { reviewApi, type Review, type FindingDraft } from './api';
 import { RequirementFindings } from './RequirementFindings';
 import { AgreementSnapshot, ClaimSnapshot } from './ReviewHistory';
+import { requirementLevels } from '../framework/skill-requirements';
 
 export function ReviewDecision({
   organizationSlug,
@@ -137,15 +138,8 @@ export function ReviewDecision({
           other.skillSlug === requirement.skillSlug && other.revision === requirement.revision,
       );
       const source = sources[index]?.data?.content;
-      const indexOfLevel =
-        source?.levels.findIndex((level) => level.key === requirement.levelKey) ?? -1;
-      const selected = source?.levels[indexOfLevel];
-      const levels = selected
-        ? !requirement.pointKey &&
-          selected.includesLowerLevels &&
-          !selected.lowerLevelExceptions.trim()
-          ? source!.levels.slice(0, indexOfLevel + 1)
-          : [selected]
+      const levels = source
+        ? requirementLevels(source.levels, requirement.levelKey, requirement.pointKey)
         : [];
       return levels.flatMap((level) =>
         level.points

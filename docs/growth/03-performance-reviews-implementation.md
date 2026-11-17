@@ -61,6 +61,13 @@ only referenced proof. Provisional roadmap starting levels remain labeled as suc
 underlying private historical documents is not implicit. Review source inclusion grants no access
 to unrelated roadmap history, HR documents or assistant dialogue.
 
+`ReviewSourceSelection.LatestExperience` selects the highest experience-record version independently
+of its end date. `ReviewSourceSelection.ForPreparation` preserves distinct point findings from one
+objective; self-preparation and coverage share that policy. `Framework.SkillRequirements.ForLevel`
+applies cumulative levels and explicit opt-outs to both point coverage and XP thresholds. The
+frontend framework `skill-requirements` helper supplies the same selection semantics to planning,
+XP gaps, objective choices and roadmap previews.
+
 Matching unchanged demonstrated point findings carry coverage without a new sign-off. Conflicting
 findings need current human assessment. Consolidation may explicitly defer unassessed requirements
 with reasons; it cannot invent coverage where no admitted observation or carried finding exists.
@@ -86,7 +93,7 @@ policy-pinned calculations and independent consolidated XP confirmations. Final 
 those outcomes atomically with the review result; numeric XP thresholds also constrain full-level
 confirmation. Applied assistant drafts preserve human XP selections and cannot originate them.
 
-[Review preparation and coverage](03-review-coverage-implementation.md) adds a bulk XP proposal preview and optional, source-pinned self-assessment/consolidation checks. Explicit report attachment follows normal disclosure and never publishes the private conversation.
+[Review preparation and coverage](03-assistance-implementation.md#ppr-recorded-work-preparation-and-coverage) adds a bulk XP proposal preview and optional, source-pinned self-assessment/consolidation checks. Explicit report attachment follows normal disclosure and never publishes the private conversation.
 
 ## Workspace and assistance
 

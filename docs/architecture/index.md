@@ -20,7 +20,8 @@ own their specific behavior and technical specializations.
 The [implementation index](implementation/index.md) routes to setup, agent/evaluation API mechanics,
 persistence and browser verification. [Testing and performance](03-testing-and-performance.md)
 owns suite purpose, resource attribution and the bounded HTTP baseline and further performance diagnostics.
-Application mechanisms stay with [Personnel](../personnel/index.md) and [Hiring](../hiring/index.md).
+Application mechanisms stay with [Personnel](../personnel/index.md), [Hiring](../hiring/index.md)
+and [Growth](../growth/index.md).
 [Delivery status](../coverage.md) distinguishes implemented behavior, pending acceptance and future
 scope. Completed coordination and investigation records are retained in Git rather than in docs.
 

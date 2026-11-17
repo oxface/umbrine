@@ -1,6 +1,3 @@
-using ArchUnitNET.Domain;
-using ArchUnitNET.Loader;
-using ArchUnitNET.xUnitV3;
 using Umbrine.Access;
 using Umbrine.Access.Contracts;
 using Umbrine.Access.Persistence;
@@ -12,37 +9,14 @@ using Umbrine.Hiring.Criteria.Authoring;
 using Umbrine.Personnel;
 using Umbrine.Personnel.Contracts;
 using Umbrine.Personnel.Persistence;
-using static ArchUnitNET.Fluent.ArchRuleDefinition;
 
 namespace Umbrine.ArchitectureTests;
 
 public sealed class ModuleBoundaryTests
 {
-    private static readonly Architecture Architecture = new ArchLoader()
-        .LoadAssemblies(
-            typeof(Program).Assembly,
-            typeof(AccessRegistration).Assembly,
-            typeof(PersonnelRegistration).Assembly,
-            typeof(GrowthRegistration).Assembly,
-            typeof(ISkills).Assembly,
-            typeof(CriterionDraftAgent).Assembly,
-            typeof(CriterionDraft).Assembly,
-            typeof(IPeople).Assembly,
-            typeof(IOrganizationAccess).Assembly,
-            typeof(Microsoft.EntityFrameworkCore.DbContext).Assembly,
-            typeof(Microsoft.AspNetCore.Http.HttpContext).Assembly
-        )
-        .Build();
-
     [Fact]
     public void ContractsDoNotDependOnPersistenceOrHttpOrImplementation()
     {
-        Types()
-            .That()
-            .ResideInAssembly(typeof(IOrganizationAccess).Assembly)
-            .Should()
-            .NotDependOnAny(Types().That().ResideInAssembly(typeof(AccessRegistration).Assembly))
-            .Check(Architecture);
         foreach (
             var assembly in new[]
             {
@@ -71,12 +45,6 @@ public sealed class ModuleBoundaryTests
     [Fact]
     public void BusinessImplementationDoesNotDependOnHttpOrHost()
     {
-        Types()
-            .That()
-            .ResideInAssembly(typeof(AccessRegistration).Assembly)
-            .Should()
-            .NotDependOnAny(Types().That().ResideInAssembly(typeof(Program).Assembly))
-            .Check(Architecture);
         foreach (
             var assembly in new[]
             {

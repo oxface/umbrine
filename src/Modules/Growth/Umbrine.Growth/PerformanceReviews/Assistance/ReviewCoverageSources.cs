@@ -120,21 +120,7 @@ public static class ReviewCoverageSources
                 );
         }
 
-        var experienceVersions = review
-            .Sources.Where(x => x.Kind == "experience" && x.Experience is not null)
-            .GroupBy(x => (x.ScopeKey, x.SkillSlug))
-            .ToDictionary(
-                group => group.Key,
-                group => group.Max(x => x.Experience!.Records.Max(record => record.Version))
-            );
-        foreach (
-            var source in review.Sources.Where(x =>
-                x.Kind != "experience"
-                || x.Experience is null
-                || x.Experience.Records.Max(record => record.Version)
-                    == experienceVersions[(x.ScopeKey, x.SkillSlug)]
-            )
-        )
+        foreach (var source in ReviewSourceSelection.LatestExperience(review.Sources))
         {
             Add(
                 $"source:{source.Id:D}",
@@ -176,8 +162,8 @@ public static class ReviewCoverageSources
                     .Where(x => x.Reference?.SkillSlug == scope.SkillSlug)
                     .SelectMany(x =>
                         scope
-                            .Rubric.Levels.SelectMany(l => l.Points)
-                            .Where(p => p.Key == x.Reference!.PointKey)
+                            .Rubric.Levels.Single(level => level.Key == x.Reference!.LevelKey)
+                            .Points.Where(p => p.Key == x.Reference!.PointKey)
                     )
                     .Select(x => x.RequiredXp ?? 0)
                     .DefaultIfEmpty(0)

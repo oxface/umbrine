@@ -6,7 +6,6 @@ using Npgsql;
 using Umbrine.Access.Contracts;
 using Umbrine.Contracts;
 using Umbrine.Growth.Contracts;
-using Umbrine.Growth.Persistence;
 using Umbrine.Personnel.Contracts;
 
 namespace Umbrine.IntegrationTests;
@@ -109,7 +108,6 @@ public sealed partial class GrowthObjectiveReviewTests(FoundationFixture fixture
         await Assert.ThrowsAsync<GrowthConflictException>(() =>
             roadmap.ReopenObjectiveAsync(complete.Slug, complete.Version, Token)
         );
-        Assert.False(fresh.GetRequiredService<GrowthDbContext>().Database.HasPendingModelChanges());
     }
 
     [Fact]

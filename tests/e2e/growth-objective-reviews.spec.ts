@@ -58,7 +58,7 @@ async function recordFinding(
     .getByRole('textbox', { name: `Finding explanation: ${requirement}`, exact: true })
     .fill(explanation);
   await row.getByRole('button', { name: /Evidence/ }).click();
-  const panel = review.page().getByRole('dialog', { name: 'Evidence', exact: true });
+  const panel = review.page().getByRole('dialog', { name: 'Supporting evidence', exact: true });
   await panel.getByRole('checkbox', { name: evidence, exact: true }).check();
   await panel.getByRole('button', { name: 'Close', exact: true }).click();
 }
@@ -316,9 +316,11 @@ test('Objective agreement and completion retain partial findings through return 
     await expect(review.getByText('Completion returned', { exact: true }).first()).toBeVisible();
     await own.getByRole('button', { name: 'Refresh', exact: true }).click();
     await own.getByRole('tab', { name: 'Details', exact: true }).click();
-    await expect(
-      own.getByText('Theory is demonstrated. Add practical test evidence.', { exact: true }),
-    ).toBeVisible();
+    const returnNotice = own.getByRole('alert').filter({ hasText: 'Completion returned' });
+    await expect(returnNotice).toBeVisible();
+    await expect(returnNotice).toContainText(
+      'Theory is demonstrated. Add practical test evidence.',
+    );
     await own.getByRole('tab', { name: 'Assessment', exact: true }).click();
     await own
       .getByRole('textbox', { name: 'Completion description', exact: true })
@@ -422,7 +424,7 @@ test('Objective agreement and completion retain partial findings through return 
     await expect(
       reviewerPage
         .getByRole('alert')
-        .filter({ hasText: 'Access to this roadmap is no longer available.' }),
+        .filter({ hasText: 'You do not have access to these reviews.' }),
     ).toBeVisible();
     await expect(
       reviewerPage.getByRole('textbox', { name: 'Assessment explanation', exact: true }),

@@ -75,6 +75,67 @@ public sealed class ReviewCoverageTests
             [new("self:ability", "I have not performed the exercise.")]
         );
 
+    [Theory]
+    [InlineData(false, "")]
+    [InlineData(true, "Assess basic expectations separately")]
+    public void Unit_CoverageWithRepeatedPointKeys_UsesSelectedLevelXp(
+        bool includesLowerLevels,
+        string lowerLevelExceptions
+    )
+    {
+        SkillDraft rubric = new(
+            "Ability",
+            "",
+            "",
+            [
+                new("basic", "Basic", "", [new("practice", "Basic exercise", 9)]),
+                new(
+                    "advanced",
+                    "Advanced",
+                    "",
+                    [new("practice", "Advanced exercise", 1)],
+                    includesLowerLevels,
+                    lowerLevelExceptions
+                ),
+            ]
+        );
+        var review = new PerformanceReviewDetail(
+            Id: Guid.NewGuid(),
+            Version: 1,
+            Person: new(Guid.NewGuid(), "employee", "Employee"),
+            State: PerformanceReviewState.Assessing,
+            Preparation: new("Review", "", false, null, null, null, null, null, [], [], []),
+            Skills: [new("ability", 1, "Ability", "advanced", [], rubric, [])],
+            Stages: [],
+            Participants: [],
+            Contributions: [],
+            Consolidation: null,
+            Sources: [],
+            History: [],
+            AssignedPeople: [],
+            CanPrepare: false,
+            CanContribute: false,
+            CanConsolidate: false,
+            CanApprove: false,
+            CanReturn: false,
+            CanCancel: false,
+            CanCoordinate: false,
+            CanIncludeSources: false,
+            ClosedAt: null
+        );
+
+        var coverage = ReviewCoverageSources.Capture(
+            ReviewAssistanceKind.SelfCoverage,
+            null,
+            review
+        );
+
+        var requirement = Assert.Single(coverage.Requirements);
+        Assert.Equal("ability@1/advanced/practice", requirement.Key);
+        Assert.Equal("advanced", requirement.Reference!.LevelKey);
+        Assert.Equal(1, Assert.Single(coverage.Experience).RequiredXp);
+    }
+
     [Fact]
     public void ReviewCoverage_FabricatedQuotation_RejectsUnobservedText()
     {

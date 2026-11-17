@@ -25,19 +25,20 @@ Module migrations are generated without applying them to persistent developer da
 The pure calculator measures calendar-month fractions using actual month lengths. An entry's
 active-use estimate defines a uniform rate within its dates. Same-skill overlap takes the maximum
 rate over intersecting intervals; separate skills accumulate independently. Repeated selected
-snapshots of one entry use its latest selected version. Calculation rounds displayed totals/XP to
+snapshots of one entry use its highest selected record version, independently of the end date. Calculation rounds displayed totals/XP to
 four decimal places only after aggregation. Invalid dates, future work and estimates outside the
 period are rejected. Incomplete records do not contribute to totals or PPR source assembly.
 
 PPR pins the applied policy, snapshots permitted experience, and includes previous approved work
 as reusable sources. Source inclusion uses existing source/version freshness rules. Consolidation
-explicitly selects source IDs for XP confirmation, individually or through the [bulk preparation preview](03-review-coverage-implementation.md); native validation rejects foreign, unobserved
+explicitly selects source IDs for XP confirmation, individually or through the [bulk preparation preview](03-assistance-implementation.md#ppr-recorded-work-preparation-and-coverage); native validation rejects foreign, unobserved
 or wrong-skill references. Contributions and AI proposals cannot choose confirmation. Assistant
 adoption preserves existing human XP choices while using the same consolidation save core.
 
 Final approval atomically appends the calculated result, policy and selected experience snapshots.
 Later record edits, archiving, policy changes and reviews that retain XP cannot rewrite that result.
-Full-level confirmations additionally require any numeric XP threshold to be met by the proposed
+Full-level confirmations apply the same explicit inheritance/exception rules as rubric coverage;
+excluded lower-level points supply no XP gate. Applicable numeric thresholds must be met by the proposed
 or retained approved experience under a comparable conversion rate. The normal human point-coverage
 requirements still apply. No separate experience approval workflow or skill-level shortcut exists.
 

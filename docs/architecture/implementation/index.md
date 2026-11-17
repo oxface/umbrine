@@ -17,5 +17,6 @@ Production and pending business behavior require their own evidence.
 | [03-browser-review-workflow.md](03-browser-review-workflow.md) | Prepared E2E sessions, requested local review with manual sign-in, inference boundaries and private browser evidence |
 | [03-agent-framework-api.md](03-agent-framework-api.md) | Version-pinned native agent/session/graph/checkpoint/evaluation API reference |
 
-Application records remain in [Personnel](../../personnel/03-people-implementation.md) and
-[Hiring](../../hiring/03-criterion-authoring-implementation.md).
+Application mechanisms remain in [Personnel](../../personnel/03-people-implementation.md),
+[Hiring](../../hiring/03-criterion-authoring-implementation.md) and
+[Growth](../../growth/03-assistance-implementation.md).

@@ -238,6 +238,15 @@ This business acceptance example continues the [shared Alex/Morgan scenario](02-
 
 ## Open questions
 
-The [native increment](03-performance-reviews-implementation.md) implements configurable stages, live role/participant admission, focused returns, explicit scope adoption, reassignment, immutable submitted definitions and source freshness. Its current eligibility accepts active organization accounts for independent responsibilities; only employee self-service requires a trusted Personnel link.
+[Native PPR](03-performance-reviews-implementation.md) implements configurable stages, live
+role/participant admission, focused returns, explicit scope adoption, reassignment, immutable
+submitted definitions and source freshness. Independent responsibilities accept active organization
+accounts; employee self-service additionally requires a trusted Personnel link. These mechanisms
+are current behavior rather than unresolved design.
 
-Request handling and preparation checks, detailed coordinator/HR permissions, participant eligibility, exact review configuration, permission checks implementing participant/employee access, reassignment, focused-return dependency checks, exceptions to sequential reviews, definition-adoption restart behavior and stale-input checks require focused design. [Assessment stages](#assessment-stages) own detailed configuration; [review input assembly](#review-input-assembly) owns source inclusion/change handling; [recurrence](#regular-review-recurrence) owns detailed scheduling questions. Employee requests, assigned HR initiation, manual scope/participant adjustment, the default self-assessment/parallel-assessor sequence, overlapping assessor coverage, automatic normal stage progression, configurable consolidation responsibility, [coverage resolution](#coverage-and-unresolved-requirements), [review revisions](#review-revisions), [focused returns preserving valid unaffected work](#returning-to-an-earlier-stage), [cancellation](#review-cancellation), the common contribution process, automatic carry-forward of accepted unchanged requirements, shared full/partial recurrence treatment and ordinary new assessments for reconsidering prior judgments are agreed. The broad sequence and required AI drafting workflows are agreed. Broader preparation/availability coordination, request/reminder delivery, sequential-review exceptions and source-ingestion expansion remain open; [release scope](../release-scope.md) records the agreed baseline and its completion review.
+Employee request handling, broader preparation/availability coordination, sequential-review exceptions,
+recurrence/reminder delivery and source-ingestion expansion remain open. [Assessment stages](#assessment-stages)
+own the configured sequence, [input assembly](#review-input-assembly) owns source inclusion/change
+handling and [recurrence](#regular-review-recurrence) owns scheduling policy. Probation preparation
+uses this ordinary review workflow; Personnel's case/preset/outcome integration remains separate.
+[Release scope](../release-scope.md) retains the agreed baseline and its unexecuted acceptance cases.

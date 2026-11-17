@@ -51,7 +51,7 @@ These are required first-release journeys. The linked scope and behavior documen
 | Journey | Complete business outcome |
 | --- | --- |
 | [Company-side Hiring](hiring/02-v1-scope.md) | Prepare Opening/checklist and candidate context, use AI for interview preparation, capture notes/evidence and draft individual assessments/recommendations. Support shared interview sessions with private preparation and explicit publication of each interviewer’s report, copyable into an external recruitment system. Internal candidate pipelines/approver decisions and Personnel handoff remain deferred. |
-| [Employee–mentor development](growth/02-first-internal-journey.md) | Agree objective work and evidence, submit and revise completion claims, and retain the approver's acceptance or return and assessed findings. |
+| [Employee–mentor development](growth/02-first-use-scope.md#employee-and-mentor-development-journey) | Agree objective work and evidence, submit and revise completion claims, and retain the approver's acceptance or return and assessed findings. |
 | [Performance review](growth/02-reviews.md) | Run HR preparation/initiation, assessment stages, consolidation and business approval/closure, releasing feedback and applying explicit skill-level confirmations in Personnel. |
 | [Probation](personnel/02-probation.md) | Track the probation case and supporting Growth work, then record an authorized Personnel outcome, extension or cancellation. |
 
@@ -112,7 +112,7 @@ The linked cases specify expected business outcomes for human, agent and automat
 | --- | --- |
 | Registration, admission, initial authority and availability | [FND: foundation](platform/02-foundation-acceptance.md) |
 | Company-side Hiring | [HIR: authoring, preparation, interview, assessment publication and external handoff](hiring/02-v1-acceptance.md) |
-| Employee–mentor development | [DEV: roadmap and completion claims](growth/02-first-internal-journey.md#business-completion-walkthrough) |
+| Employee–mentor development | [DEV: roadmap and completion claims](growth/02-first-use-scope.md#business-completion-walkthrough) |
 | Performance review | [REV: staged assessment through approval/closure](growth/02-reviews.md#business-completion-walkthrough) |
 | Probation | [PRB: Personnel case and supporting Growth review](personnel/02-probation.md#business-completion-walkthrough) |
 | Personnel positions, responsible HR and affiliations/reporting | [PER: dated relationships, authority and history](personnel/02-people-and-relationships.md#business-acceptance-cases) |

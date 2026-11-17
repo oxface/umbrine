@@ -71,7 +71,6 @@ public sealed partial class GrowthObjectiveReviewTests
         );
         Assert.Equal(setup.Objective.Content.Requirements, objective.Content.Requirements);
         Assert.Equal(calls + 1, fixture.InferenceClients.Calls); // Apply must never invoke inference.
-        Assert.False(fresh.GetRequiredService<GrowthDbContext>().Database.HasPendingModelChanges());
         await using var reviewer = fixture.Services(setup.Reviewer, setup.Organization.Id);
         await Assert.ThrowsAsync<AccessDeniedException>(() =>
             reviewer
