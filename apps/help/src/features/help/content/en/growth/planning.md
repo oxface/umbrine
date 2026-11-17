@@ -55,3 +55,9 @@ own report. To obtain human acceptance, follow [Objective review](/growth/object
 Resolve pending agreement/completion requests before closing a roadmap. Closing retains its work as
 read-only history. Start a new roadmap explicitly. Its objectives, provisional baseline and evidence are not copied
 from the previous plan; current approved levels supply its starting snapshot.
+
+## Practical experience {#experience}
+
+Record reusable work in [Practical experience](../growth/experience). Roadmap requirements show
+required, claimed and confirmed XP separately. A current plan retains its original starting-level
+snapshot; neither experience estimates nor reaching an XP threshold automatically changes that level.

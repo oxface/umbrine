@@ -79,7 +79,14 @@ Preparation retains canonical published current/target role-profile references a
 
 Findings retain New assessment, Carried forward or Reaffirmed basis and the included prior source ID. The same save cores validate source ownership, matching rubric revisions, supported previous levels and the prohibition on confirming carried work. Carrying forward changes no standing/date. Reaffirmation uses normal human assessment and full-level confirmation checks.
 
-**Prepare self-assessment** explicitly includes matching permitted roadmap plans/progress/evidence, then fills missing narratives without assigning outcomes or points. It preserves existing human edits and records source snapshots atomically with the draft. The UI confirms sharing the included material with review participants. Private assistant conversations remain excluded. Scoped revision requests retain recipient IDs and affected skills, so each recipient receives their reason without exposing peer feedback; the active reason is visible outside history.
+**Prepare from recorded work** explicitly includes matching permitted roadmap plans/progress/evidence, then fills missing narratives without assigning outcomes or points. It preserves existing human edits and records source snapshots atomically with the draft. The UI confirms sharing the included material with review participants. Private assistant conversations remain excluded. Scoped revision requests retain recipient IDs and affected skills, so each recipient receives their reason without exposing peer feedback; the active reason is visible outside history.
+
+[Practical experience/XP](03-practical-experience-implementation.md) adds retained experience sources,
+policy-pinned calculations and independent consolidated XP confirmations. Final approval persists
+those outcomes atomically with the review result; numeric XP thresholds also constrain full-level
+confirmation. Applied assistant drafts preserve human XP selections and cannot originate them.
+
+[Review preparation and coverage](03-review-coverage-implementation.md) adds a bulk XP proposal preview and optional, source-pinned self-assessment/consolidation checks. Explicit report attachment follows normal disclosure and never publishes the private conversation.
 
 ## Workspace and assistance
 
@@ -109,13 +116,13 @@ reconstruct persisted conversations between turns, reject stale application and 
 isolation. Desktop/mobile Playwright coverage exercises HR scope selection and initiation,
 independent assessments, feedback release at closure and confirmed standing in Personnel. The
 connected role walkthrough also exercises source inclusion, consolidation assistance and the next
-roadmap. The expanded profile-assignment, bulk reuse, self-assessment preparation and visible-return
-browser journeys are written but their current run remains pending after the hosted test exceeded
-its shared-VM memory cap. Their native integration checks pass. Live-provider and real-company
-acceptance remain pending; deterministic fixtures do not establish model usefulness.
+roadmap. The connected regression also covers profile scope, self-assessment preparation, bulk XP
+proposals, coverage report attachment/freshness, approved XP and next-review reuse on desktop/mobile.
+Bounded live coverage evaluations and judge calibration exercise written-support quality; they do
+not establish the usefulness of every assistant workflow. Real-company acceptance remains pending.
 
 Employee review requests, recurrence/reminder delivery, broader Employee inbox integration,
-structured experience/project ingestion, independent confirmation of historical starting levels and
+project ingestion, independent confirmation of historical starting levels and
 Personnel probation decisions retain their separate scope. Approved closure dates are retained for
 future recurrence. Migrations are module-owned; fresh disposable-database checks do not apply them
 to a running persistent developer database.

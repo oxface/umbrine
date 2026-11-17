@@ -24,6 +24,7 @@ internal sealed partial class PerformanceReviews(
     IActorContextAccessor actors,
     GrowthAudit audit,
     Mentoring.MentoringAccess mentoringAccess,
+    Experience.PracticalExperience practicalExperience,
     TimeProvider clock,
     Assistance.ReviewDraftRunner draftRunner,
     Umbrine.Inference.IInferenceChatClients inferenceClients,
@@ -449,7 +450,7 @@ internal sealed partial class PerformanceReviews(
                 assignedPeople.Add(new(id, member.DisplayName));
         }
 
-        return new(
+        var detail = new PerformanceReviewDetail(
             row.Id,
             row.Version,
             Subject(row),
@@ -548,8 +549,24 @@ internal sealed partial class PerformanceReviews(
                     PerformanceReviewPermissions.IncludeSources,
                     cancellationToken
                 ),
-            row.ClosedAt
+            row.ClosedAt,
+            row.ExperiencePolicy?.Deserialize<ExperiencePolicy>(),
+            canSeeCombined
+                ? CalculateExperience(
+                    row,
+                    sources.Select(x => x.Content.Deserialize<ReviewSource>()!).ToArray()
+                )
+                : []
         );
+        return detail with
+        {
+            CoverageReports = await CoverageReportsAsync(
+                detail,
+                access.UserId,
+                canSeeCombined,
+                cancellationToken
+            ),
+        };
     }
 
     private void StageEvent(

@@ -127,7 +127,30 @@ internal static class PerformanceReviewEndpoints
                 ) => service.SuggestionsAsync(id, cancellationToken)
             )
             .WithName("GetPerformanceReviewSuggestions");
+        group
+            .MapGet(
+                "/{id:guid}/recorded-work",
+                (
+                    string organizationSlug,
+                    Guid id,
+                    IPerformanceReviews service,
+                    CancellationToken cancellationToken
+                ) => service.RecordedWorkAsync(id, cancellationToken)
+            )
+            .WithName("GetPerformanceReviewRecordedWork");
         var writes = group.MapGroup("").AddEndpointFilter<ValidateAntiforgery>();
+        writes
+            .MapPost(
+                "/{id:guid}/experience-proposals",
+                (
+                    string organizationSlug,
+                    Guid id,
+                    ApplyReviewExperienceProposals request,
+                    IPerformanceReviews service,
+                    CancellationToken cancellationToken
+                ) => service.ApplyExperienceProposalsAsync(id, request, cancellationToken)
+            )
+            .WithName("ApplyPerformanceReviewExperienceProposals");
         writes
             .MapPost(
                 "/{id:guid}/participants/{participantId:guid}/prepare",

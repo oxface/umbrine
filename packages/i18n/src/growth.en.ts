@@ -1,4 +1,5 @@
 export default {
+  experience: 'Practical experience',
   planning: {
     baselineAssistant: 'Draft starting levels',
     planGaps: 'Plan objectives',

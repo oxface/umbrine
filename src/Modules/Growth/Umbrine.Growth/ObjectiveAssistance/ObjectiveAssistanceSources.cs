@@ -241,50 +241,16 @@ internal sealed class ObjectiveAssistanceSources(
             var skill = skills.Single(x =>
                 x.Slug == reference.SkillSlug && x.Revision.Number == reference.Revision
             );
-            var levels = skill.Revision.Content.Levels;
-            var level = levels.Single(x => x.Key == reference.LevelKey);
-            var included =
-                reference.PointKey is not null
-                || !level.IncludesLowerLevels
-                || !string.IsNullOrWhiteSpace(level.LowerLevelExceptions)
-                    ? new[] { level }
-                    : levels.TakeWhile(x => x.Key != level.Key).Append(level).ToArray();
-            foreach (var current in included)
-            {
-                var points = reference.PointKey is null
-                    ? current.Points
-                    : current.Points.Where(x => x.Key == reference.PointKey).ToArray();
-                if (points.Count == 0)
-                    Add(
-                        reference with
-                        {
-                            LevelKey = current.Key,
-                        },
-                        skill.Revision.Content.Name
-                            + ": "
-                            + current.Label
-                            + ". "
-                            + current.Description
-                            + " "
-                            + current.LowerLevelExceptions
-                    );
-                foreach (var point in points)
-                    Add(
-                        reference with
-                        {
-                            LevelKey = current.Key,
-                            PointKey = point.Key,
-                        },
-                        skill.Revision.Content.Name
-                            + ": "
-                            + current.Label
-                            + ". "
-                            + current.Description
-                            + " "
-                            + point.Description
-                            + (point.RequiredXp is { } xp ? $" Required XP: {xp}." : "")
-                    );
-            }
+            foreach (
+                var item in Umbrine.Growth.Assistance.CoverageRules.Expand(
+                    reference.SkillSlug,
+                    reference.Revision,
+                    skill.Revision.Content,
+                    reference.LevelKey,
+                    reference.PointKey
+                )
+            )
+                result.TryAdd(item.Key, new(item.Key, item.Description, item.Reference));
         }
 
         if (result.Count == 0)
@@ -297,11 +263,5 @@ internal sealed class ObjectiveAssistanceSources(
                 )
             );
         return result.Values.ToArray();
-        void Add(ObjectiveRequirement reference, string description)
-        {
-            var key =
-                $"{reference.SkillSlug}@{reference.Revision}/{reference.LevelKey}/{reference.PointKey ?? "level"}";
-            result.TryAdd(key, new(key, description, reference));
-        }
     }
 }

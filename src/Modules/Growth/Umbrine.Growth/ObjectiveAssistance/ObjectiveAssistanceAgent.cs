@@ -172,22 +172,18 @@ public static class ObjectiveAssistanceAgent
             .ToHashSet(StringComparer.Ordinal);
         if (!string.IsNullOrWhiteSpace(input.Source.Description))
             evidence.Add("claim");
-        foreach (var item in proposal.Coverage)
-            if (
-                !input.Requirements.Any(x => x.Key == item.RequirementKey)
-                || !Enum.IsDefined(item.Outcome)
-                || string.IsNullOrWhiteSpace(item.Explanation)
-                || item.Explanation.Length > 8000
-                || item.EvidenceKeys is null
-                || item.EvidenceKeys.Count > 500
-                || item.EvidenceKeys.Any(x => !evidence.Contains(x))
-                || item.VerificationQuestions is null
-                || item.VerificationQuestions.Count > 20
-                || item.VerificationQuestions.Any(x =>
-                    string.IsNullOrWhiteSpace(x) || x.Length > 2000
-                )
-                || item.Outcome == CoverageOutcome.Supported && item.EvidenceKeys.Count == 0
-            )
-                throw new InvalidOperationException("Invalid coverage finding or citation.");
+        Umbrine.Growth.Assistance.CoverageRules.Validate(
+            proposal
+                .Coverage.Select(item => new RequirementCoverage(
+                    item.RequirementKey,
+                    item.Outcome,
+                    item.Explanation,
+                    item.EvidenceKeys,
+                    item.VerificationQuestions
+                ))
+                .ToArray(),
+            input.Requirements.Select(x => x.Key).ToArray(),
+            evidence
+        );
     }
 }

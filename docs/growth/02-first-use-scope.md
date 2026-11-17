@@ -1,6 +1,6 @@
 # First-use scope: development, reviews and probation
 
-**Status: the framework, roadmap/mentoring/objective loop, assisted planning and native PPR are implemented. Practical-experience policy, independent historical starting-level confirmation and supporting release workflows remain below. Real-world acceptance is outstanding.** This page selects from existing business decisions and links their owning rules. It does not declare the earlier business examples executed or the detailed technical design complete.
+**Status: the framework, roadmap/mentoring/objective loop, assisted planning, native PPR and practical experience/XP are implemented. Independent historical starting-level confirmation and supporting release workflows remain below. Real-world acceptance is outstanding.** This page selects from existing business decisions and links their owning rules. It does not declare the earlier business examples executed or the detailed technical design complete.
 
 ## Agreed immediate-use goals
 
@@ -20,20 +20,27 @@ assessment, advisory coverage checks, private assistant drafts, and full/partial
 published results and explicit confirmed skill levels. The implementation guides linked below own
 the exact boundaries and verification evidence.
 
-The main remaining part of the original request is structured practical experience: reusable
-active-use periods/evidence and organization-configured XP conversion. Numeric rubric thresholds
-and historical experience claims exist, but do not implement that policy or verify experience.
+[Practical experience and XP](03-practical-experience-implementation.md) now records reusable
+active-use periods/evidence, applies organization conversion policies, avoids same-skill overlap
+credit and confirms selected experience through final PPR approval. Numeric thresholds remain
+separate from human rubric-point judgments. Project integration and technology profiles retain
+their own deferred scope.
 Independent confirmation of historical starting ratings remains a separate shortcut from the
 implemented full/partial PPR path. Joint cancellation of agreed objectives also remains pending.
 
 The wider first-use release additionally requires employee review requests, recurrence/reminder
 and notification delivery, the cross-module Employee inbox, advisory assessor capabilities and
 Personnel probation cases/presets/outcomes. Probation uses the existing review workflow; it is not
-a second assessment engine. Framework spreadsheet imports remain outside v1.
+a second assessment engine. Target-profile/tag authoring assistance also remains undelivered;
+manual authoring is available. Framework spreadsheet imports remain outside v1.
 
-The latest browser regression expansions are pending shared-VM capacity. Live-provider usefulness
-and an end-to-end real-company acceptance scenario remain open; deterministic tests are not that
-acceptance.
+Acceptance testing can begin for the delivered development-to-review loop without waiting for
+those remaining workflows. Desktop/mobile regression covers recorded-work preparation, bulk XP
+proposals, optional self/consolidation coverage checks, final approval and subsequent review reuse.
+Bounded live coverage evaluations and judge calibration provide model-quality evidence for those
+checks. Practical-experience acceptance, usefulness across all assistant workflows and an end-to-end
+real-company scenario remain open; automated checks do not replace that acceptance or complete the
+broader v1 scope.
 
 ## V1 feature boundary
 

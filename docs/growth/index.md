@@ -6,8 +6,9 @@ The [global Help portal](../platform/02-product-help.md) records framework, plan
 mentoring, assistant and formal PPR workflows in ordinary Markdown. Question-mark controls open
 the related article or section. [Native performance reviews](03-performance-reviews-implementation.md)
 now include assigned-HR setup, independent stages, consolidation, final approval and the recognized
-level view in Personnel. Deterministic desktop/mobile browser journeys cover the implemented loop;
-live-provider and real-company acceptance remain pending.
+level view in Personnel. Deterministic desktop/mobile browser journeys cover the implemented loop.
+Bounded live PPR coverage evaluations and judge calibration pass; usefulness across all assistant
+workflows and real-company acceptance remain to be established.
 
 ## Reading order
 
@@ -22,6 +23,8 @@ live-provider and real-company acceptance remain pending.
 | [03-performance-reviews-implementation.md](03-performance-reviews-implementation.md) | Native full/partial PPR, stage privacy, source reuse, private drafts and approved level projection |
 | [03-historical-assessment-implementation.md](03-historical-assessment-implementation.md) | Delivered private external assessment sources, scoped experience claims, transcription corrections and retained history |
 | [03-mentoring-implementation.md](03-mentoring-implementation.md) | Coordinator-managed mentors/readers, scoped shared roadmap reads, participant visibility and live revocation |
+| [03-review-coverage-implementation.md](03-review-coverage-implementation.md) | Bulk recorded-work/XP preparation, optional self/consolidation coverage checks and explicit report sharing |
+| [03-practical-experience-implementation.md](03-practical-experience-implementation.md) | Person-owned experience, versioned XP policy, overlap calculation and explicit PPR confirmation |
 | [03-planning-assistance-implementation.md](03-planning-assistance-implementation.md) | Provisional baseline, selected-gap objective and skill rubric drafting; approved standing in new roadmaps |
 | [03-objective-assistance-implementation.md](03-objective-assistance-implementation.md) | Private objective drafting, completion preparation, source-pinned advisory coverage and explicit adoption |
 | [03-objective-review-implementation.md](03-objective-review-implementation.md) | Manual objective agreement, retained completion submissions/findings, roadmap assessors, handover and Growth review work |

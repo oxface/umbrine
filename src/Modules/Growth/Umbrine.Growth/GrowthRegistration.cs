@@ -4,6 +4,7 @@ using Umbrine.Access.Contracts;
 using Umbrine.Growth.AssessmentHistory;
 using Umbrine.Growth.Auditing;
 using Umbrine.Growth.Contracts;
+using Umbrine.Growth.Experience;
 using Umbrine.Growth.Framework;
 using Umbrine.Growth.Mentoring;
 using Umbrine.Growth.ObjectiveAssistance;
@@ -55,6 +56,9 @@ public static class GrowthRegistration
         )
             services.AddSingleton(new BusinessPermissionDefinition(permission));
         services.AddScoped<IRoleProfileDirectory, RoleProfileDirectory>();
+        services.AddScoped<PracticalExperience>();
+        services.AddScoped<IPracticalExperience>(p => p.GetRequiredService<PracticalExperience>());
+        services.AddScoped<IExperiencePolicies, ExperiencePolicies>();
         services.AddScoped<PerformanceReviews.Assistance.ReviewDraftRunner>();
         services.AddScoped<PerformanceReviews.PerformanceReviews>();
         services.AddScoped<IPerformanceReviewAssistance>(provider =>

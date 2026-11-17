@@ -76,6 +76,24 @@ internal sealed class ReviewDraftTranscript(GrowthDbContext db, ReviewDraftConve
         }
     }
 
+    internal async Task<string> LastProposalPromptVersionAsync(CancellationToken cancellationToken)
+    {
+        string? version = null;
+        long cursor = 0;
+        while (true)
+        {
+            var page = await store.ReadAsync(cursor, cancellationToken: cancellationToken);
+            if (page.Count == 0)
+                return version
+                    ?? throw new InvalidOperationException("Missing execution provenance.");
+            foreach (var entry in page.Where(x => x.Type == "proposal"))
+                version = JsonSerializer
+                    .Deserialize<Payload>(entry.Payload, JsonSerializerOptions.Web)!
+                    .PromptVersion;
+            cursor = page[^1].Sequence;
+        }
+    }
+
     private sealed record Payload(
         string Text,
         ReviewDraftProposal? Proposal,

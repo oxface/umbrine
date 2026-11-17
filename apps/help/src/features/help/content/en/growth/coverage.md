@@ -12,6 +12,7 @@ and evidence expectations supply the requirements.
 | Result | Meaning |
 | --------------- | ------------------------------------------------------------ |
 | Written support | The supplied text addresses the requirement. |
+| Partial written support | The supplied text addresses part of the requirement; gaps remain. |
 | Gap | The supplied account leaves a requirement unmet. |
 | Contradiction | The supplied information conflicts. |
 | Needs evidence | There is insufficient information to judge written coverage. |
@@ -45,4 +46,7 @@ and reuse of matching accepted findings. Self-assessment supplies input but cann
 confirm proficiency. A below-target human rating still counts as assessed.
 
 An unassessed requirement needs focused follow-up or explicit deferral. Deferral cannot support a
-dependent full-level confirmation. See [Performance reviews](performance-reviews#help-consolidate) for consolidation, explicit deferrals and final approval.
+dependent full-level confirmation. Employees and consolidators can optionally
+[check written coverage](performance-reviews#help-coverage) before handing work over. This is separate
+from human findings and never blocks submission. See [Performance reviews](performance-reviews#help-consolidate)
+for consolidation, explicit deferrals and final approval.

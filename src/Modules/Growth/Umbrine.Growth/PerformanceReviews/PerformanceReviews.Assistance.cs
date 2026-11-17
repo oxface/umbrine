@@ -41,7 +41,9 @@ internal sealed partial class PerformanceReviews : IPerformanceReviewAssistance
             if (participantId != null)
                 throw new GrowthConflictException();
         }
-        else if (kind == ReviewAssistanceKind.Consolidation)
+        else if (
+            kind is ReviewAssistanceKind.Consolidation or ReviewAssistanceKind.ConsolidationCoverage
+        )
         {
             if (!access.Consolidate)
                 throw new AccessDeniedException();
@@ -50,6 +52,8 @@ internal sealed partial class PerformanceReviews : IPerformanceReviewAssistance
         }
         else
         {
+            if (kind == ReviewAssistanceKind.SelfCoverage && !access.Employee)
+                throw new AccessDeniedException();
             if (
                 !access.Contribute
                 || !row.Participants.Any(x =>
@@ -75,13 +79,17 @@ internal sealed partial class PerformanceReviews : IPerformanceReviewAssistance
             }
         }
 
+        var detail = await DetailAsync(row, access, cancellationToken);
         return new(
             kind,
             participantId,
             instruction,
-            await DetailAsync(row, access, cancellationToken),
+            detail,
             candidates,
-            catalogue
+            catalogue,
+            ReviewCoverageSources.IsCoverage(kind)
+                ? ReviewCoverageSources.Capture(kind, participantId, detail)
+                : null
         );
     }
 
@@ -102,10 +110,13 @@ internal sealed partial class PerformanceReviews : IPerformanceReviewAssistance
         );
         if (
             kind == ReviewAssistanceKind.Preparation && !input.Review.CanPrepare
-            || kind == ReviewAssistanceKind.Consolidation && !input.Review.CanConsolidate
+            || kind
+                is ReviewAssistanceKind.Consolidation
+                    or ReviewAssistanceKind.ConsolidationCoverage
+                && !input.Review.CanConsolidate
         )
             throw new GrowthConflictException();
-        if (kind == ReviewAssistanceKind.Contribution)
+        if (kind is ReviewAssistanceKind.Contribution or ReviewAssistanceKind.SelfCoverage)
         {
             var participant = input.Review.Participants.Single(x => x.Id == participantId);
             if (
@@ -177,6 +188,9 @@ internal sealed partial class PerformanceReviews : IPerformanceReviewAssistance
             Kind = request.Kind,
             ParticipantId = request.ParticipantId,
             SourceKey = input.SourceKey(),
+            CoverageSource = input.Coverage is null
+                ? null
+                : JsonSerializer.SerializeToDocument(input.Coverage),
             UpdatedAt = clock.GetUtcNow(),
         };
         // Commit the FK insertion before inference so it cannot hold a parent KEY SHARE lock through a provider turn.
@@ -256,6 +270,9 @@ internal sealed partial class PerformanceReviews : IPerformanceReviewAssistance
         );
         await draftRunner.RunAsync(row, input, ReviewDraftDecision.Refine, cancellationToken);
         row.SourceKey = input.SourceKey();
+        row.CoverageSource = input.Coverage is null
+            ? null
+            : JsonSerializer.SerializeToDocument(input.Coverage);
         row.Version++;
         row.UpdatedAt = clock.GetUtcNow();
         await transcript.AppendAsync(
@@ -310,7 +327,9 @@ internal sealed partial class PerformanceReviews : IPerformanceReviewAssistance
         ReviewDraftAgent.Validate(proposal, input);
         await draftRunner.RunAsync(row, null, ReviewDraftDecision.Adopt, cancellationToken);
         PerformanceReviewDetail result;
-        if (row.Kind == ReviewAssistanceKind.Preparation)
+        if (ReviewCoverageSources.IsCoverage(row.Kind))
+            result = await AttachCoverageAsync(row, input, proposal.Coverage!, cancellationToken);
+        else if (row.Kind == ReviewAssistanceKind.Preparation)
             result = await SavePreparationCoreAsync(
                 reviewId,
                 new(proposal.Preparation!, input.Review.Version),
@@ -332,7 +351,21 @@ internal sealed partial class PerformanceReviews : IPerformanceReviewAssistance
                 new(
                     input.Review.Version,
                     input.Review.Consolidation!.Version,
-                    proposal.Contribution!
+                    proposal.Contribution! with
+                    {
+                        Skills = proposal
+                            .Contribution.Skills.Select(finding =>
+                                finding with
+                                {
+                                    ExperienceConfirmation = input
+                                        .Review.Consolidation.Content.Skills.SingleOrDefault(x =>
+                                            x.SkillSlug == finding.SkillSlug
+                                        )
+                                        ?.ExperienceConfirmation,
+                                }
+                            )
+                            .ToArray(),
+                    }
                 ),
                 cancellationToken
             );
@@ -435,6 +468,7 @@ internal sealed partial class PerformanceReviews : IPerformanceReviewAssistance
             row.Status,
             row.SourceKey != input.SourceKey(),
             row.Proposal?.Deserialize<ReviewDraftProposal>(),
-            await new ReviewDraftTranscript(db, row).ReadAsync(cancellationToken)
+            await new ReviewDraftTranscript(db, row).ReadAsync(cancellationToken),
+            row.CoverageSource?.Deserialize<ReviewCoverageContext>()
         );
 }

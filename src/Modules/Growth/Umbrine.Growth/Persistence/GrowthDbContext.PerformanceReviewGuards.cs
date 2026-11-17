@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Umbrine.Growth.Contracts;
+using Umbrine.Growth.Experience;
 using Umbrine.Growth.PerformanceReviews;
 
 namespace Umbrine.Growth.Persistence;
@@ -26,8 +27,10 @@ public sealed partial class GrowthDbContext
                     ReviewParticipantRow participant => participant.ReviewId,
                     ReviewConsolidatedFindingRow finding => finding.ReviewId,
                     ReviewSourceRow source => source.ReviewId,
+                    ReviewCoverageReportRow report => report.ReviewId,
                     ReviewSubmissionRow submission => submission.ReviewId,
                     ReviewLevelOutcomeRow outcome => outcome.ReviewId,
+                    ConfirmedExperienceRow experience => experience.ReviewId,
                     _ => Guid.Empty,
                 }
             )

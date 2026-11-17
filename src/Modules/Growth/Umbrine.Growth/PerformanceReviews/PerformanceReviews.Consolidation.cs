@@ -38,6 +38,7 @@ internal sealed partial class PerformanceReviews
             throw new GrowthConflictException();
         ValidateFindings(row, request.Content, complete: false, consolidated: true);
         await ValidateReuseAsync(row, request.Content, cancellationToken);
+        await ValidateExperienceAsync(row, request.Content, cancellationToken);
         foreach (
             var finding in row
                 .Findings.Where(x => !request.Content.Skills.Any(f => f.SkillSlug == x.SkillSlug))
@@ -128,6 +129,11 @@ internal sealed partial class PerformanceReviews
             cancellationToken,
             requireCarriedDeferrals: true
         );
+        await ValidateExperienceAsync(
+            row,
+            new(row.Findings.Select(x => x.ToDetail()).ToArray(), row.OverallConclusion),
+            cancellationToken
+        );
         var carried = await CarriedPointsAsync(row, cancellationToken);
         var effective = row
             .Findings.Select(x => x.ToDetail())
@@ -153,6 +159,7 @@ internal sealed partial class PerformanceReviews
             complete: true,
             consolidated: true
         );
+        await ValidateExperienceThresholdsAsync(row, cancellationToken);
         // A consolidation resolves human observations; it cannot invent an assessment where every assessor abstained.
         var ids = row
             .Participants.Where(x => x.SubmissionId != null && !x.NeedsRevision)
@@ -251,6 +258,7 @@ internal sealed partial class PerformanceReviews
             await ValidateConsolidationAsync(row, cancellationToken);
             row.State = PerformanceReviewState.Closed;
             row.ClosedAt = clock.GetUtcNow();
+            await ConfirmExperienceAsync(row, cancellationToken);
             foreach (
                 var finding in row.Findings.Where(x =>
                     x.LevelDecision != ReviewLevelDecision.Retain

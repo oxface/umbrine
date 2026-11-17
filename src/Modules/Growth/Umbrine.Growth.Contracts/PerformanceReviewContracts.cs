@@ -151,7 +151,8 @@ public sealed record ReviewSkillFinding(
     string DeferralReason,
     ReviewLevelDecision LevelDecision,
     ReviewFindingBasis Basis = ReviewFindingBasis.NewAssessment,
-    Guid? PriorSourceId = null
+    Guid? PriorSourceId = null,
+    ReviewExperienceConfirmation? ExperienceConfirmation = null
 );
 
 public sealed record ReviewContributionContent(
@@ -255,7 +256,8 @@ public sealed record ReviewSource(
     string? LevelKey,
     IReadOnlyList<RoadmapProgressEntry> Evidence,
     string OriginKey,
-    string ScopeKey
+    string ScopeKey,
+    ReviewExperienceSource? Experience = null
 );
 
 public sealed record ReviewProcessEntry(
@@ -290,13 +292,26 @@ public sealed record PerformanceReviewDetail(
     bool CanCancel,
     bool CanCoordinate,
     bool CanIncludeSources,
-    DateTimeOffset? ClosedAt
+    DateTimeOffset? ClosedAt,
+    ExperiencePolicy? ExperiencePolicy = null,
+    IReadOnlyList<ReviewExperienceCalculation>? ExperienceResults = null,
+    IReadOnlyList<AppliedReviewCoverage>? CoverageReports = null
 );
 
 /// <summary>Owns native full/partial performance reviews, independent contribution collection and final approval.</summary>
 /// <remarks>All operations require live organization admission and explicit review responsibility. Assigned HR and preparation permission are required for setup/initiation; each later action also requires its role-specific permission. Each write commits its business changes and audit atomically, checks observed versions, and serializes transitions. Read models exclude peer drafts and unreleased employee feedback. Approval closes the exact consolidation and publishes only explicit level decisions.</remarks>
 public interface IPerformanceReviews
 {
+    /// <summary>Reads policy-calculated XP proposals from included snapshots after normal review admission; this does not share new material or confirm XP.</summary>
+    Task<ReviewRecordedWork> RecordedWorkAsync(Guid id, CancellationToken cancellationToken);
+
+    /// <summary>Explicitly applies selected source-pinned XP proposals to an editable consolidation using its normal save validation and audit transaction.</summary>
+    Task<PerformanceReviewDetail> ApplyExperienceProposalsAsync(
+        Guid id,
+        ApplyReviewExperienceProposals request,
+        CancellationToken cancellationToken
+    );
+
     /// <summary>Explicitly includes permitted roadmap work and fills missing self-assessment narratives without assigning proficiency.</summary>
     Task<PerformanceReviewDetail> PrepareSelfAssessmentAsync(
         Guid id,

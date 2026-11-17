@@ -16,6 +16,7 @@ internal sealed class PerformanceReview
     public string Reason { get; set; } = "";
     public bool IsPartial { get; set; }
     public DateOnly? DueOn { get; set; }
+    public JsonDocument? ExperiencePolicy { get; set; }
     public JsonDocument? CurrentProfile { get; set; }
     public JsonDocument? TargetProfile { get; set; }
     public Guid? ConsolidatorUserId { get; set; }
@@ -119,6 +120,7 @@ internal abstract class ReviewFindingRow
 
     public ReviewFindingBasis Basis { get; set; } = ReviewFindingBasis.NewAssessment;
     public Guid? PriorSourceId { get; set; }
+    public JsonDocument? ExperienceConfirmation { get; set; }
 
     internal ReviewSkillFinding ToDetail() =>
         new(
@@ -130,7 +132,8 @@ internal abstract class ReviewFindingRow
             DeferralReason,
             LevelDecision,
             Basis,
-            PriorSourceId
+            PriorSourceId,
+            ExperienceConfirmation?.Deserialize<ReviewExperienceConfirmation>()
         );
 
     internal void Set(ReviewSkillFinding value)
@@ -143,6 +146,9 @@ internal abstract class ReviewFindingRow
         LevelDecision = value.LevelDecision;
         Basis = value.Basis;
         PriorSourceId = value.PriorSourceId;
+        ExperienceConfirmation = value.ExperienceConfirmation is null
+            ? null
+            : JsonSerializer.SerializeToDocument(value.ExperienceConfirmation);
     }
 }
 

@@ -71,6 +71,22 @@ Ending an agreed, unfinished roadmap objective without recording completion. Ear
 **Practical experience**:
 Hands-on application of a skill in a working context, described through its period, frequency of use, responsibilities and supporting evidence. It can come from company work or work elsewhere.
 
+**Experience record**:
+A person's reusable account of practical work, with context, dates, responsibilities, frequency,
+evidence and skill-specific active-use estimates. It is independent of an individual roadmap.
+
+**Active-use estimate**:
+An estimated amount of hands-on use of a skill during a stated period, expressed in calendar-month
+equivalents. It is a claim supported by context and evidence, not an automatically verified duration.
+
+**XP policy**:
+An organization's applied conversion from active-use months into experience points. Approved results
+retain the policy under which their XP was confirmed.
+
+**Confirmed experience**:
+The practical-experience sources and calculated XP explicitly accepted in an approved performance
+review. It does not itself establish a confirmed proficiency level or complete a rubric point.
+
 **Experience points (XP)**:
 An organization-defined numeric expression of practical experience, interpreted using its conversion policy and the underlying active-use description and evidence.
 

@@ -1,3 +1,4 @@
+import { ExperienceGap } from '../experience/ExperienceGap';
 import { LinkIcon } from 'lucide-react';
 import { useRoadmapOptions } from './useRoadmapOptions';
 import { useState } from 'react';
@@ -244,6 +245,16 @@ export function SkillReference({
       <ErrorMessage error={query.error} />
       {open && level && (
         <div className="mt-3 space-y-3 whitespace-pre-wrap wrap-break-word text-sm">
+          {source && (
+            <ExperienceGap
+              organizationSlug={organizationSlug}
+              personSlug={sharedPersonSlug}
+              skillSlug={requirement.skillSlug}
+              levelKey={requirement.levelKey}
+              pointKey={requirement.pointKey}
+              rubric={source}
+            />
+          )}
           {point ? (
             <div className="space-y-2">
               <p>{point.description}</p>

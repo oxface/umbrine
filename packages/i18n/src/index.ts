@@ -15,6 +15,7 @@ import mentoring from './mentoring.en';
 import objectiveReviews from './objective-reviews.en';
 import objectiveAssistance from './objective-assistance.en';
 import performanceReviews from './performance-reviews.en';
+import experience from './experience.en';
 
 export const english = {
   common,
@@ -28,6 +29,7 @@ export const english = {
   objectiveReviews,
   objectiveAssistance,
   performanceReviews,
+  experience,
   assistant,
   operator,
   errors,

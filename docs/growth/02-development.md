@@ -108,7 +108,34 @@ Knowledge and practical application are assessed separately where useful. Practi
 
 Experience should be reusable across skill criteria and proficiency levels so employees work on the remaining gaps. An organization may express practical-experience thresholds numerically, including XP, using its own conversion policy. Retain the underlying active-use description and evidence alongside the number. For example, roughly one XP per six months of active use is organization policy, not a product constant.
 
-Practical experience remains a human-assessed claim. Period, frequency, responsibilities and evidence support the judgment; project tenure alone does not establish active use. Time Reporting and precise hour accounting are not prerequisites. Detailed conversion configuration remains focused design; a numeric threshold does not allow AI to confirm that experience occurred.
+Practical experience remains a human-assessed claim. Period, frequency, responsibilities and evidence support the judgment; project tenure alone does not establish active use. Time Reporting and precise hour accounting are not prerequisites. The applied policy configures conversion; a numeric threshold does not allow AI to confirm that experience occurred.
+
+### Active-use estimates and XP confirmation
+
+Practical experience uses employee-maintained records independently of a
+roadmap. A record describes the work context, dates, frequency, responsibilities and evidence, with
+an estimated number of active-use months for each selected skill. One work context can support
+several skills; the estimates can differ. Recording work or completing an objective confirms no XP.
+
+An explicitly applied organization policy defines active-use months per XP. Six months per XP is
+an initial form suggestion, not a product-wide conversion rule. Policy revisions are retained;
+later changes do not recalculate an already approved review's XP.
+
+An estimated active-use amount is treated as evenly distributed over its stated inclusive dates.
+Calendar months use their actual lengths. For the same skill, overlapping records use the highest
+active-use rate on each day rather than adding rates. Separate skills accumulate independently.
+Split records into distinct periods when frequency changes or work stops. Totals are estimates,
+not proof that activity occurred, and do not accrue automatically merely because time passes.
+
+PPR includes explicit experience snapshots and their source versions. Assessors discuss the
+claims through ordinary contributions; the consolidator explicitly selects which sources support
+the proposed confirmed XP. Final PPR approval confirms that exact calculation and policy revision.
+Consolidators can review previous and proposed totals with supporting records and explicitly apply selected XP proposals in bulk. Preparation preserves assessment text; later source changes require a deliberate refresh. There is no separate mentor XP-approval workflow. Retaining earlier XP remains distinct from
+confirming a new total. Updated or archived experience records cannot rewrite closed results.
+
+Roadmaps distinguish estimated claimed experience from approved XP when displaying numeric
+requirements. Meeting an XP threshold does not automatically satisfy a rubric point or confirm a
+skill level. Human assessment still considers the required scope, practical depth and evidence.
 
 ### Technology knowledge and experience
 
@@ -163,6 +190,10 @@ AI support for reviewing completion claims is also required for the first releas
 Run coverage review on explicit request in v1, with a prominent action offered before completion submission. People can request it early and refine their work. Changed notes, evidence or rubric inputs mark the previous AI result outdated. AI coverage findings, employee submission, human objective acceptance and formal skill-level confirmation remain separate meanings. A positive AI finding confirms none of the business outcomes; submission and human decisions remain available without inference. Automatic triggers are deferred until actual use justifies them.
 
 [Performance reviews](02-reviews.md#ai-and-historical-inputs) also require AI-assisted contribution and consolidation drafting. [Shared AI rules](../platform/02-ai-assistance.md) govern context selection, provenance, changed inputs and human authority across these workflows.
+
+PPR offers an optional, prominent **Check coverage** before self-assessment submission and during consolidation. It checks every applicable selected rubric requirement, including inherited requirements, for written support, partial support, missing support, conflicts or unclear information, with exact source quotations and concrete follow-up questions. XP sufficiency comes from native policy calculations and remains distinct from practical depth. A check makes no assessment edit or confirmation and never blocks submission.
+
+Checks remain author-private unless their report and analyzed saved material are explicitly attached. Self-reports follow contribution disclosure; consolidation reports follow combined-result visibility. Conversations and private instructions are never attached. Changed assessment text, selected XP sources, included evidence or applicable rubrics make a retained report outdated. The same work context can support several criteria without duplicate experience entry.
 
 ## Open questions
 

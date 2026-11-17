@@ -4,6 +4,7 @@ using Gloaming.Auditing.EntityFrameworkCore;
 using Gloaming.Conversations.EntityFrameworkCore;
 using Gloaming.Persistence.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Umbrine.Growth.Experience;
 using Umbrine.Growth.Framework;
 using Umbrine.Growth.ObjectiveAssistance;
 using Umbrine.Growth.ObjectiveReviews;
@@ -16,6 +17,18 @@ public sealed partial class GrowthDbContext
     private void ValidateChanges()
     {
         this.ValidateTenantChanges(() => RequiredOrganization);
+        if (
+            ChangeTracker
+                .Entries<ExperiencePolicyRow>()
+                .Any(x => x.State is EntityState.Modified or EntityState.Deleted)
+            || ChangeTracker
+                .Entries<ConfirmedExperienceRow>()
+                .Any(x => x.State is EntityState.Modified or EntityState.Deleted)
+            || ChangeTracker.Entries<ExperienceRow>().Any(x => x.State == EntityState.Deleted)
+        )
+            throw new InvalidOperationException(
+                "Experience policies and approved results are retained; archive experience records instead of deleting them."
+            );
         this.ValidateAuditChanges();
         this.ValidateAgentCheckpointsChanges(RequiredOrganizationKey);
         this.ValidateAgentHistoryChanges(RequiredOrganizationKey);
@@ -34,6 +47,9 @@ public sealed partial class GrowthDbContext
             throw new InvalidOperationException("Submitted Growth review records are immutable.");
         if (
             ChangeTracker
+                .Entries<ReviewCoverageReportRow>()
+                .Any(x => x.State is EntityState.Modified or EntityState.Deleted)
+            || ChangeTracker
                 .Entries<ReviewSourceRow>()
                 .Any(x => x.State is EntityState.Modified or EntityState.Deleted)
             || ChangeTracker

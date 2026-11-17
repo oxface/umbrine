@@ -8,12 +8,15 @@ public enum ReviewAssistanceKind
     Preparation = 1,
     Contribution = 2,
     Consolidation = 3,
+    SelfCoverage = 4,
+    ConsolidationCoverage = 5,
 }
 
 public sealed record ReviewDraftProposal(
     ReviewPreparation? Preparation,
     ReviewContributionContent? Contribution,
-    IReadOnlyList<string> VerificationQuestions
+    IReadOnlyList<string> VerificationQuestions,
+    ReviewCoverageProposal? Coverage = null
 );
 
 public sealed record ReviewAssistantMessage(
@@ -32,7 +35,8 @@ public sealed record ReviewAssistantConversation(
     string Status,
     bool IsStale,
     ReviewDraftProposal? Proposal,
-    IReadOnlyList<ReviewAssistantMessage> Messages
+    IReadOnlyList<ReviewAssistantMessage> Messages,
+    ReviewCoverageContext? CoverageSource = null
 );
 
 public sealed record GenerateReviewDraft(
@@ -46,8 +50,8 @@ public sealed record RefineReviewDraft(string Instruction, long ExpectedVersion)
 
 public sealed record AdoptReviewDraft(long ExpectedVersion, long ExpectedReviewVersion);
 
-/// <summary>Provides author-private, resumable native MAF drafting for preparation, contributions and consolidation.</summary>
-/// <remarks>Every read/turn/adoption rechecks current review role and stage. Captures only server-filtered review inputs; never submits, advances stages or approves. Explicit adoption uses normal business validators and source versions and commits draft, audit and native decision atomically. Inference is allowance-controlled; adoption/discard make no provider calls.</remarks>
+/// <summary>Provides author-private, resumable native MAF drafting and coverage checks for performance reviews.</summary>
+/// <remarks>Every read/turn/adoption rechecks current review role and stage. Captures only server-filtered review inputs; never submits, advances stages or approves. Explicit adoption applies a draft or attaches an advisory coverage report using normal business validators and source versions, atomically with audit and the native decision. Inference is allowance-controlled; adoption/discard make no provider calls.</remarks>
 public interface IPerformanceReviewAssistance
 {
     /// <summary>Reports provider and persisted organization allowance configuration after review admission.</summary>
@@ -76,7 +80,7 @@ public interface IPerformanceReviewAssistance
         CancellationToken cancellationToken
     );
 
-    /// <summary>Applies the exact fresh proposal to an editable draft, retaining independent human submission and decision actions.</summary>
+    /// <summary>Applies the exact fresh draft proposal or explicitly attaches its coverage report, retaining independent human submission and decision actions.</summary>
     Task<PerformanceReviewDetail> AdoptAsync(
         Guid reviewId,
         Guid conversationId,

@@ -6,6 +6,7 @@ import { FieldSelect } from '@umbrine/ui/components/field-select';
 import { TextField } from '@umbrine/ui/components/text-field';
 import { Checkbox } from '@umbrine/ui/components/checkbox';
 import type { Finding, Scope, Review } from './api';
+import { ReviewExperience } from './ReviewExperience';
 
 export function ReviewFindingEditor({
   scope,
@@ -14,8 +15,12 @@ export function ReviewFindingEditor({
   consolidated,
   disabled,
   sources = [],
+  experiencePolicy,
+  experienceResult,
 }: {
   sources?: Review['sources'];
+  experiencePolicy?: Review['experiencePolicy'];
+  experienceResult?: NonNullable<Review['experienceResults']>[number];
   scope: Scope;
   finding: Finding;
   onChange: (value: Finding) => void;
@@ -23,6 +28,7 @@ export function ReviewFindingEditor({
   disabled: boolean;
 }) {
   const { t } = useTranslation('performanceReviews');
+  const { t: experienceText } = useTranslation('experience');
   const points = scope.rubric.levels
     .flatMap((level) => level.points.map((point) => ({ ...point, level: level.label })))
     .filter((point) => !scope.pointKeys.length || scope.pointKeys.includes(point.key));
@@ -167,6 +173,22 @@ export function ReviewFindingEditor({
                 </>
               )}
             </fieldset>
+          ),
+        },
+        {
+          value: 'experience',
+          label: experienceText(($) => $.title),
+          content: (
+            <ReviewExperience
+              scope={scope}
+              finding={finding}
+              sources={sources}
+              policy={experiencePolicy}
+              result={experienceResult}
+              consolidated={consolidated}
+              disabled={disabled}
+              onChange={onChange}
+            />
           ),
         },
         {

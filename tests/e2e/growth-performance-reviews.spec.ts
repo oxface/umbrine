@@ -7,7 +7,8 @@ import {
 } from '@playwright/test';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { readFile, rm } from 'node:fs/promises';
+import { readFile, rm, mkdir } from 'node:fs/promises';
+import { fundOrganization } from './workforce';
 import { join, resolve } from 'node:path';
 import { growthOrigin, organizationOrigin, personnelOrigin, hiringOrigin } from './environment';
 import { expectNoHorizontalOverflow } from './layout';
@@ -53,6 +54,8 @@ test('Formal PPR releases feedback at approval and shows confirmed standing in P
       organizationSlug: string;
       sessions: Record<string, { path: string; userId: string }>;
     };
+    await fundOrganization(browser, ready.organizationSlug);
+    await mkdir('.artifacts/review-coverage', { recursive: true });
     for (const role of ['owner', 'maintainer', 'reader'])
       contexts.push(
         await browser.newContext({
@@ -237,6 +240,47 @@ test('Formal PPR releases feedback at approval and shows confirmed standing in P
         },
       }),
     );
+    await body(
+      await hr.request.put(api + '/growth/experience-policy', {
+        headers: auth,
+        data: {
+          expectedRevision: 0,
+          activeMonthsPerXp: 6,
+          description: 'Six active months per XP.',
+        },
+      }),
+    );
+    const experience = await body<Schema['ExperienceDetail']>(
+      await employee.request.post(api + '/growth/me/experience', { headers: employeeAuth }),
+    );
+    await body(
+      await employee.request.put(`${api}/growth/me/experience/${experience.id}`, {
+        headers: employeeAuth,
+        data: {
+          expectedVersion: experience.version,
+          content: {
+            title: 'Reliable delivery project',
+            context: 'Product delivery and operations',
+            startsOn: '2026-01-01',
+            endsOn: '2026-06-30',
+            frequency: 'Daily hands-on work',
+            responsibilities: 'Planned releases and practiced recovery with the team.',
+            skills: [skill, second].map((item) => ({
+              skillSlug: item.slug,
+              skillName: item.draft?.content.name ?? item.published?.content.name ?? '',
+              activeMonths: 6,
+            })),
+            evidence: [
+              {
+                label: 'Delivery log',
+                url: null,
+                suppliedText: 'Recorded release planning and observed recovery exercises.',
+              },
+            ],
+          },
+        },
+      }),
+    );
     let review = await body<Schema['PerformanceReviewDetail']>(
       await hr.request.post(api + '/growth/performance-reviews', {
         headers: auth,
@@ -292,10 +336,10 @@ test('Formal PPR releases feedback at approval and shows confirmed standing in P
     await employeePage.goto(url);
     await employeePage.getByRole('tab', { name: 'Assessments', exact: true }).click();
     await employeePage
-      .getByRole('button', { name: 'Prepare self-assessment', exact: true })
+      .getByRole('button', { name: 'Prepare from recorded work', exact: true })
       .click();
     const prepare = employeePage.getByRole('alertdialog');
-    await prepare.getByRole('button', { name: 'Prepare self-assessment', exact: true }).click();
+    await prepare.getByRole('button', { name: 'Prepare from recorded work', exact: true }).click();
     await expect(prepare).toBeHidden();
     await employeePage
       .getByRole('region', { name: 'My assessment', exact: true })
@@ -315,22 +359,50 @@ test('Formal PPR releases feedback at approval and shows confirmed standing in P
     await expect(
       employeePage.getByRole('button', { name: 'Submit assessment', exact: true }),
     ).toBeEnabled();
+    await employeePage.getByRole('button', { name: 'Check coverage', exact: true }).click();
+    let coveragePanel = employeePage.getByRole('dialog', { name: 'Check coverage', exact: true });
+    await expect(
+      coveragePanel.getByRole('button', { name: 'Attach report', exact: true }),
+    ).toBeEnabled();
+    await coveragePanel.screenshot({ path: '.artifacts/review-coverage/self-mobile.png' });
+    await coveragePanel.getByRole('button', { name: 'Close', exact: true }).click();
+    await employeePage
+      .getByRole('textbox', { name: 'Overall conclusion', exact: true })
+      .fill('Please assess my updated recorded work.');
+    await expect(employeePage.getByText('Outdated', { exact: true })).toBeVisible();
+    await employeePage.getByRole('button', { name: 'Check coverage', exact: true }).click();
+    coveragePanel = employeePage.getByRole('dialog', { name: 'Check coverage', exact: true });
+    await expect(
+      coveragePanel.getByRole('button', { name: 'Attach report', exact: true }),
+    ).toBeEnabled();
+    await coveragePanel.getByRole('button', { name: 'Attach report', exact: true }).click();
+    await expect(
+      coveragePanel.getByRole('button', { name: 'Attach report', exact: true }),
+    ).toBeHidden();
+    await coveragePanel.getByRole('button', { name: 'Close', exact: true }).click();
+    await expect(
+      employeePage.getByRole('button', { name: 'Submit assessment', exact: true }),
+    ).toBeEnabled();
     await employeePage.getByRole('button', { name: 'Submit assessment', exact: true }).click();
     await expectNoHorizontalOverflow(employeePage);
     const assessorPage = await assessor.newPage();
     await assessorPage.goto(url);
     await assessorPage.getByRole('tab', { name: 'Assessments', exact: true }).click();
-    for (const name of ['Rollback ability', 'Release planning']) {
+    const assessmentNames = [skill, second]
+      .sort((a, b) => b.slug.localeCompare(a.slug))
+      .map((item) => item.draft?.content.name ?? item.published?.content.name ?? '');
+    for (const name of assessmentNames) {
       await assessorPage
         .getByRole('region', { name: 'My assessment', exact: true })
         .getByRole('button', { name, exact: true })
         .click();
       const panel = assessorPage.getByRole('dialog');
-      await choose(panel, 'Finding', 'Demonstrated');
-      await choose(panel, 'Assessed level', 'Basic');
       await panel
         .getByRole('textbox', { name: 'Assessment', exact: true })
         .fill('Observed a practical recovery exercise.');
+      await expect(assessorPage.getByText('Draft saved', { exact: true })).toBeVisible();
+      await choose(panel, 'Finding', 'Demonstrated');
+      await choose(panel, 'Assessed level', 'Basic');
       await panel
         .getByRole('checkbox', { name: 'Basic · Demonstrate recovery.', exact: true })
         .check();
@@ -357,7 +429,7 @@ test('Formal PPR releases feedback at approval and shows confirmed standing in P
     ).toBe(true);
     await hrPage.goto(url);
     await hrPage.getByRole('tab', { name: 'Result', exact: true }).click();
-    for (const name of ['Rollback ability', 'Release planning']) {
+    for (const name of assessmentNames) {
       await hrPage.getByRole('button', { name, exact: true }).click();
       const panel = hrPage.getByRole('dialog');
       await choose(panel, 'Finding', 'Demonstrated');
@@ -378,6 +450,48 @@ test('Formal PPR releases feedback at approval and shows confirmed standing in P
     await expect(
       hrPage.getByRole('button', { name: 'Request approval', exact: true }),
     ).toBeEnabled();
+    await hrPage.getByRole('button', { name: 'Prepare from recorded work', exact: true }).click();
+    const include = hrPage.getByRole('alertdialog');
+    await include.getByRole('button', { name: 'Prepare from recorded work', exact: true }).click();
+    const proposalsPanel = hrPage.getByRole('dialog', {
+      name: 'Experience proposals',
+      exact: true,
+    });
+    await expect(
+      proposalsPanel.getByRole('cell', { name: 'Rollback ability', exact: true }),
+    ).toBeVisible();
+    await expect(
+      proposalsPanel.getByRole('cell', { name: 'Release planning', exact: true }),
+    ).toBeVisible();
+    await proposalsPanel.screenshot({
+      path: '.artifacts/review-coverage/experience-proposals-desktop.png',
+    });
+    await proposalsPanel.getByRole('button', { name: 'Apply proposals (2)', exact: true }).click();
+    await expect(proposalsPanel).toBeHidden();
+    await hrPage.getByRole('button', { name: 'Check coverage', exact: true }).click();
+    const combinedCoverage = hrPage.getByRole('dialog', { name: 'Check coverage', exact: true });
+    await expect(
+      combinedCoverage.getByRole('button', { name: 'Attach report', exact: true }),
+    ).toBeEnabled();
+    await combinedCoverage.getByRole('button', { name: 'Close', exact: true }).click();
+    await hrPage
+      .getByRole('textbox', { name: 'Overall conclusion', exact: true })
+      .fill(
+        'Confirm the current level; continue planning future growth. Reviewed recorded experience.',
+      );
+    await expect(hrPage.getByText('Outdated', { exact: true }).first()).toBeVisible();
+    await hrPage.getByRole('button', { name: 'Check coverage', exact: true }).click();
+    await expect(
+      combinedCoverage.getByRole('button', { name: 'Attach report', exact: true }),
+    ).toBeEnabled();
+    await combinedCoverage.screenshot({
+      path: '.artifacts/review-coverage/consolidation-desktop.png',
+    });
+    await combinedCoverage.getByRole('button', { name: 'Attach report', exact: true }).click();
+    await expect(
+      combinedCoverage.getByRole('button', { name: 'Attach report', exact: true }),
+    ).toBeHidden();
+    await combinedCoverage.getByRole('button', { name: 'Close', exact: true }).click();
     await hrPage.getByRole('button', { name: 'Request approval', exact: true }).click();
     await hrPage.getByRole('tab', { name: 'Progress', exact: true }).click();
     await hrPage.getByRole('button', { name: 'Approve and close', exact: true }).click();
@@ -392,7 +506,9 @@ test('Formal PPR releases feedback at approval and shows confirmed standing in P
     await employeePage.getByRole('tab', { name: 'Result', exact: true }).click();
     await expect(
       employeePage.getByRole('textbox', { name: 'Overall conclusion', exact: true }),
-    ).toHaveValue('Confirm the current level; continue planning future growth.');
+    ).toHaveValue(
+      'Confirm the current level; continue planning future growth. Reviewed recorded experience.',
+    );
     await expectNoHorizontalOverflow(employeePage);
     await hrPage.goto(personnelOrigin + root + '/people/' + person.slug);
     await hrPage.getByRole('tab', { name: 'Confirmed skills', exact: true }).click();
@@ -401,6 +517,11 @@ test('Formal PPR releases feedback at approval and shows confirmed standing in P
     ).toHaveAttribute('aria-selected', 'true');
     await expect(hrPage.getByRole('cell', { name: 'Rollback ability', exact: true })).toBeVisible();
     await expect(hrPage.getByRole('cell', { name: 'Basic', exact: true })).toHaveCount(2);
+    const totals = await body<Schema['ExperienceWorkspace']>(
+      await employee.request.get(api + '/growth/me/experience/workspace'),
+    );
+    expect(totals.confirmed).toHaveLength(2);
+    expect(totals.confirmed.every((item) => item.xp === 1)).toBe(true);
     await employeePage.goto(growthOrigin + root + '/roadmap');
     await employeePage.getByRole('button', { name: 'Archive roadmap', exact: true }).click();
     const archive = employeePage.getByRole('alertdialog');
@@ -445,7 +566,10 @@ test('Formal PPR releases feedback at approval and shows confirmed standing in P
     );
     await employeePage.goto(growthOrigin + root + '/performance-reviews/' + next.id);
     await employeePage
-      .getByRole('checkbox', { name: 'Select all review skills', exact: true })
+      .getByRole('checkbox', { name: 'Select Rollback ability', exact: true })
+      .check();
+    await employeePage
+      .getByRole('checkbox', { name: 'Select Release planning', exact: true })
       .check();
     await employeePage.getByRole('button', { name: 'Carry forward (2)', exact: true }).click();
     await expect(employeePage.getByText('Draft saved', { exact: true })).toBeVisible();

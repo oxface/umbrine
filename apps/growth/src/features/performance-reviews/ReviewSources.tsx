@@ -7,6 +7,7 @@ import { RecordPanel } from '@umbrine/ui/components/record-panel';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
 import { performanceApi, type Review } from './api';
 import { useReviewMutation } from './useReviewMutation';
+import { ReviewCoverageAttachments } from './ReviewCoverageAttachments';
 export function ReviewSources({
   organizationSlug,
   userId,
@@ -17,6 +18,7 @@ export function ReviewSources({
   review: Review;
 }) {
   const { t } = useTranslation('performanceReviews');
+  const { t: experienceText } = useTranslation('experience');
   const [selected, setSelected] = useState<string | null>(null);
   const source = review.sources.find((s) => s.id === selected);
   const include = useReviewMutation(organizationSlug, userId, review.id, () =>
@@ -25,6 +27,7 @@ export function ReviewSources({
   return (
     <section className="space-y-5">
       <p className="text-sm">{t(($) => $.sourceHelp)}</p>
+      <ReviewCoverageAttachments reports={review.coverageReports ?? []} />
       {review.canIncludeSources && (
         <Button variant="outline" disabled={include.isPending} onClick={() => include.mutate()}>
           <FilePlus2Icon aria-hidden="true" />
@@ -50,9 +53,11 @@ export function ReviewSources({
                 ? t(($) => $.provisional)
                 : item.kind === 'standing'
                   ? t(($) => $.priorStanding)
-                  : item.kind === 'roadmap-progress'
-                    ? t(($) => $.roadmapProgress)
-                    : t(($) => $.roadmapFinding)}
+                  : item.kind === 'experience' || item.kind === 'confirmed-experience'
+                    ? experienceText(($) => $.title)
+                    : item.kind === 'roadmap-progress'
+                      ? t(($) => $.roadmapProgress)
+                      : t(($) => $.roadmapFinding)}
             </Badge>
             {item.outcome && (
               <span className="ml-2 text-sm">

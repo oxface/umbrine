@@ -42,8 +42,10 @@ public static class GrowthDatabaseSetup
             GRANT SELECT, INSERT, UPDATE, DELETE ON growth.review_stages, growth.review_scope,
                 growth.review_draft_findings, growth.review_consolidated_findings TO umbrine_customer;
             GRANT DELETE ON growth.review_participants TO umbrine_customer;
-            GRANT SELECT, INSERT ON growth.review_submissions, growth.review_events, growth.review_level_outcomes, growth.review_sources TO umbrine_customer;
+            GRANT SELECT, INSERT ON growth.review_submissions, growth.review_events, growth.review_level_outcomes, growth.review_sources, growth.review_coverage_reports TO umbrine_customer;
             GRANT SELECT, INSERT, UPDATE ON growth.planning_draft_conversations TO umbrine_customer;
+            GRANT SELECT, INSERT, UPDATE ON growth.experience_entries TO umbrine_customer;
+            GRANT SELECT, INSERT ON growth.experience_policies, growth.confirmed_experience TO umbrine_customer;
             GRANT SELECT, INSERT ON growth.history TO umbrine_customer;
             """,
             connection

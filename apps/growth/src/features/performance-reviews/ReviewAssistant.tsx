@@ -1,28 +1,14 @@
-import { useEffect, useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 import { SparklesIcon } from 'lucide-react';
 import { AssistantPanel } from '@umbrine/assistant';
 import { useTranslation } from '@umbrine/i18n';
 import { Button } from '@umbrine/ui/components/button';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
-import {
-  reviewAssistanceApi,
-  type AssistanceKind,
-  type DraftProposal,
-  type Conversation,
-} from './assistance-api';
+import type { DraftProposal } from './assistance-api';
 import type { Review } from './api';
-import { reviewRefused } from './query-keys';
+import { useReviewAssistance, type ReviewAssistanceProps } from './useReviewAssistance';
 
-export function ReviewAssistant(props: {
-  organizationSlug: string;
-  userId: string;
-  review: Review;
-  kind: AssistanceKind;
-  participantId?: string;
-  disabled: boolean;
-  onApplied: (review: Review) => Promise<unknown>;
-}) {
+export function ReviewAssistant(props: ReviewAssistanceProps) {
   const { t } = useTranslation('performanceReviews');
   const [open, setOpen] = useState(false);
   const [activated, setActivated] = useState(false);
@@ -57,96 +43,16 @@ function Session({
   onApplied,
 }: Parameters<typeof ReviewAssistant>[0]) {
   const { t } = useTranslation('performanceReviews');
-  const client = useQueryClient();
-  const [fresh, setFresh] = useState(false);
-  const key = [
-    'growth-performance-assistance',
-    userId,
-    organizationSlug,
-    review.id,
-    kind,
-    participantId,
-  ];
-  const editVersion = participantId
-    ? review.participants.find((p) => p.id === participantId)?.version
-    : kind === 'Consolidation'
-      ? review.consolidation?.version
-      : review.version;
-  const latestKey = [...key, 'latest', review.version, editVersion];
-  const status = useQuery({
-    queryKey: [...key, 'status'],
-    queryFn: () => reviewAssistanceApi.status(organizationSlug, review.id),
-    refetchOnMount: 'always',
-    meta: { errorDisplay: 'inline' },
-  });
-  const latest = useQuery({
-    queryKey: latestKey,
-    queryFn: () => reviewAssistanceApi.latest(organizationSlug, review.id, kind, participantId),
-    refetchOnMount: 'always',
-    meta: { errorDisplay: 'inline' },
-  });
-  useEffect(() => {
-    if (status.error) void reviewRefused(client, userId, organizationSlug, review.id, status.error);
-    if (latest.error) void reviewRefused(client, userId, organizationSlug, review.id, latest.error);
-  }, [client, userId, organizationSlug, review.id, status.error, latest.error]);
-  const denied = [status.error, latest.error].some(
-    (error) => error && 'status' in error && [401, 403, 404].includes(Number(error.status)),
-  );
-  const conversation = fresh || denied || !latest.isFetchedAfterMount ? null : latest.data;
-  const accept = async (result: Conversation) => {
-    client.setQueryData(latestKey, result);
-    setFresh(false);
-  };
-  const send = useMutation({
-    mutationFn: (instruction: string) =>
-      conversation?.status === 'review'
-        ? reviewAssistanceApi.refine(organizationSlug, review.id, conversation.id, {
-            expectedVersion: conversation.version,
-            instruction,
-          })
-        : reviewAssistanceApi.generate(organizationSlug, review.id, {
-            kind,
-            participantId: participantId ?? null,
-            instruction,
-            expectedReviewVersion: review.version,
-          }),
-    onSuccess: accept,
-    meta: { errorDisplay: 'inline' },
-    onError: (error) => reviewRefused(client, userId, organizationSlug, review.id, error),
-  });
-  const apply = useMutation({
-    mutationFn: () => {
-      if (!conversation) throw new Error('No proposal is available to apply.');
-
-      return reviewAssistanceApi.adopt(organizationSlug, review.id, conversation.id, {
-        expectedVersion: conversation.version,
-        expectedReviewVersion: review.version,
-      });
-    },
-    onSuccess: async (result) => {
-      await onApplied(result);
-      await client.invalidateQueries({ queryKey: key });
-    },
-    meta: { errorDisplay: 'inline' },
-    onError: (error) => reviewRefused(client, userId, organizationSlug, review.id, error),
-  });
-  const discard = useMutation({
-    mutationFn: () => {
-      if (!conversation) throw new Error('No proposal is available to discard.');
-
-      return reviewAssistanceApi.discard(
-        organizationSlug,
-        review.id,
-        conversation.id,
-        conversation.version,
-      );
-    },
-    onSuccess: async () => {
-      await client.invalidateQueries({ queryKey: key });
-    },
-    meta: { errorDisplay: 'inline' },
-    onError: (error) => reviewRefused(client, userId, organizationSlug, review.id, error),
-  });
+  const { status, latest, conversation, send, apply, discard, blocked, startFresh } =
+    useReviewAssistance({
+      organizationSlug,
+      userId,
+      review,
+      kind,
+      participantId,
+      disabled,
+      onApplied,
+    });
   return (
     <div className="space-y-3">
       <ErrorMessage error={status.error ?? latest.error} />
@@ -168,7 +74,7 @@ function Session({
         error={send.error ?? apply.error ?? discard.error}
         reviewing={conversation?.status === 'review'}
         stale={conversation?.isStale ?? false}
-        blocked={disabled || denied || latest.isFetching || status.isFetching}
+        blocked={blocked}
         onSend={(instruction) =>
           send.mutateAsync(
             instruction.trim() ||
@@ -183,12 +89,7 @@ function Session({
         }
         onApply={() => apply.mutate()}
         onDiscard={() => discard.mutate()}
-        onStartFresh={() => {
-          setFresh(true);
-          send.reset();
-          apply.reset();
-          discard.reset();
-        }}
+        onStartFresh={startFresh}
       />
     </div>
   );

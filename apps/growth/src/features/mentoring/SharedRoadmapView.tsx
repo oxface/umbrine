@@ -1,12 +1,12 @@
 import { ContextHelp } from '@umbrine/app-shell/help';
-import { Navigate } from '@tanstack/react-router';
+import { Navigate, Link } from '@tanstack/react-router';
 import { RoadmapHeading } from '../roadmap/RoadmapHeading';
 import { RoadmapArchive } from '../roadmap/RoadmapArchive';
 import { RoadmapNavigation } from '../roadmap/RoadmapNavigation';
 import { RoadmapWorkspace } from '../roadmap/RoadmapWorkspace';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect } from 'react';
-import { LockKeyholeIcon, RefreshCwIcon } from 'lucide-react';
+import { LockKeyholeIcon, RefreshCwIcon, BookOpenIcon } from 'lucide-react';
 import { useTranslation } from '@umbrine/i18n';
 import { QueryContent } from '@umbrine/ui/components/query-content';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
@@ -34,6 +34,7 @@ export function SharedRoadmapView({
   showHistory?: boolean;
 }) {
   const { t } = useTranslation('mentoring');
+  const { t: xpText } = useTranslation('experience');
   const access = useMentoringAccess(organizationSlug);
   const { lost, revoke, retry } = useSharedReadGuard(access.userId, organizationSlug, personSlug);
   const query = useQuery({
@@ -77,6 +78,25 @@ export function SharedRoadmapView({
           <p>{t(($) => $.readOnlyHelp)}</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
+          {access.read &&
+            !lost &&
+            query.data?.participants.some(
+              (participant) => participant.userId === access.userId && participant.isAvailable,
+            ) && (
+              <Button
+                variant="outline"
+                render={
+                  <Link
+                    to="/organizations/$organizationSlug/experience"
+                    params={{ organizationSlug }}
+                    search={{ person: personSlug }}
+                  />
+                }
+              >
+                <BookOpenIcon aria-hidden="true" />
+                {xpText(($) => $.title)}
+              </Button>
+            )}
           <Badge variant="secondary">
             <LockKeyholeIcon aria-hidden="true" className="mr-1 size-3" />
             {t(($) => $.readOnly)}

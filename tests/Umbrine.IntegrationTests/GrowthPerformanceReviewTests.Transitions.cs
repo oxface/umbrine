@@ -111,7 +111,11 @@ public sealed partial class GrowthPerformanceReviewTests
     public async Task PerformanceReview_AuditFailure_RollsBackClosureFeedbackReleaseAndLevelPublication()
     {
         var s = await SetupAsync();
+        await using (var hr = fixture.Services(s.Hr, s.Organization))
+            await hr.GetRequiredService<IExperiencePolicies>().ApplyAsync(new(0, 6, "Rate"), Token);
+        await ExperienceAsync(s);
         var review = await StartAsync(s);
+        review = await IncludeExperienceAsync(s, review.Id);
         await AssessAsync(s, review.Id, Content(s, "Private until approved"));
         await using (var scope = fixture.Services(s.Hr, s.Organization))
         {
@@ -122,7 +126,22 @@ public sealed partial class GrowthPerformanceReviewTests
                 new(
                     review.Version,
                     review.Consolidation!.Version,
-                    Content(s, "Explicit confirmation", ReviewLevelDecision.Confirm)
+                    Content(s, "Explicit confirmation", ReviewLevelDecision.Confirm) with
+                    {
+                        Skills = Content(s, "Explicit confirmation", ReviewLevelDecision.Confirm)
+                            .Skills.Select(finding =>
+                                finding with
+                                {
+                                    ExperienceConfirmation = new(
+                                        review
+                                            .Sources.Where(source => source.Experience != null)
+                                            .Select(source => source.Id)
+                                            .ToArray()
+                                    ),
+                                }
+                            )
+                            .ToArray(),
+                    }
                 ),
                 Token
             );
@@ -166,6 +185,14 @@ public sealed partial class GrowthPerformanceReviewTests
             await cleanup.ExecuteNonQueryAsync(CancellationToken.None);
         }
 
+        await using (var employee = fixture.Services(s.Employee, s.Organization))
+            Assert.Empty(
+                (
+                    await employee
+                        .GetRequiredService<IPracticalExperience>()
+                        .WorkspaceAsync(null, Token)
+                ).Confirmed
+            );
         var unchanged = await GetAsync(s, s.Employee, review.Id);
         Assert.Equal(PerformanceReviewState.AwaitingApproval, unchanged.State);
         Assert.Null(unchanged.Consolidation);

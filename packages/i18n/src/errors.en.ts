@@ -1,4 +1,12 @@
 export default {
+  'growth.experience.invalid':
+    'Check the experience dates, active-use estimates and evidence. Active use cannot exceed the stated period or include future work.',
+  'growth.experience.policy-invalid': 'Enter a positive conversion rate and a policy explanation.',
+  'growth.experience.confirmation-invalid':
+    'Select included experience sources for this skill under the review’s XP policy. Only consolidation can propose confirmed XP.',
+  'growth.experience.threshold-unmet':
+    'This level requires more confirmed practical experience. Confirm sufficient experience in this review or retain the current skill level.',
+
   'personnel.role.invalid': 'Provide valid assignment dates and a reason.',
   'personnel.role.applied-required': 'Apply the person’s profile before assigning a role profile.',
   'personnel.role.overlap': 'This profile already has an assignment covering those dates.',

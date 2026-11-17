@@ -104,8 +104,8 @@ without making production federation a prerequisite for local development.
 
 Joint cancellation initiation/confirmation, reopening accepted work, deliberate reuse against
 changed requirements, baseline-confirmation authority and notification/reminder policy remain
-focused design. Structured experience and technology profiles are separate scopes rather
-than prerequisites for the manual objective loop.
+focused design. [Practical experience/XP](03-practical-experience-implementation.md) now supplies reusable claims and
+PPR-confirmed totals. Technology profiles and project/time integration retain separate scope.
 
 The manual integration/browser journeys cover agreement, partial return/resubmission,
 acceptance, independent scoped approval, handover and unchanged source retention. Complete

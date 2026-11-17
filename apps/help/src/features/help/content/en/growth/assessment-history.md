@@ -13,7 +13,7 @@ Do not invent point findings or turn an external report into a native Umbrine pe
 
 ## Use it for planning {#baseline}
 
-Record relevant starting ratings in **My roadmap → Baseline**. Those provisional values help
+Record relevant starting ratings in **My roadmap → Starting levels**. Those provisional values help
 compare your position with a target profile. Historical sources do not automatically confirm
 current proficiency or update Personnel levels.
 
