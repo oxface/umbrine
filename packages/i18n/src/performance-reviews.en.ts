@@ -1,4 +1,62 @@
 const performanceReviews = {
+  prepareRecordedWork: 'Prepare from recorded work',
+  prepareRecordedWorkHelp:
+    'Include permitted roadmap work and experience snapshots in this review, then review the calculated XP proposals? Included material becomes available to review participants. Existing assessment text is preserved.',
+  experienceProposals: 'Experience proposals',
+  experienceSummary: 'Experience summary',
+  experienceSummaryHelp:
+    'These totals use the experience snapshots included in this review. Preparing from recorded work includes new material; final PPR approval confirms any selected XP.',
+  includedClaimedXp: 'Included claimed XP',
+  experienceProposalsHelp:
+    'Review previous and proposed XP, then apply selected proposals to the consolidation. This replaces the selected skills’ XP selections. Final PPR approval confirms the totals.',
+  noExperienceProposals:
+    'No experience proposals are available. Include complete experience records and apply an organization XP policy first.',
+  applyExperienceProposals: 'Apply proposals ({{count}})',
+  selectExperienceProposals: 'Select all experience proposals',
+  previousXp: 'Previous confirmed XP',
+  proposedXp: 'Proposed XP',
+  activeMonths: 'Active months',
+  monthsPerXpShort: 'months/XP',
+  supportingRecords: 'Supporting records',
+  viewSupportingRecords: 'View records',
+  newExperienceAvailable: 'New experience is available. Prepare from recorded work to include it.',
+  checkCoverage: 'Check coverage',
+  checkCoverageInstruction:
+    'Check each applicable requirement against the saved assessment and included material. Cite exact supporting passages, identify partial support, missing evidence and contradictions, and suggest concrete improvements. Keep XP calculations separate and do not edit the assessment or confirm anything.',
+  coverageAdvisory:
+    'Written support does not verify that the work happened or confirm a skill level.',
+  coverageOptional: 'Optional: find gaps before passing this assessment to the next person.',
+  coverageNotChecked: 'Not checked',
+  coverageChecked: 'Checked',
+  coverageOutdated: 'Outdated',
+  viewCoverage: 'View report',
+  checkingCoverage: 'Checking saved assessment and evidence…',
+  coverageUnavailable:
+    'Coverage assistance needs a configured provider and organization allowance. You can continue manually.',
+  attachCoverage: 'Attach report',
+  attachCoverageHelp:
+    'This check is private. Attach only the report and analyzed material to share it through the review’s normal feedback visibility. Your assistant conversation stays private.',
+  attachedCoverage: 'Attached coverage reports',
+  supportingPassages: 'Supporting passages',
+  coverageDenominator: '{{count}} applicable requirements in the selected review scope.',
+  Supported: 'Written support found',
+  Partial: 'Partial support',
+  Gap: 'Missing support',
+  Contradiction: 'Conflicting information',
+  NotEnoughInformation: 'Unclear',
+  experienceChecks: 'Experience and XP checks',
+  xpCoverageValues:
+    'Required: {{required}} XP · Included claims: {{claimed}} XP · Proposed: {{proposed}} XP · Previously confirmed: {{confirmed}} XP',
+  coverageNoPolicy: 'No XP policy is pinned to this review.',
+  coverageXpShortfall:
+    'The proposed or comparable confirmed XP is below the requirement. Claimed XP alone does not satisfy confirmation.',
+  coverageXpAwaitingAssessment:
+    'The included claims meet the numeric target. Human assessment and PPR confirmation are still pending.',
+  coverageXpNeedsSelection:
+    'Included claims meet the numeric target. Review and select supporting records if this result should confirm the XP.',
+  coverageDifferentPolicy: 'The previous confirmation used a different conversion rate.',
+  'review.coverage-attached': 'Coverage report attached',
+
   assessNow: 'Assess now',
   requirementGap: 'Requirement gap',
   useFullProfile: 'Use full profile',
@@ -12,9 +70,9 @@ const performanceReviews = {
   draftPreparationInstruction:
     'Review this setup and suggest improvements to the reason, scope, stages and timing while preserving the selected profiles. Highlight missing participants or availability checks.',
 
-  prepareSelf: 'Prepare self-assessment',
+  prepareSelf: 'Prepare from recorded work',
   prepareSelfHelp:
-    'Include matching roadmap plans, notes and evidence in this review and fill empty assessment narratives? Existing assessments are preserved. No skill level is selected or confirmed. Included material is available to review participants.',
+    'Include matching roadmap plans, experience records, notes and evidence in this review and fill empty assessment narratives? Existing assessments are preserved. No skill level is selected or confirmed. Included material is available to review participants.',
   dismiss: 'Cancel',
   roadmapProgress: 'Recorded roadmap work',
 
@@ -77,7 +135,7 @@ const performanceReviews = {
   roadmapFinding: 'Human roadmap finding',
   assistant: 'Draft with assistant',
   sources: 'Evidence and previous results',
-  includeSources: 'Include roadmap work',
+  includeSources: 'Include evidence',
   sourceHelp:
     'Including roadmap work shares matching recorded plans, notes and evidence with review participants. Original attribution and provisional status are retained.',
   title: 'Performance reviews',
@@ -162,7 +220,7 @@ const performanceReviews = {
   cancelledHelp: 'No approved result. Private feedback remains unreleased.',
   closedHelp:
     'Approved result. Confirmed skill levels are updated. Your roadmap remains a separate development plan.',
-  coverage: 'Coverage',
+  coverage: 'Target match',
   belowTarget: 'Below target',
   meetsTarget: 'Meets target',
   exceedsTarget: 'Exceeds target',

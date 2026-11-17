@@ -20,6 +20,9 @@ import { useReviewMutation } from './useReviewMutation';
 import { ReviewAssistant } from './ReviewAssistant';
 import { PrepareSelfAssessment } from './PrepareSelfAssessment';
 import { ReviewFindingEditor } from './ReviewFindingEditor';
+import { ReviewCoverageCheck } from './ReviewCoverageCheck';
+import { ReviewRecordedWork } from './ReviewRecordedWork';
+import { ReviewCoverageAttachments } from './ReviewCoverageAttachments';
 
 export function ReviewAssessment({
   organizationSlug,
@@ -95,6 +98,7 @@ function AssessmentEditor({
   const queryClient = useQueryClient();
   const [selected, setSelected] = useState<string | null>(null);
   const [selectedSkills, setSelectedSkills] = useState<string[]>([]);
+  const [assistanceApplying, setAssistanceApplying] = useState(false);
   const participant = review.participants.find((p) => p.id === participantId);
   const active = participant
     ? review.canContribute &&
@@ -170,10 +174,13 @@ function AssessmentEditor({
     }),
   );
   const setFinding = (finding: Finding) =>
-    editor.form.setFieldValue('skills', [
-      ...editor.values.skills.filter((f) => f.skillSlug !== finding.skillSlug),
-      finding,
-    ]);
+    editor.form.setFieldValue(
+      'skills',
+      orderFindings([
+        ...editor.values.skills.filter((f) => f.skillSlug !== finding.skillSlug),
+        finding,
+      ]),
+    );
   const reusable = review.skills.filter(
     (scope) =>
       selectedSkills.includes(scope.skillSlug) &&
@@ -187,157 +194,226 @@ function AssessmentEditor({
       aria-label={t(($) => (participantId ? $.ownAssessment : $.latestResult))}
       className="space-y-5"
     >
-      <h2>{t(($) => (participantId ? $.ownAssessment : $.latestResult))}</h2>
-      {(active || editor.dirty || editor.pending || editor.save.error) && (
-        <EditorStatus
-          dirty={editor.dirty}
-          pending={editor.pending}
-          error={editor.save.error ?? editor.reload.error}
-          saveError={editor.save.error}
-          retry={editor.retry}
-          reload={() => editor.reload.mutate()}
-        />
-      )}
-      {participant?.afterDisclosure && (
-        <Badge variant="outline">{t(($) => $.afterDisclosure)}</Badge>
-      )}
-      {!participantId && review.consolidation?.isStale && (
-        <div className="space-y-3">
-          <Badge variant="outline">{t(($) => $.staleResult)}</Badge>
-          {active && (
-            <Button
-              variant="outline"
-              disabled={editor.dirty || editor.pending || reconsider.isPending}
-              onClick={() => reconsider.mutate()}
-            >
-              <CheckIcon aria-hidden="true" />
-              {t(($) => $.reconsider)}
-            </Button>
-          )}
-          <ErrorMessage error={reconsider.error} />
-        </div>
-      )}
-      {active &&
-        participantId &&
-        participant?.person.userId === userId &&
-        review.canIncludeSources &&
-        participant.isSelfAssessment && (
-          <PrepareSelfAssessment
-            disabled={editor.dirty || editor.pending || !!editor.save.error}
-            pending={prepareSelf.isPending}
-            error={prepareSelf.error}
-            onPrepare={() => prepareSelf.mutateAsync()}
+      <fieldset disabled={assistanceApplying} className="contents">
+        <h2>{t(($) => (participantId ? $.ownAssessment : $.latestResult))}</h2>
+        {(active || editor.dirty || editor.pending || editor.save.error) && (
+          <EditorStatus
+            dirty={editor.dirty}
+            pending={editor.pending}
+            error={editor.save.error ?? editor.reload.error}
+            saveError={editor.save.error}
+            retry={editor.retry}
+            reload={() => editor.reload.mutate()}
           />
         )}
-      {active && (
-        <div className="flex flex-wrap gap-2">
-          {([false, true] as const).map((reaffirmed) => (
-            <Button
-              key={String(reaffirmed)}
-              variant="outline"
-              disabled={!reusable.length}
-              onClick={() => {
-                const replacements = reusable.map((scope) => {
-                  const source = priorResult(review, scope)!;
-                  return reusedFinding(
-                    scope,
-                    source,
-                    reaffirmed,
-                    t(($) => (reaffirmed ? $.reaffirmedNarrative : $.carriedNarrative), {
-                      level:
-                        scope.rubric.levels.find((level) => level.key === source.levelKey)?.label ??
-                        t(($) => $.noLevel),
-                      source: source.title,
-                      date: source.assessedAt,
-                    }),
+        {participant?.afterDisclosure && (
+          <Badge variant="outline">{t(($) => $.afterDisclosure)}</Badge>
+        )}
+        {!participantId && review.consolidation?.isStale && (
+          <div className="space-y-3">
+            <Badge variant="outline">{t(($) => $.staleResult)}</Badge>
+            {active && (
+              <Button
+                variant="outline"
+                disabled={editor.dirty || editor.pending || reconsider.isPending}
+                onClick={() => reconsider.mutate()}
+              >
+                <CheckIcon aria-hidden="true" />
+                {t(($) => $.reconsider)}
+              </Button>
+            )}
+            <ErrorMessage error={reconsider.error} />
+          </div>
+        )}
+        {active &&
+          participantId &&
+          participant?.person.userId === userId &&
+          review.canIncludeSources &&
+          participant.isSelfAssessment && (
+            <PrepareSelfAssessment
+              disabled={editor.dirty || editor.pending || !!editor.save.error}
+              pending={prepareSelf.isPending}
+              error={prepareSelf.error}
+              onPrepare={() => prepareSelf.mutateAsync()}
+            />
+          )}
+        {active && (
+          <div className="flex flex-wrap gap-2">
+            {([false, true] as const).map((reaffirmed) => (
+              <Button
+                key={String(reaffirmed)}
+                variant="outline"
+                disabled={!reusable.length}
+                onClick={() => {
+                  const replacements = reusable.map((scope) => {
+                    const source = priorResult(review, scope)!;
+                    return reusedFinding(
+                      scope,
+                      source,
+                      reaffirmed,
+                      t(($) => (reaffirmed ? $.reaffirmedNarrative : $.carriedNarrative), {
+                        level:
+                          scope.rubric.levels.find((level) => level.key === source.levelKey)
+                            ?.label ?? t(($) => $.noLevel),
+                        source: source.title,
+                        date: source.assessedAt,
+                      }),
+                    );
+                  });
+                  editor.form.setFieldValue(
+                    'skills',
+                    orderFindings([
+                      ...editor.values.skills.filter(
+                        (finding) =>
+                          !reusable.some((scope) => scope.skillSlug === finding.skillSlug),
+                      ),
+                      ...replacements,
+                    ]),
                   );
-                });
-                editor.form.setFieldValue('skills', [
-                  ...editor.values.skills.filter(
-                    (finding) => !reusable.some((scope) => scope.skillSlug === finding.skillSlug),
-                  ),
-                  ...replacements,
-                ]);
-              }}
-            >
-              {reaffirmed ? <CheckIcon aria-hidden="true" /> : <CopyIcon aria-hidden="true" />}
-              {t(($) => (reaffirmed ? $.reaffirmSelected : $.carrySelected), {
-                count: reusable.length,
-              })}
-            </Button>
-          ))}
-        </div>
-      )}
-      <SkillFindings
-        skills={review.skills}
-        content={editor.values}
-        sources={review.sources}
-        onSelect={setSelected}
-        selection={active ? { selected: selectedSkills, onChange: setSelectedSkills } : undefined}
-      />
-      <TextField
-        label={t(($) => $.overall)}
-        value={editor.values.overallConclusion}
-        onChange={(value) => editor.form.setFieldValue('overallConclusion', value)}
-        rows={5}
-        disabled={!active}
-      />
-      {active && (
-        <ReviewAssistant
-          organizationSlug={organizationSlug}
-          userId={userId}
-          review={editor.record.review}
-          kind={participantId ? 'Contribution' : 'Consolidation'}
-          participantId={participantId}
-          disabled={editor.dirty || editor.pending || !!editor.save.error || submit.isPending}
-          onApplied={async (result) =>
-            editor.replaceFromSavedRecord(editRecord(result, participantId))
-          }
+                }}
+              >
+                {reaffirmed ? <CheckIcon aria-hidden="true" /> : <CopyIcon aria-hidden="true" />}
+                {t(($) => (reaffirmed ? $.reaffirmSelected : $.carrySelected), {
+                  count: reusable.length,
+                })}
+              </Button>
+            ))}
+          </div>
+        )}
+        <SkillFindings
+          skills={review.skills}
+          content={editor.values}
+          sources={review.sources}
+          onSelect={setSelected}
+          selection={active ? { selected: selectedSkills, onChange: setSelectedSkills } : undefined}
         />
-      )}
-      <ErrorMessage error={submit.error} />
-      {active && (
-        <Button
-          disabled={editor.dirty || editor.pending || !!editor.save.error || submit.isPending}
-          onClick={() => submit.mutate()}
-        >
-          <SendIcon aria-hidden="true" />
-          {t(($) => (participantId ? $.submit : $.submitResult))}
-        </Button>
-      )}
-      {selectedScope && (
-        <RecordPanel title={selectedScope.name} onClose={() => setSelected(null)}>
-          <PriorResult
-            review={review}
-            scope={selectedScope}
-            finding={
-              editor.values.skills.find((finding) => finding.skillSlug === selected) ??
-              emptyFinding(selectedScope.skillSlug)
-            }
+        <TextField
+          label={t(($) => $.overall)}
+          value={editor.values.overallConclusion}
+          onChange={(value) => editor.form.setFieldValue('overallConclusion', value)}
+          rows={5}
+          disabled={!active || assistanceApplying}
+        />
+        {active && (
+          <ReviewAssistant
+            organizationSlug={organizationSlug}
+            userId={userId}
+            review={editor.record.review}
+            kind={participantId ? 'Contribution' : 'Consolidation'}
+            participantId={participantId}
             disabled={
-              !active ||
-              (!!participant?.requestedSkills.length &&
-                !participant.requestedSkills.includes(selectedScope.skillSlug))
+              editor.dirty ||
+              editor.pending ||
+              !!editor.save.error ||
+              submit.isPending ||
+              assistanceApplying
             }
-            onChange={setFinding}
-          />
-          <ReviewFindingEditor
-            scope={selectedScope}
-            finding={
-              editor.values.skills.find((f) => f.skillSlug === selected) ??
-              emptyFinding(selectedScope.skillSlug)
-            }
-            onChange={setFinding}
-            sources={review.sources}
-            consolidated={!participantId}
-            disabled={
-              !active ||
-              (!!participant?.requestedSkills.length &&
-                !participant.requestedSkills.includes(selectedScope.skillSlug))
+            onApplied={async (result) =>
+              editor.replaceFromSavedRecord(editRecord(result, participantId))
             }
           />
-        </RecordPanel>
-      )}
+        )}
+        <ErrorMessage error={submit.error} />
+        {(participant?.isSelfAssessment || (!participantId && active)) && (
+          <ReviewCoverageCheck
+            organizationSlug={organizationSlug}
+            userId={userId}
+            review={editor.record.review}
+            kind={participantId ? 'SelfCoverage' : 'ConsolidationCoverage'}
+            participantId={participantId}
+            disabled={
+              !active ||
+              editor.dirty ||
+              editor.pending ||
+              !!editor.save.error ||
+              submit.isPending ||
+              assistanceApplying
+            }
+            onApplying={setAssistanceApplying}
+            onApplied={async (result) =>
+              editor.replaceFromSavedRecord(editRecord(result, participantId))
+            }
+          />
+        )}
+        {(participant?.isSelfAssessment || !participantId) && active && (
+          <ReviewRecordedWork
+            selfAssessment={!!participantId}
+            organizationSlug={organizationSlug}
+            userId={userId}
+            review={editor.record.review}
+            disabled={
+              editor.dirty ||
+              editor.pending ||
+              !!editor.save.error ||
+              submit.isPending ||
+              assistanceApplying
+            }
+            onApplying={setAssistanceApplying}
+            onApplied={async (result) =>
+              editor.replaceFromSavedRecord(editRecord(result, participantId))
+            }
+          />
+        )}
+        <ReviewCoverageAttachments
+          reports={(review.coverageReports ?? []).filter(
+            (report) => report.participantId === (participantId ?? null),
+          )}
+        />
+        {active && (
+          <Button
+            disabled={
+              editor.dirty ||
+              editor.pending ||
+              !!editor.save.error ||
+              submit.isPending ||
+              assistanceApplying
+            }
+            onClick={() => submit.mutate()}
+          >
+            <SendIcon aria-hidden="true" />
+            {t(($) => (participantId ? $.submit : $.submitResult))}
+          </Button>
+        )}
+        {selectedScope && (
+          <RecordPanel title={selectedScope.name} onClose={() => setSelected(null)}>
+            <PriorResult
+              review={review}
+              scope={selectedScope}
+              finding={
+                editor.values.skills.find((finding) => finding.skillSlug === selected) ??
+                emptyFinding(selectedScope.skillSlug)
+              }
+              disabled={
+                !active ||
+                assistanceApplying ||
+                (!!participant?.requestedSkills.length &&
+                  !participant.requestedSkills.includes(selectedScope.skillSlug))
+              }
+              onChange={setFinding}
+            />
+            <ReviewFindingEditor
+              scope={selectedScope}
+              finding={
+                editor.values.skills.find((f) => f.skillSlug === selected) ??
+                emptyFinding(selectedScope.skillSlug)
+              }
+              onChange={setFinding}
+              sources={review.sources}
+              experiencePolicy={editor.record.review.experiencePolicy}
+              experienceResult={editor.record.review.experienceResults?.find(
+                (x) => x.skillSlug === selectedScope.skillSlug,
+              )}
+              consolidated={!participantId}
+              disabled={
+                !active ||
+                assistanceApplying ||
+                (!!participant?.requestedSkills.length &&
+                  !participant.requestedSkills.includes(selectedScope.skillSlug))
+              }
+            />
+          </RecordPanel>
+        )}
+      </fieldset>
     </section>
   );
 }
@@ -346,14 +422,21 @@ function editRecord(review: Review, participantId?: string): EditRecord {
   const draft = review.contributions.find(
     (c) => c.participantId === participantId && !c.submittedAt,
   );
+  const content = participantId
+    ? (draft?.content ?? { skills: [], overallConclusion: '' })
+    : (review.consolidation?.content ?? { skills: [], overallConclusion: '' });
   return {
     version: participantId ? (participant?.version ?? 0) : (review.consolidation?.version ?? 0),
-    content: participantId
-      ? (draft?.content ?? { skills: [], overallConclusion: '' })
-      : (review.consolidation?.content ?? { skills: [], overallConclusion: '' }),
+    content: { ...content, skills: orderFindings(content.skills) },
     review,
   };
 }
+
+// Findings are keyed by skill; persistence collection order is not an editable assessment change.
+function orderFindings(findings: Finding[]): Finding[] {
+  return [...findings].sort((a, b) => a.skillSlug.localeCompare(b.skillSlug));
+}
+
 export function emptyFinding(skillSlug: string): Finding {
   return {
     skillSlug,
@@ -363,6 +446,9 @@ export function emptyFinding(skillSlug: string): Finding {
     assessedPointKeys: [],
     deferralReason: '',
     levelDecision: 'Retain',
+    basis: 'NewAssessment',
+    priorSourceId: null,
+    experienceConfirmation: null,
   };
 }
 export function SkillFindings({

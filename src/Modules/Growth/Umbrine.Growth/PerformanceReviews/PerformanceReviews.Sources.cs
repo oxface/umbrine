@@ -82,6 +82,8 @@ internal sealed partial class PerformanceReviews
             );
         }
 
+        await IncludeExperienceAsync(row, access, Add, cancellationToken);
+
         foreach (var current in await ListAsync(row.PersonId, cancellationToken))
         {
             if (!row.Skills.Any(x => x.SkillSlug == current.SkillSlug))

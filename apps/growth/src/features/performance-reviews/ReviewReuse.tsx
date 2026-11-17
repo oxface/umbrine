@@ -34,6 +34,7 @@ export function reusedFinding(
     levelDecision: 'Retain',
     basis: reaffirmed ? 'Reaffirmed' : 'CarriedForward',
     priorSourceId: source.id,
+    experienceConfirmation: null,
   };
 }
 export function PriorResult({

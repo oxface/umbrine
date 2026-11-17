@@ -21,5 +21,6 @@ internal sealed class ReviewDraftConversationRow : Umbrine.Growth.Assistance.IGr
     public string? SessionId { get; set; }
     public string? RequestId { get; set; }
     public JsonDocument? Proposal { get; set; }
+    public JsonDocument? CoverageSource { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
 }

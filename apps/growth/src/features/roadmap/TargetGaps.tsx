@@ -17,6 +17,7 @@ import { collectionTableFeatures } from '@umbrine/ui/lib/collection-table';
 import { roadmapApi, type Baseline, type Requirement } from './api';
 import { sharedRoadmapsApi } from '../mentoring/api';
 import { planningGap } from './planning-gap';
+import { ExperienceGap } from '../experience/ExperienceGap';
 
 export function TargetGaps({
   sharedPersonSlug,
@@ -33,6 +34,7 @@ export function TargetGaps({
 }) {
   const { t } = useTranslation('roadmap');
   const { t: growthText } = useTranslation('growth');
+  const { t: xpText } = useTranslation('experience');
   const [selectedSkills, setSelectedSkills] = useState<string[]>([]);
   const plannedRequirements = requirements.filter((item) =>
     selectedSkills.includes(item.skillSlug),
@@ -130,6 +132,20 @@ export function TargetGaps({
       enableSorting: false,
     },
     {
+      id: 'experience',
+      header: xpText(($) => $.summary),
+      cell: ({ row }) => (
+        <GapCell
+          organizationSlug={organizationSlug}
+          sharedPersonSlug={sharedPersonSlug}
+          requirement={row.original}
+          baselines={baselines}
+          part="experience"
+        />
+      ),
+      enableSorting: false,
+    },
+    {
       id: 'gap',
       header: t(($) => $.gapColumn),
       cell: ({ row }) => (
@@ -223,7 +239,7 @@ function GapCell({
   organizationSlug: string;
   requirement: Requirement;
   baselines: Baseline[];
-  part: 'name' | 'baseline' | 'target' | 'gap';
+  part: 'name' | 'baseline' | 'target' | 'gap' | 'experience';
 }) {
   const { t } = useTranslation('roadmap');
   const { user } = useAccount();
@@ -288,6 +304,16 @@ function GapCell({
       </span>
     ) : (
       t(($) => $.noBaseline)
+    );
+  if (part === 'experience')
+    return (
+      <ExperienceGap
+        organizationSlug={organizationSlug}
+        personSlug={sharedPersonSlug}
+        skillSlug={requirement.skillSlug}
+        levelKey={requirement.levelKey}
+        rubric={content}
+      />
     );
   return <GapIndicator gap={gap} />;
 }

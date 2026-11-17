@@ -51,7 +51,7 @@ private until final approval.
 
 ## Prepare and reuse assessments {#reuse}
 
-Employees can choose **Prepare self-assessment** to include matching roadmap plans, notes and evidence and fill empty assessment narratives. Confirm sharing that material with review participants. Existing assessment text is preserved. Planned or unfinished work is not converted into a completed achievement. Then assess the relevant skills manually or use **Draft with assistant** to improve the draft. Review and apply AI proposals explicitly.
+Employees can choose **Prepare from recorded work** to include matching roadmap plans, notes and evidence and fill empty assessment narratives. Confirm sharing that material with review participants. Existing assessment text is preserved. Planned or unfinished work is not converted into a completed achievement. Then assess the relevant skills manually or use **Draft with assistant** to improve the draft. Review and apply AI proposals explicitly.
 
 **Carry forward** retains an earlier result with its original source, date and provisional/approved status. It creates no fresh assessment or confirmation. **Reaffirm level** records your current assessment at the same previous level; inspect the requirements and supply current observations. Select skill rows for bulk actions. A changed rubric must be assessed against its changed requirements. Carrying a provisional starting rating into the final result still needs an explicit deferral reason; it supplies no independent assessment.
 
@@ -132,3 +132,31 @@ remain available when inference is unavailable.
 After approval, open **Performance reviews** and select the review. Closed reviews initially show **Result**, including the final conclusion; released assessment feedback remains under **Assessments**. Explicit approved level decisions update Personnel's **Confirmed skills**. Existing roadmap starting levels remain their original planning snapshot. A new roadmap copies the latest approved standing.
 
 **Archive roadmap** ends a development plan independently of PPR. Unfinished objectives remain in the archived plan, which becomes read-only. Resolve pending objective decisions first. Archiving does not approve skills or close a review.
+
+## Practical experience and XP {#experience}
+
+**Include evidence** and **Prepare from recorded work** can include permitted experience records.
+Consolidation explicitly selects the sources for a new XP confirmation under the review's retained
+policy; final approval confirms that total. Existing confirmed XP stays unchanged when no new total
+is selected. [The experience guide](../growth/experience#help-ppr) explains overlap calculation and
+its separate relationship to skill-level confirmation.
+
+## Check coverage before handing work over {#coverage}
+
+Use **Check coverage** before submitting your self-assessment or requesting approval of a
+consolidated result. The check is optional: you can continue without it.
+
+The report checks each applicable requirement for written support, partial support, missing support,
+conflicting information or unclear evidence. Open **Supporting passages** to see the saved text it
+used. Suggested questions help you address gaps. Written coverage does not verify that the work
+happened or confirm a skill level. Experience estimates and XP calculations are shown separately.
+
+Your check stays private. **Attach report** shares the report and analyzed material through the
+review's normal feedback visibility; your conversation and private instructions remain private.
+Changing the assessment or included evidence makes the earlier check **Outdated**. Save your edits
+and run another check when useful. A check never edits or submits the assessment for you.
+
+During consolidation, **Prepare from recorded work** includes permitted new evidence and opens a
+bulk experience preview. Compare previous and proposed XP, inspect supporting records and apply
+selected proposals. Existing assessment text stays intact. **Approve and close** confirms the final
+selected totals with the rest of the review.

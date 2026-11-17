@@ -16,7 +16,8 @@ internal sealed class PerformanceReviewConfiguration
         IEntityTypeConfiguration<ReviewEventRow>,
         IEntityTypeConfiguration<ReviewSourceRow>,
         IEntityTypeConfiguration<ReviewDraftConversationRow>,
-        IEntityTypeConfiguration<ReviewLevelOutcomeRow>
+        IEntityTypeConfiguration<ReviewLevelOutcomeRow>,
+        IEntityTypeConfiguration<ReviewCoverageReportRow>
 {
     public void Configure(EntityTypeBuilder<PerformanceReview> b)
     {
@@ -29,6 +30,7 @@ internal sealed class PerformanceReviewConfiguration
         b.Property(x => x.Reason).HasMaxLength(8000);
         b.Property(x => x.PersonName).HasMaxLength(500);
         b.Property(x => x.PersonSlug).HasMaxLength(100);
+        b.Property(x => x.ExperiencePolicy).HasColumnType("jsonb");
         b.Property(x => x.CurrentProfile).HasColumnType("jsonb");
         b.Property(x => x.TargetProfile).HasColumnType("jsonb");
         b.Property(x => x.OverallConclusion).HasMaxLength(16000);
@@ -122,6 +124,7 @@ internal sealed class PerformanceReviewConfiguration
         b.Property(x => x.SkillSlug).HasMaxLength(100);
         b.Property(x => x.LevelKey).HasMaxLength(100);
         b.Property(x => x.Narrative).HasMaxLength(16000);
+        b.Property(x => x.ExperienceConfirmation).HasColumnType("jsonb");
         b.Property(x => x.DeferralReason).HasMaxLength(8000);
         b.Property(x => x.Outcome).HasConversion<string>().HasMaxLength(32);
         b.Property(x => x.LevelDecision).HasConversion<string>().HasMaxLength(32);
@@ -236,6 +239,7 @@ internal sealed class PerformanceReviewConfiguration
         b.Property(x => x.Status).HasMaxLength(32);
         b.Property(x => x.SourceKey).HasMaxLength(64);
         b.Property(x => x.Proposal).HasColumnType("jsonb");
+        b.Property(x => x.CoverageSource).HasColumnType("jsonb");
         b.HasIndex(x => new
         {
             x.OrganizationId,
@@ -244,6 +248,20 @@ internal sealed class PerformanceReviewConfiguration
             x.Kind,
             x.UpdatedAt,
         });
+        b.HasOne<PerformanceReview>()
+            .WithMany()
+            .HasForeignKey(x => new { x.OrganizationId, Id = x.ReviewId })
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+
+    public void Configure(EntityTypeBuilder<ReviewCoverageReportRow> b)
+    {
+        b.ToTable("review_coverage_reports");
+        b.HasKey(x => new { x.OrganizationId, x.Id });
+        b.Property(x => x.Id).ValueGeneratedNever();
+        b.Property(x => x.Content).HasColumnType("jsonb");
+        b.Property(x => x.SourceKey).HasMaxLength(64);
+        b.HasIndex(x => new { x.OrganizationId, x.ReviewId });
         b.HasOne<PerformanceReview>()
             .WithMany()
             .HasForeignKey(x => new { x.OrganizationId, Id = x.ReviewId })

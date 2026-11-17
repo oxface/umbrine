@@ -599,6 +599,109 @@ namespace Umbrine.Growth.Persistence.Migrations
                         .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
                 });
 
+            modelBuilder.Entity("Umbrine.Growth.Experience.ConfirmedExperienceRow", b =>
+                {
+                    b.Property<Guid>("OrganizationId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ReviewId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("SkillSlug")
+                        .HasMaxLength(180)
+                        .HasColumnType("character varying(180)");
+
+                    b.Property<DateTimeOffset>("ConfirmedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<JsonDocument>("Content")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<Guid>("PersonId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("OrganizationId", "ReviewId", "SkillSlug");
+
+                    b.HasIndex("OrganizationId", "PersonId", "SkillSlug", "ConfirmedAt");
+
+                    b.ToTable("confirmed_experience", "growth");
+
+                    b
+                        .HasAnnotation("Gloaming:TenantContextMember", "Umbrine.Growth.Persistence.GrowthDbContext, Umbrine.Growth, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null|Property|RequiredOrganization")
+                        .HasAnnotation("Gloaming:TenantOwnershipFilter", "OrganizationScope")
+                        .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
+                });
+
+            modelBuilder.Entity("Umbrine.Growth.Experience.ExperiencePolicyRow", b =>
+                {
+                    b.Property<Guid>("OrganizationId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Revision")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("ActiveMonthsPerXp")
+                        .HasPrecision(12, 4)
+                        .HasColumnType("numeric(12,4)");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
+                    b.HasKey("OrganizationId", "Revision");
+
+                    b.ToTable("experience_policies", "growth");
+
+                    b
+                        .HasAnnotation("Gloaming:TenantContextMember", "Umbrine.Growth.Persistence.GrowthDbContext, Umbrine.Growth, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null|Property|RequiredOrganization")
+                        .HasAnnotation("Gloaming:TenantOwnershipFilter", "OrganizationScope")
+                        .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
+                });
+
+            modelBuilder.Entity("Umbrine.Growth.Experience.ExperienceRow", b =>
+                {
+                    b.Property<Guid>("OrganizationId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<JsonDocument>("Content")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<bool>("IsArchived")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid>("PersonId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.HasKey("OrganizationId", "Id");
+
+                    b.HasIndex("OrganizationId", "PersonId", "IsArchived");
+
+                    b.ToTable("experience_entries", "growth");
+
+                    b
+                        .HasAnnotation("Gloaming:TenantContextMember", "Umbrine.Growth.Persistence.GrowthDbContext, Umbrine.Growth, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null|Property|RequiredOrganization")
+                        .HasAnnotation("Gloaming:TenantOwnershipFilter", "OrganizationScope")
+                        .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
+                });
+
             modelBuilder.Entity("Umbrine.Growth.Framework.Skill", b =>
                 {
                     b.Property<Guid>("OrganizationId")
@@ -1417,6 +1520,9 @@ namespace Umbrine.Growth.Persistence.Migrations
                     b.Property<string>("CheckpointId")
                         .HasColumnType("text");
 
+                    b.Property<JsonDocument>("CoverageSource")
+                        .HasColumnType("jsonb");
+
                     b.Property<string>("Deployment")
                         .IsRequired()
                         .HasColumnType("text");
@@ -1522,6 +1628,9 @@ namespace Umbrine.Growth.Persistence.Migrations
                     b.Property<DateOnly?>("DueOn")
                         .HasColumnType("date");
 
+                    b.Property<JsonDocument>("ExperiencePolicy")
+                        .HasColumnType("jsonb");
+
                     b.Property<bool>("IsPartial")
                         .HasColumnType("boolean");
 
@@ -1605,6 +1714,9 @@ namespace Umbrine.Growth.Persistence.Migrations
                         .HasMaxLength(8000)
                         .HasColumnType("character varying(8000)");
 
+                    b.Property<JsonDocument>("ExperienceConfirmation")
+                        .HasColumnType("jsonb");
+
                     b.Property<string>("LevelDecision")
                         .IsRequired()
                         .HasMaxLength(32)
@@ -1637,6 +1749,45 @@ namespace Umbrine.Growth.Persistence.Migrations
                         .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
                 });
 
+            modelBuilder.Entity("Umbrine.Growth.PerformanceReviews.ReviewCoverageReportRow", b =>
+                {
+                    b.Property<Guid>("OrganizationId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<JsonDocument>("Content")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ParticipantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ReviewId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("SourceKey")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.HasKey("OrganizationId", "Id");
+
+                    b.HasIndex("OrganizationId", "ReviewId");
+
+                    b.ToTable("review_coverage_reports", "growth");
+
+                    b
+                        .HasAnnotation("Gloaming:TenantContextMember", "Umbrine.Growth.Persistence.GrowthDbContext, Umbrine.Growth, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null|Property|RequiredOrganization")
+                        .HasAnnotation("Gloaming:TenantOwnershipFilter", "OrganizationScope")
+                        .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
+                });
+
             modelBuilder.Entity("Umbrine.Growth.PerformanceReviews.ReviewDraftFindingRow", b =>
                 {
                     b.Property<Guid>("OrganizationId")
@@ -1661,6 +1812,9 @@ namespace Umbrine.Growth.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(8000)
                         .HasColumnType("character varying(8000)");
+
+                    b.Property<JsonDocument>("ExperienceConfirmation")
+                        .HasColumnType("jsonb");
 
                     b.Property<string>("LevelDecision")
                         .IsRequired()
@@ -2393,6 +2547,15 @@ namespace Umbrine.Growth.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Umbrine.Growth.Experience.ConfirmedExperienceRow", b =>
+                {
+                    b.HasOne("Umbrine.Growth.PerformanceReviews.PerformanceReview", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId", "ReviewId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Umbrine.Growth.Framework.SkillLevel", b =>
                 {
                     b.HasOne("Umbrine.Growth.Framework.SkillRevisionRow", null)
@@ -2546,6 +2709,15 @@ namespace Umbrine.Growth.Persistence.Migrations
                         .WithMany("Findings")
                         .HasForeignKey("OrganizationId", "ReviewId")
                         .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Umbrine.Growth.PerformanceReviews.ReviewCoverageReportRow", b =>
+                {
+                    b.HasOne("Umbrine.Growth.PerformanceReviews.PerformanceReview", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId", "ReviewId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 

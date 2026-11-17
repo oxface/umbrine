@@ -3604,6 +3604,166 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/organizations/{organizationSlug}/growth/experience-policy': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['GetGrowthExperiencePolicy'];
+    put: operations['ApplyGrowthExperiencePolicy'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/growth/me/experience/workspace': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['GetMyGrowthExperienceWorkspace'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/growth/me/experience': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['ListMyGrowthExperience'];
+    put?: never;
+    post: operations['CreateMyGrowthExperience'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/growth/me/experience/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['GetMyGrowthExperience'];
+    put: operations['SaveMyGrowthExperience'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/growth/me/experience/{id}/history': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['GetMyGrowthExperienceHistory'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/growth/shared-experience/{personSlug}/workspace': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['GetSharedGrowthExperienceWorkspace'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/growth/shared-experience/{personSlug}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['ListSharedGrowthExperience'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/growth/shared-experience/{personSlug}/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['GetSharedGrowthExperience'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/growth/shared-experience/{personSlug}/{id}/history': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['GetSharedGrowthExperienceHistory'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/growth/me/experience/{id}/archive': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['ArchiveMyGrowthExperience'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/organizations/{organizationSlug}/growth/performance-reviews/{id}/assistance/status': {
     parameters: {
       query?: never;
@@ -3838,6 +3998,38 @@ export interface paths {
     get: operations['GetPerformanceReviewSuggestions'];
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/growth/performance-reviews/{id}/recorded-work': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['GetPerformanceReviewRecordedWork'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/growth/performance-reviews/{id}/experience-proposals': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['ApplyPerformanceReviewExperienceProposals'];
     delete?: never;
     options?: never;
     head?: never;
@@ -4907,6 +5099,20 @@ export interface components {
       model: string;
       promptVersion: string;
     };
+    AppliedReviewCoverage: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      participantId: null | string;
+      attachedBy: components['schemas']['ReviewPerson'];
+      /** Format: date-time */
+      attachedAt: string;
+      isOutdated: boolean;
+      source: components['schemas']['ReviewCoverageContext'];
+      report: components['schemas']['ReviewCoverageProposal'];
+      model: string;
+      promptVersion: string;
+    };
     ApplyCandidateBriefProposal: {
       /** Format: int64 */
       expectedVersion: number | string;
@@ -4918,6 +5124,13 @@ export interface components {
       expectedVersion: number | string;
       /** Format: int64 */
       conversationVersion: number | string;
+    };
+    ApplyExperiencePolicy: {
+      /** Format: int32 */
+      expectedRevision: number | string;
+      /** Format: double */
+      activeMonthsPerXp: number | string;
+      description: string;
     };
     ApplyGrowthDraft: {
       /** Format: int64 */
@@ -4977,6 +5190,14 @@ export interface components {
     ApplyPersonProfile: {
       /** Format: int64 */
       expectedVersion: number | string;
+    };
+    ApplyReviewExperienceProposals: {
+      /** Format: int64 */
+      expectedReviewVersion: number | string;
+      /** Format: int64 */
+      expectedVersion: number | string;
+      sourceKey: string;
+      skillSlugs: string[];
     };
     ArchiveHiringRecord: {
       isArchived: boolean;
@@ -5254,6 +5475,20 @@ export interface components {
       /** Format: int64 */
       expectedVersion: number | string;
     };
+    ConfirmedExperience: {
+      /** Format: uuid */
+      reviewId: string;
+      skillSlug: string;
+      skillName: string;
+      /** Format: date-time */
+      confirmedAt: string;
+      policy: components['schemas']['ExperiencePolicy'];
+      /** Format: double */
+      activeMonths: number | string;
+      /** Format: double */
+      xp: number | string;
+      sources: components['schemas']['ExperienceSnapshot'][];
+    };
     ConsiderationDetail: {
       slug: string;
       /** Format: int64 */
@@ -5292,7 +5527,12 @@ export interface components {
       expectedVersion: number | string;
     };
     /** @enum {unknown} */
-    CoverageOutcome: 'Supported' | 'Gap' | 'Contradiction' | 'NotEnoughInformation';
+    CoverageOutcome: 'Supported' | 'Gap' | 'Contradiction' | 'NotEnoughInformation' | 'Partial';
+    CoverageRequirement: {
+      key: string;
+      description: string;
+      reference: null | components['schemas']['ObjectiveRequirement'];
+    };
     CreateBusinessRole: {
       name: string;
       permissions: string[];
@@ -5445,6 +5685,66 @@ export interface components {
       /** Format: int64 */
       expectedVersion: number | string;
       reason: string;
+    };
+    ExperienceDetail: {
+      /** Format: uuid */
+      id: string;
+      /** Format: int64 */
+      version: number | string;
+      isArchived: boolean;
+      content: components['schemas']['ExperienceDraft'];
+      /** Format: double */
+      periodMonths: number | string;
+    };
+    ExperienceDraft: {
+      title: string;
+      context: string;
+      /** Format: date */
+      startsOn: string;
+      /** Format: date */
+      endsOn: string;
+      frequency: string;
+      responsibilities: string;
+      skills: components['schemas']['ExperienceSkill'][];
+      evidence: components['schemas']['RoadmapEvidence'][];
+    };
+    ExperiencePolicy: {
+      /** Format: int32 */
+      revision: number | string;
+      /** Format: double */
+      activeMonthsPerXp: number | string;
+      description: string;
+    };
+    ExperiencePolicySettings: {
+      policy: null | components['schemas']['ExperiencePolicy'];
+    };
+    ExperienceSkill: {
+      skillSlug: string;
+      skillName: string;
+      /** Format: double */
+      activeMonths: number | string;
+    };
+    ExperienceSnapshot: {
+      /** Format: uuid */
+      entryId: string;
+      /** Format: int64 */
+      version: number | string;
+      content: components['schemas']['ExperienceDraft'];
+    };
+    ExperienceTotal: {
+      skillSlug: string;
+      skillName: string;
+      /** Format: double */
+      activeMonths: number | string;
+      /** Format: double */
+      xp: null | number | string;
+    };
+    ExperienceWorkspace: {
+      personSlug: string;
+      displayName: string;
+      policy: null | components['schemas']['ExperiencePolicy'];
+      claimed: components['schemas']['ExperienceTotal'][];
+      confirmed: components['schemas']['ConfirmedExperience'][];
     };
     FormattedText: {
       markdown: string;
@@ -6905,6 +7205,15 @@ export interface components {
       /** Format: int32 */
       totalCount: number | string;
     };
+    PagedResultOfExperienceDetail: {
+      items: components['schemas']['ExperienceDetail'][];
+      /** Format: int32 */
+      pageIndex: number | string;
+      /** Format: int32 */
+      pageSize: number | string;
+      /** Format: int32 */
+      totalCount: number | string;
+    };
     PagedResultOfGrowthHistoryEntry: {
       items: components['schemas']['GrowthHistoryEntry'][];
       /** Format: int32 */
@@ -7237,6 +7546,9 @@ export interface components {
       canIncludeSources: boolean;
       /** Format: date-time */
       closedAt: null | string;
+      experiencePolicy?: null | components['schemas']['ExperiencePolicy'];
+      experienceResults?: null | components['schemas']['ReviewExperienceCalculation'][];
+      coverageReports?: null | components['schemas']['AppliedReviewCoverage'][];
     };
     /** @enum {unknown} */
     PerformanceReviewState:
@@ -7638,6 +7950,13 @@ export interface components {
       /** Format: int64 */
       expectedObjectiveVersion: number | string;
     };
+    RequirementCoverage: {
+      requirementKey: string;
+      outcome: components['schemas']['CoverageOutcome'];
+      explanation: string;
+      evidenceKeys: string[];
+      verificationQuestions: string[];
+    };
     ReturnReviewWork: {
       /** Format: int64 */
       expectedVersion: number | string;
@@ -7646,7 +7965,8 @@ export interface components {
       reason: string;
     };
     /** @enum {unknown} */
-    ReviewAssistanceKind: 'Preparation' | 'Contribution' | 'Consolidation';
+    ReviewAssistanceKind:
+      'Preparation' | 'Contribution' | 'Consolidation' | 'SelfCoverage' | 'ConsolidationCoverage';
     ReviewAssistantConversation: {
       /** Format: uuid */
       id: string;
@@ -7659,6 +7979,7 @@ export interface components {
       isStale: boolean;
       proposal: null | components['schemas']['ReviewDraftProposal'];
       messages: components['schemas']['ReviewAssistantMessage'][];
+      coverageSource?: null | components['schemas']['ReviewCoverageContext'];
     };
     ReviewAssistantMessage: {
       /** Format: uuid */
@@ -7691,10 +8012,80 @@ export interface components {
       skills: components['schemas']['ReviewSkillFinding'][];
       overallConclusion: string;
     };
+    ReviewCoverageCitation: {
+      evidenceKey: string;
+      quote: string;
+    };
+    ReviewCoverageContext: {
+      kind: components['schemas']['ReviewAssistanceKind'];
+      requirements: components['schemas']['CoverageRequirement'][];
+      material: components['schemas']['ReviewCoverageMaterial'][];
+      experience: components['schemas']['ReviewCoverageExperience'][];
+    };
+    ReviewCoverageExperience: {
+      skillSlug: string;
+      skillName: string;
+      /** Format: double */
+      requiredXp: number | string;
+      /** Format: double */
+      includedClaimedXp: null | number | string;
+      /** Format: double */
+      proposedXp: null | number | string;
+      /** Format: double */
+      confirmedXp: null | number | string;
+      /** Format: double */
+      activeMonthsPerXp: null | number | string;
+      /** Format: double */
+      confirmedActiveMonthsPerXp: null | number | string;
+      proposedSourceIds?: null | string[];
+    };
+    ReviewCoverageMaterial: {
+      key: string;
+      skillSlug: string;
+      label: string;
+      text: string;
+    };
+    ReviewCoverageProposal: {
+      summary: string;
+      items: components['schemas']['RequirementCoverage'][];
+      citations: components['schemas']['ReviewCoverageCitation'][];
+    };
     ReviewDraftProposal: {
       preparation: null | components['schemas']['ReviewPreparation'];
       contribution: null | components['schemas']['ReviewContributionContent'];
       verificationQuestions: string[];
+      coverage?: null | components['schemas']['ReviewCoverageProposal'];
+    };
+    ReviewExperienceCalculation: {
+      skillSlug: string;
+      /** Format: double */
+      activeMonths: number | string;
+      /** Format: double */
+      xp: number | string;
+      sourceIds: string[];
+    };
+    ReviewExperienceConfirmation: {
+      sourceIds: string[];
+    };
+    ReviewExperienceProposal: {
+      skillSlug: string;
+      skillName: string;
+      /** Format: double */
+      previousXp: null | number | string;
+      /** Format: double */
+      previousActiveMonthsPerXp: null | number | string;
+      /** Format: double */
+      activeMonths: number | string;
+      /** Format: double */
+      xp: number | string;
+      sourceIds: string[];
+    };
+    ReviewExperienceSource: {
+      records: components['schemas']['ExperienceSnapshot'][];
+      /** Format: double */
+      confirmedXp?: null | number | string;
+      /** Format: double */
+      activeMonthsPerXp?: null | number | string;
     };
     /**
      * @default NewAssessment
@@ -7766,6 +8157,11 @@ export interface components {
       participantIds?: null | string[];
       skillSlugs?: null | string[];
     };
+    ReviewRecordedWork: {
+      sourceKey: string;
+      newExperienceAvailable: boolean;
+      experience: components['schemas']['ReviewExperienceProposal'][];
+    };
     ReviewSetupSuggestions: {
       currentProfiles: components['schemas']['RoleProfileReference'][];
       people: components['schemas']['ReviewParticipantSuggestion'][];
@@ -7781,6 +8177,7 @@ export interface components {
       basis?: components['schemas']['ReviewFindingBasis'];
       /** Format: uuid */
       priorSourceId?: null | string;
+      experienceConfirmation?: null | components['schemas']['ReviewExperienceConfirmation'];
     };
     ReviewSkillScope: {
       skillSlug: string;
@@ -7817,6 +8214,7 @@ export interface components {
       evidence: components['schemas']['RoadmapProgressEntry'][];
       originKey: string;
       scopeKey: string;
+      experience?: null | components['schemas']['ReviewExperienceSource'];
     };
     ReviewStageProgress: {
       key: string;
@@ -8033,6 +8431,11 @@ export interface components {
       /** Format: int64 */
       expectedVersion: number | string;
       levels: components['schemas']['RatingScaleLevel'][];
+    };
+    SaveExperience: {
+      /** Format: int64 */
+      expectedVersion: number | string;
+      content: components['schemas']['ExperienceDraft'];
     };
     SaveHistoricalAssessment: {
       content: components['schemas']['HistoricalAssessmentContent'];
@@ -26505,6 +26908,798 @@ export interface operations {
       };
     };
   };
+  GetGrowthExperiencePolicy: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ExperiencePolicySettings'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ApplyGrowthExperiencePolicy: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ApplyExperiencePolicy'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ExperiencePolicy'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  GetMyGrowthExperienceWorkspace: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ExperienceWorkspace'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ListMyGrowthExperience: {
+    parameters: {
+      query?: {
+        pageIndex?: number | string;
+        pageSize?: number | string;
+        search?: string;
+        archived?: boolean;
+      };
+      header?: never;
+      path: {
+        organizationSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PagedResultOfExperienceDetail'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  CreateMyGrowthExperience: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ExperienceDetail'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  GetMyGrowthExperience: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ExperienceDetail'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  SaveMyGrowthExperience: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SaveExperience'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ExperienceDetail'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  GetMyGrowthExperienceHistory: {
+    parameters: {
+      query?: {
+        pageIndex?: number | string;
+        pageSize?: number | string;
+      };
+      header?: never;
+      path: {
+        organizationSlug: string;
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PagedResultOfGrowthHistoryEntry'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  GetSharedGrowthExperienceWorkspace: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        personSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ExperienceWorkspace'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ListSharedGrowthExperience: {
+    parameters: {
+      query?: {
+        pageIndex?: number | string;
+        pageSize?: number | string;
+        search?: string;
+        archived?: boolean;
+      };
+      header?: never;
+      path: {
+        organizationSlug: string;
+        personSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PagedResultOfExperienceDetail'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  GetSharedGrowthExperience: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        personSlug: string;
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ExperienceDetail'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  GetSharedGrowthExperienceHistory: {
+    parameters: {
+      query?: {
+        pageIndex?: number | string;
+        pageSize?: number | string;
+      };
+      header?: never;
+      path: {
+        organizationSlug: string;
+        personSlug: string;
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PagedResultOfGrowthHistoryEntry'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ArchiveMyGrowthExperience: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['GrowthVersion'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ExperienceDetail'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
   GetPerformanceReviewAssistanceStatus: {
     parameters: {
       query?: never;
@@ -27433,6 +28628,128 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['ReviewSetupSuggestions'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  GetPerformanceReviewRecordedWork: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ReviewRecordedWork'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ApplyPerformanceReviewExperienceProposals: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ApplyReviewExperienceProposals'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PerformanceReviewDetail'];
         };
       };
       /** @description Unauthorized */

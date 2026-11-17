@@ -51,3 +51,8 @@ See [Coverage](/growth/coverage#help-written-coverage) to interpret the findings
 Preparation, individual assessment and consolidation offer private drafts. See
 [Performance review assistance](/growth/performance-reviews#help-assistant). Applying never submits
 feedback, confirms a level or approves a review.
+
+Self-assessment and consolidation also offer an optional [coverage check](/growth/performance-reviews#help-coverage).
+It compares saved material with each applicable requirement and shows exact passages and follow-up
+questions. **Attach report** explicitly shares its report and analyzed material under the review's
+normal feedback visibility. Private conversation and instructions remain private.

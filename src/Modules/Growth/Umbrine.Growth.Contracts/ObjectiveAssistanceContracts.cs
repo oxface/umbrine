@@ -28,6 +28,7 @@ public enum CoverageOutcome
     Gap = 2,
     Contradiction = 3,
     NotEnoughInformation = 4,
+    Partial = 5,
 }
 
 public sealed record ObjectivePlanProposal(

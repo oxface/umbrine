@@ -3,6 +3,7 @@ import { useTranslation } from '@umbrine/i18n';
 import { Button } from '@umbrine/ui/components/button';
 import { TextField } from '@umbrine/ui/components/text-field';
 import { SavedValue } from './SavedValue';
+import { EvidenceFields } from '../evidence/EvidenceFields';
 import type { ObjectiveContent } from './api';
 export function ProgressEntries({
   entries,
@@ -67,69 +68,13 @@ export function ProgressEntries({
             disabled={!editable}
             onChange={(notes) => replace(index, { notes })}
           />
-          {entry.evidence.map((evidence, evidenceIndex) => {
-            const update = (change: Partial<typeof evidence>) =>
-              replace(index, {
-                evidence: entry.evidence.map((item, position) =>
-                  position === evidenceIndex ? { ...item, ...change } : item,
-                ),
-              });
-            return (
-              <div key={evidenceIndex} className="grid gap-3 rounded-lg border border-border p-3">
-                <TextField
-                  label={t(($) => $.evidenceLabel)}
-                  value={evidence.label}
-                  disabled={!editable}
-                  onChange={(label) => update({ label })}
-                />
-                <TextField
-                  label={t(($) => $.evidenceUrl)}
-                  value={evidence.url ?? ''}
-                  disabled={!editable}
-                  onChange={(url) => update({ url: url || null })}
-                />
-                <TextField
-                  label={t(($) => $.evidenceText)}
-                  rows={6}
-                  value={evidence.suppliedText}
-                  disabled={!editable}
-                  onChange={(suppliedText) => update({ suppliedText })}
-                />
-                {editable && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="justify-self-start"
-                    onClick={() =>
-                      replace(index, {
-                        evidence: entry.evidence.filter(
-                          (_, position) => position !== evidenceIndex,
-                        ),
-                      })
-                    }
-                  >
-                    <Trash2Icon aria-hidden="true" />
-                    {t(($) => $.removeEvidence)}
-                  </Button>
-                )}
-              </div>
-            );
-          })}
+          <EvidenceFields
+            value={entry.evidence}
+            editable={editable}
+            onChange={(evidence) => replace(index, { evidence })}
+          />
           {editable && (
             <div className="flex flex-wrap gap-3">
-              <Button
-                type="button"
-                variant="outline"
-                disabled={entry.evidence.length >= 20}
-                onClick={() =>
-                  replace(index, {
-                    evidence: [...entry.evidence, { label: '', url: null, suppliedText: '' }],
-                  })
-                }
-              >
-                <PlusIcon aria-hidden="true" />
-                {t(($) => $.addEvidence)}
-              </Button>
               <Button
                 type="button"
                 variant="outline"

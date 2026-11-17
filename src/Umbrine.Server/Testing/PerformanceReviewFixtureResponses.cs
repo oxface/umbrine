@@ -22,6 +22,17 @@ public static class PerformanceReviewFixtureResponses
             messages.Last(x => x.Role == ChatRole.User).Text,
             JsonSerializerOptions.Web
         )!;
+        if (ReviewCoverageSources.IsCoverage(input.Kind))
+            return new(
+                new ChatMessage(
+                    ChatRole.Assistant,
+                    JsonSerializer.Serialize(Coverage(input), JsonSerializerOptions.Web)
+                )
+            )
+            {
+                FinishReason = ChatFinishReason.Stop,
+                ModelId = "e2e-fixture",
+            };
         var contribution =
             input.Kind == ReviewAssistanceKind.Consolidation
                 ? input.Review.Consolidation?.Content
@@ -56,6 +67,42 @@ public static class PerformanceReviewFixtureResponses
             FinishReason = ChatFinishReason.Stop,
             ModelId = "e2e-fixture",
         };
+    }
+
+    private static ReviewDraftProposal Coverage(ReviewDraftInput input)
+    {
+        var source = input.Coverage!;
+        var citations = source
+            .Material.Select(item => new ReviewCoverageCitation(
+                item.Key,
+                item.Text[..Math.Min(item.Text.Length, 300)]
+            ))
+            .ToArray();
+        return new(
+            null,
+            null,
+            [],
+            new(
+                "Written material needs independent verification; experience calculations remain advisory until PPR approval.",
+                source
+                    .Requirements.Select(requirement => new RequirementCoverage(
+                        requirement.Key,
+                        CoverageOutcome.NotEnoughInformation,
+                        "Check the supplied account and practical evidence against this requirement.",
+                        source
+                            .Material.Where(item =>
+                                item.SkillSlug == ""
+                                || item.SkillSlug == requirement.Reference?.SkillSlug
+                            )
+                            .Select(item => item.Key)
+                            .Take(1)
+                            .ToArray(),
+                        ["Which observed work demonstrates this requirement?"]
+                    ))
+                    .ToArray(),
+                citations
+            )
+        );
     }
 
     private static ReviewContributionContent Draft(

@@ -6,6 +6,7 @@ using Gloaming.Persistence.EntityFrameworkCore;
 using Gloaming.Tenancy;
 using Microsoft.EntityFrameworkCore;
 using Umbrine.Growth.AssessmentHistory;
+using Umbrine.Growth.Experience;
 using Umbrine.Growth.Framework;
 using Umbrine.Growth.Mentoring;
 using Umbrine.Growth.ObjectiveAssistance;
@@ -55,14 +56,47 @@ public sealed partial class GrowthDbContext(
     internal DbSet<ReviewParticipantRow> ReviewParticipants => Set<ReviewParticipantRow>();
     internal DbSet<ReviewDraftConversationRow> ReviewDraftConversations =>
         Set<ReviewDraftConversationRow>();
+    internal DbSet<ReviewCoverageReportRow> ReviewCoverageReports => Set<ReviewCoverageReportRow>();
     internal DbSet<ReviewSourceRow> ReviewSources => Set<ReviewSourceRow>();
     internal DbSet<ReviewSubmissionRow> ReviewSubmissions => Set<ReviewSubmissionRow>();
     internal DbSet<ReviewEventRow> ReviewEvents => Set<ReviewEventRow>();
     internal DbSet<ReviewLevelOutcomeRow> ReviewLevelOutcomes => Set<ReviewLevelOutcomeRow>();
 
+    internal DbSet<ExperienceRow> ExperienceEntries => Set<ExperienceRow>();
+    internal DbSet<ExperiencePolicyRow> ExperiencePolicies => Set<ExperiencePolicyRow>();
+    internal DbSet<ConfirmedExperienceRow> ConfirmedExperience => Set<ConfirmedExperienceRow>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema("growth");
+        modelBuilder
+            .Entity<ExperienceRow>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<ExperiencePolicyRow>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<ConfirmedExperienceRow>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<ReviewCoverageReportRow>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(GrowthDbContext).Assembly);
         modelBuilder
             .Entity<RoadmapAssessorSetRow>()

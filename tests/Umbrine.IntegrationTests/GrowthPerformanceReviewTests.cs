@@ -290,7 +290,7 @@ public sealed partial class GrowthPerformanceReviewTests(FoundationFixture fixtu
         await Assert.ThrowsAsync<AccessDeniedException>(() => GetAsync(s, s.First, review.Id));
     }
 
-    private async Task<Setup> SetupAsync()
+    private async Task<Setup> SetupAsync(decimal? requiredXp = null)
     {
         var hrSubject = "ppr-hr-" + Guid.NewGuid();
         var hr = (await fixture.Account(hrSubject)).Id;
@@ -348,7 +348,7 @@ public sealed partial class GrowthPerformanceReviewTests(FoundationFixture fixtu
                             "basic",
                             "Demonstrated",
                             "",
-                            [new("practice", "Demonstrate this ability", null)]
+                            [new("practice", "Demonstrate this ability", requiredXp)]
                         ),
                     ]
                 ),

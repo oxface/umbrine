@@ -12,6 +12,19 @@ export type ReviewPerson = Schema['ReviewPerson'];
 const root = '/api/organizations/{organizationSlug}/growth/performance-reviews' as const;
 const params = (organizationSlug: string, id: string) => ({ path: { organizationSlug, id } });
 export const performanceApi = {
+  recordedWork: (organizationSlug: string, id: string) =>
+    unwrap(client.GET(`${root}/{id}/recorded-work`, { params: params(organizationSlug, id) })),
+  applyExperienceProposals: (
+    organizationSlug: string,
+    id: string,
+    body: Schema['ApplyReviewExperienceProposals'],
+  ) =>
+    unwrap(
+      client.POST(`${root}/{id}/experience-proposals`, {
+        params: params(organizationSlug, id),
+        body,
+      }),
+    ),
   prepareSelf: (
     organizationSlug: string,
     id: string,

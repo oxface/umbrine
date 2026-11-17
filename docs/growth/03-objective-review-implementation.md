@@ -6,9 +6,10 @@ assign independent assessors once for a particular roadmap. Any one eligible ass
 be handed over without repeating agreement or employee submission.
 
 This is the manual foundation of the [development journey](02-first-internal-journey.md),
-not its complete release boundary. Joint cancellation, reopening accepted work, baseline
-confirmation, Personnel current-level projection, PPR and cross-module
-inbox/notification/reminder integration remain subsequent work.
+not its complete release boundary. [Native PPR](03-performance-reviews-implementation.md) supplies
+formal review and Personnel current-level projection. Joint cancellation, reopening accepted work,
+independent historical baseline confirmation and cross-module inbox/notification/reminder
+integration remain subsequent work.
 
 ## Responsibility and authorization
 
@@ -123,7 +124,8 @@ generic shared UI package.
 handover, capability readiness/revocation, independent authority, tenant/CSRF boundaries,
 concurrent resubmission/decision and audit rollback. The browser journey covers coordinator,
 employee and specialist operation of the shared desktop/mobile panels. Complete DEV journey
-acceptance includes the [objective assistant](03-objective-assistance-implementation.md); delivery, later-review integration and browser acceptance remain open.
+acceptance includes the [objective assistant](03-objective-assistance-implementation.md). Native PPR
+reuses permitted accepted findings; complete real-company acceptance remains open.
 
 The additive `RoadmapAssessors` migration creates the assignment tables and runtime grants without
 rewriting or deleting earlier review records, decisions, prior designation metadata or developer data.

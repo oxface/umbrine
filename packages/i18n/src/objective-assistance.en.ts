@@ -24,6 +24,7 @@ export default {
   Gap: 'Gap',
   Contradiction: 'Contradiction',
   NotEnoughInformation: 'Needs evidence',
+  Partial: 'Partial written support',
   evidence: 'Source references',
   questions: 'Questions for verification',
   coverage: 'Coverage report',
