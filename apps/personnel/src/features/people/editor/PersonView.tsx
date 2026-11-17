@@ -15,6 +15,8 @@ import { usePersonEditor } from './usePersonEditor';
 import { PersonAccountPanel } from './PersonAccountPanel';
 import { ResponsibleHrPanel } from './ResponsibleHrPanel';
 import { PersonHistory } from './PersonHistory';
+import { PersonRoleProfiles } from './PersonRoleProfiles';
+import { PersonSkillLevels } from './PersonSkillLevels';
 
 export function PersonView({
   sections,
@@ -143,6 +145,20 @@ function PersonEditor({
         {...sections}
         label={t(($) => $['personView.personSections'])}
         items={[
+          {
+            value: 'skill-levels',
+            label: t(($) => $['skillLevels.title']),
+            content: (
+              <PersonSkillLevels organizationSlug={organizationSlug} personSlug={person.slug} />
+            ),
+          },
+          {
+            value: 'role-profiles',
+            label: t(($) => $['roles.title']),
+            content: (
+              <PersonRoleProfiles organizationSlug={organizationSlug} personSlug={person.slug} />
+            ),
+          },
           { value: 'profile', label: t(($) => $['personView.profile']), content: profile },
           {
             value: 'account',

@@ -6,6 +6,7 @@ import { Textarea } from './textarea';
 // Native Field owns control/label association; text content never becomes part of its label.
 export function TextField({
   label,
+  labelHidden = false,
   value,
   onChange,
   onBlur,
@@ -22,6 +23,7 @@ export function TextField({
   className,
 }: {
   label: string;
+  labelHidden?: boolean;
   value: string;
   onChange: (value: string) => void;
   onBlur?: () => void;
@@ -44,7 +46,11 @@ export function TextField({
       className={cn('grid min-w-0 gap-2', className)}
       disabled={disabled}
     >
-      <Field.Label className="min-w-0 wrap-break-word text-sm font-medium">{label}</Field.Label>
+      <Field.Label
+        className={cn('min-w-0 wrap-break-word text-sm font-medium', labelHidden && 'sr-only')}
+      >
+        {label}
+      </Field.Label>
       {rows === undefined ? (
         <Input
           type={type}

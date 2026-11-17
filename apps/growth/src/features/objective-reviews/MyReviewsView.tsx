@@ -15,17 +15,8 @@ import { useServerCollection } from '@umbrine/ui/hooks/use-server-collection';
 import { collectionTableFeatures } from '@umbrine/ui/lib/collection-table';
 import { useMentoringAccess } from '../mentoring/useMentoringAccess';
 import { reviewApi, type ReviewSummary } from './api';
-import { AssignedObjectivePanel } from './AssignedObjectivePanel';
 
-export function MyReviewsView({
-  organizationSlug,
-  objectiveSlug,
-  onSelect,
-}: {
-  organizationSlug: string;
-  objectiveSlug?: string;
-  onSelect: (slug?: string) => void;
-}) {
+export function MyReviewsView({ organizationSlug }: { organizationSlug: string }) {
   const { t } = useTranslation('objectiveReviews');
   const access = useMentoringAccess(organizationSlug);
   const allowed = access.approve || access.own;
@@ -71,26 +62,16 @@ export function MyReviewsView({
     rowCount: Number(query.data?.totalCount ?? 0),
     state: { pagination: list.page },
   });
-  const link = (row: ReviewSummary) =>
-    row.isOwn ? (
-      <Link
-        className="font-medium text-primary hover:underline"
-        to="/organizations/$organizationSlug/roadmap"
-        params={{ organizationSlug }}
-        search={{ tab: 'objectives', objective: row.objectiveSlug, roadmap: row.roadmapId }}
-      >
-        {row.title || t(($) => $.untitledObjective)}
-      </Link>
-    ) : (
-      <Link
-        className="font-medium text-primary hover:underline"
-        to="/organizations/$organizationSlug/reviews"
-        params={{ organizationSlug }}
-        search={{ objective: row.objectiveSlug }}
-      >
-        {row.title || t(($) => $.untitledObjective)}
-      </Link>
-    );
+  const link = (row: ReviewSummary) => (
+    <Link
+      className="font-medium text-primary hover:underline"
+      to="/organizations/$organizationSlug/reviews/$objectiveSlug"
+      params={{ organizationSlug, objectiveSlug: row.objectiveSlug }}
+      search={{ own: row.isOwn || undefined }}
+    >
+      {row.title || t(($) => $.untitledObjective)}
+    </Link>
+  );
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
@@ -131,7 +112,6 @@ export function MyReviewsView({
                     identityColumn="objective"
                     recordLabel={(row) => row.title || t(($) => $.untitledObjective)}
                     recordLink={link}
-                    selectedRecordId={objectiveSlug}
                   />
                 ) : (
                   <p className="p-6">{t(($) => $.empty)}</p>
@@ -146,14 +126,6 @@ export function MyReviewsView({
               </div>
             )}
           </QueryContent>
-          {objectiveSlug && (
-            <AssignedObjectivePanel
-              key={`${access.userId}:${organizationSlug}:${objectiveSlug}`}
-              organizationSlug={organizationSlug}
-              objectiveSlug={objectiveSlug}
-              onClose={() => onSelect()}
-            />
-          )}
         </>
       )}
     </div>

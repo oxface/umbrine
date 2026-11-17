@@ -14,6 +14,7 @@ import assessmentHistory from './assessment-history.en';
 import mentoring from './mentoring.en';
 import objectiveReviews from './objective-reviews.en';
 import objectiveAssistance from './objective-assistance.en';
+import performanceReviews from './performance-reviews.en';
 
 export const english = {
   common,
@@ -26,6 +27,7 @@ export const english = {
   mentoring,
   objectiveReviews,
   objectiveAssistance,
+  performanceReviews,
   assistant,
   operator,
   errors,
@@ -134,6 +136,20 @@ export function permissionLabel(key: string, locale = i18n.language) {
       return translate(($) => $['permission.growth.mentoring.coordinate']);
     case 'growth.roadmap.view-assigned':
       return translate(($) => $['permission.growth.roadmap.view-assigned']);
+    case 'growth.review.include-sources':
+      return translate(($) => $['permission.growth.review.include-sources']);
+    case 'growth.review.prepare':
+      return translate(($) => $['permission.growth.review.prepare']);
+    case 'growth.review.contribute':
+      return translate(($) => $['permission.growth.review.contribute']);
+    case 'growth.review.consolidate':
+      return translate(($) => $['permission.growth.review.consolidate']);
+    case 'growth.review.approve':
+      return translate(($) => $['permission.growth.review.approve']);
+    case 'growth.review.return-stage':
+      return translate(($) => $['permission.growth.review.return-stage']);
+    case 'growth.review.cancel':
+      return translate(($) => $['permission.growth.review.cancel']);
     case 'growth.objective.approve-assigned':
       return translate(($) => $['permission.growth.objective.approve-assigned']);
     case 'growth.framework.view':
@@ -144,6 +160,8 @@ export function permissionLabel(key: string, locale = i18n.language) {
       return translate(($) => $['permission.hiring.criteria.view']);
     case 'hiring.criteria.maintain':
       return translate(($) => $['permission.hiring.criteria.maintain']);
+    case 'personnel.people.assign-role-profile':
+      return translate(($) => $['permission.personnel.people.assign-role-profile']);
     case 'personnel.people.assign-hr':
       return translate(($) => $['permission.personnel.people.assign-hr']);
     case 'personnel.people.view':

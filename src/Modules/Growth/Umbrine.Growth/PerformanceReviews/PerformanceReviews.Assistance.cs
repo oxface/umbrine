@@ -1,0 +1,440 @@
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+using Umbrine.Access.Contracts;
+using Umbrine.Growth.Contracts;
+using Umbrine.Growth.PerformanceReviews.Assistance;
+using Umbrine.Inference.Allowance;
+
+namespace Umbrine.Growth.PerformanceReviews;
+
+internal sealed partial class PerformanceReviews : IPerformanceReviewAssistance
+{
+    public async Task<GrowthAssistanceStatus> StatusAsync(
+        Guid reviewId,
+        CancellationToken cancellationToken
+    )
+    {
+        await GetAsync(reviewId, cancellationToken);
+        return new(
+            inferenceClients.IsAvailable
+                && await allowance.IsConfiguredAsync(db.RequiredOrganization, cancellationToken)
+        );
+    }
+
+    private async Task<ReviewDraftInput> CaptureDraftInputAsync(
+        Guid reviewId,
+        ReviewAssistanceKind kind,
+        Guid? participantId,
+        string instruction,
+        CancellationToken cancellationToken
+    )
+    {
+        var row = await RequiredAsync(reviewId, cancellationToken);
+        var access = await AdmitAsync(row, cancellationToken);
+        if (!Enum.IsDefined(kind))
+            throw new GrowthValidationException("growth.review.assistance-kind-invalid");
+        if (kind == ReviewAssistanceKind.Preparation)
+        {
+            if (!access.Prepare)
+                throw new AccessDeniedException();
+            if (participantId != null)
+                throw new GrowthConflictException();
+        }
+        else if (kind == ReviewAssistanceKind.Consolidation)
+        {
+            if (!access.Consolidate)
+                throw new AccessDeniedException();
+            if (participantId != null)
+                throw new GrowthConflictException();
+        }
+        else
+        {
+            if (
+                !access.Contribute
+                || !row.Participants.Any(x =>
+                    x.Id == participantId && x.IsActive && x.UserId == access.UserId
+                )
+            )
+                throw new AccessDeniedException();
+        }
+
+        var candidates =
+            kind == ReviewAssistanceKind.Preparation
+                ? await CandidatesAsync(cancellationToken)
+                : [];
+        var catalogue = new List<SkillSummary>();
+        if (kind == ReviewAssistanceKind.Preparation)
+        {
+            for (var index = 0; ; index++)
+            {
+                var page = await SkillsAsync(new(index, 100), null, cancellationToken);
+                catalogue.AddRange(page.Items);
+                if (page.Items.Count == 0 || catalogue.Count >= page.TotalCount)
+                    break;
+            }
+        }
+
+        return new(
+            kind,
+            participantId,
+            instruction,
+            await DetailAsync(row, access, cancellationToken),
+            candidates,
+            catalogue
+        );
+    }
+
+    private async Task<ReviewDraftInput> CaptureEditableDraftInputAsync(
+        Guid reviewId,
+        ReviewAssistanceKind kind,
+        Guid? participantId,
+        string instruction,
+        CancellationToken cancellationToken
+    )
+    {
+        var input = await CaptureDraftInputAsync(
+            reviewId,
+            kind,
+            participantId,
+            instruction,
+            cancellationToken
+        );
+        if (
+            kind == ReviewAssistanceKind.Preparation && !input.Review.CanPrepare
+            || kind == ReviewAssistanceKind.Consolidation && !input.Review.CanConsolidate
+        )
+            throw new GrowthConflictException();
+        if (kind == ReviewAssistanceKind.Contribution)
+        {
+            var participant = input.Review.Participants.Single(x => x.Id == participantId);
+            if (
+                !input.Review.CanContribute
+                || participant.Submitted && !participant.NeedsRevision
+                || input.Review.Stages.Single(x => x.Key == participant.StageKey).Position
+                    != input.Review.Stages.First(x => !x.IsClosed).Position
+            )
+                throw new GrowthConflictException();
+        }
+
+        return input;
+    }
+
+    public async Task<ReviewAssistantConversation?> LatestAsync(
+        Guid reviewId,
+        ReviewAssistanceKind kind,
+        Guid? participantId,
+        CancellationToken cancellationToken
+    )
+    {
+        var input = await CaptureDraftInputAsync(
+            reviewId,
+            kind,
+            participantId,
+            "",
+            cancellationToken
+        );
+        var (user, _) = await ActorAsync(cancellationToken);
+        var row = await db
+            .ReviewDraftConversations.AsNoTracking()
+            .Where(x =>
+                x.ReviewId == reviewId
+                && x.OwnerId == user
+                && x.Kind == kind
+                && x.ParticipantId == participantId
+            )
+            .OrderByDescending(x => x.UpdatedAt)
+            .ThenByDescending(x => x.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+        return row == null ? null : await DraftDetailAsync(row, input, cancellationToken);
+    }
+
+    public async Task<ReviewAssistantConversation> GenerateAsync(
+        Guid reviewId,
+        GenerateReviewDraft request,
+        CancellationToken cancellationToken
+    )
+    {
+        var input = await CaptureEditableDraftInputAsync(
+            reviewId,
+            request.Kind,
+            request.ParticipantId,
+            request.Instruction,
+            cancellationToken
+        );
+        if (input.Review.Version != request.ExpectedReviewVersion)
+            throw new GrowthConflictException();
+        if (string.IsNullOrWhiteSpace(request.Instruction))
+            throw new GrowthValidationException("growth.review.assistance-instruction-required");
+        Umbrine.Growth.Assistance.GrowthDraftRuntime.ValidateInput(input, ReviewDraftAgent.Message);
+        var (user, _) = await ActorAsync(cancellationToken);
+        var row = new ReviewDraftConversationRow
+        {
+            OrganizationId = db.RequiredOrganization,
+            Id = Guid.CreateVersion7(clock.GetUtcNow()),
+            ReviewId = reviewId,
+            OwnerId = user,
+            Kind = request.Kind,
+            ParticipantId = request.ParticipantId,
+            SourceKey = input.SourceKey(),
+            UpdatedAt = clock.GetUtcNow(),
+        };
+        // Commit the FK insertion before inference so it cannot hold a parent KEY SHARE lock through a provider turn.
+        await using (var preparation = await db.Database.BeginTransactionAsync(cancellationToken))
+        {
+            db.ReviewDraftConversations.Add(row);
+            await db.SaveChangesAsync(cancellationToken);
+            await new ReviewDraftTranscript(db, row).AppendAsync(
+                "instruction",
+                request.Instruction,
+                null,
+                clock.GetUtcNow(),
+                cancellationToken
+            );
+            await preparation.CommitAsync(cancellationToken);
+        }
+
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        row = await LockDraftAsync(reviewId, row.Id, row.Version, "preparing", cancellationToken);
+        await draftRunner.RunAsync(row, input, null, cancellationToken);
+        var current = await CaptureDraftInputAsync(
+            reviewId,
+            row.Kind,
+            row.ParticipantId,
+            "",
+            cancellationToken
+        );
+        row.Status = "review";
+        row.UpdatedAt = clock.GetUtcNow();
+        row.Version++;
+        await new ReviewDraftTranscript(db, row).AppendAsync(
+            "proposal",
+            "proposal",
+            row.Proposal!.Deserialize<ReviewDraftProposal>(),
+            clock.GetUtcNow(),
+            cancellationToken
+        );
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return await DraftDetailAsync(row, current, cancellationToken);
+    }
+
+    public async Task<ReviewAssistantConversation> RefineAsync(
+        Guid reviewId,
+        Guid conversationId,
+        RefineReviewDraft request,
+        CancellationToken cancellationToken
+    )
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var row = await LockDraftAsync(
+            reviewId,
+            conversationId,
+            request.ExpectedVersion,
+            "review",
+            cancellationToken
+        );
+        var input = await CaptureEditableDraftInputAsync(
+            reviewId,
+            row.Kind,
+            row.ParticipantId,
+            request.Instruction,
+            cancellationToken
+        );
+        var transcript = new ReviewDraftTranscript(db, row);
+        if ((await transcript.ReadAsync(cancellationToken)).Count(x => x.Role == "user") >= 100)
+            throw new GrowthValidationException("growth.assistance.turn-limit");
+        if (string.IsNullOrWhiteSpace(request.Instruction))
+            throw new GrowthValidationException("growth.review.assistance-instruction-required");
+        Umbrine.Growth.Assistance.GrowthDraftRuntime.ValidateInput(input, ReviewDraftAgent.Message);
+        await transcript.AppendAsync(
+            "instruction",
+            request.Instruction,
+            null,
+            clock.GetUtcNow(),
+            cancellationToken
+        );
+        await draftRunner.RunAsync(row, input, ReviewDraftDecision.Refine, cancellationToken);
+        row.SourceKey = input.SourceKey();
+        row.Version++;
+        row.UpdatedAt = clock.GetUtcNow();
+        await transcript.AppendAsync(
+            "proposal",
+            "proposal",
+            row.Proposal!.Deserialize<ReviewDraftProposal>(),
+            row.UpdatedAt,
+            cancellationToken
+        );
+        var current = await CaptureDraftInputAsync(
+            reviewId,
+            row.Kind,
+            row.ParticipantId,
+            "",
+            cancellationToken
+        );
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return await DraftDetailAsync(row, current, cancellationToken);
+    }
+
+    public async Task<PerformanceReviewDetail> AdoptAsync(
+        Guid reviewId,
+        Guid conversationId,
+        AdoptReviewDraft request,
+        CancellationToken cancellationToken
+    )
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var row = await LockDraftAsync(
+            reviewId,
+            conversationId,
+            request.ExpectedVersion,
+            "review",
+            cancellationToken
+        );
+        await LockAsync(reviewId, cancellationToken);
+        var input = await CaptureEditableDraftInputAsync(
+            reviewId,
+            row.Kind,
+            row.ParticipantId,
+            "",
+            cancellationToken
+        );
+        if (
+            input.Review.Version != request.ExpectedReviewVersion
+            || input.SourceKey() != row.SourceKey
+            || row.Proposal == null
+        )
+            throw new GrowthConflictException();
+        var proposal = row.Proposal.Deserialize<ReviewDraftProposal>()!;
+        ReviewDraftAgent.Validate(proposal, input);
+        await draftRunner.RunAsync(row, null, ReviewDraftDecision.Adopt, cancellationToken);
+        PerformanceReviewDetail result;
+        if (row.Kind == ReviewAssistanceKind.Preparation)
+            result = await SavePreparationCoreAsync(
+                reviewId,
+                new(proposal.Preparation!, input.Review.Version),
+                cancellationToken
+            );
+        else if (row.Kind == ReviewAssistanceKind.Contribution)
+            result = await SaveContributionCoreAsync(
+                reviewId,
+                row.ParticipantId!.Value,
+                new(
+                    input.Review.Participants.Single(x => x.Id == row.ParticipantId).Version,
+                    proposal.Contribution!
+                ),
+                cancellationToken
+            );
+        else
+            result = await SaveConsolidationCoreAsync(
+                reviewId,
+                new(
+                    input.Review.Version,
+                    input.Review.Consolidation!.Version,
+                    proposal.Contribution!
+                ),
+                cancellationToken
+            );
+        row.Status = "applied";
+        row.Version++;
+        row.UpdatedAt = clock.GetUtcNow();
+        await new ReviewDraftTranscript(db, row).AppendAsync(
+            "activity",
+            "applied",
+            null,
+            row.UpdatedAt,
+            cancellationToken
+        );
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return result;
+    }
+
+    public async Task DiscardAsync(
+        Guid reviewId,
+        Guid conversationId,
+        long expectedVersion,
+        CancellationToken cancellationToken
+    )
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var row = await LockDraftAsync(
+            reviewId,
+            conversationId,
+            expectedVersion,
+            "review",
+            cancellationToken
+        );
+        await CaptureDraftInputAsync(reviewId, row.Kind, row.ParticipantId, "", cancellationToken);
+        await draftRunner.RunAsync(row, null, ReviewDraftDecision.Discard, cancellationToken);
+        row.Status = "discarded";
+        row.Version++;
+        row.UpdatedAt = clock.GetUtcNow();
+        await new ReviewDraftTranscript(db, row).AppendAsync(
+            "activity",
+            "discarded",
+            null,
+            row.UpdatedAt,
+            cancellationToken
+        );
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+    }
+
+    private async Task<ReviewDraftConversationRow> LockDraftAsync(
+        Guid reviewId,
+        Guid id,
+        long version,
+        string status,
+        CancellationToken cancellationToken
+    )
+    {
+        var (user, _) = await ActorAsync(cancellationToken);
+        foreach (
+            var entry in db
+                .ChangeTracker.Entries<ReviewDraftConversationRow>()
+                .Where(x => x.Entity.Id == id)
+                .ToArray()
+        )
+            entry.State = EntityState.Detached;
+        ReviewDraftConversationRow row;
+        try
+        {
+            row =
+                await db
+                    .ReviewDraftConversations.FromSqlInterpolated(
+                        $"SELECT * FROM growth.review_draft_conversations WHERE \"OrganizationId\" = {db.RequiredOrganization} AND \"Id\" = {id} AND \"ReviewId\" = {reviewId} AND \"OwnerId\" = {user} FOR UPDATE NOWAIT"
+                    )
+                    .SingleOrDefaultAsync(cancellationToken)
+                ?? throw new GrowthNotFoundException();
+        }
+        catch (Exception error)
+            when (error.GetBaseException()
+                    is PostgresException { SqlState: PostgresErrorCodes.LockNotAvailable }
+            )
+        {
+            throw new GrowthConflictException();
+        }
+
+        if (row.Version != version || row.Status != status)
+            throw new GrowthConflictException();
+        return row;
+    }
+
+    private async Task<ReviewAssistantConversation> DraftDetailAsync(
+        ReviewDraftConversationRow row,
+        ReviewDraftInput input,
+        CancellationToken cancellationToken
+    ) =>
+        new(
+            row.Id,
+            row.Version,
+            row.Kind,
+            row.ParticipantId,
+            row.Status,
+            row.SourceKey != input.SourceKey(),
+            row.Proposal?.Deserialize<ReviewDraftProposal>(),
+            await new ReviewDraftTranscript(db, row).ReadAsync(cancellationToken)
+        );
+}

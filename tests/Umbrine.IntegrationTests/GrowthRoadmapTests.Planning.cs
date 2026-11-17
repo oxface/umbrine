@@ -1,0 +1,557 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
+using Umbrine.Access.Contracts;
+using Umbrine.Growth.Contracts;
+using Umbrine.Growth.Persistence;
+
+namespace Umbrine.IntegrationTests;
+
+public sealed partial class GrowthRoadmapTests
+{
+    [Fact]
+    public async Task BaselineAssistance_RestoreRefineAndSelectiveApply_PreservesOtherInputsWithoutConfirmingLevels()
+    {
+        var s = await PlanningSetupAsync();
+        GrowthDraftConversation conversation;
+        await using (var scope = fixture.Services(s.Owner, s.Organization))
+            conversation = await scope
+                .GetRequiredService<IGrowthPlanningAssistance>()
+                .GenerateAsync(
+                    new(
+                        new(GrowthDraftKind.Baseline, s.Roadmap.Id, null),
+                        s.Roadmap.Version,
+                        "Previous assessment: Basic yesterday. Keep this private.",
+                        []
+                    ),
+                    Token
+                );
+        Assert.Single(conversation.Proposal!.Baselines);
+        var calls = fixture.InferenceClients.Calls;
+        await using var restored = fixture.Services(s.Owner, s.Organization);
+        var assistant = restored.GetRequiredService<IGrowthPlanningAssistance>();
+        Assert.Equal(
+            conversation.Id,
+            (await assistant.LatestAsync(conversation.Target, Token))!.Id
+        );
+        conversation = await assistant.RefineAsync(
+            conversation.Id,
+            new(conversation.Version, "Previous assessment: keep the date and source."),
+            Token
+        );
+        Assert.Equal(2, conversation.Messages.Count(x => x.Role == "user"));
+        var applied = await assistant.ApplyAsync(
+            conversation.Id,
+            new(conversation.Version, s.Roadmap.Version, [0]),
+            Token
+        );
+        Assert.Equal(calls + 1, fixture.InferenceClients.Calls);
+        Assert.Equal(s.Skill.Slug, Assert.Single(applied.Roadmap!.Content.Baselines).SkillSlug);
+        Assert.Equal(s.Profile.Slug, applied.Roadmap.Content.TargetProfile!.Slug);
+        Assert.Empty(
+            await restored.GetRequiredService<IConfirmedSkillLevels>().ListAsync(s.Person, Token)
+        );
+        await Assert.ThrowsAsync<GrowthConflictException>(() =>
+            assistant.ApplyAsync(
+                conversation.Id,
+                new(conversation.Version, s.Roadmap.Version, [0]),
+                Token
+            )
+        );
+        var other = await MemberAsync(s.Owner, s.Organization);
+        await PersonAsync(s.Owner, s.Organization, other);
+        await GrantAsync(s.Owner, s.Organization, other, GrowthPermissions.ManageOwnRoadmap);
+        await using var peer = fixture.Services(other, s.Organization);
+        await Assert.ThrowsAsync<GrowthNotFoundException>(() =>
+            peer.GetRequiredService<IGrowthPlanningAssistance>()
+                .LatestAsync(conversation.Target, Token)
+        );
+        await Assert.ThrowsAsync<GrowthNotFoundException>(() =>
+            peer.GetRequiredService<IGrowthPlanningAssistance>()
+                .DiscardAsync(conversation.Id, conversation.Version, Token)
+        );
+    }
+
+    [Fact]
+    public async Task RoadmapPlanning_ChangedSourcesAndClosedRoadmap_RejectsAdoptionAndCreatesOnlySelectedDrafts()
+    {
+        var s = await PlanningSetupAsync();
+        var (secondSkill, _) = await FrameworkAsync(s.Owner, s.Organization);
+        var selectedRequirements = new ObjectiveRequirement[]
+        {
+            new(s.Skill.Slug, 1, "basic", null),
+            new(secondSkill.Slug, 1, "basic", null),
+        };
+        var target = new GrowthDraftTarget(GrowthDraftKind.Objectives, s.Roadmap.Id, null);
+        await using var scope = fixture.Services(s.Owner, s.Organization);
+        var assistant = scope.GetRequiredService<IGrowthPlanningAssistance>();
+        var conversation = await assistant.GenerateAsync(
+            new(target, s.Roadmap.Version, "Plan the rollback gap.", selectedRequirements),
+            Token
+        );
+        Assert.Equal(2, conversation.Proposal!.Objectives.Count);
+        await using (var editing = fixture.Services(s.Owner, s.Organization))
+            await editing
+                .GetRequiredService<IMyRoadmap>()
+                .CreateObjectiveAsync(s.Roadmap.Id, Token);
+        var calls = fixture.InferenceClients.Calls;
+        await Assert.ThrowsAsync<GrowthConflictException>(() =>
+            assistant.ApplyAsync(
+                conversation.Id,
+                new(conversation.Version, s.Roadmap.Version, [0]),
+                Token
+            )
+        );
+        Assert.Equal(calls, fixture.InferenceClients.Calls);
+        await using var refreshed = fixture.Services(s.Owner, s.Organization);
+        assistant = refreshed.GetRequiredService<IGrowthPlanningAssistance>();
+        conversation = await assistant.RefineAsync(
+            conversation.Id,
+            new(conversation.Version, "Plan around the existing objective."),
+            Token
+        );
+        var result = await assistant.ApplyAsync(
+            conversation.Id,
+            new(conversation.Version, s.Roadmap.Version, [1]),
+            Token
+        );
+        var added = Assert.Single(result.Objectives);
+        Assert.Equal("Practice 2", added.Content.Title);
+        Assert.Equal(secondSkill.Slug, Assert.Single(added.Content.Requirements).SkillSlug);
+        Assert.Equal(RoadmapObjectiveState.Planned, added.State);
+        Assert.Empty(added.Content.Progress);
+        Assert.Null(added.CompletedAt);
+        Assert.Equal("rollback", Assert.Single(added.Content.Requirements).PointKey);
+        Assert.Equal(
+            ObjectiveReviewStatus.Draft,
+            (
+                await refreshed
+                    .GetRequiredService<IMyObjectiveReviews>()
+                    .GetAsync(added.Slug, Token)
+            ).Status
+        );
+        Assert.Equal(
+            2,
+            (
+                await refreshed
+                    .GetRequiredService<IMyRoadmap>()
+                    .ObjectivesAsync(s.Roadmap.Id, new(), null, null, Token)
+            ).TotalCount
+        );
+        conversation = await assistant.GenerateAsync(
+            new(target, s.Roadmap.Version, "Another draft", selectedRequirements),
+            Token
+        );
+        await using (var closing = fixture.Services(s.Owner, s.Organization))
+            await closing
+                .GetRequiredService<IMyRoadmap>()
+                .CloseAsync(s.Roadmap.Id, s.Roadmap.Version, Token);
+        await Assert.ThrowsAsync<GrowthConflictException>(() =>
+            assistant.ApplyAsync(
+                conversation.Id,
+                new(conversation.Version, s.Roadmap.Version, [0]),
+                Token
+            )
+        );
+    }
+
+    [Fact]
+    public async Task SkillAssistance_RefineAndApply_UsesNormalDraftAndNeverPublishesOrRewritesPriorRevision()
+    {
+        var s = await PlanningSetupAsync();
+        await using var scope = fixture.Services(s.Owner, s.Organization);
+        var skills = scope.GetRequiredService<ISkills>();
+        var skill = await skills.ReviseAsync(s.Skill.Slug, s.Skill.Version, Token);
+        var assistant = scope.GetRequiredService<IGrowthPlanningAssistance>();
+        var target = new GrowthDraftTarget(GrowthDraftKind.Skill, null, skill.Slug);
+        var conversation = await assistant.GenerateAsync(
+            new(
+                target,
+                skill.Version,
+                "Clarify the description; preserve the rubric and scale.",
+                []
+            ),
+            Token
+        );
+        var calls = fixture.InferenceClients.Calls;
+        var result = await assistant.ApplyAsync(
+            conversation.Id,
+            new(conversation.Version, skill.Version, []),
+            Token
+        );
+        Assert.Equal(calls, fixture.InferenceClients.Calls);
+        Assert.Equal(1, result.Skill!.Published!.Number);
+        Assert.Equal(2, result.Skill.Draft!.Number);
+        Assert.Equal(
+            s.Skill.Published!.Content.Description,
+            result.Skill.Published.Content.Description
+        );
+        Assert.Equal(s.Skill.Published.Content.SourceText, result.Skill.Draft.Content.SourceText);
+        Assert.Contains("Observable", result.Skill.Draft.Content.Description);
+        Assert.Equal("basic", Assert.Single(result.Skill.Draft.Content.Levels).Key);
+        var other = await MemberAsync(s.Owner, s.Organization);
+        await GrantAsync(s.Owner, s.Organization, other, GrowthPermissions.MaintainFramework);
+        await using (var colleague = fixture.Services(other, s.Organization))
+        {
+            var privateAssistant = colleague.GetRequiredService<IGrowthPlanningAssistance>();
+            Assert.Null(await privateAssistant.LatestAsync(target, Token));
+            var independent = await privateAssistant.GenerateAsync(
+                new(
+                    target,
+                    result.Skill.Version,
+                    "Clarify this draft without a linked Personnel profile.",
+                    []
+                ),
+                Token
+            );
+            var callsBeforeDiscard = fixture.InferenceClients.Calls;
+            await privateAssistant.DiscardAsync(independent.Id, independent.Version, Token);
+            Assert.Equal(callsBeforeDiscard, fixture.InferenceClients.Calls);
+        }
+
+        await scope
+            .GetRequiredService<IBusinessPermissions>()
+            .ChangeAsync(s.Owner, new(GrowthPermissions.MaintainFramework, false, 1), Token);
+        await Assert.ThrowsAsync<AccessDeniedException>(() => assistant.LatestAsync(target, Token));
+    }
+
+    [Fact]
+    public async Task PlanningAssistance_InvalidReferencesOrInventedProgress_RejectsOutputBeforeBusinessWrites()
+    {
+        var s = await PlanningSetupAsync();
+        await using var scope = fixture.Services(s.Owner, s.Organization);
+        var assistant = scope.GetRequiredService<IGrowthPlanningAssistance>();
+        fixture.InferenceClients.TransformPlanningProposal = proposal =>
+            proposal with
+            {
+                Objectives = proposal
+                    .Objectives.Select(x =>
+                        x with
+                        {
+                            Progress =
+                            [
+                                new(
+                                    "invented",
+                                    DateOnly.FromDateTime(DateTime.UtcNow),
+                                    "Claimed completed work",
+                                    []
+                                ),
+                            ],
+                        }
+                    )
+                    .ToArray(),
+            };
+        try
+        {
+            await Assert.ThrowsAsync<GrowthPlanningAssistanceUnavailableException>(() =>
+                assistant.GenerateAsync(
+                    new(
+                        new(GrowthDraftKind.Objectives, s.Roadmap.Id, null),
+                        s.Roadmap.Version,
+                        "Plan",
+                        [new(s.Skill.Slug, 1, "basic", null)]
+                    ),
+                    Token
+                )
+            );
+        }
+        finally
+        {
+            fixture.InferenceClients.TransformPlanningProposal = null;
+        }
+
+        await using var fresh = fixture.Services(s.Owner, s.Organization);
+        Assert.Empty(
+            (
+                await fresh
+                    .GetRequiredService<IMyRoadmap>()
+                    .ObjectivesAsync(s.Roadmap.Id, new(), null, null, Token)
+            ).Items
+        );
+        await Assert.ThrowsAsync<GrowthValidationException>(() =>
+            fresh
+                .GetRequiredService<IGrowthPlanningAssistance>()
+                .GenerateAsync(
+                    new(
+                        new(GrowthDraftKind.Objectives, s.Roadmap.Id, null),
+                        s.Roadmap.Version,
+                        "Other tenant",
+                        [new("foreign", 1, "basic", null)]
+                    ),
+                    Token
+                )
+        );
+    }
+
+    [Fact]
+    public async Task PlanningAssistance_LateApplicationFailure_RollsBackDraftsAndNativeDecisionTogether()
+    {
+        var s = await PlanningSetupAsync();
+        await using var scope = fixture.Services(s.Owner, s.Organization);
+        var assistant = scope.GetRequiredService<IGrowthPlanningAssistance>();
+        var conversation = await assistant.GenerateAsync(
+            new(
+                new(GrowthDraftKind.Objectives, s.Roadmap.Id, null),
+                s.Roadmap.Version,
+                "Plan",
+                [new(s.Skill.Slug, 1, "basic", null)]
+            ),
+            Token
+        );
+        // A database constraint exercises rollback after ordinary draft/audit writes, after native adoption, before the outer transaction commits.
+        var constraint = "planning_rollback_" + Guid.NewGuid().ToString("N");
+        await using var connection = new NpgsqlConnection(fixture.SetupConnectionString);
+        await connection.OpenAsync(Token);
+        await using (
+            var fail = new NpgsqlCommand(
+                $"ALTER TABLE growth.planning_draft_conversations ADD CONSTRAINT {constraint} CHECK (\"OrganizationId\"::text <> '{s.Organization:D}' OR \"Status\" <> 'applied')",
+                connection
+            )
+        )
+            await fail.ExecuteNonQueryAsync(Token);
+        try
+        {
+            await Assert.ThrowsAnyAsync<DbUpdateException>(() =>
+                assistant.ApplyAsync(
+                    conversation.Id,
+                    new(conversation.Version, s.Roadmap.Version, [0]),
+                    Token
+                )
+            );
+        }
+        finally
+        {
+            await using var restore = new NpgsqlCommand(
+                $"ALTER TABLE growth.planning_draft_conversations DROP CONSTRAINT {constraint}",
+                connection
+            );
+            await restore.ExecuteNonQueryAsync(Token);
+        }
+
+        await using var fresh = fixture.Services(s.Owner, s.Organization);
+        Assert.Empty(
+            (
+                await fresh
+                    .GetRequiredService<IMyRoadmap>()
+                    .ObjectivesAsync(s.Roadmap.Id, new(), null, null, Token)
+            ).Items
+        );
+        var retained = (
+            await fresh
+                .GetRequiredService<IGrowthPlanningAssistance>()
+                .LatestAsync(conversation.Target, Token)
+        )!;
+        Assert.Equal("review", retained.Status);
+        Assert.Equal(conversation.Version, retained.Version);
+        var calls = fixture.InferenceClients.Calls;
+        Assert.Single(
+            (
+                await fresh
+                    .GetRequiredService<IGrowthPlanningAssistance>()
+                    .ApplyAsync(retained.Id, new(retained.Version, s.Roadmap.Version, [0]), Token)
+            ).Objectives
+        );
+        Assert.Equal(calls, fixture.InferenceClients.Calls);
+    }
+
+    [Fact]
+    public async Task PlanningAssistance_HttpCommands_RequireCsrfAndRefuseForeignTargets()
+    {
+        var subject = "planning-http-" + Guid.NewGuid();
+        var owner = (await fixture.Account(subject)).Id;
+        await using var global = fixture.Services(owner, null);
+        var organization = await global
+            .GetRequiredService<IOrganizationAccess>()
+            .CreateAsync("Planning HTTP", Token);
+        foreach (
+            var permission in new[]
+            {
+                Umbrine.Personnel.Contracts.PersonnelPermissions.Manage,
+                Umbrine.Personnel.Contracts.PersonnelPermissions.LinkAccounts,
+                GrowthPermissions.ManageOwnRoadmap,
+            }
+        )
+            await GrantAsync(owner, organization.Id, owner, permission);
+        await PersonAsync(owner, organization.Id, owner);
+        await fixture.SetInferenceLimit(organization.Id.ToString("D"), 1000, 100000000);
+        await using var ownerScope = fixture.Services(owner, organization.Id);
+        var roadmap = await ownerScope.GetRequiredService<IMyRoadmap>().CreateAsync(Token);
+        var path = $"/api/organizations/{organization.Slug}/growth/assistance/planning";
+        var request = new GenerateGrowthDraft(
+            new(GrowthDraftKind.Baseline, roadmap.Id, null),
+            roadmap.Version,
+            "Missing assessment facts",
+            []
+        );
+        using var client = fixture.Client(subject);
+        Assert.Equal(
+            HttpStatusCode.BadRequest,
+            (await client.PostAsJsonAsync(path, request, Token)).StatusCode
+        );
+        var session = (await client.GetFromJsonAsync<Session>("/api/session", Token))!;
+        client.DefaultRequestHeaders.Add("X-CSRF-TOKEN", session.CsrfToken);
+        var calls = fixture.InferenceClients.Calls;
+        var foreignRequest = request with
+        {
+            Target = new(GrowthDraftKind.Baseline, Guid.NewGuid(), null),
+        };
+        Assert.Equal(
+            HttpStatusCode.NotFound,
+            (await client.PostAsJsonAsync(path, foreignRequest, Token)).StatusCode
+        );
+        Assert.Equal(calls, fixture.InferenceClients.Calls);
+        // The HTTP host deliberately has no provider configuration. Seed the retained proposal
+        // through the deterministic service scope, then verify that HTTP reads/discard need no provider.
+        var generated = await ownerScope
+            .GetRequiredService<IGrowthPlanningAssistance>()
+            .GenerateAsync(request, Token);
+        var conversation = (
+            await client.GetFromJsonAsync<GrowthDraftConversation>(
+                $"{path}/latest?kind=Baseline&roadmapId={roadmap.Id}",
+                Token
+            )
+        )!;
+        Assert.Equal(generated.Id, conversation.Id);
+        Assert.Empty(conversation.Proposal!.Baselines);
+        Assert.NotEmpty(conversation.Proposal.Questions);
+        using var noCsrf = fixture.Client(subject);
+        Assert.Equal(
+            HttpStatusCode.BadRequest,
+            (
+                await noCsrf.PostAsJsonAsync(
+                    $"{path}/{conversation.Id}/discard",
+                    new GrowthVersion(conversation.Version),
+                    Token
+                )
+            ).StatusCode
+        );
+        Assert.Equal(
+            HttpStatusCode.NoContent,
+            (
+                await client.PostAsJsonAsync(
+                    $"{path}/{conversation.Id}/discard",
+                    new GrowthVersion(conversation.Version),
+                    Token
+                )
+            ).StatusCode
+        );
+    }
+
+    [Fact]
+    public async Task PlanningAssistance_DuringGeneration_SourceChangeCompletesAndProposalIsMarkedStale()
+    {
+        var s = await PlanningSetupAsync();
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        fixture.InferenceClients.BeforeResponse = async token =>
+        {
+            entered.TrySetResult();
+            await release.Task.WaitAsync(token);
+        };
+        try
+        {
+            await using var scope = fixture.Services(s.Owner, s.Organization);
+            var assistant = scope.GetRequiredService<IGrowthPlanningAssistance>();
+            var pending = assistant.GenerateAsync(
+                new(
+                    new(GrowthDraftKind.Baseline, s.Roadmap.Id, null),
+                    s.Roadmap.Version,
+                    "Previous assessment: Basic yesterday.",
+                    []
+                ),
+                Token
+            );
+            await entered.Task.WaitAsync(TimeSpan.FromSeconds(10), Token);
+            RoadmapDetail changed;
+            await using (var competing = fixture.Services(s.Owner, s.Organization))
+                changed = await competing
+                    .GetRequiredService<IMyRoadmap>()
+                    .SaveAsync(
+                        s.Roadmap.Id,
+                        new(
+                            s.Roadmap.Content with
+                            {
+                                Notes = "A different planning focus",
+                            },
+                            s.Roadmap.Version,
+                            s.Roadmap.Title
+                        ),
+                        Token
+                    )
+                    .WaitAsync(TimeSpan.FromSeconds(10), Token);
+            release.TrySetResult();
+            var conversation = await pending;
+            Assert.True(conversation.IsStale);
+            var calls = fixture.InferenceClients.Calls;
+            await Assert.ThrowsAsync<GrowthConflictException>(() =>
+                assistant.ApplyAsync(
+                    conversation.Id,
+                    new(conversation.Version, changed.Version, [0]),
+                    Token
+                )
+            );
+            Assert.Equal(calls, fixture.InferenceClients.Calls);
+        }
+        finally
+        {
+            release.TrySetResult();
+            fixture.InferenceClients.BeforeResponse = null;
+        }
+    }
+
+    [Fact]
+    public async Task PlanningAssistance_OversizedInput_RefusesBeforeInferenceOrPrivateRunCreation()
+    {
+        var s = await PlanningSetupAsync();
+        await using var scope = fixture.Services(s.Owner, s.Organization);
+        var assistant = scope.GetRequiredService<IGrowthPlanningAssistance>();
+        var target = new GrowthDraftTarget(GrowthDraftKind.Baseline, s.Roadmap.Id, null);
+        var calls = fixture.InferenceClients.Calls;
+        var error = await Assert.ThrowsAsync<GrowthValidationException>(() =>
+            assistant.GenerateAsync(
+                new(target, s.Roadmap.Version, new string('x', 600000), []),
+                Token
+            )
+        );
+        Assert.Equal("growth.assistance.input-too-long", error.Code);
+        Assert.Equal(calls, fixture.InferenceClients.Calls);
+        Assert.Null(await assistant.LatestAsync(target, Token));
+    }
+
+    private async Task<PlanningSetup> PlanningSetupAsync()
+    {
+        var (owner, organization) = await OrganizationAsync();
+        var person = await PersonAsync(owner, organization.Id, owner);
+        await GrantAsync(owner, organization.Id, owner, GrowthPermissions.ManageOwnRoadmap);
+        var (skill, profile) = await FrameworkAsync(owner, organization.Id);
+        await fixture.SetInferenceLimit(organization.Id.ToString("D"), 1000, 100000000);
+        await using var scope = fixture.Services(owner, organization.Id);
+        var roadmaps = scope.GetRequiredService<IMyRoadmap>();
+        var roadmap = await roadmaps.CreateAsync(Token);
+        roadmap = await roadmaps.SaveAsync(
+            roadmap.Id,
+            new(
+                roadmap.Content with
+                {
+                    TargetProfile = new(profile.Slug, 1),
+                },
+                roadmap.Version,
+                "Development period"
+            ),
+            Token
+        );
+        return new(owner, organization.Id, person.Id, roadmap, skill, profile);
+    }
+
+    private sealed record PlanningSetup(
+        Guid Owner,
+        Guid Organization,
+        Guid Person,
+        RoadmapDetail Roadmap,
+        SkillDetail Skill,
+        TargetProfileDetail Profile
+    );
+}

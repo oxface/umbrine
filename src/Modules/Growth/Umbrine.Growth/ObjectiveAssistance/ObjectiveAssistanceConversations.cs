@@ -232,14 +232,10 @@ internal sealed partial class ObjectiveAssistanceConversations(
         if (!clients.IsAvailable)
             throw new ObjectiveAssistanceUnavailableException();
         var input = await sources.CaptureAsync(objective, kind, instruction, cancellationToken);
-        try
-        {
-            ObjectiveAssistanceAgent.CreateMessage(input);
-        }
-        catch (ArgumentException)
-        {
-            throw new GrowthValidationException("growth.assistance.input-too-long");
-        }
+        Umbrine.Growth.Assistance.GrowthDraftRuntime.ValidateInput(
+            input,
+            ObjectiveAssistanceAgent.CreateMessage
+        );
 
         return input;
     }

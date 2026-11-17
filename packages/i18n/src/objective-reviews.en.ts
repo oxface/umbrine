@@ -1,4 +1,5 @@
 export default {
+  evidenceCount: 'Evidence ({{count}})',
   assessment: 'Assessment',
   reviews: 'My reviews',
   reviewsHelp: 'Review agreed work and completion submissions, or follow up on returned work.',
@@ -45,7 +46,9 @@ export default {
   authorityHelp:
     'Acceptance confirms the agreed objective work. Skill levels are confirmed through a separate assessment process.',
   requestAgreement: 'Request agreement',
-  agreement: 'Agreed work',
+  agreement: 'Agreed plan',
+  revisePlan: 'Update the plan, then request agreement again.',
+  reviseCompletion: 'Address the feedback, then resubmit your completion.',
   submittedPlan: 'Submitted plan',
   submittedClaim: 'Submitted completion',
   currentDraft: 'Completion draft',

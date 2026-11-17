@@ -4,8 +4,9 @@ Design map for the [selected journey](02-first-internal-journey.md). The manual
 [roadmap](03-personal-roadmap-implementation.md), [mentoring](03-mentoring-implementation.md)
 and [objective-review](03-objective-review-implementation.md) increments supply self-tracking,
 shared readership and the ordinary agreement/completion loop. The released journey also
-includes [objective assistants](03-objective-assistance-implementation.md). Employee inbox/delivery
-and later-review reuse remain separate from the delivered operations.
+includes [objective assistants](03-objective-assistance-implementation.md), [planning assistance](03-planning-assistance-implementation.md)
+and [native PPR reuse](03-performance-reviews-implementation.md). Employee inbox/delivery remain
+separate from the delivered operations.
 
 ## Settled ownership and reuse
 
@@ -56,8 +57,8 @@ E2. The approver explicitly retains J1 and adds J2 for P before accepting comple
 C1, C2, E1, E2, J1 and J2 retain their own inputs and attribution; current notes cannot rewrite
 them. Handover preserves the agreement and pending submission. A substantive scope/rubric
 change restarts agreement/review for that objective. Accepting the objective changes no
-Personnel skill level. These manual operations are implemented; later PPR carry-forward
-still needs its own matching, consolidation and approval contracts.
+Personnel skill level. The [native PPR workflow](03-performance-reviews-implementation.md)
+implements matching carry-forward, consolidation and separate approval.
 
 ## Global Help and assessor assignments
 
@@ -68,6 +69,19 @@ once per roadmap and lets any one eligible assessor decide. Person-wide mentorin
 separate. The actual decision maker and source revision remain attributable; competing decisions reject
 stale state. Help now describes this implemented workflow. Further release interfaces remain below.
 
+## Native performance reviews
+
+The [native PPR implementation](03-performance-reviews-implementation.md) covers full/partial
+reviews from assigned-HR preparation through independent stages, consolidation and final approval.
+It reuses attributable matching findings and projects explicit approved level outcomes in Personnel.
+The shared tabbed workspace and private MAF drafts support the manual operations without making
+inference a prerequisite. Browser and live-provider acceptance remain pending.
+
+The [review behavior](02-reviews.md), [Personnel confirmation rules](../personnel/02-people-and-relationships.md#confirmed-skill-levels)
+and implementation guide own scope, privacy, returns, withdrawals and persistence. Historical starting
+level confirmation remains separate from native review approval. A PPR neither closes a roadmap nor
+changes job assignment or employment status.
+
 ## Remaining release interfaces
 
 | Dependency | Needed interaction and current limit |
@@ -76,8 +90,8 @@ stale state. Help now describes this implemented workflow. Further release inter
 | Employee personal work | Aggregate Growth-owned current responsibilities and navigate to permitted domain actions. Growth's My reviews collection exists; the cross-module Employee inbox and packaging do not. An inbox entry must not authorize or complete work. |
 | Notifications and reminders | Durable in-app/email delivery, current-recipient checks, deduplication and stopping obsolete reminders. Invitation email outbox delivery and UI error toasts are not this business notification service. Event/outbox contracts, preferences and timing need design. |
 | Evidence attachments | Existing text and HTTP/HTTPS references support the manual loop without fetching URLs. File formats, limits, storage interfaces and source-specific retrieval require separate design. |
-| Baseline confirmation and Personnel | Independently confirm a sourced starting rating and project recognized current levels/provenance. Historical full-level ratings must not manufacture point findings. No result-publication contract is implemented. |
-| Performance review | Reuse matching unchanged findings, collect independent overlapping contributions, resolve gaps/returns and perform human consolidation/approval. Objective acceptance does not substitute for this workflow. |
+| Baseline confirmation | Independently confirm a sourced starting rating; historical full-level ratings must not manufacture point findings. Native PPR confirmation/withdrawal and the Personnel read projection are implemented separately. |
+| Performance review | Native stages, source reuse, consolidation/approval, private drafts and explicit level outcomes are implemented; browser/live-provider acceptance, request/reminder delivery and broader source ingestion remain. |
 
 [Shared personal-work rules](../platform/02-personal-work.md) and
 [AI rules](../platform/02-ai-assistance.md) own the common meanings. Native module persistence,
@@ -90,7 +104,7 @@ without making production federation a prerequisite for local development.
 
 Joint cancellation initiation/confirmation, reopening accepted work, deliberate reuse against
 changed requirements, baseline-confirmation authority and notification/reminder policy remain
-focused design. Structured experience, technology profiles and PPR are separate scopes rather
+focused design. Structured experience and technology profiles are separate scopes rather
 than prerequisites for the manual objective loop.
 
 The manual integration/browser journeys cover agreement, partial return/resubmission,

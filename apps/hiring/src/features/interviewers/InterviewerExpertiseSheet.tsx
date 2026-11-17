@@ -9,10 +9,8 @@ import {
   SheetTitle,
   SheetDescription,
 } from '@umbrine/ui/components/sheet';
-import { RecordTabs } from '@umbrine/ui/components/record-tabs';
 import { QueryContent } from '@umbrine/ui/components/query-content';
-import { InterviewerExpertiseForm } from './InterviewerExpertiseForm';
-import { InterviewerExpertiseHistory } from './InterviewerExpertiseHistory';
+import { InterviewerExpertiseWorkspace } from './InterviewerExpertiseWorkspace';
 import { interviewersApi, type PoolMember } from './api';
 
 export function InterviewerExpertiseSheet({
@@ -57,38 +55,16 @@ export function InterviewerExpertiseSheet({
           <SheetDescription>{t(($) => $['expertise.description'])}</SheetDescription>
         </SheetHeader>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-6">
-          <RecordTabs
-            keepMounted
-            label={t(($) => $['expertise.title'])}
-            items={[
-              {
-                value: 'expertise',
-                label: t(($) => $['expertise.title']),
-                content: (
-                  <QueryContent state={query} loading={t(($) => $['expertise.loading'])}>
-                    {(profile) => (
-                      <InterviewerExpertiseForm
-                        organizationSlug={organizationSlug}
-                        profile={profile}
-                        editable={canMaintain && profile.isAvailable}
-                        onSaved={onClose}
-                      />
-                    )}
-                  </QueryContent>
-                ),
-              },
-              {
-                value: 'history',
-                label: t(($) => $['history']),
-                content: (
-                  <InterviewerExpertiseHistory
-                    organizationSlug={organizationSlug}
-                    personSlug={member.personSlug}
-                  />
-                ),
-              },
-            ]}
-          />
+          <QueryContent state={query} loading={t(($) => $['expertise.loading'])}>
+            {(profile) => (
+              <InterviewerExpertiseWorkspace
+                organizationSlug={organizationSlug}
+                profile={profile}
+                editable={canMaintain}
+                onSaved={onClose}
+              />
+            )}
+          </QueryContent>
         </div>
       </SheetContent>
     </Sheet>

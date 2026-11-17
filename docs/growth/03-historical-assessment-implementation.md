@@ -1,8 +1,8 @@
 # Historical assessment sources
 
 Growth retains earlier external assessments as structured source records for the current linked
-Personnel person's development planning. This is separate from the future HR-initiated Performance
-review workflow. Recording a transcription verifies neither its claims nor proficiency against the
+Personnel person's development planning. This is separate from the [native HR-initiated performance
+review workflow](03-performance-reviews-implementation.md). Recording a transcription verifies neither its claims nor proficiency against the
 current framework; it creates no native review approval or Personnel decision.
 
 ## Content and meaning

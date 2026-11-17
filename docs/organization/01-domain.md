@@ -23,6 +23,6 @@ Organization owns unit/location definitions, Personnel owns dated affiliations a
 relationships, and Projects owns customer accounts, projects, teams and assignments.
 
 Personnel remains the module name; HR responsibility remains an explicit employee-specific
-relationship. People Partner is an organization-defined role or job title, which can bundle
-permissions without assigning responsibility for every employee. Renaming a title does not
+relationship. People Partner is an organization-defined responsibility or job title. Access roles can bundle
+its business permissions; recording a title alone grants neither permissions nor responsibility for every employee. Renaming a title does not
 change permission identifiers or the meaning of the relationship.

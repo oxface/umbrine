@@ -1,6 +1,6 @@
 # First-use scope: development, reviews and probation
 
-**Status: agreed scope, refined on 11 November 2026; the [framework](03-framework-implementation.md) and [personal roadmap](03-personal-roadmap-implementation.md) increments are implemented. Remaining journeys and real-world acceptance are outstanding.** This page selects from existing business decisions and links their owning rules. It does not declare the earlier business examples executed or the detailed technical design complete.
+**Status: the framework, roadmap/mentoring/objective loop, assisted planning and native PPR are implemented. Practical-experience policy, independent historical starting-level confirmation and supporting release workflows remain below. Real-world acceptance is outstanding.** This page selects from existing business decisions and links their owning rules. It does not declare the earlier business examples executed or the detailed technical design complete.
 
 ## Agreed immediate-use goals
 
@@ -11,6 +11,29 @@ Within Growth, the founder wants complete workflows they can use directly. Compa
 - [Probation](../personnel/02-probation.md), which the founder can simulate with a mentee currently in probation. Its supporting assessment uses the ordinary Growth review workflow; Personnel records the separate probation outcome.
 
 These priorities are also [required first-release journeys](../release-scope.md#agreed-core-workflows). The broader release baseline includes administration and [AI assistance](../platform/02-ai-assistance.md#product-role). Design these journeys for expected routine AI use through the [required Growth AI workflows](../release-scope.md#required-ai-workflows). Additional AI use cases require separate scope decisions. The smaller objective loop establishes business actions within these goals.
+
+## Delivered and remaining
+
+The original development-to-review loop now includes published role profiles, dated Personnel
+assignments, provisional starting levels, gap planning, shared roadmaps, objective agreement and
+assessment, advisory coverage checks, private assistant drafts, and full/partial PPR through
+published results and explicit confirmed skill levels. The implementation guides linked below own
+the exact boundaries and verification evidence.
+
+The main remaining part of the original request is structured practical experience: reusable
+active-use periods/evidence and organization-configured XP conversion. Numeric rubric thresholds
+and historical experience claims exist, but do not implement that policy or verify experience.
+Independent confirmation of historical starting ratings remains a separate shortcut from the
+implemented full/partial PPR path. Joint cancellation of agreed objectives also remains pending.
+
+The wider first-use release additionally requires employee review requests, recurrence/reminder
+and notification delivery, the cross-module Employee inbox, advisory assessor capabilities and
+Personnel probation cases/presets/outcomes. Probation uses the existing review workflow; it is not
+a second assessment engine. Framework spreadsheet imports remain outside v1.
+
+The latest browser regression expansions are pending shared-VM capacity. Live-provider usefulness
+and an end-to-end real-company acceptance scenario remain open; deterministic tests are not that
+acceptance.
 
 ## V1 feature boundary
 

@@ -5,16 +5,24 @@ Plan development, keep evidence as you work and see what remains against your ta
 ## Start and choose a target {#target}
 
 Open **My roadmap** and start a roadmap if you do not have an active one. Select a published target
-profile in **Plan**. Profiles describe expected levels for a role or seniority.
+profile in **Overview**. Profiles describe expected levels for a role or seniority.
 
 If a profile is missing, check that it is published and that all its required rubrics are ready.
 [Framework setup](/growth/framework#help-profiles) explains publication.
 
 ## Record starting levels {#baseline}
 
-Use **Baseline** to record the skill ratings you are starting from, including their date and source.
+Use **Starting levels** to record the skill ratings you are starting from, including their date and source.
 Previous assessment results can support this planning baseline. Self-reported starting levels remain
 provisional; recording them does not confirm official proficiency.
+
+A new roadmap starts with your latest approved skill levels, retaining the original review date,
+rubric revision and a link to that review. Withdrawn levels are omitted. These are starting snapshots;
+a later review does not silently rewrite the plan you are already working on.
+
+**Draft starting levels** can help map previous assessments or pasted assessment facts to published
+skills. Review the suggested date, level and source, select the rows to use, then **Apply**. Unselected
+ratings stay unchanged. Assistant suggestions remain provisional; they never approve your baseline.
 
 Use the target comparison to find gaps. Missing starting levels and incompatible rubric revisions
 remain unknown rather than being assumed to meet the target.
@@ -27,7 +35,12 @@ have their own deadlines, and you can plan without knowing a review date.
 
 ## Work with objectives {#objectives}
 
-Add objectives in the backlog. Open an objective's side panel to edit its activities, expected
+In the target comparison, select the skills you want to work on this period and choose **Plan
+objectives**. Describe your priorities and available time. The assistant proposes activities,
+expected evidence and requirement links. Select the objectives to add, then **Apply**; edit their
+saved drafts before requesting agreement. You can select only some gaps for this period.
+
+You can also add objectives manually in the backlog. Open an objective's side panel to edit its activities, expected
 evidence, requirement links and deadline. Link the work to the skills or rubric points it should address.
 Custom development objectives can stand on their own.
 
@@ -40,5 +53,5 @@ own report. To obtain human acceptance, follow [Objective review](/growth/object
 **Change history** records changes within a plan.
 
 Resolve pending agreement/completion requests before closing a roadmap. Closing retains its work as
-read-only history. Start a new roadmap explicitly; its objectives, baseline and evidence are not copied
-automatically from the previous one.
+read-only history. Start a new roadmap explicitly. Its objectives, provisional baseline and evidence are not copied
+from the previous plan; current approved levels supply its starting snapshot.

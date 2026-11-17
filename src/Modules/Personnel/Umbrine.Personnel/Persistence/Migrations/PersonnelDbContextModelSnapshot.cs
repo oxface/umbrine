@@ -119,6 +119,10 @@ namespace Umbrine.Personnel.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("uuid[]");
 
+                    b.Property<JsonDocument>("RoleAssignments")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
                     b.Property<string>("Slug")
                         .IsRequired()
                         .HasMaxLength(110)

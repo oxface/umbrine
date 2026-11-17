@@ -1,3 +1,4 @@
+import { PlanningAssistant } from '../planning-assistance/PlanningAssistant';
 import { ContextHelp } from '@umbrine/app-shell/help';
 import { ArchiveIcon, RotateCcwIcon, Trash2Icon } from 'lucide-react';
 import { ActionsMenu } from '@umbrine/ui/components/actions-menu';
@@ -105,6 +106,19 @@ function SkillRecord({
           </p>
         </div>
         <div className="flex flex-wrap gap-3">
+          {maintain && record.draft && !record.isArchived && (
+            <PlanningAssistant
+              organizationSlug={organizationSlug}
+              userId={userId}
+              target={{ kind: 'Skill', roadmapId: null, skillSlug: record.slug }}
+              version={record.version}
+              selectedRequirements={[]}
+              disabled={editor.dirty || editor.pending || !!editor.error}
+              onApplied={async (result) => {
+                if (result.skill) await editor.replaceFromSavedRecord(result.skill);
+              }}
+            />
+          )}
           <FrameworkActions
             maintain={maintain && !record.isArchived}
             hasDraft={record.draft !== null}

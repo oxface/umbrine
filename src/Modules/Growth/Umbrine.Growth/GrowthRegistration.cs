@@ -9,6 +9,7 @@ using Umbrine.Growth.Mentoring;
 using Umbrine.Growth.ObjectiveAssistance;
 using Umbrine.Growth.ObjectiveReviews;
 using Umbrine.Growth.Persistence;
+using Umbrine.Growth.PlanningAssistance;
 using Umbrine.Growth.Roadmaps;
 
 namespace Umbrine.Growth;
@@ -39,6 +40,31 @@ public static class GrowthRegistration
         );
         services.AddSingleton(
             new BusinessPermissionDefinition(GrowthPermissions.ViewAssignedRoadmaps)
+        );
+        foreach (
+            var permission in new[]
+            {
+                PerformanceReviewPermissions.Prepare,
+                PerformanceReviewPermissions.Contribute,
+                PerformanceReviewPermissions.Consolidate,
+                PerformanceReviewPermissions.Approve,
+                PerformanceReviewPermissions.ReturnStage,
+                PerformanceReviewPermissions.IncludeSources,
+                PerformanceReviewPermissions.Cancel,
+            }
+        )
+            services.AddSingleton(new BusinessPermissionDefinition(permission));
+        services.AddScoped<IRoleProfileDirectory, RoleProfileDirectory>();
+        services.AddScoped<PerformanceReviews.Assistance.ReviewDraftRunner>();
+        services.AddScoped<PerformanceReviews.PerformanceReviews>();
+        services.AddScoped<IPerformanceReviewAssistance>(provider =>
+            provider.GetRequiredService<PerformanceReviews.PerformanceReviews>()
+        );
+        services.AddScoped<IPerformanceReviews>(provider =>
+            provider.GetRequiredService<PerformanceReviews.PerformanceReviews>()
+        );
+        services.AddScoped<IConfirmedSkillLevels>(provider =>
+            provider.GetRequiredService<PerformanceReviews.PerformanceReviews>()
         );
         services.AddScoped<ObjectiveAssistanceSources>();
         services.AddScoped<ObjectiveAssistanceRunner>();
@@ -81,11 +107,18 @@ public static class GrowthRegistration
         services.AddScoped<IMyRoadmapFramework>(provider =>
             provider.GetRequiredService<RoadmapFramework>()
         );
-        services.AddScoped<IMyRoadmap, MyRoadmap>();
+        services.AddScoped<RoadmapStartingLevels>();
+        services.AddScoped<Assistance.GrowthDraftRuntime>();
+        services.AddScoped<PlanningDraftSources>();
+        services.AddScoped<PlanningDraftRunner>();
+        services.AddScoped<IGrowthPlanningAssistance, PlanningAssistance.PlanningAssistance>();
+        services.AddScoped<MyRoadmap>();
+        services.AddScoped<IMyRoadmap>(provider => provider.GetRequiredService<MyRoadmap>());
         services.AddScoped<IMyAssessmentHistory, MyAssessmentHistory>();
         services.AddScoped<FrameworkAuthorization>();
         services.AddScoped<GrowthAudit>();
-        services.AddScoped<ISkills, Skills>();
+        services.AddScoped<Skills>();
+        services.AddScoped<ISkills>(provider => provider.GetRequiredService<Skills>());
         services.AddScoped<ISkillTags, SkillTags>();
         services.AddScoped<ITargetProfiles, TargetProfiles>();
         return services;

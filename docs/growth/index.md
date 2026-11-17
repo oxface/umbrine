@@ -2,11 +2,12 @@
 
 Focused development and review work. Growth owns its framework, evidence relationships, roadmaps and assessments; Personnel owns company-relationship decisions.
 
-The [global Help portal](../platform/02-product-help.md) records setup, mentor/reader assignment,
-planning, objective-review and assistant workflows in its shared Markdown corpus. It distinguishes
-delivered eligibility/evidence checks from planned assessor capabilities and formal consolidation.
-Growth's question-mark controls open the corresponding public article/section in a new tab.
-The [roadmap-assessor simplification](02-development.md#roadmap-assessor-simplification) is implemented with any-one decision authority and separate person-wide mentoring readership.
+The [global Help portal](../platform/02-product-help.md) records framework, planning, objective review,
+mentoring, assistant and formal PPR workflows in ordinary Markdown. Question-mark controls open
+the related article or section. [Native performance reviews](03-performance-reviews-implementation.md)
+now include assigned-HR setup, independent stages, consolidation, final approval and the recognized
+level view in Personnel. Deterministic desktop/mobile browser journeys cover the implemented loop;
+live-provider and real-company acceptance remain pending.
 
 ## Reading order
 
@@ -18,13 +19,15 @@ The [roadmap-assessor simplification](02-development.md#roadmap-assessor-simplif
 | [02-first-internal-journey.md](02-first-internal-journey.md) | Initial Growth/Employee development journey, concrete AI-assisted objective/return/resubmission acceptance example, later review reuse and open behavior questions |
 | [02-first-use-scope.md](02-first-use-scope.md) | Agreed Growth goals/v1 boundary, required supporting setup, proposed simulation and shared context/navigation for DEV, REV and PRB acceptance cases |
 | [02-reviews.md](02-reviews.md) | Requests/HR initiation, full/partial scope, recurrence, independent overlapping assessments, coverage/deferrals, focused returns, input reuse, consolidation, cancellation, approval/closure, reassessment and business completion walkthrough |
+| [03-performance-reviews-implementation.md](03-performance-reviews-implementation.md) | Native full/partial PPR, stage privacy, source reuse, private drafts and approved level projection |
 | [03-historical-assessment-implementation.md](03-historical-assessment-implementation.md) | Delivered private external assessment sources, scoped experience claims, transcription corrections and retained history |
 | [03-mentoring-implementation.md](03-mentoring-implementation.md) | Coordinator-managed mentors/readers, scoped shared roadmap reads, participant visibility and live revocation |
+| [03-planning-assistance-implementation.md](03-planning-assistance-implementation.md) | Provisional baseline, selected-gap objective and skill rubric drafting; approved standing in new roadmaps |
 | [03-objective-assistance-implementation.md](03-objective-assistance-implementation.md) | Private objective drafting, completion preparation, source-pinned advisory coverage and explicit adoption |
 | [03-objective-review-implementation.md](03-objective-review-implementation.md) | Manual objective agreement, retained completion submissions/findings, roadmap assessors, handover and Growth review work |
 | [03-personal-roadmap-implementation.md](03-personal-roadmap-implementation.md) | Delivered roadmap lifecycle/history, self-tracking, provisional baselines, pinned objectives, evidence and own-person authorization |
 | [03-framework-implementation.md](03-framework-implementation.md) | Delivered manual catalogue, tags, target profiles, revision pinning, authorization, audit and portal composition |
-| [03-first-internal-journey.md](03-first-internal-journey.md) | Delivered manual objective loop, ownership/access and assistance and remaining inbox/delivery and review interfaces |
+| [03-first-internal-journey.md](03-first-internal-journey.md) | Delivered objective loop, ownership/access and assistance, native PPR and remaining release interfaces |
 
 ## Ownership and dependencies
 

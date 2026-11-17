@@ -1,3 +1,4 @@
+import { Link, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useTranslation } from '@umbrine/i18n';
 import { PlusIcon } from 'lucide-react';
@@ -11,14 +12,12 @@ import { CollectionPagination } from '@umbrine/ui/components/collection-paginati
 import { useHiringPermissions } from '../../shared/access/useHiringPermissions';
 import { useInterviewerRegistry } from './useInterviewerRegistry';
 import { InterviewerRegistration } from './InterviewerRegistration';
-import { InterviewerExpertiseSheet } from './InterviewerExpertiseSheet';
-import type { InterviewerExpertise } from './api';
 export function InterviewerRegistryView({ organizationSlug }: { organizationSlug: string }) {
   const { t } = useTranslation('hiring');
   const permissions = useHiringPermissions(organizationSlug);
   const { list, query, table } = useInterviewerRegistry(organizationSlug);
   const [registering, setRegistering] = useState(false);
-  const [selected, setSelected] = useState<InterviewerExpertise | null>(null);
+  const navigate = useNavigate();
   return (
     <div className="grid min-w-0 gap-6">
       <header className="flex flex-wrap items-start justify-between gap-4">
@@ -71,7 +70,15 @@ export function InterviewerRegistryView({ organizationSlug }: { organizationSlug
                 label={t(($) => $['registry.title'])}
                 identityColumn="name"
                 recordLabel={(row) => row.displayName}
-                onOpenRecord={setSelected}
+                recordLink={(row) => (
+                  <Link
+                    to="/organizations/$organizationSlug/interviewers/$personSlug"
+                    params={{ organizationSlug, personSlug: row.personSlug }}
+                    className="font-medium text-primary hover:underline"
+                  >
+                    {row.displayName}
+                  </Link>
+                )}
               />
             ) : (
               <p className="p-5 text-sm">{t(($) => $['registry.empty'])}</p>
@@ -91,22 +98,11 @@ export function InterviewerRegistryView({ organizationSlug }: { organizationSlug
           onClose={() => setRegistering(false)}
           onRegistered={(profile) => {
             setRegistering(false);
-            setSelected(profile);
+            void navigate({
+              to: '/organizations/$organizationSlug/interviewers/$personSlug',
+              params: { organizationSlug, personSlug: profile.personSlug },
+            });
           }}
-        />
-      )}
-      {selected && (
-        <InterviewerExpertiseSheet
-          organizationSlug={organizationSlug}
-          member={{
-            personId: selected.personId,
-            personSlug: selected.personSlug,
-            displayName: selected.displayName,
-            isActive: selected.isAvailable && selected.isAcceptingInterviews,
-            expertise: selected,
-          }}
-          canMaintain={permissions.canMaintainInterviewers}
-          onClose={() => setSelected(null)}
         />
       )}
     </div>

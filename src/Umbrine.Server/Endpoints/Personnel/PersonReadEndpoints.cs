@@ -8,6 +8,17 @@ internal static class PersonReadEndpoints
     {
         people
             .MapGet(
+                "/{personSlug}/skill-levels",
+                (
+                    string organizationSlug,
+                    string personSlug,
+                    IPeople service,
+                    CancellationToken cancellationToken
+                ) => service.SkillLevelsAsync(personSlug, cancellationToken)
+            )
+            .WithName("GetPersonSkillLevels");
+        people
+            .MapGet(
                 "",
                 (string organizationSlug, IPeople service, CancellationToken cancellationToken) =>
                     service.ListAsync(cancellationToken)

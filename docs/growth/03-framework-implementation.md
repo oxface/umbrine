@@ -2,8 +2,10 @@
 
 The first Growth increment supplies manual framework authoring and publication. The subsequent
 [personal-roadmap increment](03-personal-roadmap-implementation.md) adds self-tracked planning
-and progress. Starting-baseline confirmation, mentoring, practical-experience assessment and
-formal PPR remain subsequent work under the [first-use scope](02-first-use-scope.md). Definition
+and progress. [Mentoring](03-mentoring-implementation.md), [native PPR](03-performance-reviews-implementation.md)
+and [skill drafting assistance](03-planning-assistance-implementation.md) extend that foundation.
+Independent historical starting-level confirmation and structured practical experience remain
+under the [first-use scope](02-first-use-scope.md). Definition
 publication does not assess a person or confirm proficiency.
 
 ## Ownership and composition
@@ -34,7 +36,8 @@ Draft saving permits incomplete content. Publication validates the full definiti
 revision copies the last publication without changing it. Authors enter or paste wording directly
 into definition fields. Raw import/source text is not presented in authoring, published-revision
 or history views; existing provenance remains stored without becoming a required form field.
-File/spreadsheet import UI and assisted framework structuring are not implemented.
+File/spreadsheet import UI is not implemented. [Skill drafting assistance](03-planning-assistance-implementation.md)
+uses editable rubrics; tag and role-profile authoring agents are separate future scope.
 
 Target profiles have their own drafts, publications and optimistic versions. Each requirement
 selects one published skill revision and an existing level. Unpublished, foreign-organization,
@@ -125,7 +128,7 @@ customer/project details and assessment text private; authorized historical tran
 | Repeated criterion text, cross-sheet formulas and changed names | Manual setup retains original wording and requires explicit source-to-skill mapping. The current matrices differ from the older assessment: renamed, merged or split skills cannot be mapped automatically by label. No spreadsheet import is introduced. |
 | XP totals with narrower conditions, such as experience in an alternative technology | Rubric points retain their wording and optional numeric threshold. A scalar threshold alone does not represent every qualification. Practical-experience recording and organization conversion policy remain future work; the supplied scoring note and its project-addition example do not establish an unambiguous weighting policy. |
 | Required level, assessed level, long comments, prior comments and new experience | Historical source records retain original ratings/narrative, attributed contributions and scoped XP claims; personal roadmaps retain explicit provisional mappings. Native point findings and independent confirmation are not fabricated. |
-| Several contributors' conclusions, improvements, changes and movement recommendations | Historical source records retain attributable conclusion sections and unassigned source text. Native consolidation and approval remain future review work; Personnel owns resulting position changes. |
+| Several contributors' conclusions, improvements, changes and movement recommendations | Historical source records retain attributable conclusion sections and unassigned source text. Native consolidation and approval use the separate PPR workflow; Personnel owns resulting job changes. |
 | Below-target findings, unassessed items and a positive overall recommendation | Review comparisons retain separate meanings and the target/profile context. A recommendation does not erase a remaining skill gap; counts and summaries do not substitute for the underlying findings. |
 
 ## Verification and operating boundary

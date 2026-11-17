@@ -92,8 +92,9 @@ within its submitted snapshot; later entry edits cannot alter that source.
 | `IMyObjectiveReviewWork` | Current assigned reviews and the employee's returned work, filtered before search/count/paging. |
 
 Thin organization/CSRF-protected endpoints compose those contracts. **Mentoring → Manage → Roadmap
-assessors** manages responsibilities in the existing side panel. **My reviews** links to a
-titled objective panel or the employee's returned work. This Growth collection derives
+assessors** manages responsibilities in the existing side panel. **My reviews** links to an
+objective detail page for assigned decisions or the employee's returned work. Child work within
+an opened roadmap continues to use an overlay panel. This Growth collection derives
 current work from business state; it is not a second mutable task engine or the Employee inbox.
 
 `ObjectiveWorkspace` supplies the same details, requirements, progress, Assessment and history

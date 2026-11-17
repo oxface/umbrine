@@ -12,6 +12,7 @@ import { FieldSelect } from '@umbrine/ui/components/field-select';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
 import { useUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
 import { reviewApi, type Review, type FindingDraft } from './api';
+import { RequirementFindings } from './RequirementFindings';
 import { AgreementSnapshot, ClaimSnapshot } from './ReviewHistory';
 
 export function ReviewDecision({
@@ -244,98 +245,110 @@ export function ReviewDecision({
         {!isAgreement && (
           <div className="space-y-4">
             <h4 className="font-medium">{t(($) => $.findings)}</h4>
-            {values.findings.map((finding, index) => (
-              <fieldset key={index} className="space-y-4 rounded-lg border border-border p-4">
-                <legend className="px-2 text-sm">
-                  {t(($) => $.requirement)} {index + 1}
-                </legend>
-                <FieldSelect
-                  label={t(($) => $.requirement)}
-                  value={finding.requirement ? JSON.stringify(finding.requirement) : ''}
-                  options={[{ value: '', label: t(($) => $.custom) }, ...points]}
-                  disabled={busy}
-                  onChange={(value) =>
-                    form.setFieldValue(`findings[${index}]`, {
-                      ...finding,
-                      requirement: value ? JSON.parse(value) : null,
-                      customRequirement: '',
-                    })
-                  }
-                />
-                {!finding.requirement && (
-                  <form.Field name={`findings[${index}].customRequirement`}>
-                    {(field) => (
-                      <FormTextField
-                        field={field}
-                        label={t(($) => $.customDescription)}
-                        disabled={busy}
-                        maxLength={2000}
-                      />
-                    )}
-                  </form.Field>
-                )}
-                <FieldSelect
-                  label={t(($) => $.outcome)}
-                  value={finding.outcome}
-                  disabled={busy}
-                  options={(['Demonstrated', 'Gap', 'NotAssessed'] as const).map((outcome) => ({
-                    value: outcome,
-                    label: t(($) => $[outcome]),
-                  }))}
-                  onChange={(value) => {
-                    if (value === 'Demonstrated' || value === 'Gap' || value === 'NotAssessed')
-                      form.setFieldValue(`findings[${index}].outcome`, value);
-                  }}
-                />
-                <form.Field name={`findings[${index}].explanation`}>
-                  {(field) => (
-                    <FormTextField
-                      field={field}
-                      label={t(($) => $.findingExplanation)}
-                      rows={3}
+            {!!points.length && (
+              <RequirementFindings
+                points={points}
+                findings={values.findings}
+                evidence={evidence}
+                disabled={!!busy}
+                onChange={(findings) => form.setFieldValue('findings', findings)}
+              />
+            )}
+            {values.findings.map(
+              (finding, index) =>
+                !finding.requirement && (
+                  <fieldset key={index} className="space-y-4 rounded-lg border border-border p-4">
+                    <legend className="px-2 text-sm">
+                      {t(($) => $.requirement)} {index + 1}
+                    </legend>
+                    <FieldSelect
+                      label={t(($) => $.requirement)}
+                      value={finding.requirement ? JSON.stringify(finding.requirement) : ''}
+                      options={[{ value: '', label: t(($) => $.custom) }]}
                       disabled={busy}
-                      maxLength={16000}
+                      onChange={(value) =>
+                        form.setFieldValue(`findings[${index}]`, {
+                          ...finding,
+                          requirement: value ? JSON.parse(value) : null,
+                          customRequirement: '',
+                        })
+                      }
                     />
-                  )}
-                </form.Field>
-                <div className="space-y-3">
-                  <p className="text-sm font-medium">{t(($) => $.evidence)}</p>
-                  {!evidence.length && <p className="text-sm">{t(($) => $.noEvidence)}</p>}
-                  {evidence.map((item) => (
-                    <label key={item.value} className="flex items-start gap-3 text-sm">
-                      <Checkbox
-                        className="mt-1"
-                        disabled={busy}
-                        checked={finding.evidenceKeys.includes(item.value)}
-                        onCheckedChange={(checked) =>
-                          form.setFieldValue(
-                            `findings[${index}].evidenceKeys`,
-                            checked
-                              ? [...finding.evidenceKeys, item.value]
-                              : finding.evidenceKeys.filter((key) => key !== item.value),
-                          )
-                        }
-                      />
-                      <span className="min-w-0 wrap-break-word">{item.label}</span>
-                    </label>
-                  ))}
-                </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={busy}
-                  onClick={() =>
-                    form.setFieldValue(
-                      'findings',
-                      values.findings.filter((_, position) => position !== index),
-                    )
-                  }
-                >
-                  <Trash2Icon aria-hidden="true" />
-                  {t(($) => $.removeFinding)}
-                </Button>
-              </fieldset>
-            ))}
+                    {!finding.requirement && (
+                      <form.Field name={`findings[${index}].customRequirement`}>
+                        {(field) => (
+                          <FormTextField
+                            field={field}
+                            label={t(($) => $.customDescription)}
+                            disabled={busy}
+                            maxLength={2000}
+                          />
+                        )}
+                      </form.Field>
+                    )}
+                    <FieldSelect
+                      label={t(($) => $.outcome)}
+                      value={finding.outcome}
+                      disabled={busy}
+                      options={(['Demonstrated', 'Gap', 'NotAssessed'] as const).map((outcome) => ({
+                        value: outcome,
+                        label: t(($) => $[outcome]),
+                      }))}
+                      onChange={(value) => {
+                        if (value === 'Demonstrated' || value === 'Gap' || value === 'NotAssessed')
+                          form.setFieldValue(`findings[${index}].outcome`, value);
+                      }}
+                    />
+                    <form.Field name={`findings[${index}].explanation`}>
+                      {(field) => (
+                        <FormTextField
+                          field={field}
+                          label={t(($) => $.findingExplanation)}
+                          rows={3}
+                          disabled={busy}
+                          maxLength={16000}
+                        />
+                      )}
+                    </form.Field>
+                    <div className="space-y-3">
+                      <p className="text-sm font-medium">{t(($) => $.evidence)}</p>
+                      {!evidence.length && <p className="text-sm">{t(($) => $.noEvidence)}</p>}
+                      {evidence.map((item) => (
+                        <label key={item.value} className="flex items-start gap-3 text-sm">
+                          <Checkbox
+                            className="mt-1"
+                            disabled={busy}
+                            checked={finding.evidenceKeys.includes(item.value)}
+                            onCheckedChange={(checked) =>
+                              form.setFieldValue(
+                                `findings[${index}].evidenceKeys`,
+                                checked
+                                  ? [...finding.evidenceKeys, item.value]
+                                  : finding.evidenceKeys.filter((key) => key !== item.value),
+                              )
+                            }
+                          />
+                          <span className="min-w-0 wrap-break-word">{item.label}</span>
+                        </label>
+                      ))}
+                    </div>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={busy}
+                      onClick={() =>
+                        form.setFieldValue(
+                          'findings',
+                          values.findings.filter((_, position) => position !== index),
+                        )
+                      }
+                    >
+                      <Trash2Icon aria-hidden="true" />
+                      {t(($) => $.removeFinding)}
+                    </Button>
+                  </fieldset>
+                ),
+            )}
             <Button
               variant="outline"
               disabled={busy || values.findings.length >= 100}

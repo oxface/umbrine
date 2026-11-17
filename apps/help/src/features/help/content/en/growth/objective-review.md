@@ -41,3 +41,9 @@ Acceptance freezes the agreed objective work. It does not create findings for un
 points, confirm a whole skill level, update Personnel proficiency or complete a formal performance review.
 
 See [Coverage](/growth/coverage) for the difference between written evidence and human findings.
+
+## Work through requirements {#findings}
+
+Linked rubric requirements appear as assessment rows. Choose an outcome, enter an observation and use **Evidence** to select supporting material. Add a custom finding only for work outside the linked rubric. Existing retained findings remain attributable and can be reused. Returning work requires an explanation; the employee sees that explanation beside the returned status without opening history.
+
+**My reviews** opens a full objective review page. Inside a roadmap, objectives and their child evidence can still open as contextual panels.

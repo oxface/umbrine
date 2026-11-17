@@ -146,7 +146,10 @@ internal sealed class Skills(
     {
         await authorization.EnsureCanViewFrameworkAsync(cancellationToken);
         return await GetSkillDetailAsync(
-            await GetRequiredSkillAsync(slug, cancellationToken),
+            await db
+                .Skills.AsNoTracking()
+                .SingleOrDefaultAsync(x => x.Slug == slug, cancellationToken)
+                ?? throw new GrowthNotFoundException(),
             cancellationToken
         );
     }
@@ -171,12 +174,25 @@ internal sealed class Skills(
         return revision.ToDetail();
     }
 
-    public Task<SkillDetail> SaveDraftAsync(
+    public async Task<SkillDetail> SaveDraftAsync(
+        string slug,
+        SaveSkillDraft request,
+        CancellationToken cancellationToken
+    )
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var result = await SaveDraftCoreAsync(slug, request, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return result;
+    }
+
+    /// <summary>Saves and flushes an authorized skill draft in the caller's transaction, without publishing or committing.</summary>
+    internal Task<SkillDetail> SaveDraftCoreAsync(
         string slug,
         SaveSkillDraft request,
         CancellationToken cancellationToken
     ) =>
-        ChangeDraftAsync(
+        ChangeDraftCoreAsync(
             slug,
             request.ExpectedVersion,
             (skill, revision) => skill.Save(revision, request.Content),
@@ -375,8 +391,27 @@ internal sealed class Skills(
         CancellationToken cancellationToken
     )
     {
-        await authorization.EnsureCanMaintainFrameworkAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var result = await ChangeDraftCoreAsync(
+            slug,
+            expectedVersion,
+            change,
+            action,
+            cancellationToken
+        );
+        await transaction.CommitAsync(cancellationToken);
+        return result;
+    }
+
+    private async Task<SkillDetail> ChangeDraftCoreAsync(
+        string slug,
+        long expectedVersion,
+        Action<Skill, SkillRevisionRow> change,
+        string action,
+        CancellationToken cancellationToken
+    )
+    {
+        await authorization.EnsureCanMaintainFrameworkAsync(cancellationToken);
         var skill = await GetRequiredSkillAsync(slug, cancellationToken);
         skill.EnsureVersionMatches(expectedVersion);
         var revision =
@@ -387,7 +422,6 @@ internal sealed class Skills(
         change(skill, revision);
         audit.Stage("skill", skill.Id, skill.Version, action, revision.ToDetail());
         await SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
         return await GetSkillDetailAsync(skill, cancellationToken);
     }
 

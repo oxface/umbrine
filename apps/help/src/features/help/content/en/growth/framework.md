@@ -37,3 +37,9 @@ not silently rewrite requirements already used by an objective or retained asses
 Remove unused drafts when appropriate. Archive published skills that should no longer be chosen
 for new work; retained roadmap references remain readable. Explicitly adopting a changed rubric
 in an objective requires renewed agreement.
+
+## Draft with the assistant {#assistant}
+
+On an editable skill revision, **Draft with assistant** helps structure pasted requirements or refine
+the rubric. Review the proposed wording and level scale before **Apply**. This saves an editable
+draft; publication remains separate. See [Skill assistance](/growth/assistance#help-skills).

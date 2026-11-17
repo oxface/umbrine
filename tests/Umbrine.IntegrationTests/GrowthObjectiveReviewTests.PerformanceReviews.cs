@@ -1,0 +1,142 @@
+using Microsoft.Extensions.DependencyInjection;
+using Umbrine.Access.Contracts;
+using Umbrine.Growth.Contracts;
+using Umbrine.Personnel.Contracts;
+
+namespace Umbrine.IntegrationTests;
+
+public sealed partial class GrowthObjectiveReviewTests
+{
+    [Fact]
+    public async Task PerformanceReview_AcceptedUnchangedFindings_CarryCoverageWithoutRepeatedAssessorSignoff()
+    {
+        var s = await SetupAsync();
+        var agreed = await AgreeAsync(s);
+        var submitted = await SubmitAsync(s, agreed, "Theory and practical observations");
+        await DecideAsync(
+            s,
+            s.Reviewer,
+            submitted,
+            true,
+            [
+                Finding(s, "theory", "Explained rollback", "note:0"),
+                Finding(s, "practical", "Demonstrated rollback", "note:0"),
+            ],
+            []
+        );
+        await using var owner = fixture.Services(s.Owner, s.Organization.Id);
+        var grants = owner.GetRequiredService<IBusinessPermissions>();
+        foreach (
+            var permission in new[]
+            {
+                PersonnelPermissions.AssignHr,
+                PerformanceReviewPermissions.Prepare,
+            }
+        )
+            await grants.ChangeAsync(s.Owner, new(permission, true, 0), Token);
+        foreach (
+            var permission in new[]
+            {
+                PerformanceReviewPermissions.Contribute,
+                PerformanceReviewPermissions.Consolidate,
+                PerformanceReviewPermissions.Approve,
+            }
+        )
+            await grants.ChangeAsync(s.Reviewer, new(permission, true, 0), Token);
+        var people = owner.GetRequiredService<IPeople>();
+        var person = await people.GetAsync(s.Person.Slug, Token);
+        await people.ChangeResponsibleHrAsync(
+            person.Slug,
+            new(s.Owner, true, person.Version),
+            Token
+        );
+        var prepare = owner.GetRequiredService<IPerformanceReviews>();
+        var review = await prepare.CreateAsync(new(person.Slug), Token);
+        review = await prepare.SavePreparationAsync(
+            review.Id,
+            new(
+                review.Preparation with
+                {
+                    ConsolidatorUserId = s.Reviewer,
+                    ApproverUserId = s.Reviewer,
+                    Stages = [new("assessment", "Independent assessment", [new(s.Reviewer, true)])],
+                    Skills = [new(s.SkillSlug, 1, "basic", [])],
+                },
+                review.Version
+            ),
+            Token
+        );
+        review = await prepare.InitiateAsync(review.Id, review.Version, Token);
+        Assert.Equal(2, review.Sources.Count(x => x.Kind == "roadmap-finding"));
+        Assert.All(
+            review.Sources,
+            x =>
+                Assert.Equal(
+                    "original evidence",
+                    Assert.Single(Assert.Single(x.Evidence).Evidence).SuppliedText
+                )
+        );
+        await using var reviewer = fixture.Services(s.Reviewer, s.Organization.Id);
+        var service = reviewer.GetRequiredService<IPerformanceReviews>();
+        review = await service.GetAsync(review.Id, Token);
+        var participant = Assert.Single(review.Participants);
+        review = await service.SaveContributionAsync(
+            review.Id,
+            participant.Id,
+            new(
+                participant.Version,
+                new([], "Use the unchanged accepted findings; no new observations")
+            ),
+            Token
+        );
+        review = await service.SubmitContributionAsync(
+            review.Id,
+            participant.Id,
+            new(review.Version, review.Participants[0].Version),
+            Token
+        );
+        review = await service.SaveConsolidationAsync(
+            review.Id,
+            new(
+                review.Version,
+                review.Consolidation!.Version,
+                new(
+                    [
+                        new(
+                            s.SkillSlug,
+                            ReviewFindingOutcome.Demonstrated,
+                            "basic",
+                            "Carried human findings cover the unchanged requirements",
+                            [],
+                            "",
+                            ReviewLevelDecision.Confirm
+                        ),
+                    ],
+                    "Confirm the full level using the retained human evidence"
+                )
+            ),
+            Token
+        );
+        review = await service.SubmitConsolidationAsync(
+            review.Id,
+            new(review.Version, review.Consolidation!.Version),
+            Token
+        );
+        review = await service.DecideAsync(
+            review.Id,
+            new(review.Version, review.Consolidation!.Version, true, ""),
+            Token
+        );
+        Assert.Equal(PerformanceReviewState.Closed, review.State);
+        Assert.Equal(
+            "basic",
+            Assert
+                .Single(
+                    await owner
+                        .GetRequiredService<IConfirmedSkillLevels>()
+                        .ListAsync(person.Id, Token)
+                )
+                .LevelKey
+        );
+    }
+}

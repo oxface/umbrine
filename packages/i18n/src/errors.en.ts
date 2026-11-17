@@ -1,4 +1,56 @@
 export default {
+  'personnel.role.invalid': 'Provide valid assignment dates and a reason.',
+  'personnel.role.applied-required': 'Apply the person’s profile before assigning a role profile.',
+  'personnel.role.overlap': 'This profile already has an assignment covering those dates.',
+  'growth.review.reuse-invalid':
+    'The previous result cannot be reused for this assessment. Check the rubric revision and source.',
+
+  'growth.planning.selection-invalid': 'Select valid proposal items or published requirements.',
+  'growth.planning.target-invalid': 'Choose an editable roadmap or skill draft.',
+  'growth.planning.instruction-required': 'Describe what you want the assistant to prepare.',
+
+  'growth.assistance.turn-limit': 'Start a fresh conversation to continue.',
+  'growth.review.already-active':
+    'Finish or cancel the existing active review before starting another.',
+  'growth.review.assessment-incomplete':
+    'Choose an assessed level where applicable and describe the assessment.',
+  'growth.review.assistance-instruction-required': 'Enter instructions for the assistant.',
+  'growth.review.assistance-kind-invalid': 'This assistance operation is unavailable.',
+  'growth.review.contribution-invalid':
+    'Check the assessment fields and add an overall conclusion before submission.',
+  'growth.review.coverage-incomplete':
+    'Assessment coverage is missing. Request focused feedback or record an explicit deferral.',
+  'growth.review.deferral-reason-required': 'Explain why this requirement is deferred.',
+  'growth.review.finding-invalid':
+    'Check the finding, level and selected requirements against this review\u2019s rubric.',
+  'growth.review.full-skill-decision-required':
+    'Only a full-skill assessment can confirm or withdraw a current level.',
+  'growth.review.independent-reviewers-required':
+    'Choose a consolidator and final approver other than the employee, with active accounts and the corresponding permissions.',
+  'growth.review.level-coverage-incomplete':
+    'This full level still has requirements without assessment coverage.',
+  'growth.review.member-unavailable': 'Choose an active organization member.',
+  'growth.review.participant-not-ready':
+    'Check the participant\u2019s active membership, review permission and stage assignment.',
+  'growth.review.person-unavailable': 'The applied employee record is unavailable.',
+  'growth.review.point-outside-scope': 'Choose requirements from the selected published rubric.',
+  'growth.review.preparation-incomplete':
+    'Add a title, published skills, stage names, required participants, consolidator and final approver.',
+  'growth.review.preparation-invalid': 'Check the review setup for duplicate or oversized fields.',
+  'growth.review.published-rubric-required': 'Select a published rubric revision.',
+  'growth.review.reason-required': 'Record a reason for this change.',
+  'growth.review.return-scope-invalid':
+    'Choose active participants and in-scope skills for the revision request.',
+  'growth.review.self-assessment-separate-stage':
+    'Keep the employee\u2019s self-assessment in a separate stage from independent assessors.',
+  'growth.review.skill-outside-scope': 'This skill is outside the review\u2019s retained scope.',
+  'growth.review.skill-unavailable': 'Choose an available published skill.',
+  'growth.review.target-level-required': 'Choose a target level defined by the selected rubric.',
+  'growth.review.unrelated-work-preserved':
+    'Change only the requested skills; unrelated assessment work must remain intact.',
+  'growth.review.withdrawal-not-supported':
+    'A full-skill Not demonstrated assessment must support a level withdrawal.',
+
   'growth.assistance.instruction-invalid': 'Enter an instruction of up to 16,000 characters.',
   'growth.assistance.input-too-long': 'These sources are too large for one assistant request.',
   'growth.assistance.selection-invalid': 'Select the changes to apply.',

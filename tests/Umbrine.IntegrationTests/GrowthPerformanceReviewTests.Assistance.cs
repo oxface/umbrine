@@ -1,0 +1,209 @@
+using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
+using Umbrine.Access.Contracts;
+using Umbrine.Growth.Contracts;
+
+namespace Umbrine.IntegrationTests;
+
+public sealed partial class GrowthPerformanceReviewTests
+{
+    [Fact]
+    public async Task ReviewAssistance_Consolidation_DraftsCompleteHumanFindingsWithoutConfirmingLevels()
+    {
+        var s = await SetupAsync();
+        await fixture.SetInferenceLimit(s.Organization.ToString("D"), 1000, 100000000);
+        var review = await StartAsync(s);
+        await AssessAsync(s, review.Id, Content(s, "Observed the full practical exercise"));
+        await using var scope = fixture.Services(s.Hr, s.Organization);
+        var reviews = scope.GetRequiredService<IPerformanceReviews>();
+        review = await reviews.GetAsync(review.Id, Token);
+        var assistant = scope.GetRequiredService<IPerformanceReviewAssistance>();
+        var draft = await assistant.GenerateAsync(
+            review.Id,
+            new(
+                ReviewAssistanceKind.Consolidation,
+                null,
+                "Draft the complete result from the submitted observations",
+                review.Version
+            ),
+            Token
+        );
+        var proposal = draft.Proposal!;
+        Assert.Equal(review.Skills.Count, proposal.Contribution!.Skills.Count);
+        Assert.Contains(
+            "Observed the full practical exercise",
+            proposal.Contribution.Skills[0].Narrative
+        );
+        Assert.All(
+            proposal.Contribution.Skills,
+            finding => Assert.Equal(ReviewLevelDecision.Retain, finding.LevelDecision)
+        );
+        Assert.Throws<InvalidOperationException>(() =>
+            Umbrine.Growth.PerformanceReviews.Assistance.ReviewDraftAgent.Validate(
+                proposal with
+                {
+                    Contribution = proposal.Contribution with { Skills = [] },
+                },
+                new(ReviewAssistanceKind.Consolidation, null, "Complete result", review, [], [])
+            )
+        );
+        review = await assistant.AdoptAsync(
+            review.Id,
+            draft.Id,
+            new(draft.Version, review.Version),
+            Token
+        );
+        Assert.Equal(PerformanceReviewState.Consolidating, review.State);
+        Assert.Equal(review.Skills.Count, review.Consolidation!.Content.Skills.Count);
+        Assert.Empty(
+            await scope.GetRequiredService<IConfirmedSkillLevels>().ListAsync(s.Person.Id, Token)
+        );
+    }
+
+    [Fact]
+    public async Task ReviewAssistance_RestoreRefineAndAdopt_ChangesOnlyDraftAndRetainsPrivateHistory()
+    {
+        var s = await SetupAsync();
+        await fixture.SetInferenceLimit(s.Organization.ToString("D"), 1000, 100000000);
+        var review = await StartAsync(s);
+        var p = review.Participants.Single(x => x.Person.UserId == s.First);
+        await SaveAsync(s, s.First, review.Id, p.Id, Content(s, "Saved human assessment"));
+        ReviewAssistantConversation conversation;
+        await using (var scope = fixture.Services(s.First, s.Organization))
+            conversation = await scope
+                .GetRequiredService<IPerformanceReviewAssistance>()
+                .GenerateAsync(
+                    review.Id,
+                    new(
+                        ReviewAssistanceKind.Contribution,
+                        p.Id,
+                        "Private wording request",
+                        review.Version
+                    ),
+                    Token
+                );
+        var calls = fixture.InferenceClients.Calls;
+        await using var fresh = fixture.Services(s.First, s.Organization);
+        var assistant = fresh.GetRequiredService<IPerformanceReviewAssistance>();
+        var retained = await assistant.LatestAsync(
+            review.Id,
+            ReviewAssistanceKind.Contribution,
+            p.Id,
+            Token
+        );
+        Assert.Equal(conversation.Id, retained!.Id);
+        conversation = await assistant.RefineAsync(
+            review.Id,
+            conversation.Id,
+            new("Refine my conclusion", conversation.Version),
+            Token
+        );
+        Assert.Equal(2, conversation.Messages.Count(x => x.Role == "user"));
+        review = await assistant.AdoptAsync(
+            review.Id,
+            conversation.Id,
+            new(conversation.Version, review.Version),
+            Token
+        );
+        Assert.Equal(calls + 1, fixture.InferenceClients.Calls);
+        Assert.Equal(PerformanceReviewState.Assessing, review.State);
+        Assert.False(review.Participants.Single(x => x.Id == p.Id).Submitted);
+        Assert.Contains(
+            "Saved human assessment",
+            review
+                .Contributions.Single(x => x.ParticipantId == p.Id && x.SubmittedAt == null)
+                .Content.OverallConclusion
+        );
+        Assert.All(
+            review.Contributions.SelectMany(x => x.Content.Skills),
+            x => Assert.Equal(ReviewLevelDecision.Retain, x.LevelDecision)
+        );
+        await using var other = fixture.Services(s.Second, s.Organization);
+        Assert.Null(
+            await other
+                .GetRequiredService<IPerformanceReviewAssistance>()
+                .LatestAsync(
+                    review.Id,
+                    ReviewAssistanceKind.Contribution,
+                    review.Participants.Single(x => x.Person.UserId == s.Second).Id,
+                    Token
+                )
+        );
+        var peers = await GetAsync(s, s.Second, review.Id);
+        Assert.DoesNotContain("Private wording request", JsonSerializer.Serialize(peers));
+        Assert.DoesNotContain("Saved human assessment", JsonSerializer.Serialize(peers));
+    }
+
+    [Fact]
+    public async Task ReviewAssistance_ChangedDraftOrRevokedAssignment_RejectsStaleAdoptionWithoutInference()
+    {
+        var s = await SetupAsync();
+        await fixture.SetInferenceLimit(s.Organization.ToString("D"), 1000, 100000000);
+        var review = await StartAsync(s);
+        var p = review.Participants.Single(x => x.Person.UserId == s.First);
+        await using var scope = fixture.Services(s.First, s.Organization);
+        var assistant = scope.GetRequiredService<IPerformanceReviewAssistance>();
+        var conversation = await assistant.GenerateAsync(
+            review.Id,
+            new(ReviewAssistanceKind.Contribution, p.Id, "Draft assessment", review.Version),
+            Token
+        );
+        await SaveAsync(s, s.First, review.Id, p.Id, Content(s, "New saved observations"));
+        var calls = fixture.InferenceClients.Calls;
+        await Assert.ThrowsAsync<GrowthConflictException>(() =>
+            assistant.AdoptAsync(
+                review.Id,
+                conversation.Id,
+                new(conversation.Version, review.Version),
+                Token
+            )
+        );
+        Assert.Equal(calls, fixture.InferenceClients.Calls);
+        await using var coordinator = fixture.Services(s.Hr, s.Organization);
+        await Assert.ThrowsAsync<GrowthValidationException>(() =>
+            coordinator
+                .GetRequiredService<IPerformanceReviews>()
+                .ReplaceParticipantAsync(
+                    review.Id,
+                    new(review.Version, p.Id, s.Hr, "Replacement requires contributing permission"),
+                    Token
+                )
+        );
+        await coordinator
+            .GetRequiredService<IBusinessPermissions>()
+            .ChangeAsync(s.First, new(PerformanceReviewPermissions.Contribute, false, 1), Token);
+        await Assert.ThrowsAsync<AccessDeniedException>(() =>
+            assistant.LatestAsync(review.Id, ReviewAssistanceKind.Contribution, p.Id, Token)
+        );
+    }
+
+    [Fact]
+    public async Task ReviewAssistance_CurrentStageContext_ExcludesPeerDraftsAndSubmittedFeedback()
+    {
+        var s = await SetupAsync();
+        await fixture.SetInferenceLimit(s.Organization.ToString("D"), 1000, 100000000);
+        var review = await StartAsync(s);
+        var first = review.Participants.Single(x => x.Person.UserId == s.First);
+        var second = review.Participants.Single(x => x.Person.UserId == s.Second);
+        await SaveAsync(s, s.First, review.Id, first.Id, Content(s, "Peer-only-secret-194"));
+        await SubmitAsync(s, s.First, await GetAsync(s, s.First, review.Id), first.Id);
+        await using var scope = fixture.Services(s.Second, s.Organization);
+        await scope
+            .GetRequiredService<IPerformanceReviewAssistance>()
+            .GenerateAsync(
+                review.Id,
+                new(
+                    ReviewAssistanceKind.Contribution,
+                    second.Id,
+                    "Help with my draft",
+                    review.Version
+                ),
+                Token
+            );
+        var request = fixture.InferenceClients.Requests.Last();
+        Assert.DoesNotContain(
+            "Peer-only-secret-194",
+            JsonSerializer.Serialize(request.Select(x => x.Text))
+        );
+    }
+}

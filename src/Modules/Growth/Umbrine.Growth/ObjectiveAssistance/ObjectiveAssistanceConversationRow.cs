@@ -4,6 +4,7 @@ using Umbrine.Growth.Contracts;
 namespace Umbrine.Growth.ObjectiveAssistance;
 
 internal sealed class ObjectiveAssistanceConversationRow
+    : Umbrine.Growth.Assistance.IGrowthDraftState
 {
     public Guid OrganizationId { get; init; }
     public Guid Id { get; init; }

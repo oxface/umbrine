@@ -1,4 +1,5 @@
 export default {
+  unfinishedObjectives: 'Unfinished objectives: {{count}}. They will remain in this archived plan.',
   roadmaps: 'Roadmaps',
   currentRoadmap: 'Active roadmap',
   roadmapHistory: 'Roadmap history',
@@ -16,10 +17,10 @@ export default {
     'There is no active roadmap. Start a new one or open a previous roadmap from history.',
   closedHelp:
     'This roadmap is closed. Its objectives, evidence and assessments remain available for reference.',
-  closeRoadmap: 'Close roadmap',
-  closeRoadmapTitle: 'Close this roadmap?',
+  closeRoadmap: 'Archive roadmap',
+  closeRoadmapTitle: 'Archive this roadmap?',
   closeRoadmapHelp:
-    'The roadmap will become read-only. Unfinished objectives stay here, and nothing is copied into the next roadmap. Resolve pending assessment requests before closing.',
+    'The roadmap will become read-only. Unfinished objectives stay here. A new roadmap starts from current approved levels, without copying this plan’s work. Resolve pending assessment requests before archiving. This does not close a performance review or confirm any skill level.',
   keepRoadmap: 'Keep active',
   'roadmap.closed': 'Roadmap closed',
 
@@ -74,8 +75,8 @@ export default {
   create: 'Start roadmap',
   person: 'Roadmap for {{name}}',
   plan: 'Development plan',
-  target: 'Target profile',
-  selectProfile: 'Choose a published target profile',
+  target: 'Target role profile',
+  selectProfile: 'Choose a published role profile',
   noTarget: 'No target profile',
   searchProfiles: 'Find a target profile',
   startsOn: 'Development focus starts (optional)',
@@ -86,7 +87,7 @@ export default {
   notes: 'Planning notes',
   baseline: 'Starting levels',
   baselineHelp:
-    'Previous ratings are provisional planning information. They do not confirm proficiency or individual rubric-point coverage.',
+    'Self-reported ratings are provisional. Copies of approved levels retain their original review source. Starting snapshots do not create individual rubric-point findings.',
   baselineDate: 'Previous assessment date',
   baselineSource: 'Assessment source',
   baselineNotes: 'Source details and qualifications',
@@ -94,6 +95,7 @@ export default {
   baselineReplace:
     'Recording another starting level for a skill replaces its current planning entry and retains the earlier source in history.',
   provisional: 'Provisional · self-reported',
+  approvedSnapshot: 'Approved source · planning snapshot',
   removeBaseline: 'Remove level',
   required: 'Complete this field.',
   searchSkills: 'Find a published skill',
