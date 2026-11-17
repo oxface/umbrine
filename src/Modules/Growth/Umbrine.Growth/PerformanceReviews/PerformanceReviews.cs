@@ -368,7 +368,7 @@ internal sealed partial class PerformanceReviews(
             row.TargetProfile?.Deserialize<RoleProfileReference>(),
             row.ConsolidatorUserId,
             row.ApproverUserId,
-            row.CoordinatorUserIds,
+            row.CoordinatorUserIds.ToArray(),
             row.Stages.OrderBy(x => x.Position)
                 .Select(s => new ReviewStageSetup(
                     s.Key,
@@ -382,7 +382,7 @@ internal sealed partial class PerformanceReviews(
                     x.SkillSlug,
                     x.Revision,
                     x.TargetLevelKey,
-                    x.PointKeys
+                    x.PointKeys.ToArray()
                 ))
                 .ToArray()
         );
@@ -509,7 +509,7 @@ internal sealed partial class PerformanceReviews(
                     x.SubmissionId != null,
                     x.NeedsRevision,
                     x.AfterDisclosure,
-                    Visible(x) ? x.RequestedSkills : [],
+                    Visible(x) ? x.RequestedSkills.ToArray() : [],
                     x.IsSelfAssessment
                 ))
                 .ToArray(),

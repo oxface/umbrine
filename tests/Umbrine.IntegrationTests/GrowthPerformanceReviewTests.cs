@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Umbrine.Access.Contracts;
 using Umbrine.Growth.Contracts;
+using Umbrine.Growth.Persistence;
 using Umbrine.Personnel.Contracts;
 
 namespace Umbrine.IntegrationTests;
@@ -9,6 +10,82 @@ namespace Umbrine.IntegrationTests;
 public sealed partial class GrowthPerformanceReviewTests(FoundationFixture fixture)
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task Unit_MutatingReturnedReviewCollections_PreservesTrackedBusinessState()
+    {
+        var s = await SetupAsync();
+        PerformanceReviewDetail review;
+        await using (var scope = fixture.Services(s.Hr, s.Organization))
+        {
+            var service = scope.GetRequiredService<IPerformanceReviews>();
+            review = await service.CreateAsync(new(s.Person.Slug), Token);
+            var pointKeys = new[] { "practice" };
+            review = await service.SavePreparationAsync(
+                review.Id,
+                new(
+                    review.Preparation with
+                    {
+                        CoordinatorUserIds = [s.Hr],
+                        Skills = [new(s.Skill, 1, "basic", pointKeys)],
+                    },
+                    review.Version
+                ),
+                Token
+            );
+
+            pointKeys[0] = "changed-request-point";
+            ((Guid[])review.Preparation.CoordinatorUserIds)[0] = s.Employee;
+            ((string[])Assert.Single(review.Preparation.Skills).PointKeys)[0] =
+                "changed-preparation-point";
+            ((string[])Assert.Single(review.Skills).PointKeys)[0] = "changed-scope-point";
+
+            var db = scope.GetRequiredService<GrowthDbContext>();
+            Assert.False(db.ChangeTracker.HasChanges());
+            Assert.Equal(0, await db.SaveChangesAsync(Token));
+        }
+
+        var unchanged = await GetAsync(s, s.Hr, review.Id);
+        Assert.Equal(s.Hr, Assert.Single(unchanged.Preparation.CoordinatorUserIds));
+        Assert.Equal("practice", Assert.Single(Assert.Single(unchanged.Skills).PointKeys));
+
+        var assessing = await StartAsync(s);
+        await using var contributionScope = fixture.Services(s.First, s.Organization);
+        var contributionService = contributionScope.GetRequiredService<IPerformanceReviews>();
+        assessing = await contributionService.GetAsync(assessing.Id, Token);
+        var participant = assessing.Participants.Single(x => x.Person.UserId == s.First);
+        var assessedPoints = new[] { "practice" };
+        var content = Content(s, "Independent finding") with
+        {
+            Skills =
+            [
+                Content(s, "Independent finding").Skills[0] with
+                {
+                    AssessedPointKeys = assessedPoints,
+                },
+            ],
+        };
+        var saved = await contributionService.SaveContributionAsync(
+            assessing.Id,
+            participant.Id,
+            new(participant.Version, content),
+            Token
+        );
+        assessedPoints[0] = "changed-request-point";
+        var draft = Assert.Single(saved.Contributions, x => x.SubmittedAt is null);
+        ((string[])Assert.Single(draft.Content.Skills).AssessedPointKeys)[0] =
+            "changed-response-point";
+
+        var contributionDb = contributionScope.GetRequiredService<GrowthDbContext>();
+        Assert.False(contributionDb.ChangeTracker.HasChanges());
+        Assert.Equal(0, await contributionDb.SaveChangesAsync(Token));
+        var persisted = await GetAsync(s, s.First, assessing.Id);
+        var persistedDraft = Assert.Single(persisted.Contributions, x => x.SubmittedAt is null);
+        Assert.Equal(
+            "practice",
+            Assert.Single(Assert.Single(persistedDraft.Content.Skills).AssessedPointKeys)
+        );
+    }
 
     [Fact]
     public async Task PerformanceReview_PreparationCatalogue_PagesAndSearchesPublishedRubrics()

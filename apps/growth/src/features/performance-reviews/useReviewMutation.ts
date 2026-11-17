@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { Review } from './api';
-import { reviewKey, reviewRefused } from './query-keys';
+import { reviewKey, reviewMutationKey, reviewRefused } from './query-keys';
 export function useReviewMutation<T = void>(
   organizationSlug: string,
   userId: string,
@@ -9,6 +9,7 @@ export function useReviewMutation<T = void>(
 ) {
   const client = useQueryClient();
   return useMutation({
+    mutationKey: reviewMutationKey(userId, organizationSlug, id),
     mutationFn,
     onError: (error) => reviewRefused(client, userId, organizationSlug, id, error),
     meta: { errorDisplay: 'inline' },

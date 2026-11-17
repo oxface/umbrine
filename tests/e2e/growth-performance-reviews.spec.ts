@@ -63,6 +63,29 @@ async function applyAssistantWithPendingGuard(page: Page, field: Locator, action
   await page.getByRole('button', { name: 'Draft with assistant', exact: true }).click();
 }
 
+async function actWithPendingGuard(page: Page, pattern: string, action: Locator, field: Locator) {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let requested = false;
+  await page.route(pattern, async (route) => {
+    requested = true;
+    await held;
+    await route.continue();
+  });
+  try {
+    await action.click();
+    await expect.poll(() => requested).toBe(true);
+    await expect(field).toBeDisabled();
+    await expect(action).toBeDisabled();
+  } finally {
+    release();
+  }
+  await expect(action).toBeHidden();
+  await page.unroute(pattern);
+}
+
 test('Formal PPR releases feedback at approval and shows confirmed standing in Personnel @smoke', async ({
   browser,
 }) => {
@@ -400,7 +423,12 @@ test('Formal PPR releases feedback at approval and shows confirmed standing in P
       hrPage.getByRole('button', { name: 'Start review', exact: true }),
     );
     await expect(hrPage.getByRole('button', { name: 'Start review', exact: true })).toBeEnabled();
-    await hrPage.getByRole('button', { name: 'Start review', exact: true }).click();
+    await actWithPendingGuard(
+      hrPage,
+      '**/performance-reviews/*/initiate',
+      hrPage.getByRole('button', { name: 'Start review', exact: true }),
+      hrPage.getByRole('textbox', { name: 'Title', exact: true }),
+    );
     await expect(hrPage.getByRole('button', { name: 'Start review', exact: true })).toBeHidden();
     review = await body<Schema['PerformanceReviewDetail']>(await hr.request.get(path));
     expect(review.state).toBe('Assessing');
@@ -455,7 +483,12 @@ test('Formal PPR releases feedback at approval and shows confirmed standing in P
     await expect(
       employeePage.getByRole('button', { name: 'Submit assessment', exact: true }),
     ).toBeEnabled();
-    await employeePage.getByRole('button', { name: 'Submit assessment', exact: true }).click();
+    await actWithPendingGuard(
+      employeePage,
+      '**/performance-reviews/*/participants/*/submit',
+      employeePage.getByRole('button', { name: 'Submit assessment', exact: true }),
+      employeePage.getByRole('textbox', { name: 'Overall conclusion', exact: true }),
+    );
     await expectNoHorizontalOverflow(employeePage);
     const assessorPage = await assessor.newPage();
     await assessorPage.goto(url);

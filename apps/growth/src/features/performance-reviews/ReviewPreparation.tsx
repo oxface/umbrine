@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useIsMutating, useQuery, useQueryClient } from '@tanstack/react-query';
 import { PlayIcon, PlusIcon, Trash2Icon } from 'lucide-react';
 import { useTranslation } from '@umbrine/i18n';
 import { useRecordEditor } from '@umbrine/ui/hooks/use-record-editor';
@@ -8,9 +8,10 @@ import { TextField } from '@umbrine/ui/components/text-field';
 import { FieldSelect } from '@umbrine/ui/components/field-select';
 import { Checkbox } from '@umbrine/ui/components/checkbox';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
+import { useUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
 import { EditorStatus } from '@/shared/EditorStatus';
 import { performanceApi, type Review } from './api';
-import { reviewKey, reviewRefused } from './query-keys';
+import { reviewKey, reviewMutationKey, reviewRefused } from './query-keys';
 import { ReviewAssistant } from './ReviewAssistant';
 import { ReviewProfiles } from './ReviewProfiles';
 import { ReviewPeople } from './ReviewPeople';
@@ -30,9 +31,14 @@ export function ReviewPreparation({
   const queryClient = useQueryClient();
   const [scopeOpen, setScopeOpen] = useState(false);
   const [assistanceApplying, setAssistanceApplying] = useState(false);
+  const transitioning =
+    useIsMutating({
+      mutationKey: reviewMutationKey(userId, organizationSlug, review.id),
+    }) > 0;
+  useUnsavedChanges(transitioning);
   const editor = useRecordEditor({
     initial: review,
-    editable: review.canPrepare && !assistanceApplying,
+    editable: review.canPrepare && !assistanceApplying && !transitioning,
     queryKey: reviewKey(userId, organizationSlug, review.id),
     historyKey: ['growth-performance-reviews', userId, organizationSlug],
     valuesOf: (value: Review) => value.preparation,
@@ -81,7 +87,7 @@ export function ReviewPreparation({
   ];
   const set = editor.form.setFieldValue;
   return (
-    <fieldset disabled={assistanceApplying} className="space-y-5 min-w-0">
+    <fieldset disabled={assistanceApplying || transitioning} className="space-y-5 min-w-0">
       {review.canPrepare && (
         <EditorStatus
           dirty={editor.dirty}

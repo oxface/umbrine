@@ -78,7 +78,7 @@ internal sealed class ReviewScopeRow
             Revision,
             Name,
             TargetLevelKey,
-            PointKeys,
+            PointKeys.ToArray(),
             Definition.Deserialize<SkillDraft>()!,
             Classification.Deserialize<SkillTag[]>()!
         );
@@ -128,7 +128,7 @@ internal abstract class ReviewFindingRow
             Outcome,
             LevelKey,
             Narrative,
-            AssessedPointKeys,
+            AssessedPointKeys.ToArray(),
             DeferralReason,
             LevelDecision,
             Basis,

@@ -134,7 +134,18 @@ internal sealed partial class PerformanceReviews
             new(row.Findings.Select(x => x.ToDetail()).ToArray(), row.OverallConclusion),
             cancellationToken
         );
-        var carried = await CarriedPointsAsync(row, cancellationToken);
+        var retained = await RetainedPointJudgmentsAsync(row, cancellationToken);
+        var carried = retained
+            .Where(x =>
+                x.Outcome == ObjectiveFindingOutcome.Demonstrated
+                && !retained.Any(other =>
+                    other.SkillSlug == x.SkillSlug
+                    && other.Revision == x.Revision
+                    && other.PointKey == x.PointKey
+                    && other.Outcome == ObjectiveFindingOutcome.Gap
+                )
+            )
+            .ToArray();
         var effective = row
             .Findings.Select(x => x.ToDetail())
             .Select(finding =>
@@ -217,14 +228,28 @@ internal sealed partial class PerformanceReviews
                     && x.Outcome != ReviewFindingOutcome.NotAssessed
                 )
                 .ToArray();
+            var retainedSupport =
+                finding.Outcome == ReviewFindingOutcome.NotDemonstrated
+                    ? retained.Where(x => x.Outcome == ObjectiveFindingOutcome.Gap).ToArray()
+                    : carried;
             if (
-                assessed.Length == 0 && !carried.Any(x => x.SkillSlug == finding.SkillSlug)
+                assessed.Length == 0 && !retainedSupport.Any(x => x.SkillSlug == finding.SkillSlug)
                 || finding.AssessedPointKeys.Any(point =>
                     !assessed.Any(x => x.AssessedPointKeys.Contains(point))
-                    && !carried.Any(x => x.SkillSlug == finding.SkillSlug && x.PointKey == point)
+                    && !retainedSupport.Any(x =>
+                        x.SkillSlug == finding.SkillSlug && x.PointKey == point
+                    )
                 )
             )
                 throw new GrowthValidationException("growth.review.coverage-incomplete");
+            var scope = row.Skills.Single(x => x.SkillSlug == finding.SkillSlug);
+            if (
+                scope.PointKeys.Any(point =>
+                    !assessed.Any(x => x.AssessedPointKeys.Contains(point))
+                    && !retained.Any(x => x.SkillSlug == finding.SkillSlug && x.PointKey == point)
+                ) && string.IsNullOrWhiteSpace(finding.DeferralReason)
+            )
+                throw new GrowthValidationException("growth.review.deferral-reason-required");
             if (
                 finding.LevelDecision == ReviewLevelDecision.Withdraw
                 && !fullFailures.Any(x => x.SkillSlug == finding.SkillSlug)
@@ -321,7 +346,7 @@ internal sealed partial class PerformanceReviews
         return detail;
     }
 
-    private async Task<ReviewSource[]> CarriedPointsAsync(
+    private async Task<ReviewSource[]> RetainedPointJudgmentsAsync(
         PerformanceReview row,
         CancellationToken cancellationToken
     )
@@ -330,10 +355,11 @@ internal sealed partial class PerformanceReviews
             .ReviewSources.AsNoTracking()
             .Where(x => x.ReviewId == row.Id)
             .ToArrayAsync(cancellationToken);
-        var latest = rows.Select(x => x.Content.Deserialize<ReviewSource>()!)
+        return rows.Select(x => x.Content.Deserialize<ReviewSource>()!)
             .Where(x =>
                 x.Kind == "roadmap-finding"
                 && x.PointKey != null
+                && x.Outcome is ObjectiveFindingOutcome.Demonstrated or ObjectiveFindingOutcome.Gap
                 && row.Skills.Any(s => s.SkillSlug == x.SkillSlug && s.Revision == x.Revision)
             )
             .GroupBy(x => new
@@ -344,17 +370,6 @@ internal sealed partial class PerformanceReviews
                 x.PointKey,
             })
             .SelectMany(g => g.Where(x => x.AssessedAt == g.Max(item => item.AssessedAt)))
-            .ToArray();
-        return latest
-            .Where(x =>
-                x.Outcome == ObjectiveFindingOutcome.Demonstrated
-                && !latest.Any(other =>
-                    other.SkillSlug == x.SkillSlug
-                    && other.Revision == x.Revision
-                    && other.PointKey == x.PointKey
-                    && other.Outcome == ObjectiveFindingOutcome.Gap
-                )
-            )
             .ToArray();
     }
 
