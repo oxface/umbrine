@@ -459,3 +459,6 @@ src/Umbrine.Server/wwwroot/
 
 # TanStack Router generation cache.
 **/.tanstack/
+
+# Local Nx task and graph cache.
+.nx/

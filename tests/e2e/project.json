@@ -1,0 +1,21 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "browser-journeys",
+  "implicitDependencies": ["Umbrine.AppHostTests", "@umbrine/*"],
+  "targets": {
+    "batch": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "parallelism": false,
+      "inputs": ["default", "^default", "browserGlobals"],
+      "dependsOn": [{ "target": "compile", "projects": ["Umbrine.AppHostTests"] }],
+      "options": {
+        "cwd": ".",
+        "command": "pnpm test:e2e --configuration Release --no-build"
+      },
+      "metadata": {
+        "description": "Run one complete or selected batch through the native Aspire test host."
+      }
+    }
+  }
+}

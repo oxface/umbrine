@@ -73,7 +73,9 @@ The seven fixed judge controls include irrelevant content, a discussion substitu
 expected answers leaked into the candidate prompt and Strong guidance flattened to Basic evidence.
 They test the judge's sensitivity, not just whether it accepts a happy path. Native Microsoft HTML/JSON reports and Gloaming ledgers are retained.
 
-Commands: `pnpm evals:interview-content:offline`, `:smoke`, `:regression` and `:calibrate`.
+Use `pnpm exec nx run repository:evals-offline:interview-content` for offline fixtures.
+The corresponding `evals-smoke`, `evals-regression` and `evals-calibrate` targets use the same
+`interview-content` configuration.
 The live regression uses the agent's configured model rather than an implicit comparison matrix;
 judge/model overrides follow the common evaluation commands. `strict` is consumed by the Microsoft
 OpenAI adapter for structured schema adherence; it is provider-specific, not a Terra/Sol setting.

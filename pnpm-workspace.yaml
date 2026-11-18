@@ -5,6 +5,7 @@ packages:
 allowBuilds:
   esbuild: true
   lefthook: true
+  nx: true
 
 minimumReleaseAgeExclude:
   - '@tanstack/query-core@5.105.0'

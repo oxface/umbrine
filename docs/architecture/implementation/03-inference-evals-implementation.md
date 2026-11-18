@@ -372,8 +372,16 @@ pnpm evals:generate --environment Evaluation__Tags=source-notes --environment Ev
 pnpm evals:compare --environment Evaluation__Case=refine-description --environment Evaluation__MaxCalls=8
 ```
 
-The Opening type and Opening suites expose their own `evals:opening-types:*` and
-`evals:openings:*` offline/smoke/regression/calibration commands. Each regression contains nine
+Agent-specific presets live in `eng/project.json` as Nx configurations instead of root script
+aliases. For example, `pnpm exec nx run repository:evals-offline:candidate-briefs` selects the
+offline candidate brief fixtures. The `evals-offline`, `evals-smoke`, `evals-regression` and
+`evals-calibrate` targets compile matching Release prerequisites and invoke native profile
+entry points, preserving agent/case settings and call budgets. Offline fixtures use native
+`dotnet run --no-build` with Live/Judge/Calibration disabled. Use `-- --environment Key=Value` after an Nx target to
+forward extra options to hosted native commands. Paid profiles retain the authorization rules below.
+
+The Opening type and Opening suites expose their own `repository:evals-*:opening-types` and
+`repository:evals-*:openings` offline/smoke/regression/calibration commands. Each regression contains nine
 cases; the smoke cap is 17 calls and the full cap is 153, including parent catalogue loops,
 up to four specialist Criterion tasks per evaluation case and one Sol judge per case. These
 case-specific specialist caps bound live evaluation cost; production criterion delegation remains
@@ -384,18 +392,18 @@ records earlier native reports and verification limits; the [shared composition]
 records the current executor refactor. Offline fixtures exercise the production graph with distinct
 planner and specialist responses; calibration evaluates retained outputs.
 
-Interview content exposes `evals:interview-content:*` and `evals:interview-content-batches:*`
+Interview content exposes `repository:evals-*:interview-content` and `repository:evals-*:interview-content-batches`
 for the same four profiles. Single-item regression runs seven cases with a fourteen-call cap;
 batch regression runs eight with a sixteen-call cap. Generation uses
 the configured production Terra model and a separate Sol judge. The [library implementation](../../hiring/03-interview-content-library-implementation.md#bulk-drafting-and-native-composition)
-records semantic duplicate/exclusion controls. The [timing/scope increment](../../hiring/03-interview-content-timing-and-scope.md#scope-sensitive-timing) adds metadata guards, focused `:timing` commands, current native report locations and the latest bounded run.
+records semantic duplicate/exclusion controls. The [timing/scope increment](../../hiring/03-interview-content-timing-and-scope.md#scope-sensitive-timing) adds metadata guards, focused `interview-content-timing` and `interview-content-batches-timing` configurations, current native report locations and the latest bounded run.
 
-`evals:blueprints:{offline,smoke,regression,calibrate}` selects `hiring-opening-blueprint`.
+`repository:evals-{offline,smoke,regression,calibrate}:blueprints` selects `hiring-opening-blueprint`.
 The four-case regression cap is eight provider calls; four fixed judge controls use four calls.
 The [blueprint implementation](../../hiring/03-opening-interview-blueprint-implementation.md#native-authoring-and-review)
 records native report evidence, protected-section/budget checks and the synthetic-data boundary.
 
-`evals:candidate-briefs:{offline,smoke,regression,calibrate}` selects `hiring-candidate-brief`.
+`repository:evals-{offline,smoke,regression,calibrate}:candidate-briefs` selects `hiring-candidate-brief`.
 Four synthetic regression cases use the production Terra generator and a Sol task judge, with an
 eight-call cap; four fixed calibration controls use four judge calls. The [candidate increment](../../hiring/03-candidates-and-briefs-implementation.md#native-assistance-and-source-changes)
 owns source-faithfulness and uncertainty checks. Automated runs contain no real candidate data.
@@ -526,7 +534,7 @@ must follow the inputs changed, rather than rerunning unrelated agent suites aft
 The [preparation implementation](../../hiring/03-interview-preparation-implementation.md#native-assisted-preparation)
 composes the native reviewed-draft graph with read-only material search/read tools. Its versioned
 synthetic regression cases, fixed judge-calibration outputs, semantic rubric and bounded
-`evals:preparation:*` commands are owned there. Generation uses the production Terra target;
+`repository:evals-*:preparation` commands are owned there. Generation uses the production Terra target;
 Sol is the independent semantic judge. Native Microsoft metrics, reports and the existing
 Gloaming ledger/call cap remain unchanged.
 

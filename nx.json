@@ -1,0 +1,88 @@
+{
+  "$schema": "./node_modules/nx/schemas/nx-schema.json",
+  "parallel": 1,
+  "useDaemonProcess": false,
+  "neverConnectToCloud": true,
+  "cacheDirectory": ".nx/cache",
+  "plugins": [
+    {
+      "plugin": "@nx/dotnet",
+      "options": {
+        "build": { "targetName": "compile" },
+        "test": {
+          "cache": false,
+          "parallelism": false,
+          "defaultConfiguration": "release"
+        },
+        "restore": true,
+        "run": false,
+        "watch": false,
+        "publish": false,
+        "pack": false
+      }
+    }
+  ],
+  "namedInputs": {
+    "journeySources": ["{projectRoot}/**/*"],
+    "browserGlobals": [
+      "workspace",
+      "{workspaceRoot}/playwright.config.ts",
+      "{workspaceRoot}/Directory.*",
+      "{workspaceRoot}/NuGet.Config",
+      "{workspaceRoot}/global.json",
+      "{workspaceRoot}/.github/workflows/**/*",
+      "{workspaceRoot}/eng/**/*",
+      "{workspaceRoot}/orchestration/**/*",
+      "{workspaceRoot}/packages/**/*",
+      "{workspaceRoot}/src/Umbrine.*/**/*",
+      "{workspaceRoot}/tests/Umbrine.AppHostTests/**/*",
+      "{workspaceRoot}/vendor/**/*"
+    ],
+    "default": ["{projectRoot}/**/*", "!{projectRoot}/src/routeTree.gen.ts", "workspace"],
+    "workspace": [
+      "{workspaceRoot}/package.json",
+      "{workspaceRoot}/pnpm-lock.yaml",
+      "{workspaceRoot}/pnpm-workspace.yaml",
+      "{workspaceRoot}/nx.json",
+      "{workspaceRoot}/.editorconfig",
+      { "runtime": "node --version" },
+      { "runtime": "pnpm --version" }
+    ]
+  },
+  "targetDefaults": {
+    "check": [
+      {
+        "filter": { "executor": "nx:run-script" },
+        "cache": true,
+        "inputs": ["default", "^default"],
+        "outputs": ["{projectRoot}/src/routeTree.gen.ts"]
+      }
+    ],
+    "build": [
+      {
+        "filter": { "executor": "nx:run-script" },
+        "cache": false,
+        "inputs": ["default", "^default"]
+      }
+    ],
+    "compile*": [
+      {
+        "filter": { "plugin": "@nx/dotnet" },
+        "cache": false,
+        "parallelism": false,
+        "defaultConfiguration": "release",
+        "options": { "command": "dotnet build -m:1" }
+      }
+    ],
+    "restore": [{ "filter": { "plugin": "@nx/dotnet" }, "cache": false, "parallelism": false }],
+    "test*": [
+      {
+        "filter": { "plugin": "@nx/dotnet" },
+        "cache": false,
+        "parallelism": false,
+        "defaultConfiguration": "release"
+      }
+    ],
+    "generate:routes": { "cache": false }
+  }
+}

@@ -141,10 +141,10 @@ judge calls and no generation. Offline runs make zero provider calls and do not 
 quality. Run only the affected target during development:
 
 ```bash
-pnpm evals:preparation:offline
-pnpm evals:preparation:smoke
-pnpm evals:preparation:regression
-pnpm evals:preparation:calibrate
+pnpm exec nx run repository:evals-offline:preparation
+pnpm exec nx run repository:evals-smoke:preparation
+pnpm exec nx run repository:evals-regression:preparation
+pnpm exec nx run repository:evals-calibrate:preparation
 ```
 
 The [session workspace](03-interview-session-implementation.md) provides explicit sharing, private notes and the shared clock. Organization/personal methods guide preparation; calendar scheduling and internal feedback collection remain deferred.

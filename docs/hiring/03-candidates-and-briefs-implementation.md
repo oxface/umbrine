@@ -190,7 +190,7 @@ Three synthetic evaluation cases exercise selected-background attribution, remov
 source and logistics-only notes. The deterministic SourceAttribution metric verifies required source
 references, alongside ordinary domain/source admission; it is not a substitute for semantic judging.
 Two added judge controls distinguish faithful background from falsely claimed completed screening.
-`evals:candidate-briefs:background` selects the three cases with a six-call cap. Full regression has
+`pnpm exec nx run repository:evals-regression:candidate-briefs-background` selects the three cases with a six-call cap. Full regression has
 twelve cases and a 24-call cap; calibration has ten controls and a ten-call cap. Native Microsoft
 reports and the Gloaming ledger remain mandatory.
 

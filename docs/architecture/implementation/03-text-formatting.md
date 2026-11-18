@@ -60,7 +60,7 @@ responsive controls, without adding another business-assistant history surface.
 
 ## Checks and evaluations
 
-`evals:text-formatting:{offline,smoke,regression,calibrate}` selects this suite independently.
+`repository:evals-{offline,smoke,regression,calibrate}:text-formatting` selects this suite independently.
 Four synthetic scenarios cover PDF-wrapped CV text, screening dates/negations, Opening alternatives
 and iterative formatting with an instruction embedded in the source. Native deterministic metrics
 admit the response contract; a task-specific Terra judge evaluates full source fidelity, useful

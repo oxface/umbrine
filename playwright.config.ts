@@ -11,7 +11,7 @@ export default defineConfig({
   forbidOnly: true,
   retries: 0,
   maxFailures: 1,
-  globalTimeout: 15 * 60_000,
+  globalTimeout: 30 * 60_000,
   reporter: [
     ['line'],
     ...(process.env.GITHUB_ACTIONS ? ([['github']] as const) : []),

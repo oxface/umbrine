@@ -38,6 +38,7 @@ leaves the selected run incomplete until its actual native result and cleanup ar
 | `pnpm test:tooling --no-build` | Hosted-run selection and paid-run budget policy |
 | `pnpm evals:offline` | Fixture-based native reports without model calls |
 | `pnpm test:e2e --no-build --environment Playwright__Grep=@smoke` | PR browser coverage with the disposable Aspire topology |
+| `pnpm test:e2e --configuration Release --no-build` | Complete browser suite with the disposable Aspire topology |
 | `pnpm test:e2e --no-build --environment Playwright__Test=interview-preparation.spec.ts` | Selected journey using its own disposable Aspire topology |
 | `pnpm test:e2e --configuration Release --no-build --environment Playwright__Test=authenticated-routes.spec.ts --environment Playwright__RepeatEach=3` | Repeat an affected journey without automatic retries |
 
@@ -50,31 +51,124 @@ never stop the developer stack or unrelated projects without authorization.
 
 ## Continuous integration
 
-The `CI / foundation` check runs once per pull-request update, on pushes to `main`, and on manual
-workflow dispatch. Feature-branch pushes do not start a second copy of the PR pipeline. Concurrency
-cancels superseded runs for the same PR or branch. The check name stays stable for branch protection.
+The stable `CI / foundation` required check reconciles selection, repository checks and every
+selected browser batch. It runs after its dependencies even when they fail or skip. A failed
+selector, failed/cancelled selected job, unexpected skip, missing report or incomplete browser
+coverage fails that gate. Feature-branch pushes do not duplicate the PR workflow; concurrency
+cancels superseded runs for the same PR or branch.
 
-Every run retains formatting/lint, locked dependency restore, Release build, generated-client drift,
-frontend checks, PostgreSQL integration tests and deterministic offline evaluations. NuGet and pnpm
-downloads are cached against committed locks; build outputs and browser results are not reused.
-Hosted offline evaluations run for PRs, nightly schedules and manual dispatches. PRs run the
-`@smoke` browser journeys: protected routing/recovery, cross-portal SSO, Personnel access changes,
-question batch review/publication and interview preparation/conduct/reporting. These are existing
-regression journeys selected by a native Playwright tag, not shortened copies of their assertions.
-The full suite runs nightly and by default on manual dispatch; manual runs can select smoke instead.
-Post-merge pushes skip hosted checks. There is no path-based selection; documentation-only PRs
-follow the same pipeline. Keep a new critical business path in the smoke selection as coverage grows.
+`eng/ci/plan.mjs` compares the PR base with the execution revision through their merge base.
+Main pushes compare against the last successful push of this CI workflow, so changes from
+failed or cancelled intervening runs remain in scope. An unavailable lookup, a current-head
+fallback or a non-ancestor baseline requests full event-eligible coverage. PRs retain their
+PR base; the push selector never substitutes the preceding push's `event.before` value.
+Git's rename detection is disabled for this inventory so moves include the removed and added
+paths. Missing comparison history requests full coverage. The plan artifact records the
+comparison, changed paths, reasons, workspace checks, complete browser files and batch matrix.
+Use `pnpm ci:plan --base origin/main` locally, or preview a specific change with
+`pnpm ci:plan --path apps/help/src/features/help/content/en/growth/planning.md`.
+Local base comparisons also include staged, unstaged and untracked inputs without changing them.
 
-The job budget is forty minutes so restore/build/checks do not consume the hosted browser test's
-twenty-minute budget. Playwright uses the same defaults locally and in CI: one worker, no automatic
-retries, a fifteen-minute suite budget and stopping after the first failure. Exclusive tests are
+The initial selection policy is conservative:
+
+| Changed input | Selected verification |
+| --- | --- |
+| Known human documentation under `docs/`, README or agent instructions | Repository formatting/lint and selector checks; no hosted stack or backend suite |
+| Portal source or Help article Markdown | Workspace package checks/builds and dependent consumer journeys |
+| Individual browser spec | The complete changed file, including non-smoke tests |
+| Shared frontend packages or browser helpers | Full browser coverage and frontend checks |
+| Backend, migrations, contracts, hosting, manifests/locks, CI tooling or unknown inputs | Full backend, frontend and browser coverage |
+
+`eng/ci/journeys.json` declares the portals and backend implementation projects each journey
+consumes, including prepared-session and workforce-funding prerequisites. Selection unions affected complete files with a small
+baseline: protected-route/recovery, prepared-session contracts and cross-portal SSO. It does
+not intersect affected tests with `@smoke`. Every discovered spec must have ownership; selector
+tests also check direct portal use and common fixture dependencies. New or moved specs require
+an explicit manifest update. Backend provider changes stay broad until finer runtime ownership
+is accepted; a frontend package graph alone cannot prove those changes independent.
+
+Repository checks always run. Backend selection retains locked restore, serialized Release build,
+generated-client drift, C# formatting, unit/architecture/PostgreSQL suites and deterministic
+offline evaluations. Hosted offline evaluations remain disabled for post-merge pushes.
+Portal-only changes skip those backend test suites; browser batches still build the complete
+native host they execute. Frontend checks follow declared workspace dependencies, and global
+inputs select all packages. NuGet/pnpm download caches remain; test outcomes are never replayed.
+
+Nx runs the existing frontend package scripts through `pnpm check:web`, `pnpm build:web` and
+the CI web runner. Frontend target discovery is scoped to `apps/` and `packages/`; it cannot
+accidentally include backend compilation. The initial configuration
+caches only package `check` tasks locally; inputs include transitive workspace source, shared
+configuration, the dependency lock and Node/pnpm versions. Generated route trees are declared
+outputs rather than source inputs, so a cache hit restores them. Vite builds, route-only generation,
+backend tasks, browser journeys and evaluations remain uncached. Execution defaults to one task
+at a time, without a background daemon or Nx Cloud. The root command scripts are excluded from
+Nx discovery so backend and hosted commands cannot inherit frontend cache settings.
+
+Nx supplies the planner's frontend project inventory, resolved targets and affected projects,
+including transitive consumers. Project-level affected selection also retains portal checks for
+generated route edits, even though generated outputs are excluded from cache inputs. Shared and
+global fallback policies can still request every frontend target.
+
+The official `@nx/dotnet` plugin discovers .NET projects, references, SDK/import inputs and test
+targets. Its compilation targets are named `compile` and `compile:release`; all use `-m:1`, run
+serially and remain uncached. `pnpm build:dotnet` runs the whole Release solution through the
+`repository:build-dotnet` target. SDK setup and locked NuGet restore precede the frozen pnpm
+install and Nx discovery in each CI execution job: test-project detection needs restored imports.
+Frontend-only changes still skip backend build/test suites, while their graph discovery needs
+the .NET SDK and restore. Aspire continues to own runtime resources, readiness, endpoints and cleanup.
+
+`eng/ci/selection.mjs` is the single coverage selector. Nx supplies the frontend project graph;
+journey capabilities and conservative coverage overrides determine which complete files run.
+Backend ownership remains explicit in the manifest, but backend changes select the complete
+suite rather than a second set of narrower candidates. Backend narrowing requires a separate
+reviewed decision.
+
+`browser-journeys:batch` is the only browser execution target. Its static configuration in
+`tests/e2e/project.json` is uncached and serial, and compiles the Release AppHost test project
+before delegating to `pnpm test:e2e --configuration Release --no-build`. Aspire owns the full
+runtime; Playwright owns test-list selection and sharding. The same target runs locally and
+in CI. Per-file targets and a custom Nx discovery plugin are unnecessary for this policy.
+
+Run `pnpm exec nx run browser-journeys:batch` for the complete suite, or forward native runner
+options after `--`, for example `--environment Playwright__Test=interviewer-pools.spec.ts`.
+Planned batches forward `Playwright__TestList`, `Playwright__Shard` and `Playwright__PlanId` from
+the plan artifact. CI uses `--excludeTaskDependencies` only after its matching serialized Release
+build; local callers normally retain the compilation prerequisite. `pnpm test:e2e` remains the
+underlying native entry point for direct runs against an explicitly selected build configuration.
+
+Use `pnpm exec nx graph` to inspect structural workspace dependencies. Browser capability ownership
+and backend fallback remain explicit in the planner; Nx's import graph does not infer the portals
+or backend behavior a browser journey consumes. `pnpm check:editor` aliases the discovered frontend
+checks, and `pnpm generate:routes` discovers every package's route-generation target. CI does not
+transfer the local task cache between machines; remote caching remains a separate change.
+
+Nightly and default manual dispatch select the complete browser suite. Manual dispatch also
+offers `smoke` (complete files marked smoke in the manifest) and `affected`; unavailable manual
+comparison history still falls back to full. Post-merge pushes retain the existing policy of
+skipping browser execution. Native test-list and shard arguments execute selected files in two
+independent CI jobs, each with a fresh complete AppHost and one Chromium worker. Local verification
+runs those batches serially under the shared-VM resource rules. Selection changes duration,
+not a guarantee of lower peak memory; no portals are removed from the topology.
+Local plans accept `--batches 4` (or another count from 1 to 16) to retain complete inventory
+coverage in smaller serialized runs; CI defaults to two batches.
+
+Each batch retains its own JSON report and HTML/trace diagnostics. The final gate requires every
+planned shard exactly once, matching plan/revision metadata, all selected files, no duplicate
+cases, no skipped/failed/expected-failing cases, and one passing attempt per case. It publishes
+`ci-coverage` separately from the native reports. Run `pnpm test:ci` for selection/gate regression
+checks and `pnpm ci:verify` to reconcile locally retained batch results.
+
+Repository and browser jobs each have a forty-minute budget. The hosted browser test has a thirty-five-minute overall
+deadline, including its three-minute startup deadline. Playwright uses the same defaults locally
+and in CI: one worker, no automatic retries, a thirty-minute suite budget and stopping after the first failure. Exclusive tests are
 rejected in both environments. The Playwright deadline leaves time for report writing
 and native AppHost cleanup before the outer test deadline. A canceled or timed-out run is incomplete.
 
 The default whole-journey budget is sixty seconds, including test-owned browser setup and cleanup.
 Individual UI assertions retain a five-second budget. Longer business journeys declare their own
 explicit test timeout. Diagnose a whole-test timeout against total journey work and an assertion
-timeout against the awaited state; keep the fifteen-minute suite budget and zero retries.
+timeout against the awaited state; keep individual journey budgets separate from the suite deadline
+and retain zero retries.
 
 Native host output reports startup, readiness and browser execution phases. Playwright's line
 reporter prints the current test and failures as they occur; GitHub annotations remain enabled.

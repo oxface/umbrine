@@ -27,6 +27,7 @@ export async function recordBrowserEnvironment(config: FullConfig) {
     playwright: config.version,
     chromium: browser.version(),
     selection: {
+      ciPlan: process.env.UMBRINE_E2E_CI_PLAN,
       arguments: config.argv.slice(2),
       defaultTestTimeout: project.timeout,
       retries: project.retries,
