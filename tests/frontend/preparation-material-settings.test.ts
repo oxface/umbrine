@@ -61,7 +61,7 @@ const record = {
   },
 } as unknown as InterviewPreparation;
 
-test('material handoff pins exact revision and shares section budget without copying candidate-private inputs', () => {
+void test('material handoff pins exact revision and shares section budget without copying candidate-private inputs', () => {
   const result = preparationMaterialSettings(record, 'tech', 'backend')!;
   assert.equal(result.revision, '2');
   assert.equal(result.technologyContext, '.NET');
@@ -69,7 +69,7 @@ test('material handoff pins exact revision and shares section budget without cop
   assert.match(result.notes, /Strong/);
   assert.doesNotMatch(JSON.stringify(result), /PRIVATE|INACTIVE|STALE/);
 });
-test('material handoff refuses unrelated or removed criterion and section references', () => {
+void test('material handoff refuses unrelated or removed criterion and section references', () => {
   assert.equal(preparationMaterialSettings(record, 'intro', 'backend'), undefined);
   assert.equal(preparationMaterialSettings(record, 'tech', 'cloud'), undefined);
 });

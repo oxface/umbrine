@@ -7,7 +7,7 @@ import {
   shouldFollowInterviewTopic,
 } from '../../apps/hiring/src/features/interviews/interview-timing.ts';
 
-test('timing accumulates topic revisits, sums sections, and excludes paused gaps', () => {
+void test('timing accumulates topic revisits, sums sections, and excludes paused gaps', () => {
   const timing = {
     status: 2 as const,
     observedAt: '2026-11-10T10:15:00Z',
@@ -52,7 +52,7 @@ test('timing accumulates topic revisits, sums sections, and excludes paused gaps
   assert.equal(formatInterviewElapsed(128000), '2:08');
 });
 
-test('finished intervals do not grow and an interview without timing has no invented duration', () => {
+void test('finished intervals do not grow and an interview without timing has no invented duration', () => {
   const timing = {
     status: 4 as const,
     observedAt: '2026-11-10T10:15:00Z',
@@ -69,7 +69,7 @@ test('finished intervals do not grow and an interview without timing has no inve
   assert.equal(interviewElapsed({ ...timing, slices: [] }, Date.parse(timing.observedAt)), 0);
 });
 
-test('automatic navigation follows only a running clock and distinguishes sections containing the same question', () => {
+void test('automatic navigation follows only a running clock and distinguishes sections containing the same question', () => {
   const timing = {
     status: 2,
     observedAt: '2026-11-10T10:00:00Z',
@@ -96,7 +96,7 @@ test('automatic navigation follows only a running clock and distinguishes sectio
     );
 });
 
-test('topic budget warns in the last fifth and expires exactly at the estimate', () => {
+void test('topic budget warns in the last fifth and expires exactly at the estimate', () => {
   assert.equal(interviewBudgetStatus(0, null), 'unknown');
   assert.equal(interviewBudgetStatus(47999, 1), 'available');
   assert.equal(interviewBudgetStatus(48000, 1), 'running-out');

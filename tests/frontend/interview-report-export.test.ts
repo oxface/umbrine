@@ -66,7 +66,7 @@ const labels = {
   completed: 'Nov 10',
 };
 
-test('published assessment exports adopted findings and gap warnings without private source fields', () => {
+void test('published assessment exports adopted findings and gap warnings without private source fields', () => {
   const text = assessmentText(report, labels);
   assert.match(text, /Strong Yes/);
   assert.match(text, /Backend/);
@@ -78,7 +78,7 @@ test('published assessment exports adopted findings and gap warnings without pri
   assert.doesNotMatch(summary, /Observed evidence|PRIVATE/);
 });
 
-test('published assessment export keeps an unassessed finding distinct from a rubric None level', () => {
+void test('published assessment export keeps an unassessed finding distinct from a rubric None level', () => {
   const text = assessmentText(
     {
       ...report,
@@ -93,7 +93,7 @@ test('published assessment export keeps an unassessed finding distinct from a ru
   assert.doesNotMatch(text, /Assessed level: None/);
 });
 
-test('published assessment export retains the shared author attribution', () => {
+void test('published assessment export retains the shared author attribution', () => {
   assert.match(
     assessmentText({ ...report, authorName: 'Published reviewer' }, labels),
     /Published reviewer/,

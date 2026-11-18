@@ -27,7 +27,7 @@ const finding = {
   requirementGap: null as string | null,
 };
 
-test('report concerns distinguish unknown coverage from an actual below-target level', () => {
+void test('report concerns distinguish unknown coverage from an actual below-target level', () => {
   const unknown = reportConcerns({ summary: '', findings: [finding] }, criteria)[0]!;
   assert.equal(unknown.unassessed, true);
   assert.equal(unknown.belowTarget, false);
@@ -39,7 +39,7 @@ test('report concerns distinguish unknown coverage from an actual below-target l
   assert.equal(below.belowTarget, true);
 });
 
-test('explicit requirement gaps remain visible even with a met rubric target', () => {
+void test('explicit requirement gaps remain visible even with a met rubric target', () => {
   const concerns = reportConcerns(
     {
       summary: 'Overall impression is positive',

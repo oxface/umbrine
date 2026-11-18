@@ -5,7 +5,7 @@ import ts from 'typescript';
 import { helpDestination } from '../../packages/app-shell/src/help-destination.ts';
 import { createHelpArticles } from '../../packages/ui/src/lib/help-document.ts';
 
-test('help anchors retain explicit identities after renaming and distinguish repeated headings', () => {
+void test('help anchors retain explicit identities after renaming and distinguish repeated headings', () => {
   const original = createHelpArticles({
     example: '# Guide\n\nIntroduction.\n\n## First wording {#agreement}\n\n## Notes\n\n## Notes\n',
   })[0];
@@ -25,7 +25,7 @@ test('help anchors retain explicit identities after renaming and distinguish rep
   );
 });
 
-test('help headings use parsed Markdown text and keep non-Latin headings navigable', () => {
+void test('help headings use parsed Markdown text and keep non-Latin headings navigable', () => {
   const [article] = createHelpArticles({
     guide:
       '# A **useful** guide\n\n## Read `code` and [links](https://example.com) {#reading}\n\n## Розвиток\n\n## ~~Old~~ wording\n',
@@ -37,7 +37,7 @@ test('help headings use parsed Markdown text and keep non-Latin headings navigab
   assert.equal(article.headings[2].text, 'Old wording');
 });
 
-test('global help destinations keep organization and account state out of their URLs', () => {
+void test('global help destinations keep organization and account state out of their URLs', () => {
   const environment = { VITE_HELP_ORIGIN: 'https://help.example/' };
   assert.equal(helpDestination(environment), 'https://help.example/');
   assert.equal(
@@ -51,7 +51,7 @@ test('global help destinations keep organization and account state out of their 
   );
 });
 
-test('global help links and contextual controls target existing articles and sections', () => {
+void test('global help links and contextual controls target existing articles and sections', () => {
   const directory = new URL('../../apps/help/src/features/help/content/en/', import.meta.url);
   const articles = createHelpArticles(
     Object.fromEntries(

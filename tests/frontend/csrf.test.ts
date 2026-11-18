@@ -14,7 +14,7 @@ async function prepare(middleware: CsrfMiddleware, method: string, url = `${orig
   return prepared ?? request;
 }
 
-test('CSRF middleware attaches the current token to same-origin writes', async () => {
+void test('CSRF middleware attaches the current token to same-origin writes', async () => {
   const middleware = createCsrfMiddleware(async () => 'request-proof', origin);
   for (const method of ['POST', 'PUT', 'PATCH', 'DELETE']) {
     const request = await prepare(middleware, method);
@@ -22,7 +22,7 @@ test('CSRF middleware attaches the current token to same-origin writes', async (
   }
 });
 
-test('CSRF middleware leaves safe methods independent of the session source', async () => {
+void test('CSRF middleware leaves safe methods independent of the session source', async () => {
   const middleware = createCsrfMiddleware(async () => {
     throw new Error('A read must not request a token.');
   }, origin);
@@ -32,7 +32,7 @@ test('CSRF middleware leaves safe methods independent of the session source', as
   }
 });
 
-test('CSRF middleware does not disclose tokens to another origin', async () => {
+void test('CSRF middleware does not disclose tokens to another origin', async () => {
   const middleware = createCsrfMiddleware(async () => {
     throw new Error('A foreign origin must not request a token.');
   }, origin);
@@ -46,7 +46,7 @@ test('CSRF middleware does not disclose tokens to another origin', async () => {
   }
 });
 
-test('CSRF middleware reads refreshed tokens and keeps portal sources isolated', async () => {
+void test('CSRF middleware reads refreshed tokens and keeps portal sources isolated', async () => {
   let customerToken = 'customer-first';
   const customer = createCsrfMiddleware(async () => customerToken, origin);
   const staff = createCsrfMiddleware(async () => 'staff-only', origin);
@@ -56,7 +56,7 @@ test('CSRF middleware reads refreshed tokens and keeps portal sources isolated',
   assert.equal((await prepare(staff, 'POST')).headers.get('X-CSRF-TOKEN'), 'staff-only');
 });
 
-test('CSRF middleware rejects a write when the token source fails without retrying', async () => {
+void test('CSRF middleware rejects a write when the token source fails without retrying', async () => {
   let calls = 0;
   const failure = new Error('Session unavailable');
   const middleware = createCsrfMiddleware(async () => {
@@ -67,7 +67,7 @@ test('CSRF middleware rejects a write when the token source fails without retryi
   assert.equal(calls, 1);
 });
 
-test('CSRF middleware rejects missing request proof', async () => {
+void test('CSRF middleware rejects missing request proof', async () => {
   const middleware = createCsrfMiddleware(async () => '', origin);
   await assert.rejects(() => prepare(middleware, 'POST'), /No antiforgery request token/);
 });

@@ -7,7 +7,7 @@ const levels = [
   { key: 'strong', includesLowerLevels: true, lowerLevelExceptions: '' },
   { key: 'expert', includesLowerLevels: true, lowerLevelExceptions: '' },
 ];
-test('planning gaps retain missing baselines and incompatible rubrics as unknown', () => {
+void test('planning gaps retain missing baselines and incompatible rubrics as unknown', () => {
   const target = { revision: 2, levelKey: 'strong' };
   assert.deepEqual(planningGap(target, undefined, levels), { kind: 'missing' });
   assert.deepEqual(planningGap(target, { revision: 1, levelKey: 'expert' }, levels), {
@@ -17,7 +17,7 @@ test('planning gaps retain missing baselines and incompatible rubrics as unknown
     kind: 'unknown',
   });
 });
-test('higher baseline ratings only meet a target when lower expectations are included without exceptions', () => {
+void test('higher baseline ratings only meet a target when lower expectations are included without exceptions', () => {
   const target = { revision: 1, levelKey: 'basic' };
   const baseline = { revision: 1, levelKey: 'expert' };
   assert.deepEqual(planningGap(target, baseline, levels), { kind: 'meets' });
@@ -40,7 +40,7 @@ test('higher baseline ratings only meet a target when lower expectations are inc
   assert.deepEqual(planningGap(baseline, target, levels), { kind: 'below', distance: 2 });
 });
 
-test('XP requirements include inherited levels while written exceptions and point links exclude lower thresholds', () => {
+void test('XP requirements include inherited levels while written exceptions and point links exclude lower thresholds', () => {
   const rubric = [
     { ...levels[0]!, points: [{ key: 'practice', requiredXp: 9 }] },
     { ...levels[1]!, points: [{ key: 'practice', requiredXp: 1 }] },

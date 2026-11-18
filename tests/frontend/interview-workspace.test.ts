@@ -32,7 +32,7 @@ const session = {
   ],
 } as unknown as Session;
 
-test('agenda includes free section discussion and keeps repeated material in distinct sections', () => {
+void test('agenda includes free section discussion and keeps repeated material in distinct sections', () => {
   const entries = interviewAgenda(session);
   assert.equal(entries.length, 6);
   assert.equal(new Set(entries.map((entry) => entry.key)).size, 6);
@@ -40,7 +40,7 @@ test('agenda includes free section discussion and keeps repeated material in dis
   assert.equal(entries[2]!.material?.slug, 'question');
 });
 
-test('typing question notes attaches exact section/material and only an unambiguous criterion', () => {
+void test('typing question notes attaches exact section/material and only an unambiguous criterion', () => {
   assert.deepEqual(
     newInterviewObservation(
       session,
@@ -76,7 +76,7 @@ test('typing question notes attaches exact section/material and only an unambigu
   );
 });
 
-test('navigation groups notes without merging entries or leaking another section with the same question', () => {
+void test('navigation groups notes without merging entries or leaking another section with the same question', () => {
   const focus = { sectionKey: 'technical', materialSlug: 'question' };
   const notes = [
     newInterviewObservation(session, focus, 'First observation', '1'),
@@ -100,7 +100,7 @@ test('navigation groups notes without merging entries or leaking another section
   assert.equal(notes.length, 4);
 });
 
-test('candidate reference copies only selected saved brief fields and preserves reported-evidence wording', () => {
+void test('candidate reference copies only selected saved brief fields and preserves reported-evidence wording', () => {
   const brief = {
     content: {
       summary: 'Candidate reports developing APIs.',
