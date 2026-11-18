@@ -1,3 +1,4 @@
+import { expectScreen, openPopup } from './readiness';
 import { personnelOrigin } from './environment';
 import { expect, test } from '@playwright/test';
 import { register } from './identity';
@@ -30,15 +31,26 @@ test('each portal selects a sole organization and switches organization without 
   }
 
   async function switchApp(name: string) {
-    await page.getByRole('button', { name: 'Apps', exact: true }).click();
+    await openPopup(
+      page.getByRole('button', { name: 'Apps', exact: true, includeHidden: true }),
+      page.getByRole('menu'),
+    );
     await page.getByRole('menuitem', { name, exact: true }).click();
   }
 
   const firstSlug = await create(first);
   await page.goto('/');
-  await expect(page).toHaveURL(new RegExp(`/organizations/${firstSlug}$`));
+  await expectScreen(
+    page,
+    new RegExp(`/organizations/${firstSlug}$`),
+    page.getByRole('heading', { name: first, exact: true }),
+  );
   await page.goto(personnelOrigin);
-  await expect(page).toHaveURL(new RegExp(`/organizations/${firstSlug}/people$`));
+  await expectScreen(
+    page,
+    new RegExp(`/organizations/${firstSlug}/people$`),
+    page.getByRole('heading', { name: 'People', exact: true }),
+  );
   await expect(
     page.getByRole('combobox', { name: 'Switch organization', exact: true }),
   ).toHaveValue(first);
@@ -50,24 +62,40 @@ test('each portal selects a sole organization and switches organization without 
   ).toBeVisible();
   const secondSlug = await create(second);
   await switchOrganization(first);
-  await expect(page).toHaveURL(new RegExp(`/organizations/${firstSlug}$`));
+  await expectScreen(
+    page,
+    new RegExp(`/organizations/${firstSlug}$`),
+    page.getByRole('heading', { name: first, exact: true }),
+  );
   await expect(page.getByRole('heading', { name: first, exact: true })).toBeVisible();
   await switchApp('Personnel');
   await page.getByRole('button', { name: 'New person draft', exact: true }).click();
   await page.getByLabel('Display name', { exact: true }).fill('Maple person');
   await expect(page.getByRole('status').filter({ hasText: 'Draft saved' })).toBeVisible();
   await switchOrganization(second);
-  await expect(page).toHaveURL(new RegExp(`/organizations/${secondSlug}/people$`));
+  await expectScreen(
+    page,
+    new RegExp(`/organizations/${secondSlug}/people$`),
+    page.getByRole('heading', { name: 'People', exact: true }),
+  );
   await expect(page.getByText('No people recorded yet.', { exact: true })).toBeVisible();
   await expect(page.getByText('Maple person', { exact: true })).toHaveCount(0);
   await page.setViewportSize({ width: 320, height: 740 });
   await switchOrganization(first);
-  await expect(page).toHaveURL(new RegExp(`/organizations/${firstSlug}/people$`));
+  await expectScreen(
+    page,
+    new RegExp(`/organizations/${firstSlug}/people$`),
+    page.getByRole('heading', { name: 'People', exact: true }),
+  );
   await expect(page.getByRole('link', { name: 'Maple person', exact: true })).toBeVisible();
   await expect(
     page.getByRole('combobox', { name: 'Switch organization', exact: true }),
   ).toHaveValue(first);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await switchApp('Organization');
-  await expect(page).toHaveURL(new RegExp(`/organizations/${firstSlug}$`));
+  await expectScreen(
+    page,
+    new RegExp(`/organizations/${firstSlug}$`),
+    page.getByRole('heading', { name: first, exact: true }),
+  );
 });

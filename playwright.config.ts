@@ -1,5 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 import { organizationOrigin } from './tests/e2e/environment';
+import { transitionTimeout } from './tests/e2e/timeouts';
 
 export default defineConfig({
   testDir: './tests/e2e',
@@ -19,6 +20,8 @@ export default defineConfig({
     ['json', { outputFile: 'test-results/results.json' }],
   ],
   use: {
+    actionTimeout: transitionTimeout,
+    navigationTimeout: transitionTimeout,
     baseURL: organizationOrigin,
     ignoreHTTPSErrors: true,
     locale: 'en-US',

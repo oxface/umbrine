@@ -1,3 +1,5 @@
+import { transitionTimeout } from './timeouts';
+import { expectAddress, expectScreen, openPopup } from './readiness';
 import { expect, test, type APIResponse } from '@playwright/test';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -48,7 +50,7 @@ test('Growth framework shares authoring tables and forms, preserves pinned revis
     });
     try {
       const page = await context.newPage();
-      page.setDefaultTimeout(15_000);
+      page.setDefaultTimeout(transitionTimeout);
       const root = `/organizations/${ready.organizationSlug}`;
       const prefix = `/api${root}/growth`;
       await page.goto(growthOrigin + root + '/tags');
@@ -58,9 +60,13 @@ test('Growth framework shares authoring tables and forms, preserves pinned revis
           .getByRole('link', { name: 'Help with Skill tags (opens in a new tab)', exact: true })
           .click(),
       ]);
-      await expect(guide).toHaveURL(helpOrigin + '/growth/framework#help-tags');
+      await expectScreen(
+        guide,
+        helpOrigin + '/growth/framework#help-tags',
+        guide.locator('#help-tags'),
+      );
       await expect(guide.locator('#help-tags')).toBeInViewport();
-      await expect(page).toHaveURL(growthOrigin + root + '/tags');
+      await expectAddress(page, growthOrigin + root + '/tags');
       await guide.close();
       await page.getByRole('button', { name: 'New tag', exact: true }).click();
       await page.getByLabel('Tag name', { exact: true }).fill('Hard');
@@ -76,7 +82,10 @@ test('Growth framework shares authoring tables and forms, preserves pinned revis
       await expectNoHorizontalOverflow(page);
       await page.screenshot({ path: info.outputPath('growth-tags-mobile.png'), fullPage: true });
       await page.setViewportSize({ width: 1440, height: 1000 });
-      await page.getByRole('button', { name: 'Apps', exact: true }).click();
+      await openPopup(
+        page.getByRole('button', { name: 'Apps', exact: true, includeHidden: true }),
+        page.getByRole('menu'),
+      );
       for (const [label, destination] of [
         ['Organization', organizationOrigin + root],
         ['Personnel', personnelOrigin + root + '/people'],
@@ -87,11 +96,25 @@ test('Growth framework shares authoring tables and forms, preserves pinned revis
           page.getByRole('menuitem', { name: new RegExp(`^${label}\\b`) }),
         ).toHaveAttribute('href', destination);
       await page.getByRole('menuitem', { name: 'Personnel', exact: true }).click();
-      await expect(page).toHaveURL(personnelOrigin + root + '/people');
-      await page.getByRole('button', { name: 'Apps', exact: true }).click();
+      await expectScreen(
+        page,
+        personnelOrigin + root + '/people',
+        page.getByRole('heading', { name: 'People', exact: true }),
+      );
+      await openPopup(
+        page.getByRole('button', { name: 'Apps', exact: true, includeHidden: true }),
+        page.getByRole('menu'),
+      );
       await page.getByRole('menuitem', { name: 'Growth', exact: true }).click();
-      await expect(page).toHaveURL(growthOrigin + root + '/roadmap');
-      await page.getByRole('button', { name: 'Open navigation', exact: true }).click();
+      await expectScreen(
+        page,
+        growthOrigin + root + '/roadmap',
+        page.getByRole('heading', { name: 'My roadmap', exact: true }),
+      );
+      await openPopup(
+        page.getByRole('button', { name: 'Open navigation', exact: true, includeHidden: true }),
+        page.getByRole('dialog'),
+      );
       await page
         .getByRole('navigation', { name: 'Growth', exact: true })
         .getByRole('link', { name: 'Skills', exact: true })
@@ -258,12 +281,19 @@ test('Growth framework shares authoring tables and forms, preserves pinned revis
         .getByRole('alertdialog')
         .getByRole('button', { name: 'Delete draft', exact: true })
         .click();
-      await expect(page).toHaveURL(growthOrigin + root + '/skills');
+      await expectScreen(
+        page,
+        growthOrigin + root + '/skills',
+        page.getByRole('heading', { name: 'Skills', exact: true }),
+      );
       await expect(page.getByRole('link', { name: 'Discard this draft', exact: true })).toHaveCount(
         0,
       );
       await page.setViewportSize({ width: 390, height: 844 });
-      await page.getByRole('button', { name: 'Open navigation', exact: true }).click();
+      await openPopup(
+        page.getByRole('button', { name: 'Open navigation', exact: true, includeHidden: true }),
+        page.getByRole('dialog'),
+      );
       const navigation = page.getByRole('navigation', { name: 'Growth', exact: true });
       await expectNoHorizontalOverflow(page);
       await navigation.getByRole('link', { name: 'Role profiles', exact: true }).click();
@@ -278,7 +308,11 @@ test('Growth framework shares authoring tables and forms, preserves pinned revis
       await page.screenshot({ path: info.outputPath('growth-profile-mobile.png'), fullPage: true });
       await page.getByRole('combobox', { name: 'Switch organization', exact: true }).click();
       await page.getByRole('button', { name: 'Manage organizations', exact: true }).click();
-      await expect(page).toHaveURL(organizationOrigin + '/?manage=true');
+      await expectScreen(
+        page,
+        organizationOrigin + '/?manage=true',
+        page.getByRole('heading', { name: 'Your organizations', exact: true }),
+      );
       await expect(
         page.getByRole('heading', { name: 'Your organizations', exact: true }),
       ).toBeVisible();

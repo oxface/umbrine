@@ -1,3 +1,4 @@
+import { expectScreen } from './readiness';
 import { expect, test } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 import { hiringOrigin } from './environment';
@@ -7,7 +8,6 @@ type Preparation = components['schemas']['OpeningPreparationDetail'];
 type Opening = components['schemas']['OpeningDetail'];
 type Criterion = components['schemas']['CriterionDetail'];
 type Person = components['schemas']['PersonDetail'];
-test.use({ actionTimeout: 15_000 });
 
 test('Opening preparation coordinates Personnel responsibilities and records advisory review on desktop and mobile', async ({
   page,
@@ -47,7 +47,11 @@ test('Opening preparation coordinates Personnel responsibilities and records adv
   await expect(details.getByRole('status')).toContainText('Role membership updated.');
   const hiring = await context.newPage();
   await hiring.goto(hiringOrigin);
-  await expect(hiring).toHaveURL(`${hiringOrigin}/organizations/${slug}/criteria`);
+  await expectScreen(
+    hiring,
+    `${hiringOrigin}/organizations/${slug}/criteria`,
+    hiring.getByRole('heading', { name: 'Assessment criteria', exact: true }),
+  );
   const session = (await (await hiring.request.get(`${hiringOrigin}/api/session`)).json()) as {
     csrfToken: string;
     user: { id: string };

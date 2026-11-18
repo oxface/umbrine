@@ -1,10 +1,9 @@
+import { expectScreen, openPopup } from './readiness';
 import { expect, test } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 import { hiringOrigin } from './environment';
 import { register } from './identity';
 import type { components } from '../../packages/api-client/src/generated/api';
-
-test.use({ actionTimeout: 15_000 });
 
 test('Opening types share criterion revisions, enforce publication, retain history and support mobile authoring', async ({
   page,
@@ -42,7 +41,11 @@ test('Opening types share criterion revisions, enforce publication, retain histo
 
   const hiring = await context.newPage();
   await hiring.goto(hiringOrigin);
-  await expect(hiring).toHaveURL(`${hiringOrigin}/organizations/${slug}/criteria`);
+  await expectScreen(
+    hiring,
+    `${hiringOrigin}/organizations/${slug}/criteria`,
+    hiring.getByRole('heading', { name: 'Assessment criteria', exact: true }),
+  );
   const session = (await (await hiring.request.get(`${hiringOrigin}/api/session`)).json()) as {
     csrfToken: string;
   };
@@ -80,9 +83,15 @@ test('Opening types share criterion revisions, enforce publication, retain histo
   }
   const http = await criterion('HTTP design', false);
   await criterion('Architecture', true);
-  await hiring.getByRole('button', { name: 'Open navigation', exact: true }).click();
+  await openPopup(
+    hiring.getByRole('button', { name: 'Open navigation', exact: true, includeHidden: true }),
+    hiring.getByRole('dialog'),
+  );
   await hiring.getByRole('link', { name: 'Opening types', exact: true }).click();
-  await hiring.getByRole('button', { name: 'Open navigation', exact: true }).click();
+  await openPopup(
+    hiring.getByRole('button', { name: 'Open navigation', exact: true, includeHidden: true }),
+    hiring.getByRole('dialog'),
+  );
   const navigation = hiring.getByRole('navigation', { name: 'Hiring', exact: true });
   await expect(
     navigation.getByRole('link', { name: 'Opening types', exact: true }),
@@ -92,7 +101,11 @@ test('Opening types share criterion revisions, enforce publication, retain histo
   ).not.toHaveAttribute('aria-current', 'page');
   await navigation.getByRole('link', { name: 'Opening types', exact: true }).click();
   await hiring.getByRole('button', { name: 'New opening type', exact: true }).click();
-  await expect(hiring).toHaveURL(/\/opening-types\/opening-type-[a-f0-9]+$/);
+  await expectScreen(
+    hiring,
+    /\/opening-types\/opening-type-[a-f0-9]+$/,
+    hiring.getByRole('region', { name: 'Definition', exact: true }),
+  );
   const typeUrl = hiring.url();
   const definition = hiring.getByRole('region', { name: 'Definition', exact: true });
   const saved = definition.getByRole('status').filter({ hasText: 'Draft saved' });
@@ -161,10 +174,18 @@ test('Opening types share criterion revisions, enforce publication, retain histo
     .getByRole('link', { name: 'HTTP design', exact: true });
   await expect(draftLink).toHaveAttribute('href', new URL(draftUrl).pathname);
   await draftLink.click();
-  await expect(hiring).toHaveURL(draftUrl);
+  await expectScreen(
+    hiring,
+    draftUrl,
+    hiring.getByRole('button', { name: 'Publish revision', exact: true }),
+  );
   await expect(hiring.getByRole('button', { name: 'Publish revision', exact: true })).toBeVisible();
   await hiring.goto(`${draftUrl}/revisions/1`);
-  await expect(hiring).toHaveURL(draftUrl);
+  await expectScreen(
+    hiring,
+    draftUrl,
+    hiring.getByRole('button', { name: 'Publish revision', exact: true }),
+  );
   await hiring.goto(typeUrl);
   for (let index = 0; index < 24; index++)
     await criterion(`ZZ criterion ${String(index).padStart(2, '0')}`, false);
@@ -257,7 +278,11 @@ test('Opening types share criterion revisions, enforce publication, retain histo
   const revisions = hiring.getByRole('table', { name: 'Published revisions', exact: true });
   await expect(revisions.locator('time')).toHaveCount(1);
   await revisions.getByRole('row').nth(1).getByRole('cell').nth(1).click();
-  await expect(hiring).toHaveURL(`${typeUrl}/revisions/1`);
+  await expectScreen(
+    hiring,
+    `${typeUrl}/revisions/1`,
+    hiring.getByRole('heading', { name: '.NET Developer', exact: true }),
+  );
   await hiring.reload();
   await expect(hiring.getByRole('heading', { name: '.NET Developer', exact: true })).toBeVisible();
   await hiring.getByRole('link', { name: 'Back to current opening type', exact: true }).click();
@@ -278,7 +303,11 @@ test('Opening types share criterion revisions, enforce publication, retain histo
     .getByRole('cell')
     .nth(1)
     .click();
-  await expect(hiring).toHaveURL(typeUrl);
+  await expectScreen(
+    hiring,
+    typeUrl,
+    hiring.getByRole('region', { name: 'Definition', exact: true }),
+  );
 
   // A second independently authored type reuses the same revision, not a copied rubric.
   await hiring.getByRole('link', { name: '← Opening types', exact: true }).click();

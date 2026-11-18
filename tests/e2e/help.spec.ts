@@ -1,3 +1,4 @@
+import { expectAddress } from './readiness';
 import { expect, test } from '@playwright/test';
 import {
   helpOrigin,
@@ -42,7 +43,7 @@ test('global Help is public, searchable and reachable from every portal @smoke',
     await page.getByLabel('Search guides', { exact: true }).fill('planning window');
     await page.getByRole('link', { name: /^Your development roadmap/ }).click();
     await page.getByRole('link', { name: 'Choose a planning window', exact: true }).click();
-    await expect(page).toHaveURL(helpOrigin + '/growth/planning#help-dates');
+    await expectAddress(page, helpOrigin + '/growth/planning#help-dates');
     await expect(page.locator('#help-dates')).toBeInViewport();
     await page.reload();
     await expect(page.locator('#help-dates')).toBeInViewport();

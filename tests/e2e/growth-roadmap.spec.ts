@@ -1,3 +1,4 @@
+import { transitionTimeout } from './timeouts';
 import { test, expect, type APIResponse } from '@playwright/test';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -119,7 +120,7 @@ test('Personal roadmap keeps provisional sources, pinned skill work and retained
         }),
       );
       const page = await context.newPage();
-      page.setDefaultTimeout(15_000);
+      page.setDefaultTimeout(transitionTimeout);
       await page.goto(growthOrigin + root + '/roadmap');
       await page.getByRole('button', { name: 'Start roadmap', exact: true }).click();
       await page

@@ -1,3 +1,4 @@
+import { expectAddress } from './readiness';
 import { test, expect, type APIResponse } from '@playwright/test';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -126,8 +127,8 @@ test('Historical assessment keeps source text, scoped XP and corrections separat
       await skillEditor.getByRole('tab', { name: 'Experience', exact: true }).click();
       await expect(page.getByText('Active production use only', { exact: true })).toBeVisible();
       await expect(page.getByText('Claimed XP (if stated): 1.25', { exact: true })).toBeVisible();
-      await expect(page).toHaveURL(/tab=skills/);
-      await expect(page).toHaveURL(/skill=/);
+      await expectAddress(page, /tab=skills/);
+      await expectAddress(page, /skill=/);
       await skillEditor.getByRole('button', { name: 'Close', exact: true }).click();
       await page.getByRole('tab', { name: 'Conclusions', exact: true }).click();
       await page.getByText('Overall recommendation · Original PM', { exact: true }).click();

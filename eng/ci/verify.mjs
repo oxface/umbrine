@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -101,17 +101,28 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       reports: { type: 'string', default: '.artifacts/ci/browser-results' },
     },
   });
-  const plan = JSON.parse(readFileSync(values.plan, 'utf8'));
-  if (process.env.CI_JOB_RESULTS) verifyJobs(plan, JSON.parse(process.env.CI_JOB_RESULTS));
-  const reports = plan.testFiles.length
-    ? readdirSync(values.reports, { withFileTypes: true })
-        .filter((entry) => entry.isDirectory())
-        .map((entry) =>
-          JSON.parse(readFileSync(resolve(values.reports, entry.name, 'results.json'), 'utf8')),
-        )
-    : [];
-  const result = verifyBrowserResults(plan, reports);
-  const summary = JSON.stringify({ plan: plan.id, head: plan.head, ...result }, null, 2) + '\n';
+  let plan;
+  let result;
+  try {
+    plan = JSON.parse(readFileSync(values.plan, 'utf8'));
+    if (process.env.CI_JOB_RESULTS) verifyJobs(plan, JSON.parse(process.env.CI_JOB_RESULTS));
+    const reports = plan.testFiles.length
+      ? readdirSync(values.reports, { withFileTypes: true })
+          .filter((entry) => entry.isDirectory())
+          .map((entry) =>
+            JSON.parse(readFileSync(resolve(values.reports, entry.name, 'results.json'), 'utf8')),
+          )
+      : [];
+    result = { status: 'passed', ...verifyBrowserResults(plan, reports) };
+  } catch (error) {
+    result = { status: 'failed', error: error.message };
+    process.exitCode = 1;
+    console.error(error.message);
+  }
+
+  const summary =
+    JSON.stringify({ plan: plan?.id ?? null, head: plan?.head ?? null, ...result }, null, 2) + '\n';
+  mkdirSync(dirname(values.plan), { recursive: true });
   writeFileSync(resolve(dirname(values.plan), 'coverage.json'), summary);
   console.log(summary);
 }

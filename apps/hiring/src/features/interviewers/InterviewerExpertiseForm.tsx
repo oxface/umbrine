@@ -98,21 +98,29 @@ export function InterviewerExpertiseForm({
             <RefreshCwIcon aria-hidden="true" />
             {t(($) => $['expertise.reload'])}
           </Button>
-          {(editor.dirty || editor.pending || !!editor.error) && (
-            <SaveStatus
-              state={editor.error ? 'error' : editor.pending ? 'saving' : 'unsaved'}
-              label={common(
-                ($) =>
-                  $[
-                    editor.error
-                      ? 'feedback.requestFailed'
-                      : editor.pending
-                        ? 'activity.saving'
-                        : 'activity.unsaved'
-                  ],
-              )}
-            />
-          )}
+          <SaveStatus
+            state={
+              editor.error
+                ? 'error'
+                : editor.pending
+                  ? 'saving'
+                  : editor.dirty
+                    ? 'unsaved'
+                    : 'saved'
+            }
+            label={common(
+              ($) =>
+                $[
+                  editor.error
+                    ? 'feedback.requestFailed'
+                    : editor.pending
+                      ? 'activity.saving'
+                      : editor.dirty
+                        ? 'activity.unsaved'
+                        : 'activity.saved'
+                ],
+            )}
+          />
         </div>
       )}
     </div>

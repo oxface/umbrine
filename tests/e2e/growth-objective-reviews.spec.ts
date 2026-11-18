@@ -1,3 +1,4 @@
+import { expectScreen } from './readiness';
 import {
   test,
   expect,
@@ -15,7 +16,6 @@ import { fundOrganization } from './workforce';
 import type { components } from '../../packages/api-client/src/generated/api';
 type Schema = components['schemas'];
 const execute = promisify(execFile);
-test.use({ actionTimeout: 15_000 });
 async function body<T>(response: APIResponse): Promise<T> {
   expect(response.ok(), await response.text()).toBe(true);
   return response.json() as Promise<T>;
@@ -259,7 +259,11 @@ test('Objective agreement and completion retain partial findings through return 
       reviewerPage.getByRole('link', { name: objective.content.title, exact: true }),
     ).toBeVisible();
     await reviewerPage.getByRole('link', { name: objective.content.title, exact: true }).click();
-    await expect(reviewerPage).toHaveURL(new RegExp(`/reviews/${objective.slug}`));
+    await expectScreen(
+      reviewerPage,
+      new RegExp(`/reviews/${objective.slug}`),
+      reviewerPage.getByRole('tab', { name: 'Assessment', exact: true }),
+    );
     await expect(reviewerPage.getByRole('dialog')).toHaveCount(0);
     const review = reviewerPage.getByRole('main');
     await review.getByRole('tab', { name: 'Assessment', exact: true }).click();

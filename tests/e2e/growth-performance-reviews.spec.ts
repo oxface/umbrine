@@ -16,7 +16,6 @@ import { expectNoHorizontalOverflow } from './layout';
 import type { components } from '../../packages/api-client/src/generated/api';
 type Schema = components['schemas'];
 const execute = promisify(execFile);
-test.use({ actionTimeout: 15_000 });
 async function body<T>(response: APIResponse): Promise<T> {
   expect(response.ok(), await response.text()).toBe(true);
   return response.json() as Promise<T>;

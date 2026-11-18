@@ -1,3 +1,4 @@
+import { openPopup } from './readiness';
 import { organizationOrigin, personnelOrigin, hiringOrigin, growthOrigin } from './environment';
 import { expect, test } from '@playwright/test';
 import { register, signOut } from './identity';
@@ -50,7 +51,10 @@ test('Keycloak SSO restores a customer session through each portal without anoth
     const restored = await (await page.request.get('/api/session')).json();
     expect(restored.user.id).toBe(initial.user.id);
     expect((await context.cookies()).some((cookie) => cookie.name === '__Host-umbrine')).toBe(true);
-    await page.getByRole('button', { name: 'Apps', exact: true }).click();
+    await openPopup(
+      page.getByRole('button', { name: 'Apps', exact: true, includeHidden: true }),
+      page.getByRole('menu'),
+    );
     for (const [label, destination] of [
       ['Organization', organizationOrigin],
       ['Personnel', personnelOrigin],
@@ -62,9 +66,20 @@ test('Keycloak SSO restores a customer session through each portal without anoth
       if (label === application) await expect(item).toHaveAttribute('aria-current', 'page');
       else await expect(item).not.toHaveAttribute('aria-current', 'page');
     }
+    if (application === 'Organization') {
+      // Keep the closing Apps menu mounted while the Account menu opens below.
+      await page.addStyleTag({
+        content:
+          '[role="menu"][data-ending-style] { animation-duration: 2s !important; transition-duration: 2s !important; }',
+      });
+    }
     await page.keyboard.press('Escape');
   }
 
+  await expect(page.getByRole('menu', { name: 'Apps', exact: true })).toHaveAttribute(
+    'data-closed',
+    '',
+  );
   await signOut(page);
   await expect(page.getByRole('link', { name: 'Sign in or create an account' })).toBeVisible();
   await page.goto(personnelOrigin);

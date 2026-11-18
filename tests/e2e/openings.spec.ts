@@ -1,11 +1,10 @@
+import { expectScreen } from './readiness';
 import { expect, test } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 import { hiringOrigin } from './environment';
 import { register } from './identity';
 import { fundOrganization } from './workforce';
 import type { components } from '../../packages/api-client/src/generated/api';
-
-test.use({ actionTimeout: 15_000 });
 
 test('Opening preparation tailors selected revisions and applies private assistance on mobile', async ({
   page,
@@ -45,7 +44,11 @@ test('Opening preparation tailors selected revisions and applies private assista
 
   const hiring = await context.newPage();
   await hiring.goto(hiringOrigin);
-  await expect(hiring).toHaveURL(`${hiringOrigin}/organizations/${slug}/criteria`);
+  await expectScreen(
+    hiring,
+    `${hiringOrigin}/organizations/${slug}/criteria`,
+    hiring.getByRole('heading', { name: 'Assessment criteria', exact: true }),
+  );
   await fundOrganization(browser, slug);
   const session = (await (await hiring.request.get(`${hiringOrigin}/api/session`)).json()) as {
     csrfToken: string;
@@ -107,7 +110,11 @@ test('Opening preparation tailors selected revisions and applies private assista
   ).toBe(true);
   await hiring.goto(`${hiringOrigin}/organizations/${slug}/openings`);
   await hiring.getByRole('button', { name: 'New opening', exact: true }).click();
-  await expect(hiring).toHaveURL(/\/openings\/opening-[a-f0-9]+$/);
+  await expectScreen(
+    hiring,
+    /\/openings\/opening-[a-f0-9]+$/,
+    hiring.getByRole('region', { name: 'Definition', exact: true }),
+  );
   const openingSlug = new URL(hiring.url()).pathname.split('/').at(-1)!;
   const definition = hiring.getByRole('region', { name: 'Definition', exact: true });
   for (const label of ['Opening name', 'Description', 'Background notes']) {
@@ -283,7 +290,11 @@ test('Opening preparation tailors selected revisions and applies private assista
   await hiring.goto(`${hiringOrigin}/organizations/${slug}/openings`);
   await hiring.getByLabel('Search openings by name or code', { exact: true }).fill('EG4090');
   await hiring.getByRole('row', { name: /EG4090.*Backend engineer/ }).click();
-  await expect(hiring).toHaveURL(`${hiringOrigin}/organizations/${slug}/openings/eg4090`);
+  await expectScreen(
+    hiring,
+    `${hiringOrigin}/organizations/${slug}/openings/eg4090`,
+    hiring.getByLabel('Opening code', { exact: true }),
+  );
   await expect(hiring.getByLabel('Opening code', { exact: true })).toHaveValue('EG4090');
   expect((await hiring.request.get(`${prefix}/openings/eg4090/blueprint`)).ok()).toBe(true);
   await hiring.getByLabel('Opening code', { exact: true }).fill('EG4091');
@@ -325,7 +336,11 @@ test('Opening preparation tailors selected revisions and applies private assista
   await createCriterion('AI-augmented development');
   await hiring.goto(`${hiringOrigin}/organizations/${slug}/openings`);
   await hiring.getByRole('button', { name: 'New opening', exact: true }).click();
-  await expect(hiring).toHaveURL(/\/openings\/opening-[a-f0-9]+$/);
+  await expectScreen(
+    hiring,
+    /\/openings\/opening-[a-f0-9]+$/,
+    hiring.getByRole('region', { name: 'Definition', exact: true }),
+  );
   const inferredSlug = new URL(hiring.url()).pathname.split('/').at(-1)!;
   await hiring.getByLabel('Opening name', { exact: true }).fill('AI solutions engineer');
   await hiring
@@ -396,6 +411,10 @@ test('Opening preparation tailors selected revisions and applies private assista
     .getByRole('dialog', { name: 'AI Engineering', exact: true })
     .getByRole('link', { name: 'AI Engineering', exact: true })
     .click();
-  await expect(hiring).toHaveURL(`${hiringOrigin}/organizations/${slug}/criteria/${ai.slug}`);
+  await expectScreen(
+    hiring,
+    `${hiringOrigin}/organizations/${slug}/criteria/${ai.slug}`,
+    hiring.getByLabel('Criterion name', { exact: true }),
+  );
   await expect(hiring.getByLabel('Criterion name', { exact: true })).toHaveValue('AI Engineering');
 });

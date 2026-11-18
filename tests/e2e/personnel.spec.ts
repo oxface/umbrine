@@ -1,3 +1,4 @@
+import { openPopup } from './readiness';
 import { organizationOrigin, personnelOrigin } from './environment';
 import { expect, test } from '@playwright/test';
 import { register, signOut } from './identity';
@@ -47,7 +48,10 @@ test('explicit Personnel grants, pre-account drafts, queued autosave, applicatio
     await manage.check();
     await expect(manage).toBeChecked();
     await expect(manage).toBeEnabled();
-    await administrator.getByRole('button', { name: 'Apps', exact: true }).click();
+    await openPopup(
+      administrator.getByRole('button', { name: 'Apps', exact: true, includeHidden: true }),
+      administrator.getByRole('menu'),
+    );
     const personnelLink = administrator.getByRole('menuitem', { name: 'Personnel', exact: true });
     await casey.goto((await personnelLink.getAttribute('href'))!);
     await administrator.keyboard.press('Escape');
