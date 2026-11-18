@@ -214,6 +214,9 @@ jobs:
           export SSL_CERT_DIR="$HOME/.aspnet/dev-certs/trust:${SSL_CERT_DIR:-/etc/ssl/certs}"
           dotnet dev-certs https --trust
           echo "SSL_CERT_DIR=$SSL_CERT_DIR" >> "$GITHUB_ENV"
+      - name: Prepare Aspire runtime for hosted evaluations
+        if: needs.changes.outputs.backend == 'true' && github.event_name != 'push'
+        run: dotnet msbuild orchestration/evals/Umbrine.Evals.AppHost.csproj -target:ResolveAspireCliBundlePaths -property:Configuration=Release -getProperty:DcpDir -m:1
       - name: Verify hosted offline evaluations
         if: needs.changes.outputs.backend == 'true' && github.event_name != 'push'
         run: pnpm evals:offline:aspire --configuration Release --no-build
@@ -266,6 +269,8 @@ jobs:
             exit 1
           }
           tar --extract --gzip --file "$archive" --no-same-owner
+      - name: Prepare Aspire runtime for browser journeys
+        run: dotnet msbuild orchestration/e2e/Umbrine.E2E.AppHost.csproj -target:ResolveAspireCliBundlePaths -property:Configuration=Release -getProperty:DcpDir -m:1
       - name: Trust development HTTPS certificate
         run: |
           sudo apt-get update

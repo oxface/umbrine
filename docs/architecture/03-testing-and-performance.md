@@ -129,6 +129,9 @@ without another zip layer and fail on a digest mismatch. Consumers download the 
 artifact ID within the same workflow run, revision, runner image and pinned SDK. A checkout-path
 check precedes extraction because Aspire generates project paths into compiled metadata. Every consumer still does
 locked NuGet restore, so a package-download cache miss does not make the artifact unusable.
+Hosted-test consumers also run the selected AppHost's `ResolveAspireCliBundlePaths` MSBuild target
+before execution. This prepares DCP and the Aspire bundle through the pinned SDK without compiling;
+`--no-build` cannot install these runtime dependencies, which live outside project outputs.
 The foundation gate requires a successful selected build, including on backend-only runs.
 Build artifacts are retained for one day and shared only within their producing workflow run.
 Nx result caching stays local; this handoff does not replay test outcomes or transfer `.nx` caches.
