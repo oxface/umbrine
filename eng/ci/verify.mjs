@@ -5,8 +5,13 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
 export function verifyJobs(plan, jobs) {
-  for (const name of ['changes', 'checks'])
-    assert.equal(jobs[name]?.result, 'success', `${name} must succeed`);
+  assert.equal(jobs.changes?.result, 'success', 'changes must succeed');
+  assert.equal(
+    jobs.build?.result,
+    plan.backend || plan.testFiles.length ? 'success' : 'skipped',
+    'Selected Release build must succeed',
+  );
+  assert.equal(jobs.checks?.result, 'success', 'checks must succeed');
   assert.equal(
     jobs.browsers?.result,
     plan.testFiles.length ? 'success' : 'skipped',

@@ -90,17 +90,19 @@ is accepted; a frontend package graph alone cannot prove those changes independe
 Repository checks always run. Backend selection retains locked restore, serialized Release build,
 generated-client drift, C# formatting, unit/architecture/PostgreSQL suites and deterministic
 offline evaluations. Hosted offline evaluations remain disabled for post-merge pushes.
-Portal-only changes skip those backend test suites; browser batches still build the complete
-native host they execute. Frontend checks follow declared workspace dependencies, and global
+Portal-only changes skip those backend test suites; browser batches still execute the complete
+native host. Frontend checks follow declared workspace dependencies, and global
 inputs select all packages. NuGet/pnpm download caches remain; test outcomes are never replayed.
 
 Nx runs the existing frontend package scripts through `pnpm check:web`, `pnpm build:web` and
 the CI web runner. Frontend target discovery is scoped to `apps/` and `packages/`; it cannot
-accidentally include backend compilation. The initial configuration
-caches only package `check` tasks locally; inputs include transitive workspace source, shared
-configuration, the dependency lock and Node/pnpm versions. Generated route trees are declared
-outputs rather than source inputs, so a cache hit restores them. Vite builds, route-only generation,
-backend tasks, browser journeys and evaluations remain uncached. Execution defaults to one task
+accidentally include backend compilation. Package `check` and Vite `build` tasks cache locally;
+inputs include transitive workspace source, shared configuration, the dependency lock, Node/pnpm
+versions and OS/architecture. Build inputs also include dotenv files, including ignored local
+files, and a fingerprint of public `VITE_*` variables and build environment settings. Cache hits
+restore generated route trees and production `dist` outputs. Generated route trees are excluded
+from source inputs. Route-only generation, backend tasks, browser journeys and evaluations remain
+uncached. Execution defaults to one task
 at a time, without a background daemon or Nx Cloud. The root command scripts are excluded from
 Nx discovery so backend and hosted commands cannot inherit frontend cache settings.
 
@@ -113,9 +115,23 @@ The official `@nx/dotnet` plugin discovers .NET projects, references, SDK/import
 targets. Its compilation targets are named `compile` and `compile:release`; all use `-m:1`, run
 serially and remain uncached. `pnpm build:dotnet` runs the whole Release solution through the
 `repository:build-dotnet` target. SDK setup and locked NuGet restore precede the frozen pnpm
-install and Nx discovery in each CI execution job: test-project detection needs restored imports.
+install and Nx discovery in each CI graph execution job: test-project detection needs restored imports.
 Frontend-only changes still skip backend build/test suites, while their graph discovery needs
 the .NET SDK and restore. Aspire continues to own runtime resources, readiness, endpoints and cleanup.
+
+CI builds Release binaries once per workflow run when backend checks or browser journeys are
+selected. Backend coverage builds the full solution; browser-only coverage builds the AppHost test
+project and its dependencies. Checks and browser jobs restore that run's artifact and execute native
+commands with `--no-build`. The archive contains project `bin/Release` and `obj` directories and
+generated OpenAPI documents needed for the client drift check; tar
+preserves executable permissions and links. Official GitHub artifact actions transfer the archive
+without another zip layer and fail on a digest mismatch. Consumers download the producer's exact
+artifact ID within the same workflow run, revision, runner image and pinned SDK. A checkout-path
+check precedes extraction because Aspire generates project paths into compiled metadata. Every consumer still does
+locked NuGet restore, so a package-download cache miss does not make the artifact unusable.
+The foundation gate requires a successful selected build, including on backend-only runs.
+Build artifacts are retained for one day and shared only within their producing workflow run.
+Nx result caching stays local; this handoff does not replay test outcomes or transfer `.nx` caches.
 
 `eng/ci/selection.mjs` is the single coverage selector. Nx supplies the frontend project graph;
 journey capabilities and conservative coverage overrides determine which complete files run.

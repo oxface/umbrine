@@ -39,6 +39,12 @@
       "{workspaceRoot}/vendor/**/*"
     ],
     "default": ["{projectRoot}/**/*", "!{projectRoot}/src/routeTree.gen.ts", "workspace"],
+    "frontendBuild": [
+      "default",
+      { "fileset": "{projectRoot}/.env*", "includeIgnored": true },
+      "{workspaceRoot}/eng/ci/frontend-environment.mjs",
+      { "runtime": "node eng/ci/frontend-environment.mjs" }
+    ],
     "workspace": [
       "{workspaceRoot}/package.json",
       "{workspaceRoot}/pnpm-lock.yaml",
@@ -46,7 +52,8 @@
       "{workspaceRoot}/nx.json",
       "{workspaceRoot}/.editorconfig",
       { "runtime": "node --version" },
-      { "runtime": "pnpm --version" }
+      { "runtime": "pnpm --version" },
+      { "runtime": "node -p \"JSON.stringify([process.platform, process.arch])\"" }
     ]
   },
   "targetDefaults": {
@@ -61,8 +68,9 @@
     "build": [
       {
         "filter": { "executor": "nx:run-script" },
-        "cache": false,
-        "inputs": ["default", "^default"]
+        "cache": true,
+        "inputs": ["frontendBuild", "^default"],
+        "outputs": ["{projectRoot}/dist", "{projectRoot}/src/routeTree.gen.ts"]
       }
     ],
     "compile*": [

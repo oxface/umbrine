@@ -71,9 +71,65 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
 
+  build:
+    name: Build selected Release binaries
+    outputs:
+      artifact: ${{ steps.release.outputs.artifact-id }}
+    needs: changes
+    if: needs.changes.outputs.backend == 'true' || needs.changes.outputs.browser == 'true'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24.21.0
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: '**/packages.lock.json'
+      - run: node eng/prepare-gloaming.mjs
+      - run: dotnet restore Umbrine.slnx --locked-mode --disable-parallel
+      - name: Build the full solution
+        if: needs.changes.outputs.backend == 'true'
+        run: dotnet build Umbrine.slnx --no-restore --configuration Release -m:1
+      - name: Build the browser host
+        if: needs.changes.outputs.backend != 'true'
+        run: dotnet build tests/Umbrine.AppHostTests/Umbrine.AppHostTests.csproj --no-restore --configuration Release -m:1
+      - name: Archive Release outputs
+        run: |
+          mkdir -p .artifacts/ci
+          printf '%s\n' "$GITHUB_WORKSPACE" > .artifacts/ci/build-workspace.txt
+          outputs=(.artifacts/openapi .artifacts/ci/build-workspace.txt)
+          release_outputs=0
+          while IFS= read -r -d '' project; do
+            directory="$(dirname "$project")"
+            if [[ -d "$directory/bin/Release" ]]; then
+              outputs+=("$directory/bin/Release")
+              release_outputs=$((release_outputs + 1))
+            fi
+            if [[ -d "$directory/obj" ]]; then outputs+=("$directory/obj"); fi
+          done < <(git ls-files --cached --others --exclude-standard -z -- '*.csproj')
+          test "$release_outputs" -gt 0
+          test -s .artifacts/openapi/umbrine.json
+          test -s .artifacts/openapi/operator.json
+          printf '%s\0' "${outputs[@]}" | sort -zu | \
+            tar --create --gzip --file .artifacts/ci/dotnet-release.tar.gz --null --files-from -
+      - uses: actions/upload-artifact@v7
+        id: release
+        with:
+          path: .artifacts/ci/dotnet-release.tar.gz
+          archive: false
+          if-no-files-found: error
+          retention-days: 1
+
   checks:
     name: Repository and selected checks
-    needs: changes
+    needs: [changes, build]
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'skipped') }}
     runs-on: ubuntu-26.04
     timeout-minutes: 40
     services:
@@ -124,7 +180,21 @@ jobs:
         if: needs.changes.outputs.backend == 'true'
       - run: pnpm format:dotnet:check
         if: needs.changes.outputs.backend == 'true'
-      - run: dotnet build Umbrine.slnx --no-restore --configuration Release -m:1
+      - uses: actions/download-artifact@v8
+        if: needs.changes.outputs.backend == 'true'
+        with:
+          artifact-ids: ${{ needs.build.outputs.artifact }}
+          path: .artifacts/ci/dotnet-build/
+          skip-decompress: true
+          digest-mismatch: error
+      - name: Restore Release outputs
+        run: |
+          archive=.artifacts/ci/dotnet-build/dotnet-release.tar.gz
+          test "$(tar --extract --gzip --to-stdout --file "$archive" .artifacts/ci/build-workspace.txt)" = "$GITHUB_WORKSPACE" || {
+            echo '::error::Release outputs require the same checkout path as the build job.'
+            exit 1
+          }
+          tar --extract --gzip --file "$archive" --no-same-owner
         if: needs.changes.outputs.backend == 'true'
       - run: pnpm generate:api:check
         if: needs.changes.outputs.backend == 'true'
@@ -153,7 +223,7 @@ jobs:
 
   browsers:
     name: Browser batch ${{ matrix.id }}
-    needs: changes
+    needs: [changes, build]
     if: needs.changes.outputs.browser == 'true'
     strategy:
       fail-fast: false
@@ -182,7 +252,20 @@ jobs:
       - run: node eng/prepare-gloaming.mjs
       - run: dotnet restore Umbrine.slnx --locked-mode --disable-parallel
       - run: pnpm install --frozen-lockfile
-      - run: dotnet build tests/Umbrine.AppHostTests/Umbrine.AppHostTests.csproj --no-restore --configuration Release -m:1
+      - uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ needs.build.outputs.artifact }}
+          path: .artifacts/ci/dotnet-build/
+          skip-decompress: true
+          digest-mismatch: error
+      - name: Restore Release outputs
+        run: |
+          archive=.artifacts/ci/dotnet-build/dotnet-release.tar.gz
+          test "$(tar --extract --gzip --to-stdout --file "$archive" .artifacts/ci/build-workspace.txt)" = "$GITHUB_WORKSPACE" || {
+            echo '::error::Release outputs require the same checkout path as the build job.'
+            exit 1
+          }
+          tar --extract --gzip --file "$archive" --no-same-owner
       - name: Trust development HTTPS certificate
         run: |
           sudo apt-get update
@@ -224,7 +307,7 @@ jobs:
             test-results/
 
   foundation:
-    needs: [changes, checks, browsers]
+    needs: [changes, build, checks, browsers]
     if: always()
     runs-on: ubuntu-26.04
     timeout-minutes: 5
