@@ -12,8 +12,20 @@ const plan = {
   testFiles: ['tests/e2e/a.spec.ts', 'tests/e2e/b.spec.ts'],
   matrix: {
     include: [
-      { id: '1', shard: '1/2' },
-      { id: '2', shard: '2/2' },
+      {
+        id: 'common',
+        group: 'common',
+        shard: '1/1',
+        testList: 'lists/common.txt',
+        testFiles: ['tests/e2e/a.spec.ts'],
+      },
+      {
+        id: 'hiring',
+        group: 'hiring',
+        shard: '1/1',
+        testList: 'lists/hiring.txt',
+        testFiles: ['tests/e2e/b.spec.ts'],
+      },
     ],
   },
 };
@@ -22,8 +34,16 @@ const report = (file, current) => ({
     workers: 1,
     forbidOnly: true,
     projects: [{ retries: 0, repeatEach: 1 }],
-    shard: { current, total: 2 },
-    metadata: { environment: { revision: plan.head, selection: { ciPlan: plan.id } } },
+    shard: { current: 1, total: 1 },
+    metadata: {
+      environment: {
+        revision: plan.head,
+        selection: {
+          ciPlan: plan.id,
+          arguments: ['test', '--test-list', plan.matrix.include[current - 1].testList],
+        },
+      },
+    },
   },
   errors: [],
   suites: [
@@ -48,7 +68,7 @@ const report = (file, current) => ({
 });
 const reports = () => [report('a.spec.ts', 1), report('b.spec.ts', 2)];
 
-void test('all planned shards reconcile complete passing cases', () => {
+void test('named groups with identical shard numbers reconcile complete passing cases', () => {
   assert.deepEqual(verifyBrowserResults(plan, reports()), { files: 2, tests: 2, batches: 2 });
 });
 
@@ -56,7 +76,7 @@ void test('missing, duplicate, unrelated and stale batch reports cannot produce 
   assert.throws(() => verifyBrowserResults(plan, [report('a.spec.ts', 1)]), /Every planned/);
   assert.throws(
     () => verifyBrowserResults(plan, [report('a.spec.ts', 1), report('b.spec.ts', 1)]),
-    /Duplicate browser shard/,
+    /Duplicate browser batch/,
   );
   assert.throws(
     () => verifyBrowserResults(plan, [report('a.spec.ts', 1), report('other.spec.ts', 2)]),
@@ -64,7 +84,7 @@ void test('missing, duplicate, unrelated and stale batch reports cannot produce 
   );
   assert.throws(
     () => verifyBrowserResults(plan, [report('a.spec.ts', 1), report('a.spec.ts', 2)]),
-    /Duplicate browser test/,
+    /Unplanned browser/,
   );
   for (const field of ['ciPlan', 'revision']) {
     const values = reports();
@@ -72,6 +92,48 @@ void test('missing, duplicate, unrelated and stale batch reports cannot produce 
     else values[1].config.metadata.environment.revision = 'old';
     assert.throws(() => verifyBrowserResults(plan, values), /another/);
   }
+});
+
+void test('group identity rejects swapped, missing and unknown test lists', () => {
+  const swapped = reports();
+  swapped[0].config.metadata.environment.selection.arguments[2] = 'lists/hiring.txt';
+  swapped[1].config.metadata.environment.selection.arguments[2] = 'lists/common.txt';
+  assert.throws(() => verifyBrowserResults(plan, swapped), /Unplanned browser/);
+  for (const arguments_ of [[], ['--test-list', 'unknown.txt']]) {
+    const values = reports();
+    values[0].config.metadata.environment.selection.arguments = arguments_;
+    assert.throws(() => verifyBrowserResults(plan, values), /planned test list|Unexpected browser/);
+  }
+});
+
+void test('shards within a group cannot replay the same test or overlap another group', () => {
+  const sharded = {
+    ...plan,
+    matrix: {
+      include: [1, 2].map((index) => ({
+        id: `hiring-${index}`,
+        group: 'hiring',
+        shard: `${index}/2`,
+        testList: 'lists/hiring.txt',
+        testFiles: plan.testFiles,
+      })),
+    },
+  };
+  const values = reports();
+  for (const [index, value] of values.entries()) {
+    value.config.shard = { current: index + 1, total: 2 };
+    value.config.metadata.environment.selection.arguments = [
+      'test',
+      '--test-list',
+      'lists/hiring.txt',
+    ];
+  }
+  assert.deepEqual(verifyBrowserResults(sharded, values), { files: 2, tests: 2, batches: 2 });
+  values[1].suites = values[0].suites;
+  assert.throws(() => verifyBrowserResults(sharded, values), /Duplicate browser test/);
+  const overlapping = structuredClone(plan);
+  overlapping.matrix.include[1].testFiles.push(plan.testFiles[0]);
+  assert.throws(() => verifyBrowserResults(overlapping, reports()), /multiple groups/);
 });
 
 void test('interrupted, skipped, expected-failing and retried cases are not passing coverage', () => {
@@ -91,6 +153,9 @@ void test('interrupted, skipped, expected-failing and retried cases are not pass
     },
     (value) => {
       value.config.workers = 2;
+    },
+    (value) => {
+      value.config.metadata.environment.selection.arguments.push('--grep', '@smoke');
     },
   ];
   for (const mutate of mutations) {

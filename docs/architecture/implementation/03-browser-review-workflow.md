@@ -54,7 +54,12 @@ published revisions. It never writes account or permission tables directly. Reru
 without deleting or rewriting existing records; stopping this nonpersistent host discards its data.
 
 Prepared state and `ready.json` live under `.artifacts/browser-review/e2e/`. Each actor has a
-separate session. The opener prints its named Playwright CLI session, for example:
+separate session. Automated domain journeys can set `UMBRINE_REVIEW_FIXTURE_PORTAL` to a customer
+portal (`organization`, `personnel`, `hiring` or `growth`). This keeps real Keycloak authentication,
+returns to the chosen BFF's `/api/session` endpoint and seeds all customer APIs through that BFF,
+without loading unrelated portal UIs. `ready.json` records this mode. Interactive setup defaults
+to the full portal sign-in contract, which the common browser-review journey also verifies.
+The opener prints its named Playwright CLI session, for example:
 
 ```bash
 pnpm exec playwright cli -s=umbrine-e2e-owner snapshot

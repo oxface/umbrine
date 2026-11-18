@@ -14,7 +14,15 @@ const origins = Object.fromEntries(
   ]),
 );
 const identityOrigin = origin(process.env.UMBRINE_REVIEW_IDENTITY_ORIGIN);
-await verifyEnvironment(origins);
+const fixturePortal = process.env.UMBRINE_REVIEW_FIXTURE_PORTAL;
+if (fixturePortal && !Object.hasOwn(origins, fixturePortal))
+  throw new Error('Unknown fixture authentication portal.');
+// All customer API routes are hosted by the same BFF. Domain fixtures need its real OIDC
+// session and APIs; the common browser-review journey retains the full portal sign-in contract.
+const apiOrigins = fixturePortal
+  ? Object.fromEntries(Object.keys(origins).map((name) => [name, origins[fixturePortal]]))
+  : origins;
+await verifyEnvironment(apiOrigins);
 const browser = await chromium.launch();
 let phase = 'sign-in';
 try {
@@ -34,12 +42,13 @@ try {
       identityOrigin,
       user.username,
       user.credentials[0].value,
+      fixturePortal,
     );
   }
   phase = 'workspace preparation';
   const organizationSlug = await seedWorkspace(
     actors,
-    origins,
+    apiOrigins,
     process.env.UMBRINE_REVIEW_ORGANIZATION_NAME,
   );
   phase = 'private session storage';
@@ -51,6 +60,7 @@ try {
   }
   await privateJson(join(directory, 'ready.json'), {
     profile: 'e2e',
+    fixturePortal: fixturePortal || null,
     origins,
     identityOrigin,
     sessions,

@@ -27,7 +27,26 @@ export function verifyBrowserResults(plan, reports) {
   );
   const files = new Set();
   const tests = new Set();
-  const shards = new Set();
+  const batches = new Set();
+  const owners = new Map();
+  const ids = new Set();
+  for (const batch of plan.matrix.include) {
+    assert(!ids.has(batch.id), 'Duplicate planned browser batch');
+    ids.add(batch.id);
+    assert(typeof batch.testList === 'string', 'Missing planned browser test list');
+    for (const file of batch.testFiles) {
+      assert(
+        !owners.has(file) || owners.get(file) === batch.group,
+        'Browser file belongs to multiple groups',
+      );
+      owners.set(file, batch.group);
+    }
+  }
+  assert.deepEqual(
+    [...owners.keys()].sort((left, right) => left.localeCompare(right)),
+    [...plan.testFiles].sort((left, right) => left.localeCompare(right)),
+    'Browser groups must cover the complete selection',
+  );
   for (const report of reports) {
     assert.equal(
       report.config.metadata.environment.selection.ciPlan,
@@ -46,13 +65,23 @@ export function verifyBrowserResults(plan, reports) {
       assert.equal(project.repeatEach, 1, 'Browser batches must not repeat tests');
     }
     assert.equal(report.errors?.length ?? 0, 0, 'Browser suite did not complete');
-    const { current, total } = report.config.shard;
+    const arguments_ = report.config.metadata.environment.selection.arguments ?? [];
     assert(
-      plan.matrix.include.some((batch) => batch.shard === `${current}/${total}`),
-      'Unexpected browser shard',
+      !arguments_.some((value) => /^--grep(?:-invert)?(?:=|$)/.test(value)),
+      'Browser batches must not filter cases within selected files',
     );
-    assert(!shards.has(current), 'Duplicate browser shard');
-    shards.add(current);
+    const lists = arguments_.flatMap((value, index) =>
+      value === '--test-list' ? [arguments_[index + 1]] : [],
+    );
+    assert.equal(lists.length, 1, 'Browser batch must use its planned test list');
+    const { current, total } = report.config.shard ?? {};
+    const batch = plan.matrix.include.find(
+      (value) =>
+        value.testList === lists[0]?.replaceAll('\\', '/') && value.shard === `${current}/${total}`,
+    );
+    assert(batch, 'Unexpected browser batch or shard');
+    assert(!batches.has(batch.id), 'Duplicate browser batch');
+    batches.add(batch.id);
 
     const visit = (suites) => {
       for (const suite of suites) {
@@ -62,7 +91,7 @@ export function verifyBrowserResults(plan, reports) {
             .split('/tests/e2e/')
             .at(-1)
             .replace(/^tests\/e2e\//, '')}`;
-          assert(plan.testFiles.includes(file), `Unplanned browser file: ${file}`);
+          assert(batch.testFiles.includes(file), `Unplanned browser file in ${batch.id}: ${file}`);
           assert(spec.tests.length > 0, `No cases in ${file}`);
           files.add(file);
           for (const test of spec.tests) {
