@@ -1,3 +1,4 @@
+import { expectAddress } from './readiness';
 import { expect, type Browser, type Page } from '@playwright/test';
 import { operatorOrigin } from './environment';
 import { password } from './identity';
@@ -5,7 +6,7 @@ import { password } from './identity';
 export async function signInWorkforce(page: Page, username = 'workforce-admin') {
   await page.goto(operatorOrigin);
   await page.getByRole('button', { name: 'Sign in with workforce account', exact: true }).click();
-  await expect(page).toHaveURL(/\/realms\/umbrine-workforce\//);
+  await expectAddress(page, /\/realms\/umbrine-workforce\//);
   await page.getByLabel('Username', { exact: false }).fill(username);
   await page.locator('#password').fill(password);
   await page.getByRole('button', { name: 'Sign In', exact: true }).click();

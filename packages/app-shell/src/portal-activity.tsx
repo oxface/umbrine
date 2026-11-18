@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { useIsFetching, useIsMutating } from '@tanstack/react-query';
+import { useRouterState } from '@tanstack/react-router';
 import { useTranslation } from '@umbrine/i18n';
 import { useHasUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
 import { CheckIcon, LoaderCircleIcon, PencilLineIcon } from 'lucide-react';
@@ -53,18 +54,23 @@ export function PortalActivityIndicator() {
   // Background refreshes keep their existing content and should not announce page loading.
   const fetching = useIsFetching({ predicate: (query) => query.state.data === undefined });
   const unsaved = useHasUnsavedChanges();
-  const busy = saving + working + activity.jobs > 0 || (!unsaved && fetching > 0);
-  const state = saving
-    ? 'saving'
-    : working || activity.jobs
-      ? 'working'
-      : unsaved
-        ? 'unsaved'
-        : fetching
-          ? 'loading'
-          : activity.saved
-            ? 'saved'
-            : 'idle';
+  const navigating = useRouterState({
+    select: (state) => state.isLoading || state.status === 'pending',
+  });
+  const busy = navigating || saving + working + activity.jobs > 0 || (!unsaved && fetching > 0);
+  const state = navigating
+    ? 'loading'
+    : saving
+      ? 'saving'
+      : working || activity.jobs
+        ? 'working'
+        : unsaved
+          ? 'unsaved'
+          : fetching
+            ? 'loading'
+            : activity.saved
+              ? 'saved'
+              : 'idle';
   const label =
     state === 'saving'
       ? t(($) => $['activity.saving'])

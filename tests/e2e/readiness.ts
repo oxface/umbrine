@@ -1,0 +1,52 @@
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { transitionTimeout } from './timeouts';
+
+/** A destination needs a settled route and a semantic landmark, not just its address. */
+export async function expectScreen(page: Page, url: string | RegExp, landmark: Locator) {
+  await test.step(`Screen ready: ${url}`, async () => {
+    const deadline = Date.now() + transitionTimeout;
+    const remaining = () => Math.max(1, deadline - Date.now());
+    await expect(page).toHaveURL(url, { timeout: remaining() });
+    const destination = new URL(page.url());
+    const main = page.getByRole('main');
+    await expect(main).toHaveAttribute('data-route', destination.pathname + destination.search, {
+      timeout: remaining(),
+    });
+    await expect(main).toHaveAttribute('aria-busy', 'false', { timeout: remaining() });
+    await expect(landmark).toBeVisible({ timeout: remaining() });
+  });
+}
+
+/** For address-only behavior: external identity pages, anchors and prevented navigation. */
+export async function expectAddress(page: Page, url: string | RegExp) {
+  await expect(page).toHaveURL(url, { timeout: transitionTimeout });
+}
+
+/** Scope this to the editor whose acknowledged save permits the next action. */
+export async function expectSaved(editor: Locator) {
+  await expect(editor.getByRole('status').and(editor.locator('[data-save-state]'))).toHaveAttribute(
+    'data-save-state',
+    'saved',
+    { timeout: transitionTimeout },
+  );
+}
+
+export async function openPopup(trigger: Locator, popup: Locator) {
+  await trigger.click();
+  await expect(trigger).toHaveAttribute('aria-expanded', 'true', { timeout: transitionTimeout });
+  await expect(await controlledPopup(trigger, popup)).toBeVisible({ timeout: transitionTimeout });
+}
+
+export async function closePopup(trigger: Locator, popup: Locator) {
+  const controlled = await controlledPopup(trigger, popup);
+  await controlled.press('Escape');
+  await expect(controlled).toBeHidden({ timeout: transitionTimeout });
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false', { timeout: transitionTimeout });
+}
+
+async function controlledPopup(trigger: Locator, popup: Locator) {
+  await expect(trigger).toHaveAttribute('aria-controls', /\S+/, { timeout: transitionTimeout });
+  const id = await trigger.getAttribute('aria-controls');
+  // A previous popup can remain visible during its exit animation.
+  return popup.and(trigger.page().locator(`[id=${JSON.stringify(id)}]`));
+}

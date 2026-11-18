@@ -1,3 +1,4 @@
+import { expectAddress, expectScreen } from './readiness';
 import { expect, test } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 import { hiringOrigin } from './environment';
@@ -8,7 +9,6 @@ import type { components } from '../../packages/api-client/src/generated/api';
 type Criterion = components['schemas']['CriterionDetail'];
 type ContentItem = components['schemas']['InterviewContentDetail'];
 type Batch = components['schemas']['InterviewContentBatch'];
-test.use({ actionTimeout: 15000 });
 
 test('Criterion content library creates reviewed batches, remembers personal exclusions and safely removes or archives content @smoke', async ({
   page,
@@ -86,7 +86,11 @@ test('Criterion content library creates reviewed batches, remembers personal exc
   await expect(hiring.getByRole('columnheader', { name: 'Questions', exact: true })).toBeVisible();
   await expect(hiring.getByRole('columnheader', { name: 'Exercises', exact: true })).toBeVisible();
   await hiring.getByRole('link', { name: 'HTTP APIs', exact: true }).click();
-  await expect(hiring).toHaveURL(new RegExp(`/interview-content/criteria/${criterion.slug}$`));
+  await expectScreen(
+    hiring,
+    new RegExp(`/interview-content/criteria/${criterion.slug}$`),
+    hiring.getByRole('tab', { name: 'Draft several items', exact: true }),
+  );
   // Exercise creation against a real slow response rather than relying on local server speed.
   const creationRoute = new RegExp(`/api/organizations/${slug}/hiring/interview-content(?:\\?|$)`);
   let delayedCreation = false;
@@ -134,7 +138,11 @@ test('Criterion content library creates reviewed batches, remembers personal exc
     .getByRole('alertdialog', { name: 'Remove content', exact: true })
     .getByRole('button', { name: 'Remove content', exact: true })
     .click();
-  await expect(hiring).toHaveURL(new RegExp(`/interview-content/all$`));
+  await expectScreen(
+    hiring,
+    new RegExp(`/interview-content/all$`),
+    hiring.getByRole('button', { name: 'New question', exact: true }),
+  );
   expect((await hiring.request.get(`${root}/interview-content/${itemSlug}`)).status()).toBe(404);
   await hiring.goto(`${libraryUrl}/criteria/${criterion.slug}`);
   await hiring.getByRole('tab', { name: 'Draft several items', exact: true }).click();
@@ -166,7 +174,11 @@ test('Criterion content library creates reviewed batches, remembers personal exc
     `/organizations/${slug}/interview-content/criteria/${criterion.slug}`,
   );
   await returnLink.click();
-  await expect(hiring).toHaveURL(`${libraryUrl}/criteria/${criterion.slug}`);
+  await expectScreen(
+    hiring,
+    `${libraryUrl}/criteria/${criterion.slug}`,
+    hiring.getByRole('tab', { name: 'Draft several items', exact: true }),
+  );
   await hiring.getByRole('tab', { name: 'Draft several items', exact: true }).click();
 
   const review = hiring.getByRole('region', { name: 'Created drafts', exact: true });
@@ -222,7 +234,7 @@ test('Criterion content library creates reviewed batches, remembers personal exc
   await expect(
     review.getByRole('button', { name: 'Publish selected drafts', exact: true }),
   ).toBeDisabled();
-  await expect(hiring).toHaveURL(`${libraryUrl}/criteria/${criterion.slug}`);
+  await expectAddress(hiring, `${libraryUrl}/criteria/${criterion.slug}`);
   await hiring.setViewportSize({ width: 390, height: 844 });
   await expect(review).toBeVisible();
   expect(await hiring.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(

@@ -1,3 +1,4 @@
+import { transitionTimeout } from './timeouts';
 import { test, expect, type APIResponse, type Locator } from '@playwright/test';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -132,7 +133,7 @@ test('Planning assistants keep baseline suggestions provisional, selectively add
         }),
       );
       const page = await context.newPage();
-      page.setDefaultTimeout(15_000);
+      page.setDefaultTimeout(transitionTimeout);
       await page.goto(growthOrigin + root + '/roadmap');
       await page.getByRole('tab', { name: 'Starting levels', exact: false }).click();
       await page.getByRole('button', { name: 'Draft starting levels', exact: true }).click();

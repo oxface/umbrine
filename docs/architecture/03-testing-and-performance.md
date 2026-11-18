@@ -156,7 +156,11 @@ Each batch retains its own JSON report and HTML/trace diagnostics. The final gat
 planned shard exactly once, matching plan/revision metadata, all selected files, no duplicate
 cases, no skipped/failed/expected-failing cases, and one passing attempt per case. It publishes
 `ci-coverage` separately from the native reports. Run `pnpm test:ci` for selection/gate regression
-checks and `pnpm ci:verify` to reconcile locally retained batch results.
+checks and `pnpm ci:verify` to reconcile locally retained batch results. When the verifier runs,
+it writes a fresh `coverage.json` with `status: passed` or `status: failed`; failed jobs, missing
+reports and invalid input still exit unsuccessfully. Artifact upload runs only when that file
+exists, so failures before verification preserve their original error without a missing-file
+upload error.
 
 Repository and browser jobs each have a forty-minute budget. The hosted browser test has a thirty-five-minute overall
 deadline, including its three-minute startup deadline. Playwright uses the same defaults locally
@@ -169,6 +173,25 @@ Individual UI assertions retain a five-second budget. Longer business journeys d
 explicit test timeout. Diagnose a whole-test timeout against total journey work and an assertion
 timeout against the awaited state; keep individual journey budgets separate from the suite deadline
 and retain zero retries.
+
+Use `expectScreen(page, destination, landmark)` from `tests/e2e/readiness.ts` after navigation.
+It gives the transition one fifteen-second budget for its address, the shared shell's resolved
+route and idle state, and a visible destination landmark. The shell's `main` exposes `data-route`
+and `aria-busy`; a lazy route can leave the old screen visible after the address changes. Initial
+data readiness still needs a feature-owned landmark. Background polling is not a readiness signal.
+Use `expectAddress` only for address behavior itself, such as an identity redirect, an anchor or
+prevented navigation. Actions and document navigation use the same central transition budget;
+content assertions remain at five seconds.
+
+Before leaving an edited form, use `expectSaved(editor)` when the next action requires save
+acknowledgement. It checks the scoped `SaveStatus` state, including autosave completion; an API
+response or disabled save button alone does not establish that the editor acknowledged it.
+Use `openPopup` and `closePopup` for shared menus and navigation sheets so assertions about their
+contents run after expansion or dismissal. `pnpm test:ci` guards against direct URL waits and
+unacknowledged shared-menu opening in journeys. Delayed-response regressions exercise these
+boundaries without automatic retries or sleeps used as readiness checks.
+Popup helpers bind to the trigger's `aria-controls`, so another menu's exit animation cannot
+make the destination ambiguous. The SSO journey exercises overlapping menu dismissal and opening.
 
 Native host output reports startup, readiness and browser execution phases. Playwright's line
 reporter prints the current test and failures as they occur; GitHub annotations remain enabled.
@@ -190,6 +213,8 @@ Repeat the affected journey with `Playwright__RepeatEach=3`; every repetition ru
 with no retry hiding a failure. Keep repeated selections small enough for the normal suite budget.
 The authentication-recovery and content-library journeys intentionally hold their real API
 responses for six seconds to exercise readiness beyond the default five-second assertion timeout.
+The candidate journey delays its first destination route module for eight seconds and verifies
+that the shell remains busy on the previous resolved route before the destination becomes ready.
 Layout assertions must wait for fonts and compare document width with the visible client width,
 which excludes the scrollbar. A passing related probe must be reported separately from an exact
 reproduction of the original CI failure.

@@ -1,3 +1,4 @@
+import { expectAddress, openPopup } from './readiness';
 import { expect, test } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
@@ -50,7 +51,10 @@ test('record tabs, shared history, app discovery and compact mobile account cont
   await page.setViewportSize({ width: 390, height: 844 });
   await fits();
   await screenshot('organization-permissions-mobile');
-  await page.getByRole('button', { name: 'Account menu', exact: true }).click();
+  await openPopup(
+    page.getByRole('button', { name: 'Account menu', exact: true, includeHidden: true }),
+    page.getByRole('menu'),
+  );
   await expect(page.getByRole('menuitem', { name: 'Sign out', exact: true })).toBeVisible();
   await screenshot('account-menu-mobile');
   await page.keyboard.press('Escape');
@@ -59,7 +63,10 @@ test('record tabs, shared history, app discovery and compact mobile account cont
   await expect(page.getByRole('region', { name: 'Organization history' })).toBeVisible();
   await expect(page.getByText('Business permission changed', { exact: true })).toBeVisible();
   await screenshot('organization-history-mobile');
-  await page.getByRole('button', { name: 'Apps', exact: true }).click();
+  await openPopup(
+    page.getByRole('button', { name: 'Apps', exact: true, includeHidden: true }),
+    page.getByRole('menu'),
+  );
   await page.getByRole('menuitem', { name: 'Personnel', exact: true }).click();
   await page.getByRole('button', { name: 'New person draft', exact: true }).click();
   await page.getByLabel('Display name', { exact: true }).fill('Riley Example');
@@ -73,7 +80,10 @@ test('record tabs, shared history, app discovery and compact mobile account cont
   await screenshot('person-profile-mobile');
   await page.setViewportSize({ width: 320, height: 740 });
   await fits();
-  await page.getByRole('button', { name: 'Account menu', exact: true }).click();
+  await openPopup(
+    page.getByRole('button', { name: 'Account menu', exact: true, includeHidden: true }),
+    page.getByRole('menu'),
+  );
   await expect(page.getByRole('menuitem', { name: 'Sign out', exact: true })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('menu')).toHaveCount(0);
@@ -111,13 +121,13 @@ test('record tabs, shared history, app discovery and compact mobile account cont
   await stay.click();
   await expect(confirmation).toHaveCount(0);
   await expect(people).toBeFocused();
-  await expect(page).toHaveURL(editorUrl);
+  await expectAddress(page, editorUrl);
   await expect(page.getByLabel('Display name', { exact: true })).toHaveValue('Unsaved local edit');
   await people.click();
   await expect(confirmation).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(confirmation).toHaveCount(0);
-  await expect(page).toHaveURL(editorUrl);
+  await expectAddress(page, editorUrl);
   await people.click();
   await confirmation.getByRole('button', { name: 'Leave page', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'People', exact: true })).toBeVisible();

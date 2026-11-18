@@ -1,4 +1,5 @@
 import { PortalActivityIndicator } from './portal-activity';
+import { useRouterState } from '@tanstack/react-router';
 import { useTranslation } from '@umbrine/i18n';
 import type { ReactNode } from 'react';
 import './style.css';
@@ -29,6 +30,14 @@ export function AppShell({
   contentLayout?: ContentLayout;
 }) {
   const { t } = useTranslation('common');
+  const route = useRouterState({
+    select: (state) => ({
+      busy: state.isLoading || state.status === 'pending',
+      resolved: state.resolvedLocation
+        ? state.resolvedLocation.pathname + state.resolvedLocation.searchStr
+        : undefined,
+    }),
+  });
 
   return (
     <TooltipProvider>
@@ -56,7 +65,12 @@ export function AppShell({
             {account}
           </div>
         </header>
-        <main className="app-shell__content" data-layout={contentLayout}>
+        <main
+          className="app-shell__content"
+          data-layout={contentLayout}
+          data-route={route.resolved}
+          aria-busy={route.busy}
+        >
           {children}
         </main>
         {footer && <footer>{footer}</footer>}

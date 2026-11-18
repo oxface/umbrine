@@ -1,3 +1,4 @@
+import { expectAddress, expectScreen, openPopup } from './readiness';
 import { expect, test } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 import { operatorOrigin, organizationOrigin } from './environment';
@@ -18,14 +19,20 @@ test('Workforce administration isolates identities and audits allowance edits on
   ).toBeVisible();
   const slug = new URL(page.url()).pathname.split('/').at(-1)!;
   expect((await page.request.get(`${operatorOrigin}/api/session`)).status()).toBe(401);
-  await page.getByRole('button', { name: 'Apps', exact: true }).click();
+  await openPopup(
+    page.getByRole('button', { name: 'Apps', exact: true, includeHidden: true }),
+    page.getByRole('menu'),
+  );
   await expect(page.getByRole('menuitem', { name: /Workforce|Umbral/ })).toHaveCount(0);
 
   const staff = await browser.newContext({ ignoreHTTPSErrors: true });
   try {
     const workforce = await staff.newPage();
     await signInWorkforce(workforce);
-    await workforce.getByRole('button', { name: 'Open navigation', exact: true }).click();
+    await openPopup(
+      workforce.getByRole('button', { name: 'Open navigation', exact: true, includeHidden: true }),
+      workforce.getByRole('dialog'),
+    );
     await workforce.getByRole('link', { name: 'Installation allowance', exact: true }).click();
     await expect(
       workforce.getByRole('heading', { name: 'Installation allowance', exact: true }),
@@ -51,22 +58,30 @@ test('Workforce administration isolates identities and audits allowance edits on
     const command = row.getByRole('button', { name: 'Test row command', exact: true });
     await command.click();
     await expect(command).toHaveAttribute('data-executed', 'true');
-    await expect(workforce).toHaveURL(`${operatorOrigin}/`);
+    await expectAddress(workforce, `${operatorOrigin}/`);
     await command.evaluate((element) => element.remove());
     // The native name link keeps new-tab and keyboard behavior.
     const opened = staff.waitForEvent('page');
     await organizationLink.click({ modifiers: ['ControlOrMeta'] });
     const otherTab = await opened;
-    await expect(otherTab).toHaveURL(`${operatorOrigin}/organizations/${slug}`);
+    await expectAddress(otherTab, `${operatorOrigin}/organizations/${slug}`);
     await otherTab.close();
     await organizationLink.focus();
     await organizationLink.press('Enter');
-    await expect(workforce).toHaveURL(`${operatorOrigin}/organizations/${slug}`);
+    await expectScreen(
+      workforce,
+      `${operatorOrigin}/organizations/${slug}`,
+      workforce.getByRole('heading', { name: `Workforce ${stamp}`, exact: true }),
+    );
     await workforce.getByRole('link', { name: 'Umbral', exact: true }).click();
     await workforce.getByLabel('Search organizations', { exact: true }).fill(`Workforce ${stamp}`);
     // Opening from a non-link cell exercises the shared row action.
     await row.getByRole('cell').nth(1).click();
-    await expect(workforce).toHaveURL(`${operatorOrigin}/organizations/${slug}`);
+    await expectScreen(
+      workforce,
+      `${operatorOrigin}/organizations/${slug}`,
+      workforce.getByRole('heading', { name: `Workforce ${stamp}`, exact: true }),
+    );
     await expect(
       workforce.getByRole('heading', { name: `Workforce ${stamp}`, exact: true }),
     ).toBeVisible();
@@ -123,7 +138,10 @@ test('Workforce administration isolates identities and audits allowance edits on
     await expect(
       workforce.getByRole('heading', { name: 'Organizations', exact: true }),
     ).toBeVisible();
-    await workforce.getByRole('button', { name: 'Account menu', exact: true }).click();
+    await openPopup(
+      workforce.getByRole('button', { name: 'Account menu', exact: true, includeHidden: true }),
+      workforce.getByRole('menu'),
+    );
     await workforce.getByRole('menuitem', { name: 'Sign out', exact: true }).click();
     await expect(
       workforce.getByRole('button', { name: 'Sign in with workforce account', exact: true }),

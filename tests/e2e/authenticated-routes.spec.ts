@@ -1,3 +1,4 @@
+import { expectAddress } from './readiness';
 import { expect, test } from '@playwright/test';
 import { register } from './identity';
 import {
@@ -31,7 +32,7 @@ test('protected deep links start sign-in in the correct realm before child data 
     });
     await page.goto(`${origin}${path}`);
     expect(new URL((await login).url()).searchParams.get('returnUrl')).toBe(path);
-    await expect(page).toHaveURL(new RegExp(`/realms/${realm}/`));
+    await expectAddress(page, new RegExp(`/realms/${realm}/`));
     await expect(page.locator('#username')).toBeVisible();
   }
 
@@ -82,7 +83,7 @@ test('session permission failures and outages stay in recovery UI without a logi
     await page.goto(destination);
     await expect(page.getByRole('alert')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Try again', exact: true })).toBeVisible();
-    await expect(page).toHaveURL(destination);
+    await expectAddress(page, destination);
     expect(businessRequests).toEqual([]);
     await page.unroute('**/api/session');
     await page.getByRole('button', { name: 'Try again', exact: true }).click();

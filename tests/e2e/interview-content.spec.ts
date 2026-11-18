@@ -1,3 +1,4 @@
+import { expectScreen } from './readiness';
 import { expect, test } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 import { hiringOrigin } from './environment';
@@ -6,7 +7,6 @@ import { fundOrganization } from './workforce';
 import type { components } from '../../packages/api-client/src/generated/api';
 type Criterion = components['schemas']['CriterionDetail'];
 type ContentItem = components['schemas']['InterviewContentDetail'];
-test.use({ actionTimeout: 15_000 });
 
 test('Interview content authors reusable questions and exercises with private durable assistance on desktop and mobile', async ({
   page,
@@ -221,7 +221,11 @@ test('Interview content authors reusable questions and exercises with private du
   await hiring.getByRole('tab', { name: 'Published revisions', exact: true }).click();
   await expect(hiring.getByRole('link', { name: /Revision 1/ })).toBeVisible();
   await hiring.getByRole('link', { name: /Revision 1/ }).click();
-  await expect(hiring).toHaveURL(new RegExp(`/interview-content/${itemSlug}/revisions/1$`));
+  await expectScreen(
+    hiring,
+    new RegExp(`/interview-content/${itemSlug}/revisions/1$`),
+    hiring.getByRole('region', { name: 'Assessment criteria', exact: true }),
+  );
   await expect(
     hiring
       .getByRole('region', { name: 'Assessment criteria', exact: true })

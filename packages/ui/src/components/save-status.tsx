@@ -28,6 +28,7 @@ export function SaveStatus({
   return (
     <span
       role="status"
+      data-save-state={state}
       aria-live="polite"
       aria-atomic="true"
       className={cn(

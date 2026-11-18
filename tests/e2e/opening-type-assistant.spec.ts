@@ -1,3 +1,4 @@
+import { expectScreen } from './readiness';
 import { expect, test } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 import { hiringOrigin } from './environment';
@@ -42,7 +43,11 @@ test('Opening type assistant refines catalogue choices and continues after atomi
 
   const hiring = await context.newPage();
   await hiring.goto(hiringOrigin);
-  await expect(hiring).toHaveURL(`${hiringOrigin}/organizations/${slug}/criteria`);
+  await expectScreen(
+    hiring,
+    `${hiringOrigin}/organizations/${slug}/criteria`,
+    hiring.getByRole('heading', { name: 'Assessment criteria', exact: true }),
+  );
   await fundOrganization(browser, slug);
   const session = (await (await hiring.request.get(`${hiringOrigin}/api/session`)).json()) as {
     csrfToken: string;
@@ -79,7 +84,11 @@ test('Opening type assistant refines catalogue choices and continues after atomi
   ).toBe(true);
   await hiring.goto(`${hiringOrigin}/organizations/${slug}/opening-types`);
   await hiring.getByRole('button', { name: 'New opening type', exact: true }).click();
-  await expect(hiring).toHaveURL(/\/opening-types\/opening-type-[a-f0-9]+$/);
+  await expectScreen(
+    hiring,
+    /\/opening-types\/opening-type-[a-f0-9]+$/,
+    hiring.getByRole('region', { name: 'Definition', exact: true }),
+  );
   const typeUrl = hiring.url();
   const definition = hiring.getByRole('region', { name: 'Definition', exact: true });
   await definition.getByLabel('Opening type name', { exact: true }).fill('Backend');

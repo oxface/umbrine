@@ -1,3 +1,4 @@
+import { expectScreen, openPopup } from './readiness';
 import { hiringOrigin } from './environment';
 import { expect, test } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
@@ -36,7 +37,11 @@ test('Hiring criterion authoring, private checkpoint resumption, explicit applic
   await fundOrganization(browser, slug);
   const hiring = await context.newPage();
   await hiring.goto(hiringOrigin);
-  await expect(hiring).toHaveURL(`${hiringOrigin}/organizations/${slug}/criteria`);
+  await expectScreen(
+    hiring,
+    `${hiringOrigin}/organizations/${slug}/criteria`,
+    hiring.getByRole('heading', { name: 'Assessment criteria', exact: true }),
+  );
   await hiring.getByLabel('State', { exact: true }).click();
   const stateOption = hiring.getByRole('option', { name: 'Has published revision', exact: true });
   await expect(stateOption).toBeVisible();
@@ -385,7 +390,10 @@ test('Hiring criterion authoring, private checkpoint resumption, explicit applic
   await assistant.getByLabel('Instructions', { exact: true }).fill('');
 
   // Defaults are organization-owned and apply only to newly created criteria.
-  await hiring.getByRole('button', { name: 'Open navigation', exact: true }).click();
+  await openPopup(
+    hiring.getByRole('button', { name: 'Open navigation', exact: true, includeHidden: true }),
+    hiring.getByRole('dialog'),
+  );
   const navigation = hiring.getByRole('dialog', { name: 'Hiring', exact: true });
   await expect(navigation).toBeVisible();
   await expect(navigation).toHaveCSS('opacity', '1');
@@ -406,7 +414,10 @@ test('Hiring criterion authoring, private checkpoint resumption, explicit applic
   await expect(hiring.getByRole('status', { name: 'Activity', exact: true })).toContainText(
     'Changes saved',
   );
-  await hiring.getByRole('button', { name: 'Open navigation', exact: true }).click();
+  await openPopup(
+    hiring.getByRole('button', { name: 'Open navigation', exact: true, includeHidden: true }),
+    hiring.getByRole('dialog'),
+  );
   await hiring
     .getByRole('dialog', { name: 'Hiring', exact: true })
     .getByRole('link', { name: 'Assessment criteria', exact: true })
@@ -415,7 +426,10 @@ test('Hiring criterion authoring, private checkpoint resumption, explicit applic
   await expect(hiring.getByRole('group', { name: 'Developing', exact: true })).toBeVisible();
   await hiring.goto(criterionUrl);
   await expect(hiring.getByRole('group', { name: 'Basic', exact: true })).toBeVisible();
-  await hiring.getByRole('button', { name: 'Open navigation', exact: true }).click();
+  await openPopup(
+    hiring.getByRole('button', { name: 'Open navigation', exact: true, includeHidden: true }),
+    hiring.getByRole('dialog'),
+  );
   await expect(hiring.getByRole('dialog', { name: 'Hiring', exact: true })).toBeVisible();
   await hiring.keyboard.press('Escape');
   await expect(hiring.getByRole('dialog', { name: 'Hiring', exact: true })).toHaveCount(0);
@@ -443,10 +457,18 @@ test('Hiring criterion authoring, private checkpoint resumption, explicit applic
   await hiring.getByRole('combobox', { name: 'Switch organization', exact: true }).click();
   await hiring.getByRole('option', { name: `Hiring ${stamp}`, exact: true }).click();
   // With no current area at the portal root, selection opens the first day-to-day work area.
-  await expect(hiring).toHaveURL(`${hiringOrigin}/organizations/${slug}/openings`);
+  await expectScreen(
+    hiring,
+    `${hiringOrigin}/organizations/${slug}/openings`,
+    hiring.getByRole('heading', { name: 'Openings', exact: true }),
+  );
   await hiring.getByRole('combobox', { name: 'Switch organization', exact: true }).click();
   await hiring.getByRole('button', { name: 'Manage organizations', exact: true }).click();
-  await expect(hiring).toHaveURL(/\/\?manage=true$/);
+  await expectScreen(
+    hiring,
+    /\/\?manage=true$/,
+    hiring.getByRole('heading', { name: 'Your organizations', exact: true }),
+  );
   await expect(
     hiring.getByRole('heading', { name: 'Your organizations', exact: true }),
   ).toBeVisible();

@@ -1,3 +1,4 @@
+import { closePopup, expectSaved, expectScreen, openPopup } from './readiness';
 import { expect, test, type Page } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 import { hiringOrigin } from './environment';
@@ -6,7 +7,6 @@ import type { components } from '../../packages/api-client/src/generated/api';
 type Criterion = components['schemas']['CriterionDetail'];
 type Person = components['schemas']['PersonDetail'];
 type Profile = components['schemas']['InterviewerExpertiseDetail'];
-test.use({ actionTimeout: 15_000 });
 test('Opening interviewer pool selects Personnel registry qualifications and complementary coverage on desktop and mobile', async ({
   page,
   context,
@@ -45,7 +45,11 @@ test('Opening interviewer pool selects Personnel registry qualifications and com
   await expect(details.getByRole('status')).toContainText('Role membership updated.');
   const hiring = await context.newPage();
   await hiring.goto(hiringOrigin);
-  await expect(hiring).toHaveURL(`${hiringOrigin}/organizations/${organizationSlug}/criteria`);
+  await expectScreen(
+    hiring,
+    `${hiringOrigin}/organizations/${organizationSlug}/criteria`,
+    hiring.getByRole('heading', { name: 'Assessment criteria', exact: true }),
+  );
   // Exercise native scroll locking with classic scrollbars, as on the desktop browser.
   await hiring.addStyleTag({ content: 'body { min-height: 200vh; }' });
   const header = hiring.getByTestId('topbar-account');
@@ -54,13 +58,9 @@ test('Opening interviewer pool selects Personnel registry qualifications and com
     // The modal navigation sheet hides its trigger from the accessibility tree while open.
     const trigger = hiring.getByRole('button', { name, exact: true, includeHidden: true });
     const popup = hiring.getByRole(name === 'Apps' ? 'menu' : 'dialog');
-    await trigger.click();
-    await expect(trigger).toHaveAttribute('aria-expanded', 'true');
-    await expect(popup).toBeVisible();
+    await openPopup(trigger, popup);
     await expect.poll(async () => (await header.boundingBox())!.x).toBeCloseTo(beforeMenu!.x, 0);
-    await popup.press('Escape');
-    await expect(popup).toBeHidden();
-    await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    await closePopup(trigger, popup);
     await expect.poll(async () => (await header.boundingBox())!.x).toBeCloseTo(beforeMenu!.x, 0);
   }
   const session = (await (await hiring.request.get(`${hiringOrigin}/api/session`)).json()) as {
@@ -109,7 +109,10 @@ test('Opening interviewer pool selects Personnel registry qualifications and com
     ).toBe(true);
   }
   const registryUrl = `${hiringOrigin}/organizations/${organizationSlug}/interviewers`;
-  await hiring.getByRole('button', { name: 'Open navigation', exact: true }).click();
+  await openPopup(
+    hiring.getByRole('button', { name: 'Open navigation', exact: true, includeHidden: true }),
+    hiring.getByRole('dialog'),
+  );
   await hiring.getByRole('link', { name: 'Interviewer registry', exact: true }).click();
   await expect(
     hiring.getByRole('heading', { name: 'Interviewer registry', exact: true }),
@@ -146,7 +149,11 @@ test('Opening interviewer pool selects Personnel registry qualifications and com
     await registration.getByRole('button', { name: 'Register interviewer', exact: true }).click();
     const editor = hiring.getByRole('main');
     await expect(editor.getByRole('heading', { name, exact: true })).toBeVisible();
-    await expect(hiring).toHaveURL(new RegExp(`/interviewers/[^/]+$`));
+    await expectScreen(
+      hiring,
+      new RegExp(`/interviewers/[^/]+$`),
+      hiring.getByRole('heading', { name: name, exact: true }),
+    );
     await addQualification(editor, criterion, 'Expert');
     await editor.getByLabel('Expertise notes', { exact: true }).fill(`Can assess ${criterion}.`);
     if (name === 'Technical interviewer') {
@@ -170,15 +177,17 @@ test('Opening interviewer pool selects Personnel registry qualifications and com
       fullPage: true,
     });
     await editor.getByRole('button', { name: 'Save expertise', exact: true }).click();
-    await expect(
-      editor.getByRole('status').filter({ hasText: /^(Unsaved changes|Saving…|Request failed)$/ }),
-    ).toHaveCount(0);
+    await expectSaved(editor);
     await expect(editor.getByLabel('Expertise notes', { exact: true })).toBeEnabled();
     await expect(
       editor.getByRole('button', { name: 'Save expertise', exact: true }),
     ).toBeDisabled();
     await editor.getByRole('link', { name: 'Interviewer registry', exact: true }).click();
-    await expect(hiring).toHaveURL(registryUrl);
+    await expectScreen(
+      hiring,
+      registryUrl,
+      hiring.getByRole('heading', { name: 'Interviewer registry', exact: true }),
+    );
   }
   const registered = (await (
     await hiring.request.get(`${prefix}/interviewers`)
@@ -303,11 +312,7 @@ test('Opening interviewer pool selects Personnel registry qualifications and com
   ).toBeVisible();
   await profilePage.getByRole('checkbox', { name: 'Accepting interviews', exact: true }).check();
   await profilePage.getByRole('button', { name: 'Save expertise', exact: true }).click();
-  await expect(
-    profilePage
-      .getByRole('status')
-      .filter({ hasText: /^(Unsaved changes|Saving…|Request failed)$/ }),
-  ).toHaveCount(0);
+  await expectSaved(profilePage);
   await expect(profilePage.getByLabel('Expertise notes', { exact: true })).toBeEnabled();
   await expect(
     profilePage.getByRole('button', { name: 'Save expertise', exact: true }),

@@ -1,3 +1,4 @@
+import { openPopup } from './readiness';
 import { type Page } from '@playwright/test';
 
 export const password = 'Disposable-local-browser-test-2026!';
@@ -18,6 +19,9 @@ export async function register(page: Page, username: string, email = `${username
 }
 
 export async function signOut(page: Page) {
-  await page.getByRole('button', { name: 'Account menu', exact: true }).click();
+  await openPopup(
+    page.getByRole('button', { name: 'Account menu', exact: true, includeHidden: true }),
+    page.getByRole('menu'),
+  );
   await page.getByRole('menuitem', { name: 'Sign out', exact: true }).click();
 }

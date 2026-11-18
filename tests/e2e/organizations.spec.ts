@@ -1,3 +1,4 @@
+import { expectScreen } from './readiness';
 import { expect, test } from '@playwright/test';
 import { password, register, signOut } from './identity';
 
@@ -40,15 +41,19 @@ test('native sign-in, organizations, history, suspension and logout', async ({ p
   const changedSlug = `aster-short-${user}`;
   await page.getByLabel('Organization address', { exact: true }).fill(changedSlug);
   await page.getByRole('button', { name: 'Update address', exact: true }).click();
-  await expect(page).toHaveURL(new RegExp(`/organizations/${changedSlug}$`));
+  await expectScreen(
+    page,
+    new RegExp(`/organizations/${changedSlug}$`),
+    page.getByLabel('Organization address', { exact: true }),
+  );
   const aliasUrl = page.url();
   await page.goto(firstUrl);
-  await expect(page).toHaveURL(aliasUrl);
+  await expectScreen(page, aliasUrl, page.getByLabel('Organization address', { exact: true }));
   await page.getByLabel('Organization address', { exact: true }).fill(originalSlug);
   await page.getByRole('button', { name: 'Update address', exact: true }).click();
-  await expect(page).toHaveURL(firstUrl);
+  await expectScreen(page, firstUrl, page.getByLabel('Organization address', { exact: true }));
   await page.goto(aliasUrl);
-  await expect(page).toHaveURL(firstUrl);
+  await expectScreen(page, firstUrl, page.getByLabel('Organization address', { exact: true }));
   await page.getByRole('tab', { name: 'History', exact: true }).click();
   await page.getByText('Organization address changed', { exact: true }).first().waitFor();
   const redirectedWrite = await page.evaluate(

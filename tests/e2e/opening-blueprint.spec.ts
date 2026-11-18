@@ -8,7 +8,6 @@ type Opening = components['schemas']['OpeningDetail'];
 type Blueprint = components['schemas']['OpeningBlueprintDetail'];
 type Criterion = components['schemas']['CriterionDetail'];
 type Conversation = components['schemas']['OpeningBlueprintConversation'];
-test.use({ actionTimeout: 15000 });
 test('Opening interview blueprint supports manual budgets, native refinement and explicit Apply on desktop and mobile', async ({
   page,
   context,

@@ -1,3 +1,4 @@
+import { openPopup } from './readiness';
 import { expect, test } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
 import { register } from './identity';
@@ -16,7 +17,10 @@ test('locale changes update mounted UI, preserve a pending draft and use English
   const manage = page.getByRole('checkbox', { name: /^Manage people/ });
   await manage.check();
   await expect(manage).toBeEnabled();
-  await page.getByRole('button', { name: 'Apps', exact: true }).click();
+  await openPopup(
+    page.getByRole('button', { name: 'Apps', exact: true, includeHidden: true }),
+    page.getByRole('menu'),
+  );
   await page.getByRole('menuitem', { name: 'Personnel', exact: true }).click();
   await page.getByRole('button', { name: 'New person draft', exact: true }).click();
   let release = () => {};

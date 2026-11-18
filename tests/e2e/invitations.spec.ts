@@ -1,3 +1,4 @@
+import { expectScreen } from './readiness';
 import { organizationOrigin } from './environment';
 import { expect, test } from '@playwright/test';
 import { register } from './identity';
@@ -63,7 +64,11 @@ test('personal invitation, wrong account, acceptance, replay and suspension', as
       recipient.getByText('This invitation has already been accepted.', { exact: true }),
     ).toBeVisible();
     await recipient.getByRole('link', { name: 'Open organization', exact: true }).click();
-    await expect(recipient).toHaveURL(organizationUrl);
+    await expectScreen(
+      recipient,
+      organizationUrl,
+      recipient.getByRole('heading', { name: name, exact: true }),
+    );
     await expect(recipient.getByRole('heading', { name, exact: true })).toBeVisible();
     await expect(recipient.getByRole('heading', { name: 'Invitations', exact: true })).toHaveCount(
       0,

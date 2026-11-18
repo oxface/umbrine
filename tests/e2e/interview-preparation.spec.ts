@@ -1,3 +1,4 @@
+import { expectScreen } from './readiness';
 import { expect, test, type APIResponse } from '@playwright/test';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -9,7 +10,6 @@ import { expectNoHorizontalOverflow } from './layout';
 import type { components } from '../../packages/api-client/src/generated/api';
 type Schema = components['schemas'];
 const execute = promisify(execFile);
-test.use({ actionTimeout: 15000 });
 async function body<T>(response: APIResponse): Promise<T> {
   expect(response.ok(), await response.text()).toBe(true);
   return response.json() as Promise<T>;
@@ -769,7 +769,11 @@ test('Candidate interview preparation selects named people and published materia
           `${reviewedContext}\n\nVerify backend retry decisions; private source notes are not shared.`,
         );
       await page.getByRole('button', { name: 'Start interview session', exact: true }).click();
-      await expect(page).toHaveURL(/\/interviews\/interview-/);
+      await expectScreen(
+        page,
+        /\/interviews\/interview-/,
+        page.getByRole('region', { name: 'Interview clock', exact: true }),
+      );
       const interviewUrl = page.url();
       const interviewSlug = new URL(interviewUrl).pathname.split('/').filter(Boolean).at(-1)!;
       const interviewApi = `${prefix}/interviews/${interviewSlug}`;
@@ -1648,7 +1652,11 @@ test('Candidate interview preparation selects named people and published materia
         await expect(participantPage.getByRole('main')).toHaveAttribute('data-layout', 'workspace');
         await page.keyboard.press('Escape');
         await page.getByRole('button', { name: 'Finish interview', exact: true }).click();
-        await expect(page).toHaveURL(/\/report$/);
+        await expectScreen(
+          page,
+          /\/report$/,
+          page.getByRole('textbox', { name: 'Assessment summary', exact: true }),
+        );
         await expect(
           page.getByRole('textbox', { name: 'Assessment summary', exact: true }),
         ).toBeVisible();
@@ -1675,7 +1683,11 @@ test('Candidate interview preparation selects named people and published materia
         );
         expect(continuedTiming.timing.slices.slice(0, -1)).toEqual(finishedTiming.timing.slices);
         await page.getByRole('button', { name: 'Finish interview', exact: true }).click();
-        await expect(page).toHaveURL(/\/report$/);
+        await expectScreen(
+          page,
+          /\/report$/,
+          page.getByRole('textbox', { name: 'Assessment summary', exact: true }),
+        );
         await page.getByRole('link', { name: '← Interview workspace', exact: true }).click();
         await page.getByRole('button', { name: 'Interview actions', exact: true }).click();
         await page.getByRole('menuitem', { name: 'Participants & sharing', exact: true }).click();

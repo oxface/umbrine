@@ -1,4 +1,8 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { resolve } from 'node:path';
 import test from 'node:test';
 import { verifyBrowserResults, verifyJobs } from './verify.mjs';
 
@@ -110,4 +114,60 @@ void test('required gate accepts only deliberate skips and successful selected j
   verifyJobs(docs, { ...jobs, browsers: { result: 'skipped' } });
   assert.deepEqual(verifyBrowserResults(docs, []), { files: 0, tests: 0, batches: 0 });
   assert.throws(() => verifyJobs(docs, jobs), /Selected browser jobs/);
+});
+
+void test('failed verification publishes fresh failure diagnostics and keeps the gate red', () => {
+  const directory = mkdtempSync(resolve(tmpdir(), 'umbrine-coverage-failure-'));
+  const planPath = resolve(directory, 'plan.json');
+  const coveragePath = resolve(directory, 'coverage.json');
+  const verify = (jobResults) =>
+    spawnSync(
+      process.execPath,
+      [
+        resolve(import.meta.dirname, 'verify.mjs'),
+        '--plan',
+        planPath,
+        '--reports',
+        resolve(directory, 'missing'),
+      ],
+      {
+        encoding: 'utf8',
+        env: { ...process.env, CI_JOB_RESULTS: jobResults ? JSON.stringify(jobResults) : '' },
+      },
+    );
+  const jobs = {
+    changes: { result: 'success' },
+    checks: { result: 'success' },
+    browsers: { result: 'failure' },
+  };
+  try {
+    for (const scenario of ['failed job', 'stale report', 'missing reports', 'invalid plan']) {
+      writeFileSync(planPath, scenario === 'invalid plan' ? '{' : JSON.stringify(plan));
+      const failedJob = scenario === 'failed job' || scenario === 'stale report';
+      if (scenario === 'failed job') rmSync(coveragePath, { force: true });
+      else writeFileSync(coveragePath, JSON.stringify({ status: 'passed', plan: 'stale' }));
+      const result = verify(failedJob ? jobs : undefined);
+      assert.ifError(result.error);
+      assert.equal(result.status, 1, scenario);
+      const coverage = JSON.parse(readFileSync(coveragePath, 'utf8'));
+      assert.equal(coverage.status, 'failed', scenario);
+      assert(coverage.error.length > 0, scenario);
+      assert.notEqual(coverage.plan, 'stale', scenario);
+      if (failedJob) assert.match(coverage.error, /Selected browser jobs/);
+    }
+    writeFileSync(planPath, JSON.stringify({ ...plan, testFiles: [], matrix: { include: [] } }));
+    const success = verify({ ...jobs, browsers: { result: 'skipped' } });
+    assert.ifError(success.error);
+    assert.equal(success.status, 0);
+    assert.deepEqual(JSON.parse(readFileSync(coveragePath, 'utf8')), {
+      plan: plan.id,
+      head: plan.head,
+      status: 'passed',
+      files: 0,
+      tests: 0,
+      batches: 0,
+    });
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
 });

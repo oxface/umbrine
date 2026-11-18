@@ -253,7 +253,7 @@ jobs:
           CI_JOB_RESULTS: ${{ toJSON(needs) }}
         run: node eng/ci/verify.mjs
       - uses: actions/upload-artifact@v7
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && hashFiles('.artifacts/ci/coverage.json') != '' }}
         with:
           name: ci-coverage
           path: .artifacts/ci/coverage.json

@@ -1,3 +1,4 @@
+import { expectAddress, expectSaved, expectScreen } from './readiness';
 import { expect, test } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 import { hiringOrigin } from './environment';
@@ -10,7 +11,6 @@ type Consideration = components['schemas']['ConsiderationDetail'];
 type Brief = components['schemas']['CandidateBriefDetail'];
 type Criterion = components['schemas']['CriterionDetail'];
 type Conversation = components['schemas']['CandidateBriefConversation'];
-test.use({ actionTimeout: 15000 });
 test('Candidate context and brief support manual authoring, native refinement, history and mobile review', async ({
   page,
   context,
@@ -170,13 +170,37 @@ test('Candidate context and brief support manual authoring, native refinement, h
   await formatting.getByRole('button', { name: 'Discard formatting', exact: true }).click();
   expect((await getCandidate()).sources.cvText).toBe(formattedCv);
   await expect.poll(async () => (await getCandidate()).sources.cvText).toBe(formattedCv);
+  await expectSaved(hiring.getByRole('tabpanel', { name: 'CV and general notes', exact: true }));
   await hiring.getByRole('tab', { name: 'Openings', exact: true }).click();
   await hiring
     .getByRole('combobox', { name: 'Find an Opening', exact: true })
     .fill('Backend engineer');
   await hiring.getByRole('option', { name: 'Backend engineer', exact: true }).click();
+  // A slow destination module can leave the previous screen visible after the URL changes.
+  let delayedRoute = false;
+  await hiring.route(
+    (url) => url.pathname.includes('/considerations/') && url.searchParams.has('tsr-split'),
+    async (route) => {
+      delayedRoute = true;
+      await new Promise((resolve) => setTimeout(resolve, 8000));
+      await route.continue();
+    },
+    { times: 1 },
+  );
   await hiring.getByRole('button', { name: 'Add to Opening', exact: true }).click();
-  await expect(hiring).toHaveURL(/\/considerations\/case-/);
+  await expectAddress(hiring, /\/considerations\/case-/);
+  await expect.poll(() => delayedRoute).toBe(true);
+  await expect(hiring.getByRole('main')).toHaveAttribute('aria-busy', 'true');
+  await expect(hiring.getByRole('main')).not.toHaveAttribute('data-route', /\/considerations\//);
+  await expect(hiring.getByRole('status', { name: 'Activity', exact: true })).toHaveAttribute(
+    'data-state',
+    'loading',
+  );
+  await expectScreen(
+    hiring,
+    /\/considerations\/case-/,
+    hiring.getByRole('tab', { name: 'Candidate context', exact: true }),
+  );
   const caseSlug = new URL(hiring.url()).pathname.split('/').at(-1)!;
   const endpoint = `${root}/considerations/${caseSlug}`;
   const getCase = async () => (await (await hiring.request.get(endpoint)).json()) as Consideration;
@@ -498,7 +522,11 @@ test('Candidate context and brief support manual authoring, native refinement, h
     await hiring.request.get(`${root}/considerations/${taylorCaseSlug}`)
   ).json()) as Consideration;
   await hiring.getByRole('link', { name: 'Edit candidate CV', exact: true }).click();
-  await expect(hiring).toHaveURL(/\/candidates\/candidate-.*tab=sources/);
+  await expectScreen(
+    hiring,
+    /\/candidates\/candidate-.*tab=sources/,
+    hiring.getByRole('textbox', { name: 'CV text', exact: true }),
+  );
   await expect(hiring.getByRole('textbox', { name: 'CV text', exact: true })).toHaveValue(
     'Taylor reports Python API work.',
   );
