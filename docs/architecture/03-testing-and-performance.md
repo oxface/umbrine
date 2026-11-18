@@ -32,7 +32,7 @@ leaves the selected run incomplete until its actual native result and cleanup ar
 | Command | Purpose |
 | --- | --- |
 | `pnpm test:unit --no-build` | Deterministic policy/provider/evaluation/graph tests |
-| `pnpm test:web:unit` | Pure shared frontend business/state utilities |
+| `pnpm test:web:unit` | Frontend business/state utilities and React preference hooks with Happy DOM |
 | `pnpm test:architecture --no-build` | Contracts and module dependency rules |
 | `pnpm test:integration --no-build` | Module and HTTP cases with disposable PostgreSQL |
 | `pnpm test:tooling --no-build` | Hosted-run selection and paid-run budget policy |
@@ -65,6 +65,8 @@ PR base; the push selector never substitutes the preceding push's `event.before`
 Git's rename detection is disabled for this inventory so moves include the removed and added
 paths. Missing comparison history requests full coverage. The plan artifact records the
 comparison, changed paths, reasons, workspace checks, complete browser files and batch matrix.
+The job summary shows comparison/counts and any fallback reason; full path-by-path diagnostics
+remain in the downloadable `ci-plan` artifact.
 Use `pnpm ci:plan --base origin/main` locally, or preview a specific change with
 `pnpm ci:plan --path apps/help/src/features/help/content/en/growth/planning.md`.
 Local base comparisons also include staged, unstaged and untracked inputs without changing them.

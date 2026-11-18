@@ -307,7 +307,11 @@ Shared production controls use owned shadcn Base UI source and TanStack Table 9.
 headers sort; phones use labeled cards and a Sort control. Every row/card offers a named profile
 link and a separate right-edge Open link for discoverability. Columns and Filters use a right
 sheet on desktop and bottom sheet on phones. Applications own validated preference schemas and
-account/organization scope; the shared storage hook tolerates unavailable storage. People saves
+account/organization scope. The shared storage hook reloads preferences when the key changes before
+persisting under that key, and ignores setters retained by a different scope. Pass `null` while
+the scope is unresolved to keep state in memory without reading or writing storage. Callers need
+not remount solely to protect preference storage; other workspace state can still require a keyed
+boundary. Invalid or unavailable storage falls back to usable defaults and visit-only edits. People saves
 columns/order, filter layout/values, sorting and page size, without name searches or record data.
 A future server-backed preferences capability may synchronize devices; its module boundary is
 not selected.

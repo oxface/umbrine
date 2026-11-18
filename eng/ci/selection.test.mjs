@@ -306,10 +306,40 @@ void test('missing comparison history produces full coverage and structured job 
     assert.equal(plan.backend, true);
     assert.equal(plan.testFiles.length, Object.keys(repository.journeys).length);
     assert.match(readFileSync(resolve(directory, 'outputs'), 'utf8'), /browser=true/);
+    assert.match(readFileSync(resolve(directory, 'summary'), 'utf8'), /Fallback:.*full coverage/);
     assert.deepEqual(
       readFileSync(resolve(directory, 'browser-tests.txt'), 'utf8').trim().split('\n'),
       plan.testFiles.map((file) => file.slice('tests/e2e/'.length)),
     );
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+void test('large selections keep full diagnostics in the artifact and a compact job summary', () => {
+  const directory = mkdtempSync(resolve(tmpdir(), 'umbrine-ci-summary-'));
+  const paths = Array.from({ length: 100 }, (_, index) => `docs/selection-${index}.md`);
+  try {
+    execFileSync(
+      process.execPath,
+      ['eng/ci/plan.mjs', '--output', directory, ...paths.flatMap((path) => ['--path', path])],
+      {
+        cwd: root,
+        env: { ...process.env, GITHUB_STEP_SUMMARY: resolve(directory, 'summary') },
+        stdio: 'pipe',
+      },
+    );
+    const plan = JSON.parse(readFileSync(resolve(directory, 'plan.json'), 'utf8'));
+    assert.deepEqual(
+      plan.paths,
+      paths.sort((left, right) => left.localeCompare(right)),
+    );
+    assert.equal(plan.reasons.length, paths.length);
+    const summary = readFileSync(resolve(directory, 'summary'), 'utf8');
+    assert(summary.length < 1000, 'Job summary must remain compact for large selections');
+    assert.match(summary, /100 changed paths/);
+    assert.match(summary, /ci-plan/);
+    assert(!summary.includes(paths[0]));
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }

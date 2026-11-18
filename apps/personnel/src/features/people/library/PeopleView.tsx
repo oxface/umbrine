@@ -65,14 +65,18 @@ export function PeopleView({ organizationSlug }: { organizationSlug: string }) {
         )}
       </header>
       <ErrorMessage error={create.error} />
-      <QueryContent state={people} loading={t(($) => $['peopleView.loadingPeople'])}>
-        {(records) => (
-          <PeopleList
-            key={storageScope}
-            records={records}
-            organizationSlug={organizationSlug}
-            storageScope={storageScope}
-          />
+      <QueryContent state={organizations} loading={t(($) => $['peopleView.loadingPeople'])}>
+        {() => (
+          <QueryContent state={people} loading={t(($) => $['peopleView.loadingPeople'])}>
+            {(records) => (
+              <PeopleList
+                key={storageScope}
+                records={records}
+                organizationSlug={organizationSlug}
+                storageScope={storageScope}
+              />
+            )}
+          </QueryContent>
         )}
       </QueryContent>
     </div>

@@ -23,7 +23,11 @@ test('People collection filters the full result set, persists layout, and works 
   const manage = page.getByRole('checkbox', { name: /^Manage people/ });
   await manage.check();
   await expect(manage).toBeEnabled();
-  const { csrfToken } = await (await page.request.get('/api/session')).json();
+  const { csrfToken, user } = await (await page.request.get('/api/session')).json();
+  const organizations = await (await page.request.get('/api/organizations')).json();
+  const organization = organizations.find((item: { slug: string }) => item.slug === slug);
+  expect(organization).toBeDefined();
+  const preferencesKey = `umbrine:collection:people:v1:${user.id}:${organization.id}`;
   const path = `/api/organizations/${slug}/personnel/people`;
   let first: { slug: string; version: number } | undefined;
 
@@ -46,10 +50,27 @@ test('People collection filters the full result set, persists layout, and works 
   }
 
   const url = `${personnelOrigin}/organizations/${slug}/people`;
+  // Exercise people arriving before the organization directory, rather than relying on CI timing.
+  await page.route(
+    `${personnelOrigin}/api/organizations`,
+    async (route) => {
+      const response = await route.fetch();
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      await route.fulfill({ response });
+    },
+    { times: 1 },
+  );
   await page.goto(url);
   const collection = page.getByRole('region', { name: 'People collection', exact: true });
   const table = page.getByRole('table', { name: 'People', exact: true });
   await expect(table.getByRole('row')).toHaveCount(13);
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        Object.keys(localStorage).filter((key) => key.startsWith('umbrine:collection:people:v1:')),
+      ),
+    )
+    .toEqual([preferencesKey]);
   async function choose(label: string, option: string, container: Locator = collection) {
     await container.getByRole('combobox', { name: label, exact: true }).click();
     await page.getByRole('option', { name: option, exact: true }).click();
@@ -156,12 +177,7 @@ test('People collection filters the full result set, persists layout, and works 
   await expect(collection.getByRole('article').first()).toContainText('Person 12');
 
   // Corrupt storage restores usable defaults rather than hiding the identifier or crashing.
-  await page.evaluate(() => {
-    const key = Object.keys(localStorage).find((key) =>
-      key.startsWith('umbrine:collection:people:v1:'),
-    )!;
-    localStorage.setItem(key, '{broken');
-  });
+  await page.evaluate((key) => localStorage.setItem(key, '{broken'), preferencesKey);
   await page.reload();
   await expect(collection.getByRole('article')).toHaveCount(12);
   await expect(collection.getByRole('article').first()).toContainText('Person 01');

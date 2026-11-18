@@ -147,8 +147,10 @@ and sorting happen before pagination over the complete authorized response, not 
 The initial page sizes are 10/25/50, defaulting to 25. This does not implement backend paging.
 
 Columns/order, pinned filter controls, typed filter values, sorting and page size are stored in
-versioned localStorage per account and organization ID. An unresolved alias/directory match
-falls back to the organization address. The workspace remounts when this scope changes.
+versioned localStorage per account and organization ID. The collection waits for the organization
+directory before mounting, so pending requests cannot create a temporary address-based preference
+scope. An unresolved alias/directory match then falls back to the organization address. The
+workspace remounts when this scope changes.
 The browser value is validated; unknown fields and invalid sizes/filters are ignored, the name
 column stays visible, and storage failures fall back to visit-only state. Free-text name search,
 record payloads, selected record IDs and edit buffers are not stored as preferences. Active

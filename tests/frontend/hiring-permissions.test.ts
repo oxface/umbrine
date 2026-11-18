@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { hiringPermissions } from '../../apps/hiring/src/shared/access/hiring-permissions.ts';
 
-test('case maintenance and decisions require candidate and Opening access', () => {
+void test('case maintenance and decisions require candidate and Opening access', () => {
   const actions = ['hiring.considerations.maintain', 'hiring.considerations.decide'];
   for (const grants of [
     actions,
@@ -26,7 +26,7 @@ test('case maintenance and decisions require candidate and Opening access', () =
   }
 });
 
-test('decision and view-all grants do not grant case visibility or maintenance', () => {
+void test('decision and view-all grants do not grant case visibility or maintenance', () => {
   const grants = [
     'hiring.candidates.view',
     'hiring.openings.view',
