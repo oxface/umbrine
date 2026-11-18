@@ -103,17 +103,23 @@ void test('interrupted, skipped, expected-failing and retried cases are not pass
 void test('required gate accepts only deliberate skips and successful selected jobs', () => {
   const jobs = {
     changes: { result: 'success' },
+    build: { result: 'success' },
     checks: { result: 'success' },
     browsers: { result: 'success' },
   };
   verifyJobs(plan, jobs);
-  for (const name of ['changes', 'checks', 'browsers'])
+  for (const name of ['changes', 'build', 'checks', 'browsers'])
     for (const result of ['failure', 'cancelled', 'skipped'])
       assert.throws(() => verifyJobs(plan, { ...jobs, [name]: { result } }));
   const docs = { ...plan, testFiles: [], matrix: { include: [] } };
-  verifyJobs(docs, { ...jobs, browsers: { result: 'skipped' } });
+  verifyJobs(docs, { ...jobs, build: { result: 'skipped' }, browsers: { result: 'skipped' } });
+  verifyJobs({ ...docs, backend: true }, { ...jobs, browsers: { result: 'skipped' } });
   assert.deepEqual(verifyBrowserResults(docs, []), { files: 0, tests: 0, batches: 0 });
-  assert.throws(() => verifyJobs(docs, jobs), /Selected browser jobs/);
+  assert.throws(() => verifyJobs(docs, jobs), /Selected Release build/);
+  assert.throws(
+    () => verifyJobs(docs, { ...jobs, build: { result: 'skipped' } }),
+    /Selected browser jobs/,
+  );
 });
 
 void test('failed verification publishes fresh failure diagnostics and keeps the gate red', () => {
@@ -137,6 +143,7 @@ void test('failed verification publishes fresh failure diagnostics and keeps the
     );
   const jobs = {
     changes: { result: 'success' },
+    build: { result: 'success' },
     checks: { result: 'success' },
     browsers: { result: 'failure' },
   };
@@ -156,7 +163,11 @@ void test('failed verification publishes fresh failure diagnostics and keeps the
       if (failedJob) assert.match(coverage.error, /Selected browser jobs/);
     }
     writeFileSync(planPath, JSON.stringify({ ...plan, testFiles: [], matrix: { include: [] } }));
-    const success = verify({ ...jobs, browsers: { result: 'skipped' } });
+    const success = verify({
+      ...jobs,
+      build: { result: 'skipped' },
+      browsers: { result: 'skipped' },
+    });
     assert.ifError(success.error);
     assert.equal(success.status, 0);
     assert.deepEqual(JSON.parse(readFileSync(coveragePath, 'utf8')), {
