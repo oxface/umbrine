@@ -1,0 +1,23 @@
+{
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "name": "e2e-common",
+  "tags": ["type:e2e", "suite:baseline", "suite:smoke"],
+  "implicitDependencies": [
+    "@umbrine/growth",
+    "@umbrine/hiring",
+    "@umbrine/operator",
+    "@umbrine/organization",
+    "@umbrine/personnel",
+    "e2e-*",
+    "!e2e-common"
+  ],
+  "targets": {
+    "batch": {
+      "options": {
+        "env": {
+          "Playwright__Test": "common/"
+        }
+      }
+    }
+  }
+}

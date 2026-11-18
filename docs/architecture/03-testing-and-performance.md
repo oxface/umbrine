@@ -76,18 +76,26 @@ The initial selection policy is conservative:
 | Changed input | Selected verification |
 | --- | --- |
 | Known human documentation under `docs/`, README or agent instructions | Repository formatting/lint and selector checks; no hosted stack or backend suite |
-| Portal source or Help article Markdown | Workspace package checks/builds and dependent consumer journeys |
-| Individual browser spec | The complete changed file, including non-smoke tests |
-| Shared frontend packages or browser helpers | Full browser coverage and frontend checks |
-| Backend, migrations, contracts, hosting, manifests/locks, CI tooling or unknown inputs | Full backend, frontend and browser coverage |
+| Portal source or Help article Markdown | Nx affected workspace checks/builds and journeys using the affected portal UIs |
+| Individual browser spec | Its complete Nx journey project plus the common baseline, including non-smoke tests |
+| Shared frontend source | Nx affected frontend consumers and their portal journeys |
+| Shared browser helpers | Full browser coverage and frontend checks |
+| Backend, migrations, contracts, hosting/portal build configuration, manifests/locks, CI tooling or unknown inputs | Full backend, frontend and browser coverage |
 
-`eng/ci/journeys.json` declares the portals and backend implementation projects each journey
-consumes, including prepared-session and workforce-funding prerequisites. Selection unions affected complete files with a small
-baseline: protected-route/recovery, prepared-session contracts and cross-portal SSO. It does
-not intersect affected tests with `@smoke`. Every discovered spec must have ownership; selector
-tests also check direct portal use and common fixture dependencies. New or moved specs require
-an explicit manifest update. Backend provider changes stay broad until finer runtime ownership
-is accepted; a frontend package graph alone cannot prove those changes independent.
+Each directory under `tests/e2e/` is an ordinary Nx project tagged `type:e2e`. Its `project.json`
+declares portal UI dependencies through `implicitDependencies`; Nx follows their shared-package
+consumers transitively. The common project depends on the other journey projects, making it
+an affected baseline whenever another group changes. It verifies protected-route/recovery,
+prepared-session contracts and cross-portal SSO. Selection does not intersect affected cases
+with `@smoke`.
+
+Every discovered spec must belong to exactly one journey project, and every portal must have
+an E2E project dependency. New specs inside an existing group are included automatically;
+new groups need their own project configuration. Regression checks verify actual UI navigation
+against those dependencies. API-only fixture calls do not create a frontend dependency;
+UI-driven setup, including workforce sign-in, does. Backend provider changes stay broad until
+finer runtime ownership is accepted.
+Shared helpers and configuration directly under `tests/e2e/` are inputs to every browser project.
 
 Repository checks always run. Backend selection retains locked restore, serialized Release build,
 generated-client drift, C# formatting, unit/architecture/PostgreSQL suites and deterministic
@@ -138,44 +146,55 @@ The foundation gate requires a successful selected build, including on backend-o
 Build artifacts are retained for one day and shared only within their producing workflow run.
 Nx result caching stays local; this handoff does not replay test outcomes or transfer `.nx` caches.
 
-`eng/ci/selection.mjs` is the single coverage selector. Nx supplies the frontend project graph;
-journey capabilities and conservative coverage overrides determine which complete files run.
-Backend ownership remains explicit in the manifest, but backend changes select the complete
-suite rather than a second set of narrower candidates. Backend narrowing requires a separate
-reviewed decision.
+`eng/ci/selection.mjs` retains CI policy and plan generation. Nx selects affected journey
+projects directly; the planner adds conservative full-coverage overrides and serializes their
+complete file inventories for Playwright and the coverage gate. Backend changes select every
+group. Backend narrowing requires a separate reviewed decision.
 
-`browser-journeys:batch` is the only browser execution target. Its static configuration in
-`tests/e2e/project.json` is uncached and serial, and compiles the Release AppHost test project
-before delegating to `pnpm test:e2e --configuration Release --no-build`. Aspire owns the full
-runtime; Playwright owns test-list selection and sharding. The same target runs locally and
-in CI. Per-file targets and a custom Nx discovery plugin are unnecessary for this policy.
+The eight projects are `e2e-common`, `e2e-cross-portal`, `e2e-organization`, `e2e-personnel`,
+`e2e-hiring`, `e2e-growth`, `e2e-operator` and `e2e-help`. They share one `batch` implementation
+in `nx.json`: uncached and serial, compiling the Release AppHost test project before delegating
+to `pnpm test:e2e --configuration Release --no-build`. Each project supplies its own
+`Playwright__Test` directory filter. Aspire owns the full runtime; Playwright owns file execution
+and sharding. No custom discovery plugin or per-file targets are needed.
 
-Run `pnpm exec nx run browser-journeys:batch` for the complete suite, or forward native runner
-options after `--`, for example `--environment Playwright__Test=interviewer-pools.spec.ts`.
-Planned batches forward `Playwright__TestList`, `Playwright__Shard` and `Playwright__PlanId` from
-the plan artifact. CI uses `--excludeTaskDependencies` only after its matching serialized Release
-build; local callers normally retain the compilation prerequisite. `pnpm test:e2e` remains the
-underlying native entry point for direct runs against an explicitly selected build configuration.
+Run `pnpm exec nx run e2e-hiring:batch` for one group, or
+`pnpm exec nx affected --target=batch --parallel=1 --base=origin/main` for native affected groups.
+Use `pnpm ci:plan --base origin/main` to preview CI's additional policy overrides and fallback.
+Planned batches forward their own `Playwright__TestList`, `Playwright__Shard` and
+`Playwright__PlanId` from the plan artifact. Each group has a separate list under `browser-tests/`;
+`browser-tests.txt` retains the complete selected inventory for local use. CI uses
+`--excludeTaskDependencies` only after its matching serialized Release build; local callers retain
+the compilation prerequisite. `pnpm test:e2e` remains the native entry point for a complete suite
+in one host, using an explicitly selected build configuration.
 
-Use `pnpm exec nx graph` to inspect structural workspace dependencies. Browser capability ownership
-and backend fallback remain explicit in the planner; Nx's import graph does not infer the portals
-or backend behavior a browser journey consumes. `pnpm check:editor` aliases the discovered frontend
-checks, and `pnpm generate:routes` discovers every package's route-generation target. CI does not
-transfer the local task cache between machines; remote caching remains a separate change.
+Use `pnpm exec nx graph` to inspect frontend and journey dependencies. Browser portal ownership
+is explicit in each journey project's configuration because URL navigation cannot be inferred
+from package imports. `pnpm check:editor` aliases the discovered frontend checks, and
+`pnpm generate:routes` discovers every package's route-generation target. CI does not transfer
+the local task cache between machines; remote caching remains a separate change.
 
-Nightly and default manual dispatch select the complete browser suite. Manual dispatch also
-offers `smoke` (complete files marked smoke in the manifest) and `affected`; unavailable manual
-comparison history still falls back to full. Post-merge pushes retain the existing policy of
-skipping browser execution. Native test-list and shard arguments execute selected files in two
-independent CI jobs, each with a fresh complete AppHost and one Chromium worker. Local verification
-runs those batches serially under the shared-VM resource rules. Selection changes duration,
-not a guarantee of lower peak memory; no portals are removed from the topology.
-Local plans accept `--batches 4` (or another count from 1 to 16) to retain complete inventory
-coverage in smaller serialized runs; CI defaults to two batches.
+Nightly and default manual dispatch select every browser project. Manual dispatch also offers
+`smoke` (complete projects tagged `suite:smoke`) and `affected`; unavailable comparison history
+still falls back to full. Post-merge pushes retain the existing policy of skipping browsers.
+Group-level selection deliberately runs every spec in an affected project. For example, a
+Personnel UI edit selects the whole Growth group because some Growth journeys use Personnel.
+Shared baseline cases execute once. CI runs one shard per selected group, each with a fresh
+complete AppHost and one Chromium worker. Local verification serializes batches under the
+shared-VM resource rules. No portals are removed from Aspire's topology. Every selected group
+pays the full runtime startup cost, so hosted timings should guide further sharding.
+
+Local plans accept `--shards-per-group 2` (1 to 16) to split each group further without changing
+coverage. Playwright shards a group's own list, and the matrix records the group and shard together.
+Domain journeys using prepared accounts opt into `UMBRINE_REVIEW_FIXTURE_PORTAL`: real Keycloak
+sign-in returns to that portal's BFF session endpoint and fixture APIs use the same BFF. This avoids
+exercising unrelated portal UIs as setup. The common prepared-session journey explicitly retains
+full portal sign-in checks; direct registrations and workforce UI setup keep their real dependencies.
 
 Each batch retains its own JSON report and HTML/trace diagnostics. The final gate requires every
-planned shard exactly once, matching plan/revision metadata, all selected files, no duplicate
-cases, no skipped/failed/expected-failing cases, and one passing attempt per case. It publishes
+planned group/shard exactly once, matching test-list/plan/revision metadata, files only from the
+correct group, all selected files, no duplicate cases, no skipped/failed/expected-failing cases,
+and one passing attempt per case. It publishes
 `ci-coverage` separately from the native reports. Run `pnpm test:ci` for selection/gate regression
 checks and `pnpm ci:verify` to reconcile locally retained batch results. When the verifier runs,
 it writes a fresh `coverage.json` with `status: passed` or `status: failed`; failed jobs, missing

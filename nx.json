@@ -8,7 +8,9 @@
     {
       "plugin": "@nx/dotnet",
       "options": {
-        "build": { "targetName": "compile" },
+        "build": {
+          "targetName": "compile"
+        },
         "test": {
           "cache": false,
           "parallelism": false,
@@ -33,17 +35,22 @@
       "{workspaceRoot}/.github/workflows/**/*",
       "{workspaceRoot}/eng/**/*",
       "{workspaceRoot}/orchestration/**/*",
-      "{workspaceRoot}/packages/**/*",
-      "{workspaceRoot}/src/Umbrine.*/**/*",
+      "{workspaceRoot}/src/**/*",
       "{workspaceRoot}/tests/Umbrine.AppHostTests/**/*",
-      "{workspaceRoot}/vendor/**/*"
+      "{workspaceRoot}/vendor/**/*",
+      "{workspaceRoot}/tests/e2e/*"
     ],
     "default": ["{projectRoot}/**/*", "!{projectRoot}/src/routeTree.gen.ts", "workspace"],
     "frontendBuild": [
       "default",
-      { "fileset": "{projectRoot}/.env*", "includeIgnored": true },
+      {
+        "fileset": "{projectRoot}/.env*",
+        "includeIgnored": true
+      },
       "{workspaceRoot}/eng/ci/frontend-environment.mjs",
-      { "runtime": "node eng/ci/frontend-environment.mjs" }
+      {
+        "runtime": "node eng/ci/frontend-environment.mjs"
+      }
     ],
     "workspace": [
       "{workspaceRoot}/package.json",
@@ -51,15 +58,23 @@
       "{workspaceRoot}/pnpm-workspace.yaml",
       "{workspaceRoot}/nx.json",
       "{workspaceRoot}/.editorconfig",
-      { "runtime": "node --version" },
-      { "runtime": "pnpm --version" },
-      { "runtime": "node -p \"JSON.stringify([process.platform, process.arch])\"" }
+      {
+        "runtime": "node --version"
+      },
+      {
+        "runtime": "pnpm --version"
+      },
+      {
+        "runtime": "node -p \"JSON.stringify([process.platform, process.arch])\""
+      }
     ]
   },
   "targetDefaults": {
     "check": [
       {
-        "filter": { "executor": "nx:run-script" },
+        "filter": {
+          "executor": "nx:run-script"
+        },
         "cache": true,
         "inputs": ["default", "^default"],
         "outputs": ["{projectRoot}/src/routeTree.gen.ts"]
@@ -67,7 +82,9 @@
     ],
     "build": [
       {
-        "filter": { "executor": "nx:run-script" },
+        "filter": {
+          "executor": "nx:run-script"
+        },
         "cache": true,
         "inputs": ["frontendBuild", "^default"],
         "outputs": ["{projectRoot}/dist", "{projectRoot}/src/routeTree.gen.ts"]
@@ -75,22 +92,57 @@
     ],
     "compile*": [
       {
-        "filter": { "plugin": "@nx/dotnet" },
+        "filter": {
+          "plugin": "@nx/dotnet"
+        },
         "cache": false,
         "parallelism": false,
         "defaultConfiguration": "release",
-        "options": { "command": "dotnet build -m:1" }
+        "options": {
+          "command": "dotnet build -m:1"
+        }
       }
     ],
-    "restore": [{ "filter": { "plugin": "@nx/dotnet" }, "cache": false, "parallelism": false }],
+    "restore": [
+      {
+        "filter": {
+          "plugin": "@nx/dotnet"
+        },
+        "cache": false,
+        "parallelism": false
+      }
+    ],
     "test*": [
       {
-        "filter": { "plugin": "@nx/dotnet" },
+        "filter": {
+          "plugin": "@nx/dotnet"
+        },
         "cache": false,
         "parallelism": false,
         "defaultConfiguration": "release"
       }
     ],
-    "generate:routes": { "cache": false }
+    "generate:routes": {
+      "cache": false
+    },
+    "batch": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "parallelism": false,
+      "inputs": ["default", "^journeySources", "browserGlobals"],
+      "dependsOn": [
+        {
+          "target": "compile",
+          "projects": ["Umbrine.AppHostTests"]
+        }
+      ],
+      "options": {
+        "cwd": ".",
+        "command": "pnpm test:e2e --configuration Release --no-build"
+      },
+      "metadata": {
+        "description": "Run this journey group through the native Aspire test host."
+      }
+    }
   }
 }

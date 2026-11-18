@@ -281,11 +281,13 @@ jobs:
       - run: pnpm test:e2e:install
       - name: Run planned complete journeys
         env:
+          CI_PROJECT: ${{ matrix.project }}
           CI_SHARD: ${{ matrix.shard }}
+          CI_TEST_LIST: ${{ matrix.testList }}
         run: |
           CI_PLAN_ID="$(node -p "require('./.artifacts/ci/plan.json').id")"
-          pnpm exec nx run browser-journeys:batch --excludeTaskDependencies --outputStyle=static -- \
-            --environment Playwright__TestList=.artifacts/ci/browser-tests.txt \
+          pnpm exec nx run "$CI_PROJECT:batch" --excludeTaskDependencies --outputStyle=static -- \
+            --environment "Playwright__TestList=$CI_TEST_LIST" \
             --environment "Playwright__Shard=$CI_SHARD" \
             --environment "Playwright__PlanId=$CI_PLAN_ID"
       - name: Retain the batch result

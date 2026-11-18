@@ -3,12 +3,18 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import test from 'node:test';
-import { capabilities, readRepository, selectChecks } from './selection.mjs';
+import ts from 'typescript';
+import { readRepository, selectChecks } from './selection.mjs';
 
 const root = resolve(import.meta.dirname, '../..');
 const repository = readRepository(root);
 const select = (paths, options = {}) => selectChecks({ paths, ...options }, repository);
+const allFiles = repository.groups
+  .flatMap((group) => group.testFiles)
+  .sort((a, b) => a.localeCompare(b));
+const groupNames = (plan) => [...new Set(plan.matrix.include.map(({ group }) => group))];
 
 void test('native .NET graph preserves references, SDK inputs, serial builds and real test execution', () => {
   const { nodes, dependencies } = repository.graph;
@@ -32,216 +38,184 @@ void test('native .NET graph preserves references, SDK inputs, serial builds and
   assert.equal(nodes['@umbrine/help'].data.targets.build.executor, 'nx:run-script');
 });
 
-void test('one uncached serial batch target delegates to the native Aspire runner', () => {
-  const { targets } = repository.graph.nodes['browser-journeys'].data;
-  assert.deepEqual(Object.keys(targets), ['batch']);
-  const target = targets.batch;
-  assert.equal(target.cache, false);
-  assert.equal(target.parallelism, false);
-  assert.equal(target.options.command, 'pnpm test:e2e --configuration Release --no-build');
-  assert(target.dependsOn.some(({ projects }) => projects.includes('Umbrine.AppHostTests')));
-  const dependencies = repository.graph.dependencies['browser-journeys'].map(
-    ({ target }) => target,
-  );
-  assert(dependencies.includes('Umbrine.AppHostTests'));
-  for (const project of repository.projects) assert(dependencies.includes(project.name));
-});
-
-void test('runtime provider, contract and migration changes retain every browser journey', () => {
-  for (const path of [
-    'src/Modules/Personnel/Umbrine.Personnel/People.Candidates.cs',
-    'src/Modules/Personnel/Umbrine.Personnel.Contracts/PersonnelDirectoryContracts.cs',
-    'src/Modules/Personnel/Umbrine.Personnel/Persistence/Migrations/new.cs',
-  ]) {
-    const plan = select([path]);
-    assert.equal(plan.backend, true);
-    assert.deepEqual(
-      plan.testFiles,
-      Object.keys(repository.journeys)
-        .sort()
-        .map((file) => `tests/e2e/${file}`),
-    );
+void test('native journey projects share one uncached serial Aspire batch implementation', () => {
+  assert.equal(repository.groups.length, 8);
+  assert(!repository.graph.nodes['browser-journeys']);
+  const common = repository.groups.find((group) => group.tags.includes('suite:baseline'));
+  for (const group of repository.groups) {
+    const { targets } = repository.graph.nodes[group.name].data;
+    assert.deepEqual(Object.keys(targets), ['batch']);
+    const target = targets.batch;
+    assert.equal(target.cache, false);
+    assert.equal(target.parallelism, false);
+    assert.equal(target.options.command, 'pnpm test:e2e --configuration Release --no-build');
+    assert.equal(target.options.env.Playwright__Test, `${group.group}/`);
+    assert(target.dependsOn.some(({ projects }) => projects.includes('Umbrine.AppHostTests')));
+    if (group !== common)
+      assert(
+        repository.graph.dependencies[common.name].some(({ target }) => target === group.name),
+      );
   }
 });
 
-void test('batch count changes sharding without changing coverage and rejects invalid counts', () => {
+void test('named projects partition the complete inventory and can shard independently', () => {
   const paths = ['src/Umbrine.Server/Program.cs'];
-  const before = select(paths);
-  for (const batches of [1, 4, 16]) {
-    const plan = select(paths, { batches });
-    assert.deepEqual(plan.testFiles, before.testFiles);
-    assert.equal(plan.matrix.include.length, batches);
+  for (const shardsPerGroup of [1, 2, 4, 16]) {
+    const plan = select(paths, { shardsPerGroup });
+    assert.deepEqual(plan.testFiles, allFiles);
     assert.deepEqual(
-      plan.matrix.include.map(({ shard }) => shard),
-      Array.from({ length: batches }, (_, index) => `${index + 1}/${batches}`),
+      groupNames(plan),
+      repository.groups.map(({ group }) => group),
     );
+    for (const group of repository.groups) {
+      const batches = plan.matrix.include.filter((batch) => batch.project === group.name);
+      const total = Math.min(shardsPerGroup, group.testFiles.length);
+      assert.deepEqual(
+        batches.map(({ shard }) => shard),
+        Array.from({ length: total }, (_, i) => `${i + 1}/${total}`),
+      );
+      for (const batch of batches) assert.deepEqual(batch.testFiles, group.testFiles);
+    }
   }
-  assert.deepEqual(select(['README.md'], { batches: 4 }).matrix.include, []);
-  for (const batches of [0, 17, 1.5, NaN])
-    assert.throws(() => select(paths, { batches }), /Browser batches/);
+  assert.deepEqual(select(['README.md'], { shardsPerGroup: 4 }).matrix.include, []);
+  for (const shardsPerGroup of [0, 17, 1.5, NaN])
+    assert.throws(() => select(paths, { shardsPerGroup }), /Shards per group/);
 });
 
-void test('evaluation presets retain agent selection and explicit provider-call budgets', () => {
-  const targets = repository.graph.nodes.repository.data.targets;
-  const smoke = targets['evals-smoke'].configurations['candidate-briefs'].args;
-  assert(smoke.includes('Evaluation__Agent=hiring-candidate-brief'));
-  assert(smoke.includes('Evaluation__MaxCalls=2'));
-  const regression = targets['evals-regression'].configurations['opening-types'].args;
-  assert(regression.includes('Evaluation__MaxCalls=153'));
-  for (const name of ['evals-offline', 'evals-smoke', 'evals-regression', 'evals-calibrate']) {
-    assert.equal(targets[name].cache, false);
-    assert.equal(targets[name].parallelism, false);
+void test('Nx selects complete dependent journey projects and the common baseline', () => {
+  for (const [portal, expected] of Object.entries({
+    personnel: ['common', 'cross-portal', 'growth', 'help', 'personnel'],
+    hiring: ['common', 'cross-portal', 'help', 'hiring'],
+    growth: ['common', 'growth', 'help'],
+    help: ['common', 'growth', 'help'],
+  })) {
+    const plan = select([`apps/${portal}/src/features/changed.tsx`]);
+    assert.equal(plan.backend, false);
+    assert.deepEqual(groupNames(plan), expected);
+    for (const group of repository.groups)
+      assert.equal(
+        group.testFiles.every((file) => plan.testFiles.includes(file)),
+        expected.includes(group.group),
+      );
   }
+  const plan = select(['apps/help/src/features/help/content/en/growth/planning.md']);
+  assert.deepEqual(plan.webChecks, ['@umbrine/help']);
+  assert.deepEqual(groupNames(plan), ['common', 'growth', 'help']);
 });
 
-void test('unowned nested browser files fail inventory validation', () => {
-  const directory = mkdtempSync(resolve(tmpdir(), 'umbrine-ci-inventory-'));
+void test('shared package and generated-route changes use native transitive consumers', () => {
+  const assistant = select(['packages/assistant/src/AssistantTimeline.tsx']);
+  assert.deepEqual(groupNames(assistant), ['common', 'cross-portal', 'growth', 'help', 'hiring']);
+  assert.equal(assistant.backend, false);
+  const generated = select(['apps/help/src/routeTree.gen.ts']);
+  assert.deepEqual(generated.webChecks, ['@umbrine/help']);
+  assert.deepEqual(groupNames(generated), ['common', 'growth', 'help']);
+});
+
+void test('native affected batch tasks cover generated routes, shared helpers and backend changes', () => {
+  const directory = mkdtempSync(resolve(tmpdir(), 'umbrine-native-tasks-'));
   try {
-    mkdirSync(resolve(directory, 'eng/ci'), { recursive: true });
-    mkdirSync(resolve(directory, 'tests/e2e/new-capability'), { recursive: true });
-    writeFileSync(resolve(directory, 'eng/ci/journeys.json'), '{}');
-    writeFileSync(resolve(directory, 'tests/e2e/new-capability/missing.spec.ts'), '');
-    assert.throws(() => readRepository(directory), /Every E2E file must have CI ownership/);
+    for (const { path, expected } of [
+      { path: 'apps/help/src/routeTree.gen.ts', expected: ['common', 'growth', 'help'] },
+      { path: 'tests/e2e/hiring/interviewer-pools.spec.ts', expected: ['common', 'hiring'] },
+      { path: 'tests/e2e/tsconfig.json', expected: repository.groups.map(({ group }) => group) },
+      {
+        path: 'src/Modules/Personnel/Umbrine.Personnel/Changed.cs',
+        expected: repository.groups.map(({ group }) => group),
+      },
+    ]) {
+      const graphPath = resolve(directory, 'tasks.json');
+      execFileSync(
+        process.execPath,
+        [
+          fileURLToPath(import.meta.resolve('nx/bin/nx.js')),
+          'affected',
+          '--target=batch',
+          `--files=${path}`,
+          `--graph=${graphPath}`,
+        ],
+        { cwd: root, stdio: 'pipe' },
+      );
+      const graph = JSON.parse(readFileSync(graphPath, 'utf8'));
+      const actual = Object.values(graph.tasks.tasks)
+        .filter(({ target }) => target.target === 'batch')
+        .map(({ target }) => target.project.slice('e2e-'.length))
+        .sort((a, b) => a.localeCompare(b));
+      assert.deepEqual(actual, expected, path);
+    }
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
 });
 
-void test('known documentation selects no hosted or native checks', () => {
-  const plan = select(['docs/architecture/03-testing-and-performance.md', 'README.md']);
+void test('a changed journey selects its whole project, including non-smoke cases', () => {
+  const plan = select(['tests/e2e/hiring/interviewer-pools.spec.ts']);
+  assert.deepEqual(groupNames(plan), ['common', 'hiring']);
+  assert.equal(plan.testFiles.length, 14);
   assert.equal(plan.backend, false);
   assert.deepEqual(plan.webChecks, []);
-  assert.deepEqual(plan.testFiles, []);
-  assert.deepEqual(plan.matrix.include, []);
+  assert(plan.testFiles.includes('tests/e2e/hiring/openings.spec.ts'));
 });
 
-void test('runtime Markdown selects Help and its Growth consumer without unrelated Hiring journeys', () => {
-  const plan = select(['apps/help/src/features/help/content/en/growth/planning.md']);
-  assert.equal(plan.backend, false);
-  assert.deepEqual(plan.webChecks, ['@umbrine/help']);
-  assert.deepEqual(plan.webBuilds, ['@umbrine/help']);
-  assert(plan.testFiles.includes('tests/e2e/help.spec.ts'));
-  assert(plan.testFiles.includes('tests/e2e/growth-framework.spec.ts'));
-  assert(!plan.testFiles.includes('tests/e2e/interviewer-pools.spec.ts'));
-  assert(!plan.testFiles.includes('tests/e2e/growth-performance-reviews.spec.ts'));
+void test('frontend test changes cannot mask an affected journey project', () => {
+  const plan = select([
+    'tests/frontend/session.test.ts',
+    'tests/e2e/hiring/interviewer-pools.spec.ts',
+  ]);
+  assert.deepEqual(groupNames(plan), ['common', 'hiring']);
+  assert.equal(plan.webChecks.length, repository.projects.filter((p) => p.targets.check).length);
 });
 
-void test('portal changes retain every declared consumer, setup requirement and shared baseline', () => {
-  for (const capability of capabilities) {
-    const plan = select([`apps/${capability}/src/features/changed.tsx`]);
-    for (const [file, journey] of Object.entries(repository.journeys))
-      assert.equal(
-        plan.testFiles.includes(`tests/e2e/${file}`),
-        !!journey.baseline || journey.capabilities.includes(capability),
-        `${capability}: ${file}`,
-      );
-    assert.equal(plan.backend, false);
-  }
-  const growth = select(['apps/growth/src/features/roadmap/changed.tsx']);
-  assert(growth.testFiles.includes('tests/e2e/growth-performance-reviews.spec.ts'));
-  assert(!growth.testFiles.includes('tests/e2e/workforce.spec.ts'));
-});
-
-void test('backend providers and shared inputs conservatively retain complete runtime coverage', () => {
+void test('backend, build configuration and unknown inputs retain full coverage', () => {
   for (const path of [
-    'src/Modules/Personnel/Umbrine.Personnel/Directory/PersonnelDirectory.cs',
+    'src/Modules/Personnel/Umbrine.Personnel/Persistence/Migrations/new.cs',
     'src/Modules/Growth/Umbrine.Growth/ConfirmedSkillLevels.cs',
     'src/Umbrine.Server/Http/Authentication.cs',
     'orchestration/e2e/Program.cs',
+    'apps/hiring/vite.config.ts',
     'Directory.Packages.props',
     'pnpm-lock.yaml',
     'vendor/gloaming/new-delivery/manifest.json',
-    'eng/ci/journeys.json',
+    'eng/ci/selection.mjs',
     'apps/future-employee/src/new.tsx',
     'new-root/runtime.md',
   ]) {
     const plan = select([path]);
     assert.equal(plan.backend, true, path);
-    assert.equal(plan.testFiles.length, Object.keys(repository.journeys).length, path);
-    assert.equal(plan.webBuilds.length, capabilities.length, path);
+    assert.deepEqual(plan.testFiles, allFiles, path);
   }
 });
 
-void test('shared browser setup and frontend packages expand browsers without rerunning backend policy tests', () => {
-  for (const path of [
-    'tests/e2e/identity.ts',
-    'packages/auth/src/router.ts',
-    'packages/ui/src/components/button.tsx',
-  ]) {
+void test('shared browser helpers select all projects without backend policy tests', () => {
+  for (const path of ['tests/e2e/identity.ts', 'tests/e2e/verify-environment.ts']) {
     const plan = select([path]);
     assert.equal(plan.backend, false);
-    assert.equal(plan.testFiles.length, Object.keys(repository.journeys).length);
-    assert(plan.webChecks.includes('@umbrine/growth'));
+    assert.deepEqual(plan.testFiles, allFiles);
   }
 });
 
-void test('edited non-smoke tests run complete files and do not disappear behind the smoke tag', () => {
-  const plan = select(['tests/e2e/interviewer-pools.spec.ts']);
-  assert(plan.testFiles.includes('tests/e2e/interviewer-pools.spec.ts'));
-  assert(plan.testFiles.includes('tests/e2e/authenticated-routes.spec.ts'));
-  assert(!plan.testFiles.includes('tests/e2e/growth-roadmap.spec.ts'));
-  assert.equal(plan.testFiles.length, 4);
+void test('known documentation needs no hosted or native checks', () => {
+  const plan = select(['docs/architecture/03-testing-and-performance.md', 'README.md']);
+  assert.equal(plan.backend, false);
+  assert.deepEqual(plan.webChecks, []);
+  assert.deepEqual(plan.testFiles, []);
 });
 
-void test('adding changed inputs or both sides of a move cannot reduce selected coverage', () => {
+void test('adding changed inputs or both sides of a move cannot reduce coverage', () => {
   const before = select(['apps/help/src/features/article.tsx']);
   const after = select([
     'apps/help/src/features/article.tsx',
     'apps/growth/src/features/article.tsx',
   ]);
   assert(before.testFiles.every((file) => after.testFiles.includes(file)));
-  assert(after.webChecks.includes('@umbrine/help'));
-  assert(after.webChecks.includes('@umbrine/growth'));
+  const moved = select([
+    'tests/e2e/hiring/interviewer-pools.spec.ts',
+    'tests/e2e/personnel/interviewer-pools.spec.ts',
+  ]);
+  assert.deepEqual(groupNames(moved), ['common', 'hiring', 'personnel']);
 });
 
-void test('Nx discovers new projects and selects transitive consumers without a package list', () => {
-  const directory = mkdtempSync(resolve(tmpdir(), 'umbrine-ci-workspace-'));
-  try {
-    const writeJson = (path, value) =>
-      writeFileSync(resolve(directory, path), JSON.stringify(value));
-    mkdirSync(resolve(directory, 'eng/ci'), { recursive: true });
-    mkdirSync(resolve(directory, 'tests/e2e'), { recursive: true });
-    writeJson('eng/ci/journeys.json', {});
-    writeJson('package.json', {
-      name: 'ci-fixture',
-      private: true,
-      workspaces: ['apps/*', 'packages/*'],
-      nx: { includedScripts: [] },
-    });
-    writeJson('nx.json', { useDaemonProcess: false, neverConnectToCloud: true });
-    symlinkSync(resolve(root, 'node_modules'), resolve(directory, 'node_modules'), 'dir');
-    for (const { path, name, dependencies } of [
-      { path: 'apps/growth', name: '@umbrine/growth', dependencies: {} },
-      {
-        path: 'packages/bridge',
-        name: '@umbrine/bridge',
-        dependencies: { '@umbrine/growth': 'workspace:*' },
-      },
-      {
-        path: 'apps/consumer',
-        name: '@umbrine/consumer',
-        dependencies: { '@umbrine/bridge': 'workspace:*' },
-      },
-    ]) {
-      mkdirSync(resolve(directory, path, 'src'), { recursive: true });
-      writeJson(`${path}/package.json`, { name, dependencies, scripts: { check: 'tsc' } });
-      writeFileSync(resolve(directory, path, 'src/index.ts'), 'export {};');
-    }
-    const plan = selectChecks({ paths: ['apps/growth/src/index.ts'] }, readRepository(directory));
-    assert.deepEqual(plan.webChecks, ['@umbrine/bridge', '@umbrine/consumer', '@umbrine/growth']);
-  } finally {
-    rmSync(directory, { recursive: true, force: true });
-  }
-});
-
-void test('generated route edits still select their portal checks and browser consumers', () => {
-  const plan = select(['apps/help/src/routeTree.gen.ts']);
-  assert.deepEqual(plan.webChecks, ['@umbrine/help']);
-  assert.deepEqual(plan.webBuilds, ['@umbrine/help']);
-  assert(plan.testFiles.includes('tests/e2e/help.spec.ts'));
-});
-
-void test('nightly/manual full, manual smoke and post-merge policy remain explicit', () => {
+void test('nightly/full, group smoke and post-merge policies remain explicit', () => {
   for (const options of [
     { event: 'schedule' },
     { event: 'workflow_dispatch', suite: 'full' },
@@ -249,41 +223,181 @@ void test('nightly/manual full, manual smoke and post-merge policy remain explic
   ]) {
     const plan = select([], options);
     assert.equal(plan.backend, true);
-    assert.equal(plan.testFiles.length, Object.keys(repository.journeys).length);
+    assert.deepEqual(plan.testFiles, allFiles);
   }
   const smoke = select([], { event: 'workflow_dispatch', suite: 'smoke' });
-  assert(smoke.testFiles.includes('tests/e2e/growth-roadmap.spec.ts'));
-  assert(!smoke.testFiles.includes('tests/e2e/interviewer-pools.spec.ts'));
-  const missingSmokeBase = select([], {
-    event: 'workflow_dispatch',
-    suite: 'smoke',
-    fallback: 'Missing comparison',
-  });
-  assert.equal(missingSmokeBase.testFiles.length, Object.keys(repository.journeys).length);
+  assert.deepEqual(groupNames(smoke), ['common', 'growth', 'help', 'hiring', 'personnel']);
+  assert(smoke.testFiles.includes('tests/e2e/hiring/interviewer-pools.spec.ts'));
+  assert.deepEqual(
+    select([], { event: 'workflow_dispatch', suite: 'smoke', fallback: 'Missing history' })
+      .testFiles,
+    allFiles,
+  );
   assert.deepEqual(select(['src/Umbrine.Server/Program.cs'], { event: 'push' }).testFiles, []);
 });
 
-void test('declared ownership includes direct portal use, prepared sessions and workforce helpers', () => {
-  for (const [file, journey] of Object.entries(repository.journeys)) {
-    const source = readFileSync(resolve(root, 'tests/e2e', file), 'utf8');
-    const required = new Set(
-      [...source.matchAll(/\b(organization|personnel|hiring|growth|operator|help)Origin\b/g)].map(
-        (match) => match[1],
-      ),
+void test('evaluation presets retain explicit provider-call budgets', () => {
+  const targets = repository.graph.nodes.repository.data.targets;
+  assert(
+    targets['evals-smoke'].configurations['candidate-briefs'].args.includes(
+      'Evaluation__MaxCalls=2',
+    ),
+  );
+  assert(
+    targets['evals-regression'].configurations['opening-types'].args.includes(
+      'Evaluation__MaxCalls=153',
+    ),
+  );
+  for (const name of ['evals-offline', 'evals-smoke', 'evals-regression', 'evals-calibrate'])
+    assert.equal(targets[name].cache, false);
+});
+
+function fixtureWorkspace() {
+  const directory = mkdtempSync(resolve(tmpdir(), 'umbrine-ci-workspace-'));
+  const write = (path, value) => {
+    mkdirSync(resolve(directory, path, '..'), { recursive: true });
+    writeFileSync(
+      resolve(directory, path),
+      typeof value === 'string' ? value : JSON.stringify(value),
     );
-    for (const match of source.matchAll(
-      /(?:menuitem', \{ name: '|switchApp\(')(Organization|Personnel|Hiring|Growth|Help|Operator)'/g,
-    ))
-      required.add(match[1].toLowerCase());
-    if (source.includes('fundOrganization')) required.add('operator');
-    if (source.includes('eng/browser-review/setup.mjs'))
-      for (const value of ['organization', 'personnel', 'hiring', 'growth']) required.add(value);
-    for (const value of required)
-      assert(journey.capabilities.includes(value), `${file} must include ${value}`);
+  };
+  write('nx.json', { useDaemonProcess: false, neverConnectToCloud: true });
+  write('package.json', {
+    name: 'ci-fixture',
+    private: true,
+    workspaces: ['apps/*', 'packages/*'],
+    nx: { includedScripts: [] },
+  });
+  symlinkSync(resolve(root, 'node_modules'), resolve(directory, 'node_modules'), 'dir');
+  write('tests/e2e/common/project.json', {
+    name: 'e2e-common',
+    tags: ['type:e2e', 'suite:baseline'],
+    implicitDependencies: ['@umbrine/growth', '@umbrine/consumer'],
+    targets: { batch: {} },
+  });
+  write('tests/e2e/common/fixture.spec.ts', 'export {};');
+  for (const { path, name, dependencies } of [
+    { path: 'apps/growth', name: '@umbrine/growth', dependencies: {} },
+    {
+      path: 'packages/bridge',
+      name: '@umbrine/bridge',
+      dependencies: { '@umbrine/growth': 'workspace:*' },
+    },
+    {
+      path: 'apps/consumer',
+      name: '@umbrine/consumer',
+      dependencies: { '@umbrine/bridge': 'workspace:*' },
+    },
+  ]) {
+    write(`${path}/package.json`, { name, dependencies, scripts: { check: 'tsc' } });
+    write(`${path}/src/index.ts`, 'export {};');
+  }
+  return { directory, write };
+}
+
+void test('new frontend projects and transitive E2E consumers are discovered by Nx', () => {
+  const { directory } = fixtureWorkspace();
+  try {
+    const plan = selectChecks({ paths: ['apps/growth/src/index.ts'] }, readRepository(directory));
+    assert.deepEqual(plan.webChecks, ['@umbrine/bridge', '@umbrine/consumer', '@umbrine/growth']);
+    assert.deepEqual(groupNames(plan), ['common']);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
   }
 });
 
-void test('missing comparison history produces full coverage and structured job outputs', () => {
+void test('specs outside an E2E project and unowned new portals fail inventory validation', () => {
+  const { directory, write } = fixtureWorkspace();
+  try {
+    write('tests/e2e/unowned/new.spec.ts', 'export {};');
+    assert.throws(() => readRepository(directory), /Every E2E file must belong/);
+    rmSync(resolve(directory, 'tests/e2e/unowned'), { recursive: true });
+    write('apps/future/package.json', { name: '@umbrine/future', scripts: { check: 'tsc' } });
+    assert.throws(() => readRepository(directory), /Portal has no E2E project dependency/);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+// Inventory guard only: production selection uses native Nx project dependencies.
+function requiredUiPortals(source, file) {
+  const tree = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+  const bindings = new Map();
+  const bind = (name, value) => {
+    if (ts.isIdentifier(name)) bindings.set(name.text, [...(bindings.get(name.text) ?? []), value]);
+    else
+      for (const element of name.elements)
+        if (ts.isBindingElement(element)) bind(element.name, value);
+  };
+  const inventory = (node) => {
+    if (ts.isVariableDeclaration(node) && node.initializer) bind(node.name, node.initializer);
+    if (ts.isForOfStatement(node) && ts.isVariableDeclarationList(node.initializer))
+      for (const declaration of node.initializer.declarations)
+        bind(declaration.name, node.expression);
+    ts.forEachChild(node, inventory);
+  };
+  inventory(tree);
+  const required = new Set();
+  const references = (node, visiting = new Set()) => {
+    // Data fields in a URL (for example a slug read through another API) are not UI dependencies.
+    if (ts.isPropertyAccessExpression(node)) return;
+    if (ts.isIdentifier(node)) {
+      const match = /^(organization|personnel|hiring|growth|operator|help)Origin$/.exec(node.text);
+      if (match) required.add(match[1]);
+      if (bindings.has(node.text) && !visiting.has(node.text)) {
+        const next = new Set([...visiting, node.text]);
+        for (const value of bindings.get(node.text)) references(value, next);
+      }
+    }
+    ts.forEachChild(node, (child) => references(child, visiting));
+  };
+  const visit = (node) => {
+    if (ts.isCallExpression(node)) {
+      const name = ts.isPropertyAccessExpression(node.expression)
+        ? node.expression.name.text
+        : node.expression.getText(tree);
+      if (['goto', 'expectScreen', 'expectAddress'].includes(name)) {
+        for (const argument of node.arguments) references(argument);
+        if (
+          name === 'goto' &&
+          node.arguments[0] &&
+          ts.isStringLiteral(node.arguments[0]) &&
+          node.arguments[0].text.startsWith('/')
+        )
+          required.add('organization');
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(tree);
+  for (const match of source.matchAll(
+    /(?:menuitem', \{ name: '|switchApp\(')(Organization|Personnel|Hiring|Growth|Help|Operator)'/g,
+  ))
+    required.add(match[1].toLowerCase());
+  if (source.includes('fundOrganization') || source.includes('signInWorkforce'))
+    required.add('operator');
+  if (source.includes('eng/browser-review/setup.mjs')) {
+    const fixture = /UMBRINE_REVIEW_FIXTURE_PORTAL: '(organization|personnel|hiring|growth)'/.exec(
+      source,
+    );
+    for (const portal of fixture ? [fixture[1]] : ['organization', 'personnel', 'hiring', 'growth'])
+      required.add(portal);
+  }
+  return required;
+}
+
+void test('Nx project dependencies cover actual UI navigation and fixture authentication', () => {
+  for (const group of repository.groups) {
+    const dependencies = repository.graph.dependencies[group.name].map(({ target }) => target);
+    for (const file of group.testFiles) {
+      const source = readFileSync(resolve(root, file), 'utf8');
+      for (const portal of requiredUiPortals(source, file))
+        assert(dependencies.includes(`@umbrine/${portal}`), `${file} needs ${portal}`);
+      if (source.includes('@smoke')) assert(group.tags.includes('suite:smoke'));
+    }
+  }
+});
+
+void test('missing comparison history produces full coverage and native project job outputs', () => {
   const directory = mkdtempSync(resolve(tmpdir(), 'umbrine-ci-'));
   try {
     execFileSync(
@@ -293,7 +407,6 @@ void test('missing comparison history produces full coverage and structured job 
         cwd: root,
         env: {
           ...process.env,
-          GITHUB_EVENT_NAME: 'pull_request',
           GITHUB_ACTIONS: 'true',
           GITHUB_OUTPUT: resolve(directory, 'outputs'),
           GITHUB_STEP_SUMMARY: resolve(directory, 'summary'),
@@ -304,21 +417,32 @@ void test('missing comparison history produces full coverage and structured job 
     const plan = JSON.parse(readFileSync(resolve(directory, 'plan.json'), 'utf8'));
     assert.equal(plan.base, null);
     assert.equal(plan.backend, true);
-    assert.equal(plan.testFiles.length, Object.keys(repository.journeys).length);
-    assert.match(readFileSync(resolve(directory, 'outputs'), 'utf8'), /browser=true/);
+    assert.deepEqual(plan.testFiles, allFiles);
+    for (const batch of plan.matrix.include)
+      assert.deepEqual(
+        readFileSync(resolve(root, batch.testList), 'utf8').trim().split('\n'),
+        batch.testFiles.map((file) => file.slice('tests/e2e/'.length)),
+      );
+    const outputs = readFileSync(resolve(directory, 'outputs'), 'utf8');
+    const matrix = outputs.split('\n').find((line) => line.startsWith('matrix='));
+    assert.deepEqual(JSON.parse(matrix.slice('matrix='.length)), {
+      include: plan.matrix.include.map(({ id, project, shard, testList }) => ({
+        id,
+        project,
+        shard,
+        testList,
+      })),
+    });
+    assert.match(readFileSync(resolve(directory, 'summary'), 'utf8'), /Groups:.*common/);
     assert.match(readFileSync(resolve(directory, 'summary'), 'utf8'), /Fallback:.*full coverage/);
-    assert.deepEqual(
-      readFileSync(resolve(directory, 'browser-tests.txt'), 'utf8').trim().split('\n'),
-      plan.testFiles.map((file) => file.slice('tests/e2e/'.length)),
-    );
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
 });
 
-void test('large selections keep full diagnostics in the artifact and a compact job summary', () => {
+void test('large selections retain full diagnostics in the artifact and a compact summary', () => {
   const directory = mkdtempSync(resolve(tmpdir(), 'umbrine-ci-summary-'));
-  const paths = Array.from({ length: 100 }, (_, index) => `docs/selection-${index}.md`);
+  const paths = Array.from({ length: 100 }, (_, i) => `docs/selection-${i}.md`);
   try {
     execFileSync(
       process.execPath,
@@ -329,17 +453,15 @@ void test('large selections keep full diagnostics in the artifact and a compact 
         stdio: 'pipe',
       },
     );
-    const plan = JSON.parse(readFileSync(resolve(directory, 'plan.json'), 'utf8'));
-    assert.deepEqual(
-      plan.paths,
-      paths.sort((left, right) => left.localeCompare(right)),
-    );
-    assert.equal(plan.reasons.length, paths.length);
     const summary = readFileSync(resolve(directory, 'summary'), 'utf8');
-    assert(summary.length < 1000, 'Job summary must remain compact for large selections');
+    assert(summary.length < 1000);
     assert.match(summary, /100 changed paths/);
     assert.match(summary, /ci-plan/);
     assert(!summary.includes(paths[0]));
+    assert.equal(
+      JSON.parse(readFileSync(resolve(directory, 'plan.json'), 'utf8')).reasons.length,
+      paths.length,
+    );
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }

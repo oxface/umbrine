@@ -1,10 +1,8 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-
-export const capabilities = ['organization', 'personnel', 'hiring', 'growth', 'operator', 'help'];
 
 export function readChanges(
   root,
@@ -60,55 +58,65 @@ function nx(root, args, paths) {
 }
 
 export function readRepository(root) {
-  const journeys = JSON.parse(readFileSync(join(root, 'eng/ci/journeys.json'), 'utf8'));
-  const specs = readdirSync(join(root, 'tests/e2e'), { recursive: true })
-    .map((file) => file.replaceAll('\\', '/'))
-    .filter((file) => file.endsWith('.spec.ts'));
-  assert.deepEqual(
-    Object.keys(journeys).sort((left, right) => left.localeCompare(right)),
-    specs.sort((left, right) => left.localeCompare(right)),
-    'Every E2E file must have CI ownership',
-  );
-  for (const [file, journey] of Object.entries(journeys)) {
-    assert(journey.capabilities.length > 0, `Missing capabilities: ${file}`);
-    assert(
-      journey.capabilities.every((value) => capabilities.includes(value)),
-      file,
-    );
-    assert(!Object.hasOwn(journey, 'baseline') || typeof journey.baseline === 'boolean', file);
-    assert(!Object.hasOwn(journey, 'smoke') || typeof journey.smoke === 'boolean', file);
-    assert(
-      Array.isArray(journey.backend) && journey.backend.length > 0,
-      `Missing backend ownership: ${file}`,
-    );
-  }
-
   const graph = nx(root, ['graph', '--print']).graph;
-  for (const [file, journey] of Object.entries(journeys))
-    for (const name of journey.backend)
-      assert(graph.nodes[name], `${file}: unknown backend project ${name}`);
-  const projects = Object.values(graph.nodes)
+  const nodes = Object.values(graph.nodes);
+  const projects = nodes
     .filter(({ data }) => /^(apps|packages)\//.test(data.root))
     .map(({ name, data }) => ({ name, path: data.root, targets: data.targets ?? {} }));
+  const specs = readdirSync(join(root, 'tests/e2e'), { recursive: true })
+    .map((file) => `tests/e2e/${file.replaceAll('\\', '/')}`)
+    .filter((file) => file.endsWith('.spec.ts'));
+  const groups = nodes
+    .filter(({ data }) => data.tags?.includes('type:e2e'))
+    .map(({ name, data }) => ({
+      name,
+      path: data.root,
+      group: data.root.split('/').at(-1),
+      tags: data.tags,
+      testFiles: specs
+        .filter((file) => file.startsWith(`${data.root}/`))
+        .sort((left, right) => left.localeCompare(right)),
+    }))
+    .sort((left, right) => left.group.localeCompare(right.group));
+  for (const file of specs)
+    assert.equal(
+      groups.filter((group) => file.startsWith(`${group.path}/`)).length,
+      1,
+      `Every E2E file must belong to one Nx project: ${file}`,
+    );
+  for (const group of groups) {
+    assert.equal(
+      group.path,
+      `tests/e2e/${group.group}`,
+      'Journey projects must own a group directory',
+    );
+    assert.equal(group.name, `e2e-${group.group}`, 'Journey project name must match its directory');
+    assert(group.testFiles.length > 0, `Empty journey project: ${group.name}`);
+  }
+  assert.equal(groups.filter((group) => group.tags.includes('suite:baseline')).length, 1);
   assert(projects.length > 0, 'Nx must discover frontend projects');
-
-  return { root, journeys, projects, graph };
+  for (const project of projects.filter((value) => value.path.startsWith('apps/')))
+    assert(
+      groups.some((group) =>
+        graph.dependencies[group.name].some(({ target }) => target === project.name),
+      ),
+      `Portal has no E2E project dependency: ${project.name}`,
+    );
+  return { root, groups, projects, graph };
 }
 
 export function selectChecks(
-  { paths, event = 'pull_request', suite = 'affected', fallback, batches = 2 },
+  { paths, event = 'pull_request', suite = 'affected', fallback, shardsPerGroup = 1 },
   repository,
 ) {
   assert(['affected', 'full', 'smoke'].includes(suite), 'Unknown CI suite');
   assert(
-    Number.isInteger(batches) && batches >= 1 && batches <= 16,
-    'Browser batches must be an integer from 1 to 16',
+    Number.isInteger(shardsPerGroup) && shardsPerGroup >= 1 && shardsPerGroup <= 16,
+    'Shards per group must be an integer from 1 to 16',
   );
-  const { root, journeys, projects } = repository;
+  const { root, groups, projects } = repository;
   const reasons = [];
-  const changedCapabilities = new Set();
-  const selectedFiles = new Set();
-  const frontendPaths = [];
+  const changedPaths = [];
   let backend = false;
   let allWeb = false;
   let full = false;
@@ -138,10 +146,9 @@ export function selectChecks(
       continue;
     }
 
-    const spec = path.startsWith('tests/e2e/') ? path.slice('tests/e2e/'.length) : undefined;
-    if (spec && Object.hasOwn(journeys, spec)) {
-      selectedFiles.add(spec);
-      reasons.push(`${path}: complete changed journey`);
+    if (groups.some((group) => path.startsWith(`${group.path}/`))) {
+      changedPaths.push(path);
+      reasons.push(`${path}: Nx affected journey projects`);
       continue;
     }
     if (path.startsWith('tests/e2e/')) {
@@ -151,13 +158,11 @@ export function selectChecks(
 
     const pkg = projects.find((value) => path.startsWith(`${value.path}/`));
     if (pkg && !path.endsWith('/package.json')) {
-      frontendPaths.push(path);
-      const capability = pkg.path.startsWith('apps/') ? pkg.path.slice('apps/'.length) : undefined;
-      if (capabilities.includes(capability)) {
-        changedCapabilities.add(capability);
-        reasons.push(`${path}: ${capability} consumer journeys`);
+      changedPaths.push(path);
+      if (pkg.path.startsWith('apps/') && !path.startsWith(`${pkg.path}/src/`)) {
+        requestFull(`${path}: portal build or hosting configuration`);
       } else {
-        requestFull(`${path}: shared frontend or unknown application`, false);
+        reasons.push(`${path}: Nx affected frontend consumers`);
       }
       continue;
     }
@@ -172,42 +177,40 @@ export function selectChecks(
     requestFull(`${path}: backend, tooling, dependency or unknown input`);
   }
 
-  for (const [file, journey] of Object.entries(journeys))
-    if (full || journey.capabilities.some((value) => changedCapabilities.has(value)))
-      selectedFiles.add(file);
-
-  if (selectedFiles.size > 0)
-    for (const [file, journey] of Object.entries(journeys))
-      if (journey.baseline) selectedFiles.add(file);
-
-  if (event === 'workflow_dispatch' && suite === 'smoke' && !fallback) {
-    selectedFiles.clear();
-    for (const [file, journey] of Object.entries(journeys))
-      if (journey.smoke) selectedFiles.add(file);
-  }
-  // Preserve the existing post-merge policy; scheduled/manual full runs are the backstop.
-  if (event === 'push') selectedFiles.clear();
-
-  // Project-level selection includes generated-output edits, even when task inputs exclude them.
   const affected = new Set(
-    allWeb
-      ? projects.map((value) => value.name)
-      : frontendPaths.length
-        ? nx(root, ['show', 'projects', '--affected', '--stdin', '--json'], frontendPaths)
-        : [],
+    changedPaths.length && !full
+      ? nx(root, ['show', 'projects', '--affected', '--stdin', '--json'], changedPaths)
+      : [],
   );
+  let selectedGroups = groups.filter((group) => full || affected.has(group.name));
+  if (event === 'workflow_dispatch' && suite === 'smoke' && !fallback)
+    selectedGroups = groups.filter((group) => group.tags.includes('suite:smoke'));
+  // Preserve the existing post-merge policy; scheduled/manual full runs are the backstop.
+  if (event === 'push') selectedGroups = [];
+
   const webChecks = projects
-    .filter((pkg) => affected.has(pkg.name) && pkg.targets.check)
+    .filter((pkg) => (allWeb || affected.has(pkg.name)) && pkg.targets.check)
     .map((pkg) => pkg.name)
     .sort((left, right) => left.localeCompare(right));
   const webBuilds = projects
-    .filter((pkg) => affected.has(pkg.name) && pkg.targets.build)
+    .filter((pkg) => (allWeb || affected.has(pkg.name)) && pkg.targets.build)
     .map((pkg) => pkg.name)
     .sort((left, right) => left.localeCompare(right));
-  const testFiles = [...selectedFiles]
-    .sort((left, right) => left.localeCompare(right))
-    .map((file) => `tests/e2e/${file}`);
-  const total = Math.min(batches, testFiles.length);
+  const testFiles = selectedGroups
+    .flatMap((group) => group.testFiles)
+    .sort((left, right) => left.localeCompare(right));
+  const matrix = { include: [] };
+  for (const { name, group, testFiles: files } of selectedGroups) {
+    const total = Math.min(shardsPerGroup, files.length);
+    for (let index = 0; index < total; index++)
+      matrix.include.push({
+        id: total === 1 ? group : `${group}-${index + 1}-of-${total}`,
+        project: name,
+        group,
+        shard: `${index + 1}/${total}`,
+        testFiles: files,
+      });
+  }
 
   return {
     backend,
@@ -216,11 +219,6 @@ export function selectChecks(
     testFiles,
     full,
     reasons,
-    matrix: {
-      include: Array.from({ length: total }, (_, index) => ({
-        id: `${index + 1}`,
-        shard: `${index + 1}/${total}`,
-      })),
-    },
+    matrix,
   };
 }

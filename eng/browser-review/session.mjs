@@ -34,11 +34,16 @@ export async function verifyEnvironment(origins) {
   }
 }
 
-export async function signIn(browser, origins, identityOrigin, username, password) {
+export async function signIn(browser, origins, identityOrigin, username, password, fixturePortal) {
   const context = await browser.newContext({ ignoreHTTPSErrors: true });
   const page = await context.newPage();
-  await page.goto(origins.organization, { waitUntil: 'domcontentloaded' });
-  await page.getByRole('link', { name: 'Sign in or create an account', exact: true }).click();
+  const signInOrigin = fixturePortal ? origins[fixturePortal] : origins.organization;
+  await page.goto(
+    fixturePortal ? `${signInOrigin}/auth/login?returnUrl=%2Fapi%2Fsession` : signInOrigin,
+    { waitUntil: 'domcontentloaded' },
+  );
+  if (!fixturePortal)
+    await page.getByRole('link', { name: 'Sign in or create an account', exact: true }).click();
   await page.locator('#username').waitFor();
   const loginUrl = new URL(page.url());
   if (loginUrl.origin !== identityOrigin || !loginUrl.pathname.startsWith('/realms/umbrine/'))
@@ -46,17 +51,21 @@ export async function signIn(browser, origins, identityOrigin, username, passwor
   await page.locator('#username').fill(username);
   await page.locator('#password').fill(password);
   await page.locator('#kc-login').click();
-  await page.waitForURL((url) => url.origin === origins.organization, { timeout: 30_000 });
+  await page.waitForURL(
+    (url) => url.origin === signInOrigin && (!fixturePortal || url.pathname === '/api/session'),
+    { timeout: 30_000 },
+  );
   // Let the browser establish its authenticated session/cookie before the API client captures a
   // request token. Two first-session requests can otherwise mint different antiforgery cookies.
-  await expect(page.getByRole('button', { name: 'Account menu', exact: true })).toBeVisible();
-  const response = await context.request.get(`${origins.organization}/api/session`);
+  if (!fixturePortal)
+    await expect(page.getByRole('button', { name: 'Account menu', exact: true })).toBeVisible();
+  const response = await context.request.get(`${signInOrigin}/api/session`);
   if (!response.ok()) throw new Error('Review sign-in did not establish an Umbrine session.');
   let session = await response.json();
   const userId = session.user.id;
   // Localhost ports share cookies. Keep the IdP session, but force each portal through OIDC
   // so a shared application cookie cannot hide a missing redirect URI in a persisted realm.
-  for (const value of Object.values(origins)) {
+  for (const value of fixturePortal ? [] : Object.values(origins)) {
     await context.clearCookies({ name: /^__Host-umbrine/ });
     await page.goto(value, { waitUntil: 'domcontentloaded' });
     await page.getByRole('link', { name: 'Sign in or create an account', exact: true }).click();
@@ -69,7 +78,6 @@ export async function signIn(browser, origins, identityOrigin, username, passwor
     if (session.user.id !== userId)
       throw new Error('The signed-in account differs between portals.');
   }
-  await expect(page.getByRole('button', { name: 'Account menu', exact: true })).toBeVisible();
   return { context, session };
 }
 

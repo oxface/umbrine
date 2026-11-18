@@ -1,0 +1,22 @@
+{
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "name": "e2e-help",
+  "tags": ["type:e2e", "suite:smoke"],
+  "implicitDependencies": [
+    "@umbrine/growth",
+    "@umbrine/help",
+    "@umbrine/hiring",
+    "@umbrine/operator",
+    "@umbrine/organization",
+    "@umbrine/personnel"
+  ],
+  "targets": {
+    "batch": {
+      "options": {
+        "env": {
+          "Playwright__Test": "help/"
+        }
+      }
+    }
+  }
+}

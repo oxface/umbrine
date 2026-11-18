@@ -1,0 +1,15 @@
+{
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "name": "e2e-operator",
+  "tags": ["type:e2e"],
+  "implicitDependencies": ["@umbrine/operator", "@umbrine/organization"],
+  "targets": {
+    "batch": {
+      "options": {
+        "env": {
+          "Playwright__Test": "operator/"
+        }
+      }
+    }
+  }
+}

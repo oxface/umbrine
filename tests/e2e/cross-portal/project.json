@@ -1,0 +1,20 @@
+{
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "name": "e2e-cross-portal",
+  "tags": ["type:e2e"],
+  "implicitDependencies": [
+    "@umbrine/hiring",
+    "@umbrine/operator",
+    "@umbrine/organization",
+    "@umbrine/personnel"
+  ],
+  "targets": {
+    "batch": {
+      "options": {
+        "env": {
+          "Playwright__Test": "cross-portal/"
+        }
+      }
+    }
+  }
+}
