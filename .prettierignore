@@ -1,4 +1,5 @@
 .artifacts/
+.nx/
 **/bin/
 **/obj/
 **/node_modules/

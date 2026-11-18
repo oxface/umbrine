@@ -51,9 +51,16 @@ test('Opening interviewer pool selects Personnel registry qualifications and com
   const header = hiring.getByTestId('topbar-account');
   const beforeMenu = await header.boundingBox();
   for (const name of ['Apps', 'Open navigation']) {
-    await hiring.getByRole('button', { name, exact: true }).click();
+    // The modal navigation sheet hides its trigger from the accessibility tree while open.
+    const trigger = hiring.getByRole('button', { name, exact: true, includeHidden: true });
+    const popup = hiring.getByRole(name === 'Apps' ? 'menu' : 'dialog');
+    await trigger.click();
+    await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    await expect(popup).toBeVisible();
     await expect.poll(async () => (await header.boundingBox())!.x).toBeCloseTo(beforeMenu!.x, 0);
-    await hiring.keyboard.press('Escape');
+    await popup.press('Escape');
+    await expect(popup).toBeHidden();
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false');
     await expect.poll(async () => (await header.boundingBox())!.x).toBeCloseTo(beforeMenu!.x, 0);
   }
   const session = (await (await hiring.request.get(`${hiringOrigin}/api/session`)).json()) as {
@@ -137,8 +144,9 @@ test('Opening interviewer pool selects Personnel registry qualifications and com
     await registration.getByRole('combobox', { name: 'Personnel record', exact: true }).fill(name);
     await hiring.getByRole('option', { name: new RegExp(name) }).click();
     await registration.getByRole('button', { name: 'Register interviewer', exact: true }).click();
-    const editor = hiring.getByRole('dialog', { name, exact: true });
-    await expect(editor).toBeVisible();
+    const editor = hiring.getByRole('main');
+    await expect(editor.getByRole('heading', { name, exact: true })).toBeVisible();
+    await expect(hiring).toHaveURL(new RegExp(`/interviewers/[^/]+$`));
     await addQualification(editor, criterion, 'Expert');
     await editor.getByLabel('Expertise notes', { exact: true }).fill(`Can assess ${criterion}.`);
     if (name === 'Technical interviewer') {
@@ -148,7 +156,7 @@ test('Opening interviewer pool selects Personnel registry qualifications and com
       await editor
         .getByLabel('Technologies and specialisms', { exact: true })
         .fill('.NET\nReact\nAngular');
-      await editor.getByRole('button', { name: 'Close', exact: true }).click();
+      await editor.getByRole('link', { name: 'Interviewer registry', exact: true }).click();
       await hiring
         .getByRole('alertdialog')
         .getByRole('button', { name: 'Stay on this page', exact: true })
@@ -162,7 +170,15 @@ test('Opening interviewer pool selects Personnel registry qualifications and com
       fullPage: true,
     });
     await editor.getByRole('button', { name: 'Save expertise', exact: true }).click();
-    await expect(editor).toHaveCount(0);
+    await expect(
+      editor.getByRole('status').filter({ hasText: /^(Unsaved changes|Saving…|Request failed)$/ }),
+    ).toHaveCount(0);
+    await expect(editor.getByLabel('Expertise notes', { exact: true })).toBeEnabled();
+    await expect(
+      editor.getByRole('button', { name: 'Save expertise', exact: true }),
+    ).toBeDisabled();
+    await editor.getByRole('link', { name: 'Interviewer registry', exact: true }).click();
+    await expect(hiring).toHaveURL(registryUrl);
   }
   const registered = (await (
     await hiring.request.get(`${prefix}/interviewers`)
@@ -279,11 +295,23 @@ test('Opening interviewer pool selects Personnel registry qualifications and com
   await hiring.goto(registryUrl);
   await hiring
     .getByRole('table')
-    .getByRole('button', { name: 'Technical interviewer', exact: true })
+    .getByRole('link', { name: 'Technical interviewer', exact: true })
     .click();
-  await editor.getByRole('checkbox', { name: 'Accepting interviews', exact: true }).check();
-  await editor.getByRole('button', { name: 'Save expertise', exact: true }).click();
-  await expect(editor).toHaveCount(0);
+  const profilePage = hiring.getByRole('main');
+  await expect(
+    profilePage.getByRole('heading', { name: 'Technical interviewer', exact: true }),
+  ).toBeVisible();
+  await profilePage.getByRole('checkbox', { name: 'Accepting interviews', exact: true }).check();
+  await profilePage.getByRole('button', { name: 'Save expertise', exact: true }).click();
+  await expect(
+    profilePage
+      .getByRole('status')
+      .filter({ hasText: /^(Unsaved changes|Saving…|Request failed)$/ }),
+  ).toHaveCount(0);
+  await expect(profilePage.getByLabel('Expertise notes', { exact: true })).toBeEnabled();
+  await expect(
+    profilePage.getByRole('button', { name: 'Save expertise', exact: true }),
+  ).toBeDisabled();
   await hiring.goto(url);
   await hiring.getByRole('tab', { name: 'Interviewers', exact: true }).click();
   await expect(

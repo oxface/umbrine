@@ -69,8 +69,8 @@ with a concurrent retry/recovery discussion (8–20), and cover timing-only refi
 of manually set or unknown estimates. The quality judge is `interview-content-quality-v5`; thirteen
 single-item and eight batch calibration controls include overestimated brief questions, flat-twelve
 batches, reasonable contrasting estimates and an explicit human estimate that must remain unchanged.
-The focused paid commands are `pnpm evals:interview-content:timing` and
-`pnpm evals:interview-content-batches:timing` (up to four provider calls each, requiring authorization).
+The focused paid commands are `pnpm exec nx run repository:evals-regression:interview-content-timing` and
+`pnpm exec nx run repository:evals-regression:interview-content-batches-timing` (up to four provider calls each, requiring authorization).
 These are synthetic expectations, not measured real-interview calibration.
 
 This compatible prompt change keeps native workflow/session identities and the response schema.

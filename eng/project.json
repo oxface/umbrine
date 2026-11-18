@@ -1,0 +1,448 @@
+{
+  "name": "repository",
+  "root": "eng",
+  "targets": {
+    "build-dotnet": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "parallelism": false,
+      "options": {
+        "cwd": ".",
+        "command": "dotnet build Umbrine.slnx --configuration Release --no-restore -m:1"
+      },
+      "inputs": [
+        "default",
+        {
+          "input": "journeySources",
+          "projects": ["Umbrine.*"]
+        }
+      ]
+    },
+    "evals-offline": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "parallelism": false,
+      "options": {
+        "command": "dotnet run --project tests/Umbrine.InferenceEvals --configuration Release --no-build -- --Evaluation:Live=false --Evaluation:Judge=false --Evaluation:Calibration=false"
+      },
+      "configurations": {
+        "objectives": {
+          "args": ["--Evaluation:Agent=growth-objective-assistance"]
+        },
+        "text-formatting": {
+          "args": ["--Evaluation:Agent=text-formatting"]
+        },
+        "opening-types": {
+          "args": ["--Evaluation:Agent=hiring-opening-type"]
+        },
+        "openings": {
+          "args": ["--Evaluation:Agent=hiring-opening"]
+        },
+        "interview-content": {
+          "args": ["--Evaluation:Agent=hiring-interview-content"]
+        },
+        "interview-content-batches": {
+          "args": ["--Evaluation:Agent=hiring-interview-content-batch"]
+        },
+        "blueprints": {
+          "args": ["--Evaluation:Agent=hiring-opening-blueprint"]
+        },
+        "candidate-briefs": {
+          "args": ["--Evaluation:Agent=hiring-candidate-brief"]
+        },
+        "preparation": {
+          "args": ["--Evaluation:Agent=hiring-interview-preparation"]
+        },
+        "interview-reports": {
+          "args": ["--Evaluation:Agent=hiring-interview-report"]
+        }
+      },
+      "metadata": {
+        "description": "Run native evaluations with matching Release compilation and existing profile settings."
+      },
+      "inputs": [
+        "default",
+        {
+          "input": "journeySources",
+          "projects": ["Umbrine.InferenceEvals"]
+        },
+        {
+          "input": "journeySources",
+          "projects": ["Umbrine.InferenceEvals"],
+          "dependencies": true
+        }
+      ],
+      "dependsOn": [
+        {
+          "target": "compile",
+          "projects": ["Umbrine.InferenceEvals"]
+        }
+      ]
+    },
+    "evals-smoke": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "parallelism": false,
+      "options": {
+        "command": "pnpm evals:smoke --configuration Release --no-build"
+      },
+      "configurations": {
+        "text-formatting": {
+          "args": [
+            "--environment",
+            "Evaluation__Agent=text-formatting",
+            "--environment",
+            "Evaluation__Case=pdf-cv",
+            "--environment",
+            "Evaluation__JudgeModel=gpt-6.1-terra",
+            "--environment",
+            "Evaluation__MaxCalls=2"
+          ]
+        },
+        "opening-types": {
+          "args": [
+            "--environment",
+            "Evaluation__Agent=hiring-opening-type",
+            "--environment",
+            "Evaluation__Case=dotnet-overlap",
+            "--environment",
+            "Evaluation__MaxCalls=17"
+          ]
+        },
+        "openings": {
+          "args": [
+            "--environment",
+            "Evaluation__Agent=hiring-opening",
+            "--environment",
+            "Evaluation__Case=infer-missing-ai-engineering",
+            "--environment",
+            "Evaluation__MaxCalls=17"
+          ]
+        },
+        "interview-content": {
+          "args": [
+            "--environment",
+            "Evaluation__Agent=hiring-interview-content",
+            "--environment",
+            "Evaluation__Case=idempotency-question",
+            "--environment",
+            "Evaluation__MaxCalls=2"
+          ]
+        },
+        "interview-content-batches": {
+          "args": [
+            "--environment",
+            "Evaluation__Agent=hiring-interview-content-batch",
+            "--environment",
+            "Evaluation__Case=distinct-three",
+            "--environment",
+            "Evaluation__MaxCalls=2"
+          ]
+        },
+        "blueprints": {
+          "args": [
+            "--environment",
+            "Evaluation__Agent=hiring-opening-blueprint",
+            "--environment",
+            "Evaluation__Case=balanced-handoffs",
+            "--environment",
+            "Evaluation__MaxCalls=2"
+          ]
+        },
+        "candidate-briefs": {
+          "args": [
+            "--environment",
+            "Evaluation__Agent=hiring-candidate-brief",
+            "--environment",
+            "Evaluation__Case=cv-claims",
+            "--environment",
+            "Evaluation__MaxCalls=2"
+          ]
+        },
+        "preparation": {
+          "args": [
+            "--environment",
+            "Evaluation__Agent=hiring-interview-preparation",
+            "--environment",
+            "Evaluation__Case=known-shortfall",
+            "--environment",
+            "Evaluation__MaxCalls=11"
+          ]
+        },
+        "interview-reports": {
+          "args": [
+            "--environment",
+            "Evaluation__Agent=hiring-interview-report",
+            "--environment",
+            "Evaluation__Case=observed-and-unassessed",
+            "--environment",
+            "Evaluation__MaxCalls=2"
+          ]
+        }
+      },
+      "metadata": {
+        "description": "Run native evaluations with matching Release compilation and existing profile settings."
+      },
+      "inputs": [
+        "default",
+        {
+          "input": "journeySources",
+          "projects": ["Umbrine.AppHostTests"]
+        },
+        {
+          "input": "journeySources",
+          "projects": ["Umbrine.AppHostTests"],
+          "dependencies": true
+        }
+      ],
+      "dependsOn": [
+        {
+          "target": "compile",
+          "projects": ["Umbrine.AppHostTests"]
+        }
+      ]
+    },
+    "evals-regression": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "parallelism": false,
+      "options": {
+        "command": "pnpm evals:regression --configuration Release --no-build"
+      },
+      "configurations": {
+        "text-formatting": {
+          "args": [
+            "--environment",
+            "Evaluation__Agent=text-formatting",
+            "--environment",
+            "Evaluation__JudgeModel=gpt-6.1-terra",
+            "--environment",
+            "Evaluation__MaxCalls=8"
+          ]
+        },
+        "opening-types": {
+          "args": [
+            "--environment",
+            "Evaluation__Agent=hiring-opening-type",
+            "--environment",
+            "Evaluation__MaxCalls=153"
+          ]
+        },
+        "openings": {
+          "args": [
+            "--environment",
+            "Evaluation__Agent=hiring-opening",
+            "--environment",
+            "Evaluation__MaxCalls=153"
+          ]
+        },
+        "interview-content": {
+          "args": [
+            "--environment",
+            "Evaluation__Agent=hiring-interview-content",
+            "--environment",
+            "Evaluation__MaxCalls=16"
+          ]
+        },
+        "interview-content-timing": {
+          "args": [
+            "--environment",
+            "Evaluation__Agent=hiring-interview-content",
+            "--environment",
+            "Evaluation__Case=timing-brief-question,timing-reestimate-only",
+            "--environment",
+            "Evaluation__MaxCalls=4"
+          ]
+        },
+        "interview-content-batches": {
+          "args": [
+            "--environment",
+            "Evaluation__Agent=hiring-interview-content-batch",
+            "--environment",
+            "Evaluation__MaxCalls=16"
+          ]
+        },
+        "interview-content-batches-timing": {
+          "args": [
+            "--environment",
+            "Evaluation__Agent=hiring-interview-content-batch",
+            "--environment",
+            "Evaluation__Case=timing-depth-contrast,timing-preserve-estimates",
+            "--environment",
+            "Evaluation__MaxCalls=4"
+          ]
+        },
+        "blueprints": {
+          "args": [
+            "--environment",
+            "Evaluation__Agent=hiring-opening-blueprint",
+            "--environment",
+            "Evaluation__MaxCalls=8"
+          ]
+        },
+        "candidate-briefs": {
+          "args": [
+            "--environment",
+            "Evaluation__Agent=hiring-candidate-brief",
+            "--environment",
+            "Evaluation__MaxCalls=26"
+          ]
+        },
+        "candidate-briefs-background": {
+          "args": [
+            "--environment",
+            "Evaluation__Agent=hiring-candidate-brief",
+            "--environment",
+            "Evaluation__Tags=candidate-background",
+            "--environment",
+            "Evaluation__MaxCalls=6"
+          ]
+        },
+        "preparation": {
+          "args": [
+            "--environment",
+            "Evaluation__Agent=hiring-interview-preparation",
+            "--environment",
+            "Evaluation__MaxCalls=121"
+          ]
+        },
+        "interview-reports": {
+          "args": [
+            "--environment",
+            "Evaluation__Agent=hiring-interview-report",
+            "--environment",
+            "Evaluation__MaxCalls=12"
+          ]
+        }
+      },
+      "metadata": {
+        "description": "Run native evaluations with matching Release compilation and existing profile settings."
+      },
+      "inputs": [
+        "default",
+        {
+          "input": "journeySources",
+          "projects": ["Umbrine.AppHostTests"]
+        },
+        {
+          "input": "journeySources",
+          "projects": ["Umbrine.AppHostTests"],
+          "dependencies": true
+        }
+      ],
+      "dependsOn": [
+        {
+          "target": "compile",
+          "projects": ["Umbrine.AppHostTests"]
+        }
+      ]
+    },
+    "evals-calibrate": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "parallelism": false,
+      "options": {
+        "command": "pnpm evals:calibrate --configuration Release --no-build"
+      },
+      "configurations": {
+        "text-formatting": {
+          "args": [
+            "--environment",
+            "Evaluation__Agent=text-formatting",
+            "--environment",
+            "Evaluation__JudgeModel=gpt-6.1-terra",
+            "--environment",
+            "Evaluation__MaxCalls=4"
+          ]
+        },
+        "opening-types": {
+          "args": [
+            "--environment",
+            "Evaluation__Agent=hiring-opening-type",
+            "--environment",
+            "Evaluation__MaxCalls=11"
+          ]
+        },
+        "openings": {
+          "args": [
+            "--environment",
+            "Evaluation__Agent=hiring-opening",
+            "--environment",
+            "Evaluation__MaxCalls=6"
+          ]
+        },
+        "interview-content": {
+          "args": [
+            "--environment",
+            "Evaluation__Agent=hiring-interview-content",
+            "--environment",
+            "Evaluation__MaxCalls=13"
+          ]
+        },
+        "interview-content-batches": {
+          "args": [
+            "--environment",
+            "Evaluation__Agent=hiring-interview-content-batch",
+            "--environment",
+            "Evaluation__MaxCalls=8"
+          ]
+        },
+        "blueprints": {
+          "args": [
+            "--environment",
+            "Evaluation__Agent=hiring-opening-blueprint",
+            "--environment",
+            "Evaluation__MaxCalls=4"
+          ]
+        },
+        "candidate-briefs": {
+          "args": [
+            "--environment",
+            "Evaluation__Agent=hiring-candidate-brief",
+            "--environment",
+            "Evaluation__MaxCalls=12"
+          ]
+        },
+        "preparation": {
+          "args": [
+            "--environment",
+            "Evaluation__Agent=hiring-interview-preparation",
+            "--environment",
+            "Evaluation__MaxCalls=10"
+          ]
+        },
+        "interview-reports": {
+          "args": [
+            "--environment",
+            "Evaluation__Agent=hiring-interview-report",
+            "--environment",
+            "Evaluation__MaxCalls=6"
+          ]
+        }
+      },
+      "metadata": {
+        "description": "Run native evaluations with matching Release compilation and existing profile settings."
+      },
+      "inputs": [
+        "default",
+        {
+          "input": "journeySources",
+          "projects": ["Umbrine.AppHostTests"]
+        },
+        {
+          "input": "journeySources",
+          "projects": ["Umbrine.AppHostTests"],
+          "dependencies": true
+        }
+      ],
+      "dependsOn": [
+        {
+          "target": "compile",
+          "projects": ["Umbrine.AppHostTests"]
+        }
+      ]
+    }
+  },
+  "$schema": "../node_modules/nx/schemas/project-schema.json",
+  "implicitDependencies": ["Umbrine.*"]
+}

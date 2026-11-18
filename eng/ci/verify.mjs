@@ -1,0 +1,117 @@
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
+
+export function verifyJobs(plan, jobs) {
+  for (const name of ['changes', 'checks'])
+    assert.equal(jobs[name]?.result, 'success', `${name} must succeed`);
+  assert.equal(
+    jobs.browsers?.result,
+    plan.testFiles.length ? 'success' : 'skipped',
+    'Selected browser jobs must succeed',
+  );
+}
+
+export function verifyBrowserResults(plan, reports) {
+  assert.equal(
+    reports.length,
+    plan.matrix.include.length,
+    'Every planned browser batch must report',
+  );
+  const files = new Set();
+  const tests = new Set();
+  const shards = new Set();
+  for (const report of reports) {
+    assert.equal(
+      report.config.metadata.environment.selection.ciPlan,
+      plan.id,
+      'Report belongs to another CI plan',
+    );
+    assert.equal(
+      report.config.metadata.environment.revision,
+      plan.head,
+      'Report belongs to another revision',
+    );
+    assert.equal(report.config.workers, 1, 'Browser batches must use one worker');
+    assert.equal(report.config.forbidOnly, true, 'Exclusive tests must be rejected');
+    for (const project of report.config.projects) {
+      assert.equal(project.retries, 0, 'Browser batches must not retry tests');
+      assert.equal(project.repeatEach, 1, 'Browser batches must not repeat tests');
+    }
+    assert.equal(report.errors?.length ?? 0, 0, 'Browser suite did not complete');
+    const { current, total } = report.config.shard;
+    assert(
+      plan.matrix.include.some((batch) => batch.shard === `${current}/${total}`),
+      'Unexpected browser shard',
+    );
+    assert(!shards.has(current), 'Duplicate browser shard');
+    shards.add(current);
+
+    const visit = (suites) => {
+      for (const suite of suites) {
+        for (const spec of suite.specs ?? []) {
+          const file = `tests/e2e/${spec.file
+            .replaceAll('\\', '/')
+            .split('/tests/e2e/')
+            .at(-1)
+            .replace(/^tests\/e2e\//, '')}`;
+          assert(plan.testFiles.includes(file), `Unplanned browser file: ${file}`);
+          assert(spec.tests.length > 0, `No cases in ${file}`);
+          files.add(file);
+          for (const test of spec.tests) {
+            const key = `${spec.id}:${test.projectName}`;
+            assert(!tests.has(key), `Duplicate browser test: ${file}: ${spec.title}`);
+            tests.add(key);
+            assert.equal(
+              test.status,
+              'expected',
+              `Browser test incomplete or failed: ${file}: ${spec.title}`,
+            );
+            assert.equal(
+              test.expectedStatus,
+              'passed',
+              'Expected failures are not passing coverage',
+            );
+            assert.deepEqual(
+              test.results.map((result) => result.status),
+              ['passed'],
+              'Every test must pass once without retries',
+            );
+          }
+        }
+        visit(suite.suites ?? []);
+      }
+    };
+    visit(report.suites);
+  }
+  assert.deepEqual(
+    [...files].sort((left, right) => left.localeCompare(right)),
+    [...plan.testFiles].sort((left, right) => left.localeCompare(right)),
+    'Selected browser files are missing',
+  );
+  return { files: files.size, tests: tests.size, batches: reports.length };
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const { values } = parseArgs({
+    options: {
+      plan: { type: 'string', default: '.artifacts/ci/plan.json' },
+      reports: { type: 'string', default: '.artifacts/ci/browser-results' },
+    },
+  });
+  const plan = JSON.parse(readFileSync(values.plan, 'utf8'));
+  if (process.env.CI_JOB_RESULTS) verifyJobs(plan, JSON.parse(process.env.CI_JOB_RESULTS));
+  const reports = plan.testFiles.length
+    ? readdirSync(values.reports, { withFileTypes: true })
+        .filter((entry) => entry.isDirectory())
+        .map((entry) =>
+          JSON.parse(readFileSync(resolve(values.reports, entry.name, 'results.json'), 'utf8')),
+        )
+    : [];
+  const result = verifyBrowserResults(plan, reports);
+  const summary = JSON.stringify({ plan: plan.id, head: plan.head, ...result }, null, 2) + '\n';
+  writeFileSync(resolve(dirname(values.plan), 'coverage.json'), summary);
+  console.log(summary);
+}

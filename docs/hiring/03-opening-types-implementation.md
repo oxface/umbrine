@@ -134,10 +134,10 @@ Use these targeted scripts; generation uses the agent's configured Terra model u
 overridden. Microsoft native JSON/HTML evaluation reports remain alongside the Gloaming ledger.
 
 ```bash
-pnpm evals:opening-types:offline
-pnpm evals:opening-types:smoke
-pnpm evals:opening-types:regression
-pnpm evals:opening-types:calibrate
+pnpm exec nx run repository:evals-offline:opening-types
+pnpm exec nx run repository:evals-smoke:opening-types
+pnpm exec nx run repository:evals-regression:opening-types
+pnpm exec nx run repository:evals-calibrate:opening-types
 ```
 
 The nine regression cases cover .NET checklist overlap, Fullstack/AI notes with a missing criterion,

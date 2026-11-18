@@ -28,6 +28,7 @@ var repository = Path.GetFullPath("../..", builder.AppHostDirectory);
 var playwright = builder
     .AddExecutable("playwright", "pnpm", repository, "exec", "playwright", "test")
     .WithExplicitStart()
+    .WithEnvironment("UMBRINE_E2E_CI_PLAN", builder.Configuration["Playwright:PlanId"] ?? "")
     .WithEnvironment(
         "UMBRINE_E2E_IDENTITY_ORIGIN",
         identity.GetEndpoint("http", KnownNetworkIdentifiers.LocalhostNetwork)
@@ -76,6 +77,8 @@ foreach (
         ("Grep", "--grep"),
         ("Project", "--project"),
         ("RepeatEach", "--repeat-each"),
+        ("TestList", "--test-list"),
+        ("Shard", "--shard"),
     }
 )
 {

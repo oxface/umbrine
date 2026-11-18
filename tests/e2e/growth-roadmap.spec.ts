@@ -123,13 +123,13 @@ test('Personal roadmap keeps provisional sources, pinned skill work and retained
       await page.goto(growthOrigin + root + '/roadmap');
       await page.getByRole('button', { name: 'Start roadmap', exact: true }).click();
       await page
-        .getByRole('combobox', { name: 'Target profile', exact: true })
+        .getByRole('combobox', { name: 'Target role profile', exact: true })
         .fill('Senior Backend');
       await page.getByRole('option', { name: 'Senior Backend Engineer · 1', exact: true }).click();
       await expect(
         page.getByText('Starting level not recorded', { exact: true }).first(),
       ).toBeVisible();
-      const targetInput = page.getByRole('combobox', { name: 'Target profile', exact: true });
+      const targetInput = page.getByRole('combobox', { name: 'Target role profile', exact: true });
       await targetInput.fill('No matching profile');
       await expect(page.getByText('No matching options.', { exact: true })).toBeVisible();
       await targetInput.press('Escape');
@@ -413,11 +413,13 @@ test('Personal roadmap keeps provisional sources, pinned skill work and retained
         page.getByRole('heading', { name: '2026 rollback development', exact: true }),
       ).toBeVisible();
       await page.getByRole('tab', { name: 'Plan', exact: true }).click();
-      await expect(page.getByRole('button', { name: 'Close roadmap', exact: true })).toBeEnabled();
-      await page.getByRole('button', { name: 'Close roadmap', exact: true }).click();
+      await expect(
+        page.getByRole('button', { name: 'Archive roadmap', exact: true }),
+      ).toBeEnabled();
+      await page.getByRole('button', { name: 'Archive roadmap', exact: true }).click();
       await page
         .getByRole('alertdialog')
-        .getByRole('button', { name: 'Close roadmap', exact: true })
+        .getByRole('button', { name: 'Archive roadmap', exact: true })
         .click();
       await expect(page.getByRole('alertdialog')).toHaveCount(0);
       await expect(page.getByText('This roadmap is closed.', { exact: false })).toBeVisible();

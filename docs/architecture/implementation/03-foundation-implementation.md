@@ -179,15 +179,23 @@ From the repository root:
 
 ```bash
 node eng/prepare-gloaming.mjs
+dotnet restore Umbrine.slnx --locked-mode --disable-parallel
 pnpm install --frozen-lockfile
 npm ci --prefix orchestration/local
 dotnet tool restore
 pnpm hooks:install
-dotnet build Umbrine.slnx
+pnpm build:dotnet
 pnpm generate:api
 pnpm dev
 npm --prefix orchestration/local run wait
 ```
+
+Nx discovers frontend and .NET targets after restore. `pnpm build:dotnet` performs a serialized,
+uncached Release solution build; `pnpm build:web` discovers frontend builds separately.
+`pnpm exec nx run Umbrine.ArchitectureTests:test` uses the native .NET test target.
+`pnpm exec nx run browser-journeys:batch` compiles and runs a browser batch through the native
+Aspire test host. Hosted browser and evaluation entry points retain Aspire lifecycle ownership; see the
+[testing guide](../03-testing-and-performance.md#continuous-integration).
 
 On a shared VM, `dotnet watch` can exhaust the user's inotify watcher limit. For that reported
 startup error, start the local host with `DOTNET_USE_POLLING_FILE_WATCHER=true pnpm dev`.

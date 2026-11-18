@@ -145,7 +145,7 @@ selective planning, unpublished skill drafting, objective/review workspaces and 
 
 Microsoft evaluation suites `growth-planning`, `growth-objective-assistance` and
 `growth-performance-review` separate deterministic/domain checks from semantic judging and include
-expected-negative calibration controls. Objective offline checks use `pnpm evals:objectives:offline`.
+expected-negative calibration controls. Objective offline checks use `pnpm exec nx run repository:evals-offline:objectives`.
 Live runs are explicit and call-budgeted. Bounded PPR coverage evaluations and judge calibration supply
 evidence for those checks; deterministic fixtures do not establish model quality, and usefulness across
 all assistant workflows remains unestablished. Business acceptance is deferred until a real-life case

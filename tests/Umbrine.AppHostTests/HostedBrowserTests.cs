@@ -10,7 +10,7 @@ public sealed class HostedBrowserTests(ITestOutputHelper output)
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(
             TestContext.Current.CancellationToken
         );
-        timeout.CancelAfter(TimeSpan.FromMinutes(20));
+        timeout.CancelAfter(TimeSpan.FromMinutes(35));
         var token = timeout.Token;
 
         output.WriteLine("Starting the isolated E2E AppHost.");
