@@ -1,13 +1,14 @@
+import { createOrganization } from '../organizations';
 import { organizationOrigin, personnelOrigin } from '../environment';
-import { expect, test } from '@playwright/test';
+import { newAppContext, expect, test } from '../fixtures';
 import { mkdir } from 'node:fs/promises';
 import { register } from '../identity';
 
 test('people pickers distinguish actual relationships, filter configured roles and preserve explicit selection', async ({
   browser,
 }) => {
-  const ownerContext = await browser.newContext({ ignoreHTTPSErrors: true });
-  const hrContext = await browser.newContext({ ignoreHTTPSErrors: true });
+  const ownerContext = await newAppContext(browser, { ignoreHTTPSErrors: true });
+  const hrContext = await newAppContext(browser, { ignoreHTTPSErrors: true });
   try {
     const stamp = Date.now();
     const owner = await ownerContext.newPage();
@@ -15,12 +16,7 @@ test('people pickers distinguish actual relationships, filter configured roles a
     const hrUsername = `picker-hr-${stamp}`;
     await owner.goto(organizationOrigin);
     await register(owner, `picker-owner-${stamp}`);
-    await owner.getByLabel('Organization name', { exact: true }).fill(`Connections ${stamp}`);
-    await owner.getByRole('button', { name: 'Create organization', exact: true }).click();
-    await expect(
-      owner.getByRole('heading', { name: `Connections ${stamp}`, exact: true }),
-    ).toBeVisible();
-    const slug = new URL(owner.url()).pathname.split('/').at(-1)!;
+    const slug = await createOrganization(owner, `Connections ${stamp}`);
     const root = `/api/organizations/${slug}`;
     const session = await (await owner.request.get('/api/session')).json();
     const headers = { 'X-CSRF-TOKEN': session.csrfToken };

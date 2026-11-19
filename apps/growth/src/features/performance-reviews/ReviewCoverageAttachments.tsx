@@ -20,9 +20,15 @@ export function ReviewCoverageAttachments({
       <h3>{t(($) => $.attachedCoverage)}</h3>
       {reports.map((item) => (
         <div className="flex flex-wrap items-center gap-3" key={item.id}>
-          <Button variant="outline" onClick={() => setSelected(item.id)}>
+          <Button
+            variant="outline"
+            className="h-auto min-h-11 min-w-0 max-w-full text-left whitespace-normal"
+            onClick={() => setSelected(item.id)}
+          >
             <FileCheckIcon aria-hidden="true" />
-            {item.attachedBy.name} · {formatDateTime(item.attachedAt)}
+            <span className="min-w-0 wrap-anywhere">
+              {item.attachedBy.name} · {formatDateTime(item.attachedAt)}
+            </span>
           </Button>
           <Badge variant="outline">
             {t(($) => (item.isOutdated ? $.coverageOutdated : $.coverageChecked))}

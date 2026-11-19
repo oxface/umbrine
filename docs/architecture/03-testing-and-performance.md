@@ -209,27 +209,44 @@ rejected in both environments. The Playwright deadline leaves time for report wr
 and native AppHost cleanup before the outer test deadline. A canceled or timed-out run is incomplete.
 
 The default whole-journey budget is sixty seconds, including test-owned browser setup and cleanup.
-Individual UI assertions retain a five-second budget. Longer business journeys declare their own
+Actions, navigation and retrying UI assertions share one fifteen-second operation budget. Longer business journeys declare their own
 explicit test timeout. Diagnose a whole-test timeout against total journey work and an assertion
 timeout against the awaited state; keep individual journey budgets separate from the suite deadline
 and retain zero retries.
 
 Use `expectScreen(page, destination, landmark)` from `tests/e2e/readiness.ts` after navigation.
 It gives the transition one fifteen-second budget for its address, the shared shell's resolved
-route and idle state, and a visible destination landmark. The shell's `main` exposes `data-route`
-and `aria-busy`; a lazy route can leave the old screen visible after the address changes. Initial
-data readiness still needs a feature-owned landmark. Background polling is not a readiness signal.
+route and initial-read state, and a visible destination landmark. The shell's `main` exposes
+`data-route`, `data-route-state`, `data-pending-queries` and `aria-busy`. A lazy route can leave
+the old screen visible after the address changes; a resolved route can still be waiting for data.
+Active first reads block readiness until success, error or unmount. Cached refreshes, disabled
+queries and inactive prefetches do not block. Declare `meta: { screenReadiness: 'background' }`
+only for optional reads that do not determine the usable screen. The landmark establishes which
+feature is ready; background polling is not a readiness signal.
 Use `expectAddress` only for address behavior itself, such as an identity redirect, an anchor or
-prevented navigation. Actions and document navigation use the same central transition budget;
-content assertions remain at five seconds.
+prevented navigation. Synchronous value assertions remain immediate; latency thresholds belong to the performance suite.
+
+Use `createOrganization(page, name)` from `tests/e2e/organizations.ts` for shared UI setup.
+It returns the new slug after the detail screen passes `expectScreen`. The delayed-detail
+regression calls this same helper without an earlier HTTP-response wait, so it exercises the
+boundary used by domain journeys. CI rejects direct creation clicks in other test files and
+checks file-relative runtime module URLs, including paths affected by moving specs.
 
 Before leaving an edited form, use `expectSaved(editor)` when the next action requires save
-acknowledgement. It checks the scoped `SaveStatus` state, including autosave completion; an API
+acknowledgement. It checks every visible `SaveStatus` in that scope through `data-save-state`, including autosave completion; an API
 response or disabled save button alone does not establish that the editor acknowledged it.
+Use a specific editor scope when several editors are visible. The shared query client announces
+successful writes after asynchronous success/settled callbacks finish, so a slow awaited refresh
+cannot consume the saved feedback window while the mutation is still pending. Editor acknowledgement
+must also cover newer edits made during an in-flight save.
 Use `openPopup` and `closePopup` for shared menus and navigation sheets so assertions about their
 contents run after expansion or dismissal. `pnpm test:ci` guards against direct URL waits and
 unacknowledged shared-menu opening in journeys. Delayed-response regressions exercise these
 boundaries without automatic retries or sleeps used as readiness checks.
+Use `chooseOption(trigger, option)` when selecting from a popup before interacting with another
+overlay. It waits for the controlled popup to finish dismissal; an exiting child popup can otherwise
+consume Escape intended for a dirty parent dialog. The Growth framework journey stretches that exit
+to two seconds to exercise the boundary deterministically.
 Popup helpers bind to the trigger's `aria-controls`, so another menu's exit animation cannot
 make the destination ambiguous. The SSO journey exercises overlapping menu dismissal and opening.
 
@@ -238,6 +255,14 @@ reporter prints the current test and failures as they occur; GitHub annotations 
 CI uploads HTML reports, JSON timing/results and retained failure traces/screenshots on both
 successful and failed hosted runs. Use these measurements before removing overlapping coverage
 or widening parallelism; a test count alone is not a runtime estimate.
+
+Journeys import the native `test` from `tests/e2e/fixtures.ts`; actor contexts use `newAppContext`.
+These add diagnostics without changing action or waiting semantics. Unexpected failures attach
+`ui-state` JSON with recent route, initial-read, editor-save and activity transitions plus pending
+and recent API request timings/statuses. Closed actor contexts retain their observations. Request
+bodies, headers, query strings, invitation credentials and form values are excluded. Use this with
+the trace to distinguish routing, first reads, mutations and acknowledgement failures. CI guards
+the fixture/context boundary and rejects translated “Draft saved” completion assertions.
 
 Local runs retain the same reports under `playwright-report/` and `test-results/`; GitHub annotations
 are the only reporter added in Actions. `test-results/environment.json` records the OS, runner image,
@@ -252,7 +277,11 @@ For CI-only failures, compare the environment artifact before calling a local pa
 Repeat the affected journey with `Playwright__RepeatEach=3`; every repetition runs and must pass,
 with no retry hiding a failure. Keep repeated selections small enough for the normal suite budget.
 The authentication-recovery and content-library journeys intentionally hold their real API
-responses for six seconds to exercise readiness beyond the default five-second assertion timeout.
+responses for six seconds to exercise readiness beyond the former five-second assertion timeout.
+The common UI-contract journey also holds first reads after route resolution and edits a real
+autosaved record during an in-flight save, with six-second acknowledgement refreshes. Fast frontend
+regressions use real TanStack Query observers and its mutation lifecycle, with a fake clock for
+the saved-feedback display window.
 The candidate journey delays its first destination route module for eight seconds and verifies
 that the shell remains busy on the previous resolved route before the destination becomes ready.
 Layout assertions must wait for fonts and compare document width with the visible client width,

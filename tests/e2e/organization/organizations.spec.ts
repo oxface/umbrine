@@ -1,5 +1,6 @@
+import { createOrganization } from '../organizations';
 import { expectScreen } from '../readiness';
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../fixtures';
 import { password, register, signOut } from '../identity';
 
 test('native sign-in, organizations, history, suspension and logout', async ({ page }) => {
@@ -12,9 +13,7 @@ test('native sign-in, organizations, history, suspension and logout', async ({ p
   const firstName = `Aster ${user}`;
   const secondName = `Birch ${user}`;
   async function create(name: string) {
-    await page.getByLabel('Organization name').fill(name);
-    await page.getByRole('button', { name: 'Create organization', exact: true }).click();
-    await page.getByRole('heading', { name, exact: true }).waitFor();
+    await createOrganization(page, name);
     return page.url();
   }
   async function rename(name: string) {

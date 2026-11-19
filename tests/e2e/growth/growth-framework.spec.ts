@@ -1,6 +1,6 @@
 import { transitionTimeout } from '../timeouts';
-import { expectAddress, expectScreen, openPopup } from '../readiness';
-import { expect, test, type APIResponse } from '@playwright/test';
+import { expectAddress, expectScreen, openPopup, chooseOption } from '../readiness';
+import { newAppContext, expect, test, type APIResponse } from '../fixtures';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { readFile, rm } from 'node:fs/promises';
@@ -44,7 +44,7 @@ test('Growth framework shares authoring tables and forms, preserves pinned revis
       organizationSlug: string;
       sessions: Record<string, { path: string }>;
     };
-    const context = await browser.newContext({
+    const context = await newAppContext(browser, {
       storageState: ready.sessions.maintainer.path,
       ignoreHTTPSErrors: true,
       viewport: { width: 1440, height: 1000 },
@@ -387,11 +387,18 @@ test('Growth framework shares authoring tables and forms, preserves pinned revis
         .fill('Paging');
       await expect(page.getByRole('option', { name: 'Paging 00', exact: true })).toHaveCount(0);
       await page.getByRole('option', { name: 'Paging 25', exact: true }).click();
-      await selection
-        .getByRole('combobox', { name: 'Select a proficiency level', exact: true })
-        .click();
-      await page.getByRole('option', { name: 'Basic', exact: true }).click();
-      await page.keyboard.press('Escape');
+      const level = selection.getByRole('combobox', {
+        name: 'Select a proficiency level',
+        exact: true,
+      });
+      await level.click();
+      // Keep the exiting child popup alive: Escape must reach the dirty parent dialog.
+      await page.addStyleTag({
+        content:
+          '[data-slot="combobox-content"][data-ending-style] { animation-duration: 2s !important; }',
+      });
+      await chooseOption(level, page.getByRole('option', { name: 'Basic', exact: true }));
+      await selection.press('Escape');
       await expect(page.getByRole('alertdialog')).toBeVisible();
       await page.getByRole('button', { name: 'Stay on this page', exact: true }).click();
       await expect(
@@ -411,7 +418,7 @@ test('Growth framework shares authoring tables and forms, preserves pinned revis
         )
         .toBe(26);
       for (const role of ['reader', 'outsider']) {
-        const viewer = await browser.newContext({
+        const viewer = await newAppContext(browser, {
           storageState: ready.sessions[role].path,
           ignoreHTTPSErrors: true,
         });

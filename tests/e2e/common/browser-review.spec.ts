@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { newAppContext, test, expect } from '../fixtures';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { readFile, rm } from 'node:fs/promises';
@@ -33,7 +33,7 @@ test('prepared review sessions use real sign-in, repeatable fixtures and separat
     expect(ready.fixturePortal).toBeNull();
     const prefix = `/api/organizations/${ready.organizationSlug}`;
     for (const role of ['owner', 'maintainer', 'reader', 'outsider']) {
-      const context = await browser.newContext({
+      const context = await newAppContext(browser, {
         storageState: ready.sessions[role]!.path,
         ignoreHTTPSErrors: true,
       });

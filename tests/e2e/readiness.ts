@@ -23,12 +23,25 @@ export async function expectAddress(page: Page, url: string | RegExp) {
 }
 
 /** Scope this to the editor whose acknowledged save permits the next action. */
-export async function expectSaved(editor: Locator) {
-  await expect(editor.getByRole('status').and(editor.locator('[data-save-state]'))).toHaveAttribute(
-    'data-save-state',
-    'saved',
-    { timeout: transitionTimeout },
-  );
+export async function expectSaved(editor: Locator | Page) {
+  await test.step('Editor save acknowledged', async () => {
+    await expect
+      .poll(
+        () =>
+          editor
+            .locator('[data-save-state]:visible')
+            .evaluateAll(
+              (elements) =>
+                elements.length > 0 &&
+                elements.every((element) => element.getAttribute('data-save-state') === 'saved'),
+            ),
+        {
+          timeout: transitionTimeout,
+          message: 'Every visible editor in this scope must acknowledge its latest changes',
+        },
+      )
+      .toBe(true);
+  });
 }
 
 export async function openPopup(trigger: Locator, popup: Locator) {
@@ -44,9 +57,18 @@ export async function closePopup(trigger: Locator, popup: Locator) {
   await expect(trigger).toHaveAttribute('aria-expanded', 'false', { timeout: transitionTimeout });
 }
 
-async function controlledPopup(trigger: Locator, popup: Locator) {
+/** Wait for selection and popup dismissal before another overlay handles input. */
+export async function chooseOption(trigger: Locator, option: Locator) {
+  const controlled = await controlledPopup(trigger);
+  await controlled.getByRole('option').and(option).click();
+  await expect(controlled).toBeHidden({ timeout: transitionTimeout });
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false', { timeout: transitionTimeout });
+}
+
+async function controlledPopup(trigger: Locator, popup?: Locator) {
   await expect(trigger).toHaveAttribute('aria-controls', /\S+/, { timeout: transitionTimeout });
   const id = await trigger.getAttribute('aria-controls');
   // A previous popup can remain visible during its exit animation.
-  return popup.and(trigger.page().locator(`[id=${JSON.stringify(id)}]`));
+  const controlled = trigger.page().locator(`[id=${JSON.stringify(id)}]`);
+  return popup ? popup.and(controlled) : controlled;
 }

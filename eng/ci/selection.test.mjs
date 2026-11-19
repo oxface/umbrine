@@ -151,7 +151,12 @@ void test('native affected batch tasks cover generated routes, shared helpers an
 void test('a changed journey selects its whole project, including non-smoke cases', () => {
   const plan = select(['tests/e2e/hiring/interviewer-pools.spec.ts']);
   assert.deepEqual(groupNames(plan), ['common', 'hiring']);
-  assert.equal(plan.testFiles.length, 14);
+  assert.equal(
+    plan.testFiles.length,
+    repository.groups
+      .filter(({ group }) => ['common', 'hiring'].includes(group))
+      .flatMap(({ testFiles }) => testFiles).length,
+  );
   assert.equal(plan.backend, false);
   assert.deepEqual(plan.webChecks, []);
   assert(plan.testFiles.includes('tests/e2e/hiring/openings.spec.ts'));
@@ -375,6 +380,7 @@ function requiredUiPortals(source, file) {
     required.add(match[1].toLowerCase());
   if (source.includes('fundOrganization') || source.includes('signInWorkforce'))
     required.add('operator');
+  if (source.includes('createOrganization')) required.add('organization');
   if (source.includes('eng/browser-review/setup.mjs')) {
     const fixture = /UMBRINE_REVIEW_FIXTURE_PORTAL: '(organization|personnel|hiring|growth)'/.exec(
       source,

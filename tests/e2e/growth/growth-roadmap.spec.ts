@@ -1,5 +1,5 @@
 import { transitionTimeout } from '../timeouts';
-import { test, expect, type APIResponse } from '@playwright/test';
+import { newAppContext, test, expect, type APIResponse } from '../fixtures';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { readFile, rm } from 'node:fs/promises';
@@ -37,7 +37,7 @@ test('Personal roadmap keeps provisional sources, pinned skill work and retained
       organizationSlug: string;
       sessions: Record<string, { path: string }>;
     };
-    const context = await browser.newContext({
+    const context = await newAppContext(browser, {
       storageState: ready.sessions.maintainer.path,
       ignoreHTTPSErrors: true,
       viewport: { width: 1440, height: 1000 },
@@ -351,7 +351,7 @@ test('Personal roadmap keeps provisional sources, pinned skill work and retained
         fullPage: true,
       });
       for (const role of ['reader', 'outsider']) {
-        const viewer = await browser.newContext({
+        const viewer = await newAppContext(browser, {
           storageState: ready.sessions[role].path,
           ignoreHTTPSErrors: true,
         });

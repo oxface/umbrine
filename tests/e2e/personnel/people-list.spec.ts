@@ -1,5 +1,6 @@
+import { createOrganization } from '../organizations';
 import { personnelOrigin } from '../environment';
-import { expect, test, type Locator } from '@playwright/test';
+import { expect, test, type Locator } from '../fixtures';
 import { mkdir } from 'node:fs/promises';
 import { register } from '../identity';
 
@@ -12,12 +13,7 @@ test('People collection filters the full result set, persists layout, and works 
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto('/');
   await register(page, `people-list-${Date.now()}`);
-  await page.getByLabel('Organization name', { exact: true }).fill('People Collection Studio');
-  await page.getByRole('button', { name: 'Create organization', exact: true }).click();
-  await expect(
-    page.getByRole('heading', { name: 'People Collection Studio', exact: true }),
-  ).toBeVisible();
-  const slug = new URL(page.url()).pathname.split('/').at(-1)!;
+  const slug = await createOrganization(page, 'People Collection Studio');
   await page.getByRole('tab', { name: 'Permissions', exact: true }).click();
   await page.getByRole('tab', { name: 'Direct grants', exact: true }).click();
   const manage = page.getByRole('checkbox', { name: /^Manage people/ });

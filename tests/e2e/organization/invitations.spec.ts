@@ -1,6 +1,7 @@
+import { createOrganization } from '../organizations';
 import { expectScreen } from '../readiness';
 import { organizationOrigin } from '../environment';
-import { expect, test } from '@playwright/test';
+import { newAppContext, expect, test } from '../fixtures';
 import { register } from '../identity';
 import { readMail } from '../mail';
 
@@ -8,18 +9,16 @@ test('personal invitation, wrong account, acceptance, replay and suspension', as
   browser,
 }) => {
   const stamp = Date.now();
-  const adminContext = await browser.newContext({ ignoreHTTPSErrors: true });
-  const recipientContext = await browser.newContext({ ignoreHTTPSErrors: true });
-  const wrongContext = await browser.newContext({ ignoreHTTPSErrors: true });
+  const adminContext = await newAppContext(browser, { ignoreHTTPSErrors: true });
+  const recipientContext = await newAppContext(browser, { ignoreHTTPSErrors: true });
+  const wrongContext = await newAppContext(browser, { ignoreHTTPSErrors: true });
   try {
     const admin = await adminContext.newPage();
     await admin.goto(`${organizationOrigin}/`);
     await register(admin, `admin-${stamp}`);
     await admin.getByRole('heading', { name: 'Your organizations', exact: true }).waitFor();
     const name = `Invitation studio ${stamp}`;
-    await admin.getByLabel('Organization name').fill(name);
-    await admin.getByRole('button', { name: 'Create organization', exact: true }).click();
-    await admin.getByRole('heading', { name, exact: true }).waitFor();
+    await createOrganization(admin, name);
     const organizationUrl = admin.url();
     await admin.getByRole('tab', { name: 'Membership', exact: true }).click();
     const email = `recipient-${stamp}@example.test`;

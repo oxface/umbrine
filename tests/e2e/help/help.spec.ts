@@ -1,5 +1,5 @@
-import { expectAddress } from '../readiness';
-import { expect, test } from '@playwright/test';
+import { expectAddress, expectScreen } from '../readiness';
+import { newAppContext, expect, test } from '../fixtures';
 import {
   helpOrigin,
   growthOrigin,
@@ -13,7 +13,7 @@ import { expectNoHorizontalOverflow } from '../layout';
 test('global Help is public, searchable and reachable from every portal @smoke', async ({
   browser,
 }) => {
-  const context = await browser.newContext({
+  const context = await newAppContext(browser, {
     ignoreHTTPSErrors: true,
     viewport: { width: 1440, height: 1000 },
   });
@@ -22,7 +22,11 @@ test('global Help is public, searchable and reachable from every portal @smoke',
     const helpRequests: string[] = [];
     page.on('request', (request) => helpRequests.push(new URL(request.url()).pathname));
     await page.goto(helpOrigin);
-    await expect(page.getByRole('heading', { name: 'Help', exact: true })).toBeVisible();
+    await expectScreen(
+      page,
+      `${helpOrigin}/`,
+      page.getByRole('heading', { name: 'Help', exact: true }),
+    );
     for (const origin of [
       organizationOrigin,
       personnelOrigin,

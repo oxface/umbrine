@@ -1,24 +1,21 @@
-import { openPopup } from '../readiness';
+import { createOrganization } from '../organizations';
+import { openPopup, expectSaved } from '../readiness';
 import { organizationOrigin, personnelOrigin } from '../environment';
-import { expect, test } from '@playwright/test';
+import { newAppContext, expect, test } from '../fixtures';
 import { register, signOut } from '../identity';
 
 test('explicit Personnel grants, pre-account drafts, queued autosave, application and revocation @smoke', async ({
   browser,
 }) => {
   test.setTimeout(120_000);
-  const administratorContext = await browser.newContext({ ignoreHTTPSErrors: true });
-  const caseyContext = await browser.newContext({ ignoreHTTPSErrors: true });
+  const administratorContext = await newAppContext(browser, { ignoreHTTPSErrors: true });
+  const caseyContext = await newAppContext(browser, { ignoreHTTPSErrors: true });
   try {
     const stamp = Date.now();
     const administrator = await administratorContext.newPage();
     await administrator.goto(organizationOrigin);
     await register(administrator, `personnel-owner-${stamp}`);
-    await administrator.getByLabel('Organization name', { exact: true }).fill(`Personnel ${stamp}`);
-    await administrator.getByRole('button', { name: 'Create organization', exact: true }).click();
-    await expect(
-      administrator.getByRole('heading', { name: `Personnel ${stamp}`, exact: true }),
-    ).toBeVisible();
+    await createOrganization(administrator, `Personnel ${stamp}`);
     const organizationUrl = administrator.url();
     const slug = new URL(organizationUrl).pathname.split('/').at(-1)!;
     const peopleApi = `/api/organizations/${slug}/personnel/people`;
@@ -81,11 +78,11 @@ test('explicit Personnel grants, pre-account drafts, queued autosave, applicatio
     await first;
     await name.fill('Riley prepared');
     release();
-    await expect(casey.getByRole('status').filter({ hasText: 'Draft saved' })).toBeVisible();
+    await expectSaved(casey);
     await casey.reload();
     await expect(name).toHaveValue('Riley prepared');
     await contact.fill('not finished');
-    await expect(casey.getByRole('status').filter({ hasText: 'Draft saved' })).toBeVisible();
+    await expectSaved(casey);
     await casey.getByRole('button', { name: 'Apply profile', exact: true }).click();
     await expect(casey.getByRole('alert')).toContainText('valid contact email');
     await contact.fill('riley@example.test');
@@ -93,7 +90,7 @@ test('explicit Personnel grants, pre-account drafts, queued autosave, applicatio
     await expect(casey.getByRole('region', { name: 'Person history', exact: true })).toBeVisible();
     await casey.getByRole('tab', { name: 'Profile', exact: true }).click();
     await expect(contact).toHaveValue('riley@example.test');
-    await expect(casey.getByRole('status').filter({ hasText: 'Draft saved' })).toBeVisible();
+    await expectSaved(casey);
     await casey.getByRole('button', { name: 'Apply profile', exact: true }).click();
     await expect(
       casey.getByRole('region', { name: 'Recorded profile', exact: true }),
@@ -106,7 +103,7 @@ test('explicit Personnel grants, pre-account drafts, queued autosave, applicatio
     await casey.reload();
     await expect(casey.getByRole('status').filter({ hasText: 'Profile applied' })).toBeVisible();
     await name.fill('Riley updated');
-    await expect(casey.getByRole('status').filter({ hasText: 'Draft saved' })).toBeVisible();
+    await expectSaved(casey);
     await expect(casey.getByRole('status').filter({ hasText: 'Profile applied' })).toHaveCount(0);
     const personUrl = casey.url();
     expect((await administrator.request.get(peopleApi)).status()).toBe(403);

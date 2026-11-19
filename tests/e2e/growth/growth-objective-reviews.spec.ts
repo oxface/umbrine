@@ -1,11 +1,12 @@
 import { expectScreen } from '../readiness';
 import {
+  newAppContext,
   test,
   expect,
   type APIResponse,
   type BrowserContext,
   type Locator,
-} from '@playwright/test';
+} from '../fixtures';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { readFile, rm } from 'node:fs/promises';
@@ -92,7 +93,7 @@ test('Objective agreement and completion retain partial findings through return 
     await fundOrganization(browser, ready.organizationSlug);
     for (const role of ['owner', 'maintainer', 'reader'])
       contexts.push(
-        await browser.newContext({
+        await newAppContext(browser, {
           storageState: ready.sessions[role].path,
           ignoreHTTPSErrors: true,
           viewport: { width: 1440, height: 1000 },

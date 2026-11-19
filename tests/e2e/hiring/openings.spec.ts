@@ -1,5 +1,6 @@
-import { expectScreen } from '../readiness';
-import { expect, test } from '@playwright/test';
+import { createOrganization } from '../organizations';
+import { expectScreen, expectSaved } from '../readiness';
+import { expect, test } from '../fixtures';
 import { mkdir } from 'node:fs/promises';
 import { hiringOrigin } from '../environment';
 import { register } from '../identity';
@@ -17,10 +18,7 @@ test('Opening preparation tailors selected revisions and applies private assista
   const username = `opening-owner-${stamp}`;
   await page.goto('/');
   await register(page, username);
-  await page.getByLabel('Organization name', { exact: true }).fill(`Hiring ${stamp}`);
-  await page.getByRole('button', { name: 'Create organization', exact: true }).click();
-  await expect(page.getByRole('heading', { name: `Hiring ${stamp}`, exact: true })).toBeVisible();
-  const slug = new URL(page.url()).pathname.split('/').at(-1)!;
+  const slug = await createOrganization(page, `Hiring ${stamp}`);
   await page.getByRole('tab', { name: 'Permissions', exact: true }).click();
   await page.getByRole('button', { name: 'New role', exact: true }).click();
   const role = page.getByRole('dialog', { name: 'New role', exact: true });
@@ -213,7 +211,7 @@ test('Opening preparation tailors selected revisions and applies private assista
   await hiring.getByRole('option', { name: /Revision 1/ }).click();
   await addition.getByRole('button', { name: 'Add criterion', exact: true }).click();
   await expect(definition.getByRole('button', { name: 'English', exact: true })).toBeVisible();
-  await expect(definition.getByRole('status').filter({ hasText: 'Draft saved' })).toBeVisible();
+  await expectSaved(definition);
   await hiring.screenshot({
     path: '.artifacts/hiring/opening-definition-desktop.png',
     fullPage: true,
@@ -346,7 +344,7 @@ test('Opening preparation tailors selected revisions and applies private assista
   await hiring
     .getByLabel('Description', { exact: true })
     .fill('Develop and evaluate AI-powered solutions, beyond using AI coding tools.');
-  await expect(hiring.getByRole('status').filter({ hasText: 'Draft saved' })).toBeVisible();
+  await expectSaved(hiring);
   await hiring.setViewportSize({ width: 390, height: 844 });
   await hiring.getByRole('button', { name: 'Assistant', exact: true }).click();
   await assistant

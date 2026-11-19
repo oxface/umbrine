@@ -1,5 +1,6 @@
+import { createOrganization } from '../organizations';
 import { expectAddress, expectScreen, openPopup } from '../readiness';
-import { expect, test } from '@playwright/test';
+import { newAppContext, expect, test } from '../fixtures';
 import { mkdir } from 'node:fs/promises';
 import { operatorOrigin, organizationOrigin } from '../environment';
 import { signInWorkforce } from '../workforce';
@@ -12,12 +13,7 @@ test('Workforce administration isolates identities and audits allowance edits on
   const stamp = Date.now();
   await page.goto('/');
   await register(page, `workforce-customer-${stamp}`);
-  await page.getByLabel('Organization name', { exact: true }).fill(`Workforce ${stamp}`);
-  await page.getByRole('button', { name: 'Create organization', exact: true }).click();
-  await expect(
-    page.getByRole('heading', { name: `Workforce ${stamp}`, exact: true }),
-  ).toBeVisible();
-  const slug = new URL(page.url()).pathname.split('/').at(-1)!;
+  const slug = await createOrganization(page, `Workforce ${stamp}`);
   expect((await page.request.get(`${operatorOrigin}/api/session`)).status()).toBe(401);
   await openPopup(
     page.getByRole('button', { name: 'Apps', exact: true, includeHidden: true }),
@@ -25,7 +21,7 @@ test('Workforce administration isolates identities and audits allowance edits on
   );
   await expect(page.getByRole('menuitem', { name: /Workforce|Umbral/ })).toHaveCount(0);
 
-  const staff = await browser.newContext({ ignoreHTTPSErrors: true });
+  const staff = await newAppContext(browser, { ignoreHTTPSErrors: true });
   try {
     const workforce = await staff.newPage();
     await signInWorkforce(workforce);
@@ -149,7 +145,7 @@ test('Workforce administration isolates identities and audits allowance edits on
   } finally {
     await staff.close();
   }
-  const reader = await browser.newContext({ ignoreHTTPSErrors: true });
+  const reader = await newAppContext(browser, { ignoreHTTPSErrors: true });
   try {
     const workforce = await reader.newPage();
     await signInWorkforce(workforce, 'workforce-reader');

@@ -1,5 +1,5 @@
-import { expectScreen } from '../readiness';
-import { expect, test, type APIResponse } from '@playwright/test';
+import { expectScreen, expectSaved } from '../readiness';
+import { newAppContext, expect, test, type APIResponse } from '../fixtures';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { copyFile, chmod, mkdir, readFile, rm } from 'node:fs/promises';
@@ -45,7 +45,7 @@ test('Candidate interview preparation selects named people and published materia
       organizationSlug: string;
       sessions: Record<string, { path: string; userId: string }>;
     };
-    const context = await browser.newContext({
+    const context = await newAppContext(browser, {
       storageState: ready.sessions.owner!.path,
       ignoreHTTPSErrors: true,
     });
@@ -604,7 +604,7 @@ test('Candidate interview preparation selects named people and published materia
       await page.getByRole('tab', { name: 'Candidate brief', exact: true }).click();
       await screening.screenshot({ path: '.artifacts/hiring/preparation/screening-mobile.png' });
       await expectNoHorizontalOverflow(page);
-      const reader = await browser.newContext({
+      const reader = await newAppContext(browser, {
         storageState: ready.sessions.reader!.path,
         ignoreHTTPSErrors: true,
       });
@@ -871,7 +871,7 @@ test('Candidate interview preparation selects named people and published materia
       await expect(
         participantRow.getByRole('button', { name: 'Revoke access', exact: true }),
       ).toBeVisible();
-      const participant = await browser.newContext({
+      const participant = await newAppContext(browser, {
         storageState: ready.sessions.reader!.path,
         ignoreHTTPSErrors: true,
         viewport: { width: 390, height: 844 },
@@ -976,7 +976,7 @@ test('Candidate interview preparation selects named people and published materia
           name: 'Interview controls',
           exact: true,
         });
-        await expect(interviewControls.getByRole('status')).toHaveText('Draft saved');
+        await expectSaved(interviewControls);
         const settledNotes = await body<Schema['InterviewNotes']>(
           await participantPage.request.get(`${interviewApi}/notes`),
         );
@@ -988,7 +988,7 @@ test('Candidate interview preparation selects named people and published materia
             )
           ).version,
         ).toBe(settledNotes.version);
-        await expect(interviewControls.getByRole('status')).toHaveText('Draft saved');
+        await expectSaved(interviewControls);
         await participantPage.getByRole('button', { name: 'Agenda', exact: true }).click();
         agenda = participantPage.getByRole('navigation', { name: 'Agenda', exact: true });
         await participantPage

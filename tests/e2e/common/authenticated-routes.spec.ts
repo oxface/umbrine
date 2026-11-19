@@ -1,5 +1,6 @@
+import { createOrganization } from '../organizations';
 import { expectAddress } from '../readiness';
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../fixtures';
 import { register } from '../identity';
 import {
   organizationOrigin,
@@ -46,8 +47,7 @@ test('session permission failures and outages stay in recovery UI without a logi
   const stamp = Date.now();
   const organization = `Auth recovery ${stamp}`;
   await register(page, `auth-recovery-${stamp}`);
-  await page.getByLabel('Organization name', { exact: true }).fill(organization);
-  // Keep the real detail response pending beyond the default five-second UI assertion budget.
+  // Keep the real detail response pending beyond the former five-second UI assertion budget.
   let delayedDetails = false;
   await page.route(
     (url) =>
@@ -60,16 +60,8 @@ test('session permission failures and outages stay in recovery UI without a logi
     },
     { times: 1 },
   );
-  const organizationLoaded = page.waitForResponse(
-    (response) =>
-      response.request().method() === 'GET' &&
-      /^\/api\/organizations\/[^/]+$/.test(new URL(response.url()).pathname),
-  );
-  await page.getByRole('button', { name: 'Create organization', exact: true }).click();
-  const details = await organizationLoaded;
-  expect(details.ok(), await details.text()).toBe(true);
+  await createOrganization(page, organization);
   expect(delayedDetails).toBe(true);
-  await expect(page.getByRole('heading', { name: organization, exact: true })).toBeVisible();
   const destination = page.url();
   const businessRequests: string[] = [];
   page.on('request', (request) => {
