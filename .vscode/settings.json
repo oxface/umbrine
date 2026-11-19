@@ -1,6 +1,4 @@
 {
-  "typescript.tsdk": "node_modules/typescript/lib",
-  "typescript.enablePromptUseWorkspaceTsdk": true,
   "csharp.experimental.debug.hotReload": true,
   "csharp.debug.hotReloadOnSave": true,
   "files.readonlyInclude": {
