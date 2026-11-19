@@ -43,6 +43,8 @@ function violations(path, source) {
         reason = 'Use expectScreen for navigation or expectAddress for address-only assertions';
       if (method === 'waitForLoadState' && node.arguments[0]?.text === 'networkidle')
         reason = 'Background requests are not a screen-readiness signal';
+      if (method === 'waitForTimeout')
+        reason = 'Wait for the observable state or advance a controlled browser clock';
       const target = node.expression.expression;
       if (
         method === 'click' &&
@@ -79,6 +81,12 @@ function violations(path, source) {
         );
     }
     if (
+      ts.isPropertyAssignment(node) &&
+      node.name.getText(file) === 'ignoreHTTPSErrors' &&
+      node.initializer.kind === ts.SyntaxKind.TrueKeyword
+    )
+      failures.push(`${path}: Use the trusted development certificate for HTTPS`);
+    if (
       ts.isNewExpression(node) &&
       node.expression.getText(file) === 'URL' &&
       node.arguments?.[0] &&
@@ -105,14 +113,16 @@ void test('readiness guard detects unsafe boundaries without matching comments o
     await expect(page).toHaveURL('/record');
     await page.waitForURL('/record');
     await page.waitForLoadState('networkidle');
+    await page.waitForTimeout(1000);
     await page.getByRole('button', { name: 'Apps' }).click();
     await page.getByRole('button', { name: 'Create organization' }).click();
     const moduleUrl = new URL('./missing-runtime-module.ts', import.meta.url);
     const actor = await browser.newContext();
+    const insecure = { ignoreHTTPSErrors: true };
     await expect(page.getByRole('status').filter({ hasText: 'Draft saved' })).toBeVisible();
   `,
     ).length,
-    8,
+    10,
   );
   assert.deepEqual(
     violations(

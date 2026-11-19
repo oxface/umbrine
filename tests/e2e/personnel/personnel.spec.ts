@@ -8,8 +8,8 @@ test('explicit Personnel grants, pre-account drafts, queued autosave, applicatio
   browser,
 }) => {
   test.setTimeout(120_000);
-  const administratorContext = await newAppContext(browser, { ignoreHTTPSErrors: true });
-  const caseyContext = await newAppContext(browser, { ignoreHTTPSErrors: true });
+  const administratorContext = await newAppContext(browser);
+  const caseyContext = await newAppContext(browser);
   try {
     const stamp = Date.now();
     const administrator = await administratorContext.newPage();

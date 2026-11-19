@@ -2,7 +2,7 @@ using Aspire.Hosting.ApplicationModel;
 using Aspire.Hosting.Testing;
 using Microsoft.Extensions.Configuration;
 
-namespace Umbrine.AppHostTests;
+namespace Umbrine.HostedEvalTests;
 
 public sealed class HostedConfigurationTests
 {
@@ -54,6 +54,6 @@ public sealed class HostedConfigurationTests
                 $"Supply Aspire parameter '{parameter.Name}' through the eval AppHost's user secrets or CI configuration."
             );
 
-        // The app and evaluator resource are never started; no provider requests can occur.
+        // The app and evaluator are never started; no provider requests can occur.
     }
 }

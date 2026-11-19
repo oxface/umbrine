@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, readdir, rm } from 'node:fs/promises';
+import { mkdir, readFile, readdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { chromium } from '@playwright/test';
 import { api, origin, privateJson, verifyEnvironment } from '../browser-review/session.mjs';
 import { configuration } from './configuration.mjs';
 import { credentials, describeServer, findServer, signIn } from './environment.mjs';
 import { seedCriteria } from './workflows/criteria/fixture.mjs';
+import { growthReviewPermissions, seedGrowthReviews } from './workflows/growth/fixture.mjs';
 import { seedPersonnel } from './workflows/personnel/fixture.mjs';
 import { writeRunMetadata } from './metadata.mjs';
 
@@ -20,8 +21,8 @@ const base = origin(process.env.UMBRINE_PERFORMANCE_ORIGIN);
 const identity = origin(process.env.UMBRINE_PERFORMANCE_IDENTITY);
 const runId = process.env.UMBRINE_PERFORMANCE_RUN_ID;
 assert.match(runId ?? '', /^[a-f0-9]{32}$/);
-const directory = resolve('.artifacts/performance', runId);
-const privateDirectory = resolve(directory, 'private');
+const directory = resolve(process.env.UMBRINE_PERFORMANCE_REPORT_DIR);
+const privateDirectory = resolve(process.env.UMBRINE_PERFORMANCE_PRIVATE_DIR);
 await mkdir(privateDirectory, { recursive: true, mode: 0o700 });
 const metadata = {
   schemaVersion: 1,
@@ -34,7 +35,7 @@ const metadata = {
   harnessSha256: await harnessHash(),
   nodeVersion: process.version,
   k6Version: process.env.UMBRINE_PERFORMANCE_K6_VERSION,
-  execution: 'Aspire CommunityToolkit k6 container',
+  execution: 'Aspire-managed native k6 container',
   k6ContainerLimits: { cpus: 2, memoryMiB: 512, swapMiB: 0, tasks: 128 },
   build: 'Release',
   environment: 'Development',
@@ -43,7 +44,12 @@ const metadata = {
   dataset: {},
 };
 await writeRunMetadata(directory, metadata);
-const registry = { 'hiring-criteria': seedCriteria, 'personnel-profiles': seedPersonnel };
+// Seed the complete-directory fixture after every other workflow that creates people.
+const registry = {
+  'hiring-criteria': seedCriteria,
+  'growth-reviews': seedGrowthReviews,
+  'personnel-profiles': seedPersonnel,
+};
 let browser;
 try {
   await verifyEnvironment({ server: base });
@@ -74,11 +80,12 @@ try {
       'POST',
     );
   }
-  const permissions = [];
-  if (config.workflows.includes('hiring-criteria'))
-    permissions.push('hiring.criteria.view', 'hiring.criteria.maintain');
-  if (config.workflows.includes('personnel-profiles'))
-    permissions.push('personnel.people.view', 'personnel.people.manage');
+  const workflowPermissions = {
+    'hiring-criteria': ['hiring.criteria.view', 'hiring.criteria.maintain'],
+    'personnel-profiles': ['personnel.people.view', 'personnel.people.manage'],
+    'growth-reviews': growthReviewPermissions,
+  };
+  const permissions = [...new Set(config.workflows.flatMap((id) => workflowPermissions[id]))];
   const role = await api(owner, base, `${prefix}/business-roles`, 'POST', {
     name: 'Performance author',
     permissions,
@@ -96,9 +103,11 @@ try {
   });
   const context = { base, prefix, actors, config };
   const workflows = {};
-  for (const id of config.workflows) {
+  for (const [id, seed] of Object.entries(registry)) {
+    if (!config.workflows.includes(id)) continue;
+
     console.log(`Seeding ${id} (${config.dataset}) through business HTTP APIs.`);
-    workflows[id] = await registry[id](context);
+    workflows[id] = await seed(context);
     metadata.dataset[id] = workflows[id].dataset;
   }
   await assertIsolation();
@@ -123,7 +132,7 @@ try {
   });
   metadata.stage = 'prepared';
   metadata.preparedAt = new Date().toISOString();
-  console.log(`Prepared ${JSON.stringify(metadata.dataset)} for native Aspire k6 resources.`);
+  console.log(`Prepared ${JSON.stringify(metadata.dataset)} for native k6.`);
 
   async function assertIsolation() {
     for (const fixture of Object.values(workflows)) {
@@ -143,7 +152,6 @@ try {
     metadata.stage = 'browser cleanup';
     process.exitCode = 1;
   }
-  if (metadata.status === 'failed') await rm(privateDirectory, { recursive: true, force: true });
   await writeRunMetadata(directory, metadata);
 }
 

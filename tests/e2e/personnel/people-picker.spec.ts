@@ -7,8 +7,8 @@ import { register } from '../identity';
 test('people pickers distinguish actual relationships, filter configured roles and preserve explicit selection', async ({
   browser,
 }) => {
-  const ownerContext = await newAppContext(browser, { ignoreHTTPSErrors: true });
-  const hrContext = await newAppContext(browser, { ignoreHTTPSErrors: true });
+  const ownerContext = await newAppContext(browser);
+  const hrContext = await newAppContext(browser);
   try {
     const stamp = Date.now();
     const owner = await ownerContext.newPage();

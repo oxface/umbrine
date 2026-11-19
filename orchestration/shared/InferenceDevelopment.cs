@@ -15,11 +15,12 @@ public static class InferenceDevelopment
             ConfigureClient(builder, server);
     }
 
-    public static void ConfigureClient(
+    public static void ConfigureClient<TResource>(
         IDistributedApplicationBuilder builder,
-        IResourceBuilder<ProjectResource> resource,
+        IResourceBuilder<TResource> resource,
         string models = "gpt-6.1-terra,gpt-6.1-sol"
     )
+        where TResource : IResourceWithEnvironment
     {
         var provider = builder.Configuration["Inference:Provider"] ?? "OpenAI";
         resource.WithEnvironment("Inference__Provider", provider);

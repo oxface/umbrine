@@ -3,17 +3,25 @@ using Microsoft.Extensions.Hosting;
 using Umbrine.InferenceEvals;
 using Umbrine.ServiceDefaults;
 
-var builder = Host.CreateApplicationBuilder(args);
-builder.AddServiceDefaults();
-using var host = builder.Build();
-await host.StartAsync();
 int exitCode;
 try
 {
-    var cancellationToken = host
-        .Services.GetRequiredService<IHostApplicationLifetime>()
-        .ApplicationStopping;
-    exitCode = await EvaluationRunner.RunAsync(builder.Configuration, cancellationToken);
+    var builder = Host.CreateApplicationBuilder(args);
+    DirectEvaluationConfiguration.Apply(builder.Configuration);
+    builder.AddServiceDefaults();
+    using var host = builder.Build();
+    await host.StartAsync();
+    try
+    {
+        var cancellationToken = host
+            .Services.GetRequiredService<IHostApplicationLifetime>()
+            .ApplicationStopping;
+        exitCode = await EvaluationRunner.RunAsync(builder.Configuration, cancellationToken);
+    }
+    finally
+    {
+        await host.StopAsync();
+    }
 }
 catch (OperationCanceledException)
 {
@@ -29,5 +37,4 @@ catch (Exception error)
     exitCode = 1;
 }
 
-await host.StopAsync();
 return exitCode;

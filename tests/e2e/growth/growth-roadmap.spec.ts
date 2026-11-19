@@ -3,8 +3,14 @@ import { newAppContext, test, expect, type APIResponse } from '../fixtures';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { readFile, rm } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
-import { growthOrigin, organizationOrigin, personnelOrigin, hiringOrigin } from '../environment';
+import { join } from 'node:path';
+import {
+  browserFixtureDirectory,
+  growthOrigin,
+  organizationOrigin,
+  personnelOrigin,
+  hiringOrigin,
+} from '../environment';
 import { expectNoHorizontalOverflow } from '../layout';
 import type { components } from '../../../packages/api-client/src/generated/api';
 const execute = promisify(execFile);
@@ -19,7 +25,7 @@ test('Personal roadmap keeps provisional sources, pinned skill work and retained
 }, info) => {
   test.setTimeout(240000);
   const stamp = Date.now();
-  const directory = resolve('.artifacts/browser-review', `roadmap-${stamp}`);
+  const directory = browserFixtureDirectory('roadmap', stamp);
   const env = {
     ...process.env,
     UMBRINE_REVIEW_OUTPUT_DIRECTORY: directory,
@@ -39,7 +45,7 @@ test('Personal roadmap keeps provisional sources, pinned skill work and retained
     };
     const context = await newAppContext(browser, {
       storageState: ready.sessions.maintainer.path,
-      ignoreHTTPSErrors: true,
+
       viewport: { width: 1440, height: 1000 },
     });
     try {
@@ -353,7 +359,6 @@ test('Personal roadmap keeps provisional sources, pinned skill work and retained
       for (const role of ['reader', 'outsider']) {
         const viewer = await newAppContext(browser, {
           storageState: ready.sessions[role].path,
-          ignoreHTTPSErrors: true,
         });
         try {
           expect(

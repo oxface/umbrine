@@ -1,17 +1,18 @@
 import assert from 'node:assert/strict';
-import { access, readFile, rm } from 'node:fs/promises';
+import { access, readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { request } from '@playwright/test';
 import { api, privateJson, verifyEnvironment } from '../browser-review/session.mjs';
 import { configuration } from './configuration.mjs';
 import { verifyCriteria } from './workflows/criteria/fixture.mjs';
+import { verifyGrowthReviews } from './workflows/growth/fixture.mjs';
 import { verifyPersonnel } from './workflows/personnel/fixture.mjs';
 import { writeRunMetadata } from './metadata.mjs';
 
 const runId = process.env.UMBRINE_PERFORMANCE_RUN_ID;
 assert.match(runId ?? '', /^[a-f0-9]{32}$/);
-const directory = resolve('.artifacts/performance', runId);
-const privateDirectory = resolve(directory, 'private');
+const directory = resolve(process.env.UMBRINE_PERFORMANCE_REPORT_DIR);
+const privateDirectory = resolve(process.env.UMBRINE_PERFORMANCE_PRIVATE_DIR);
 const metadata = (await readJson('metadata.json')) ?? {
   schemaVersion: 1,
   runId,
@@ -40,7 +41,7 @@ try {
       for (const threshold of Object.values(metric.thresholds ?? {}))
         assert.equal(threshold.ok, true);
   }
-  const state = await readJson('private/state.json');
+  const state = await readJson(resolve(privateDirectory, 'state.json'));
   assert(state, 'Missing prepared fixture.');
   await verifyEnvironment({ server: state.base });
   const actors = [];
@@ -49,6 +50,7 @@ try {
   const registry = {
     'hiring-criteria': { verify: verifyCriteria, counter: 'committed_criteria_saves' },
     'personnel-profiles': { verify: verifyPersonnel, counter: 'committed_people_saves' },
+    'growth-reviews': { verify: verifyGrowthReviews, counter: 'committed_review_assessment_saves' },
   };
   metadata.stage = 'persisted-state verification';
   metadata.verification = {};
@@ -86,14 +88,12 @@ try {
     metadata.stage = 'cleanup';
     process.exitCode = 1;
   }
-  await rm(privateDirectory, { recursive: true, force: true });
   metadata.completedAt = new Date().toISOString();
   await writeRunMetadata(directory, metadata);
 }
 
 async function actor(saved) {
   const client = await request.newContext({
-    ignoreHTTPSErrors: true,
     extraHTTPHeaders: { Cookie: saved.cookie },
   });
   clients.push(client);

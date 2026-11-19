@@ -1,6 +1,9 @@
 import { useTranslation, type TFunction } from '@umbrine/i18n';
 import type { components } from '@umbrine/api-client/schema';
 import { AuditHistory, type AuditEventPresentation } from '@umbrine/ui/components/audit-history';
+import { useAccount } from '@umbrine/auth';
+import { useQuery } from '@tanstack/react-query';
+import { api } from '../api';
 
 type Entry = components['schemas']['PersonHistoryEntry'];
 function event(entry: Entry, t: TFunction<'personnel'>): AuditEventPresentation {
@@ -70,28 +73,28 @@ function event(entry: Entry, t: TFunction<'personnel'>): AuditEventPresentation 
   };
 }
 export function PersonHistory({
-  entries,
-  pending,
-  error,
-  currentUserId,
-  currentUserName,
+  organizationSlug,
+  personSlug,
 }: {
-  entries?: Entry[];
-  pending: boolean;
-  error: Error | null;
-  currentUserId: string;
-  currentUserName: string;
+  organizationSlug: string;
+  personSlug: string;
 }) {
   const { t } = useTranslation('personnel');
+  const { user } = useAccount();
+  const history = useQuery({
+    meta: { errorDisplay: 'inline' },
+    queryKey: ['person-history', user.id, organizationSlug, personSlug],
+    queryFn: () => api.history(organizationSlug, personSlug),
+  });
 
   return (
     <AuditHistory
       title={t(($) => $['personHistory.personHistory'])}
-      entries={entries}
-      pending={pending}
-      error={error}
+      entries={history.data}
+      pending={history.isPending}
+      error={history.error}
       renderEvent={(entry) => event(entry, t)}
-      actorName={(id) => (id === currentUserId ? currentUserName : undefined)}
+      actorName={(id) => (id === user.id ? user.displayName : undefined)}
     />
   );
 }

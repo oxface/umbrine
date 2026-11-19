@@ -3,8 +3,14 @@ import { newAppContext, test, expect, type APIResponse } from '../fixtures';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { readFile, rm } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
-import { growthOrigin, organizationOrigin, personnelOrigin, hiringOrigin } from '../environment';
+import { join } from 'node:path';
+import {
+  browserFixtureDirectory,
+  growthOrigin,
+  organizationOrigin,
+  personnelOrigin,
+  hiringOrigin,
+} from '../environment';
 import { expectNoHorizontalOverflow } from '../layout';
 import type { components } from '../../../packages/api-client/src/generated/api';
 const execute = promisify(execFile);
@@ -18,7 +24,7 @@ test('Historical assessment keeps source text, scoped XP and corrections separat
 }, info) => {
   test.setTimeout(240000);
   const stamp = Date.now();
-  const directory = resolve('.artifacts/browser-review', `assessment-history-${stamp}`);
+  const directory = browserFixtureDirectory('assessment-history', stamp);
   const env = {
     ...process.env,
     UMBRINE_REVIEW_OUTPUT_DIRECTORY: directory,
@@ -38,7 +44,7 @@ test('Historical assessment keeps source text, scoped XP and corrections separat
     };
     const context = await newAppContext(browser, {
       storageState: ready.sessions.maintainer.path,
-      ignoreHTTPSErrors: true,
+
       viewport: { width: 1440, height: 1000 },
     });
     try {
@@ -195,7 +201,6 @@ test('Historical assessment keeps source text, scoped XP and corrections separat
       for (const role of ['reader', 'outsider']) {
         const denied = await newAppContext(browser, {
           storageState: ready.sessions[role].path,
-          ignoreHTTPSErrors: true,
         });
         try {
           expect((await denied.request.get(`${api}/${record.slug}`)).status()).toBe(403);

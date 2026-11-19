@@ -6,11 +6,12 @@ namespace Umbrine.Orchestration;
 
 internal static class FoundryDevelopment
 {
-    public static void ConfigureClient(
+    public static void ConfigureClient<TResource>(
         IDistributedApplicationBuilder builder,
-        IResourceBuilder<ProjectResource> resource,
+        IResourceBuilder<TResource> resource,
         string models = "gpt-6.1-terra,gpt-6.1-sol"
     )
+        where TResource : IResourceWithEnvironment
     {
         var key = builder
             .AddParameter("foundry-api-key", secret: true)

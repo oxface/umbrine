@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Configuration;
+using Umbrine.Testing;
 
-namespace Umbrine.AppHostTests;
+namespace Umbrine.HostedEvalTests;
 
 public sealed class EvaluationProfilesTests
 {
@@ -67,7 +68,7 @@ public sealed class EvaluationProfilesTests
     }
 
     [Fact]
-    public void EvaluationProfiles_UnknownProfile_FailsBeforeAppHostCreation()
+    public void EvaluationProfiles_UnknownProfile_RejectsBeforeExecution()
     {
         Assert.Throws<ArgumentException>(() =>
             EvaluationProfiles.Create("unknown", Configuration())
@@ -78,7 +79,7 @@ public sealed class EvaluationProfilesTests
     [InlineData("0")]
     [InlineData("201")]
     [InlineData("not-a-number")]
-    public void EvaluationProfiles_InvalidBudget_FailsBeforeAppHostCreation(string budget)
+    public void EvaluationProfiles_InvalidBudget_RejectsBeforeExecution(string budget)
     {
         Assert.Throws<ArgumentException>(() =>
             EvaluationProfiles.Create("smoke", Configuration("Evaluation:MaxCalls", budget))

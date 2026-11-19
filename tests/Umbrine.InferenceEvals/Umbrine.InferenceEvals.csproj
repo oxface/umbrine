@@ -3,6 +3,7 @@
     <OutputType>Exe</OutputType>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../Support/EvaluationProfiles.cs" Link="EvaluationProfiles.cs" />
     <InternalsVisibleTo Include="Umbrine.InferenceTests" />
     <ProjectReference Include="../../src/Modules/Growth/Umbrine.Growth/Umbrine.Growth.csproj" />
     <PackageReference Include="Gloaming.Evaluations" />

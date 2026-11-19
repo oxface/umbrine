@@ -1,0 +1,56 @@
+name: Performance
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: k6 profile
+        type: choice
+        options: [smoke, baseline, steady]
+        default: baseline
+
+permissions:
+  contents: read
+
+jobs:
+  performance:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 35
+    env:
+      UMBRINE_TEST_RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+      Performance__Profile: ${{ inputs.profile }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24.21.0
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: '**/packages.lock.json'
+      - uses: pnpm/action-setup@v6
+        with:
+          cache: true
+      - run: pnpm prepare:gloaming
+      - run: dotnet restore Umbrine.slnx --locked-mode --disable-parallel
+      - run: pnpm install --frozen-lockfile
+      - run: npm ci --prefix orchestration/local
+      - name: Trust the development HTTPS certificate
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes libnss3-tools
+          pnpm test:certs
+      - run: pnpm test:e2e:install
+      - run: pnpm build:dotnet
+      - name: Prepare Aspire runtime for performance tests
+        run: dotnet msbuild orchestration/performance/Umbrine.Performance.AppHost.csproj -target:ResolveAspireCliBundlePaths -property:Configuration=Release -getProperty:DcpDir -m:1
+      - run: pnpm perf --no-build
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: performance-${{ env.UMBRINE_TEST_RUN_ID }}
+          path: .artifacts/test-runs/${{ env.UMBRINE_TEST_RUN_ID }}/performance/
+          include-hidden-files: true
+          if-no-files-found: error

@@ -3,6 +3,8 @@ using System.Net;
 using System.Security.Claims;
 using System.Text.Encodings.Web;
 using System.Xml.Linq;
+using Aspire.Hosting;
+using Aspire.Hosting.Testing;
 using Gloaming.ActorIdentity;
 using Gloaming.Messaging.EntityFrameworkCore;
 using Gloaming.Tenancy;
@@ -34,7 +36,9 @@ namespace Umbrine.IntegrationTests;
 public sealed class FoundationFixture : IAsyncLifetime
 {
     private readonly string databaseName = $"umbrine_test_{Guid.NewGuid():N}";
-    private string administration = null!;
+    private string? administration;
+    private IDistributedApplicationTestingBuilder? postgresBuilder;
+    private DistributedApplication? postgresApp;
     private readonly IDataProtectionProvider protection = new EphemeralDataProtectionProvider();
     public CriterionTestClients InferenceClients { get; } = new();
     public RecordingInvitationEmailSender Emails { get; } = new();
@@ -46,11 +50,32 @@ public sealed class FoundationFixture : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        administration =
-            Environment.GetEnvironmentVariable("UMBRINE_TEST_POSTGRES")
-            ?? throw new InvalidOperationException(
-                "Set UMBRINE_TEST_POSTGRES to a disposable PostgreSQL server with CREATE DATABASE rights. Integration tests never skip database checks."
+        administration = Environment.GetEnvironmentVariable("UMBRINE_TEST_POSTGRES");
+        if (string.IsNullOrWhiteSpace(administration))
+        {
+            using var startup = CancellationTokenSource.CreateLinkedTokenSource(
+                TestContext.Current.CancellationToken
             );
+            startup.CancelAfter(TimeSpan.FromMinutes(2));
+            var cancellationToken = startup.Token;
+            postgresBuilder =
+                await DistributedApplicationTestingBuilder.CreateAsync<Projects.Umbrine_Integration_AppHost>(
+                    ["--environment=Development"],
+                    cancellationToken
+                );
+            postgresApp = await postgresBuilder.BuildAsync(cancellationToken);
+            await postgresApp.StartAsync(cancellationToken);
+            await postgresApp.ResourceNotifications.WaitForResourceHealthyAsync(
+                "postgres",
+                cancellationToken
+            );
+            administration =
+                await postgresApp.GetConnectionStringAsync("postgres", cancellationToken)
+                ?? throw new InvalidOperationException(
+                    "The integration AppHost did not supply a PostgreSQL connection string."
+                );
+        }
+
         await using var connection = new NpgsqlConnection(administration);
         await connection.OpenAsync();
         await using var create = new NpgsqlCommand($"CREATE DATABASE {databaseName}", connection);
@@ -117,18 +142,36 @@ public sealed class FoundationFixture : IAsyncLifetime
 
     public async ValueTask DisposeAsync()
     {
-        if (Application is not null)
-            await Application.DisposeAsync();
-        NpgsqlConnection.ClearAllPools();
-        if (administration is null)
-            return;
-        await using var connection = new NpgsqlConnection(administration);
-        await connection.OpenAsync();
-        await using var drop = new NpgsqlCommand(
-            $"DROP DATABASE IF EXISTS {databaseName} WITH (FORCE)",
-            connection
-        );
-        await drop.ExecuteNonQueryAsync();
+        try
+        {
+            if (Application is not null)
+                await Application.DisposeAsync();
+
+            NpgsqlConnection.ClearAllPools();
+            if (string.IsNullOrWhiteSpace(administration))
+                return;
+
+            await using var connection = new NpgsqlConnection(administration);
+            await connection.OpenAsync();
+            await using var drop = new NpgsqlCommand(
+                $"DROP DATABASE IF EXISTS {databaseName} WITH (FORCE)",
+                connection
+            );
+            await drop.ExecuteNonQueryAsync();
+        }
+        finally
+        {
+            try
+            {
+                if (postgresApp is not null)
+                    await postgresApp.DisposeAsync();
+            }
+            finally
+            {
+                if (postgresBuilder is not null)
+                    await postgresBuilder.DisposeAsync();
+            }
+        }
     }
 
     public HttpClient Client(

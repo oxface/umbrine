@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Text.Json;
 
-namespace Umbrine.AppHostTests;
+namespace Umbrine.PerformanceTests;
 
 internal static class PerformanceProcessSampler
 {

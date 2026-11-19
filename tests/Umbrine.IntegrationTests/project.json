@@ -1,0 +1,9 @@
+{
+  "targets": {
+    "test": {
+      "options": {
+        "command": "node ../../eng/dev-https.mjs dotnet test"
+      }
+    }
+  }
+}

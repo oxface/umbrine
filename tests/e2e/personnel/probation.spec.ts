@@ -1,9 +1,15 @@
 import { execFile } from 'node:child_process';
 import { readFile, rm } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import { promisify } from 'node:util';
 import type { components } from '../../../packages/api-client/src/generated/api';
-import { growthOrigin, hiringOrigin, organizationOrigin, personnelOrigin } from '../environment';
+import {
+  browserFixtureDirectory,
+  growthOrigin,
+  hiringOrigin,
+  organizationOrigin,
+  personnelOrigin,
+} from '../environment';
 import {
   expect,
   newAppContext,
@@ -19,7 +25,7 @@ import { fundOrganization } from '../workforce';
 type Schema = components['schemas'];
 const execute = promisify(execFile);
 
-async function body<T>(response: APIResponse): Promise<T> {
+async function body<T>(response: Pick<APIResponse, 'ok' | 'text' | 'json'>): Promise<T> {
   expect(response.ok(), await response.text()).toBe(true);
   return response.json() as Promise<T>;
 }
@@ -40,7 +46,7 @@ test('Probation uses a Growth assessment and keeps the Personnel decision separa
   browser,
 }) => {
   test.setTimeout(240_000);
-  const directory = resolve('.artifacts/browser-review', `probation-${Date.now()}`);
+  const directory = browserFixtureDirectory('probation');
   const contexts: BrowserContext[] = [];
   try {
     await execute('node', ['eng/browser-review/setup.mjs'], {
@@ -156,7 +162,10 @@ test('Probation uses a Growth assessment and keeps the Personnel decision separa
     const hrPage = await hr.newPage();
     await hrPage.goto(personnelOrigin + root + '/people');
     const hrNavigation = hrPage.getByRole('dialog', { name: 'Personnel', exact: true });
-    await openPopup(hrPage.getByRole('button', { name: 'Open navigation' }), hrNavigation);
+    await openPopup(
+      hrPage.getByRole('button', { name: 'Open navigation', includeHidden: true }),
+      hrNavigation,
+    );
     await hrNavigation.getByRole('link', { name: 'Probation' }).click();
     await hrPage.getByRole('link', { name: 'Probation presets', exact: true }).click();
     await hrPage.getByRole('button', { name: 'New preset', exact: true }).click();
@@ -209,7 +218,7 @@ test('Probation uses a Growth assessment and keeps the Personnel decision separa
     await employeePage.goto(personnelOrigin + root + '/people');
     const employeeNavigation = employeePage.getByRole('dialog', { name: 'Personnel', exact: true });
     await openPopup(
-      employeePage.getByRole('button', { name: 'Open navigation' }),
+      employeePage.getByRole('button', { name: 'Open navigation', includeHidden: true }),
       employeeNavigation,
     );
     await employeeNavigation.getByRole('link', { name: 'Probation' }).click();
@@ -237,14 +246,20 @@ test('Probation uses a Growth assessment and keeps the Personnel decision separa
     expect((await mentor.request.get(caseApi)).status()).toBe(404);
 
     await hrPage.reload();
+    const preparation = hrPage.waitForResponse(
+      (response) =>
+        response.url() === caseApi + '/review' && response.request().method() === 'POST',
+    );
     await hrPage.getByRole('button', { name: 'Prepare Growth review', exact: true }).click();
+    const { reviewId } = await body<Schema['ProbationCaseDetail']>(await preparation);
+    expect(reviewId).toBeTruthy();
     await hrPage.getByRole('link', { name: 'Open Growth review', exact: true }).click();
     await expectScreen(
       hrPage,
-      growthOrigin + root + '/performance-reviews/' + id,
+      growthOrigin + root + '/performance-reviews/' + reviewId,
       hrPage.getByRole('heading', { name: `Probation assessment · ${employeeName}`, exact: true }),
     );
-    const reviewApi = api + '/growth/performance-reviews/' + id;
+    const reviewApi = api + '/growth/performance-reviews/' + reviewId;
     const getReview = async (actor: BrowserContext) =>
       body<Schema['PerformanceReviewDetail']>(await actor.request.get(reviewApi));
     let review = await getReview(hr);
@@ -335,7 +350,7 @@ test('Probation uses a Growth assessment and keeps the Personnel decision separa
     const standing = await body<Schema['PersonSkillLevel'][]>(
       await hr.request.get(`${api}/personnel/people/${person.slug}/skill-levels`),
     );
-    expect(standing).toEqual([expect.objectContaining({ reviewId: id, levelKey: 'basic' })]);
+    expect(standing).toEqual([expect.objectContaining({ reviewId, levelKey: 'basic' })]);
 
     await hrPage.goto(caseUrl);
     await expect(hrPage.getByText('Awaiting Personnel decision', { exact: true })).toBeVisible();
@@ -380,12 +395,13 @@ test('Probation uses a Growth assessment and keeps the Personnel decision separa
       }),
     );
     const alternativeApi = `${probationApi}/cases/${alternative.case.id}`;
-    await body(
+    const alternateReview = await body<Schema['ProbationCaseDetail']>(
       await hr.request.post(alternativeApi + '/review', {
         headers: auth,
         data: { expectedVersion: alternative.version },
       }),
     );
+    expect(alternateReview.reviewId).toBeTruthy();
     await hrPage.goto(personnelOrigin + root + '/probation/' + alternative.case.id);
     await hrPage.getByRole('button', { name: 'Cancel probation', exact: true }).click();
     await hrPanel
@@ -396,7 +412,7 @@ test('Probation uses a Growth assessment and keeps the Personnel decision separa
     expect(
       (
         await body<Schema['PerformanceReviewDetail']>(
-          await hr.request.get(api + '/growth/performance-reviews/' + alternative.case.id),
+          await hr.request.get(api + '/growth/performance-reviews/' + alternateReview.reviewId),
         )
       ).state,
     ).toBe('Draft');

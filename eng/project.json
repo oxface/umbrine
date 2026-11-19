@@ -18,12 +18,86 @@
         }
       ]
     },
+    "browser": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "parallelism": false,
+      "options": {
+        "command": "node eng/dev-https.mjs dotnet test --project tests/Umbrine.BrowserTests/Umbrine.BrowserTests.csproj --configuration Release --no-build --no-restore --explicit only --show-live-output on"
+      },
+      "dependsOn": [{ "target": "compile", "projects": ["Umbrine.BrowserTests"] }]
+    },
+    "test-web-unit": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": [
+        "workspace",
+        "{workspaceRoot}/tests/frontend/**/*",
+        "{workspaceRoot}/packages/**/*",
+        "{workspaceRoot}/apps/**/*"
+      ],
+      "options": {
+        "command": "tsc --project tests/frontend/tsconfig.json && node --test --test-isolation=none tests/frontend/*.test.ts"
+      }
+    },
+    "evals-generate": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "parallelism": false,
+      "options": { "command": "node eng/run-eval.mjs generate" },
+      "dependsOn": [{ "target": "compile", "projects": ["Umbrine.InferenceEvals"] }]
+    },
+    "evals-compare": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "parallelism": false,
+      "options": { "command": "node eng/run-eval.mjs compare" },
+      "dependsOn": [{ "target": "compile", "projects": ["Umbrine.InferenceEvals"] }]
+    },
+    "evals-calibrate-development": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "parallelism": false,
+      "options": { "command": "node eng/run-eval.mjs calibration-development" },
+      "dependsOn": [{ "target": "compile", "projects": ["Umbrine.InferenceEvals"] }]
+    },
+    "evals-calibrate-validation": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "parallelism": false,
+      "options": { "command": "node eng/run-eval.mjs calibration-validation" },
+      "dependsOn": [{ "target": "compile", "projects": ["Umbrine.InferenceEvals"] }]
+    },
+    "evals-offline-ci": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "parallelism": false,
+      "options": { "command": "node eng/run-offline-evals.mjs" },
+      "inputs": [
+        "workspace",
+        "{workspaceRoot}/eng/run-eval.mjs",
+        "{workspaceRoot}/eng/run-offline-evals.mjs",
+        "{workspaceRoot}/tests/Support/EvaluationProfiles.cs",
+        { "input": "journeySources", "projects": ["Umbrine.InferenceEvals"] },
+        { "input": "journeySources", "projects": ["Umbrine.InferenceEvals"], "dependencies": true }
+      ],
+      "dependsOn": [{ "target": "compile", "projects": ["Umbrine.InferenceEvals"] }]
+    },
+    "evals-hosted": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "parallelism": false,
+      "options": {
+        "command": "node eng/dev-https.mjs dotnet test --project tests/Umbrine.HostedEvalTests/Umbrine.HostedEvalTests.csproj --configuration Release --no-build --no-restore --explicit only --filter-class Umbrine.HostedEvalTests.HostedEvaluationTests --show-live-output on"
+      },
+      "dependsOn": [{ "target": "compile", "projects": ["Umbrine.HostedEvalTests"] }]
+    },
     "evals-offline": {
       "executor": "nx:run-commands",
       "cache": false,
       "parallelism": false,
       "options": {
-        "command": "dotnet run --project tests/Umbrine.InferenceEvals --configuration Release --no-build -- --Evaluation:Live=false --Evaluation:Judge=false --Evaluation:Calibration=false"
+        "command": "node eng/run-eval.mjs offline"
       },
       "configurations": {
         "objectives": {
@@ -84,7 +158,7 @@
       "cache": false,
       "parallelism": false,
       "options": {
-        "command": "pnpm evals:smoke --configuration Release --no-build"
+        "command": "node eng/run-eval.mjs smoke"
       },
       "configurations": {
         "text-formatting": {
@@ -187,18 +261,18 @@
         "default",
         {
           "input": "journeySources",
-          "projects": ["Umbrine.AppHostTests"]
+          "projects": ["Umbrine.InferenceEvals"]
         },
         {
           "input": "journeySources",
-          "projects": ["Umbrine.AppHostTests"],
+          "projects": ["Umbrine.InferenceEvals"],
           "dependencies": true
         }
       ],
       "dependsOn": [
         {
           "target": "compile",
-          "projects": ["Umbrine.AppHostTests"]
+          "projects": ["Umbrine.InferenceEvals"]
         }
       ]
     },
@@ -207,7 +281,7 @@
       "cache": false,
       "parallelism": false,
       "options": {
-        "command": "pnpm evals:regression --configuration Release --no-build"
+        "command": "node eng/run-eval.mjs regression"
       },
       "configurations": {
         "text-formatting": {
@@ -322,18 +396,18 @@
         "default",
         {
           "input": "journeySources",
-          "projects": ["Umbrine.AppHostTests"]
+          "projects": ["Umbrine.InferenceEvals"]
         },
         {
           "input": "journeySources",
-          "projects": ["Umbrine.AppHostTests"],
+          "projects": ["Umbrine.InferenceEvals"],
           "dependencies": true
         }
       ],
       "dependsOn": [
         {
           "target": "compile",
-          "projects": ["Umbrine.AppHostTests"]
+          "projects": ["Umbrine.InferenceEvals"]
         }
       ]
     },
@@ -342,7 +416,7 @@
       "cache": false,
       "parallelism": false,
       "options": {
-        "command": "pnpm evals:calibrate --configuration Release --no-build"
+        "command": "node eng/run-eval.mjs calibration"
       },
       "configurations": {
         "text-formatting": {
@@ -427,18 +501,18 @@
         "default",
         {
           "input": "journeySources",
-          "projects": ["Umbrine.AppHostTests"]
+          "projects": ["Umbrine.InferenceEvals"]
         },
         {
           "input": "journeySources",
-          "projects": ["Umbrine.AppHostTests"],
+          "projects": ["Umbrine.InferenceEvals"],
           "dependencies": true
         }
       ],
       "dependsOn": [
         {
           "target": "compile",
-          "projects": ["Umbrine.AppHostTests"]
+          "projects": ["Umbrine.InferenceEvals"]
         }
       ]
     }

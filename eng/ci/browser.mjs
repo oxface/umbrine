@@ -1,0 +1,29 @@
+import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+
+const { id } = JSON.parse(readFileSync('.artifacts/ci/plan.json', 'utf8'));
+const { CI_PROJECT, CI_SHARD, CI_TEST_LIST } = process.env;
+if (!id || !CI_PROJECT || !CI_SHARD || !CI_TEST_LIST)
+  throw new Error('The selected browser batch must provide a plan, project, shard and test list.');
+
+const result = spawnSync(
+  'pnpm',
+  [
+    'exec',
+    'nx',
+    'run',
+    `${CI_PROJECT}:batch`,
+    '--excludeTaskDependencies',
+    '--outputStyle=static',
+    '--',
+    '--environment',
+    `Playwright__TestList=${CI_TEST_LIST}`,
+    '--environment',
+    `Playwright__Shard=${CI_SHARD}`,
+    '--environment',
+    `Playwright__PlanId=${id}`,
+  ],
+  { stdio: 'inherit' },
+);
+if (result.error) throw result.error;
+process.exitCode = result.status ?? 1;

@@ -1,11 +1,11 @@
 import { config } from './http.js';
 import { scenarios } from './configuration.mjs';
 export { criteriaAuthoring, publishCriteria } from './workflows/criteria/workload.js';
+export { completeGrowthReviews, growthReviews } from './workflows/growth/workload.js';
 export { personnelProfiles, applyProfiles } from './workflows/personnel/workload.js';
 
 const selected = scenarios(config, __ENV.UMBRINE_PERFORMANCE_PHASE === 'warmup');
 export const options = {
-  insecureSkipTLSVerify: true,
   systemTags: ['status', 'method', 'name', 'scenario', 'expected_response'],
   summaryTrendStats: ['avg', 'min', 'med', 'max', 'p(95)', 'p(99)'],
   scenarios: selected,

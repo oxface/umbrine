@@ -1,0 +1,21 @@
+{
+  "targets": {
+    "performance": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "parallelism": false,
+      "options": {
+        "cwd": ".",
+        "command": "node eng/dev-https.mjs dotnet test --project tests/Umbrine.PerformanceTests/Umbrine.PerformanceTests.csproj --configuration Release --no-build --no-restore --explicit only --show-live-output on"
+      },
+      "dependsOn": ["compile"],
+      "inputs": [
+        "default",
+        "^default",
+        "{workspaceRoot}/eng/performance/**/*",
+        "{workspaceRoot}/eng/dev-https.mjs",
+        "{workspaceRoot}/tests/Support/**/*"
+      ]
+    }
+  }
+}

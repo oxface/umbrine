@@ -17,7 +17,7 @@ export function usePersonEditor(organizationSlug: string, initial: Person, canMa
   const personKey = ['person', account.user.id, organizationSlug, initial.slug];
   const invalidate = async () => {
     await client.invalidateQueries({ queryKey: ['people', account.user.id, organizationSlug] });
-    await client.invalidateQueries({
+    void client.invalidateQueries({
       queryKey: ['person-history', account.user.id, organizationSlug, initial.slug],
     });
   };

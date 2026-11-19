@@ -1,10 +1,16 @@
-import { expectScreen, expectSaved } from '../readiness';
+import { deferred, expectScreen, expectSaved } from '../readiness';
 import { newAppContext, expect, test, type APIResponse } from '../fixtures';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { copyFile, chmod, mkdir, readFile, rm } from 'node:fs/promises';
-import { resolve, join } from 'node:path';
-import { organizationOrigin, personnelOrigin, hiringOrigin, growthOrigin } from '../environment';
+import { join } from 'node:path';
+import {
+  browserFixtureDirectory,
+  organizationOrigin,
+  personnelOrigin,
+  hiringOrigin,
+  growthOrigin,
+} from '../environment';
 import { fundOrganization } from '../workforce';
 import { expectNoHorizontalOverflow } from '../layout';
 import type { components } from '../../../packages/api-client/src/generated/api';
@@ -19,7 +25,7 @@ test('Candidate interview preparation selects named people and published materia
 }) => {
   test.setTimeout(300000);
   const stamp = Date.now();
-  const directory = resolve('.artifacts/browser-review', `preparation-${stamp}`);
+  const directory = browserFixtureDirectory('preparation', stamp);
   await mkdir('.artifacts/hiring/preparation', { recursive: true });
   try {
     await execute('node', ['eng/browser-review/setup.mjs'], {
@@ -47,7 +53,6 @@ test('Candidate interview preparation selects named people and published materia
     };
     const context = await newAppContext(browser, {
       storageState: ready.sessions.owner!.path,
-      ignoreHTTPSErrors: true,
     });
     try {
       const page = await context.newPage();
@@ -606,7 +611,6 @@ test('Candidate interview preparation selects named people and published materia
       await expectNoHorizontalOverflow(page);
       const reader = await newAppContext(browser, {
         storageState: ready.sessions.reader!.path,
-        ignoreHTTPSErrors: true,
       });
       try {
         expect((await reader.request.get(preparationUrl)).status()).toBe(404);
@@ -873,11 +877,12 @@ test('Candidate interview preparation selects named people and published materia
       ).toBeVisible();
       const participant = await newAppContext(browser, {
         storageState: ready.sessions.reader!.path,
-        ignoreHTTPSErrors: true,
+
         viewport: { width: 390, height: 844 },
       });
       try {
         const participantPage = await participant.newPage();
+        await participantPage.clock.install();
         expect(
           await body<string[]>(await participantPage.request.get(`${root}/permissions`)),
         ).toEqual([]);
@@ -922,36 +927,40 @@ test('Candidate interview preparation selects named people and published materia
           participantPage.getByRole('textbox', { name: 'Question notes', exact: true }),
         ).toHaveValue('');
         // Keep typing and navigate while an earlier save is in flight; acknowledgement must not replace newer edits.
+        const savingNotes = deferred();
+        const releaseNotes = deferred();
+        let noteWrites = 0;
         await participantPage.route(`**/interviews/${interviewSlug}/notes`, async (route) => {
-          if (route.request().method() === 'PUT')
-            await new Promise((resolve) => setTimeout(resolve, 800));
+          if (route.request().method() === 'PUT' && ++noteWrites === 1) {
+            savingNotes.resolve();
+            await releaseNotes.promise;
+          }
           await route.continue();
         });
-        const savingNotes = participantPage.waitForRequest(
-          (request) =>
-            request.url().endsWith(`/interviews/${interviewSlug}/notes`) &&
-            request.method() === 'PUT',
-        );
-        await participantPage
-          .getByRole('textbox', { name: 'Question notes', exact: true })
-          .fill('Discussed reliable retry boundaries.');
-        await savingNotes;
-        await participantPage
-          .getByRole('textbox', { name: 'Question notes', exact: true })
-          .fill('Discussed reliable retry boundaries. Explained durable recovery.');
-        await participantPage.getByRole('button', { name: 'Agenda', exact: true }).click();
-        agenda = participantPage.getByRole('navigation', { name: 'Agenda', exact: true });
-        await agenda
-          .getByRole('button', {
-            name: currentPreparation.sections.find(
-              (section) => section.section.key === 'tech.apis',
-            )!.section.title,
-            exact: false,
-          })
-          .click();
-        await participantPage
-          .getByRole('textbox', { name: 'Section notes', exact: true })
-          .fill('Unplanned discussion about failure testing.');
+        try {
+          await participantPage
+            .getByRole('textbox', { name: 'Question notes', exact: true })
+            .fill('Discussed reliable retry boundaries.');
+          await savingNotes.promise;
+          await participantPage
+            .getByRole('textbox', { name: 'Question notes', exact: true })
+            .fill('Discussed reliable retry boundaries. Explained durable recovery.');
+          await participantPage.getByRole('button', { name: 'Agenda', exact: true }).click();
+          agenda = participantPage.getByRole('navigation', { name: 'Agenda', exact: true });
+          await agenda
+            .getByRole('button', {
+              name: currentPreparation.sections.find(
+                (section) => section.section.key === 'tech.apis',
+              )!.section.title,
+              exact: false,
+            })
+            .click();
+          await participantPage
+            .getByRole('textbox', { name: 'Section notes', exact: true })
+            .fill('Unplanned discussion about failure testing.');
+        } finally {
+          releaseNotes.resolve();
+        }
         await expect
           .poll(async () => {
             const notes = await body<Schema['InterviewNotes']>(
@@ -980,7 +989,8 @@ test('Candidate interview preparation selects named people and published materia
         const settledNotes = await body<Schema['InterviewNotes']>(
           await participantPage.request.get(`${interviewApi}/notes`),
         );
-        await participantPage.waitForTimeout(2400);
+        const settledWrites = noteWrites;
+        await participantPage.clock.runFor(2400);
         expect(
           (
             await body<Schema['InterviewNotes']>(
@@ -989,6 +999,7 @@ test('Candidate interview preparation selects named people and published materia
           ).version,
         ).toBe(settledNotes.version);
         await expectSaved(interviewControls);
+        expect(noteWrites).toBe(settledWrites);
         await participantPage.getByRole('button', { name: 'Agenda', exact: true }).click();
         agenda = participantPage.getByRole('navigation', { name: 'Agenda', exact: true });
         await participantPage

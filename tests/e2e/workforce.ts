@@ -62,7 +62,7 @@ export async function signInWorkforce(page: Page, username = 'workforce-admin') 
 
 // Seed through the real staff boundary, not direct SQL or an allowance bypass.
 export async function fundOrganization(browser: Browser, slug: string) {
-  const context = await newAppContext(browser, { ignoreHTTPSErrors: true });
+  const context = await newAppContext(browser);
   try {
     const page = await context.newPage();
     await signInWorkforce(page);

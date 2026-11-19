@@ -173,15 +173,6 @@
           "YamlDotNet": "18.1.0"
         }
       },
-      "CommunityToolkit.Aspire.Hosting.k6": {
-        "type": "Direct",
-        "requested": "[13.6.1, 13.6.1]",
-        "resolved": "13.6.1",
-        "contentHash": "D0F17n/rLtRv7eBA6s9Oq4CCWQRaC0a7nZ1xLy6HWuaCTfP/MOgGk6f79opZk6cF1MTp0wEvEbcVlZ1kf3vm5Q==",
-        "dependencies": {
-          "Aspire.Hosting": "13.6.4"
-        }
-      },
       "CommunityToolkit.Aspire.Hosting.MailPit": {
         "type": "Direct",
         "requested": "[13.6.2-beta.959, 13.6.2-beta.959]",

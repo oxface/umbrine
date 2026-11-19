@@ -34,7 +34,10 @@ leaves the selected run incomplete until its actual native result and cleanup ar
 | `pnpm test:unit --no-build` | Deterministic policy/provider/evaluation/graph tests |
 | `pnpm test:web:unit` | Frontend business/state utilities and React preference hooks with Happy DOM |
 | `pnpm test:architecture --no-build` | Contracts and module dependency rules |
-| `pnpm test:integration --no-build` | Module and HTTP cases with disposable PostgreSQL |
+| `pnpm test:integration --no-build` | Nx integration target using the PostgreSQL-only Aspire AppHost |
+| `pnpm test:affected` | Run affected .NET and browser suites through Nx |
+| `pnpm test:eval` | Run the offline evaluator console through Nx |
+| `pnpm perf` | Run k6 and BenchmarkDotNet serially with a shared run ID |
 | `pnpm test:tooling --no-build` | Hosted-run selection and paid-run budget policy |
 | `pnpm evals:offline` | Fixture-based native reports without model calls |
 | `pnpm test:e2e --no-build --environment Playwright__Grep=@smoke` | PR browser coverage with the disposable Aspire topology |
@@ -80,7 +83,7 @@ The initial selection policy is conservative:
 | Individual browser spec | Its complete Nx journey project plus the common baseline, including non-smoke tests |
 | Shared frontend source | Nx affected frontend consumers and their portal journeys |
 | Shared browser helpers | Full browser coverage and frontend checks |
-| Backend, migrations, contracts, hosting/portal build configuration, manifests/locks, CI tooling or unknown inputs | Full backend, frontend and browser coverage |
+| Backend, migrations, contracts, hosting/portal build configuration, manifests/locks, CI tooling or unknown inputs | Backend checks with Nx-selected suites, plus full frontend and browser coverage |
 
 Each directory under `tests/e2e/` is an ordinary Nx project tagged `type:e2e`. Its `project.json`
 declares portal UI dependencies through `implicitDependencies`; Nx follows their shared-package
@@ -98,11 +101,13 @@ finer runtime ownership is accepted.
 Shared helpers and configuration directly under `tests/e2e/` are inputs to every browser project.
 
 Repository checks always run. Backend selection retains locked restore, serialized Release build,
-generated-client drift, C# formatting, unit/architecture/PostgreSQL suites and deterministic
-offline evaluations. Hosted offline evaluations remain disabled for post-merge pushes.
-Portal-only changes skip those backend test suites; browser batches still execute the complete
-native host. Frontend checks follow declared workspace dependencies, and global
-inputs select all packages. NuGet/pnpm download caches remain; test outcomes are never replayed.
+generated-client drift, and C# formatting. The CI plan passes its changed paths to Nx to select
+the affected .NET test projects. CI runs deterministic eval fixtures in the native evaluator
+console.
+Portal-only changes skip those backend test suites and run the selected browser batches.
+Frontend checks follow declared workspace dependencies, and global
+inputs select all packages. NuGet/pnpm download caches remain, and deterministic web unit tests
+can use Nx's local task cache.
 
 Nx runs the existing frontend package scripts through `pnpm check:web`, `pnpm build:web` and
 the CI web runner. Frontend target discovery is scoped to `apps/` and `packages/`; it cannot
@@ -147,14 +152,14 @@ Build artifacts are retained for one day and shared only within their producing 
 Nx result caching stays local; this handoff does not replay test outcomes or transfer `.nx` caches.
 
 `eng/ci/selection.mjs` retains CI policy and plan generation. Nx selects affected journey
-projects directly; the planner adds conservative full-coverage overrides and serializes their
-complete file inventories for Playwright and the coverage gate. Backend changes select every
-group. Backend narrowing requires a separate reviewed decision.
+projects directly. The planner adds conservative full-coverage overrides and serializes their
+complete file inventories for Playwright and the coverage gate. Backend changes still select
+every browser group, while Nx scopes the .NET test projects separately.
 
 The eight projects are `e2e-common`, `e2e-cross-portal`, `e2e-organization`, `e2e-personnel`,
 `e2e-hiring`, `e2e-growth`, `e2e-operator` and `e2e-help`. They share one `batch` implementation
 in `nx.json`: uncached and serial, compiling the Release AppHost test project before delegating
-to `pnpm test:e2e --configuration Release --no-build`. Each project supplies its own
+to the native browser test runner. Each project supplies its own
 `Playwright__Test` directory filter. Aspire owns the full runtime; Playwright owns file execution
 and sharding. No custom discovery plugin or per-file targets are needed.
 
@@ -165,8 +170,8 @@ Planned batches forward their own `Playwright__TestList`, `Playwright__Shard` an
 `Playwright__PlanId` from the plan artifact. Each group has a separate list under `browser-tests/`;
 `browser-tests.txt` retains the complete selected inventory for local use. CI uses
 `--excludeTaskDependencies` only after its matching serialized Release build; local callers retain
-the compilation prerequisite. `pnpm test:e2e` remains the native entry point for a complete suite
-in one host, using an explicitly selected build configuration.
+the compilation prerequisite. `pnpm test:e2e` runs the complete suite through the Nx browser target
+in one host using Release builds.
 
 Use `pnpm exec nx graph` to inspect frontend and journey dependencies. Browser portal ownership
 is explicit in each journey project's configuration because URL navigation cannot be inferred
@@ -180,9 +185,9 @@ still falls back to full. Post-merge pushes retain the existing policy of skippi
 Group-level selection deliberately runs every spec in an affected project. For example, a
 Personnel UI edit selects the whole Growth group because some Growth journeys use Personnel.
 Shared baseline cases execute once. CI runs one shard per selected group, each with a fresh
-complete AppHost and one Chromium worker. Local verification serializes batches under the
-shared-VM resource rules. No portals are removed from Aspire's topology. Every selected group
-pays the full runtime startup cost, so hosted timings should guide further sharding.
+AppHost and one Chromium worker. Local verification serializes batches under the shared-VM
+resource rules. A group can specify `Playwright__Portals` when its journey dependencies are
+known. Aspire still allocates application endpoints and starts the required portals.
 
 Local plans accept `--shards-per-group 2` (1 to 16) to split each group further without changing
 coverage. Playwright shards a group's own list, and the matrix records the group and shard together.
@@ -202,21 +207,22 @@ reports and invalid input still exit unsuccessfully. Artifact upload runs only w
 exists, so failures before verification preserve their original error without a missing-file
 upload error.
 
-### Opt-in browser runner
+### Hosted browser runner
 
-Build the isolated AppHost test project and run the pilot on Linux, macOS, or WSL:
+`Umbrine.BrowserTests` uses `DistributedApplicationTestingBuilder` to build and start the E2E
+AppHost, waits for healthy portals and the worker, and launches native Playwright. It requires
+a successful exit and a native report containing at least one passing journey. The test owns
+process and AppHost cleanup. Each project or shard uses its own disposable application data.
 
 ```sh
-dotnet build tests/Umbrine.AppHostTests/Umbrine.AppHostTests.csproj --configuration Release -m:1
-pnpm test:e2e:pilot operator/workforce.spec.ts hiring/candidate-brief.spec.ts
+pnpm test:certs
+pnpm exec nx run e2e-personnel:batch
+# For a focused local application graph after a matching build:
+pnpm test:e2e --no-build --environment Playwright__Portals=personnel,growth,operator --environment Playwright__Test=personnel/probation.spec.ts
 ```
 
-Aspire starts the disposable stack, then the supervisor hands its loopback endpoints to
-Playwright. The supervisor detects an early runtime exit or failed teardown and records
-the failing phase in `e2e-diagnostics/phases.jsonl`. Required CI uses the existing runner.
-
-The disposable environment preflight logs each portal check. If the font probe fails, its
-trace is available in `test-results/browser-environment-trace.zip`.
+The disposable environment preflight checks the selected portals through their HTTPS endpoints.
+A failed font probe retains a Playwright trace beside its browser environment report.
 
 ### Browser deadlines
 
@@ -282,11 +288,12 @@ bodies, headers, query strings, invitation credentials and form values are exclu
 the trace to distinguish routing, first reads, mutations and acknowledgement failures. CI guards
 the fixture/context boundary and rejects translated “Draft saved” completion assertions.
 
-Local runs retain the same reports under `playwright-report/` and `test-results/`; GitHub annotations
-are the only reporter added in Actions. `test-results/environment.json` records the OS, runner image,
+Local and CI runs retain native HTML and JSON under `.artifacts/test-runs/<run-id>/browser/`.
+Set `UMBRINE_TEST_RUN_ID` to correlate reports across suites. Session files stay in a private
+temporary directory outside the report tree. `test-results/environment.json` records the OS, runner image,
 Node/package-manager/Playwright/Chromium versions, run selection, viewport, locale, timezone,
 scrollbars and actual rendered fonts. Global setup verifies the disposable environment first,
-then checks that all four portals load bundled Inter, including Latin and Ukrainian characters.
+then checks that the selected application portals load bundled Inter, including Latin and Ukrainian characters.
 The font is served by the application; no external font service or system installation is required.
 CI pins Ubuntu 26.04. Browser locale, timezone and initial color scheme are explicit in Playwright.
 Both environments install Chromium and its OS dependencies through `pnpm test:e2e:install`.
@@ -296,8 +303,9 @@ Repeat the affected journey with `Playwright__RepeatEach=3`; every repetition ru
 with no retry hiding a failure. Keep repeated selections small enough for the normal suite budget.
 The authentication-recovery and content-library journeys intentionally hold their real API
 responses for six seconds to exercise readiness beyond the former five-second assertion timeout.
-The common UI-contract journey also holds first reads after route resolution and edits a real
-autosaved record during an in-flight save, with six-second acknowledgement refreshes. Fast frontend
+The common UI-contract journey holds first reads after route resolution and edits a real
+autosaved record during an in-flight save. The History tab fetches its own audit data when
+opened, and its refresh does not delay profile autosave acknowledgement. Fast frontend
 regressions use real TanStack Query observers and its mutation lifecycle, with a fake clock for
 the saved-feedback display window.
 The candidate journey delays its first destination route module for eight seconds and verifies
@@ -306,11 +314,11 @@ Layout assertions must wait for fonts and compare document width with the visibl
 which excludes the scrollbar. A passing related probe must be reported separately from an exact
 reproduction of the original CI failure.
 
-Before hosted checks, CI installs the Linux certificate trust tools and uses
-`dotnet dev-certs https --trust`. `SSL_CERT_DIR` includes the native development certificate trust
-directory and the existing system certificate directory for subsequent steps. This lets Aspire
-HTTPS health probes validate the local endpoints on a fresh runner; an `UntrustedRoot` health
-failure otherwise prevents the portals from starting.
+Before hosted checks, install the Linux NSS tooling and run `pnpm test:certs`. The shared suite
+launcher supplies the .NET trust directory for OpenSSL and exports the public development
+certificate for Node. The platform trust store covers Chromium, and Aspire supplies trust for
+Vite's outgoing API proxy. The k6 container mounts the same public certificate. These clients
+verify the endpoint hostname and chain.
 
 Dependabot version proposals follow the [Gloaming release-age policy](https://github.com/oxface/gloaming/blob/main/.github/dependabot.yml):
 weekly Monday checks, seven-day minimum release age, thirty days for major updates and thirty days
@@ -339,26 +347,28 @@ a production security/configuration benchmark. No provider credentials or paid i
 ```bash
 pnpm test:e2e:install
 # Serialize compilation and hosted suites on the shared VM.
-dotnet build tests/Umbrine.AppHostTests/Umbrine.AppHostTests.csproj --configuration Release -m:1
+dotnet build tests/Umbrine.PerformanceTests/Umbrine.PerformanceTests.csproj --configuration Release -m:1
 pnpm test:performance --no-build
 pnpm test:performance:baseline --no-build --environment Performance__Workflows=hiring-criteria
 pnpm test:performance:steady --no-build --environment Performance__Dataset=large --environment Performance__Workflows=personnel-profiles
 pnpm test:performance:unit
 ```
 
-`Performance__Workflows` selects `all` (default), `hiring-criteria`, `personnel-profiles`, or a
-comma-separated subset. `Performance__Profile` selects `smoke` (default), `baseline` or `steady`;
+`Performance__Workflows` selects `all` (default), `hiring-criteria`, `personnel-profiles`,
+`growth-reviews`, or a comma-separated subset. Growth covers draft assessment autosave,
+submission, consolidation, approval and published skill standing. `Performance__Profile` selects `smoke` (default), `baseline` or `steady`;
 `Performance__Dataset` selects `small` (default) or `large`. The named pnpm profile commands set
 only the profile; other native .NET test options are forwarded. Unknown/duplicate selectors fail
 before seeding or load. Workflows own fixtures, HTTP behavior and persisted-state checks in
 `eng/performance/workflows/`; the shared harness owns topology admission, identity, scheduling,
-process outcomes and reporting. Add business workflows to this registry instead of creating
+process outcomes and reporting. Use `pnpm perf:k6` to compile and run the default load profile. Add business workflows to this registry instead of creating
 an AppHost per portal.
 
 | Workflow | Measured behavior | Post-load proof |
 | --- | --- | --- |
 | Hiring criteria | Filtered/sorted pages, draft detail/autosave, older revision and deeper audit page, publication | Every acknowledged save persists; audit authorship/counts, immutable original rubric and all publications |
 | Personnel profiles | Complete directory, profile detail/autosave, retained history, Apply profile | Every acknowledged save persists; recorded profiles stay unchanged by autosave; audit authorship and all applications |
+| Growth reviews | Draft assessment autosave, submission, consolidation, approval and skill standing | Every acknowledged save persists, approvals publish the expected skill levels and a second tenant stays isolated |
 
 Personnel currently returns the whole directory; the workload intentionally measures that API
 shape rather than pretending it supports server pagination. Each virtual user uses an independent
@@ -372,8 +382,8 @@ Separate same-record conflict/race tests remain integration-test responsibilitie
 | Baseline | 1 / 4 / 8 / 4 | 20 / 30 / 30 / 60 seconds, then completion operations |
 | Steady | 1 / 6 / 3 | 20 / 300 / 30 seconds, then completion operations |
 
-Selected workflows run concurrently within each phase; `all` therefore doubles the listed
-virtual-user count. Five-second gaps allow preceding iterations to finish. Each authoring
+Selected workflows run concurrently within each phase, with the listed virtual-user count
+applied to each workflow. Five-second gaps allow preceding iterations to finish. Each authoring
 iteration pauses one second after its requests. A separate ten-second warm-up precedes the
 measured process. These are paced normal-load measurements, with no configured stress/spike/
 breakpoint profile. Five minutes is useful for observing steady behavior but is not a long soak.
@@ -392,9 +402,9 @@ and retained history; they are not a forecast of customer traffic or data distri
 Each invocation creates a fresh disposable database and realm. k6 itself does not reset either:
 [lifecycle setup/teardown](https://grafana.com/docs/k6/latest/using-k6/test-lifecycle/) runs once
 per test. Warm-up, measured scenarios and post-load verification share the seeded environment.
-Independent invocations never reuse developer data. Cookies/CSRF state stay under a private
-artifact directory, removed in the runner's `finally`; force-kills may leave `private/` to remove
-manually. Never upload those files as reports.
+Independent invocations never reuse developer data. Cookies and CSRF state stay in a private
+temporary directory outside the report tree. The runner disposes that directory at the end of
+each run. A force-kill can leave the temporary directory for manual cleanup.
 
 The explicit xUnit test runs finite preparation, native `k6-warmup` and `k6-measured` containers,
 then persisted-state verification. It captures actual native exit states and samples the exact
@@ -407,15 +417,12 @@ have separate cgroups, so monitor VM headroom as well as the native scope. Prese
 and unrelated hosts; defer when headroom is insufficient. These are verification budgets, not
 application sizing recommendations.
 
-`CommunityToolkit.Aspire.Hosting.k6` is pinned to 13.6.1 and the container image to
-`grafana/k6:1.6.0`. No host k6 install, archive downloader or subprocess launcher is needed.
-The integration's `WithScript` leaves VU/duration overrides unset, preserving script-owned
-scenarios. Scripts are mounted read-only; only this run's artifact directory is writable. Native
-endpoint translation supplies a container-reachable API address while browser login and
-verification use the loopback origin. The container uses its root identity to read the host user's
-0600 disposable credential fixture; it is not privileged and no developer data is mounted.
-Each k6 container is limited to two CPUs, 512 MiB, no swap and 128 tasks. The current ownership/
-resource probe uses Linux `/proc`; the complete harness currently targets Linux.
+The xUnit performance test registers two explicit-start `AddK6` containers on the same
+API-only test host, with the image pinned to `grafana/k6:1.6.0`. Aspire resolves the HTTPS
+endpoint on its container network. k6 verifies the actual endpoint hostname and trusts the
+read-only public development certificate. The script and private fixture are mounted read-only.
+Each phase has a writable mount for its reports and is limited to two CPUs, 512 MiB, no swap,
+and 128 tasks. The native process sampler requires Linux.
 
 The suite uses k6's
 [built-in web dashboard HTML exporter](https://grafana.com/docs/k6/latest/results-output/web-dashboard/),
@@ -423,19 +430,17 @@ with no browser auto-open and one-second aggregation. The automated default uses
 `K6_WEB_DASHBOARD_PORT=-1`, exporting self-contained reports without a listener, Grafana server
 or reporting plugin. For a live native dashboard, add
 `--environment Performance__LiveDashboard=true` to a performance command, preferably `baseline`
-or `steady` so there is time to open it. Aspire exposes a dynamic `dashboard` endpoint for each
-k6 resource. Its URL is written to `<phase>-dashboard.json` as that phase starts and included
-in test output (terminal runners may hide successful-test output). Close any live dashboard browser tabs after
-load: k6 waits for dashboard clients to disconnect before exiting. The same run still exports
-native HTML. k6's control API has its own separate integration endpoint. HTTP summary JSON is
-retained through native `handleSummary()`; Umbrine does not generate HTML reports.
+or `steady` so there is time to open it. Aspire publishes a dynamic host port for the measured
+phase. Discover its URL in `measured-dashboard.json` under the run's report directory. Close live dashboard tabs
+before the phase ends so k6 can exit. Both phases export native HTML and use `handleSummary()`
+for JSON.
 
-Artifacts under `.artifacts/performance/<run-id>/` include:
+Artifacts under `.artifacts/test-runs/<run-id>/performance/k6/` include:
 
 - `warmup.html` / `measured.html`: native interactive k6 time-series reports, separately from their JSON summaries.
 - `metadata.json`: selected workload, exact dataset counts, revision/dirty state, harness SHA256, runtime versions, machine/CPU affinity, actual native cgroup limits, timestamps and outcome.
-- `*-outcome.json`: actual native k6 exit code/state, including unsuccessful completed resources.
-- `*-dashboard.json`: optional live native dashboard URL, valid only while its k6 resource is running.
+- `*-outcome.json`: actual native k6 exit code, or null when no completed process result was available.
+- `measured-dashboard.json`: optional live native dashboard URL while k6 is running.
 - `verification.json`: persisted save counts, participating authors, attributed audit, completion and tenant isolation checks.
 - `api-process.jsonl` / `api-process-summary.json`: exact owned API process RSS, CPU and thread samples during measurement.
 
@@ -470,7 +475,17 @@ load and [thresholds](https://grafana.com/docs/k6/latest/using-k6/thresholds/) c
 Longer soaks, larger datasets, independent authors and repeatable dedicated-runner measurements
 are needed before capacity/leak conclusions. Larger stress runs require a separate resource and
 workload agreement. The pinned k6 container is verification tooling, not an application runtime
-dependency. CI adoption is deferred until run cost and variance are understood.
+dependency. The Performance workflow is opt-in so its measurements can be reviewed separately from required CI checks.
+
+`pnpm perf:bdn` runs the BenchmarkDotNet console. The first benchmark expands Growth review
+coverage for three- and eight-level skills and exports native HTML, Markdown, and JSON to
+`.artifacts/test-runs/<run-id>/performance/bdn/`. A benchmark that calls the product API can
+reuse the API-only AppHost and start it outside the measured operation.
+
+`pnpm perf` invokes both Nx performance targets serially under a single run ID. Set k6
+configuration through environment variables on a combined run, such as
+`Performance__Profile=baseline` or `Performance__Workflows=growth-reviews`.
+The manually dispatched Performance workflow uploads the run directory as one CI artifact.
 
 ## Service extraction
 

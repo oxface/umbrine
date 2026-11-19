@@ -45,18 +45,7 @@ internal static class Identity
             "http",
             KnownNetworkIdentifiers.LocalhostNetwork
         );
-        var identity = builder
-            .AddKeycloak(
-                "identity",
-                port: profile.IdentityHttpPort,
-                adminPassword: Infrastructure.AddSecret(builder, "keycloak-password", profile)
-            )
-            .WithImageTag("26.8.0")
-            // A healthy process alone does not prove the required realms were imported.
-            .WithHttpHealthCheck(
-                "/realms/umbrine/.well-known/openid-configuration",
-                endpointName: "http"
-            )
+        var identity = AddKeycloak(builder, profile)
             .WithHttpHealthCheck(
                 "/realms/umbrine-workforce/.well-known/openid-configuration",
                 endpointName: "http"
@@ -70,40 +59,6 @@ internal static class Identity
             .WithEnvironment(
                 "UMBRINE_WORKFORCE_LOGOUT",
                 ReferenceExpression.Create($"{workforceEndpoint}/signout-callback-oidc")
-            )
-            .WithEndpoint("management", endpoint => endpoint.Port = profile.IdentityManagementPort)
-            .WithEnvironment(
-                "UMBRINE_HIRING_CALLBACK",
-                ReferenceExpression.Create($"{hiringEndpoint}/signin-oidc")
-            )
-            .WithEnvironment(
-                "UMBRINE_HIRING_LOGOUT_CALLBACK",
-                ReferenceExpression.Create($"{hiringEndpoint}/signout-callback-oidc")
-            )
-            .WithEnvironment(
-                "UMBRINE_PERSONNEL_CALLBACK",
-                ReferenceExpression.Create($"{personnelEndpoint}/signin-oidc")
-            )
-            .WithEnvironment(
-                "UMBRINE_PERSONNEL_LOGOUT_CALLBACK",
-                ReferenceExpression.Create($"{personnelEndpoint}/signout-callback-oidc")
-            )
-            .WithEnvironment(
-                "UMBRINE_GROWTH_CALLBACK",
-                ReferenceExpression.Create($"{growthEndpoint}/signin-oidc")
-            )
-            .WithEnvironment(
-                "UMBRINE_GROWTH_LOGOUT_CALLBACK",
-                ReferenceExpression.Create($"{growthEndpoint}/signout-callback-oidc")
-            )
-            .WithEnvironment("UMBRINE_CLIENT_SECRET", clientSecret)
-            .WithEnvironment(
-                "UMBRINE_CALLBACK",
-                ReferenceExpression.Create($"{portalEndpoint}/signin-oidc")
-            )
-            .WithEnvironment(
-                "UMBRINE_LOGOUT_CALLBACK",
-                ReferenceExpression.Create($"{portalEndpoint}/signout-callback-oidc")
             );
 
         if (profile.PersistData)
@@ -133,6 +88,68 @@ internal static class Identity
             .WithEnvironment("Oidc__ClientId", "umbrine-workforce")
             .WithEnvironment("Oidc__ClientSecret", workforceSecret)
             .WaitFor(identity);
+
+        ConfigureCustomerRealm(
+            identity,
+            server,
+            clientSecret,
+            portalEndpoint,
+            personnelEndpoint,
+            hiringEndpoint,
+            growthEndpoint
+        );
+    }
+
+    internal static IResourceBuilder<KeycloakResource> AddKeycloak(
+        IDistributedApplicationBuilder builder,
+        AppHostProfile profile
+    ) =>
+        builder
+            .AddKeycloak(
+                "identity",
+                port: profile.IdentityHttpPort,
+                adminPassword: Infrastructure.AddSecret(builder, "keycloak-password", profile)
+            )
+            .WithImageTag("26.8.0")
+            .WithEndpoint("management", endpoint => endpoint.Port = profile.IdentityManagementPort);
+
+    internal static void ConfigureCustomerRealm(
+        IResourceBuilder<KeycloakResource> identity,
+        IResourceBuilder<ProjectResource> server,
+        IResourceBuilder<ParameterResource> clientSecret,
+        EndpointReference organization,
+        EndpointReference personnel,
+        EndpointReference hiring,
+        EndpointReference growth
+    )
+    {
+        // A healthy process alone does not prove the required realm was imported.
+        identity
+            .WithHttpHealthCheck(
+                "/realms/umbrine/.well-known/openid-configuration",
+                endpointName: "http"
+            )
+            .WithEnvironment("UMBRINE_CLIENT_SECRET", clientSecret);
+        foreach (
+            var (prefix, endpoint) in new[]
+            {
+                ("UMBRINE", organization),
+                ("UMBRINE_PERSONNEL", personnel),
+                ("UMBRINE_HIRING", hiring),
+                ("UMBRINE_GROWTH", growth),
+            }
+        )
+        {
+            identity
+                .WithEnvironment(
+                    $"{prefix}_CALLBACK",
+                    ReferenceExpression.Create($"{endpoint}/signin-oidc")
+                )
+                .WithEnvironment(
+                    $"{prefix}_LOGOUT_CALLBACK",
+                    ReferenceExpression.Create($"{endpoint}/signout-callback-oidc")
+                );
+        }
 
         server
             .WithEnvironment(

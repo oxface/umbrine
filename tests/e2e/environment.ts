@@ -1,3 +1,5 @@
+import { resolve } from 'node:path';
+
 function origin(name: string): string {
   const value = process.env[name];
   if (!value)
@@ -19,3 +21,16 @@ export const hiringOrigin = origin('UMBRINE_E2E_HIRING_ORIGIN');
 
 export const growthOrigin = origin('UMBRINE_E2E_GROWTH_ORIGIN');
 export const helpOrigin = origin('UMBRINE_E2E_HELP_ORIGIN');
+
+export function browserFixtureDirectory(prefix: string, stamp = Date.now()) {
+  return resolve(
+    process.env.UMBRINE_E2E_PRIVATE_DIR ?? '.artifacts/browser-review',
+    `${prefix}-${stamp}`,
+  );
+}
+
+export const servedPortals = new Set(
+  (process.env.UMBRINE_E2E_PORTALS ?? 'organization,personnel,hiring,growth,help,operator').split(
+    ',',
+  ),
+);

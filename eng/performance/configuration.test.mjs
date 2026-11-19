@@ -8,6 +8,7 @@ await test('selectors reject unknown, duplicate and inherited names before fixtu
     'all',
     'hiring-criteria',
     'personnel-profiles',
+    'growth-reviews',
     'hiring-criteria,personnel-profiles',
   ])
     assert(configuration({ workflows }).workflows.length > 0);
@@ -25,7 +26,7 @@ await test('selectors reject unknown, duplicate and inherited names before fixtu
 
 await test('scenario allocation keeps selected workflows and sizes independent VU records safely', () => {
   for (const profile of ['smoke', 'baseline', 'steady']) {
-    for (const workflows of ['all', 'hiring-criteria', 'personnel-profiles']) {
+    for (const workflows of ['all', 'hiring-criteria', 'personnel-profiles', 'growth-reviews']) {
       const config = configuration({ profile, workflows });
       const selected = Object.values(scenarios(config));
       const allocated = selected.reduce((sum, scenario) => sum + scenario.vus, 0);

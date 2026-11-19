@@ -8,6 +8,8 @@
     <PackageReference Include="System.Security.Cryptography.Xml" />
     <PackageReference Include="xunit.v3.mtp-v2" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Aspire.Hosting.Testing" />
+    <ProjectReference Include="../../orchestration/integration/Umbrine.Integration.AppHost.csproj" />
     <ProjectReference
       Include="../../src/Umbrine.Migrator/Umbrine.Migrator.csproj"
       ReferenceOutputAssembly="false"
