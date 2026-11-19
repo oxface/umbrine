@@ -289,8 +289,11 @@ a failing Playwright process fails the xUnit test. Async disposal cleans up that
 success, failure or cancellation. Traces/screenshots remain under `test-results/`; CI's HTML
 report remains under `playwright-report/`. CI uploads reports and JSON timings on success or failure.
 Startup/readiness messages and Playwright's line reporter show progress. CI runs without automatic
-retries, stops after the first failure and gives Playwright fifteen minutes to finish and report
-before the twenty-minute native test deadline.
+retries and stops after the first failure. See the
+[testing guide](../docs/architecture/03-testing-and-performance.md#browser-deadlines)
+for the current deadlines and the
+[opt-in browser runner](../docs/architecture/03-testing-and-performance.md#opt-in-browser-runner)
+for direct Playwright execution.
 
 Select journeys using native .NET test environment options:
 

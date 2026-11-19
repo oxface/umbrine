@@ -33,12 +33,25 @@ type Evidence = {
   views: { elapsed: number; context: number; state: UiState }[];
   requests: Map<Request, RequestState>;
   recent: RequestState[];
+  browserEvents: {
+    elapsed: number;
+    context: number;
+    kind: string;
+    address: string;
+  }[];
 };
 const evidence = new WeakMap<TestInfo, Evidence>();
 function stateFor(info: TestInfo) {
   let value = evidence.get(info);
   if (!value) {
-    value = { started: Date.now(), contexts: 0, views: [], requests: new Map(), recent: [] };
+    value = {
+      started: Date.now(),
+      contexts: 0,
+      views: [],
+      requests: new Map(),
+      recent: [],
+      browserEvents: [],
+    };
     evidence.set(info, value);
   }
   return value;
@@ -55,6 +68,23 @@ function address(value: string) {
 async function observe(context: BrowserContext, info: TestInfo) {
   const state = stateFor(info);
   const id = ++state.contexts;
+  const browserEvent = (kind: string, location: string) => {
+    state.browserEvents.push({
+      elapsed: Date.now() - state.started,
+      context: id,
+      kind,
+      address: address(location),
+    });
+    if (state.browserEvents.length > 50) state.browserEvents.shift();
+  };
+  // Console text and exception messages can contain account or form data.
+  // Keep type and location here. Playwright owns the full failure trace.
+  context.on('console', (message) => {
+    const type = message.type();
+    if (type === 'warning' || type === 'error')
+      browserEvent(type, message.location().url || message.page()?.url() || '');
+  });
+  context.on('weberror', (error) => browserEvent('pageerror', error.page()?.url() ?? ''));
   context.on('request', (request) => {
     if (!new URL(request.url()).pathname.startsWith('/api/')) return;
     const entry = {
@@ -152,6 +182,7 @@ export const test = base.extend<{ uiDiagnostics: void }>({
               views: state.views,
               pendingRequests: [...state.requests.values()],
               recentRequests: state.recent,
+              browserEvents: state.browserEvents,
             },
             null,
             2,

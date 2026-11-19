@@ -314,9 +314,6 @@ test('Growth framework shares authoring tables and forms, preserves pinned revis
         organizationOrigin + '/?manage=true',
         page.getByRole('heading', { name: 'Your organizations', exact: true }),
       );
-      await expect(
-        page.getByRole('heading', { name: 'Your organizations', exact: true }),
-      ).toBeVisible();
       const session = await body<{ csrfToken: string }>(
         await context.request.get(growthOrigin + '/api/session'),
       );

@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { arch, platform, release } from 'node:os';
 import { join } from 'node:path';
+import { transitionTimeout } from './timeouts';
 import { organizationOrigin, personnelOrigin, hiringOrigin, operatorOrigin } from './environment';
 
 export async function recordBrowserEnvironment(config: FullConfig) {
@@ -47,51 +48,89 @@ export async function recordBrowserEnvironment(config: FullConfig) {
       userAgent,
       deviceScaleFactor,
     });
-    const page = await context.newPage();
-    const cdp = await context.newCDPSession(page);
-    await cdp.send('DOM.enable');
-    await cdp.send('CSS.enable');
-    for (const [portal, origin] of Object.entries({
-      organization: organizationOrigin,
-      personnel: personnelOrigin,
-      hiring: hiringOrigin,
-      operator: operatorOrigin,
-    })) {
-      await page.goto(origin);
-      await expect(page.locator('body')).toHaveCSS('font-family', /Inter Variable/);
-      const rendering = await page.evaluate(async () => {
-        const sample = 'Umbrine ÅßЇЄҐ · Selected: 0 min known · 0 unknown estimates';
-        const faces = await document.fonts.load('400 16px "Inter Variable"', sample);
-        const probe = document.createElement('span');
-        probe.id = 'e2e-font-probe';
-        probe.textContent = sample;
-        document.body.append(probe);
-        await document.fonts.ready;
-        return {
-          fontFamily: getComputedStyle(probe).fontFamily,
-          loadedFaces: faces.map((face) => ({ family: face.family, status: face.status })),
-          language: navigator.language,
-          timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-          viewport: { width: innerWidth, height: innerHeight, scale: devicePixelRatio },
-          scrollbarWidth: innerWidth - document.documentElement.clientWidth,
-          userAgent: navigator.userAgent,
+    context.setDefaultNavigationTimeout(transitionTimeout);
+    context.setDefaultTimeout(transitionTimeout);
+    await context.tracing.start({ screenshots: true, snapshots: true });
+    let completed = false;
+    try {
+      const page = await context.newPage();
+      const cdp = await context.newCDPSession(page);
+      await cdp.send('DOM.enable');
+      await cdp.send('CSS.enable');
+      for (const [portal, origin] of Object.entries({
+        organization: organizationOrigin,
+        personnel: personnelOrigin,
+        hiring: hiringOrigin,
+        operator: operatorOrigin,
+      })) {
+        console.log(`[e2e setup] Checking bundled fonts for ${portal}`);
+        const started = performance.now();
+        await page.goto(origin);
+        await expect(page.locator('body')).toHaveCSS('font-family', /Inter Variable/, {
+          timeout: transitionTimeout,
+        });
+        const rendering = await page.evaluate(async (timeout) => {
+          const sample = 'Umbrine ÅßЇЄҐ · Selected: 0 min known · 0 unknown estimates';
+          const font = '400 16px "Inter Variable"';
+          const probe = document.createElement('span');
+          probe.id = 'e2e-font-probe';
+          probe.textContent = sample;
+          document.body.append(probe);
+          const faces = await new Promise<FontFace[]>((resolve, reject) => {
+            const timer = setTimeout(
+              () => reject(new Error('Bundled font rendering timed out')),
+              timeout,
+            );
+            void document.fonts
+              .load(font, sample)
+              .then(async (loaded) => {
+                await document.fonts.ready;
+                resolve(loaded);
+              })
+              .catch(reject)
+              .finally(() => clearTimeout(timer));
+          });
+          return {
+            fontFamily: getComputedStyle(probe).fontFamily,
+            loadedFaces: faces.map((face) => ({ family: face.family, status: face.status })),
+            language: navigator.language,
+            timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+            viewport: { width: innerWidth, height: innerHeight, scale: devicePixelRatio },
+            scrollbarWidth: innerWidth - document.documentElement.clientWidth,
+            userAgent: navigator.userAgent,
+          };
+        }, transitionTimeout);
+        const { root } = await cdp.send('DOM.getDocument');
+        const { nodeId } = await cdp.send('DOM.querySelector', {
+          nodeId: root.nodeId,
+          selector: '#e2e-font-probe',
+        });
+        const { fonts } = await cdp.send('CSS.getPlatformFontsForNode', { nodeId });
+        const evidence = {
+          portal,
+          renderingMs: Math.round(performance.now() - started),
+          ...rendering,
+          fonts,
         };
-      });
-      const { root } = await cdp.send('DOM.getDocument');
-      const { nodeId } = await cdp.send('DOM.querySelector', {
-        nodeId: root.nodeId,
-        selector: '#e2e-font-probe',
-      });
-      const { fonts } = await cdp.send('CSS.getPlatformFontsForNode', { nodeId });
-      const evidence = { portal, ...rendering, fonts };
-      portals.push(evidence);
-      expect(evidence.fontFamily, `${portal} must use bundled Inter`).toContain('Inter Variable');
-      expect(evidence.loadedFaces.length, `${portal} must load bundled Inter`).toBeGreaterThan(0);
-      expect(evidence.fonts.length, `${portal} must render the font probe`).toBeGreaterThan(0);
-      expect(
-        evidence.fonts.every((font) => font.isCustomFont),
-        `${portal} must not fall back to system fonts`,
-      ).toBe(true);
+        portals.push(evidence);
+        expect(evidence.fontFamily, `${portal} must use bundled Inter`).toContain('Inter Variable');
+        expect(evidence.loadedFaces.length, `${portal} must load bundled Inter`).toBeGreaterThan(0);
+        expect(evidence.fonts.length, `${portal} must render the font probe`).toBeGreaterThan(0);
+        expect(
+          evidence.fonts.every((font) => font.isCustomFont),
+          `${portal} must not fall back to system fonts`,
+        ).toBe(true);
+      }
+      completed = true;
+    } finally {
+      if (completed) {
+        await context.tracing.stop();
+      } else {
+        const path = join(project.outputDir, 'browser-environment-trace.zip');
+        await mkdir(project.outputDir, { recursive: true })
+          .then(() => context.tracing.stop({ path }))
+          .catch(() => console.error('[e2e setup] Failed to write the font probe trace'));
+      }
     }
   } finally {
     try {

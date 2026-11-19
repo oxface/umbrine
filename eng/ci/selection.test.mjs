@@ -408,12 +408,21 @@ void test('missing comparison history produces full coverage and native project 
   try {
     execFileSync(
       process.execPath,
-      ['eng/ci/plan.mjs', '--base', 'missing-ci-comparison', '--output', directory],
+      [
+        'eng/ci/plan.mjs',
+        '--event',
+        'pull_request',
+        '--base',
+        'missing-ci-comparison',
+        '--output',
+        directory,
+      ],
       {
         cwd: root,
         env: {
           ...process.env,
           GITHUB_ACTIONS: 'true',
+          GITHUB_EVENT_NAME: 'push',
           GITHUB_OUTPUT: resolve(directory, 'outputs'),
           GITHUB_STEP_SUMMARY: resolve(directory, 'summary'),
         },

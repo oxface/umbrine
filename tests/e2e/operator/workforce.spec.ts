@@ -11,9 +11,11 @@ test('Workforce administration isolates identities and audits allowance edits on
   browser,
 }) => {
   const stamp = Date.now();
-  await page.goto('/');
-  await register(page, `workforce-customer-${stamp}`);
-  const slug = await createOrganization(page, `Workforce ${stamp}`);
+  const slug = await test.step('Register customer and provision organization', async () => {
+    await page.goto('/');
+    await register(page, `workforce-customer-${stamp}`);
+    return createOrganization(page, `Workforce ${stamp}`);
+  });
   expect((await page.request.get(`${operatorOrigin}/api/session`)).status()).toBe(401);
   await openPopup(
     page.getByRole('button', { name: 'Apps', exact: true, includeHidden: true }),
@@ -24,7 +26,7 @@ test('Workforce administration isolates identities and audits allowance edits on
   const staff = await newAppContext(browser, { ignoreHTTPSErrors: true });
   try {
     const workforce = await staff.newPage();
-    await signInWorkforce(workforce);
+    await test.step('Sign in through the workforce realm', () => signInWorkforce(workforce));
     await openPopup(
       workforce.getByRole('button', { name: 'Open navigation', exact: true, includeHidden: true }),
       workforce.getByRole('dialog'),
@@ -78,9 +80,6 @@ test('Workforce administration isolates identities and audits allowance edits on
       `${operatorOrigin}/organizations/${slug}`,
       workforce.getByRole('heading', { name: `Workforce ${stamp}`, exact: true }),
     );
-    await expect(
-      workforce.getByRole('heading', { name: `Workforce ${stamp}`, exact: true }),
-    ).toBeVisible();
     await workforce.getByRole('button', { name: 'Edit limits', exact: true }).click();
     await workforce.getByRole('textbox', { name: 'Monthly call limit', exact: true }).fill('20');
     await workforce
