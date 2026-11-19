@@ -43,5 +43,6 @@ try {
     },
   });
 } finally {
-  spawnSync(engine, ['rm', '--force', name], { stdio: 'inherit' });
+  // PostgreSQL 18 declares an anonymous data volume for this disposable container.
+  spawnSync(engine, ['rm', '--force', '--volumes', name], { stdio: 'inherit' });
 }

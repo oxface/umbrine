@@ -21,34 +21,44 @@ test('Candidate context and brief support manual authoring, native refinement, h
   await mkdir('.artifacts/hiring/candidates', { recursive: true });
   const stamp = Date.now();
   const username = `candidate-owner-${stamp}`;
-  await page.goto('/');
-  await register(page, username);
-  const slug = await createOrganization(page, `Candidates ${stamp}`);
-  await page.getByRole('tab', { name: 'Permissions', exact: true }).click();
-  await page.getByRole('button', { name: 'New role', exact: true }).click();
-  const role = page.getByRole('dialog', { name: 'New role', exact: true });
-  await role.getByLabel('Role name', { exact: true }).fill('Candidate author');
-  for (const permission of [
-    'Maintain Hiring criteria (includes publishing)',
-    'View Hiring opening types',
-    'Maintain Hiring openings',
-    'Maintain Hiring candidate profiles',
-    'Maintain accessible Hiring considerations',
-  ])
-    await role.getByRole('checkbox', { name: permission, exact: true }).check();
-  await role.getByRole('button', { name: 'Save role', exact: true }).click();
-  const details = page.getByRole('region', { name: 'Role details', exact: true });
-  await details.getByRole('combobox', { name: 'Organization member', exact: true }).fill(username);
-  await page.getByRole('option', { name: new RegExp(username) }).click();
-  await details.getByRole('button', { name: 'Assign role', exact: true }).click();
-  await expect(details.getByRole('status')).toContainText('Role membership updated.');
-  await fundOrganization(browser, slug);
+  const slug = await test.step('Register customer and provision organization', async () => {
+    await page.goto('/');
+    await register(page, username);
+    return createOrganization(page, `Candidates ${stamp}`);
+  });
+  await test.step('Assign Hiring access', async () => {
+    await page.getByRole('tab', { name: 'Permissions', exact: true }).click();
+    await page.getByRole('button', { name: 'New role', exact: true }).click();
+    const role = page.getByRole('dialog', { name: 'New role', exact: true });
+    await role.getByLabel('Role name', { exact: true }).fill('Candidate author');
+    for (const permission of [
+      'Maintain Hiring criteria (includes publishing)',
+      'View Hiring opening types',
+      'Maintain Hiring openings',
+      'Maintain Hiring candidate profiles',
+      'Maintain accessible Hiring considerations',
+    ])
+      await role.getByRole('checkbox', { name: permission, exact: true }).check();
+    await role.getByRole('button', { name: 'Save role', exact: true }).click();
+    const details = page.getByRole('region', { name: 'Role details', exact: true });
+    await details
+      .getByRole('combobox', { name: 'Organization member', exact: true })
+      .fill(username);
+    await page.getByRole('option', { name: new RegExp(username) }).click();
+    await details.getByRole('button', { name: 'Assign role', exact: true }).click();
+    await expect(details.getByRole('status')).toContainText('Role membership updated.');
+  });
+  await test.step('Provision disposable inference allowance', () =>
+    fundOrganization(browser, slug));
   const hiring = await context.newPage();
-  await hiring.goto(`${hiringOrigin}/organizations/${slug}/openings`);
+  await test.step('Open the Hiring portal', () =>
+    hiring.goto(`${hiringOrigin}/organizations/${slug}/openings`));
   await expectScreen(
     hiring,
     `${hiringOrigin}/organizations/${slug}/openings`,
-    hiring.getByRole('heading', { name: 'Openings', exact: true }),
+    hiring
+      .getByRole('region', { name: 'Openings', exact: true })
+      .getByText('No openings match this search.', { exact: true }),
   );
   const session = (await (await hiring.request.get(`${hiringOrigin}/api/session`)).json()) as {
     csrfToken: string;

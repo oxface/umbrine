@@ -1,3 +1,5 @@
+using System.Text.Json;
+using Aspire.Hosting;
 using Aspire.Hosting.Testing;
 
 namespace Umbrine.AppHostTests;
@@ -40,8 +42,54 @@ public sealed class HostedBrowserTests(ITestOutputHelper output)
             app.ResourceNotifications.WaitForResourceHealthyAsync("worker", startup.Token)
         );
 
+        if (
+            Environment.GetEnvironmentVariable("UmbrineBrowserRunner__EndpointFile") is
+            { } endpointFile
+        )
+        {
+            output.WriteLine(
+                "Portals and worker are healthy; handing endpoints to the external runner."
+            );
+            await PublishEndpointsAsync(app, endpointFile, token);
+            return;
+        }
+
         output.WriteLine("Portals and worker are healthy; starting Playwright journeys.");
         await FiniteResource.RunAsync(app, "playwright", output, token);
         output.WriteLine("Playwright journeys completed successfully.");
+    }
+
+    private static async Task PublishEndpointsAsync(
+        DistributedApplication app,
+        string endpointFile,
+        CancellationToken cancellationToken
+    )
+    {
+        var resources = new Dictionary<string, string>
+        {
+            ["IDENTITY"] = "identity",
+            ["ORGANIZATION"] = "organization-portal",
+            ["PERSONNEL"] = "personnel-portal",
+            ["MAIL"] = "mail",
+            ["HIRING"] = "hiring-portal",
+            ["OPERATOR"] = "operator-portal",
+            ["GROWTH"] = "growth-portal",
+            ["HELP"] = "help-portal",
+        };
+        var origins = resources.ToDictionary(
+            pair => $"UMBRINE_E2E_{pair.Key}_ORIGIN",
+            pair => app.GetEndpoint(pair.Value, "http").GetLeftPart(UriPartial.Authority)
+        );
+        var temporary = endpointFile + ".tmp";
+        await File.WriteAllTextAsync(
+            temporary,
+            JsonSerializer.Serialize(origins),
+            cancellationToken
+        );
+        File.Move(temporary, endpointFile);
+
+        var stopFile = Path.Combine(Path.GetDirectoryName(endpointFile)!, "stop");
+        while (!File.Exists(stopFile))
+            await Task.Delay(100, cancellationToken);
     }
 }

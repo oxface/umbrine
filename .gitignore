@@ -439,6 +439,7 @@ FodyWeavers.xsd
 **/dist/
 playwright-report/
 test-results/
+e2e-diagnostics/
 src/Umbrine.Server/wwwroot/
 .playwright-cli/
 

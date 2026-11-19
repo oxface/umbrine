@@ -38,7 +38,11 @@ export function OpeningsView({ organizationSlug }: { organizationSlug: string })
         value={list.search}
         onChange={list.setSearch}
       />
-      <div className="overflow-hidden rounded-xl border border-border bg-card">
+      <section
+        aria-label={t(($) => $['openings.title'])}
+        aria-busy={query.isPending}
+        className="overflow-hidden rounded-xl border border-border bg-card"
+      >
         {query.isPending ? (
           <p role="status" className="p-5">
             {t(($) => $['openings.loading'])}
@@ -65,7 +69,7 @@ export function OpeningsView({ organizationSlug }: { organizationSlug: string })
           onPageChange={list.setPageIndex}
           onPageSizeChange={list.setPageSize}
         />
-      </div>
+      </section>
     </div>
   );
 }

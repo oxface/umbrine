@@ -202,6 +202,24 @@ reports and invalid input still exit unsuccessfully. Artifact upload runs only w
 exists, so failures before verification preserve their original error without a missing-file
 upload error.
 
+### Opt-in browser runner
+
+Build the isolated AppHost test project and run the pilot on Linux, macOS, or WSL:
+
+```sh
+dotnet build tests/Umbrine.AppHostTests/Umbrine.AppHostTests.csproj --configuration Release -m:1
+pnpm test:e2e:pilot operator/workforce.spec.ts hiring/candidate-brief.spec.ts
+```
+
+Aspire starts the disposable stack, then the supervisor hands its loopback endpoints to
+Playwright. The supervisor detects an early runtime exit or failed teardown and records
+the failing phase in `e2e-diagnostics/phases.jsonl`. Required CI uses the existing runner.
+
+The disposable environment preflight logs each portal check. If the font probe fails, its
+trace is available in `test-results/browser-environment-trace.zip`.
+
+### Browser deadlines
+
 Repository and browser jobs each have a forty-minute budget. The hosted browser test has a thirty-five-minute overall
 deadline, including its three-minute startup deadline. Playwright uses the same defaults locally
 and in CI: one worker, no automatic retries, a thirty-minute suite budget and stopping after the first failure. Exclusive tests are
