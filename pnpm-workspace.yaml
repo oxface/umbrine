@@ -11,3 +11,8 @@ minimumReleaseAgeExclude:
   - '@tanstack/query-core@5.105.0'
   - '@tanstack/react-query@5.105.0'
   - lucide-react@1.62.0
+
+# Generated API output is checked in CI against the TypeScript 6 compiler API.
+peerDependencyRules:
+  allowedVersions:
+    openapi-typescript@7.13.0>typescript: 6.0.2
