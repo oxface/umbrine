@@ -1,8 +1,12 @@
+import { join } from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
 import { organizationOrigin } from './tests/e2e/environment';
 import { transitionTimeout } from './tests/e2e/timeouts';
 
+const artifacts = process.env.UMBRINE_E2E_REPORT_DIR ?? '.';
+
 export default defineConfig({
+  outputDir: join(artifacts, 'test-results'),
   testDir: './tests/e2e',
   globalSetup: './tests/e2e/verify-environment.ts',
   timeout: 60_000,
@@ -16,14 +20,14 @@ export default defineConfig({
   reporter: [
     ['line'],
     ...(process.env.GITHUB_ACTIONS ? ([['github']] as const) : []),
-    ['html', { open: 'never' }],
-    ['json', { outputFile: 'test-results/results.json' }],
+    ['html', { open: 'never', outputFolder: join(artifacts, 'playwright-report') }],
+    ['json', { outputFile: join(artifacts, 'test-results', 'results.json') }],
   ],
   use: {
     actionTimeout: transitionTimeout,
     navigationTimeout: transitionTimeout,
     baseURL: organizationOrigin,
-    ignoreHTTPSErrors: true,
+
     locale: 'en-US',
     timezoneId: 'UTC',
     colorScheme: 'light',

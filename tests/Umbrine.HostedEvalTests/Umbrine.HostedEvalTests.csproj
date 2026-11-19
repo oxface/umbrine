@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Support/EvaluationProfiles.cs" Link="EvaluationProfiles.cs" />
+    <PackageReference Include="Aspire.Hosting.Testing" />
+    <PackageReference Include="xunit.v3.mtp-v2" />
+    <ProjectReference Include="../../orchestration/evals/Umbrine.Evals.AppHost.csproj" />
+    <ProjectReference
+      Include="../Umbrine.InferenceEvals/Umbrine.InferenceEvals.csproj"
+      ReferenceOutputAssembly="false"
+    />
+    <Compile Include="../Support/HostedTestRun.cs" Link="HostedTestRun.cs" />
+    <Compile Include="../Support/NativeTestProcess.cs" Link="NativeTestProcess.cs" />
+    <Using Include="Xunit" />
+  </ItemGroup>
+</Project>

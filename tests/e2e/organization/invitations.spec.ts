@@ -9,9 +9,9 @@ test('personal invitation, wrong account, acceptance, replay and suspension', as
   browser,
 }) => {
   const stamp = Date.now();
-  const adminContext = await newAppContext(browser, { ignoreHTTPSErrors: true });
-  const recipientContext = await newAppContext(browser, { ignoreHTTPSErrors: true });
-  const wrongContext = await newAppContext(browser, { ignoreHTTPSErrors: true });
+  const adminContext = await newAppContext(browser);
+  const recipientContext = await newAppContext(browser);
+  const wrongContext = await newAppContext(browser);
   try {
     const admin = await adminContext.newPage();
     await admin.goto(`${organizationOrigin}/`);

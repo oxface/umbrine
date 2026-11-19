@@ -1,7 +1,6 @@
 {
   "browser": {
     "browserName": "chromium",
-    "launchOptions": { "channel": "chromium" },
-    "contextOptions": { "ignoreHTTPSErrors": true }
+    "launchOptions": { "channel": "chromium" }
   }
 }

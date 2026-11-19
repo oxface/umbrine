@@ -10,10 +10,29 @@ export const workflows = {
     execute: 'personnelProfiles',
     complete: 'applyProfiles',
   },
+  'growth-reviews': {
+    label: 'Growth / Performance reviews',
+    execute: 'growthReviews',
+    complete: 'completeGrowthReviews',
+  },
 };
 export const datasets = {
-  small: { criteria: 200, people: 100, historicalRecords: 5, revisions: 3, draftChanges: 5 },
-  large: { criteria: 500, people: 1000, historicalRecords: 20, revisions: 6, draftChanges: 12 },
+  small: {
+    criteria: 200,
+    people: 100,
+    historicalRecords: 5,
+    revisions: 3,
+    draftChanges: 5,
+    reviewSkills: 8,
+  },
+  large: {
+    criteria: 500,
+    people: 1000,
+    historicalRecords: 20,
+    revisions: 6,
+    draftChanges: 12,
+    reviewSkills: 20,
+  },
 };
 export const profiles = {
   smoke: [{ name: 'smoke', vus: 3, seconds: 15 }],

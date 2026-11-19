@@ -3,8 +3,14 @@ import { newAppContext, test, expect, type APIResponse, type Locator } from '../
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { readFile, rm } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
-import { growthOrigin, organizationOrigin, personnelOrigin, hiringOrigin } from '../environment';
+import { join } from 'node:path';
+import {
+  browserFixtureDirectory,
+  growthOrigin,
+  organizationOrigin,
+  personnelOrigin,
+  hiringOrigin,
+} from '../environment';
 import { expectNoHorizontalOverflow } from '../layout';
 import { fundOrganization } from '../workforce';
 import type { components } from '../../../packages/api-client/src/generated/api';
@@ -24,7 +30,7 @@ test('Planning assistants keep baseline suggestions provisional, selectively add
   browser,
 }, info) => {
   test.setTimeout(240_000);
-  const directory = resolve('.artifacts/browser-review', `growth-planning-${Date.now()}`);
+  const directory = browserFixtureDirectory('growth-planning');
   try {
     await execute('node', ['eng/browser-review/setup.mjs'], {
       env: {
@@ -46,7 +52,7 @@ test('Planning assistants keep baseline suggestions provisional, selectively add
     await fundOrganization(browser, ready.organizationSlug);
     const context = await newAppContext(browser, {
       storageState: ready.sessions.maintainer.path,
-      ignoreHTTPSErrors: true,
+
       viewport: { width: 1440, height: 1000 },
     });
     try {

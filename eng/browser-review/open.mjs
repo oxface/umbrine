@@ -33,7 +33,7 @@ if (
   );
 await verifyEnvironment(ready.origins);
 const session = ready.sessions[role];
-const client = await request.newContext({ storageState: session.path, ignoreHTTPSErrors: true });
+const client = await request.newContext({ storageState: session.path });
 try {
   const response = await client.get(`${ready.origins.organization}/api/session`, {
     maxRedirects: 0,

@@ -281,19 +281,12 @@ pnpm test:e2e:install
 pnpm test:e2e
 ```
 
-On a clean Linux runner, install browser system dependencies with
-`pnpm exec playwright install --with-deps chromium`. The explicit xUnit test builds and starts
-the E2E AppHost through `Aspire.Hosting.Testing`, waits for portal/worker readiness and starts
-the finite `playwright` resource. Native resource notifications supply its terminal exit code;
-a failing Playwright process fails the xUnit test. Async disposal cleans up that instance on
-success, failure or cancellation. Traces/screenshots remain under `test-results/`; CI's HTML
-report remains under `playwright-report/`. CI uploads reports and JSON timings on success or failure.
-Startup/readiness messages and Playwright's line reporter show progress. CI runs without automatic
-retries and stops after the first failure. See the
-[testing guide](../docs/architecture/03-testing-and-performance.md#browser-deadlines)
-for the current deadlines and the
-[opt-in browser runner](../docs/architecture/03-testing-and-performance.md#opt-in-browser-runner)
-for direct Playwright execution.
+On a clean Linux runner, install Chromium system dependencies with `pnpm test:e2e:install`
+and trust the .NET development certificate with `pnpm test:certs`. The explicit xUnit test in
+`Umbrine.BrowserTests` starts Aspire, waits for healthy portals and the worker, then invokes
+Playwright directly. Failure status and native reports come from Playwright. Async disposal
+cleans up the disposable host on success, failure and cancellation. Browser reports are under
+`.artifacts/test-runs/<run-id>/browser/`. See the [testing guide](../docs/architecture/03-testing-and-performance.md#hosted-browser-runner).
 
 Select journeys using native .NET test environment options:
 
@@ -407,25 +400,24 @@ process readiness as proof of imported realms. CI checks import filenames agains
 names and verifies the persistent local import mount without starting developer containers.
 Fresh E2E browser checks remain separate from that persisted-local composition check.
 
+## PostgreSQL integration host
+
+`orchestration/integration` starts one disposable PostgreSQL server for the xUnit collection.
+The fixture creates the test database and runs the production migrator. Focused HTTP tests
+use `WebApplicationFactory`. `pnpm test:integration` selects the Nx integration target.
+An existing disposable PostgreSQL server can be supplied through `UMBRINE_TEST_POSTGRES`.
+
 ## Backend performance host
 
 `orchestration/performance` is a disposable backend-only AppHost with dynamic endpoints and
 its own automatic process-port range, 28000–28999. It starts the customer API, migrator,
 PostgreSQL, Azurite and the E2E customer identity realm; the direct backend callback is valid
 only in this topology. It starts no portal dev servers or email worker. Run it through
-`pnpm test:performance --no-build` after a Release build. Aspire supplies the pinned k6 containers;
-there is no host k6 installation. It defaults
-to the two-workflow smoke profile; native `Performance__Workflows`, `Performance__Profile` and
-`Performance__Dataset` settings select a subset, longer load and fixture size.
-The explicit native test starts preparation, the native warm-up/measured k6 resources, then
-verification; it checks terminal exit codes and disposes the topology. See the [performance guide](../docs/architecture/03-testing-and-performance.md#backend-performance-baseline)
-for fixture ownership, resource admission, metrics and limitations. Add
-`--environment Performance__LiveDashboard=true` for native k6 live dashboard endpoints; HTML
-exports are also produced by k6 itself. Umbrine records business verification in JSON.
-
-If container calls fail while the host API is healthy, compare `aspire.dev.internal` resolution
-inside the affected Aspire network with its active tunnel container address. Rootless Podman can
-retain Aardvark DNS files for already removed networks, returning an obsolete tunnel address.
-Check network and container ownership before repairing runtime DNS; preserve live networks,
-back up orphaned entries and coordinate any repair that would affect running workloads. Do not
-hardcode tunnel IPs or add application retries to conceal incorrect runtime name resolution.
+`pnpm test:performance --no-build` after a Release build. The test project prepares OIDC
+fixtures, explicitly starts the pinned Aspire-managed k6 containers, and verifies persisted
+outcomes. The default smoke profile runs Hiring criteria, Personnel profiles and Growth reviews.
+Select workload, profile and data size through the native test environment. The optional live
+dashboard uses an Aspire-allocated host port during measurement, and both phases export native
+HTML. Enable the Aspire dashboard separately with `Performance__AspireDashboard=true`. See the
+[performance guide](../docs/architecture/03-testing-and-performance.md#backend-performance-baseline)
+for reports and resource limits.

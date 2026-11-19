@@ -41,6 +41,14 @@ internal static class BrowserReview
             )
             .WaitFor(growth)
             .WaitFor(hiring)
+#pragma warning disable ASPIRECERTIFICATES001 // Node uses the public development certificate for outbound calls.
+            .WithDeveloperCertificateTrust(true)
+            .WithCertificateTrustConfiguration(context =>
+            {
+                context.EnvironmentVariables["NODE_EXTRA_CA_CERTS"] = context.CertificateBundlePath;
+                return Task.CompletedTask;
+            })
+#pragma warning restore ASPIRECERTIFICATES001
             .ExcludeFromManifest();
 
         if (!builder.Configuration.GetValue<bool>("BrowserReview:Seed"))

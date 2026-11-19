@@ -2,8 +2,14 @@ import { newAppContext, test, expect } from '../fixtures';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { readFile, rm } from 'node:fs/promises';
-import { resolve, join } from 'node:path';
-import { organizationOrigin, personnelOrigin, hiringOrigin, growthOrigin } from '../environment';
+import { join } from 'node:path';
+import {
+  browserFixtureDirectory,
+  organizationOrigin,
+  personnelOrigin,
+  hiringOrigin,
+  growthOrigin,
+} from '../environment';
 
 const execute = promisify(execFile);
 
@@ -11,7 +17,7 @@ test('prepared review sessions use real sign-in, repeatable fixtures and separat
   browser,
 }) => {
   test.setTimeout(180_000);
-  const directory = resolve('.artifacts/browser-review', `verification-${Date.now()}`);
+  const directory = browserFixtureDirectory('verification');
   const env = {
     ...process.env,
     UMBRINE_REVIEW_OUTPUT_DIRECTORY: directory,
@@ -35,7 +41,6 @@ test('prepared review sessions use real sign-in, repeatable fixtures and separat
     for (const role of ['owner', 'maintainer', 'reader', 'outsider']) {
       const context = await newAppContext(browser, {
         storageState: ready.sessions[role]!.path,
-        ignoreHTTPSErrors: true,
       });
       try {
         const people = await context.request.get(`${personnelOrigin}${prefix}/personnel/people`);

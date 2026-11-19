@@ -8,8 +8,8 @@ import { register } from '../identity';
 test('explicit account linking, separate authority, conflict protection, suspension and audited correction', async ({
   browser,
 }) => {
-  const adminContext = await newAppContext(browser, { ignoreHTTPSErrors: true });
-  const memberContext = await newAppContext(browser, { ignoreHTTPSErrors: true });
+  const adminContext = await newAppContext(browser);
+  const memberContext = await newAppContext(browser);
   try {
     await mkdir('.artifacts/account-link', { recursive: true });
     const stamp = Date.now();

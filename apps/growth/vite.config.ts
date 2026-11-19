@@ -17,8 +17,6 @@ export default defineConfig(() => {
             target,
             // Preserve the public frontend host for OIDC redirect/callback URI construction.
             changeOrigin: false,
-            // Local .NET development certificate; this proxy is used only by the Vite dev server.
-            secure: false,
           },
         ]),
       )

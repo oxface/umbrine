@@ -10,8 +10,14 @@ import {
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { readFile, rm } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
-import { growthOrigin, organizationOrigin, personnelOrigin, hiringOrigin } from '../environment';
+import { join } from 'node:path';
+import {
+  browserFixtureDirectory,
+  growthOrigin,
+  organizationOrigin,
+  personnelOrigin,
+  hiringOrigin,
+} from '../environment';
 import { expectNoHorizontalOverflow } from '../layout';
 import { fundOrganization } from '../workforce';
 import type { components } from '../../../packages/api-client/src/generated/api';
@@ -69,7 +75,7 @@ test('Objective agreement and completion retain partial findings through return 
 }, info) => {
   test.setTimeout(240000);
   const stamp = Date.now();
-  const directory = resolve('.artifacts/browser-review', `objective-reviews-${stamp}`);
+  const directory = browserFixtureDirectory('objective-reviews', stamp);
   const contexts: BrowserContext[] = [];
   let unblockDraft = () => {};
   try {
@@ -95,7 +101,7 @@ test('Objective agreement and completion retain partial findings through return 
       contexts.push(
         await newAppContext(browser, {
           storageState: ready.sessions[role].path,
-          ignoreHTTPSErrors: true,
+
           viewport: { width: 1440, height: 1000 },
         }),
       );

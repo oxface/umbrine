@@ -1,0 +1,15 @@
+{
+  "targets": {
+    "performance": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "parallelism": false,
+      "options": {
+        "cwd": ".",
+        "command": "node eng/run-benchmarks.mjs"
+      },
+      "dependsOn": ["compile"],
+      "inputs": ["default", "^default", "{workspaceRoot}/eng/run-benchmarks.mjs"]
+    }
+  }
+}

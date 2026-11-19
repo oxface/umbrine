@@ -14,7 +14,6 @@ test('global Help is public, searchable and reachable from every portal @smoke',
   browser,
 }) => {
   const context = await newAppContext(browser, {
-    ignoreHTTPSErrors: true,
     viewport: { width: 1440, height: 1000 },
   });
   try {

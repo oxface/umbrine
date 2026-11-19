@@ -4,7 +4,14 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { arch, platform, release } from 'node:os';
 import { join } from 'node:path';
 import { transitionTimeout } from './timeouts';
-import { organizationOrigin, personnelOrigin, hiringOrigin, operatorOrigin } from './environment';
+import {
+  organizationOrigin,
+  personnelOrigin,
+  hiringOrigin,
+  growthOrigin,
+  operatorOrigin,
+  servedPortals,
+} from './environment';
 
 export async function recordBrowserEnvironment(config: FullConfig) {
   const project = config.projects[0]!;
@@ -40,7 +47,6 @@ export async function recordBrowserEnvironment(config: FullConfig) {
   };
   try {
     const context = await browser.newContext({
-      ignoreHTTPSErrors: true,
       viewport,
       locale,
       timezoneId,
@@ -61,8 +67,10 @@ export async function recordBrowserEnvironment(config: FullConfig) {
         organization: organizationOrigin,
         personnel: personnelOrigin,
         hiring: hiringOrigin,
+        growth: growthOrigin,
         operator: operatorOrigin,
       })) {
+        if (!servedPortals.has(portal)) continue;
         console.log(`[e2e setup] Checking bundled fonts for ${portal}`);
         const started = performance.now();
         await page.goto(origin);
@@ -141,7 +149,7 @@ export async function recordBrowserEnvironment(config: FullConfig) {
         JSON.stringify(environment, null, 2),
       );
       console.log(
-        `Browser environment: Chromium ${environment.chromium}, Playwright ${config.version}; test-results/environment.json`,
+        `Browser environment: Chromium ${environment.chromium}, Playwright ${config.version}; ${join(project.outputDir, 'environment.json')}`,
       );
     } finally {
       await browser.close();

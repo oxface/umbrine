@@ -23,7 +23,7 @@ test('Workforce administration isolates identities and audits allowance edits on
   );
   await expect(page.getByRole('menuitem', { name: /Workforce|Umbral/ })).toHaveCount(0);
 
-  const staff = await newAppContext(browser, { ignoreHTTPSErrors: true });
+  const staff = await newAppContext(browser);
   try {
     const workforce = await staff.newPage();
     await test.step('Sign in through the workforce realm', () => signInWorkforce(workforce));
@@ -144,7 +144,7 @@ test('Workforce administration isolates identities and audits allowance edits on
   } finally {
     await staff.close();
   }
-  const reader = await newAppContext(browser, { ignoreHTTPSErrors: true });
+  const reader = await newAppContext(browser);
   try {
     const workforce = await reader.newPage();
     await signInWorkforce(workforce, 'workforce-reader');

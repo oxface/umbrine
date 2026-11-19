@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/orchestration/">
     <Project Path="orchestration/local/Umbrine.Local.AppHost.csproj" />
+    <Project Path="orchestration/integration/Umbrine.Integration.AppHost.csproj" />
     <Project Path="orchestration/e2e/Umbrine.E2E.AppHost.csproj" />
     <Project Path="orchestration/evals/Umbrine.Evals.AppHost.csproj" />
     <Project Path="orchestration/performance/Umbrine.Performance.AppHost.csproj" />
@@ -35,9 +36,15 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Umbrine.AppHostTests/Umbrine.AppHostTests.csproj" />
+    <Project Path="tests/Umbrine.BrowserTests/Umbrine.BrowserTests.csproj" />
+    <Project Path="tests/Umbrine.PerformanceTests/Umbrine.PerformanceTests.csproj" />
+    <Project Path="tests/Umbrine.HostedEvalTests/Umbrine.HostedEvalTests.csproj" />
     <Project Path="tests/Umbrine.InferenceEvals/Umbrine.InferenceEvals.csproj" />
     <Project Path="tests/Umbrine.InferenceTests/Umbrine.InferenceTests.csproj" />
     <Project Path="tests/Umbrine.ArchitectureTests/Umbrine.ArchitectureTests.csproj" />
     <Project Path="tests/Umbrine.IntegrationTests/Umbrine.IntegrationTests.csproj" />
+  </Folder>
+  <Folder Name="/benchmarks/">
+    <Project Path="benchmarks/Umbrine.Benchmarks/Umbrine.Benchmarks.csproj" />
   </Folder>
 </Solution>

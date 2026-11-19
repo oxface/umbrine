@@ -4,8 +4,9 @@ import { newAppContext, expect, test, type APIResponse } from '../fixtures';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { readFile, rm } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import {
+  browserFixtureDirectory,
   organizationOrigin,
   personnelOrigin,
   hiringOrigin,
@@ -26,7 +27,7 @@ test('Growth framework shares authoring tables and forms, preserves pinned revis
 }, info) => {
   test.setTimeout(300000);
   const stamp = Date.now();
-  const directory = resolve('.artifacts/browser-review', `growth-${stamp}`);
+  const directory = browserFixtureDirectory('growth', stamp);
   const env = {
     ...process.env,
     UMBRINE_REVIEW_OUTPUT_DIRECTORY: directory,
@@ -46,7 +47,7 @@ test('Growth framework shares authoring tables and forms, preserves pinned revis
     };
     const context = await newAppContext(browser, {
       storageState: ready.sessions.maintainer.path,
-      ignoreHTTPSErrors: true,
+
       viewport: { width: 1440, height: 1000 },
     });
     try {
@@ -417,7 +418,6 @@ test('Growth framework shares authoring tables and forms, preserves pinned revis
       for (const role of ['reader', 'outsider']) {
         const viewer = await newAppContext(browser, {
           storageState: ready.sessions[role].path,
-          ignoreHTTPSErrors: true,
         });
         try {
           const response = await viewer.request.get(`${growthOrigin}${prefix}/skills/${skillSlug}`);

@@ -1,6 +1,15 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { transitionTimeout } from './timeouts';
 
+/** Hold a transport response until the test has observed the intermediate state. */
+export function deferred() {
+  let resolve!: () => void;
+  const promise = new Promise<void>((done) => {
+    resolve = done;
+  });
+  return { promise, resolve };
+}
+
 /** A destination needs a settled route and a semantic landmark, not just its address. */
 export async function expectScreen(page: Page, url: string | RegExp, landmark: Locator) {
   await test.step(`Screen ready: ${url}`, async () => {

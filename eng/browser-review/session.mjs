@@ -18,7 +18,7 @@ export function origin(value) {
 }
 
 export async function verifyEnvironment(origins) {
-  const client = await request.newContext({ ignoreHTTPSErrors: true });
+  const client = await request.newContext();
   try {
     for (const value of Object.values(origins)) {
       const response = await client.get(`${origin(value)}/api/development/browser-environment`);
@@ -35,7 +35,7 @@ export async function verifyEnvironment(origins) {
 }
 
 export async function signIn(browser, origins, identityOrigin, username, password, fixturePortal) {
-  const context = await browser.newContext({ ignoreHTTPSErrors: true });
+  const context = await browser.newContext();
   const page = await context.newPage();
   const signInOrigin = fixturePortal ? origins[fixturePortal] : origins.organization;
   await page.goto(
@@ -100,10 +100,10 @@ export async function privateJson(path, value) {
 }
 
 export async function sessionDirectory(outputDirectory) {
-  const root = resolve('.artifacts/browser-review');
+  const root = resolve(process.env.UMBRINE_E2E_PRIVATE_DIR ?? '.artifacts/browser-review');
   const directory = outputDirectory ? resolve(outputDirectory) : resolve(root, 'e2e');
   if (!directory.startsWith(root + sep))
-    throw new Error('Browser state must stay in the ignored browser-review artifact directory.');
+    throw new Error('Browser state must stay in the configured private session directory.');
   await mkdir(directory, { recursive: true, mode: 0o700 });
   await chmod(directory, 0o700);
   return directory;

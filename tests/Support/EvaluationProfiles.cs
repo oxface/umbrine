@@ -1,7 +1,7 @@
 using System.Globalization;
 using Microsoft.Extensions.Configuration;
 
-namespace Umbrine.AppHostTests;
+namespace Umbrine.Testing;
 
 internal sealed record EvaluationProfile(IReadOnlyDictionary<string, string> Settings)
 {

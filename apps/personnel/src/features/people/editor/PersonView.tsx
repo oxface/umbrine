@@ -78,14 +78,8 @@ function PersonEditor({
 }) {
   const { t } = useTranslation('personnel');
 
-  const account = useAccount();
   // Lives above the panels so tab changes preserve the draft and in-flight autosave.
   const editor = usePersonEditor(organizationSlug, person, canManage);
-  const history = useQuery({
-    meta: { errorDisplay: 'inline' },
-    queryKey: ['person-history', account.user.id, organizationSlug, person.slug],
-    queryFn: () => api.history(organizationSlug, person.slug),
-  });
   const error = editor.save.error ?? editor.apply.error;
   const accessError = [error, editor.accountChange.error, editor.hrChange.error].find(
     (candidate) => candidate instanceof ApiError && candidate.status === 403,
@@ -187,15 +181,7 @@ function PersonEditor({
           {
             value: 'history',
             label: t(($) => $['personView.history']),
-            content: (
-              <PersonHistory
-                entries={history.data}
-                pending={history.isPending}
-                error={history.error}
-                currentUserId={account.user.id}
-                currentUserName={account.user.displayName}
-              />
-            ),
+            content: <PersonHistory organizationSlug={organizationSlug} personSlug={person.slug} />,
           },
         ]}
       />

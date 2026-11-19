@@ -2,8 +2,14 @@ import { newAppContext, test, expect, type APIResponse, type BrowserContext } fr
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { readFile, rm } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
-import { growthOrigin, organizationOrigin, personnelOrigin, hiringOrigin } from '../environment';
+import { join } from 'node:path';
+import {
+  browserFixtureDirectory,
+  growthOrigin,
+  organizationOrigin,
+  personnelOrigin,
+  hiringOrigin,
+} from '../environment';
 import { expectNoHorizontalOverflow } from '../layout';
 import type { components } from '../../../packages/api-client/src/generated/api';
 const execute = promisify(execFile);
@@ -24,7 +30,7 @@ test('Mentoring assignments share saved roadmaps with scoped readers and revoke 
 }, info) => {
   test.setTimeout(240000);
   const stamp = Date.now();
-  const directory = resolve('.artifacts/browser-review', `mentoring-${stamp}`);
+  const directory = browserFixtureDirectory('mentoring', stamp);
   const contexts: BrowserContext[] = [];
   try {
     await execute('node', ['eng/browser-review/setup.mjs'], {
@@ -48,7 +54,7 @@ test('Mentoring assignments share saved roadmaps with scoped readers and revoke 
       contexts.push(
         await newAppContext(browser, {
           storageState: ready.sessions[role].path,
-          ignoreHTTPSErrors: true,
+
           viewport: { width: 1440, height: 1000 },
         }),
       );

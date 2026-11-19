@@ -12,7 +12,8 @@
     "batch": {
       "options": {
         "env": {
-          "Playwright__Test": "personnel/"
+          "Playwright__Test": "personnel/",
+          "Playwright__Portals": "organization,personnel,growth,operator"
         }
       }
     }

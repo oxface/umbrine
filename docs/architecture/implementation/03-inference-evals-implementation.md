@@ -271,10 +271,10 @@ evaluator (live evals) receives it, as `Inference__OpenAI__ApiKey`. Local inject
 with `Inference:Enabled=false`. E2E stays deterministic and receives no provider credentials;
 portals, Operator and the email Worker receive none.
 
-The manual eval AppHost exposes provider parameters by default; its evaluator still requires an
-explicit start. Offline profiles pass `Evaluation:Live=false` and need no key. Native hosted eval/config
-checks explicitly load the eval store and CI environment parameters; native test hosting otherwise
-isolates those inputs.
+Ordinary evaluation profiles run the .NET evaluator console from Nx. Offline profiles need
+no credentials. Live profiles read the existing eval user-secret store or the CI environment,
+including the `Parameters__*` names used by the manual eval AppHost. The manual dashboard and
+the explicit hosted evaluation target remain available for verifying Aspire configuration.
 
 Each AppHost keeps its own store: `umbrine-local-apphost` and `umbrine-evals-apphost`. Save the
 key in both dashboards for both workloads. Matching parameter names alone do not share secrets.
@@ -335,20 +335,12 @@ explicit comparison profile selects both generation models.
 | `pnpm evals:calibrate:validation` | Seven fixed validation proposals, domain judge only | 7 |
 | `pnpm evals:calibrate` | All thirteen fixed calibration proposals | 13 |
 
-AppHost-backed commands select an explicit xUnit test in `tests/Umbrine.AppHostTests`.
-`Aspire.Hosting.Testing` 13.6.4 builds and starts the eval AppHost in the test process, gives it
-an isolated runtime with randomized endpoints and disposes its resources when the test exits.
-The test explicitly starts `inference-evals`, awaits its terminal resource snapshot and asserts
-exit code zero. A failed gate, startup failure or cancellation fails the test; cleanup uses native
-async disposal. Microsoft evaluation reports remain under `.artifacts/evals/`.
+`pnpm test:eval` and the profile commands invoke the native evaluator console through Nx. Native
+reports are retained under `.artifacts/test-runs/<run-id>/evaluation/`. `pnpm test:eval:hosted`
+selects the explicit xUnit check for the eval AppHost lifecycle. Both paths retain the same
+profile gates, call budgets, metrics, and native report writers.
 
-The JavaScript lifecycle launcher and ownership-lock tests have been replaced by native hosting
-and profile-policy tests. No custom start/stop polling or shared AppHost lock remains. Resource
-console logs, including the native backlog, are captured as xUnit output; environment snapshots
-and parameter values are not printed. Hosted tests use xUnit's `Explicit` flag and do not start
-in ordinary solution test runs. Merely opening the manual dashboard still makes no paid calls.
-
-Command names are retained; overrides now use native .NET test environment options:
+Profile commands accept `--Evaluation:Key=Value` or the existing `--environment Evaluation__Key=Value` options:
 
 ```bash
 pnpm evals:smoke --environment Evaluation__Case=refine-description
@@ -376,9 +368,8 @@ Agent-specific presets live in `eng/project.json` as Nx configurations instead o
 aliases. For example, `pnpm exec nx run repository:evals-offline:candidate-briefs` selects the
 offline candidate brief fixtures. The `evals-offline`, `evals-smoke`, `evals-regression` and
 `evals-calibrate` targets compile matching Release prerequisites and invoke native profile
-entry points, preserving agent/case settings and call budgets. Offline fixtures use native
-`dotnet run --no-build` with Live/Judge/Calibration disabled. Use `-- --environment Key=Value` after an Nx target to
-forward extra options to hosted native commands. Paid profiles retain the authorization rules below.
+entry points, preserving agent/case settings and call budgets. Offline fixtures use the evaluator console with Live/Judge/Calibration disabled. Use
+`-- --environment Evaluation__Key=Value` after an Nx target to forward extra options. Paid profiles retain the authorization rules below.
 
 The Opening type and Opening suites expose their own `repository:evals-*:opening-types` and
 `repository:evals-*:openings` offline/smoke/regression/calibration commands. Each regression contains nine
@@ -422,12 +413,12 @@ override actual agent defaults only when supplied. `TimeoutSeconds` defaults to 
 defaults are Sol, low reasoning and 4,096 output tokens. Both generation and judge calls count
 against a shared physical-call budget. SDK retries and response caching are off.
 
-For manual dashboard work, `pnpm evals:start` and `pnpm evals:stop` remain available. Live
-parameter entry can start without executing the resource:
+For manual parameter entry in the Aspire dashboard, use `pnpm evals:start` and `pnpm evals:stop`.
+Run a named hosted evaluation separately to execute the evaluator:
 
 ```bash
 pnpm evals:start -- --Evaluation:Live=true
-# Enter/save parameters in the dashboard; starting the evaluator is a separate explicit action.
+# Enter and save the parameters in the dashboard.
 pnpm evals:stop
 ```
 
@@ -439,8 +430,7 @@ resources; result artifacts are retained.
 CI invokes the same pnpm commands after pinned npm CLI and .NET setup. Provide live credentials
 as environment-backed Aspire parameters (`Parameters__openai-api-key` for OpenAI, or the
 Foundry parameters above when explicitly selected) from CI secrets; a hosted runner does not inherit the VM's
-user-secret store. No key goes to ordinary E2E. Current CI exercises profile tests, offline fixtures,
-the offline hosted evaluator and the native-hosted Playwright suite. Paid runs remain explicit;
+user-secret store. No key goes to ordinary E2E. Current CI exercises profile tests, direct offline fixtures, and the native-hosted Playwright suite. Paid runs remain explicit;
 no nightly job is configured.
 
 Normal judged runs compose native relevance/coherence evaluators with `CriterionQualityEvaluator`.

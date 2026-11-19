@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.Testing" />
+    <PackageReference Include="CommunityToolkit.Aspire.Hosting.k6" />
+    <PackageReference Include="xunit.v3.mtp-v2" />
+    <ProjectReference Include="../../orchestration/performance/Umbrine.Performance.AppHost.csproj" />
+    <Compile Include="../Support/HostedTestRun.cs" Link="HostedTestRun.cs" />
+    <Compile Include="../Support/NativeTestProcess.cs" Link="NativeTestProcess.cs" />
+    <Using Include="Xunit" />
+  </ItemGroup>
+</Project>

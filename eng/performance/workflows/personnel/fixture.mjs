@@ -4,6 +4,7 @@ import { api } from '../../../browser-review/session.mjs';
 export async function seedPersonnel({ base, prefix, actors, config }) {
   const owner = actors[0];
   const path = `${prefix}/personnel/people`;
+  const existingPeople = (await api(owner, base, path)).length;
   let historySlug;
   for (let index = 0; index < config.size.people; index++) {
     let person = await create(`Performance Person ${index}`, true);
@@ -29,15 +30,17 @@ export async function seedPersonnel({ base, prefix, actors, config }) {
       actorIndex: index % actors.length,
     });
   const history = await api(owner, base, `${path}/${historySlug}/history`);
+  const seededPeople = config.size.people + slots.length + completions.length;
   return {
     path,
     slots,
     completions,
     historySlug,
     historyCount: history.length,
-    totalCount: config.size.people + slots.length + completions.length,
+    totalCount: existingPeople + seededPeople,
     dataset: {
-      people: config.size.people + slots.length + completions.length,
+      people: seededPeople,
+      directorySize: existingPeople + seededPeople,
       historicalRecords: config.size.historicalRecords,
       savedChangesPerHistoricalRecord: config.size.draftChanges,
       sampledAuditEntries: history.length,

@@ -98,7 +98,7 @@ jobs:
         run: dotnet build Umbrine.slnx --no-restore --configuration Release -m:1
       - name: Build the browser host
         if: needs.changes.outputs.backend != 'true'
-        run: dotnet build tests/Umbrine.AppHostTests/Umbrine.AppHostTests.csproj --no-restore --configuration Release -m:1
+        run: dotnet build tests/Umbrine.BrowserTests/Umbrine.BrowserTests.csproj --no-restore --configuration Release -m:1
       - name: Archive Release outputs
         run: |
           mkdir -p .artifacts/ci
@@ -132,17 +132,8 @@ jobs:
     if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'skipped') }}
     runs-on: ubuntu-26.04
     timeout-minutes: 40
-    services:
-      postgres:
-        image: ${{ needs.changes.outputs.backend == 'true' && 'postgres:18.6' || '' }}
-        env:
-          POSTGRES_PASSWORD: umbrine-disposable-ci
-        ports: ['5432:5432']
-        options: >-
-          --health-cmd "pg_isready -U postgres"
-          --health-interval 5s --health-timeout 5s --health-retries 20
     env:
-      UMBRINE_TEST_POSTGRES: Host=localhost;Port=5432;Database=postgres;Username=postgres;Password=umbrine-disposable-ci
+      UMBRINE_TEST_RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}-checks
     steps:
       - uses: actions/checkout@v7
         with:
@@ -198,31 +189,27 @@ jobs:
         if: needs.changes.outputs.backend == 'true'
       - run: pnpm generate:api:check
         if: needs.changes.outputs.backend == 'true'
-      - run: pnpm test --configuration Release --no-build --no-restore
-        if: needs.changes.outputs.backend == 'true'
-      - name: Offline agent fixtures
-        if: needs.changes.outputs.backend == 'true'
-        run: |
-          for CI_EVAL_AGENT in hiring-criterion hiring-opening-blueprint hiring-candidate-brief text-formatting; do
-            dotnet run --project tests/Umbrine.InferenceEvals --configuration Release --no-build -- --Evaluation:Live=false --Evaluation:Judge=false --Evaluation:Calibration=false --Evaluation:Agent="$CI_EVAL_AGENT"
-          done
       - name: Trust development HTTPS certificate
-        if: needs.changes.outputs.backend == 'true' && github.event_name != 'push'
+        if: needs.changes.outputs.backend == 'true'
         run: |
           sudo apt-get update
           sudo apt-get install --yes libnss3-tools
-          export SSL_CERT_DIR="$HOME/.aspnet/dev-certs/trust:${SSL_CERT_DIR:-/etc/ssl/certs}"
-          dotnet dev-certs https --trust
-          echo "SSL_CERT_DIR=$SSL_CERT_DIR" >> "$GITHUB_ENV"
-      - name: Prepare Aspire runtime for hosted evaluations
-        if: needs.changes.outputs.backend == 'true' && github.event_name != 'push'
-        run: dotnet msbuild orchestration/evals/Umbrine.Evals.AppHost.csproj -target:ResolveAspireCliBundlePaths -property:Configuration=Release -getProperty:DcpDir -m:1
-      - name: Verify hosted offline evaluations
-        if: needs.changes.outputs.backend == 'true' && github.event_name != 'push'
-        run: pnpm evals:offline:aspire --configuration Release --no-build
+          pnpm test:certs
+      - name: Prepare Aspire runtime for integration tests
+        if: needs.changes.outputs.backend == 'true'
+        run: dotnet msbuild orchestration/integration/Umbrine.Integration.AppHost.csproj -target:ResolveAspireCliBundlePaths -property:Configuration=Release -getProperty:DcpDir -m:1
+      - run: pnpm test:affected --plan .artifacts/ci/plan.json --backend-only --no-build
+        if: needs.changes.outputs.backend == 'true'
       - run: pnpm ci:web
       - run: pnpm check:e2e
         if: needs.changes.outputs.browser == 'true' || needs.changes.outputs.backend == 'true'
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() && needs.changes.outputs.backend == 'true' }}
+        with:
+          name: offline-evaluation-reports
+          path: .artifacts/test-runs/${{ env.UMBRINE_TEST_RUN_ID }}/evaluation*/
+          include-hidden-files: true
+          if-no-files-found: ignore
 
   browsers:
     name: Browser batch ${{ matrix.id }}
@@ -233,6 +220,8 @@ jobs:
       matrix: ${{ fromJSON(needs.changes.outputs.matrix) }}
     runs-on: ubuntu-26.04
     timeout-minutes: 40
+    env:
+      UMBRINE_TEST_RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.id }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -275,28 +264,21 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install --yes libnss3-tools
-          export SSL_CERT_DIR="$HOME/.aspnet/dev-certs/trust:${SSL_CERT_DIR:-/etc/ssl/certs}"
-          dotnet dev-certs https --trust
-          echo "SSL_CERT_DIR=$SSL_CERT_DIR" >> "$GITHUB_ENV"
+          pnpm test:certs
       - run: pnpm test:e2e:install
       - name: Run planned complete journeys
         env:
           CI_PROJECT: ${{ matrix.project }}
           CI_SHARD: ${{ matrix.shard }}
           CI_TEST_LIST: ${{ matrix.testList }}
-        run: |
-          CI_PLAN_ID="$(node -p "require('./.artifacts/ci/plan.json').id")"
-          pnpm exec nx run "$CI_PROJECT:batch" --excludeTaskDependencies --outputStyle=static -- \
-            --environment "Playwright__TestList=$CI_TEST_LIST" \
-            --environment "Playwright__Shard=$CI_SHARD" \
-            --environment "Playwright__PlanId=$CI_PLAN_ID"
+        run: pnpm ci:browser
       - name: Retain the batch result
         if: always()
         env:
           CI_BATCH: ${{ matrix.id }}
         run: |
           mkdir -p ".artifacts/ci/browser-results/$CI_BATCH"
-          cp test-results/results.json ".artifacts/ci/browser-results/$CI_BATCH/results.json"
+          cp ".artifacts/test-runs/$UMBRINE_TEST_RUN_ID/browser/test-results/results.json" ".artifacts/ci/browser-results/$CI_BATCH/results.json"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -309,9 +291,7 @@ jobs:
         with:
           name: playwright-diagnostics-${{ matrix.id }}
           if-no-files-found: ignore
-          path: |
-            playwright-report/
-            test-results/
+          path: .artifacts/test-runs/${{ env.UMBRINE_TEST_RUN_ID }}/browser/
 
   foundation:
     needs: [changes, build, checks, browsers]

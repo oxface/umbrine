@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { arch, release, cpus } from 'node:os';
 
 export async function signIn(browser, base, identity, username) {
-  const context = await browser.newContext({ ignoreHTTPSErrors: true });
+  const context = await browser.newContext();
   const page = await context.newPage();
   await page.goto(`${base}/auth/login`);
   await page.locator('#username').waitFor();

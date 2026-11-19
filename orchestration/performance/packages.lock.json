@@ -913,8 +913,7 @@
           "Aspire.Hosting.JavaScript": "[13.6.5, 13.6.5]",
           "Aspire.Hosting.Keycloak": "[13.6.4-preview.1.26523.11, 13.6.4-preview.1.26523.11]",
           "Aspire.Hosting.PostgreSQL": "[13.6.5, 13.6.5]",
-          "CommunityToolkit.Aspire.Hosting.MailPit": "[13.6.2-beta.959, 13.6.2-beta.959]",
-          "CommunityToolkit.Aspire.Hosting.k6": "[13.6.1, 13.6.1]"
+          "CommunityToolkit.Aspire.Hosting.MailPit": "[13.6.2-beta.959, 13.6.2-beta.959]"
         }
       },
       "Aspire.Hosting.Azure.Storage": {
@@ -1105,15 +1104,6 @@
         "dependencies": {
           "Azure.Core": "1.55.0",
           "Azure.Storage.Common": "12.28.0"
-        }
-      },
-      "CommunityToolkit.Aspire.Hosting.k6": {
-        "type": "CentralTransitive",
-        "requested": "[13.6.1, 13.6.1]",
-        "resolved": "13.6.1",
-        "contentHash": "D0F17n/rLtRv7eBA6s9Oq4CCWQRaC0a7nZ1xLy6HWuaCTfP/MOgGk6f79opZk6cF1MTp0wEvEbcVlZ1kf3vm5Q==",
-        "dependencies": {
-          "Aspire.Hosting": "13.6.4"
         }
       },
       "CommunityToolkit.Aspire.Hosting.MailPit": {

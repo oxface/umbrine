@@ -78,8 +78,8 @@ journey is repeated in one disposable AppHost. Interactive preparation defaults 
 and `--headed` select the actor, portal and browser presentation. Retained E2E sessions expire
 when the disposable stack is replaced; restart `browser-review` to prepare fresh state.
 
-The opener explicitly uses the pinned Playwright Chromium download and its local-only HTTPS
-configuration, so a separate system Chrome installation is unnecessary. On this VM, running
+The opener uses the pinned Playwright Chromium download. Run `pnpm test:certs` to trust the
+ASP.NET Core development certificate before opening a portal. On this VM, running
 local Umbrine, another project, manual E2E and native-hosted E2E simultaneously exhausted pnpm's
 runtime thread capacity (`Os code 11`). Run manual E2E and the complete regression suite
 sequentially when the VM is constrained: close the owned reviewer browser and stop its disposable
@@ -131,8 +131,8 @@ marker is an operational configuration check, not an authentication mechanism.
 Login state files are credentials: directories use 0700, files 0600 and the whole artifact tree
 is ignored. Screenshots, notes and transcripts remain private artifacts. The E2E opener checks
 the saved user ID against a live `/api/session` before loading the state into Playwright.
-Concurrent automated verification writes sessions to its own artifact directory rather than
-overwriting the interactive sessions.
+Automated verification writes credentials to a private temporary directory owned by the test
+project. Native reports are retained separately under `.artifacts/test-runs/<run-id>/browser/`.
 
 For stored-outcome inspection, use pgAdmin or resolve the exact local Postgres resource through
 Aspire. Read bounded relevant rows inside `BEGIN READ ONLY`, with a statement timeout, and end
