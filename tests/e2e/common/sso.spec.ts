@@ -1,6 +1,6 @@
 import { openPopup } from '../readiness';
 import { organizationOrigin, personnelOrigin, hiringOrigin, growthOrigin } from '../environment';
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../fixtures';
 import { register, signOut } from '../identity';
 
 test('Keycloak SSO restores a customer session through each portal without another credential prompt @smoke', async ({

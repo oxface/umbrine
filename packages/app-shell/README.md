@@ -37,12 +37,15 @@ export const ApplicationShell = createPortalShell({
 `createPortalQueryClient` supplies consistent error handling and reports completed writes to
 the shell activity indicator. Native TanStack fetching/mutation state drives loading, saving and
 working states. The shared unsaved-change registrations take precedence over a previous saved
-message. A successful write shows “Changes saved” briefly; local `SaveStatus` remains useful
+message. A successful write shows “Changes saved” briefly after all asynchronous mutation callbacks finish; local `SaveStatus` remains useful
 beside an autosaved draft. Errors never report successful persistence.
 
 `meta` is TanStack Query's optional custom metadata object. `errorDisplay` and `activity` are
 Umbrine conventions consumed by the query/mutation caches and shell indicator, not built-in
-TanStack behavior. `query-meta.ts` registers their types globally. `errorDisplay: 'inline'` leaves
+TanStack behavior. Active first reads also drive the shell main landmark's `aria-busy` alongside
+routing. Cached refreshes, disabled queries and inactive prefetches do not block. Optional reads
+that do not determine screen usability can declare `screenReadiness: 'background'`.
+`query-meta.ts` registers their types globally. `errorDisplay: 'inline'` leaves
 the error with the owning form; the default/`toast` choice uses shared error notifications.
 
 Mutations default to save feedback. Set `meta: { activity: 'work' }` for operations such as AI

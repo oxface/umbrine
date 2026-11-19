@@ -1,11 +1,13 @@
+import { expectSaved } from '../readiness';
 import {
+  newAppContext,
   test,
   expect,
   type APIResponse,
   type BrowserContext,
   type Locator,
   type Page,
-} from '@playwright/test';
+} from '../fixtures';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { readFile, rm, mkdir } from 'node:fs/promises';
@@ -113,7 +115,7 @@ test('Formal PPR releases feedback at approval and shows confirmed standing in P
     await mkdir('.artifacts/review-coverage', { recursive: true });
     for (const role of ['owner', 'maintainer', 'reader'])
       contexts.push(
-        await browser.newContext({
+        await newAppContext(browser, {
           storageState: ready.sessions[role].path,
           ignoreHTTPSErrors: true,
           viewport:
@@ -365,7 +367,7 @@ test('Formal PPR releases feedback at approval and shows confirmed standing in P
     }
     await expect(experienceTitle).toHaveValue('Reliable delivery project');
     await expect(responsibilities).toHaveValue(newerResponsibilities);
-    await expect(experiencePage.getByText('Draft saved', { exact: true })).toBeVisible();
+    await expectSaved(experiencePage);
     const savedExperience = await body<Schema['ExperienceDetail']>(
       await employee.request.get(`${api}/growth/me/experience/${experience.id}`),
     );
@@ -510,13 +512,13 @@ test('Formal PPR releases feedback at approval and shows confirmed standing in P
       await panel
         .getByRole('textbox', { name: 'Assessment', exact: true })
         .fill('Observed a practical recovery exercise.');
-      await expect(assessorPage.getByText('Draft saved', { exact: true })).toBeVisible();
+      await expectSaved(assessorPage);
       await choose(panel, 'Finding', 'Demonstrated');
       await choose(panel, 'Assessed level', 'Basic');
       await panel
         .getByRole('checkbox', { name: 'Basic · Demonstrate recovery.', exact: true })
         .check();
-      await expect(assessorPage.getByText('Draft saved', { exact: true })).toBeVisible();
+      await expectSaved(assessorPage);
       await panel.getByRole('button', { name: 'Close', exact: true }).click();
     }
     await assessorPage
@@ -551,7 +553,7 @@ test('Formal PPR releases feedback at approval and shows confirmed standing in P
         .getByRole('checkbox', { name: 'Basic · Demonstrate recovery.', exact: true })
         .check();
       await choose(panel, 'Current standing', 'Confirm assessed level');
-      await expect(hrPage.getByText('Draft saved', { exact: true })).toBeVisible();
+      await expectSaved(hrPage);
       await panel.getByRole('button', { name: 'Close', exact: true }).click();
     }
     await hrPage
@@ -682,7 +684,7 @@ test('Formal PPR releases feedback at approval and shows confirmed standing in P
       .getByRole('checkbox', { name: 'Select Release planning', exact: true })
       .check();
     await employeePage.getByRole('button', { name: 'Carry forward (2)', exact: true }).click();
-    await expect(employeePage.getByText('Draft saved', { exact: true })).toBeVisible();
+    await expectSaved(employeePage);
     let retained = await body<Schema['PerformanceReviewDetail']>(
       await employee.request.get(nextPath),
     );
@@ -705,7 +707,7 @@ test('Formal PPR releases feedback at approval and shows confirmed standing in P
       .click();
     const previous = employeePage.getByRole('dialog');
     await previous.getByRole('button', { name: 'Reaffirm level', exact: true }).click();
-    await expect(employeePage.getByText('Draft saved', { exact: true })).toBeVisible();
+    await expectSaved(employeePage);
     await previous.getByRole('button', { name: 'Close', exact: true }).click();
     retained = await body<Schema['PerformanceReviewDetail']>(await employee.request.get(nextPath));
     expect(

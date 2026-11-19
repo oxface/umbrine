@@ -1,4 +1,4 @@
-import { test, expect, type APIResponse, type BrowserContext } from '@playwright/test';
+import { newAppContext, test, expect, type APIResponse, type BrowserContext } from '../fixtures';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { readFile, rm } from 'node:fs/promises';
@@ -46,7 +46,7 @@ test('Mentoring assignments share saved roadmaps with scoped readers and revoke 
     };
     for (const role of ['owner', 'maintainer', 'reader'])
       contexts.push(
-        await browser.newContext({
+        await newAppContext(browser, {
           storageState: ready.sessions[role].path,
           ignoreHTTPSErrors: true,
           viewport: { width: 1440, height: 1000 },

@@ -1,5 +1,6 @@
-import { expectScreen, openPopup } from '../readiness';
-import { expect, test } from '@playwright/test';
+import { createOrganization } from '../organizations';
+import { expectScreen, openPopup, expectSaved } from '../readiness';
+import { expect, test } from '../fixtures';
 import { mkdir } from 'node:fs/promises';
 import { hiringOrigin } from '../environment';
 import { register } from '../identity';
@@ -15,10 +16,7 @@ test('Opening types share criterion revisions, enforce publication, retain histo
   const username = `criterion-owner-${stamp}`;
   await page.goto('/');
   await register(page, username);
-  await page.getByLabel('Organization name', { exact: true }).fill(`Hiring ${stamp}`);
-  await page.getByRole('button', { name: 'Create organization', exact: true }).click();
-  await expect(page.getByRole('heading', { name: `Hiring ${stamp}`, exact: true })).toBeVisible();
-  const slug = new URL(page.url()).pathname.split('/').at(-1)!;
+  const slug = await createOrganization(page, `Hiring ${stamp}`);
   await page.getByRole('tab', { name: 'Permissions', exact: true }).click();
   await page.getByRole('button', { name: 'New role', exact: true }).click();
   const role = page.getByRole('dialog', { name: 'New role', exact: true });
@@ -108,7 +106,6 @@ test('Opening types share criterion revisions, enforce publication, retain histo
   );
   const typeUrl = hiring.url();
   const definition = hiring.getByRole('region', { name: 'Definition', exact: true });
-  const saved = definition.getByRole('status').filter({ hasText: 'Draft saved' });
   await definition.getByLabel('Opening type name', { exact: true }).fill('.NET Developer');
   await definition
     .getByLabel('Description', { exact: true })
@@ -116,7 +113,7 @@ test('Opening types share criterion revisions, enforce publication, retain histo
   await definition
     .getByLabel('Background notes', { exact: true })
     .fill('Focus on backend responsibilities.');
-  await expect(saved).toBeVisible();
+  await expectSaved(definition);
   const scope = definition.getByRole('region', { name: 'Assessment scope', exact: true });
   const pickerPanel = hiring.getByRole('dialog', {
     name: 'Add an existing criterion',
@@ -146,7 +143,7 @@ test('Opening types share criterion revisions, enforce publication, retain histo
     await revision.click();
     await pickerPanel.getByRole('button', { name: 'Add criterion', exact: true }).click();
     await closeDetail(name);
-    await expect(saved).toBeVisible();
+    await expectSaved(definition);
   }
   await add('HTTP design', true);
   await add('Architecture', false);
@@ -209,7 +206,7 @@ test('Opening types share criterion revisions, enforce publication, retain histo
   await architecture.getByRole('button', { name: 'Move Architecture up', exact: true }).click();
   await closeDetail('Architecture');
   await expect(scope.getByRole('table').getByRole('row').nth(1)).toContainText('Architecture');
-  await expect(saved).toBeVisible();
+  await expectSaved(definition);
   await scope.getByRole('button', { name: 'Architecture', exact: true }).click();
   const pageScroll = await hiring.evaluate(() => window.scrollY);
   await architecture
@@ -235,7 +232,7 @@ test('Opening types share criterion revisions, enforce publication, retain histo
   await scope.getByRole('button', { name: 'Architecture', exact: true }).click();
   await architecture.getByRole('button', { name: 'Remove Architecture', exact: true }).click();
   await expect(scope.getByRole('article')).toHaveCount(1);
-  await expect(saved).toBeVisible();
+  await expectSaved(definition);
   await add('Architecture', false);
   await hiring.setViewportSize({ width: 1280, height: 900 });
 
@@ -292,7 +289,7 @@ test('Opening types share criterion revisions, enforce publication, retain histo
     definition.getByRole('table', { name: 'Assessment scope', exact: true }).getByRole('row'),
   ).toHaveCount(3);
   await definition.getByLabel('Opening type name', { exact: true }).fill('.NET Developer v2');
-  await expect(saved).toBeVisible();
+  await expectSaved(definition);
   await hiring.screenshot({ path: '.artifacts/hiring/opening-type-desktop.png', fullPage: true });
   await hiring.getByRole('link', { name: '← Opening types', exact: true }).click();
   await hiring.getByLabel('Search opening types', { exact: true }).fill('.NET Developer v2');

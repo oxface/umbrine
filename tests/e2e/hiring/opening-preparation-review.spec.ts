@@ -1,5 +1,6 @@
+import { createOrganization } from '../organizations';
 import { expectScreen } from '../readiness';
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../fixtures';
 import { mkdir } from 'node:fs/promises';
 import { hiringOrigin } from '../environment';
 import { register } from '../identity';
@@ -19,12 +20,7 @@ test('Opening preparation coordinates Personnel responsibilities and records adv
   const username = `preparation-owner-${stamp}`;
   await page.goto('/');
   await register(page, username);
-  await page.getByLabel('Organization name', { exact: true }).fill(`Review workspace ${stamp}`);
-  await page.getByRole('button', { name: 'Create organization', exact: true }).click();
-  await expect(
-    page.getByRole('heading', { name: `Review workspace ${stamp}`, exact: true }),
-  ).toBeVisible();
-  const slug = new URL(page.url()).pathname.split('/').at(-1)!;
+  const slug = await createOrganization(page, `Review workspace ${stamp}`);
   await page.getByRole('tab', { name: 'Permissions', exact: true }).click();
   await page.getByRole('button', { name: 'New role', exact: true }).click();
   const role = page.getByRole('dialog', { name: 'New role', exact: true });

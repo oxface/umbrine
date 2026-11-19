@@ -1,5 +1,7 @@
+import { expectSaved } from '../readiness';
+import { createOrganization } from '../organizations';
 import { personnelOrigin } from '../environment';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../fixtures';
 import { mkdir } from 'node:fs/promises';
 import { register } from '../identity';
 
@@ -7,12 +9,7 @@ async function organization(page: Page, prefix: string) {
   const stamp = Date.now();
   await page.goto('/');
   await register(page, `${prefix}-${stamp}`);
-  await page.getByLabel('Organization name', { exact: true }).fill(`${prefix} ${stamp}`);
-  await page.getByRole('button', { name: 'Create organization', exact: true }).click();
-  await expect(
-    page.getByRole('heading', { name: `${prefix} ${stamp}`, exact: true }),
-  ).toBeVisible();
-  const slug = new URL(page.url()).pathname.split('/').at(-1)!;
+  const slug = await createOrganization(page, `${prefix} ${stamp}`);
   const session = await (await page.request.get('/api/session')).json();
   return { slug, session };
 }
@@ -93,7 +90,7 @@ test('shared error fallback handles unowned request failures and render failures
   await personnel.unroute('**/permissions');
   await personnel.reload();
   await personnel.getByLabel('Contact email (optional)', { exact: true }).fill('not an email');
-  await expect(personnel.getByRole('status').filter({ hasText: 'Draft saved' })).toBeVisible();
+  await expectSaved(personnel);
   await personnel.getByRole('button', { name: 'Apply profile', exact: true }).click();
   await expect(personnel.getByRole('alert')).toContainText('valid contact email');
   await expect(
@@ -118,16 +115,31 @@ test('direct grants display shell saving and saved feedback', async ({ page }) =
   await organization(page, 'saving');
   await page.getByRole('tab', { name: 'Permissions', exact: true }).click();
   await page.getByRole('tab', { name: 'Direct grants', exact: true }).click();
+  let release = () => {};
+  let started = () => {};
+  const pending = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const saving = new Promise<void>((resolve) => {
+    started = resolve;
+  });
   await page.route('**/business-grants/*', async (route) => {
-    if (route.request().method() === 'PUT')
-      await new Promise((resolve) => setTimeout(resolve, 700));
+    if (route.request().method() === 'PUT') {
+      started();
+      await pending;
+    }
     await route.continue();
   });
   const grant = page.getByRole('checkbox', { name: /^View people for/ });
   await grant.check();
+  await saving;
   const activity = page.getByRole('status', { name: 'Activity', exact: true });
-  await expect(activity).toHaveAttribute('data-state', 'saving');
-  await expect(activity).toContainText('Saving…');
+  try {
+    await expect(activity).toHaveAttribute('data-state', 'saving');
+    await expect(activity).toContainText('Saving…');
+  } finally {
+    release();
+  }
   await expect(activity).toContainText('Changes saved');
   await expect(grant).toBeChecked();
 });

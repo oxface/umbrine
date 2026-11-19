@@ -1,3 +1,4 @@
+import { newAppContext } from './fixtures';
 import { expectAddress } from './readiness';
 import { expect, type Browser, type Page } from '@playwright/test';
 import { operatorOrigin } from './environment';
@@ -17,7 +18,7 @@ export async function signInWorkforce(page: Page, username = 'workforce-admin') 
 
 // Seed through the real staff boundary, not direct SQL or an allowance bypass.
 export async function fundOrganization(browser: Browser, slug: string) {
-  const context = await browser.newContext({ ignoreHTTPSErrors: true });
+  const context = await newAppContext(browser, { ignoreHTTPSErrors: true });
   try {
     const page = await context.newPage();
     await signInWorkforce(page);

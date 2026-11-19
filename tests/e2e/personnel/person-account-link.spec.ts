@@ -1,13 +1,15 @@
+import { expectSaved } from '../readiness';
+import { createOrganization } from '../organizations';
 import { organizationOrigin, personnelOrigin } from '../environment';
-import { expect, test } from '@playwright/test';
+import { newAppContext, expect, test } from '../fixtures';
 import { mkdir } from 'node:fs/promises';
 import { register } from '../identity';
 
 test('explicit account linking, separate authority, conflict protection, suspension and audited correction', async ({
   browser,
 }) => {
-  const adminContext = await browser.newContext({ ignoreHTTPSErrors: true });
-  const memberContext = await browser.newContext({ ignoreHTTPSErrors: true });
+  const adminContext = await newAppContext(browser, { ignoreHTTPSErrors: true });
+  const memberContext = await newAppContext(browser, { ignoreHTTPSErrors: true });
   try {
     await mkdir('.artifacts/account-link', { recursive: true });
     const stamp = Date.now();
@@ -17,9 +19,7 @@ test('explicit account linking, separate authority, conflict protection, suspens
     const memberName = `link-member-${stamp}`;
     await owner.goto(organizationOrigin);
     await register(owner, `link-owner-${stamp}`);
-    await owner.getByLabel('Organization name', { exact: true }).fill(name);
-    await owner.getByRole('button', { name: 'Create organization', exact: true }).click();
-    await expect(owner.getByRole('heading', { name, exact: true })).toBeVisible();
+    await createOrganization(owner, name);
     const organizationUrl = owner.url();
     const slug = new URL(organizationUrl).pathname.split('/').at(-1)!;
     await owner.getByRole('tab', { name: 'Membership', exact: true }).click();
@@ -55,7 +55,7 @@ test('explicit account linking, separate authority, conflict protection, suspens
     await personnel
       .getByLabel('Contact email (optional)', { exact: true })
       .fill(`${memberName}@example.test`);
-    await expect(personnel.getByRole('status').filter({ hasText: 'Draft saved' })).toBeVisible();
+    await expectSaved(personnel);
     await personnel.getByRole('button', { name: 'Apply profile', exact: true }).click();
     await expect(personnel.getByRole('heading', { name: 'Riley Link', exact: true })).toBeVisible();
     const personUrl = personnel.url();
@@ -219,7 +219,7 @@ test('explicit account linking, separate authority, conflict protection, suspens
     ).toBeVisible();
     await personnel.getByRole('tab', { name: 'Profile', exact: true }).click();
     await personnel.getByLabel('Display name', { exact: true }).fill('Riley Corrected');
-    await expect(personnel.getByRole('status').filter({ hasText: 'Draft saved' })).toBeVisible();
+    await expectSaved(personnel);
     await personnel.getByRole('button', { name: 'Apply profile', exact: true }).click();
     await expect(
       personnel.getByRole('heading', { name: 'Riley Corrected', exact: true }),

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
 import test from 'node:test';
 import ts from 'typescript';
 
@@ -8,9 +8,37 @@ function violations(path, source) {
   const file = ts.createSourceFile(path, source, ts.ScriptTarget.Latest, true);
   const failures = [];
   const visit = (node) => {
+    if (
+      path.endsWith('.spec.ts') &&
+      ts.isImportDeclaration(node) &&
+      node.moduleSpecifier.text === '@playwright/test' &&
+      node.importClause &&
+      node.importClause.phaseModifier !== ts.SyntaxKind.TypeKeyword &&
+      node.importClause.namedBindings &&
+      ts.isNamedImports(node.importClause.namedBindings) &&
+      node.importClause.namedBindings.elements.some(
+        (element) => !element.isTypeOnly && element.name.text === 'test',
+      )
+    )
+      failures.push(
+        `${path}: Import test from the shared fixtures so failures retain UI diagnostics`,
+      );
     if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)) {
       const method = node.expression.name.text;
       let reason;
+      if (
+        method === 'newContext' &&
+        path !== 'fixtures.ts' &&
+        path !== 'browser-environment.ts' &&
+        path !== 'verify-environment.ts'
+      )
+        reason = 'Use newAppContext so actor contexts retain the same failure diagnostics';
+      if (
+        ['toBeVisible', 'toHaveText', 'toContainText'].includes(method) &&
+        node.getText(file).includes('Draft saved') &&
+        !node.expression.getText(file).includes('.not.')
+      )
+        reason = 'Use expectSaved for save completion instead of translated presentation text';
       if (['toHaveURL', 'waitForURL'].includes(method))
         reason = 'Use expectScreen for navigation or expectAddress for address-only assertions';
       if (method === 'waitForLoadState' && node.arguments[0]?.text === 'networkidle')
@@ -28,14 +56,40 @@ function violations(path, source) {
           (property) =>
             ts.isPropertyAssignment(property) &&
             property.name.getText(file) === 'name' &&
-            ['Apps', 'Open navigation', 'Account menu'].includes(property.initializer.text),
+            ['Apps', 'Open navigation', 'Account menu', 'Create organization'].includes(
+              property.initializer.text,
+            ),
         )
-      )
-        reason = 'Use openPopup so shared navigation is open before inspecting its contents';
+      ) {
+        const creation = target.arguments[1].properties.some(
+          (property) =>
+            ts.isPropertyAssignment(property) &&
+            property.name.getText(file) === 'name' &&
+            property.initializer.text === 'Create organization',
+        );
+        if (creation && path !== 'organizations.ts')
+          reason =
+            'Use createOrganization so its destination is ready before reading its address or controls';
+        else if (!creation)
+          reason = 'Use openPopup so shared navigation is open before inspecting its contents';
+      }
       if (reason)
         failures.push(
           `${path}:${file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1}: ${reason}`,
         );
+    }
+    if (
+      ts.isNewExpression(node) &&
+      node.expression.getText(file) === 'URL' &&
+      node.arguments?.[0] &&
+      ts.isStringLiteral(node.arguments[0]) &&
+      node.arguments[0].text.startsWith('.') &&
+      node.arguments[1]?.getText(file) === 'import.meta.url'
+    ) {
+      const base = resolve(import.meta.dirname, '../../tests/e2e', path);
+      const target = resolve(dirname(base), node.arguments[0].text);
+      if (!existsSync(target))
+        failures.push(`${path}: file-relative runtime URL does not exist: ${target}`);
     }
     ts.forEachChild(node, visit);
   };
@@ -52,9 +106,13 @@ void test('readiness guard detects unsafe boundaries without matching comments o
     await page.waitForURL('/record');
     await page.waitForLoadState('networkidle');
     await page.getByRole('button', { name: 'Apps' }).click();
+    await page.getByRole('button', { name: 'Create organization' }).click();
+    const moduleUrl = new URL('./missing-runtime-module.ts', import.meta.url);
+    const actor = await browser.newContext();
+    await expect(page.getByRole('status').filter({ hasText: 'Draft saved' })).toBeVisible();
   `,
     ).length,
-    4,
+    8,
   );
   assert.deepEqual(
     violations(
@@ -64,13 +122,23 @@ void test('readiness guard detects unsafe boundaries without matching comments o
     const label = 'waitForTimeout';
     await expectScreen(page, '/record', page.getByRole('heading'));
     await expectAddress(page, '/record');
+    await createOrganization(page, 'Workspace');
+    const actor = await newAppContext(browser);
+    await expectSaved(page);
+    await expect(page.getByText('Draft saved')).not.toBeVisible();
+    const moduleUrl = new URL('./timeouts.ts', import.meta.url);
   `,
     ),
     [],
   );
 });
 
-void test('browser journeys use explicit navigation and popup boundaries', () => {
+void test('journeys import the shared native fixture', () => {
+  assert.equal(violations('example.spec.ts', "import { test } from '@playwright/test';").length, 1);
+  assert.deepEqual(violations('example.spec.ts', "import { test } from '../fixtures';"), []);
+});
+
+void test('browser journeys use explicit navigation, save and diagnostic boundaries', () => {
   const directory = resolve(import.meta.dirname, '../../tests/e2e');
   const failures = readdirSync(directory, { recursive: true })
     .filter((path) => path.endsWith('.ts') && path !== 'readiness.ts')

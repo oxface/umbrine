@@ -1,17 +1,16 @@
+import { createOrganization } from '../organizations';
 import { openPopup } from '../readiness';
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../fixtures';
 import { fileURLToPath } from 'node:url';
 import { register } from '../identity';
 
 test('locale changes update mounted UI, preserve a pending draft and use English fallback', async ({
   page,
 }) => {
-  const moduleUrl = `/@fs${fileURLToPath(new URL('../../packages/i18n/src/index.ts', import.meta.url))}`;
+  const moduleUrl = `/@fs${fileURLToPath(new URL('../../../packages/i18n/src/index.ts', import.meta.url))}`;
   await page.goto('/');
   await register(page, `localization-${Date.now()}`);
-  await page.getByLabel('Organization name', { exact: true }).fill('Locale Studio');
-  await page.getByRole('button', { name: 'Create organization', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Locale Studio', exact: true })).toBeVisible();
+  await createOrganization(page, 'Locale Studio');
   await page.getByRole('tab', { name: 'Permissions', exact: true }).click();
   await page.getByRole('tab', { name: 'Direct grants', exact: true }).click();
   const manage = page.getByRole('checkbox', { name: /^Manage people/ });

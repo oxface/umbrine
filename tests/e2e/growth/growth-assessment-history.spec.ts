@@ -1,5 +1,5 @@
-import { expectAddress } from '../readiness';
-import { test, expect, type APIResponse } from '@playwright/test';
+import { expectAddress, expectScreen, expectSaved } from '../readiness';
+import { newAppContext, test, expect, type APIResponse } from '../fixtures';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { readFile, rm } from 'node:fs/promises';
@@ -36,7 +36,7 @@ test('Historical assessment keeps source text, scoped XP and corrections separat
       organizationSlug: string;
       sessions: Record<string, { path: string }>;
     };
-    const context = await browser.newContext({
+    const context = await newAppContext(browser, {
       storageState: ready.sessions.maintainer.path,
       ignoreHTTPSErrors: true,
       viewport: { width: 1440, height: 1000 },
@@ -111,13 +111,15 @@ test('Historical assessment keeps source text, scoped XP and corrections separat
       );
       const page = await context.newPage();
       await page.goto(`${growthOrigin}${root}/${record.slug}`);
-      await expect(
+      await expectScreen(
+        page,
+        `${growthOrigin}${root}/${record.slug}`,
         page.getByRole('heading', { name: 'Previous external assessment', exact: true }),
-      ).toBeVisible();
+      );
       await page
         .getByLabel('Source limitations and notes', { exact: true })
         .fill('Original rubric/version remains unknown.');
-      await expect(page.getByText('Draft saved', { exact: true })).toBeVisible();
+      await expectSaved(page);
       await page.getByRole('button', { name: 'Record historical source', exact: true }).click();
       await expect(page.getByText('Recorded source', { exact: true })).toBeVisible();
       await expect(page.getByLabel('Assessment title', { exact: true })).toHaveCount(0);
@@ -160,7 +162,7 @@ test('Historical assessment keeps source text, scoped XP and corrections separat
       await page
         .getByLabel('Assessment title', { exact: true })
         .fill('Corrected external transcription');
-      await expect(page.getByText('Draft saved', { exact: true })).toBeVisible();
+      await expectSaved(page);
       await page.getByRole('button', { name: 'Record historical source', exact: true }).click();
       await expect(page.getByText('Recorded source', { exact: true })).toBeVisible();
       await page.getByRole('tab', { name: 'Transcription history', exact: true }).click();
@@ -191,7 +193,7 @@ test('Historical assessment keeps source text, scoped XP and corrections separat
       ).toBeVisible();
       await expectNoHorizontalOverflow(page);
       for (const role of ['reader', 'outsider']) {
-        const denied = await browser.newContext({
+        const denied = await newAppContext(browser, {
           storageState: ready.sessions[role].path,
           ignoreHTTPSErrors: true,
         });

@@ -1,6 +1,7 @@
-import { expectScreen, openPopup } from '../readiness';
+import { createOrganization } from '../organizations';
+import { expectScreen, openPopup, expectSaved } from '../readiness';
 import { personnelOrigin } from '../environment';
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../fixtures';
 import { register } from '../identity';
 
 test('each portal selects a sole organization and switches organization without carrying record context', async ({
@@ -13,10 +14,7 @@ test('each portal selects a sole organization and switches organization without 
   await register(page, `org-switcher-${stamp}`);
 
   async function create(name: string) {
-    await page.getByLabel('Organization name', { exact: true }).fill(name);
-    await page.getByRole('button', { name: 'Create organization', exact: true }).click();
-    await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
-    const slug = new URL(page.url()).pathname.split('/').at(-1)!;
+    const slug = await createOrganization(page, name);
     await page.getByRole('tab', { name: 'Permissions', exact: true }).click();
     await page.getByRole('tab', { name: 'Direct grants', exact: true }).click();
     const manage = page.getByRole('checkbox', { name: /^Manage people/ });
@@ -71,7 +69,7 @@ test('each portal selects a sole organization and switches organization without 
   await switchApp('Personnel');
   await page.getByRole('button', { name: 'New person draft', exact: true }).click();
   await page.getByLabel('Display name', { exact: true }).fill('Maple person');
-  await expect(page.getByRole('status').filter({ hasText: 'Draft saved' })).toBeVisible();
+  await expectSaved(page);
   await switchOrganization(second);
   await expectScreen(
     page,

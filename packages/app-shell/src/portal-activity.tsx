@@ -1,58 +1,34 @@
 import { useSyncExternalStore } from 'react';
-import { useIsFetching, useIsMutating } from '@tanstack/react-query';
+import { useIsMutating } from '@tanstack/react-query';
 import { useRouterState } from '@tanstack/react-router';
 import { useTranslation } from '@umbrine/i18n';
 import { useHasUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
 import { CheckIcon, LoaderCircleIcon, PencilLineIcon } from 'lucide-react';
 
-let snapshot = { jobs: 0, saved: false, message: '' };
-const listeners = new Set<() => void>();
-let expiry: ReturnType<typeof setTimeout> | undefined;
-const subscribe = (listener: () => void) => {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-};
-const current = () => snapshot;
-function update(next: typeof snapshot) {
-  snapshot = next;
-  listeners.forEach((listener) => listener());
-}
-export function clearPortalSaved() {
-  clearTimeout(expiry);
-  update({ ...snapshot, saved: false, message: '' });
-}
-export function reportPortalSaved(message = '') {
-  clearTimeout(expiry);
-  update({ ...snapshot, saved: true, message });
-  expiry = setTimeout(() => update({ ...snapshot, saved: false, message: '' }), 4000);
-}
+export { clearPortalSaved, reportPortalSaved } from './portal-readiness';
+import {
+  currentPortalActivity,
+  subscribePortalActivity,
+  runPortalActivity,
+  useInitialQueryCount,
+} from './portal-readiness';
 
 // TanStack mutations are observed automatically. Use this hook for other async operations.
 export function usePortalActivity() {
-  return {
-    run: async <T,>(operation: () => Promise<T>, successMessage?: string): Promise<T> => {
-      clearPortalSaved();
-      update({ ...snapshot, jobs: snapshot.jobs + 1 });
-      try {
-        const result = await operation();
-        reportPortalSaved(successMessage);
-        return result;
-      } finally {
-        update({ ...snapshot, jobs: snapshot.jobs - 1 });
-      }
-    },
-  };
+  return { run: runPortalActivity };
 }
 
 export function PortalActivityIndicator() {
   const { t } = useTranslation('common');
-  const activity = useSyncExternalStore(subscribe, current, current);
+  const activity = useSyncExternalStore(
+    subscribePortalActivity,
+    currentPortalActivity,
+    currentPortalActivity,
+  );
   const saving = useIsMutating({ predicate: (mutation) => mutation.meta?.activity !== 'work' });
   const working = useIsMutating({ predicate: (mutation) => mutation.meta?.activity === 'work' });
   // Background refreshes keep their existing content and should not announce page loading.
-  const fetching = useIsFetching({ predicate: (query) => query.state.data === undefined });
+  const fetching = useInitialQueryCount();
   const unsaved = useHasUnsavedChanges();
   const navigating = useRouterState({
     select: (state) => state.isLoading || state.status === 'pending',

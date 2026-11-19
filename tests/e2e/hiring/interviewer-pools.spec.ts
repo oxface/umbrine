@@ -1,5 +1,6 @@
+import { createOrganization } from '../organizations';
 import { closePopup, expectSaved, expectScreen, openPopup } from '../readiness';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '../fixtures';
 import { mkdir } from 'node:fs/promises';
 import { hiringOrigin } from '../environment';
 import { register } from '../identity';
@@ -16,12 +17,7 @@ test('Opening interviewer pool selects Personnel registry qualifications and com
   const stamp = Date.now();
   await page.goto('/');
   await register(page, `registry-owner-${stamp}`);
-  await page.getByLabel('Organization name', { exact: true }).fill(`Registry workspace ${stamp}`);
-  await page.getByRole('button', { name: 'Create organization', exact: true }).click();
-  await expect(
-    page.getByRole('heading', { name: `Registry workspace ${stamp}`, exact: true }),
-  ).toBeVisible();
-  const organizationSlug = new URL(page.url()).pathname.split('/').at(-1)!;
+  const organizationSlug = await createOrganization(page, `Registry workspace ${stamp}`);
   await page.getByRole('tab', { name: 'Permissions', exact: true }).click();
   await page.getByRole('button', { name: 'New role', exact: true }).click();
   const role = page.getByRole('dialog', { name: 'New role', exact: true });

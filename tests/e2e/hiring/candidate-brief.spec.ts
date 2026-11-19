@@ -1,5 +1,6 @@
+import { createOrganization } from '../organizations';
 import { expectAddress, expectSaved, expectScreen } from '../readiness';
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../fixtures';
 import { mkdir } from 'node:fs/promises';
 import { hiringOrigin } from '../environment';
 import { register } from '../identity';
@@ -22,12 +23,7 @@ test('Candidate context and brief support manual authoring, native refinement, h
   const username = `candidate-owner-${stamp}`;
   await page.goto('/');
   await register(page, username);
-  await page.getByLabel('Organization name', { exact: true }).fill(`Candidates ${stamp}`);
-  await page.getByRole('button', { name: 'Create organization', exact: true }).click();
-  await expect(
-    page.getByRole('heading', { name: `Candidates ${stamp}`, exact: true }),
-  ).toBeVisible();
-  const slug = new URL(page.url()).pathname.split('/').at(-1)!;
+  const slug = await createOrganization(page, `Candidates ${stamp}`);
   await page.getByRole('tab', { name: 'Permissions', exact: true }).click();
   await page.getByRole('button', { name: 'New role', exact: true }).click();
   const role = page.getByRole('dialog', { name: 'New role', exact: true });
@@ -49,7 +45,11 @@ test('Candidate context and brief support manual authoring, native refinement, h
   await fundOrganization(browser, slug);
   const hiring = await context.newPage();
   await hiring.goto(`${hiringOrigin}/organizations/${slug}/openings`);
-  await expect(hiring.getByRole('heading', { name: 'Openings', exact: true })).toBeVisible();
+  await expectScreen(
+    hiring,
+    `${hiringOrigin}/organizations/${slug}/openings`,
+    hiring.getByRole('heading', { name: 'Openings', exact: true }),
+  );
   const session = (await (await hiring.request.get(`${hiringOrigin}/api/session`)).json()) as {
     csrfToken: string;
   };

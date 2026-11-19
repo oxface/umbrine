@@ -7,6 +7,7 @@ import { ThemeSwitcher } from './ThemeSwitcher';
 import type { ContentLayout } from './content-layout';
 import { TooltipProvider } from '@umbrine/ui/components/tooltip';
 import { ContextHelp } from './help';
+import { useInitialQueryCount } from './portal-readiness';
 
 export function AppShell({
   brand,
@@ -30,6 +31,7 @@ export function AppShell({
   contentLayout?: ContentLayout;
 }) {
   const { t } = useTranslation('common');
+  const initialQueries = useInitialQueryCount();
   const route = useRouterState({
     select: (state) => ({
       busy: state.isLoading || state.status === 'pending',
@@ -69,7 +71,9 @@ export function AppShell({
           className="app-shell__content"
           data-layout={contentLayout}
           data-route={route.resolved}
-          aria-busy={route.busy}
+          data-route-state={route.busy ? 'pending' : 'settled'}
+          data-pending-queries={initialQueries}
+          aria-busy={route.busy || initialQueries > 0}
         >
           {children}
         </main>

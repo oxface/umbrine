@@ -1,5 +1,6 @@
-import { expectScreen } from '../readiness';
-import { expect, test } from '@playwright/test';
+import { createOrganization } from '../organizations';
+import { expectScreen, expectSaved } from '../readiness';
+import { expect, test } from '../fixtures';
 import { mkdir } from 'node:fs/promises';
 import { hiringOrigin } from '../environment';
 import { register } from '../identity';
@@ -19,10 +20,7 @@ test('Interview content authors reusable questions and exercises with private du
   const username = `content-owner-${stamp}`;
   await page.goto('/');
   await register(page, username);
-  await page.getByLabel('Organization name', { exact: true }).fill(`Content ${stamp}`);
-  await page.getByRole('button', { name: 'Create organization', exact: true }).click();
-  await expect(page.getByRole('heading', { name: `Content ${stamp}`, exact: true })).toBeVisible();
-  const slug = new URL(page.url()).pathname.split('/').at(-1)!;
+  const slug = await createOrganization(page, `Content ${stamp}`);
   await page.getByRole('tab', { name: 'Permissions', exact: true }).click();
   await page.getByRole('button', { name: 'New role', exact: true }).click();
   const role = page.getByRole('dialog', { name: 'New role', exact: true });
@@ -42,9 +40,11 @@ test('Interview content authors reusable questions and exercises with private du
   const hiring = await context.newPage();
   const libraryUrl = `${hiringOrigin}/organizations/${slug}/interview-content/all`;
   await hiring.goto(libraryUrl);
-  await expect(
+  await expectScreen(
+    hiring,
+    libraryUrl,
     hiring.getByRole('heading', { name: 'Interview content', exact: true }),
-  ).toBeVisible();
+  );
   const session = (await (await hiring.request.get(`${hiringOrigin}/api/session`)).json()) as {
     csrfToken: string;
   };
@@ -105,7 +105,7 @@ test('Interview content authors reusable questions and exercises with private du
   await hiring.getByRole('option', { name: /Revision 1/ }).click();
   await definition.getByRole('combobox', { name: 'Add guidance for a level', exact: true }).click();
   await hiring.getByRole('option', { name: 'Advanced discussion', exact: true }).click();
-  await expect(definition.getByRole('status').filter({ hasText: 'Draft saved' })).toBeVisible();
+  await expectSaved(definition);
   const itemSlug = new URL(hiring.url()).pathname.split('/').filter(Boolean).at(-1)!;
   const getItem = async () =>
     (await (

@@ -6,7 +6,7 @@ export default defineConfig({
   testDir: './tests/e2e',
   globalSetup: './tests/e2e/verify-environment.ts',
   timeout: 60_000,
-  expect: { timeout: 5_000 },
+  expect: { timeout: transitionTimeout },
   fullyParallel: false,
   workers: 1,
   forbidOnly: true,

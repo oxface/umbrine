@@ -1,6 +1,7 @@
-import { expectScreen, openPopup } from '../readiness';
+import { createOrganization } from '../organizations';
+import { expectScreen, openPopup, expectSaved } from '../readiness';
 import { hiringOrigin } from '../environment';
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../fixtures';
 import { mkdir } from 'node:fs/promises';
 import { register } from '../identity';
 import { fundOrganization } from '../workforce';
@@ -16,10 +17,7 @@ test('Hiring criterion authoring, private checkpoint resumption, explicit applic
   const username = `criterion-owner-${stamp}`;
   await page.goto('/');
   await register(page, username);
-  await page.getByLabel('Organization name', { exact: true }).fill(`Hiring ${stamp}`);
-  await page.getByRole('button', { name: 'Create organization', exact: true }).click();
-  await expect(page.getByRole('heading', { name: `Hiring ${stamp}`, exact: true })).toBeVisible();
-  const slug = new URL(page.url()).pathname.split('/').at(-1)!;
+  const slug = await createOrganization(page, `Hiring ${stamp}`);
   await page.getByRole('tab', { name: 'Permissions', exact: true }).click();
   await page.getByRole('button', { name: 'New role', exact: true }).click();
   const role = page.getByRole('dialog', { name: 'New role', exact: true });
@@ -79,7 +77,7 @@ test('Hiring criterion authoring, private checkpoint resumption, explicit applic
   } finally {
     releaseSave();
   }
-  await expect(definition.getByRole('status').filter({ hasText: 'Draft saved' })).toBeVisible();
+  await expectSaved(definition);
   await hiring.reload();
   await expect(definition.getByLabel('Background notes', { exact: true })).toHaveValue(
     'Use .NET 8. Assess observable HTTP API behavior.',
@@ -298,14 +296,18 @@ test('Hiring criterion authoring, private checkpoint resumption, explicit applic
   await hiring.getByRole('link', { name: 'Back to current criterion', exact: true }).click();
   await hiring.getByRole('button', { name: 'Start new revision', exact: true }).click();
   await definition.getByLabel('Criterion name', { exact: true }).fill('HTTP APIs revision two');
-  await expect(definition.getByRole('status').filter({ hasText: 'Draft saved' })).toBeVisible();
+  await expectSaved(definition);
   await hiring.getByRole('tab', { name: 'History', exact: true }).click();
   await expect(hiring.getByRole('region', { name: 'History', exact: true })).toContainText(
     'AI proposal applied to draft',
   );
   await expect(hiring.getByRole('button', { name: /Saved revision 2:/ }).first()).toBeVisible();
   await hiring.goto(`${criterionUrl}/revisions/1`);
-  await expect(hiring.getByRole('heading', { name: 'Human HTTP APIs', exact: true })).toBeVisible();
+  await expectScreen(
+    hiring,
+    `${criterionUrl}/revisions/1`,
+    hiring.getByRole('heading', { name: 'Human HTTP APIs', exact: true }),
+  );
 
   // Seed only this journey's own disposable organization, using the authenticated HTTP boundary.
   for (let index = 0; index < 26; index++) {

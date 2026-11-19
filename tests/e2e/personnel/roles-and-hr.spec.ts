@@ -1,5 +1,7 @@
+import { expectSaved } from '../readiness';
+import { createOrganization } from '../organizations';
 import { personnelOrigin } from '../environment';
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../fixtures';
 import { mkdir } from 'node:fs/promises';
 import { register } from '../identity';
 
@@ -14,10 +16,7 @@ test('organization roles and separate responsible-HR assignment across both port
   const organizationName = `Responsibility ${stamp}`;
   await page.goto('/');
   await register(page, username);
-  await page.getByLabel('Organization name', { exact: true }).fill(organizationName);
-  await page.getByRole('button', { name: 'Create organization', exact: true }).click();
-  await expect(page.getByRole('heading', { name: organizationName, exact: true })).toBeVisible();
-  const slug = new URL(page.url()).pathname.split('/').at(-1)!;
+  const slug = await createOrganization(page, organizationName);
   await page.getByRole('tab', { name: 'Permissions', exact: true }).click();
   await expect(page.getByRole('tab', { name: 'Roles', exact: true })).toHaveAttribute(
     'aria-selected',
@@ -93,7 +92,7 @@ test('organization roles and separate responsible-HR assignment across both port
   await personnel.goto(`${personnelOrigin}/organizations/${slug}/people`);
   await personnel.getByRole('button', { name: 'New person draft', exact: true }).click();
   await personnel.getByLabel('Display name', { exact: true }).fill('Riley Responsibility');
-  await expect(personnel.getByRole('status').filter({ hasText: 'Draft saved' })).toBeVisible();
+  await expectSaved(personnel);
   await personnel.getByRole('button', { name: 'Apply profile', exact: true }).click();
   await expect(
     personnel.getByRole('heading', { name: 'Riley Responsibility', exact: true }),

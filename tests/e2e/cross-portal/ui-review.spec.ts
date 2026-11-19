@@ -1,5 +1,6 @@
-import { expectAddress, openPopup } from '../readiness';
-import { expect, test } from '@playwright/test';
+import { createOrganization } from '../organizations';
+import { expectAddress, openPopup, expectSaved } from '../readiness';
+import { expect, test } from '../fixtures';
 import { mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { register } from '../identity';
@@ -28,9 +29,7 @@ test('record tabs, shared history, app discovery and compact mobile account cont
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto('/');
   await register(page, `ui-review-${Date.now()}`);
-  await page.getByLabel('Organization name', { exact: true }).fill('Aster Studio');
-  await page.getByRole('button', { name: 'Create organization', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Aster Studio', exact: true })).toBeVisible();
+  await createOrganization(page, 'Aster Studio');
   await expect(page.getByRole('tab', { name: 'General', exact: true })).toHaveAttribute(
     'aria-selected',
     'true',
@@ -71,7 +70,7 @@ test('record tabs, shared history, app discovery and compact mobile account cont
   await page.getByRole('button', { name: 'New person draft', exact: true }).click();
   await page.getByLabel('Display name', { exact: true }).fill('Riley Example');
   await page.getByLabel('Contact email (optional)', { exact: true }).fill('riley@example.test');
-  await expect(page.getByRole('status').filter({ hasText: 'Draft saved' })).toBeVisible();
+  await expectSaved(page);
   await page.getByRole('tab', { name: 'History', exact: true }).click();
   await expect(page.getByRole('region', { name: 'Person history', exact: true })).toBeVisible();
   await page.getByRole('tab', { name: 'Profile', exact: true }).click();

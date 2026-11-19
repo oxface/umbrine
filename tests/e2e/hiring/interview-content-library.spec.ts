@@ -1,5 +1,6 @@
+import { createOrganization } from '../organizations';
 import { expectAddress, expectScreen } from '../readiness';
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../fixtures';
 import { mkdir } from 'node:fs/promises';
 import { hiringOrigin } from '../environment';
 import { register } from '../identity';
@@ -21,10 +22,7 @@ test('Criterion content library creates reviewed batches, remembers personal exc
   const username = `library-owner-${stamp}`;
   await page.goto('/');
   await register(page, username);
-  await page.getByLabel('Organization name', { exact: true }).fill(`Library ${stamp}`);
-  await page.getByRole('button', { name: 'Create organization', exact: true }).click();
-  await expect(page.getByRole('heading', { name: `Library ${stamp}`, exact: true })).toBeVisible();
-  const slug = new URL(page.url()).pathname.split('/').at(-1)!;
+  const slug = await createOrganization(page, `Library ${stamp}`);
   await page.getByRole('tab', { name: 'Permissions', exact: true }).click();
   await page.getByRole('button', { name: 'New role', exact: true }).click();
   const role = page.getByRole('dialog', { name: 'New role', exact: true });
@@ -44,9 +42,11 @@ test('Criterion content library creates reviewed batches, remembers personal exc
   const hiring = await context.newPage();
   const libraryUrl = `${hiringOrigin}/organizations/${slug}/interview-content`;
   await hiring.goto(libraryUrl);
-  await expect(
+  await expectScreen(
+    hiring,
+    libraryUrl,
     hiring.getByRole('heading', { name: 'Interview content', exact: true }),
-  ).toBeVisible();
+  );
   const session = (await (await hiring.request.get(`${hiringOrigin}/api/session`)).json()) as {
     csrfToken: string;
   };

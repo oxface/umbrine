@@ -1,5 +1,5 @@
 import { transitionTimeout } from '../timeouts';
-import { test, expect, type APIResponse, type Locator } from '@playwright/test';
+import { newAppContext, test, expect, type APIResponse, type Locator } from '../fixtures';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { readFile, rm } from 'node:fs/promises';
@@ -44,7 +44,7 @@ test('Planning assistants keep baseline suggestions provisional, selectively add
       sessions: Record<string, { path: string }>;
     };
     await fundOrganization(browser, ready.organizationSlug);
-    const context = await browser.newContext({
+    const context = await newAppContext(browser, {
       storageState: ready.sessions.maintainer.path,
       ignoreHTTPSErrors: true,
       viewport: { width: 1440, height: 1000 },
