@@ -13,6 +13,9 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as AuthenticatedOrganizationsOrganizationSlugPeopleIndexRouteImport } from './routes/_authenticated/organizations/$organizationSlug/people/index'
 import { Route as AuthenticatedOrganizationsOrganizationSlugPeoplePersonSlugRouteImport } from './routes/_authenticated/organizations/$organizationSlug/people/$personSlug'
+import { Route as AuthenticatedOrganizationsOrganizationSlugProbationIndexRouteImport } from './routes/_authenticated/organizations/$organizationSlug/probation/index'
+import { Route as AuthenticatedOrganizationsOrganizationSlugProbationCaseIdRouteImport } from './routes/_authenticated/organizations/$organizationSlug/probation/$caseId'
+import { Route as AuthenticatedOrganizationsOrganizationSlugProbationPresetsRouteImport } from './routes/_authenticated/organizations/$organizationSlug/probation/presets'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -35,41 +38,77 @@ const AuthenticatedOrganizationsOrganizationSlugPeoplePersonSlugRoute =
     path: '/organizations/$organizationSlug/people/$personSlug',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedOrganizationsOrganizationSlugProbationIndexRoute =
+  AuthenticatedOrganizationsOrganizationSlugProbationIndexRouteImport.update({
+    id: '/organizations/$organizationSlug/probation/',
+    path: '/organizations/$organizationSlug/probation/',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedOrganizationsOrganizationSlugProbationCaseIdRoute =
+  AuthenticatedOrganizationsOrganizationSlugProbationCaseIdRouteImport.update({
+    id: '/organizations/$organizationSlug/probation/$caseId',
+    path: '/organizations/$organizationSlug/probation/$caseId',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedOrganizationsOrganizationSlugProbationPresetsRoute =
+  AuthenticatedOrganizationsOrganizationSlugProbationPresetsRouteImport.update({
+    id: '/organizations/$organizationSlug/probation/presets',
+    path: '/organizations/$organizationSlug/probation/presets',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/organizations/$organizationSlug/people/$personSlug': typeof AuthenticatedOrganizationsOrganizationSlugPeoplePersonSlugRoute
+  '/organizations/$organizationSlug/probation/$caseId': typeof AuthenticatedOrganizationsOrganizationSlugProbationCaseIdRoute
+  '/organizations/$organizationSlug/probation/presets': typeof AuthenticatedOrganizationsOrganizationSlugProbationPresetsRoute
   '/organizations/$organizationSlug/people/': typeof AuthenticatedOrganizationsOrganizationSlugPeopleIndexRoute
+  '/organizations/$organizationSlug/probation/': typeof AuthenticatedOrganizationsOrganizationSlugProbationIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/organizations/$organizationSlug/people/$personSlug': typeof AuthenticatedOrganizationsOrganizationSlugPeoplePersonSlugRoute
+  '/organizations/$organizationSlug/probation/$caseId': typeof AuthenticatedOrganizationsOrganizationSlugProbationCaseIdRoute
+  '/organizations/$organizationSlug/probation/presets': typeof AuthenticatedOrganizationsOrganizationSlugProbationPresetsRoute
   '/organizations/$organizationSlug/people': typeof AuthenticatedOrganizationsOrganizationSlugPeopleIndexRoute
+  '/organizations/$organizationSlug/probation': typeof AuthenticatedOrganizationsOrganizationSlugProbationIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteWithChildren
   '/_authenticated/organizations/$organizationSlug/people/$personSlug': typeof AuthenticatedOrganizationsOrganizationSlugPeoplePersonSlugRoute
+  '/_authenticated/organizations/$organizationSlug/probation/$caseId': typeof AuthenticatedOrganizationsOrganizationSlugProbationCaseIdRoute
+  '/_authenticated/organizations/$organizationSlug/probation/presets': typeof AuthenticatedOrganizationsOrganizationSlugProbationPresetsRoute
   '/_authenticated/organizations/$organizationSlug/people/': typeof AuthenticatedOrganizationsOrganizationSlugPeopleIndexRoute
+  '/_authenticated/organizations/$organizationSlug/probation/': typeof AuthenticatedOrganizationsOrganizationSlugProbationIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/organizations/$organizationSlug/people/$personSlug'
+    | '/organizations/$organizationSlug/probation/$caseId'
+    | '/organizations/$organizationSlug/probation/presets'
     | '/organizations/$organizationSlug/people/'
+    | '/organizations/$organizationSlug/probation/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/organizations/$organizationSlug/people/$personSlug'
+    | '/organizations/$organizationSlug/probation/$caseId'
+    | '/organizations/$organizationSlug/probation/presets'
     | '/organizations/$organizationSlug/people'
+    | '/organizations/$organizationSlug/probation'
   id:
     | '__root__'
     | '/'
     | '/_authenticated'
     | '/_authenticated/organizations/$organizationSlug/people/$personSlug'
+    | '/_authenticated/organizations/$organizationSlug/probation/$caseId'
+    | '/_authenticated/organizations/$organizationSlug/probation/presets'
     | '/_authenticated/organizations/$organizationSlug/people/'
+    | '/_authenticated/organizations/$organizationSlug/probation/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -107,19 +146,49 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedOrganizationsOrganizationSlugPeoplePersonSlugRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/organizations/$organizationSlug/probation/': {
+      id: '/_authenticated/organizations/$organizationSlug/probation/'
+      path: '/organizations/$organizationSlug/probation'
+      fullPath: '/organizations/$organizationSlug/probation/'
+      preLoaderRoute: typeof AuthenticatedOrganizationsOrganizationSlugProbationIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/organizations/$organizationSlug/probation/$caseId': {
+      id: '/_authenticated/organizations/$organizationSlug/probation/$caseId'
+      path: '/organizations/$organizationSlug/probation/$caseId'
+      fullPath: '/organizations/$organizationSlug/probation/$caseId'
+      preLoaderRoute: typeof AuthenticatedOrganizationsOrganizationSlugProbationCaseIdRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/organizations/$organizationSlug/probation/presets': {
+      id: '/_authenticated/organizations/$organizationSlug/probation/presets'
+      path: '/organizations/$organizationSlug/probation/presets'
+      fullPath: '/organizations/$organizationSlug/probation/presets'
+      preLoaderRoute: typeof AuthenticatedOrganizationsOrganizationSlugProbationPresetsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
   }
 }
 
 interface AuthenticatedRouteChildren {
   AuthenticatedOrganizationsOrganizationSlugPeoplePersonSlugRoute: typeof AuthenticatedOrganizationsOrganizationSlugPeoplePersonSlugRoute
+  AuthenticatedOrganizationsOrganizationSlugProbationCaseIdRoute: typeof AuthenticatedOrganizationsOrganizationSlugProbationCaseIdRoute
+  AuthenticatedOrganizationsOrganizationSlugProbationPresetsRoute: typeof AuthenticatedOrganizationsOrganizationSlugProbationPresetsRoute
   AuthenticatedOrganizationsOrganizationSlugPeopleIndexRoute: typeof AuthenticatedOrganizationsOrganizationSlugPeopleIndexRoute
+  AuthenticatedOrganizationsOrganizationSlugProbationIndexRoute: typeof AuthenticatedOrganizationsOrganizationSlugProbationIndexRoute
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedOrganizationsOrganizationSlugPeoplePersonSlugRoute:
     AuthenticatedOrganizationsOrganizationSlugPeoplePersonSlugRoute,
+  AuthenticatedOrganizationsOrganizationSlugProbationCaseIdRoute:
+    AuthenticatedOrganizationsOrganizationSlugProbationCaseIdRoute,
+  AuthenticatedOrganizationsOrganizationSlugProbationPresetsRoute:
+    AuthenticatedOrganizationsOrganizationSlugProbationPresetsRoute,
   AuthenticatedOrganizationsOrganizationSlugPeopleIndexRoute:
     AuthenticatedOrganizationsOrganizationSlugPeopleIndexRoute,
+  AuthenticatedOrganizationsOrganizationSlugProbationIndexRoute:
+    AuthenticatedOrganizationsOrganizationSlugProbationIndexRoute,
 }
 
 const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(

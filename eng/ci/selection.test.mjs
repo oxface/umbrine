@@ -86,7 +86,7 @@ void test('Nx selects complete dependent journey projects and the common baselin
   for (const [portal, expected] of Object.entries({
     personnel: ['common', 'cross-portal', 'growth', 'help', 'personnel'],
     hiring: ['common', 'cross-portal', 'help', 'hiring'],
-    growth: ['common', 'growth', 'help'],
+    growth: ['common', 'growth', 'help', 'personnel'],
     help: ['common', 'growth', 'help'],
   })) {
     const plan = select([`apps/${portal}/src/features/changed.tsx`]);
@@ -105,7 +105,14 @@ void test('Nx selects complete dependent journey projects and the common baselin
 
 void test('shared package and generated-route changes use native transitive consumers', () => {
   const assistant = select(['packages/assistant/src/AssistantTimeline.tsx']);
-  assert.deepEqual(groupNames(assistant), ['common', 'cross-portal', 'growth', 'help', 'hiring']);
+  assert.deepEqual(groupNames(assistant), [
+    'common',
+    'cross-portal',
+    'growth',
+    'help',
+    'hiring',
+    'personnel',
+  ]);
   assert.equal(assistant.backend, false);
   const generated = select(['apps/help/src/routeTree.gen.ts']);
   assert.deepEqual(generated.webChecks, ['@umbrine/help']);

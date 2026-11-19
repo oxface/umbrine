@@ -15,6 +15,7 @@ internal sealed class PerformanceReview
     public string Title { get; set; } = "";
     public string Reason { get; set; } = "";
     public bool IsPartial { get; set; }
+    public bool EmployeePreparationPrivate { get; set; }
     public DateOnly? DueOn { get; set; }
     public JsonDocument? ExperiencePolicy { get; set; }
     public JsonDocument? CurrentProfile { get; set; }

@@ -129,7 +129,10 @@ Bounded live coverage evaluations and judge calibration exercise written-support
 not establish the usefulness of every assistant workflow. Real-company acceptance remains pending.
 
 Employee review requests, recurrence/reminder delivery, broader Employee inbox integration,
-project ingestion, independent confirmation of historical starting levels and
-Personnel probation decisions retain their separate scope. Approved closure dates are retained for
+project ingestion and independent confirmation of historical starting levels remain separate.
+[Personnel probation](../personnel/03-probation-implementation.md) prepares one ordinary supporting
+draft using Growth's preparation validation. Its later actions use the existing workspace and
+permissions. Personnel reads the matching review's lifecycle state to admit a separate HR decision.
+Approved closure dates are retained for
 future recurrence. Migrations are module-owned; fresh disposable-database checks do not apply them
 to a running persistent developer database.

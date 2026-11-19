@@ -33,9 +33,10 @@ Independent confirmation of historical starting ratings remains a separate short
 implemented full/partial PPR path. Joint cancellation of agreed objectives also remains pending.
 
 The wider first-use release additionally requires employee review requests, recurrence/reminder
-and notification delivery, the cross-module Employee inbox, advisory assessor capabilities and
-Personnel probation cases/presets/outcomes. Probation uses the existing review workflow; it is not
-a second assessment engine. Target-profile/tag authoring assistance also remains undelivered;
+and notification delivery, the cross-module Employee inbox and advisory assessor capabilities.
+[Personnel probation](../personnel/03-probation-implementation.md) supports presets, employee
+participation, extensions, cancellation and a separate outcome informed by an ordinary Growth
+review. Founder and mentee acceptance is pending. Target-profile/tag authoring assistance remains undelivered;
 manual authoring is available. Framework spreadsheet imports remain outside v1.
 
 The delivered development-to-review loop is available for real-life use without waiting for

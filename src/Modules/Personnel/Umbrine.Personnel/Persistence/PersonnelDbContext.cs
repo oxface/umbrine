@@ -16,6 +16,9 @@ public sealed class PersonnelDbContext(
     internal DbSet<PersonRow> People => Set<PersonRow>();
     internal DbSet<PersonRoleAssignmentRow> RoleAssignments => Set<PersonRoleAssignmentRow>();
 
+    internal DbSet<ProbationCaseRow> ProbationCases => Set<ProbationCaseRow>();
+    internal DbSet<ProbationPresetRow> ProbationPresets => Set<ProbationPresetRow>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema("personnel");
@@ -30,6 +33,21 @@ public sealed class PersonnelDbContext(
             );
         modelBuilder
             .Entity<PersonRow>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder.ConfigureProbation(() => RequiredOrganization);
+        modelBuilder
+            .Entity<ProbationCaseRow>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<ProbationPresetRow>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,

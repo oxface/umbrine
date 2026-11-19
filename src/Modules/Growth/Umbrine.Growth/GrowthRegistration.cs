@@ -67,6 +67,9 @@ public static class GrowthRegistration
         services.AddScoped<IPerformanceReviews>(provider =>
             provider.GetRequiredService<PerformanceReviews.PerformanceReviews>()
         );
+        services.AddScoped<ISupportingPerformanceReviews>(provider =>
+            provider.GetRequiredService<PerformanceReviews.PerformanceReviews>()
+        );
         services.AddScoped<IConfirmedSkillLevels>(provider =>
             provider.GetRequiredService<PerformanceReviews.PerformanceReviews>()
         );
