@@ -21,6 +21,10 @@ public static class PersonnelDatabaseSetup
             """
             GRANT USAGE ON SCHEMA personnel TO umbrine_customer;
             GRANT SELECT, INSERT, UPDATE ON personnel.people, personnel.role_assignments TO umbrine_customer;
+            GRANT SELECT, INSERT, UPDATE ON personnel.probation_presets, personnel.probation_cases TO umbrine_customer;
+            GRANT SELECT, INSERT, UPDATE, DELETE ON
+                personnel.probation_preset_check_ins, personnel.probation_preset_stages,
+                personnel.probation_case_check_ins, personnel.probation_case_stages TO umbrine_customer;
             GRANT SELECT, INSERT ON personnel.history TO umbrine_customer;
             """,
             connection

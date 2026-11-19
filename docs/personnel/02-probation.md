@@ -12,6 +12,13 @@ The founder's company uses a three-month probation period for new employees at e
 
 Unsuccessful probation normally leads to ending the company relationship in that company. Personnel records the explicit relationship decision. The duration, all-level applicability, full-assessment scope and outcome policy describe this company; they are not universal Umbrine constants.
 
+## Delivered workflow
+
+Open **Probation** from the Personnel navigation. Employees see cases for their current linked
+person record. Assigned HR see the cases for which they hold a probation permission. The
+[implementation guide](03-probation-implementation.md) describes the permission and review handoff
+details. The founder and mentee walkthrough remains open for business acceptance.
+
 ## Reusable setup
 
 Use a reusable, organization-configured probation preset that prepares an ordinary Growth performance review. Keep the probation case and relationship decision in Personnel.
@@ -41,6 +48,10 @@ A person with probation-decision permission who is also [assigned HR responsibil
 
 Approval of a supporting Growth performance review does not itself grant authority to decide the Personnel probation outcome. The assessment and probation decision retain their separate ownership and permissions.
 
+If Growth cancels a supporting review while the probation case is active, assigned HR can
+prepare a replacement. The cancelled review and its history remain in Growth. This first workflow
+uses an approved supporting review before HR records the probation outcome.
+
 ## Extensions
 
 Authorized HR assigned to the employee can extend an active probation with a recorded reason and revised end date. Continue the same probation case, preserving the original dates and subsequent changes in its history.
@@ -68,9 +79,15 @@ This business acceptance example uses [Alex, Morgan and Casey](../growth/02-firs
 
 ## Evidence and open questions
 
-[Primary-source research, checked 16 October 2026](02-probation.md), supports dated probation reviews and reuse of configurable performance-review templates. It does not establish exhaustive all-skills assessment at every seniority as a universal practice.
+Research checked 16 October 2026 supports dated probation reviews and reuse of configurable performance-review templates. It does not establish exhaustive all-skills assessment at every seniority as a universal practice.
 
-Preset maintenance/publication authority, exact defaults and overrides, checkpoints, detailed decision/extension/cancellation permissions, case/review scheduling and coordination, and backend contracts require focused discussion. Probation is a [required first-release journey](../release-scope.md#agreed-core-workflows); detailed business completion checks remain under review.
+The walkthrough still needs the founder's actual preset, published role profile and check-in plan,
+current employee account link, mentor and HR assignments, and the corresponding Growth and Personnel
+permissions. Use real permitted rollback evidence, review the suggestions produced with the
+organization's provider, and confirm that the shared dates, outcome and extension or cancellation
+reasons are appropriate for the mentee. Use disposable parallel cases for destructive walkthrough
+branches. Probation is a [required first-release journey](../release-scope.md#agreed-core-workflows).
+Reminder delivery and Hiring handoff remain separate.
 
 ## External references
 

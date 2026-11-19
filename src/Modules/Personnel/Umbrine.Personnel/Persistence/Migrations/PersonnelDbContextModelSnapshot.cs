@@ -22,7 +22,7 @@ namespace Umbrine.Personnel.Persistence.Migrations
                 .HasDefaultSchema("personnel")
                 .HasAnnotation("Gloaming:Requires:audit", true)
                 .HasAnnotation("Gloaming:Requires:tenant-ownership", true)
-                .HasAnnotation("ProductVersion", "10.0.13")
+                .HasAnnotation("ProductVersion", "10.0.14")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -233,6 +233,290 @@ namespace Umbrine.Personnel.Persistence.Migrations
                         .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
                 });
 
+            modelBuilder.Entity("Umbrine.Personnel.Persistence.ProbationCaseRow", b =>
+                {
+                    b.Property<Guid>("OrganizationId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ApproverUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ConsolidatorUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("EndOn")
+                        .HasColumnType("date");
+
+                    b.Property<string>("HrNotes")
+                        .IsRequired()
+                        .HasMaxLength(8000)
+                        .HasColumnType("character varying(8000)");
+
+                    b.Property<Guid?>("MentorUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("OriginalEndOn")
+                        .HasColumnType("date");
+
+                    b.Property<int?>("Outcome")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("PersonId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PresetId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("StartOn")
+                        .HasColumnType("date");
+
+                    b.Property<int>("State")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("SupportingReviewId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Plan", "Umbrine.Personnel.Persistence.ProbationCaseRow.Plan#ProbationPlanRow", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<int>("DueOffsetDays")
+                                .HasColumnType("integer");
+
+                            b1.Property<string>("Expectations")
+                                .IsRequired()
+                                .HasMaxLength(8000)
+                                .HasColumnType("character varying(8000)");
+
+                            b1.Property<int>("PreparationLeadDays")
+                                .HasColumnType("integer");
+
+                            b1.Property<int?>("ProfileRevision")
+                                .HasColumnType("integer");
+
+                            b1.Property<string>("ProfileSlug")
+                                .HasColumnType("text");
+
+                            b1.Property<int>("Scope")
+                                .HasColumnType("integer");
+                        });
+
+                    b.HasKey("OrganizationId", "Id");
+
+                    b.HasIndex("OrganizationId", "PersonId")
+                        .IsUnique()
+                        .HasFilter("\"State\" = 1");
+
+                    b.HasIndex("OrganizationId", "PresetId");
+
+                    b.HasIndex("OrganizationId", "PersonId", "StartOn");
+
+                    b.ToTable("probation_cases", "personnel");
+
+                    b
+                        .HasAnnotation("Gloaming:TenantContextMember", "Umbrine.Personnel.Persistence.PersonnelDbContext, Umbrine.Personnel, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null|Property|RequiredOrganization")
+                        .HasAnnotation("Gloaming:TenantOwnershipFilter", "OrganizationScope")
+                        .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
+                });
+
+            modelBuilder.Entity("Umbrine.Personnel.Persistence.ProbationCheckInRow<Umbrine.Personnel.Persistence.ProbationCaseRow>", b =>
+                {
+                    b.Property<Guid>("OrganizationId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Day")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
+
+                    b.HasKey("OrganizationId", "OwnerId", "Id");
+
+                    b.ToTable("probation_case_check_ins", "personnel");
+
+                    b
+                        .HasAnnotation("Gloaming:TenantContextMember", "Umbrine.Personnel.Persistence.PersonnelDbContext, Umbrine.Personnel, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null|Property|RequiredOrganization")
+                        .HasAnnotation("Gloaming:TenantOwnershipFilter", "OrganizationScope")
+                        .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
+                });
+
+            modelBuilder.Entity("Umbrine.Personnel.Persistence.ProbationCheckInRow<Umbrine.Personnel.Persistence.ProbationPresetRow>", b =>
+                {
+                    b.Property<Guid>("OrganizationId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Day")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
+
+                    b.HasKey("OrganizationId", "OwnerId", "Id");
+
+                    b.ToTable("probation_preset_check_ins", "personnel");
+
+                    b
+                        .HasAnnotation("Gloaming:TenantContextMember", "Umbrine.Personnel.Persistence.PersonnelDbContext, Umbrine.Personnel, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null|Property|RequiredOrganization")
+                        .HasAnnotation("Gloaming:TenantOwnershipFilter", "OrganizationScope")
+                        .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
+                });
+
+            modelBuilder.Entity("Umbrine.Personnel.Persistence.ProbationPresetRow", b =>
+                {
+                    b.Property<Guid>("OrganizationId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("DurationDays")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Plan", "Umbrine.Personnel.Persistence.ProbationPresetRow.Plan#ProbationPlanRow", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<int>("DueOffsetDays")
+                                .HasColumnType("integer");
+
+                            b1.Property<string>("Expectations")
+                                .IsRequired()
+                                .HasMaxLength(8000)
+                                .HasColumnType("character varying(8000)");
+
+                            b1.Property<int>("PreparationLeadDays")
+                                .HasColumnType("integer");
+
+                            b1.Property<int?>("ProfileRevision")
+                                .HasColumnType("integer");
+
+                            b1.Property<string>("ProfileSlug")
+                                .HasColumnType("text");
+
+                            b1.Property<int>("Scope")
+                                .HasColumnType("integer");
+                        });
+
+                    b.HasKey("OrganizationId", "Id");
+
+                    b.HasIndex("OrganizationId", "Name");
+
+                    b.ToTable("probation_presets", "personnel");
+
+                    b
+                        .HasAnnotation("Gloaming:TenantContextMember", "Umbrine.Personnel.Persistence.PersonnelDbContext, Umbrine.Personnel, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null|Property|RequiredOrganization")
+                        .HasAnnotation("Gloaming:TenantOwnershipFilter", "OrganizationScope")
+                        .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
+                });
+
+            modelBuilder.Entity("Umbrine.Personnel.Persistence.ProbationStageRow<Umbrine.Personnel.Persistence.ProbationCaseRow>", b =>
+                {
+                    b.Property<Guid>("OrganizationId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Role")
+                        .HasColumnType("integer");
+
+                    b.HasKey("OrganizationId", "OwnerId", "Id");
+
+                    b.ToTable("probation_case_stages", "personnel");
+
+                    b
+                        .HasAnnotation("Gloaming:TenantContextMember", "Umbrine.Personnel.Persistence.PersonnelDbContext, Umbrine.Personnel, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null|Property|RequiredOrganization")
+                        .HasAnnotation("Gloaming:TenantOwnershipFilter", "OrganizationScope")
+                        .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
+                });
+
+            modelBuilder.Entity("Umbrine.Personnel.Persistence.ProbationStageRow<Umbrine.Personnel.Persistence.ProbationPresetRow>", b =>
+                {
+                    b.Property<Guid>("OrganizationId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Role")
+                        .HasColumnType("integer");
+
+                    b.HasKey("OrganizationId", "OwnerId", "Id");
+
+                    b.ToTable("probation_preset_stages", "personnel");
+
+                    b
+                        .HasAnnotation("Gloaming:TenantContextMember", "Umbrine.Personnel.Persistence.PersonnelDbContext, Umbrine.Personnel, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null|Property|RequiredOrganization")
+                        .HasAnnotation("Gloaming:TenantOwnershipFilter", "OrganizationScope")
+                        .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
+                });
+
             modelBuilder.Entity("Umbrine.Personnel.Persistence.PersonRoleAssignmentRow", b =>
                 {
                     b.HasOne("Umbrine.Personnel.Persistence.PersonRow", null)
@@ -242,9 +526,74 @@ namespace Umbrine.Personnel.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Umbrine.Personnel.Persistence.ProbationCaseRow", b =>
+                {
+                    b.HasOne("Umbrine.Personnel.Persistence.PersonRow", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId", "PersonId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Umbrine.Personnel.Persistence.ProbationPresetRow", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId", "PresetId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Umbrine.Personnel.Persistence.ProbationCheckInRow<Umbrine.Personnel.Persistence.ProbationCaseRow>", b =>
+                {
+                    b.HasOne("Umbrine.Personnel.Persistence.ProbationCaseRow", null)
+                        .WithMany("CheckIns")
+                        .HasForeignKey("OrganizationId", "OwnerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Umbrine.Personnel.Persistence.ProbationCheckInRow<Umbrine.Personnel.Persistence.ProbationPresetRow>", b =>
+                {
+                    b.HasOne("Umbrine.Personnel.Persistence.ProbationPresetRow", null)
+                        .WithMany("CheckIns")
+                        .HasForeignKey("OrganizationId", "OwnerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Umbrine.Personnel.Persistence.ProbationStageRow<Umbrine.Personnel.Persistence.ProbationCaseRow>", b =>
+                {
+                    b.HasOne("Umbrine.Personnel.Persistence.ProbationCaseRow", null)
+                        .WithMany("Stages")
+                        .HasForeignKey("OrganizationId", "OwnerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Umbrine.Personnel.Persistence.ProbationStageRow<Umbrine.Personnel.Persistence.ProbationPresetRow>", b =>
+                {
+                    b.HasOne("Umbrine.Personnel.Persistence.ProbationPresetRow", null)
+                        .WithMany("Stages")
+                        .HasForeignKey("OrganizationId", "OwnerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Umbrine.Personnel.Persistence.PersonRow", b =>
                 {
                     b.Navigation("RoleAssignments");
+                });
+
+            modelBuilder.Entity("Umbrine.Personnel.Persistence.ProbationCaseRow", b =>
+                {
+                    b.Navigation("CheckIns");
+
+                    b.Navigation("Stages");
+                });
+
+            modelBuilder.Entity("Umbrine.Personnel.Persistence.ProbationPresetRow", b =>
+                {
+                    b.Navigation("CheckIns");
+
+                    b.Navigation("Stages");
                 });
 #pragma warning restore 612, 618
         }

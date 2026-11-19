@@ -140,6 +140,16 @@ export function permissionLabel(key: string, locale = i18n.language) {
       return translate(($) => $['permission.growth.roadmap.view-assigned']);
     case 'growth.review.include-sources':
       return translate(($) => $['permission.growth.review.include-sources']);
+    case 'personnel.probation.maintain-presets':
+      return translate(($) => $['permission.personnel.probation.maintain-presets']);
+    case 'personnel.probation.prepare':
+      return translate(($) => $['permission.personnel.probation.prepare']);
+    case 'personnel.probation.decide':
+      return translate(($) => $['permission.personnel.probation.decide']);
+    case 'personnel.probation.extend':
+      return translate(($) => $['permission.personnel.probation.extend']);
+    case 'personnel.probation.cancel':
+      return translate(($) => $['permission.personnel.probation.cancel']);
     case 'growth.review.prepare':
       return translate(($) => $['permission.growth.review.prepare']);
     case 'growth.review.contribute':

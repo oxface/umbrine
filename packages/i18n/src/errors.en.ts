@@ -257,6 +257,22 @@ export default {
   'request.invalid': 'The request payload is invalid.',
   'request.csrf': 'Refresh this page before trying again.',
   'operation.failed': 'The operation could not be completed.',
+  'personnel.probation.not-found': 'This probation record is unavailable.',
+  'personnel.probation.plan-invalid': 'Check the expectations, dates, assessment scope and stages.',
+  'personnel.probation.preset-invalid': 'Enter a preset name and a duration from 1 to 730 days.',
+  'personnel.probation.date-invalid': 'Enter a valid probation date.',
+  'personnel.probation.evidence-invalid': 'Enter a valid HTTP or HTTPS evidence link.',
+  'personnel.probation.profile-empty': 'The published profile has no skill requirements.',
+  'personnel.probation.employee-link-required':
+    'Link the employee’s active account before preparing the self-assessment.',
+  'personnel.probation.mentor-required': 'Choose a mentor for the configured assessment stages.',
+  'personnel.probation.member-unavailable': 'Choose an active member other than the employee.',
+  'personnel.probation.contribution-invalid': 'Enter a comment or an evidence link.',
+  'personnel.probation.reason-required': 'Enter a shared reason of up to 2,000 characters.',
+  'personnel.probation.extension-invalid': 'Choose a date after the current probation end date.',
+  'personnel.probation.outcome-required': 'Choose an outcome and enter your shared decision note.',
+  'personnel.probation.approved-review-required':
+    'Approve the linked Growth review before recording the Personnel outcome.',
   'personnel.person.not-found': 'This person record is unavailable.',
   'organization.name.invalid': 'Enter an organization name of 1–200 characters.',
   'organization.slug.invalid':

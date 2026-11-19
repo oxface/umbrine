@@ -22,7 +22,7 @@ namespace Umbrine.Growth.Persistence.Migrations
                 .HasDefaultSchema("growth")
                 .HasAnnotation("Gloaming:Requires:audit", true)
                 .HasAnnotation("Gloaming:Requires:tenant-ownership", true)
-                .HasAnnotation("ProductVersion", "10.0.13")
+                .HasAnnotation("ProductVersion", "10.0.14")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -1724,6 +1724,9 @@ namespace Umbrine.Growth.Persistence.Migrations
 
                     b.Property<DateOnly?>("DueOn")
                         .HasColumnType("date");
+
+                    b.Property<bool>("EmployeePreparationPrivate")
+                        .HasColumnType("boolean");
 
                     b.Property<JsonDocument>("ExperiencePolicy")
                         .HasColumnType("jsonb");

@@ -26,5 +26,6 @@ internal static class PersonnelEndpoints
         PersonRoleProfileEndpoints.Map(people, writes);
         PersonReadEndpoints.Map(people);
         PersonWriteEndpoints.Map(writes);
+        ProbationEndpoints.Map(organization);
     }
 }

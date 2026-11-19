@@ -4,6 +4,7 @@ using Umbrine.Access.Contracts;
 using Umbrine.Personnel.Contracts;
 using Umbrine.Personnel.Directory;
 using Umbrine.Personnel.Persistence;
+using Umbrine.Personnel.Probation;
 
 namespace Umbrine.Personnel;
 
@@ -18,6 +19,19 @@ public static class PersonnelRegistration
         services.AddSingleton(new BusinessPermissionDefinition(PersonnelPermissions.Manage));
         services.AddSingleton(new BusinessPermissionDefinition(PersonnelPermissions.LinkAccounts));
         services.AddSingleton(new BusinessPermissionDefinition(PersonnelPermissions.AssignHr));
+        foreach (
+            var permission in new[]
+            {
+                ProbationPermissions.MaintainPresets,
+                ProbationPermissions.Prepare,
+                ProbationPermissions.Decide,
+                ProbationPermissions.Extend,
+                ProbationPermissions.Cancel,
+            }
+        )
+            services.AddSingleton(new BusinessPermissionDefinition(permission));
+
+        services.AddScoped<IProbations, Probations>();
         services.AddDbContext<PersonnelDbContext>(options =>
             options.UseNpgsql(
                 connectionString,

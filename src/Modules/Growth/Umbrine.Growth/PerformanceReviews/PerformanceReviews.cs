@@ -29,7 +29,7 @@ internal sealed partial class PerformanceReviews(
     Assistance.ReviewDraftRunner draftRunner,
     Umbrine.Inference.IInferenceChatClients inferenceClients,
     Umbrine.Inference.Allowance.IInferenceAllowance allowance
-) : IPerformanceReviews, IConfirmedSkillLevels
+) : IPerformanceReviews, IConfirmedSkillLevels, ISupportingPerformanceReviews
 {
     private sealed record Admission(
         Guid UserId,
@@ -61,6 +61,10 @@ internal sealed partial class PerformanceReviews(
     {
         var (user, name) = await ActorAsync(cancellationToken);
         var employee = (await people.FindByUserAsync(user, cancellationToken))?.Id == row.PersonId;
+
+        if (employee && row.EmployeePreparationPrivate)
+            throw new AccessDeniedException();
+
         var hr = await responsibilities.IsResponsibleHrAsync(row.PersonId, user, cancellationToken);
         async Task<bool> AllowedAsync(string permission) =>
             await permissions.IsAllowedAsync(permission, cancellationToken);
@@ -182,6 +186,7 @@ internal sealed partial class PerformanceReviews(
         var query = db
             .PerformanceReviews.AsNoTracking()
             .IgnoreAutoIncludes()
+            .Where(row => !row.EmployeePreparationPrivate || row.PersonId != ownPersonId)
             .Where(row =>
                 manageOwn && row.PersonId == ownPersonId
                 || (prepare || cancel) && hrPersonIds.Contains(row.PersonId)
@@ -275,41 +280,12 @@ internal sealed partial class PerformanceReviews(
     )
     {
         var (user, name) = await ActorAsync(cancellationToken);
-        var person =
-            (await people.ListAsync(cancellationToken)).SingleOrDefault(x =>
-                x.Slug == request.PersonSlug && x.IsAvailable
-            ) ?? throw new GrowthNotFoundException();
-        if (
-            !await responsibilities.IsResponsibleHrAsync(person.Id, user, cancellationToken)
-            || !await permissions.IsAllowedAsync(
-                PerformanceReviewPermissions.Prepare,
-                cancellationToken
-            )
-        )
-            throw new AccessDeniedException();
-        var row = new PerformanceReview
-        {
-            OrganizationId = db.RequiredOrganization,
-            Id = Guid.CreateVersion7(clock.GetUtcNow()),
-            PersonId = person.Id,
-            PersonSlug = person.Slug,
-            PersonName = person.DisplayName,
-            Title = $"Performance review · {person.DisplayName}",
-            CreatedAt = clock.GetUtcNow(),
-        };
-        var assignedProfiles = await personProfiles.CurrentAsync(
-            person.Id,
-            DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime),
+        var person = await GetPreparationSubjectAsync(request.PersonSlug, user, cancellationToken);
+        var row = await CreateReviewHeaderAsync(
+            Guid.CreateVersion7(clock.GetUtcNow()),
+            person,
             cancellationToken
         );
-        if (assignedProfiles.Count == 1)
-            row.CurrentProfile = JsonSerializer.SerializeToDocument(
-                new RoleProfileReference(
-                    assignedProfiles[0].Profile.Slug,
-                    assignedProfiles[0].Profile.Revision,
-                    assignedProfiles[0].Profile.Name
-                )
-            );
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         if (person.UserId is { } employeeUser)
         {
@@ -353,6 +329,59 @@ internal sealed partial class PerformanceReviews(
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return await DetailAsync(row, await AdmitAsync(row, cancellationToken), cancellationToken);
+    }
+
+    private async Task<PersonnelDirectoryEntry> GetPreparationSubjectAsync(
+        string personSlug,
+        Guid user,
+        CancellationToken cancellationToken
+    )
+    {
+        var person =
+            (await people.ListAsync(cancellationToken)).SingleOrDefault(x =>
+                x.Slug == personSlug && x.IsAvailable
+            ) ?? throw new GrowthNotFoundException();
+        if (
+            !await responsibilities.IsResponsibleHrAsync(person.Id, user, cancellationToken)
+            || !await permissions.IsAllowedAsync(
+                PerformanceReviewPermissions.Prepare,
+                cancellationToken
+            )
+        )
+            throw new AccessDeniedException();
+        return person;
+    }
+
+    private async Task<PerformanceReview> CreateReviewHeaderAsync(
+        Guid id,
+        PersonnelDirectoryEntry person,
+        CancellationToken cancellationToken
+    )
+    {
+        var row = new PerformanceReview
+        {
+            OrganizationId = db.RequiredOrganization,
+            Id = id,
+            PersonId = person.Id,
+            PersonSlug = person.Slug,
+            PersonName = person.DisplayName,
+            Title = $"Performance review · {person.DisplayName}",
+            CreatedAt = clock.GetUtcNow(),
+        };
+        var assignedProfiles = await personProfiles.CurrentAsync(
+            person.Id,
+            DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime),
+            cancellationToken
+        );
+        if (assignedProfiles.Count == 1)
+            row.CurrentProfile = JsonSerializer.SerializeToDocument(
+                new RoleProfileReference(
+                    assignedProfiles[0].Profile.Slug,
+                    assignedProfiles[0].Profile.Revision,
+                    assignedProfiles[0].Profile.Name
+                )
+            );
+        return row;
     }
 
     private static ReviewSubject Subject(PerformanceReview row) =>
