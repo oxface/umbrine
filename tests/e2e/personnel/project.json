@@ -6,6 +6,7 @@
     "@umbrine/organization",
     "@umbrine/personnel",
     "@umbrine/growth",
+    "@umbrine/hiring",
     "@umbrine/operator"
   ],
   "targets": {
@@ -13,7 +14,7 @@
       "options": {
         "env": {
           "Playwright__Test": "personnel/",
-          "Playwright__Portals": "organization,personnel,growth,operator"
+          "Playwright__Portals": "organization,personnel,growth,hiring,operator"
         }
       }
     }
