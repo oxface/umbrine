@@ -86,7 +86,7 @@ void test('named projects partition the complete inventory and can shard indepen
 void test('Nx selects complete dependent journey projects and the common baseline', () => {
   for (const [portal, expected] of Object.entries({
     personnel: ['common', 'cross-portal', 'growth', 'help', 'personnel'],
-    hiring: ['common', 'cross-portal', 'help', 'hiring'],
+    hiring: ['common', 'cross-portal', 'help', 'hiring', 'personnel'],
     growth: ['common', 'growth', 'help', 'personnel'],
     help: ['common', 'growth', 'help'],
   })) {
