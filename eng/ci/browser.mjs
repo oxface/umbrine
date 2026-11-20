@@ -1,20 +1,25 @@
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
-const { id } = JSON.parse(readFileSync('.artifacts/ci/plan.json', 'utf8'));
+const { id, smokeOnly } = JSON.parse(readFileSync('.artifacts/ci/plan.json', 'utf8'));
 const { CI_PROJECT, CI_SHARD, CI_TEST_LIST } = process.env;
 if (!id || !CI_PROJECT || !CI_SHARD || !CI_TEST_LIST)
   throw new Error('The selected browser batch must provide a plan, project, shard and test list.');
 
+// Leave the hosted runner time to upload diagnostics even if Aspire or the browser hangs.
 const result = spawnSync(
-  'pnpm',
+  'timeout',
   [
+    '--verbose',
+    '--kill-after=30s',
+    smokeOnly ? '15m' : '32m',
+    'pnpm',
     'exec',
     'nx',
     'run',
     `${CI_PROJECT}:batch`,
     '--excludeTaskDependencies',
-    '--outputStyle=static',
+    '--outputStyle=stream',
     '--',
     '--environment',
     `Playwright__TestList=${CI_TEST_LIST}`,

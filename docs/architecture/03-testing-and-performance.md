@@ -188,6 +188,11 @@ AppHost and one Chromium worker. Local verification serializes batches under the
 resource rules. A group can specify `Playwright__Portals` when its journey dependencies are
 known. Aspire still allocates application endpoints and starts the required portals.
 
+The Linux CI launcher streams batch output and limits smoke batch execution to 15 minutes
+and complete batch execution to 32 minutes. A hung process gets 30 seconds to exit after
+termination is requested. The batch fails and the workflow can upload the diagnostics written
+before the timeout.
+
 Local plans accept `--shards-per-group 2` (1 to 16) to split each group further without changing
 coverage. Playwright shards a group's own list, and the matrix records the group and shard together.
 Domain journeys using prepared accounts opt into `UMBRINE_REVIEW_FIXTURE_PORTAL`: real Keycloak
