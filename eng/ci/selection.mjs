@@ -153,14 +153,15 @@ export function selectChecks(
   { paths, event = 'pull_request', suite = 'affected', fallback, shardsPerGroup = 1 },
   repository,
 ) {
-  assert(['affected', 'full', 'smoke'].includes(suite), 'Unknown CI suite');
+  assert(['affected', 'full', 'smoke', 'release'].includes(suite), 'Unknown CI suite');
   assert(
     Number.isInteger(shardsPerGroup) && shardsPerGroup >= 1 && shardsPerGroup <= 16,
     'Shards per group must be an integer from 1 to 16',
   );
   const { root, groups, projects, smokeCases } = repository;
-  const smokeOnly =
-    event === 'pull_request' || (event === 'workflow_dispatch' && suite === 'smoke');
+  const manual = event === 'workflow_dispatch';
+  const smokeOnly = manual && suite === 'smoke';
+  const releaseOnly = manual && suite === 'release';
   const reasons = [];
   const changedPaths = [];
   let backend = false;
@@ -174,8 +175,7 @@ export function selectChecks(
     reasons.push(reason);
   };
   if (fallback) requestFull(fallback);
-  if (event === 'workflow_dispatch' && suite !== 'affected')
-    requestFull(`Explicit ${event} ${suite} coverage`);
+  if (manual && suite !== 'affected') requestFull(`Explicit ${event} ${suite} coverage`);
 
   for (const path of [...new Set(paths)].sort((left, right) => left.localeCompare(right))) {
     assert(
@@ -228,7 +228,8 @@ export function selectChecks(
       ? nx(root, ['show', 'projects', '--affected', '--stdin', '--json'], changedPaths)
       : [],
   );
-  let selectedGroups = groups.filter((group) => full || affected.has(group.name));
+  let selectedGroups =
+    manual && !releaseOnly ? groups.filter((group) => full || affected.has(group.name)) : [];
   if (smokeOnly) {
     assert(smokeCases, 'Smoke coverage requires the Playwright inventory');
     selectedGroups = selectedGroups
@@ -242,15 +243,14 @@ export function selectChecks(
       })
       .filter((group) => group.smokeCases.length > 0);
   }
-  // Browser coverage is a PR gate or a manually requested run.
-  if (event !== 'pull_request' && event !== 'workflow_dispatch') selectedGroups = [];
-
   const webChecks = projects
-    .filter((pkg) => (allWeb || affected.has(pkg.name)) && pkg.targets.check)
+    .filter((pkg) => !releaseOnly && (allWeb || affected.has(pkg.name)) && pkg.targets.check)
     .map((pkg) => pkg.name)
     .sort((left, right) => left.localeCompare(right));
   const webBuilds = projects
-    .filter((pkg) => (allWeb || affected.has(pkg.name)) && pkg.targets.build)
+    .filter(
+      (pkg) => manual && !releaseOnly && (allWeb || affected.has(pkg.name)) && pkg.targets.build,
+    )
     .map((pkg) => pkg.name)
     .sort((left, right) => left.localeCompare(right));
   const testFiles = selectedGroups
@@ -271,7 +271,9 @@ export function selectChecks(
   }
 
   return {
-    backend,
+    backend: manual && !releaseOnly && backend,
+    backendSmoke: !manual && backend,
+    releaseBuild: manual && (backend || testFiles.length > 0),
     webChecks,
     webBuilds,
     testFiles,

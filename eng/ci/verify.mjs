@@ -8,7 +8,7 @@ export function verifyJobs(plan, jobs) {
   assert.equal(jobs.changes?.result, 'success', 'changes must succeed');
   assert.equal(
     jobs.build?.result,
-    plan.backend || plan.testFiles.length ? 'success' : 'skipped',
+    plan.releaseBuild ? 'success' : 'skipped',
     'Selected Release build must succeed',
   );
   assert.equal(jobs.checks?.result, 'success', 'checks must succeed');

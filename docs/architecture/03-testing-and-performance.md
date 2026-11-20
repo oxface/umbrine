@@ -66,7 +66,7 @@ failed or cancelled intervening runs remain in scope. An unavailable lookup, a c
 fallback or a non-ancestor baseline requests full event-eligible coverage. PRs retain their
 PR base; the push selector never substitutes the preceding push's `event.before` value.
 Git's rename detection is disabled for this inventory so moves include the removed and added
-paths. Missing comparison history on a PR selects all smoke cases. The plan artifact records the
+paths. Missing comparison history on a PR selects all fast checks. The plan artifact records the
 comparison, changed paths, reasons, workspace checks, browser selection and batch matrix.
 The job summary shows comparison/counts and any fallback reason; full path-by-path diagnostics
 remain in the downloadable `ci-plan` artifact.
@@ -74,17 +74,18 @@ Use `pnpm ci:plan --base origin/main` locally, or preview a specific change with
 `pnpm ci:plan --path apps/help/src/features/help/content/en/growth/planning.md`.
 Local base comparisons also include staged, unstaged and untracked inputs without changing them.
 
-Pull requests gate on smoke cases from affected journey projects. The **CI** workflow's
-**Run workflow** menu offers full, affected and smoke coverage on demand. Full runs are manual.
+Pull requests and pushes gate on repository checks, affected frontend checks, and Debug
+module-boundary smoke tests for backend changes. Release builds, production frontend bundles
+and hosted journeys run on manual dispatch through **Actions → CI → Run workflow**.
 
 | Changed input | Selected verification |
 | --- | --- |
 | Known human documentation under `docs/`, README or agent instructions | Repository formatting/lint and selector checks; no hosted stack or backend suite |
-| Portal source or Help article Markdown | Nx affected workspace checks/builds and smoke cases using the affected portal UIs |
-| Individual browser spec | Smoke cases in its Nx journey project plus the common baseline |
-| Shared frontend source | Nx affected frontend consumers and their smoke cases |
-| Shared browser helpers | All smoke cases and frontend checks |
-| Backend, migrations, contracts, hosting/portal build configuration, manifests/locks, CI tooling or unknown inputs | Backend checks with Nx-selected suites, full frontend checks and all smoke cases |
+| Portal source or Help article Markdown | Nx affected type checks and frontend unit tests |
+| Individual browser spec | Browser test type check |
+| Shared frontend source | Nx affected consumer type checks and frontend unit tests |
+| Shared browser helpers | Browser test types and all frontend checks |
+| Backend, migrations, contracts, hosting/portal build configuration, manifests/locks, CI tooling or unknown inputs | Debug architecture smoke and all frontend checks |
 
 Each directory under `tests/e2e/` is an ordinary Nx project tagged `type:e2e`. Its `project.json`
 declares portal UI dependencies through `implicitDependencies`; Nx follows their shared-package
@@ -100,14 +101,12 @@ UI-driven setup, including workforce sign-in, does. Backend provider changes sta
 finer runtime ownership is accepted.
 Shared helpers and configuration directly under `tests/e2e/` are inputs to every browser project.
 
-Repository checks always run. Backend selection retains locked restore, serialized Release build,
-generated-client drift, and C# formatting. The CI plan passes its changed paths to Nx to select
-the affected .NET test projects. CI runs deterministic eval fixtures in the native evaluator
-console.
-Portal-only changes skip those backend test suites and run the selected browser batches.
-Frontend checks follow declared workspace dependencies, and global
-inputs select all packages. NuGet/pnpm download caches remain, and deterministic web unit tests
-can use Nx's local task cache.
+Repository checks always run. Automatic backend smoke builds the architecture test project
+and its module references in Debug, then runs the existing boundary tests without Aspire.
+Manual backend verification retains locked restore, the serialized Release build, generated-client
+drift checks, C# formatting, and the selected .NET and deterministic evaluation suites.
+Frontend checks follow declared workspace dependencies, and global inputs select all packages.
+NuGet/pnpm download caches remain, and deterministic web unit tests can use Nx's local task cache.
 
 Nx runs the existing frontend package scripts through `pnpm check:web`, `pnpm build:web` and
 the CI web runner. Frontend target discovery is scoped to `apps/` and `packages/`; it cannot
@@ -134,9 +133,9 @@ install and Nx discovery in each CI graph execution job: test-project detection 
 Frontend-only changes still skip backend build/test suites, while their graph discovery needs
 the .NET SDK and restore. Aspire continues to own runtime resources, readiness, endpoints and cleanup.
 
-CI builds Release binaries once per workflow run when backend checks or browser journeys are
-selected. Backend coverage builds the full solution; browser-only coverage builds the AppHost test
-project and its dependencies. Checks and browser jobs restore that run's artifact and execute native
+Manual CI builds Release binaries once per selected run. Backend coverage builds the full solution.
+Browser-only coverage builds the AppHost test project and its dependencies. Checks and browser
+jobs restore that run's artifact and execute native
 commands with `--no-build`. The archive contains project `bin/Release` and `obj` directories and
 generated OpenAPI documents needed for the client drift check; tar
 preserves executable permissions and links. Official GitHub artifact actions transfer the archive
@@ -152,10 +151,9 @@ Build artifacts are retained for one day and shared only within their producing 
 Nx result caching stays local; this handoff does not replay test outcomes or transfer `.nx` caches.
 
 `eng/ci/selection.mjs` owns CI selection policy. Nx selects affected journey projects, and native
-Playwright discovery identifies the cases tagged `@smoke`. The planner writes exact smoke case
-selectors for PRs and complete file selectors for manual `full` or `affected` runs. Backend
-changes trigger smoke coverage across every project that has smoke cases, while Nx scopes the
-.NET test projects separately.
+Playwright discovery identifies the cases tagged `@smoke`. The planner writes exact case
+selectors for manual `smoke` runs and complete file selectors for manual `full` or `affected`
+runs. Nx scopes the .NET test projects separately.
 
 The eight projects are `e2e-common`, `e2e-cross-portal`, `e2e-organization`, `e2e-personnel`,
 `e2e-hiring`, `e2e-growth`, `e2e-operator` and `e2e-help`. They share one `batch` implementation
@@ -180,8 +178,8 @@ from package imports. `pnpm check:editor` aliases the discovered frontend checks
 `pnpm generate:routes` discovers every package's route-generation target. CI does not transfer
 the local task cache between machines; remote caching remains a separate change.
 
-Manual dispatch defaults to `full`, which selects every browser project. `affected` runs all
-journeys in affected projects, and `smoke` runs every smoke case. Main pushes skip browsers.
+Manual `full` selects every browser project. `affected` runs all journeys in affected projects,
+and `smoke` runs every tagged smoke case.
 An affected project with no smoke cases, such as cross-portal, runs its complete journeys
 on manual dispatch. Shared baseline cases execute once. CI runs one shard per selected group, each with a fresh
 AppHost and one Chromium worker. Local verification serializes batches under the shared-VM
