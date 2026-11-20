@@ -19,8 +19,8 @@ export function ScreeningDecisionPanel({
   organizationSlug: string;
   considerationSlug: string;
   blocked: boolean;
-  briefVersion: string | number | bigint;
-  briefSourceVersion: string;
+  briefVersion?: string | number | bigint;
+  briefSourceVersion?: string;
 }) {
   const { t } = useTranslation('hiring');
   const account = useAccount();
@@ -28,6 +28,7 @@ export function ScreeningDecisionPanel({
   const { query, record } = useScreeningDecision(organizationSlug, considerationSlug);
   const evidenceOutOfSync =
     !!query.data &&
+    briefVersion !== undefined &&
     (String(query.data.version) !== String(briefVersion) ||
       query.data.sourceVersion !== briefSourceVersion);
   const decisionBlocked = blocked || evidenceOutOfSync;

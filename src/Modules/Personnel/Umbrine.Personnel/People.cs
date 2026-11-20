@@ -166,6 +166,8 @@ internal sealed partial class People(
                     ("person.account-linked", 1) => x.Details.Deserialize<PersonAccountLinkedV1>()!,
                     ("person.account-unlinked", 1) =>
                         x.Details.Deserialize<PersonAccountUnlinkedV1>()!,
+                    ("employment.confirmed-hire-recorded", 1) =>
+                        x.Details.Deserialize<EmploymentRecordedV1>()!,
                     _ => new UnknownPersonHistory(),
                 }
             ))

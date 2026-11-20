@@ -32,7 +32,10 @@ export default defineConfig({
     timezoneId: 'UTC',
     colorScheme: 'light',
     trace: 'retain-on-failure',
-    launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] },
+    launchOptions: {
+      ignoreDefaultArgs: ['--hide-scrollbars'],
+      slowMo: process.env.UMBRINE_E2E_RECORD_VIDEO === '1' ? 350 : 0,
+    },
     screenshot: 'only-on-failure',
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],

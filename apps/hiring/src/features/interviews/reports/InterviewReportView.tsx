@@ -186,6 +186,21 @@ function ReportRecord({
         <p className="m-0 max-w-3xl text-sm text-muted-foreground">
           {t(($) => $['report.privateHelp'])}
         </p>
+        {Number(initial.interview.activityKey) > 0 && (
+          <p className="m-0 max-w-3xl text-sm text-muted-foreground">
+            {t(($) => $['workflow.peerPublication'])}
+          </p>
+        )}
+        {Number(initial.interview.activityKey) > 0 && initial.interview.considerationSlug && (
+          <Link
+            className="text-sm underline"
+            to="/organizations/$organizationSlug/considerations/$considerationSlug"
+            params={{ organizationSlug, considerationSlug: initial.interview.considerationSlug }}
+            search={{ tab: 'pipeline' }}
+          >
+            {t(($) => $['workflow.returnToStage'])}
+          </Link>
+        )}
       </header>
       <div className="grid gap-3">
         <div className="flex flex-wrap items-center justify-between gap-3">

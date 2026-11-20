@@ -11,6 +11,7 @@ export function useInterviewPreparationEditor(
   editable: boolean,
   assistantPending = false,
 ) {
+  const activityKey = Number(initial.activityKey ?? 0);
   const account = useAccount();
   const client = useQueryClient();
   const [record, setRecord] = useState(initial);
@@ -25,6 +26,7 @@ export function useInterviewPreparationEditor(
     account.user.id,
     organizationSlug,
     initial.considerationSlug,
+    activityKey,
   ];
   const replace = (result: InterviewPreparation) => {
     setRecord(result);
@@ -36,11 +38,16 @@ export function useInterviewPreparationEditor(
   const save = useMutation({
     meta: { errorDisplay: 'inline', activity: 'work' },
     mutationFn: () =>
-      preparationApi.save(organizationSlug, initial.considerationSlug, {
-        sections: sections.map((x) => x.selection),
-        expectedVersion: record.version,
-        expectedSourceVersion: record.sourceVersion,
-      }),
+      preparationApi.save(
+        organizationSlug,
+        initial.considerationSlug,
+        {
+          sections: sections.map((x) => x.selection),
+          expectedVersion: record.version,
+          expectedSourceVersion: record.sourceVersion,
+        },
+        activityKey,
+      ),
     onSuccess: async (result) => {
       replace(result);
       await client.invalidateQueries({
@@ -55,7 +62,7 @@ export function useInterviewPreparationEditor(
   });
   const discard = useMutation({
     meta: { errorDisplay: 'inline' },
-    mutationFn: () => preparationApi.get(organizationSlug, initial.considerationSlug),
+    mutationFn: () => preparationApi.get(organizationSlug, initial.considerationSlug, activityKey),
     onSuccess: (result) => {
       replace(result);
       save.reset();

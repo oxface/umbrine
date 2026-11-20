@@ -1,4 +1,4 @@
-import { useQuery, useMutation } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useTable, type ColumnDef } from '@tanstack/react-table';
 import { useAccount } from '@umbrine/auth';
@@ -14,6 +14,7 @@ export function useOpeningsList(organizationSlug: string) {
   const account = useAccount();
   const list = useServerCollection();
   const navigate = useNavigate();
+  const client = useQueryClient();
   const permissions = useHiringPermissions(organizationSlug);
   const query = useQuery({
     queryKey: ['openings', account.user.id, organizationSlug, list.query],
@@ -23,11 +24,13 @@ export function useOpeningsList(organizationSlug: string) {
   const create = useMutation({
     meta: { errorDisplay: 'inline' },
     mutationFn: () => openingsApi.create(organizationSlug),
-    onSuccess: (result) =>
-      navigate({
+    onSuccess: (result) => {
+      void client.invalidateQueries({ queryKey: ['openings', account.user.id, organizationSlug] });
+      return navigate({
         to: '/organizations/$organizationSlug/openings/$openingSlug',
         params: { organizationSlug, openingSlug: result.slug },
-      }),
+      });
+    },
   });
   const columns: ColumnDef<typeof collectionTableFeatures, Summary>[] = [
     {

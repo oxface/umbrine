@@ -10,7 +10,10 @@ The candidate case's Interviews tab starts from current, explicitly saved prepar
 retains candidate/Opening names and description, preparation version, section order/text/budgets,
 participant assignments, published material revisions and criterion/target/rubric snapshots.
 Later source edits do not rewrite it; archived published material remains referencable. One case
-can have several explicitly started sessions.
+can have several explicitly started standalone sessions. Starting from a candidate workflow
+activity attaches its session in the start transaction and shares the saved plan with the
+explicitly selected, currently linked assessors. The active slot retains its one attached
+session across a retry. See the [workflow progression rules](02-recruiting-workflow-proposal.md#recruiter-queue-and-progression-rules).
 
 The top-level Interviews collection lists sessions created by or explicitly shared with the current
 account, newest first, with search, server pagination and shared table/mobile-card presentation.

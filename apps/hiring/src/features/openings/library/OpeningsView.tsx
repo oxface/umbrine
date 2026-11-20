@@ -43,7 +43,7 @@ export function OpeningsView({ organizationSlug }: { organizationSlug: string })
         aria-busy={query.isPending}
         className="overflow-hidden rounded-xl border border-border bg-card"
       >
-        {query.isPending ? (
+        {query.isPending || (query.isFetching && !query.data?.items.length) ? (
           <p role="status" className="p-5">
             {t(($) => $['openings.loading'])}
           </p>
@@ -61,7 +61,9 @@ export function OpeningsView({ organizationSlug }: { organizationSlug: string })
             )}
           />
         ) : (
-          !query.error && <p className="p-5">{t(($) => $['openings.empty'])}</p>
+          !query.error && (
+            <p className="p-5">{t(($) => $[list.search ? 'openings.empty' : 'openings.first'])}</p>
+          )
         )}
         <CollectionPagination
           total={Number(query.data?.totalCount ?? 0)}

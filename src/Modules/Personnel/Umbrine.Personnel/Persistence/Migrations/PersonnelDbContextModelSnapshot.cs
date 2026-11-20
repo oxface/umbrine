@@ -103,6 +103,44 @@ namespace Umbrine.Personnel.Persistence.Migrations
                     b.HasAnnotation("Gloaming:Audit", true);
                 });
 
+            modelBuilder.Entity("Umbrine.Personnel.Persistence.EmploymentPeriodRow", b =>
+                {
+                    b.Property<Guid>("OrganizationId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly?>("EndOn")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("PersonId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("SourceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("StartOn")
+                        .HasColumnType("date");
+
+                    b.HasKey("OrganizationId", "Id");
+
+                    b.HasIndex("OrganizationId", "PersonId")
+                        .IsUnique()
+                        .HasFilter("\"EndOn\" IS NULL");
+
+                    b.HasIndex("OrganizationId", "SourceId")
+                        .IsUnique();
+
+                    b.ToTable("employment_periods", "personnel");
+
+                    b
+                        .HasAnnotation("Gloaming:TenantContextMember", "Umbrine.Personnel.Persistence.PersonnelDbContext, Umbrine.Personnel, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null|Property|RequiredOrganization")
+                        .HasAnnotation("Gloaming:TenantOwnershipFilter", "OrganizationScope")
+                        .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
+                });
+
             modelBuilder.Entity("Umbrine.Personnel.Persistence.PersonRoleAssignmentRow", b =>
                 {
                     b.Property<Guid>("OrganizationId")
@@ -248,6 +286,9 @@ namespace Umbrine.Personnel.Persistence.Migrations
                     b.Property<Guid?>("ConsolidatorUserId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("EmploymentPeriodId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateOnly>("EndOn")
                         .HasColumnType("date");
 
@@ -311,11 +352,17 @@ namespace Umbrine.Personnel.Persistence.Migrations
 
                     b.HasKey("OrganizationId", "Id");
 
+                    b.HasIndex("OrganizationId", "EmploymentPeriodId")
+                        .IsUnique()
+                        .HasFilter("\"EmploymentPeriodId\" IS NOT NULL");
+
                     b.HasIndex("OrganizationId", "PersonId")
                         .IsUnique()
                         .HasFilter("\"State\" = 1");
 
                     b.HasIndex("OrganizationId", "PresetId");
+
+                    b.HasIndex("OrganizationId", "PersonId", "EmploymentPeriodId");
 
                     b.HasIndex("OrganizationId", "PersonId", "StartOn");
 
@@ -517,6 +564,15 @@ namespace Umbrine.Personnel.Persistence.Migrations
                         .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
                 });
 
+            modelBuilder.Entity("Umbrine.Personnel.Persistence.EmploymentPeriodRow", b =>
+                {
+                    b.HasOne("Umbrine.Personnel.Persistence.PersonRow", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId", "PersonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Umbrine.Personnel.Persistence.PersonRoleAssignmentRow", b =>
                 {
                     b.HasOne("Umbrine.Personnel.Persistence.PersonRow", null)
@@ -539,6 +595,11 @@ namespace Umbrine.Personnel.Persistence.Migrations
                         .HasForeignKey("OrganizationId", "PresetId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.HasOne("Umbrine.Personnel.Persistence.EmploymentPeriodRow", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId", "PersonId", "EmploymentPeriodId")
+                        .HasPrincipalKey("OrganizationId", "PersonId", "Id");
                 });
 
             modelBuilder.Entity("Umbrine.Personnel.Persistence.ProbationCheckInRow<Umbrine.Personnel.Persistence.ProbationCaseRow>", b =>

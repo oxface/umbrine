@@ -15,8 +15,9 @@ internal static class InterviewPreparationEndpoints
                     string organizationSlug,
                     string considerationSlug,
                     IInterviewPreparationService service,
-                    CancellationToken cancellationToken
-                ) => service.GetAsync(considerationSlug, cancellationToken)
+                    CancellationToken cancellationToken,
+                    int activityKey = 0
+                ) => service.GetAsync(considerationSlug, cancellationToken, activityKey)
             )
             .WithName("GetInterviewPreparation");
         considerations
@@ -30,7 +31,8 @@ internal static class InterviewPreparationEndpoints
                     [AsParameters] PageRequest page,
                     IInterviewPreparationService service,
                     CancellationToken cancellationToken,
-                    string? search = null
+                    string? search = null,
+                    int activityKey = 0
                 ) =>
                     service.ListMaterialsAsync(
                         considerationSlug,
@@ -38,7 +40,8 @@ internal static class InterviewPreparationEndpoints
                         personId,
                         page,
                         search,
-                        cancellationToken
+                        cancellationToken,
+                        activityKey
                     )
             )
             .WithName("ListInterviewPreparationMaterials");
@@ -50,8 +53,9 @@ internal static class InterviewPreparationEndpoints
                     string considerationSlug,
                     SaveInterviewPreparation request,
                     IInterviewPreparationService service,
-                    CancellationToken cancellationToken
-                ) => service.SaveAsync(considerationSlug, request, cancellationToken)
+                    CancellationToken cancellationToken,
+                    int activityKey = 0
+                ) => service.SaveAsync(considerationSlug, request, cancellationToken, activityKey)
             )
             .WithName("SaveInterviewPreparation");
     }

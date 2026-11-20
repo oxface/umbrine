@@ -39,16 +39,22 @@ internal sealed class InterviewPreparationConversations(
 
     public async Task<InterviewPreparationConversation?> GetLatestConversationAsync(
         string considerationSlug,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        int activityKey = 0
     )
     {
         await authorization.EnsureCanMaintainConsiderationsAsync(cancellationToken);
-        var target = await authoring.GetTargetAsync(considerationSlug, cancellationToken);
+        var target = await authoring.GetTargetAsync(
+            considerationSlug,
+            cancellationToken,
+            activityKey
+        );
         var owner = authorization.CurrentUserId;
         var row = await db
             .InterviewPreparationConversations.AsNoTracking()
             .Where(x =>
                 x.ConsiderationId == target.ConsiderationId
+                && x.ActivityKey == activityKey
                 && x.OwnerId == owner
                 && x.WorkflowVersion == InterviewPreparationWorkflow.CheckpointVersion
             )
@@ -63,7 +69,8 @@ internal sealed class InterviewPreparationConversations(
     public async Task<InterviewPreparationConversation> GenerateProposalAsync(
         string considerationSlug,
         GenerateInterviewPreparationProposal request,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        int activityKey = 0
     )
     {
         await authorization.EnsureCanMaintainConsiderationsAsync(cancellationToken);
@@ -75,7 +82,11 @@ internal sealed class InterviewPreparationConversations(
             };
         if (!clients.IsAvailable)
             throw new AuthoringUnavailableException("inference.unavailable");
-        var target = await authoring.GetTargetAsync(considerationSlug, cancellationToken);
+        var target = await authoring.GetTargetAsync(
+            considerationSlug,
+            cancellationToken,
+            activityKey
+        );
         var version = target.Version;
         if (version != request.ExpectedVersion)
             throw new HiringConflictException();
@@ -94,6 +105,7 @@ internal sealed class InterviewPreparationConversations(
             OrganizationId = db.RequiredOrganization,
             Id = Guid.CreateVersion7(clock.GetUtcNow()),
             ConsiderationId = target.ConsiderationId,
+            ActivityKey = activityKey,
             OwnerId = authorization.CurrentUserId,
             InputVersion = version,
             ParticipantIds = request.ParticipantIds.ToArray(),
@@ -125,12 +137,12 @@ internal sealed class InterviewPreparationConversations(
             cancellationToken
         );
         await AppendProposalForReviewAsync(row, cancellationToken);
-        await authoring.GetTargetAsync(considerationSlug, cancellationToken);
+        await authoring.GetTargetAsync(considerationSlug, cancellationToken, activityKey);
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return await GetConversationDetailAsync(
             row,
-            await GetCurrentTargetAsync(target.ConsiderationId, cancellationToken),
+            await GetCurrentTargetAsync(target.ConsiderationId, activityKey, cancellationToken),
             cancellationToken
         );
     }
@@ -139,12 +151,17 @@ internal sealed class InterviewPreparationConversations(
         string considerationSlug,
         Guid conversationId,
         RefineInterviewPreparationProposal request,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        int activityKey = 0
     )
     {
         await authorization.EnsureCanMaintainConsiderationsAsync(cancellationToken);
         ValidateInstruction(request.Instruction);
-        var target = await authoring.GetTargetAsync(considerationSlug, cancellationToken);
+        var target = await authoring.GetTargetAsync(
+            considerationSlug,
+            cancellationToken,
+            activityKey
+        );
         var version = target.Version;
         if (version != request.ExpectedVersion)
             throw new HiringConflictException();
@@ -159,6 +176,7 @@ internal sealed class InterviewPreparationConversations(
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var row = await GetOwnedConversationForUpdateAsync(
             target.ConsiderationId,
+            activityKey,
             conversationId,
             request.ConversationVersion,
             cancellationToken
@@ -196,12 +214,12 @@ internal sealed class InterviewPreparationConversations(
         await AppendProposalForReviewAsync(row, cancellationToken);
         row.Version++;
         row.UpdatedAt = clock.GetUtcNow();
-        await authoring.GetTargetAsync(considerationSlug, cancellationToken);
+        await authoring.GetTargetAsync(considerationSlug, cancellationToken, activityKey);
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return await GetConversationDetailAsync(
             row,
-            await GetCurrentTargetAsync(target.ConsiderationId, cancellationToken),
+            await GetCurrentTargetAsync(target.ConsiderationId, activityKey, cancellationToken),
             cancellationToken
         );
     }
@@ -210,7 +228,8 @@ internal sealed class InterviewPreparationConversations(
         string considerationSlug,
         Guid conversationId,
         ApplyInterviewPreparationProposal request,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        int activityKey = 0
     )
     {
         try
@@ -220,14 +239,19 @@ internal sealed class InterviewPreparationConversations(
                 IsolationLevel.Serializable,
                 cancellationToken
             );
-            await authoring.GetTargetAsync(considerationSlug, cancellationToken);
+            await authoring.GetTargetAsync(considerationSlug, cancellationToken, activityKey);
             await ConsiderationQueries.LockContextAsync(db, considerationSlug, cancellationToken);
-            var target = await authoring.GetTargetAsync(considerationSlug, cancellationToken);
+            var target = await authoring.GetTargetAsync(
+                considerationSlug,
+                cancellationToken,
+                activityKey
+            );
             var version = target.Version;
             if (version != request.ExpectedVersion)
                 throw new HiringConflictException();
             var row = await GetOwnedConversationForUpdateAsync(
                 target.ConsiderationId,
+                activityKey,
                 conversationId,
                 request.ConversationVersion,
                 cancellationToken
@@ -235,7 +259,11 @@ internal sealed class InterviewPreparationConversations(
             if (row.InputVersion != version || row.Proposal is null)
                 throw new HiringConflictException();
             await OpeningsQueries.LockAsync(db, target.Blueprint.OpeningSlug, cancellationToken);
-            target = await authoring.GetTargetAsync(considerationSlug, cancellationToken);
+            target = await authoring.GetTargetAsync(
+                considerationSlug,
+                cancellationToken,
+                activityKey
+            );
             if (row.InputSourceVersion != target.SourceVersion)
                 throw new HiringConflictException();
             PreparationProposalRules.ValidateParticipants(row.ParticipantIds, target);
@@ -292,15 +320,21 @@ internal sealed class InterviewPreparationConversations(
         string considerationSlug,
         Guid conversationId,
         CloseInterviewPreparationConversation request,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        int activityKey = 0
     )
     {
         await authorization.EnsureCanMaintainConsiderationsAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var target = await authoring.GetTargetAsync(considerationSlug, cancellationToken);
+        var target = await authoring.GetTargetAsync(
+            considerationSlug,
+            cancellationToken,
+            activityKey
+        );
         var version = target.Version;
         var row = await GetOwnedConversationForUpdateAsync(
             target.ConsiderationId,
+            activityKey,
             conversationId,
             request.ConversationVersion,
             cancellationToken
@@ -324,6 +358,7 @@ internal sealed class InterviewPreparationConversations(
     /// <remarks>Requires an open transaction. NOWAIT reports a conflict rather than waiting behind another model turn.</remarks>
     private async Task<InterviewPreparationConversationRow> GetOwnedConversationForUpdateAsync(
         Guid considerationId,
+        int activityKey,
         Guid conversationId,
         long expectedConversationVersion,
         CancellationToken cancellationToken
@@ -337,7 +372,7 @@ internal sealed class InterviewPreparationConversations(
             row =
                 await db
                     .InterviewPreparationConversations.FromSqlInterpolated(
-                        $"SELECT * FROM hiring.interview_preparation_conversations WHERE \"OrganizationId\" = {db.RequiredOrganization} AND \"Id\" = {conversationId} AND \"ConsiderationId\" = {considerationId} AND \"OwnerId\" = {owner} AND \"WorkflowVersion\" = {InterviewPreparationWorkflow.CheckpointVersion} FOR UPDATE NOWAIT"
+                        $"SELECT * FROM hiring.interview_preparation_conversations WHERE \"OrganizationId\" = {db.RequiredOrganization} AND \"Id\" = {conversationId} AND \"ConsiderationId\" = {considerationId} AND \"ActivityKey\" = {activityKey} AND \"OwnerId\" = {owner} AND \"WorkflowVersion\" = {InterviewPreparationWorkflow.CheckpointVersion} FOR UPDATE NOWAIT"
                     )
                     .SingleOrDefaultAsync(cancellationToken)
                 ?? throw new ConsiderationNotFoundException();
@@ -476,7 +511,7 @@ internal sealed class InterviewPreparationConversations(
             await transaction.RollbackAsync(cancellationToken);
             await transaction.DisposeAsync();
             db.ChangeTracker.Clear();
-            await GetCurrentTargetAsync(row.ConsiderationId, cancellationToken);
+            await GetCurrentTargetAsync(row.ConsiderationId, row.ActivityKey, cancellationToken);
             await using var failure = await db.Database.BeginTransactionAsync(cancellationToken);
             InterviewPreparationConversationRow retained;
             if (previousCheckpointId is null)
@@ -486,6 +521,7 @@ internal sealed class InterviewPreparationConversations(
                     OrganizationId = row.OrganizationId,
                     Id = row.Id,
                     ConsiderationId = row.ConsiderationId,
+                    ActivityKey = row.ActivityKey,
                     OwnerId = row.OwnerId,
                     InputVersion = row.InputVersion,
                     ParticipantIds = row.ParticipantIds.ToArray(),
@@ -502,6 +538,7 @@ internal sealed class InterviewPreparationConversations(
             {
                 retained = await GetOwnedConversationForUpdateAsync(
                     row.ConsiderationId,
+                    row.ActivityKey,
                     row.Id,
                     row.Version,
                     cancellationToken
@@ -525,6 +562,7 @@ internal sealed class InterviewPreparationConversations(
 
     private async Task<InterviewPreparationTarget> GetCurrentTargetAsync(
         Guid id,
+        int activityKey,
         CancellationToken cancellationToken
     )
     {
@@ -533,7 +571,7 @@ internal sealed class InterviewPreparationConversations(
             .Where(x => x.Id == id)
             .Select(x => x.Slug)
             .SingleAsync(cancellationToken);
-        return await authoring.GetTargetAsync(slug, cancellationToken);
+        return await authoring.GetTargetAsync(slug, cancellationToken, activityKey);
     }
 
     private async Task<InterviewPreparationConversation> GetConversationDetailAsync(

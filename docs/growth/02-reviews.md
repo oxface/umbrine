@@ -16,11 +16,15 @@ Personnel owns dated current role-profile assignments; Growth owns the definitio
 
 Existing mentors and assessors on the active roadmap are suggested with current responsibility readiness. HR confirms formal review assignments; suggestions confer no authority. One participant table allows the same independent person to hold compatible assessment, consolidation and approval responsibilities. Ordered stages remain configurable.
 
+The agreed navigation direction gives HR a **Performance reviews** entry in Personnel that opens
+the same Growth-owned workspace. The Personnel entry is planned. Current assessment authority
+and participation follow the review's existing rules.
+
 ## Review scope and occasions
 
 Performance reviews can cover the full relevant assessment scope or selected skills, rubric points and other career requirements. Full and partial describe coverage within the same review process, including reviews addressing a closed outcome. They follow the same independent contribution, consolidation and final approval/closure rules. Previously assessed requirements can supply inputs under the [assessment reuse rules](02-development.md#assessment-reuse); a partial review does not require repeating every earlier assessment.
 
-Authorized HR staff must be able to adjust a review's assessment scope and participant assignments manually, including selecting fewer participants for a focused review. Review administration belongs to Growth regardless of the administrator's HR responsibilities. Changes follow the [shared contribution rules](../platform/02-shared-conventions.md#independent-assessment-contributions) and preserve [closed-result finality](#closure-and-subsequent-assessments).
+Authorized HR staff must be able to adjust a review's assessment scope and participant assignments manually, including selecting fewer participants for a focused review. Growth owns review administration and the assessment lifecycle. Changes follow the [shared contribution rules](../platform/02-shared-conventions.md#independent-assessment-contributions) and preserve [closed-result finality](#closure-and-subsequent-assessments).
 
 Supported reasons for a partial or early review include:
 

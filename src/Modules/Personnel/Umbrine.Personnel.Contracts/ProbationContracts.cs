@@ -79,7 +79,8 @@ public sealed record ApplyProbationPreset(
     Guid PresetId,
     long ExpectedPresetVersion,
     DateOnly StartOn,
-    Guid? MentorUserId
+    Guid? MentorUserId,
+    Guid? EmploymentPeriodId = null
 );
 
 public sealed record SaveProbationSetup(ProbationCaseSetup Setup, long ExpectedVersion);

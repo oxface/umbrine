@@ -2,6 +2,7 @@ import { useTranslation } from '@umbrine/i18n';
 import { Card, CardHeader, CardTitle, CardContent } from '@umbrine/ui/components/card';
 import { Markdown } from '@umbrine/ui/components/markdown';
 import type { InterviewSession } from './api';
+import { StageHandoffNotes } from '../workflows/StageHandoffNotes';
 import { InterviewCriterionDetails, InterviewMaterialDetails } from './InterviewMaterialDetails';
 
 export function InterviewSessionPlan({ session }: { session: InterviewSession }) {
@@ -11,6 +12,7 @@ export function InterviewSessionPlan({ session }: { session: InterviewSession })
       <p className="m-0 text-sm text-muted-foreground">
         {t(($) => $['interviews.snapshotHelp'], { version: session.preparationVersion })}
       </p>
+      <StageHandoffNotes handoffs={session.stageHandoffs ?? []} />
       {session.sharedContext && (
         <Card>
           <CardHeader>

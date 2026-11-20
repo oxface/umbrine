@@ -27,6 +27,33 @@ internal sealed partial class Probations
         await LockPersonAsync(subjectId, cancellationToken);
         var subject = await GetSubjectAsync(subjectId, cancellationToken);
         EnsureAssignedHr(actor, subject, ProbationPermissions.Prepare);
+        var employment = db.Set<EmploymentPeriodRow>()
+            .AsNoTracking()
+            .Where(x => x.PersonId == subject.Id);
+        if (request.EmploymentPeriodId is { } periodId)
+        {
+            var period = await employment.SingleOrDefaultAsync(
+                x => x.Id == periodId,
+                cancellationToken
+            );
+            if (period is null || period.EndOn.HasValue || period.StartOn != request.StartOn)
+                throw new PersonnelValidationException("personnel.probation.employment-invalid");
+
+            var existing = await db.ProbationCases.SingleOrDefaultAsync(
+                x => x.EmploymentPeriodId == periodId,
+                cancellationToken
+            );
+            if (existing is not null)
+            {
+                await transaction.CommitAsync(cancellationToken);
+                return await GetDetailAsync(existing, subject, actor, cancellationToken);
+            }
+        }
+        else if (await employment.AnyAsync(cancellationToken))
+        {
+            throw new PersonnelValidationException("personnel.probation.employment-required");
+        }
+
         if (
             await db.ProbationCases.AnyAsync(
                 x => x.PersonId == subject.Id && x.State == ProbationState.Active,
@@ -58,6 +85,7 @@ internal sealed partial class Probations
             OrganizationId = db.RequiredOrganization,
             Id = Guid.CreateVersion7(clock.GetUtcNow()),
             PersonId = subject.Id,
+            EmploymentPeriodId = request.EmploymentPeriodId,
             PresetId = preset.Id,
             StartOn = request.StartOn,
             OriginalEndOn = endOn,

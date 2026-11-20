@@ -22,12 +22,14 @@ import { useHiringPermissions } from '../../../shared/access/useHiringPermission
 import { openingsApi, type Opening } from '../api';
 import { useOpeningEditor } from './useOpeningEditor';
 import { OpeningDefinition } from './OpeningDefinition';
+import { OpeningTypeSetup } from './OpeningTypeSetup';
 import { OpeningAssistant } from './OpeningAssistant';
 import { OpeningHistory } from './OpeningHistory';
 import { OpeningPreparationView } from '../preparation/OpeningPreparationView';
 import { OpeningPreparationSummary } from '../preparation/OpeningPreparationSummary';
 import { OpeningBlueprintView } from '../blueprint/OpeningBlueprintView';
 import { ConsiderationsList } from '../../considerations/ConsiderationsList';
+import { OpeningWorkflowView } from '../../workflows/OpeningWorkflowView';
 import { OpeningInterviewerPool } from '../../interviewers/OpeningInterviewerPool';
 export function OpeningView({
   sections,
@@ -136,6 +138,25 @@ function OpeningRecord({
         label={t(($) => $['openings.title'])}
         items={[
           {
+            value: 'workflow',
+            label: t(($) => $['workflow.title']),
+            content: (
+              <div className="grid gap-6">
+                <OpeningTypeSetup
+                  organizationSlug={organizationSlug}
+                  editor={editor}
+                  canViewSources={canViewSources}
+                />
+                <OpeningWorkflowView
+                  organizationSlug={organizationSlug}
+                  openingSlug={editor.record.slug}
+                  canMaintain={canMaintain}
+                  authoringPending={editor.dirty || editor.pending}
+                />
+              </div>
+            ),
+          },
+          {
             value: 'definition',
             label: t(($) => $['editor']),
             content:
@@ -176,7 +197,7 @@ function OpeningRecord({
           },
           {
             value: 'blueprint',
-            label: t(($) => $['blueprint.title']),
+            label: t(($) => $['workflow.standaloneBlueprint']),
             content: (
               <OpeningBlueprintView
                 organizationSlug={organizationSlug}

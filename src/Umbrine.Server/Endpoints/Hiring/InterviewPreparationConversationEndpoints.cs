@@ -23,8 +23,14 @@ internal static class InterviewPreparationConversationEndpoints
                     string organizationSlug,
                     string considerationSlug,
                     IInterviewPreparationConversations service,
-                    CancellationToken cancellationToken
-                ) => service.GetLatestConversationAsync(considerationSlug, cancellationToken)
+                    CancellationToken cancellationToken,
+                    int activityKey = 0
+                ) =>
+                    service.GetLatestConversationAsync(
+                        considerationSlug,
+                        cancellationToken,
+                        activityKey
+                    )
             )
             .WithName("GetInterviewPreparationConversation");
         writes
@@ -35,8 +41,15 @@ internal static class InterviewPreparationConversationEndpoints
                     string considerationSlug,
                     GenerateInterviewPreparationProposal request,
                     IInterviewPreparationConversations service,
-                    CancellationToken cancellationToken
-                ) => service.GenerateProposalAsync(considerationSlug, request, cancellationToken)
+                    CancellationToken cancellationToken,
+                    int activityKey = 0
+                ) =>
+                    service.GenerateProposalAsync(
+                        considerationSlug,
+                        request,
+                        cancellationToken,
+                        activityKey
+                    )
             )
             .WithName("GenerateInterviewPreparationProposal");
         writes
@@ -48,13 +61,15 @@ internal static class InterviewPreparationConversationEndpoints
                     Guid conversationId,
                     RefineInterviewPreparationProposal request,
                     IInterviewPreparationConversations service,
-                    CancellationToken cancellationToken
+                    CancellationToken cancellationToken,
+                    int activityKey = 0
                 ) =>
                     service.RefineProposalAsync(
                         considerationSlug,
                         conversationId,
                         request,
-                        cancellationToken
+                        cancellationToken,
+                        activityKey
                     )
             )
             .WithName("RefineInterviewPreparationProposal");
@@ -67,13 +82,15 @@ internal static class InterviewPreparationConversationEndpoints
                     Guid conversationId,
                     ApplyInterviewPreparationProposal request,
                     IInterviewPreparationConversations service,
-                    CancellationToken cancellationToken
+                    CancellationToken cancellationToken,
+                    int activityKey = 0
                 ) =>
                     service.ApplyProposalAsync(
                         considerationSlug,
                         conversationId,
                         request,
-                        cancellationToken
+                        cancellationToken,
+                        activityKey
                     )
             )
             .WithName("ApplyInterviewPreparationProposal");
@@ -86,13 +103,15 @@ internal static class InterviewPreparationConversationEndpoints
                     Guid conversationId,
                     CloseInterviewPreparationConversation request,
                     IInterviewPreparationConversations service,
-                    CancellationToken cancellationToken
+                    CancellationToken cancellationToken,
+                    int activityKey = 0
                 ) =>
                     service.DiscardProposalAsync(
                         considerationSlug,
                         conversationId,
                         request,
-                        cancellationToken
+                        cancellationToken,
+                        activityKey
                     )
             )
             .WithName("DiscardInterviewPreparationProposal");

@@ -19,6 +19,7 @@ internal static class HiringEndpoints
         InterviewMethodEndpoints.Map(organization);
         OpeningTypeEndpoints.Map(organization);
         OpeningEndpoints.Map(organization);
+        HiringWorkflowEndpoints.Map(organization);
         InterviewSessionEndpoints.Map(organization);
         CandidateEndpoints.Map(organization);
         ConsiderationEndpoints.Map(organization);

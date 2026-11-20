@@ -17,11 +17,13 @@ export function useInterviewPreparationConversation(
   const account = useAccount();
   const client = useQueryClient();
   const slug = editor.record.considerationSlug;
+  const activityKey = Number(editor.record.activityKey ?? 0);
   const conversationQueryKey = [
     'interview-preparation-conversation',
     account.user.id,
     organizationSlug,
     slug,
+    activityKey,
   ];
   const [newConversationRequested, setNewConversationRequested] = useState(false);
   const assistanceStatusQuery = useQuery({
@@ -32,7 +34,8 @@ export function useInterviewPreparationConversation(
   });
   const conversationQuery = useQuery({
     queryKey: conversationQueryKey,
-    queryFn: async () => (await api.getLatestConversation(organizationSlug, slug)) ?? null,
+    queryFn: async () =>
+      (await api.getLatestConversation(organizationSlug, slug, activityKey)) ?? null,
     enabled: canMaintain,
     refetchInterval: 10000,
     meta: { errorDisplay: 'inline' },
@@ -48,17 +51,28 @@ export function useInterviewPreparationConversation(
     meta: { errorDisplay: 'inline', activity: 'work' },
     mutationFn: (instruction: string) =>
       conversation?.status === 'review'
-        ? api.refineProposal(organizationSlug, slug, conversation.id, {
-            instruction,
-            participantIds,
-            expectedVersion: editor.record.version,
-            conversationVersion: conversation.version,
-          })
-        : api.generateProposal(organizationSlug, slug, {
-            instruction,
-            participantIds,
-            expectedVersion: editor.record.version,
-          }),
+        ? api.refineProposal(
+            organizationSlug,
+            slug,
+            conversation.id,
+            {
+              instruction,
+              participantIds,
+              expectedVersion: editor.record.version,
+              conversationVersion: conversation.version,
+            },
+            activityKey,
+          )
+        : api.generateProposal(
+            organizationSlug,
+            slug,
+            {
+              instruction,
+              participantIds,
+              expectedVersion: editor.record.version,
+            },
+            activityKey,
+          ),
     onSuccess: (result: Conversation) => {
       client.setQueryData(conversationQueryKey, result);
       setNewConversationRequested(false);
@@ -69,10 +83,16 @@ export function useInterviewPreparationConversation(
     meta: { errorDisplay: 'inline' },
     mutationFn: () => {
       if (!conversation) throw new Error('No proposal is available.');
-      return api.applyProposal(organizationSlug, slug, conversation.id, {
-        expectedVersion: editor.record.version,
-        conversationVersion: conversation.version,
-      });
+      return api.applyProposal(
+        organizationSlug,
+        slug,
+        conversation.id,
+        {
+          expectedVersion: editor.record.version,
+          conversationVersion: conversation.version,
+        },
+        activityKey,
+      );
     },
     onSuccess: async (result) => {
       await editor.replaceFromSavedRecord(result);
@@ -83,7 +103,13 @@ export function useInterviewPreparationConversation(
     meta: { errorDisplay: 'inline' },
     mutationFn: () => {
       if (!conversation) throw new Error('No proposal is available.');
-      return api.discardProposal(organizationSlug, slug, conversation.id, conversation.version);
+      return api.discardProposal(
+        organizationSlug,
+        slug,
+        conversation.id,
+        conversation.version,
+        activityKey,
+      );
     },
     onSuccess: (result) => client.setQueryData(conversationQueryKey, result),
   });

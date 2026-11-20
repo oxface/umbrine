@@ -27,6 +27,13 @@ transcripts are not republished by this operation.
 
 ## Selection and feasibility
 
+For a workflow activity, preparation also shows the Opening blueprint’s pinned
+question revisions. Choosing the first eligible participant in a section proposes its
+matching kit questions. Existing preparations can explicitly add kit questions with a single
+eligible assignee. Registration, pool changes, and qualification changes can be made within
+preparation. Source changes still require review before saving an existing preparation.
+[Workflow interview plans](02-recruiting-workflow-proposal.md#opening-requirements-and-reuse-of-interview-blueprints)
+
 Eligibility requires an active Opening-pool participant, a published, unarchived content revision
 and at least one section criterion whose exact rubric revision is linked by that material and
 covered by that person’s current confirmed qualification. Technology text remains descriptive;

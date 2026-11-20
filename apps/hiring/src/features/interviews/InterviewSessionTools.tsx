@@ -78,12 +78,15 @@ export function InterviewSessionTools({
                 <Link
                   to="/organizations/$organizationSlug/considerations/$considerationSlug"
                   params={{ organizationSlug, considerationSlug: session.considerationSlug }}
-                  search={{ tab: 'interviews' }}
+                  search={{ tab: Number(session.activityKey) > 0 ? 'pipeline' : 'interviews' }}
                 />
               }
             >
               <ExternalLinkIcon aria-hidden="true" />
-              {t(($) => $['interviews.case'])}
+              {t(
+                ($) =>
+                  $[Number(session.activityKey) > 0 ? 'workflow.returnToStage' : 'interviews.case'],
+              )}
             </DropdownMenuItem>
           )}
         </DropdownMenuContent>

@@ -10,6 +10,7 @@ internal sealed class InterviewPreparationConversationRow
     public Guid OrganizationId { get; init; }
     public Guid Id { get; init; }
     public Guid ConsiderationId { get; init; }
+    public int ActivityKey { get; init; }
     public Guid OwnerId { get; init; }
     public long Version { get; set; } = 1;
     public long InputVersion { get; set; }

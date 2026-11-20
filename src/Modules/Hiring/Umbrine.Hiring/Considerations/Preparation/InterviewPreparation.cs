@@ -8,6 +8,7 @@ internal sealed class InterviewPreparation
 {
     public Guid OrganizationId { get; private set; }
     public Guid ConsiderationId { get; private set; }
+    public int ActivityKey { get; private set; }
     public long Version { get; private set; }
     public string SourceVersion { get; private set; } = "";
     public string Name { get; private set; } = "";
@@ -15,8 +16,17 @@ internal sealed class InterviewPreparation
     private List<PreparedSection> sections = [];
     public IReadOnlyList<PreparedSection> Sections => sections.AsReadOnly();
 
-    internal static InterviewPreparation Create(Guid organizationId, Guid considerationId) =>
-        new() { OrganizationId = organizationId, ConsiderationId = considerationId };
+    internal static InterviewPreparation Create(
+        Guid organizationId,
+        Guid considerationId,
+        int activityKey = 0
+    ) =>
+        new()
+        {
+            OrganizationId = organizationId,
+            ConsiderationId = considerationId,
+            ActivityKey = activityKey,
+        };
 
     internal void Save(SaveInterviewPreparation request, OpeningBlueprintContent blueprint)
     {
@@ -38,6 +48,7 @@ internal sealed class InterviewPreparation
                     PreparedSection.Create(
                         OrganizationId,
                         ConsiderationId,
+                        ActivityKey,
                         section,
                         request.Sections[position],
                         position
@@ -53,6 +64,7 @@ internal sealed class PreparedSection
 {
     public Guid OrganizationId { get; private set; }
     public Guid ConsiderationId { get; private set; }
+    public int ActivityKey { get; private set; }
     public string Key { get; private set; } = "";
     public int Position { get; private set; }
     public string Title { get; private set; } = "";
@@ -70,6 +82,7 @@ internal sealed class PreparedSection
     internal static PreparedSection Create(
         Guid organizationId,
         Guid considerationId,
+        int activityKey,
         OpeningBlueprintSection section,
         InterviewSectionSelection selection,
         int position
@@ -78,6 +91,7 @@ internal sealed class PreparedSection
         {
             OrganizationId = organizationId,
             ConsiderationId = considerationId,
+            ActivityKey = activityKey,
             Key = section.Key,
             Position = position,
             Title = section.Title,
@@ -93,6 +107,7 @@ internal sealed class PreparedSection
                         PreparedMaterialRow.Create(
                             organizationId,
                             considerationId,
+                            activityKey,
                             section.Key,
                             item,
                             index
@@ -106,6 +121,7 @@ internal sealed class PreparedMaterialRow
 {
     public Guid OrganizationId { get; private set; }
     public Guid ConsiderationId { get; private set; }
+    public int ActivityKey { get; private set; }
     public string SectionKey { get; private set; } = "";
     public string Slug { get; private set; } = "";
     public int Revision { get; private set; }
@@ -119,6 +135,7 @@ internal sealed class PreparedMaterialRow
     internal static PreparedMaterialRow Create(
         Guid organizationId,
         Guid considerationId,
+        int activityKey,
         string sectionKey,
         PreparedMaterial item,
         int position
@@ -127,6 +144,7 @@ internal sealed class PreparedMaterialRow
         {
             OrganizationId = organizationId,
             ConsiderationId = considerationId,
+            ActivityKey = activityKey,
             SectionKey = sectionKey,
             Slug = item.Slug,
             Revision = item.Revision,

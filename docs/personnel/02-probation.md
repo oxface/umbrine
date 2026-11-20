@@ -6,6 +6,18 @@ Personnel tracks probation dates, status, responsible people and an explicit hum
 
 A performance review result does not automatically change employment status. The [first target review date](../growth/02-reviews.md#regular-review-recurrence) can be aligned with probation while HR retains formal review initiation.
 
+## Eligibility direction
+
+The agreed direction scopes probation to a new employment period. A rehire can be eligible on the
+same Personnel record through a new dated relationship. Routine development, reassessment during
+an ongoing employment period and formal performance improvement retain their own workflows.
+The [confirmed-hire handoff](../hiring/02-recruiting-workflow-proposal.md#confirmed-hire-employment-and-probation)
+supplies a dated employment period to probation setup. Assigned HR applies a preset to the
+person's open period using its recorded start date. Reapplying from the same period opens its
+existing probation case. The existing [standalone setup](03-probation-implementation.md#setup-and-authority)
+also supports people whose employment history is outside Umbrine, subject to the same HR assignment,
+permissions and one-active-case rule.
+
 ## Founder company example
 
 The founder's company uses a three-month probation period for new employees at every seniority, including entry level. The employee and mentor fill a full skill assessment at its conclusion, covering all skills in the applicable framework rather than only selected gaps. An initial internal checklist, evidence of existing proficiency and mentored work on gaps support the assessment.
@@ -87,7 +99,8 @@ permissions. Use real permitted rollback evidence, review the suggestions produc
 organization's provider, and confirm that the shared dates, outcome and extension or cancellation
 reasons are appropriate for the mentee. Use disposable parallel cases for destructive walkthrough
 branches. Probation is a [required first-release journey](../release-scope.md#agreed-core-workflows).
-Reminder delivery and Hiring handoff remain separate.
+Reminder delivery remains separate. The Hiring handoff has its own
+[acceptance cases](../hiring/02-recruiting-workflow-proposal.md#acceptance-for-this-slice).
 
 ## External references
 

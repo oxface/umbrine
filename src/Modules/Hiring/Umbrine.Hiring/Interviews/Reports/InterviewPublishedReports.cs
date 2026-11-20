@@ -4,6 +4,7 @@ using Umbrine.Contracts;
 using Umbrine.Hiring.Contracts.Interviews;
 using Umbrine.Hiring.Contracts.Interviews.Reports;
 using Umbrine.Hiring.Persistence;
+using Umbrine.Hiring.Workflows;
 
 namespace Umbrine.Hiring.Interviews.Reports;
 
@@ -11,7 +12,8 @@ internal sealed class InterviewPublishedReports(
     HiringDbContext db,
     InterviewSessionAccess access,
     IInterviewSessions sessions,
-    IOrganizationMemberDirectory members
+    IOrganizationMemberDirectory members,
+    WorkflowReportVisibility workflowVisibility
 ) : IInterviewPublishedReports
 {
     public async Task<PagedResult<InterviewPublishedReportSummary>> ListAsync(
@@ -22,11 +24,18 @@ internal sealed class InterviewPublishedReports(
     {
         _ = page.Offset;
         var session = await access.GetAsync(interviewSlug, cancellationToken);
+        var canReadPeers = await workflowVisibility.CanReadPeerReportsAsync(
+            session,
+            access.CurrentUserId,
+            cancellationToken
+        );
         var query =
             from completion in db.InterviewReportCompletions.AsNoTracking()
             join report in db.InterviewReports.AsNoTracking()
                 on completion.ReportId equals report.Id
-            where report.SessionId == session.Id
+            where
+                report.SessionId == session.Id
+                && (canReadPeers || report.OwnerId == access.CurrentUserId)
             select new { Completion = completion, report.OwnerId };
         var count = await query.CountAsync(cancellationToken);
         var rows = await query
@@ -86,6 +95,16 @@ internal sealed class InterviewPublishedReports(
                 .Select(row => (Guid?)row.OwnerId)
                 .SingleOrDefaultAsync(cancellationToken)
             ?? throw new InterviewReportCompletionNotFoundException();
+        if (
+            authorId != access.CurrentUserId
+            && !await workflowVisibility.CanReadPeerReportsAsync(
+                session,
+                access.CurrentUserId,
+                cancellationToken
+            )
+        )
+            throw new InterviewReportCompletionNotFoundException();
+
         var completion = await db
             .InterviewReportCompletions.AsNoTracking()
             .IgnoreAutoIncludes()

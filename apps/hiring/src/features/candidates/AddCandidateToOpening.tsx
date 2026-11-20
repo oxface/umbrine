@@ -146,6 +146,7 @@ function ExistingCandidatePicker({
       navigate({
         to: '/organizations/$organizationSlug/considerations/$considerationSlug',
         params: { organizationSlug, considerationSlug: result.slug },
+        search: { from: 'opening' },
       }),
   });
   return (

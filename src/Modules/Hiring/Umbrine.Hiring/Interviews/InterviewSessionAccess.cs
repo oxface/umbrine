@@ -3,6 +3,7 @@ using Umbrine.Access.Contracts;
 using Umbrine.Hiring.Candidates;
 using Umbrine.Hiring.Contracts.Interviews;
 using Umbrine.Hiring.Persistence;
+using Umbrine.Hiring.Workflows;
 using Umbrine.Personnel.Contracts;
 
 namespace Umbrine.Hiring.Interviews;
@@ -58,6 +59,30 @@ internal sealed class InterviewSessionAccess(
                 && (x.OwnerId == CurrentUserId || authority.CanViewAll),
             cancellationToken
         );
+    }
+
+    internal async Task<bool> CanReturnToWorkflowAsync(
+        InterviewSession session,
+        CancellationToken cancellationToken
+    )
+    {
+        if (
+            session.ActivityKey == 0
+            || !(await authorization.GetConsiderationAccessAsync(cancellationToken)).CanView
+        )
+            return false;
+
+        return await db.Set<HiringPipelineCase>()
+            .AnyAsync(
+                row =>
+                    row.ConsiderationId == session.ConsiderationId
+                    && row.Assessments.Any(assignment =>
+                        assignment.SessionId == session.Id
+                        && assignment.StagePosition == row.StagePosition
+                        && assignment.AssessorIds.Contains(CurrentUserId)
+                    ),
+                cancellationToken
+            );
     }
 
     internal async Task<IReadOnlyDictionary<Guid, Guid>> ShareableAccountsAsync(

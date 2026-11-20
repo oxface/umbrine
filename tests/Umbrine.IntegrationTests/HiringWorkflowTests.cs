@@ -1,0 +1,637 @@
+using Microsoft.Extensions.DependencyInjection;
+using Umbrine.Access.Contracts;
+using Umbrine.Hiring.Contracts.Candidates;
+using Umbrine.Hiring.Contracts.Considerations;
+using Umbrine.Hiring.Contracts.Considerations.Preparation;
+using Umbrine.Hiring.Contracts.Considerations.Screening;
+using Umbrine.Hiring.Contracts.Criteria;
+using Umbrine.Hiring.Contracts.Interviews;
+using Umbrine.Hiring.Contracts.Interviews.Reports;
+using Umbrine.Hiring.Contracts.Openings;
+using Umbrine.Hiring.Contracts.Openings.Blueprints;
+using Umbrine.Hiring.Contracts.Workflows;
+using Umbrine.Personnel.Contracts;
+
+namespace Umbrine.IntegrationTests;
+
+[Collection("Foundation")]
+public sealed class HiringWorkflowTests(FoundationFixture fixture)
+{
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task HiringWorkflow_PublishedStageEvidenceAndAcceptedOffer_RecordsOnePersonnelEmployment()
+    {
+        var data = await new InterviewPreparationTests(fixture).PrepareAsync();
+        await using var scope = fixture.Services(data.Owner, data.Organization);
+        var permissions = scope.GetRequiredService<IBusinessPermissions>();
+        await permissions.ChangeAsync(
+            data.Owner,
+            new(ConsiderationPermissions.Decide, true, 0),
+            Token
+        );
+        var plans = scope.GetRequiredService<IHiringWorkflowPlans>();
+        var pipeline = scope.GetRequiredService<IHiringPipeline>();
+        var screening = scope.GetRequiredService<IScreeningDecisions>();
+        var prep = scope.GetRequiredService<IInterviewPreparationService>();
+        var sessions = scope.GetRequiredService<IInterviewSessions>();
+        var reports = scope.GetRequiredService<IInterviewReports>();
+        var publications = scope.GetRequiredService<IInterviewReportCompletions>();
+        var handoffs = scope.GetRequiredService<IHiringEmploymentHandoffs>();
+        var standalone = await scope
+            .GetRequiredService<IOpeningBlueprintService>()
+            .GetAsync(data.OpeningSlug, Token);
+        var stages = new HiringWorkflowStage[]
+        {
+            new("Applications", HiringStageKind.ApplicationReview, [], []),
+            new(
+                "Technical and PM",
+                HiringStageKind.Assessment,
+                ["Hiring approver"],
+                [
+                    new("Technical", standalone.Content, RequiresLibraryQuestion: true),
+                    new("PM", standalone.Content with { Name = "PM" }),
+                ]
+            ),
+            new("Offer", HiringStageKind.Offer, [], []),
+        };
+        var template = await plans.PublishAsync(new(null, 0, "Engineering", stages), Token);
+        var adopted = await plans.AdoptAsync(data.OpeningSlug, new(template.Id, 1, 0), Token);
+        Assert.Empty(adopted.UncoveredCriteria);
+        var customized = await plans.SaveBlueprintAsync(
+            data.OpeningSlug,
+            new(
+                1,
+                1,
+                standalone.Content with
+                {
+                    Name = "Opening-specific PM",
+                },
+                adopted.Version,
+                standalone.Opening.SourceVersion
+            ),
+            Token
+        );
+        customized = await plans.SaveBlueprintAsync(
+            data.OpeningSlug,
+            new(
+                1,
+                0,
+                standalone.Content,
+                customized.Version,
+                standalone.Opening.SourceVersion,
+                KitQuestions: [new("tech", data.Item.Slug, 1)]
+            ),
+            Token
+        );
+        Assert.Equal(
+            1,
+            Assert.Single(customized.Template.Stages[1].Interviews[0].KitQuestions!).Revision
+        );
+        Assert.Equal(template.Id, customized.Template.Id);
+        Assert.Equal(
+            "Opening-specific PM",
+            customized.Template.Stages[1].Interviews[1].Blueprint.Name
+        );
+        Assert.Equal(template.Id, Assert.Single(await plans.ListAsync(Token)).Id);
+        var readopted = await plans.AdoptAsync(
+            data.OpeningSlug,
+            new(template.Id, 1, customized.Version),
+            Token
+        );
+        Assert.Equal(customized.Version, readopted.Version);
+        Assert.Equal(
+            "Opening-specific PM",
+            readopted.Template.Stages[1].Interviews[1].Blueprint.Name
+        );
+        await Assert.ThrowsAsync<HiringConflictException>(() =>
+            pipeline.BeginAsync(data.CaseSlug, 1, adopted.Version, Token)
+        );
+        var current = await pipeline.BeginAsync(data.CaseSlug, 1, customized.Version, Token);
+        Assert.Equal("Applications", current.Template.Stages[0].Name);
+        var queue = await scope
+            .GetRequiredService<IConsiderationsService>()
+            .ListAsync(new(), null, null, data.OpeningSlug, null, null, false, Token);
+        Assert.Equal("Applications", Assert.Single(queue.Items).WorkflowStage);
+        Assert.DoesNotContain(HiringPipelineAction.Advance, current.AvailableActions);
+
+        var screeningReview = await screening.GetAsync(data.CaseSlug, Token);
+        await screening.RecordAsync(
+            data.CaseSlug,
+            new(
+                ScreeningOutcome.ProceedToInterview,
+                "",
+                screeningReview.Version,
+                screeningReview.BasisVersion
+            ),
+            Token
+        );
+        current = (await pipeline.GetAsync(data.CaseSlug, Token))!;
+        current = await RecordAsync(
+            HiringPipelineAction.Advance,
+            current,
+            handoffNotes: "Ask for a concrete example of incident ownership."
+        );
+        Assert.Equal(1, current.StagePosition);
+        Assert.Equal("Applications", Assert.Single(current.StageHandoffs).StageName);
+        var revision = await plans.PublishAsync(
+            new(template.Id, 1, "Engineering revised", stages),
+            Token
+        );
+        await plans.AdoptAsync(
+            data.OpeningSlug,
+            new(template.Id, revision.Revision, customized.Version),
+            Token
+        );
+        Assert.Equal(1, (await pipeline.GetAsync(data.CaseSlug, Token))!.Template.Revision);
+        Assert.Equal(
+            "Opening-specific PM",
+            (await pipeline.GetAsync(data.CaseSlug, Token))!
+                .Template
+                .Stages[1]
+                .Interviews[1]
+                .Blueprint
+                .Name
+        );
+
+        var assignments = new List<HiringAssessmentAssignment>();
+        foreach (var activityKey in new[] { 11, 12 })
+        {
+            var draft = await prep.GetAsync(data.CaseSlug, Token, activityKey);
+            var saved = await prep.SaveAsync(
+                data.CaseSlug,
+                new(
+                    draft
+                        .Sections.Select(section =>
+                            section.Selection with
+                            {
+                                ParticipantIds = [data.PersonId],
+                            }
+                        )
+                        .ToArray(),
+                    draft.Version,
+                    draft.SourceVersion
+                ),
+                Token,
+                activityKey
+            );
+            if (activityKey == 11)
+            {
+                var kit = Assert.Single(draft.KitQuestions);
+                Assert.Equal(data.Item.Slug, kit.Slug);
+                Assert.Contains(data.PersonId, kit.EligiblePersonIds);
+                Assert.True(saved.MissingRequiredLibraryQuestion);
+                await Assert.ThrowsAsync<HiringValidationException>(() =>
+                    sessions.StartAsync(
+                        data.CaseSlug,
+                        new(saved.Version, saved.SourceVersion, "", activityKey),
+                        Token
+                    )
+                );
+                saved = await prep.SaveAsync(
+                    data.CaseSlug,
+                    new(
+                        saved
+                            .Sections.Select(section =>
+                                section.Section.Key == "tech"
+                                    ? section.Selection with
+                                    {
+                                        Materials = [new(data.Item.Slug, 1, data.PersonId)],
+                                    }
+                                    : section.Selection
+                            )
+                            .ToArray(),
+                        saved.Version,
+                        saved.SourceVersion
+                    ),
+                    Token,
+                    activityKey
+                );
+                Assert.False(saved.MissingRequiredLibraryQuestion);
+            }
+
+            var session = await sessions.StartAsync(
+                data.CaseSlug,
+                new(saved.Version, saved.SourceVersion, "", activityKey),
+                Token
+            );
+            Assert.Equal(
+                "Ask for a concrete example of incident ownership.",
+                Assert.Single(session.StageHandoffs).Notes
+            );
+            assignments.Add(new(activityKey - 11, session.Slug, [data.Owner]));
+            var report = await reports.GetAsync(session.Slug, Token);
+            report = await reports.SaveAsync(
+                session.Slug,
+                new(
+                    report.Version,
+                    report.SourceVersion,
+                    report.Content with
+                    {
+                        Summary = $"Published evidence for activity {activityKey}",
+                    },
+                    "Private decision notes",
+                    report.Sources,
+                    InterviewOverallRating.Yes
+                ),
+                Token
+            );
+            if (activityKey == 12)
+                continue;
+
+            await publications.CompleteAsync(
+                session.Slug,
+                new(report.Version, report.SourceVersion),
+                Token
+            );
+        }
+
+        current = (await pipeline.GetAsync(data.CaseSlug, Token))!;
+        Assert.Equal(
+            assignments.Select(item => item.SessionSlug),
+            current.Assessments.Select(item => item.SessionSlug)
+        );
+        current = await pipeline.AssignAsync(
+            data.CaseSlug,
+            new(current.Version, [data.Owner], assignments, "Assign the approver"),
+            Token
+        );
+        Assert.False(current.ReportsReady);
+        Assert.DoesNotContain(HiringPipelineAction.Approve, current.AvailableActions);
+        Assert.NotNull(current.Reports.Single());
+        var pm = await reports.GetAsync(assignments[1].SessionSlug, Token);
+        await publications.CompleteAsync(
+            assignments[1].SessionSlug,
+            new(pm.Version, pm.SourceVersion),
+            Token
+        );
+        current = (await pipeline.GetAsync(data.CaseSlug, Token))!;
+        Assert.True(current.ReportsReady);
+        Assert.DoesNotContain(HiringPipelineAction.Advance, current.AvailableActions);
+        current = await RecordAsync(HiringPipelineAction.Approve, current);
+        var previouslyApproved = current;
+        current = await RecordAsync(HiringPipelineAction.Advance, current);
+        Assert.Equal(2, current.StagePosition);
+        await Assert.ThrowsAsync<HiringConflictException>(() =>
+            RecordAsync(HiringPipelineAction.Advance, previouslyApproved)
+        );
+        Assert.Null(await handoffs.GetAsync(data.CaseSlug, Token));
+        current = await RecordAsync(HiringPipelineAction.SendOffer, current);
+        Assert.DoesNotContain(HiringPipelineAction.ConfirmHire, current.AvailableActions);
+        current = await RecordAsync(HiringPipelineAction.AcceptOffer, current);
+        var start = new DateOnly(2027, 1, 11);
+        current = await RecordAsync(HiringPipelineAction.ConfirmHire, current, start);
+        var confirmed = (await handoffs.GetAsync(data.CaseSlug, Token))!;
+        Assert.Equal(start, confirmed.StartOn);
+        Assert.Null(confirmed.EmploymentPeriodId);
+        var recorded = await handoffs.ApplyAsync(
+            data.CaseSlug,
+            new(confirmed.Version, null),
+            Token
+        );
+        Assert.NotNull(recorded.EmploymentPeriodId);
+        Assert.NotNull(recorded.PersonSlug);
+        Assert.Equal(
+            recorded,
+            await handoffs.ApplyAsync(data.CaseSlug, new(confirmed.Version, null), Token)
+        );
+        Assert.Equal(recorded, await handoffs.GetAsync(data.CaseSlug, Token));
+
+        foreach (
+            var permission in new[]
+            {
+                PersonnelPermissions.AssignHr,
+                ProbationPermissions.MaintainPresets,
+                ProbationPermissions.Prepare,
+            }
+        )
+            await permissions.ChangeAsync(data.Owner, new(permission, true, 0), Token);
+
+        var people = scope.GetRequiredService<IPeople>();
+        var person = await people.GetAsync(recorded.PersonSlug, Token);
+        await people.ChangeResponsibleHrAsync(
+            person.Slug,
+            new(data.Owner, true, person.Version),
+            Token
+        );
+        var probation = scope.GetRequiredService<IProbations>();
+        var preset = await probation.CreatePresetAsync(
+            new(
+                "Engineering probation",
+                90,
+                new(
+                    "Practice release recovery",
+                    [new("First-month check-in", 30)],
+                    new(
+                        14,
+                        0,
+                        ProbationReviewScope.ManualFull,
+                        null,
+                        null,
+                        [
+                            new("Self-assessment", ProbationStageRole.Employee),
+                            new("Mentor assessment", ProbationStageRole.Mentor),
+                        ]
+                    )
+                )
+            ),
+            Token
+        );
+        var eligibility = new ApplyProbationPreset(
+            person.Slug,
+            preset.Id,
+            preset.Version,
+            start,
+            null
+        );
+        await Assert.ThrowsAsync<PersonnelValidationException>(() =>
+            probation.ApplyPresetAsync(eligibility, Token)
+        );
+        eligibility = eligibility with { EmploymentPeriodId = recorded.EmploymentPeriodId };
+        var probationCase = await probation.ApplyPresetAsync(eligibility, Token);
+        Assert.Equal(start, probationCase.Case.StartOn);
+        Assert.Equal(
+            probationCase.Case.Id,
+            (await probation.ApplyPresetAsync(eligibility, Token)).Case.Id
+        );
+
+        current = (await pipeline.GetAsync(data.CaseSlug, Token))!;
+        await pipeline.RecordAsync(
+            data.CaseSlug,
+            new(
+                current.Version,
+                HiringPipelineAction.Withdraw,
+                "Candidate changed their plans.",
+                null,
+                null,
+                null
+            ),
+            Token
+        );
+        var withdrawn = (await handoffs.GetAsync(data.CaseSlug, Token))!;
+        Assert.True(withdrawn.SourceWithdrawn);
+        Assert.Equal(recorded.EmploymentPeriodId, withdrawn.EmploymentPeriodId);
+        await Assert.ThrowsAsync<HiringConflictException>(() =>
+            handoffs.ApplyAsync(data.CaseSlug, new(confirmed.Version, null), Token)
+        );
+        Assert.Equal(
+            ProbationState.Active,
+            (await probation.GetAsync(probationCase.Case.Id, Token)).Case.State
+        );
+
+        var other = await new CandidateBriefTests(fixture).PrepareAsync();
+        await using var foreign = fixture.Services(other.Owner, other.Organization);
+        Assert.DoesNotContain(
+            await foreign.GetRequiredService<IHiringWorkflowPlans>().ListAsync(Token),
+            item => item.Id == template.Id
+        );
+
+        Task<HiringPipelineDetail> RecordAsync(
+            HiringPipelineAction action,
+            HiringPipelineDetail observed,
+            DateOnly? date = null,
+            string? handoffNotes = null
+        ) =>
+            pipeline.RecordAsync(
+                data.CaseSlug,
+                new(
+                    observed.Version,
+                    action,
+                    "",
+                    observed.EvidenceVersion,
+                    date,
+                    null,
+                    handoffNotes
+                ),
+                Token
+            );
+    }
+
+    [Fact]
+    public async Task HiringWorkflow_PeerReportAndApproverRevocation_RequiresCurrentAssignmentAndAuthority()
+    {
+        var workspace = await new InterviewSessionTests(fixture).PrepareAsync();
+        var data = workspace.Data;
+        await using var recruiter = fixture.Services(data.Owner, data.Organization);
+        await using var assessor = fixture.Services(workspace.Interviewer, data.Organization);
+        var permissions = recruiter.GetRequiredService<IBusinessPermissions>();
+        await permissions.ChangeAsync(
+            data.Owner,
+            new(ConsiderationPermissions.Decide, true, 0),
+            Token
+        );
+        foreach (
+            var permission in new[]
+            {
+                CandidatePermissions.View,
+                OpeningPermissions.View,
+                ConsiderationPermissions.View,
+            }
+        )
+            await permissions.ChangeAsync(workspace.Interviewer, new(permission, true, 0), Token);
+
+        var grant = await permissions.ChangeAsync(
+            workspace.Interviewer,
+            new(ConsiderationPermissions.Decide, true, 0),
+            Token
+        );
+        var plans = recruiter.GetRequiredService<IHiringWorkflowPlans>();
+        var pipeline = recruiter.GetRequiredService<IHiringPipeline>();
+        var assignedPipeline = assessor.GetRequiredService<IHiringPipeline>();
+        var screening = recruiter.GetRequiredService<IScreeningDecisions>();
+        var blueprints = recruiter.GetRequiredService<IOpeningBlueprintService>();
+        var source = await blueprints.GetAsync(data.OpeningSlug, Token);
+        var template = await plans.PublishAsync(
+            new(
+                null,
+                0,
+                "Panel",
+                [
+                    new("Applications", HiringStageKind.ApplicationReview, [], []),
+                    new(
+                        "Panel assessment",
+                        HiringStageKind.Assessment,
+                        ["Progression approver"],
+                        [new("Panel", source.Content, RequiredAssessorCount: 2)]
+                    ),
+                    new("Offer", HiringStageKind.Offer, [], []),
+                ]
+            ),
+            Token
+        );
+        var adopted = await plans.AdoptAsync(data.OpeningSlug, new(template.Id, 1, 0), Token);
+        var current = await pipeline.BeginAsync(data.CaseSlug, 1, adopted.Version, Token);
+        await using (var unassigned = fixture.Services(workspace.Interviewer, data.Organization))
+            await Assert.ThrowsAsync<ConsiderationNotFoundException>(() =>
+                unassigned.GetRequiredService<IHiringPipeline>().GetAsync(data.CaseSlug, Token)
+            );
+
+        var initial = await screening.GetAsync(data.CaseSlug, Token);
+        await screening.RecordAsync(
+            data.CaseSlug,
+            new(ScreeningOutcome.ProceedToInterview, "", initial.Version, initial.BasisVersion),
+            Token
+        );
+        current = (await pipeline.GetAsync(data.CaseSlug, Token))!;
+        current = await pipeline.RecordAsync(
+            data.CaseSlug,
+            new(
+                current.Version,
+                HiringPipelineAction.Advance,
+                "",
+                current.EvidenceVersion,
+                null,
+                null,
+                "Check candidate availability."
+            ),
+            Token
+        );
+        var prep = recruiter.GetRequiredService<IInterviewPreparationService>();
+        var draft = await prep.GetAsync(data.CaseSlug, Token, 11);
+        var saved = await prep.SaveAsync(
+            data.CaseSlug,
+            new(
+                draft
+                    .Sections.Select(section =>
+                        section.Selection with
+                        {
+                            ParticipantIds = [data.PersonId, workspace.PersonId],
+                        }
+                    )
+                    .ToArray(),
+                draft.Version,
+                draft.SourceVersion
+            ),
+            Token,
+            11
+        );
+        var sessions = recruiter.GetRequiredService<IInterviewSessions>();
+        var session = await sessions.StartAsync(
+            data.CaseSlug,
+            new(saved.Version, saved.SourceVersion, "", 11),
+            Token
+        );
+        var repeated = await sessions.StartAsync(
+            data.CaseSlug,
+            new(saved.Version, saved.SourceVersion, "", 11),
+            Token
+        );
+        Assert.Equal(session.Slug, repeated.Slug);
+        current = (await pipeline.GetAsync(data.CaseSlug, Token))!;
+        Assert.Equal(session.Slug, Assert.Single(current.Assessments).SessionSlug);
+        var sharedSessions = assessor.GetRequiredService<IInterviewSessions>();
+        await Assert.ThrowsAsync<HiringValidationException>(() =>
+            pipeline.AssignAsync(
+                data.CaseSlug,
+                new(
+                    current.Version,
+                    [workspace.Interviewer],
+                    [new(0, session.Slug, [data.Owner])],
+                    ""
+                ),
+                Token
+            )
+        );
+
+        await pipeline.AssignAsync(
+            data.CaseSlug,
+            new(
+                current.Version,
+                [workspace.Interviewer],
+                [new(0, session.Slug, [data.Owner, workspace.Interviewer])],
+                "Add progression approver"
+            ),
+            Token
+        );
+
+        Assert.Equal(
+            "Check candidate availability.",
+            Assert.Single((await sharedSessions.GetAsync(session.Slug, Token)).StageHandoffs).Notes
+        );
+
+        var first = await PublishAsync(recruiter, "Visible panel result");
+        var publicReports = assessor.GetRequiredService<IInterviewPublishedReports>();
+        Assert.Empty((await publicReports.ListAsync(session.Slug, new(), Token)).Items);
+        await Assert.ThrowsAsync<InterviewReportCompletionNotFoundException>(() =>
+            publicReports.GetAsync(session.Slug, first, Token)
+        );
+        var prior = (await assignedPipeline.GetAsync(data.CaseSlug, Token))!;
+        Assert.Empty(prior.Reports);
+        Assert.DoesNotContain(HiringPipelineAction.Approve, prior.AvailableActions);
+
+        await PublishAsync(assessor, "Independent panel result");
+        var ready = (await assignedPipeline.GetAsync(data.CaseSlug, Token))!;
+        Assert.Equal(2, ready.Reports.Count);
+        var visibleFinding = Assert.Single(
+            ready.Reports.Single(x => x.PublicationId == first).Findings
+        );
+        Assert.Equal("The candidate described idempotent retries.", visibleFinding.Evidence);
+        Assert.DoesNotContain(
+            "Confidential impression",
+            System.Text.Json.JsonSerializer.Serialize(ready)
+        );
+        var disclosed = await publicReports.GetAsync(session.Slug, first, Token);
+        Assert.Equal("Visible panel result", disclosed.Content.Summary);
+        Assert.DoesNotContain(
+            "Confidential impression",
+            System.Text.Json.JsonSerializer.Serialize(disclosed)
+        );
+
+        await permissions.ChangeAsync(
+            workspace.Interviewer,
+            new(ConsiderationPermissions.Decide, false, grant.Version),
+            Token
+        );
+        await Assert.ThrowsAsync<AccessDeniedException>(() =>
+            assignedPipeline.RecordAsync(
+                data.CaseSlug,
+                new(
+                    ready.Version,
+                    HiringPipelineAction.Approve,
+                    "",
+                    ready.EvidenceVersion,
+                    null,
+                    null
+                ),
+                Token
+            )
+        );
+        Assert.DoesNotContain(
+            HiringPipelineAction.Advance,
+            (await pipeline.GetAsync(data.CaseSlug, Token))!.AvailableActions
+        );
+
+        async Task<Guid> PublishAsync(IServiceProvider scope, string summary)
+        {
+            var reports = scope.GetRequiredService<IInterviewReports>();
+            var report = await reports.GetAsync(session.Slug, Token);
+            report = await reports.SaveAsync(
+                session.Slug,
+                new(
+                    report.Version,
+                    report.SourceVersion,
+                    report.Content with
+                    {
+                        Summary = summary,
+                        Findings = report
+                            .Content.Findings.Select(finding =>
+                                finding with
+                                {
+                                    Evidence = "The candidate described idempotent retries.",
+                                }
+                            )
+                            .ToArray(),
+                    },
+                    "Confidential impression",
+                    report.Sources,
+                    InterviewOverallRating.Yes
+                ),
+                Token
+            );
+            var publication = await scope
+                .GetRequiredService<IInterviewReportCompletions>()
+                .CompleteAsync(session.Slug, new(report.Version, report.SourceVersion), Token);
+            return publication.LatestCompletion!.Id;
+        }
+    }
+}

@@ -10,6 +10,7 @@ using Umbrine.Hiring.Criteria;
 using Umbrine.Hiring.Openings;
 using Umbrine.Hiring.OpeningTypes;
 using Umbrine.Hiring.Persistence;
+using Umbrine.Hiring.Workflows;
 
 namespace Umbrine.Hiring.Considerations;
 
@@ -39,14 +40,27 @@ internal sealed class ConsiderationsService(
         var offset = page.Offset;
         if (sort is not (null or "" or "name"))
             throw new HiringValidationException("collection.sort.invalid");
-        var visible = ConsiderationQueries
-            .Visible(
-                db,
-                authorization.CurrentUserId,
-                await authorization.CanViewAllConsiderationsAsync(cancellationToken)
-            )
-            .AsNoTracking()
-            .IgnoreAutoIncludes();
+        var actor = authorization.CurrentUserId;
+        var viewAll = await authorization.CanViewAllConsiderationsAsync(cancellationToken);
+        var workflows = db.Set<HiringPipelineCase>().AsNoTracking().IgnoreAutoIncludes();
+        var visible = db
+            .Considerations.AsNoTracking()
+            .IgnoreAutoIncludes()
+            .Where(item =>
+                viewAll
+                || item.OwnerId == actor
+                || workflows.Any(flow =>
+                    flow.ConsiderationId == item.Id
+                    && (
+                        flow.CoordinatorId == actor
+                        || flow.ApproverIds.Contains(actor)
+                        || flow.Assessments.Any(assignment =>
+                            assignment.StagePosition == flow.StagePosition
+                            && assignment.AssessorIds.Contains(actor)
+                        )
+                    )
+                )
+            );
         visible = state switch
         {
             null or "" or "active" => visible.Where(x => !x.IsArchived),
@@ -58,8 +72,11 @@ internal sealed class ConsiderationsService(
             from item in visible
             join candidate in db.Candidates on item.CandidateId equals candidate.Id
             join opening in db.Openings.IgnoreAutoIncludes() on item.OpeningId equals opening.Id
+            join workflow in workflows on item.Id equals workflow.ConsiderationId into pipelines
+            from workflow in pipelines.DefaultIfEmpty()
             select new
             {
+                Workflow = workflow,
                 Item = item,
                 Candidate = candidate,
                 Opening = opening,
@@ -110,7 +127,23 @@ internal sealed class ConsiderationsService(
             )
             {
                 ScreeningOutcome =
-                    x.Item.ScreeningDecision == null ? null : x.Item.ScreeningDecision.Outcome,
+                    (!viewAll && x.Item.OwnerId != actor) || x.Item.ScreeningDecision == null
+                        ? null
+                        : x.Item.ScreeningDecision.Outcome,
+                WorkflowState = x.Workflow == null ? null : x.Workflow.State.ToString(),
+                WorkflowStage =
+                    x.Workflow == null
+                        ? null
+                        : db.Set<HiringWorkflowRevision>()
+                            .IgnoreAutoIncludes()
+                            .Where(template =>
+                                template.TemplateId == x.Workflow.TemplateId
+                                && template.Revision == x.Workflow.Revision
+                            )
+                            .SelectMany(template => template.Stages)
+                            .Where(stage => stage.Position == x.Workflow.StagePosition)
+                            .Select(stage => stage.Name)
+                            .FirstOrDefault(),
             })
             .ToArrayAsync(cancellationToken);
         return new(rows, page.PageIndex, page.PageSize, count);

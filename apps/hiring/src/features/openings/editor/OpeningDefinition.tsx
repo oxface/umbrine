@@ -1,13 +1,5 @@
-import {
-  PencilIcon,
-  PlusIcon,
-  RefreshCwIcon,
-  RotateCcwIcon,
-  Trash2Icon,
-  XIcon,
-} from 'lucide-react';
+import { PlusIcon, RefreshCwIcon, Trash2Icon } from 'lucide-react';
 import { useState } from 'react';
-import { Collapsible, CollapsibleContent } from '@umbrine/ui/components/collapsible';
 import { useTranslation } from '@umbrine/i18n';
 import { FormTextField } from '@umbrine/ui/components/form-text-field';
 import { FormattableMarkdownField } from '@umbrine/assistant';
@@ -17,7 +9,6 @@ import { SaveStatus } from '@umbrine/ui/components/save-status';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
 import { CriterionRevisionPicker } from '../../../shared/criteria/CriterionRevisionPicker';
 import { RecordPanel } from '@umbrine/ui/components/record-panel';
-import { OpeningTypePicker } from './OpeningTypePicker';
 import { OpeningRequirements } from './OpeningRequirements';
 import type { OpeningEditor } from './useOpeningEditor';
 export function OpeningDefinition({
@@ -31,7 +22,6 @@ export function OpeningDefinition({
 }) {
   const { t } = useTranslation('hiring');
   const [addingCriterion, setAddingCriterion] = useState(false);
-  const [changingType, setChangingType] = useState(false);
   const formatText = useOpeningTextFormatting(organizationSlug, editor.record.slug);
   const content = editor.content;
   const source = editor.record.source;
@@ -129,60 +119,6 @@ export function OpeningDefinition({
           {t(($) => $['openings.sourceViewingRequired'])}
         </p>
       )}
-      <div className="grid gap-3">
-        <h3 className="m-0 text-sm font-semibold">{t(($) => $['openings.type'])}</h3>
-        <div className="flex items-center gap-2">
-          <p className="m-0 text-sm">
-            {source.typeName
-              ? `${source.typeName} · ${t(($) => $['revision'], { number: source.typeRevision ?? 0 })} · ${t(($) => $[source.typeIsPublished ? 'published' : 'draft'])}`
-              : t(($) => $['openings.noType'])}
-          </p>
-          {editor.editable && content.openingType && (
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label={t(
-                ($) => $[changingType ? 'openings.cancelTypeChange' : 'openings.changeType'],
-              )}
-              title={t(
-                ($) => $[changingType ? 'openings.cancelTypeChange' : 'openings.changeType'],
-              )}
-              disabled={editor.pending || !canViewSources}
-              onClick={() => setChangingType((current) => !current)}
-            >
-              {changingType ? <XIcon aria-hidden="true" /> : <PencilIcon aria-hidden="true" />}
-            </Button>
-          )}
-        </div>
-        {editor.editable && (
-          <Collapsible open={!content.openingType || changingType} onOpenChange={setChangingType}>
-            <CollapsibleContent className="grid gap-3 data-open:pt-3">
-              <OpeningTypePicker
-                organizationSlug={organizationSlug}
-                disabled={editor.pending || !canViewSources}
-                onSelect={(openingType) => {
-                  editor.update({ ...content, openingType });
-                  setChangingType(false);
-                }}
-              />
-              {content.openingType && (
-                <Button
-                  variant="outline"
-                  className="justify-self-start"
-                  disabled={editor.pending || !canViewSources}
-                  onClick={() => {
-                    editor.update({ ...content, openingType: null });
-                    setChangingType(false);
-                  }}
-                >
-                  <RotateCcwIcon aria-hidden="true" />
-                  {t(($) => $['openings.clearType'])}
-                </Button>
-              )}
-            </CollapsibleContent>
-          </Collapsible>
-        )}
-      </div>
       <div className="grid gap-4">
         <h3 className="m-0 text-sm font-semibold">{t(($) => $['openings.requirements'])}</h3>
         <p className="m-0 text-xs text-muted-foreground">

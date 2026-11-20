@@ -10,6 +10,7 @@ using Umbrine.Hiring.Contracts.Criteria;
 using Umbrine.Hiring.Contracts.Interviews;
 using Umbrine.Hiring.InterviewContent;
 using Umbrine.Hiring.Persistence;
+using Umbrine.Hiring.Workflows;
 
 namespace Umbrine.Hiring.Interviews;
 
@@ -18,7 +19,8 @@ internal sealed class InterviewSessions(
     IInterviewPreparationAuthoring preparation,
     InterviewSessionAccess access,
     CandidateAudit audit,
-    TimeProvider clock
+    TimeProvider clock,
+    WorkflowInterviewActivity activities
 ) : IInterviewSessions, IInterviewSessionConduct
 {
     public Task<InterviewSessionDetail> StartAsync(
@@ -30,23 +32,74 @@ internal sealed class InterviewSessions(
             async () =>
             {
                 await access.EnsureActiveMemberAsync(cancellationToken);
-                var target = await preparation.GetTargetAsync(considerationSlug, cancellationToken);
+                var target = await preparation.GetTargetAsync(
+                    considerationSlug,
+                    cancellationToken,
+                    request.ActivityKey
+                );
+                var slot =
+                    request.ActivityKey == 0
+                        ? ((HiringPipelineCase Pipeline, int Position, int Minimum)?)null
+                        : await activities.GetStartSlotAsync(
+                            target.ConsiderationId,
+                            request.ActivityKey,
+                            access.CurrentUserId,
+                            cancellationToken
+                        );
+                if (
+                    slot is { } currentSlot
+                    && currentSlot.Pipeline.Assessments.SingleOrDefault(row =>
+                        row.StagePosition == currentSlot.Pipeline.StagePosition
+                        && row.InterviewPosition == currentSlot.Position
+                    )
+                        is { } retained
+                )
+                {
+                    var existing = await db
+                        .InterviewSessions.AsSplitQuery()
+                        .SingleAsync(row => row.Id == retained.SessionId, cancellationToken);
+                    if (
+                        existing.PreparationVersion != request.ExpectedPreparationVersion
+                        || existing.SourceVersion != request.ExpectedSourceVersion
+                        || existing.SharedContext != request.SharedContext
+                    )
+                        throw new HiringConflictException();
+
+                    return await ToDetailAsync(existing, cancellationToken);
+                }
+
+                var detail = target.Detail;
                 if (
                     target.Preparation is null
                     || target.Version != request.ExpectedPreparationVersion
                     || target.SourceVersion != request.ExpectedSourceVersion
-                    || target.Detail.IsSourceChanged
+                    || detail.IsSourceChanged
                 )
                     throw new HiringConflictException();
+
+                if (detail.HasUnavailableActivityMaterials)
+                    throw new HiringValidationException(
+                        "hiring.workflow.activity-material-unavailable"
+                    );
+
+                if (detail.MissingRequiredLibraryQuestion)
+                    throw new HiringValidationException(
+                        "hiring.workflow.library-question-required"
+                    );
                 var selectedPeople = target
                     .Preparation.Sections.SelectMany(x => x.ParticipantIds)
                     .Distinct()
                     .ToHashSet();
+                var sectionCriteria = target
+                    .Preparation.Sections.SelectMany(section => section.CriterionSlugs)
+                    .ToHashSet(StringComparer.Ordinal);
                 var criteria = target
                     .Blueprint.Opening.Source.Criteria.Where(source =>
-                        !target.Blueprint.Opening.Draft.Requirements.Any(x =>
-                            x.CriterionSlug == source.CriterionSlug && x.IsExcluded
-                        )
+                        target.ActivityKey == 0
+                            ? !target.Blueprint.Opening.Draft.Requirements.Any(x =>
+                                x.CriterionSlug == source.CriterionSlug && x.IsExcluded
+                            )
+                            : sectionCriteria.Contains(source.CriterionSlug)
                     )
                     .Select(source =>
                     {
@@ -100,6 +153,37 @@ internal sealed class InterviewSessions(
                         .Materials
                 )
                     section.RetainMaterial(items[material.Slug], material);
+                if (slot is { } stageSlot)
+                {
+                    var linked = await access.ShareableAccountsAsync(cancellationToken);
+                    var assessorIds = await activities.ResolveAssessorsAsync(
+                        selectedPeople,
+                        linked,
+                        stageSlot.Minimum,
+                        cancellationToken
+                    );
+                    foreach (var participant in session.Participants)
+                        session.SetSharing(
+                            participant.PersonId,
+                            linked[participant.PersonId],
+                            session.Version
+                        );
+
+                    stageSlot.Pipeline.AttachSession(stageSlot.Position, session.Id, assessorIds);
+                    audit.Stage(
+                        "consideration",
+                        target.ConsiderationId,
+                        "consideration.workflow-interview-attached",
+                        new
+                        {
+                            stageSlot.Pipeline.StagePosition,
+                            stageSlot.Position,
+                            session.Slug,
+                            AssessorIds = assessorIds,
+                        }
+                    );
+                }
+
                 db.InterviewSessions.Add(session);
                 audit.Stage(
                     "interview-session",
@@ -157,7 +241,8 @@ internal sealed class InterviewSessions(
                 x.CandidateName,
                 x.OpeningName,
                 x.Name,
-                x.StartedAt
+                x.StartedAt,
+                x.ActivityKey
             ))
             .ToArrayAsync(cancellationToken);
         return new(rows, page.PageIndex, page.PageSize, count);
@@ -441,7 +526,7 @@ internal sealed class InterviewSessions(
                     ))
                     .ToArray()
             ),
-            canManage
+            canManage || await access.CanReturnToWorkflowAsync(session, cancellationToken)
                 ? await db
                     .Considerations.Where(x => x.Id == session.ConsiderationId)
                     .Select(x => x.Slug)
@@ -469,6 +554,12 @@ internal sealed class InterviewSessions(
         )
         {
             OpeningDescription = session.OpeningDescription,
+            ActivityKey = session.ActivityKey,
+            StageHandoffs = await activities.ReadHandoffsAsync(
+                session,
+                access.CurrentUserId,
+                cancellationToken
+            ),
         };
     }
 

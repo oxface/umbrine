@@ -12,12 +12,16 @@ import { ProbationPlanSnapshot } from './ProbationCaseHistory';
 import { probationApi, type CaseDetail } from './api';
 import { useProbationMembers, useProbationQueries } from './useProbationQueries';
 
+export type ProbationEmployment = { personSlug: string; periodId: string; startOn: string };
+
 export function ApplyProbationPresetPanel({
   organizationSlug,
+  handoff,
   onCreated,
   onClose,
 }: {
   organizationSlug: string;
+  handoff?: ProbationEmployment;
   onCreated: (data: CaseDetail) => void;
   onClose: () => void;
 }) {
@@ -40,7 +44,12 @@ export function ApplyProbationPresetPanel({
     meta: { errorDisplay: 'inline' },
   });
   const form = useForm({
-    defaultValues: { personSlug: '', presetId: '', startOn: '', mentorUserId: '' },
+    defaultValues: {
+      personSlug: handoff?.personSlug ?? '',
+      presetId: '',
+      startOn: handoff?.startOn ?? '',
+      mentorUserId: '',
+    },
     onSubmit: async ({ value }) => {
       const preset = presets.data?.find(({ id }) => id === value.presetId);
       if (!preset) return;
@@ -48,6 +57,7 @@ export function ApplyProbationPresetPanel({
         const data = await create.mutateAsync({
           ...value,
           expectedPresetVersion: preset.version,
+          employmentPeriodId: handoff?.periodId ?? null,
           mentorUserId: value.mentorUserId || null,
         });
         form.reset();
@@ -84,6 +94,7 @@ export function ApplyProbationPresetPanel({
             loading={subjects.isFetching}
             error={subjects.error}
             onRetry={() => void subjects.refetch()}
+            disabled={!!handoff}
             onChange={(slug) => form.setFieldValue('personSlug', slug)}
           />
           <FieldSelect
@@ -120,6 +131,7 @@ export function ApplyProbationPresetPanel({
             label={t(($) => $['probation.start'])}
             type="date"
             value={values.startOn}
+            disabled={!!handoff}
             onChange={(date) => form.setFieldValue('startOn', date)}
           />
           <FieldSelect

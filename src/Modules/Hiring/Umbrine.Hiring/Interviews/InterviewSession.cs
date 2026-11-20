@@ -27,6 +27,7 @@ internal sealed class InterviewSession
     public Guid Id { get; private set; }
     public string Slug { get; private set; } = "";
     public Guid ConsiderationId { get; private set; }
+    public int ActivityKey { get; private set; }
     public Guid OwnerId { get; private set; }
     public long Version { get; private set; } = 1;
     public string CandidateName { get; private set; } = "";
@@ -67,6 +68,7 @@ internal sealed class InterviewSession
             Id = Guid.CreateVersion7(now),
             Slug = "interview-" + Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(8)),
             ConsiderationId = snapshot.ConsiderationId,
+            ActivityKey = preparation.ActivityKey,
             OwnerId = owner,
             CandidateName = snapshot.CandidateName,
             OpeningName = snapshot.OpeningName,

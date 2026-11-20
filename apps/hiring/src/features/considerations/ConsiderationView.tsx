@@ -29,6 +29,7 @@ import { HiringCandidateHistory } from '../shared/HiringCandidateHistory';
 import { useHiringRecordEditor } from '../shared/useHiringRecordEditor';
 import { useConsiderationTextFormatting } from '../shared/useHiringTextFormatting';
 import { CandidateBackgroundSource } from './CandidateBackgroundSource';
+import { CandidatePipelineView } from '../workflows/CandidatePipelineView';
 import { CandidateBriefView } from './brief/CandidateBriefView';
 import { considerationsApi, type ConsiderationDetail } from './api';
 export function ConsiderationView({
@@ -36,11 +37,13 @@ export function ConsiderationView({
   organizationSlug,
   considerationSlug,
   initialTab,
+  fromOpening,
 }: {
   sections?: RecordSectionControl;
   organizationSlug: string;
   considerationSlug: string;
   initialTab?: 'preparation' | 'brief' | 'interviews';
+  fromOpening?: boolean;
 }) {
   const account = useAccount();
   const { t } = useTranslation('hiring');
@@ -50,6 +53,19 @@ export function ConsiderationView({
     refetchInterval: 15000,
     meta: { errorDisplay: 'inline' },
   });
+  if (
+    query.error &&
+    'status' in query.error &&
+    (query.error.status === 404 || query.error.status === 403)
+  ) {
+    return (
+      <CandidatePipelineView
+        organizationSlug={organizationSlug}
+        considerationSlug={considerationSlug}
+      />
+    );
+  }
+
   return (
     <QueryContent state={query} loading={t(($) => $['cases.loading'])}>
       {(record) => (
@@ -58,6 +74,7 @@ export function ConsiderationView({
           organizationSlug={organizationSlug}
           initial={record}
           initialTab={initialTab}
+          fromOpening={fromOpening}
         />
       )}
     </QueryContent>
@@ -68,11 +85,13 @@ function ConsiderationRecord({
   organizationSlug,
   initial,
   initialTab,
+  fromOpening,
 }: {
   sections?: RecordSectionControl;
   organizationSlug: string;
   initial: ConsiderationDetail;
   initialTab?: 'preparation' | 'brief' | 'interviews';
+  fromOpening?: boolean;
 }) {
   const account = useAccount();
   const client = useQueryClient();
@@ -136,28 +155,56 @@ function ConsiderationRecord({
         <div className="grid gap-2">
           <Breadcrumb>
             <BreadcrumbList>
-              <BreadcrumbItem>
-                <Link
-                  to="/organizations/$organizationSlug/candidates"
-                  params={{ organizationSlug }}
-                >
-                  {t(($) => $['candidate.title'])}
-                </Link>
-              </BreadcrumbItem>
+              {fromOpening ? (
+                <>
+                  <BreadcrumbItem>
+                    <Link
+                      to="/organizations/$organizationSlug/openings"
+                      params={{ organizationSlug }}
+                    >
+                      {t(($) => $['openings.title'])}
+                    </Link>
+                  </BreadcrumbItem>
+                  <BreadcrumbSeparator />
+                  <BreadcrumbItem>
+                    <Link
+                      to="/organizations/$organizationSlug/openings/$openingSlug"
+                      params={{ organizationSlug, openingSlug: initial.opening.slug }}
+                      search={{ tab: 'candidates' }}
+                    >
+                      {initial.opening.name || t(($) => $['openings.untitled'])}
+                    </Link>
+                  </BreadcrumbItem>
+                </>
+              ) : (
+                <>
+                  <BreadcrumbItem>
+                    <Link
+                      to="/organizations/$organizationSlug/candidates"
+                      params={{ organizationSlug }}
+                    >
+                      {t(($) => $['candidate.title'])}
+                    </Link>
+                  </BreadcrumbItem>
+                  <BreadcrumbSeparator />
+                  <BreadcrumbItem>
+                    <Link
+                      className="text-sm text-muted-foreground"
+                      to="/organizations/$organizationSlug/candidates/$candidateSlug"
+                      params={{ organizationSlug, candidateSlug: initial.candidate.slug }}
+                    >
+                      {initial.candidate.name || t(($) => $['candidate.untitled'])}
+                    </Link>
+                  </BreadcrumbItem>
+                </>
+              )}
               <BreadcrumbSeparator />
               <BreadcrumbItem>
-                {' '}
-                <Link
-                  className="text-sm text-muted-foreground"
-                  to="/organizations/$organizationSlug/candidates/$candidateSlug"
-                  params={{ organizationSlug, candidateSlug: initial.candidate.slug }}
-                >
-                  ← {t(($) => $['candidate.profile'])}
-                </Link>
-              </BreadcrumbItem>
-              <BreadcrumbSeparator />
-              <BreadcrumbItem>
-                <BreadcrumbPage>{t(($) => $['cases.title'])}</BreadcrumbPage>
+                <BreadcrumbPage>
+                  {fromOpening
+                    ? editor.record.candidate.name || t(($) => $['candidate.untitled'])
+                    : initial.opening.name || t(($) => $['openings.untitled'])}
+                </BreadcrumbPage>
               </BreadcrumbItem>
             </BreadcrumbList>
           </Breadcrumb>
@@ -323,6 +370,18 @@ function ConsiderationRecord({
                 },
               ]
             : []),
+          {
+            value: 'pipeline',
+            label: t(($) => $['workflow.title']),
+            content: (
+              <CandidatePipelineView
+                organizationSlug={organizationSlug}
+                considerationSlug={initial.slug}
+                openingSlug={initial.opening.slug}
+                screeningBlocked={editor.dirty || editor.pending || briefPending}
+              />
+            ),
+          },
           {
             value: 'interviews',
             label: t(($) => $['interviews.title']),

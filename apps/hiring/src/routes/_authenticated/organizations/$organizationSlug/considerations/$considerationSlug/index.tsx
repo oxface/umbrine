@@ -3,8 +3,11 @@ import { ConsiderationView } from '@/features/considerations/ConsiderationView';
 export const Route = createFileRoute(
   '/_authenticated/organizations/$organizationSlug/considerations/$considerationSlug/',
 )({
-  validateSearch: (search: Record<string, unknown>): { tab?: string } => ({
-    tab: ['context', 'brief', 'preparation', 'interviews', 'history'].includes(String(search.tab))
+  validateSearch: (search: Record<string, unknown>): { tab?: string; from?: 'opening' } => ({
+    from: search.from === 'opening' ? 'opening' : undefined,
+    tab: ['context', 'brief', 'preparation', 'interviews', 'pipeline', 'history'].includes(
+      String(search.tab),
+    )
       ? String(search.tab)
       : undefined,
   }),
@@ -12,12 +15,13 @@ export const Route = createFileRoute(
 });
 function Page() {
   const params = Route.useParams();
-  const { tab } = Route.useSearch();
+  const { tab, from } = Route.useSearch();
   const navigate = Route.useNavigate();
   return (
     <ConsiderationView
       key={JSON.stringify(params)}
       {...params}
+      fromOpening={from === 'opening'}
       sections={{
         value: tab ?? 'context',
         onValueChange: (tab) => {

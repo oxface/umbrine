@@ -14,6 +14,14 @@ probation. Preparation lead time is advisory. The review due date is an offset f
 target. Full-profile scope pins a published revision and seeds every skill requirement. Manual
 full and partial scope start with skill selection in Growth.
 
+After the reviewed Hiring handoff, Personnel owns the employment-period record. Its unique
+source reference lets a retry recover the person and period already recorded. The probation
+entry carries the period's person and start date into the existing preset form. Applying it
+validates the same person's open period under the responsible-HR permission and person lock.
+A unique period reference recovers the original probation case on retry. The
+[Hiring journey](../hiring/02-recruiting-workflow-proposal.md#confirmed-hire-employment-and-probation)
+defines confirmation and handoff visibility.
+
 Presets can order separate employee self-assessment and mentor stages. Case preparation selects the actual mentor
 and can propose a consolidator and final approver. Growth validates live readiness at initiation.
 Assigned HR can adjust the case and proposed review before handoff. After handoff, the assessment

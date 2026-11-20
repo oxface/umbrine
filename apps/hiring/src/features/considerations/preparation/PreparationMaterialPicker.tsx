@@ -14,6 +14,7 @@ export function PreparationMaterialPicker({
   organizationSlug,
   considerationSlug,
   sectionKey,
+  activityKey = 0,
   personId,
   selectedSlugs,
   onSelect,
@@ -21,6 +22,7 @@ export function PreparationMaterialPicker({
   organizationSlug: string;
   considerationSlug: string;
   sectionKey: string;
+  activityKey?: number;
   personId: string;
   selectedSlugs: string[];
   onSelect: (material: PreparationMaterial) => void;
@@ -35,6 +37,7 @@ export function PreparationMaterialPicker({
       organizationSlug,
       considerationSlug,
       sectionKey,
+      activityKey,
       personId,
       list.query,
     ],
@@ -47,6 +50,7 @@ export function PreparationMaterialPicker({
         list.page.pageIndex,
         list.page.pageSize,
         list.query.search ?? '',
+        activityKey,
       ),
     meta: { errorDisplay: 'inline' },
   });

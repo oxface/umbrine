@@ -1348,6 +1348,54 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/organizations/{organizationSlug}/hiring/workflow-templates': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['ListHiringWorkflowTemplates'];
+    put?: never;
+    post: operations['PublishHiringWorkflowTemplate'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/hiring/openings/{openingSlug}/workflow': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['GetOpeningHiringWorkflow'];
+    put: operations['AdoptOpeningHiringWorkflow'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/hiring/openings/{openingSlug}/workflow/blueprint': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations['SaveHiringWorkflowBlueprint'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/organizations/{organizationSlug}/hiring/interviews/{interviewSlug}/sharing': {
     parameters: {
       query?: never;
@@ -1828,6 +1876,70 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/organizations/{organizationSlug}/hiring/considerations/{considerationSlug}/pipeline': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['GetHiringPipeline'];
+    put?: never;
+    post: operations['BeginHiringPipeline'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/hiring/considerations/{considerationSlug}/pipeline/assignment': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations['AssignHiringPipelineStage'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/hiring/considerations/{considerationSlug}/pipeline/actions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['RecordHiringPipelineAction'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/hiring/considerations/{considerationSlug}/hire-handoff': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['GetHiringEmploymentHandoff'];
+    put?: never;
+    post: operations['ApplyHiringEmploymentHandoff'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/organizations/{organizationSlug}/hiring/considerations': {
     parameters: {
       query?: never;
@@ -2093,6 +2205,22 @@ export interface paths {
     };
     get: operations['GetInterviewPreparation'];
     put: operations['SaveInterviewPreparation'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/hiring/considerations/pipeline-members': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['ListHiringWorkflowMembers'];
+    put?: never;
     post?: never;
     delete?: never;
     options?: never;
@@ -5281,6 +5409,14 @@ export interface components {
       required: boolean;
       reason: string;
     };
+    AdoptHiringWorkflow: {
+      /** Format: uuid */
+      templateId: string;
+      /** Format: int32 */
+      revision: number | string;
+      /** Format: int64 */
+      expectedVersion: number | string;
+    };
     AdoptReviewDraft: {
       /** Format: int64 */
       expectedVersion: number | string;
@@ -5349,6 +5485,11 @@ export interface components {
       expectedTargetVersion: number | string;
       selectedItems: (number | string)[];
     };
+    ApplyHireEmploymentHandoff: {
+      /** Format: int64 */
+      expectedVersion: number | string;
+      existingPersonSlug: null | string;
+    };
     ApplyInterviewContentBatch: {
       /** Format: int64 */
       expectedVersion: number | string;
@@ -5411,6 +5552,8 @@ export interface components {
       startOn: string;
       /** Format: uuid */
       mentorUserId: null | string;
+      /** Format: uuid */
+      employmentPeriodId?: null | string;
     };
     ApplyReviewExperienceProposals: {
       /** Format: int64 */
@@ -5425,6 +5568,13 @@ export interface components {
       /** Format: int64 */
       expectedVersion: number | string;
     };
+    AssignHiringStage: {
+      /** Format: int64 */
+      expectedVersion: number | string;
+      approverIds: string[];
+      assessments: components['schemas']['HiringAssessmentAssignment'][];
+      reason: string;
+    };
     AssignPersonRoleProfile: {
       /** Format: int64 */
       expectedVersion: number | string;
@@ -5438,6 +5588,12 @@ export interface components {
       /** Format: date */
       endsOn: null | string;
       reason: string;
+    };
+    BeginHiringPipeline: {
+      /** Format: int32 */
+      templateRevision: number | string;
+      /** Format: int64 */
+      planVersion: number | string;
     };
     BusinessGrantAdministration: {
       permissions: components['schemas']['BusinessPermissionDefinition'][];
@@ -5737,6 +5893,8 @@ export interface components {
       openingSlug: string;
       isArchived: boolean;
       screeningOutcome?: null | components['schemas']['ScreeningOutcome'];
+      workflowStage?: null | string;
+      workflowState?: null | string;
     };
     ContributeToProbation: {
       comment: string;
@@ -6135,6 +6293,150 @@ export interface components {
     GrowthVersion: {
       /** Format: int64 */
       expectedVersion: number | string;
+    };
+    HireEmploymentHandoff: {
+      /** Format: int64 */
+      version: number | string;
+      candidateName: string;
+      contactEmail: null | string;
+      openingSlug: string;
+      /** Format: date */
+      startOn: string;
+      /** Format: uuid */
+      employmentPeriodId: null | string;
+      personSlug: null | string;
+      /** @default false */
+      sourceWithdrawn: boolean;
+    };
+    HiringAssessmentAssignment: {
+      /** Format: int32 */
+      interviewPosition: number | string;
+      sessionSlug: string;
+      assessorIds: string[];
+    };
+    HiringInterviewActivity: {
+      name: string;
+      blueprint: components['schemas']['OpeningBlueprintContent'];
+      /** @default false */
+      requiresLibraryQuestion: boolean;
+      /**
+       * Format: int32
+       * @default 1
+       */
+      requiredAssessorCount: number | string;
+      kitQuestions?: null | components['schemas']['HiringKitQuestion'][];
+    };
+    HiringKitQuestion: {
+      sectionKey: string;
+      slug: string;
+      /** Format: int32 */
+      revision: number | string;
+      /** @default  */
+      name: string;
+    };
+    /** @enum {unknown} */
+    HiringOfferState: 'Sent' | 'Accepted' | 'Declined' | 'Withdrawn' | null;
+    /** @enum {unknown} */
+    HiringPipelineAction:
+      | 'Advance'
+      | 'Hold'
+      | 'Resume'
+      | 'Decline'
+      | 'Withdraw'
+      | 'Approve'
+      | 'Clarify'
+      | 'SendOffer'
+      | 'AcceptOffer'
+      | 'ConfirmHire'
+      | 'DeclineOffer'
+      | 'KeepPriorDecision'
+      | 'DeclineAfterCorrection';
+    HiringPipelineDetail: {
+      considerationSlug: string;
+      /** Format: int64 */
+      version: number | string;
+      template: components['schemas']['HiringWorkflowTemplate'];
+      /** Format: int32 */
+      stagePosition: number | string;
+      state: components['schemas']['HiringPipelineState'];
+      /** Format: uuid */
+      coordinatorId: string;
+      offer: null | components['schemas']['HiringOfferState'];
+      /** Format: date */
+      startDate: null | string;
+      externalReference: string;
+      assignedApprovers: string[];
+      currentApprovals: string[];
+      assessments: components['schemas']['HiringAssessmentAssignment'][];
+      reportsReady: boolean;
+      correctionPending: boolean;
+      clarificationPending: boolean;
+      stagePeople: components['schemas']['HiringWorkflowMember'][];
+      evidenceVersion: string;
+      reports: components['schemas']['HiringPipelineReport'][];
+      priorReports: components['schemas']['HiringPipelineReport'][];
+      stageHandoffs: components['schemas']['HiringStageHandoff'][];
+      history: components['schemas']['HiringPipelineEvent'][];
+      availableActions: components['schemas']['HiringPipelineAction'][];
+    };
+    HiringPipelineEvent: {
+      /** Format: int32 */
+      stagePosition: number | string;
+      action: components['schemas']['HiringPipelineAction'];
+      /** Format: uuid */
+      actorId: string;
+      /** Format: date-time */
+      occurredAt: string;
+      reason: string;
+    };
+    HiringPipelineFinding: {
+      criterion: string;
+      level: null | string;
+      evidence: string;
+      comment: string;
+      requirementGap: null | string;
+    };
+    HiringPipelineReport: {
+      /** Format: uuid */
+      publicationId: string;
+      /** Format: uuid */
+      authorId: string;
+      /** Format: int32 */
+      stagePosition: number | string;
+      /** Format: int32 */
+      interviewPosition: number | string;
+      /** Format: int32 */
+      revision: number | string;
+      summary: string;
+      overallRating: components['schemas']['InterviewOverallRating'];
+      findings?: components['schemas']['HiringPipelineFinding'][];
+    };
+    /** @enum {unknown} */
+    HiringPipelineState: 'Active' | 'Held' | 'Declined' | 'Withdrawn' | 'Hired';
+    HiringStageHandoff: {
+      stageName: string;
+      notes: string;
+    };
+    /** @enum {unknown} */
+    HiringStageKind: 'ApplicationReview' | 'Assessment' | 'Offer';
+    HiringWorkflowMember: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+    };
+    HiringWorkflowStage: {
+      name: string;
+      kind: components['schemas']['HiringStageKind'];
+      approverRoles: string[];
+      interviews: components['schemas']['HiringInterviewActivity'][];
+    };
+    HiringWorkflowTemplate: {
+      /** Format: uuid */
+      id: string;
+      /** Format: int32 */
+      revision: number | string;
+      name: string;
+      stages: components['schemas']['HiringWorkflowStage'][];
     };
     HistoricalAssessmentContent: {
       title: string;
@@ -6567,6 +6869,25 @@ export interface components {
       analysis: components['schemas']['InterviewSectionFeasibility'][];
       blueprint: components['schemas']['OpeningBlueprintDetail'];
       pool: components['schemas']['OpeningInterviewerPoolDetail'];
+      /**
+       * Format: int32
+       * @default 0
+       */
+      activityKey: number | string;
+      /** @default false */
+      missingRequiredLibraryQuestion: boolean;
+      /** @default false */
+      hasUnavailableActivityMaterials: boolean;
+      kitQuestions?: components['schemas']['InterviewPreparationKitQuestion'][];
+    };
+    InterviewPreparationKitQuestion: {
+      sectionKey: string;
+      slug: string;
+      /** Format: int32 */
+      revision: number | string;
+      name: string;
+      material: null | components['schemas']['PreparationMaterial'];
+      eligiblePersonIds: string[];
     };
     InterviewPreparationMessage: {
       /** Format: uuid */
@@ -6742,6 +7063,9 @@ export interface components {
       criteria: components['schemas']['InterviewCriterion'][];
       sections: components['schemas']['InterviewSessionSection'][];
       openingDescription?: string;
+      /** Format: int32 */
+      activityKey?: number | string;
+      stageHandoffs?: components['schemas']['HiringStageHandoff'][];
     };
     InterviewSessionSection: {
       key: string;
@@ -6762,6 +7086,11 @@ export interface components {
       name: string;
       /** Format: date-time */
       startedAt: string;
+      /**
+       * Format: int32
+       * @default 0
+       */
+      activityKey: number | string;
     };
     InterviewTimeSlice: {
       sectionKey: string;
@@ -7189,6 +7518,13 @@ export interface components {
       additionalCriteria: components['schemas']['OpeningTypeCriterionReference'][];
       requirements: components['schemas']['OpeningRequirementDraft'][];
       code?: string;
+    };
+    OpeningHiringWorkflow: {
+      /** Format: int64 */
+      version: number | string;
+      template: components['schemas']['HiringWorkflowTemplate'];
+      unmatchedCriteria: string[];
+      uncoveredCriteria: string[];
     };
     OpeningHistoryEntry: {
       /** Format: uuid */
@@ -7851,7 +8187,18 @@ export interface components {
       | components['schemas']['PersonHistoryDetailsPersonAccountUnlinkedV1']
       | components['schemas']['PersonHistoryDetailsPersonResponsibleHrChangedV1']
       | components['schemas']['PersonHistoryDetailsPersonRoleAssignmentChangedV1']
+      | components['schemas']['PersonHistoryDetailsEmploymentRecordedV1']
       | components['schemas']['PersonHistoryDetailsUnknownPersonHistory'];
+    PersonHistoryDetailsEmploymentRecordedV1: {
+      /** @enum {string} */
+      kind?: 'employment.confirmed-hire-recorded.v1';
+      /** Format: uuid */
+      periodId: string;
+      /** Format: uuid */
+      sourceId: string;
+      /** Format: date */
+      startOn: string;
+    };
     PersonHistoryDetailsPersonAccountLinkedV1: {
       /** @enum {string} */
       kind?: 'person.account-linked.v1';
@@ -8184,6 +8531,14 @@ export interface components {
       reference: components['schemas']['RoleProfileReference'];
       content: components['schemas']['TargetProfileDraft'];
     };
+    PublishHiringWorkflowTemplate: {
+      /** Format: uuid */
+      templateId: null | string;
+      /** Format: int32 */
+      expectedRevision: number | string;
+      name: string;
+      stages: components['schemas']['HiringWorkflowStage'][];
+    };
     PublishInterviewContent: {
       /** Format: int64 */
       expectedVersion: number | string;
@@ -8192,6 +8547,17 @@ export interface components {
     RatingScaleLevel: {
       key: string;
       label: string;
+    };
+    RecordHiringPipelineAction: {
+      /** Format: int64 */
+      expectedVersion: number | string;
+      action: components['schemas']['HiringPipelineAction'];
+      reason: string;
+      evidenceVersion: null | string;
+      /** Format: date */
+      startDate: null | string;
+      externalReference: null | string;
+      handoffNotes?: null | string;
     };
     RecordOpeningPreparationReview: {
       /** Format: int64 */
@@ -8820,6 +9186,20 @@ export interface components {
       expectedVersion: number | string;
       content: components['schemas']['ExperienceDraft'];
     };
+    SaveHiringWorkflowBlueprint: {
+      /** Format: int32 */
+      stagePosition: number | string;
+      /** Format: int32 */
+      interviewPosition: number | string;
+      blueprint: components['schemas']['OpeningBlueprintContent'];
+      /** Format: int64 */
+      expectedVersion: number | string;
+      expectedOpeningSourceVersion: string;
+      requiresLibraryQuestion?: null | boolean;
+      /** Format: int32 */
+      requiredAssessorCount?: null | number | string;
+      kitQuestions?: null | components['schemas']['HiringKitQuestion'][];
+    };
     SaveHistoricalAssessment: {
       content: components['schemas']['HistoricalAssessmentContent'];
       /** Format: int64 */
@@ -9092,6 +9472,11 @@ export interface components {
       expectedPreparationVersion: number | string;
       expectedSourceVersion: string;
       sharedContext: string;
+      /**
+       * Format: int32
+       * @default 0
+       */
+      activityKey: number | string;
     };
     SubmitObjectiveClaim: {
       /** Format: int64 */
@@ -16366,6 +16751,266 @@ export interface operations {
       };
     };
   };
+  ListHiringWorkflowTemplates: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HiringWorkflowTemplate'][];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  PublishHiringWorkflowTemplate: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PublishHiringWorkflowTemplate'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HiringWorkflowTemplate'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  GetOpeningHiringWorkflow: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        openingSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OpeningHiringWorkflow'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  AdoptOpeningHiringWorkflow: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        openingSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdoptHiringWorkflow'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OpeningHiringWorkflow'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  SaveHiringWorkflowBlueprint: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        openingSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SaveHiringWorkflowBlueprint'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OpeningHiringWorkflow'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
   ShareInterviewSession: {
     parameters: {
       query?: never;
@@ -18770,6 +19415,448 @@ export interface operations {
       };
     };
   };
+  GetHiringPipeline: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        considerationSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HiringPipelineDetail'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  BeginHiringPipeline: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        considerationSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['BeginHiringPipeline'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HiringPipelineDetail'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  AssignHiringPipelineStage: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        considerationSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AssignHiringStage'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HiringPipelineDetail'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  RecordHiringPipelineAction: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        considerationSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RecordHiringPipelineAction'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HiringPipelineDetail'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  GetHiringEmploymentHandoff: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        considerationSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HireEmploymentHandoff'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ApplyHiringEmploymentHandoff: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        considerationSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ApplyHireEmploymentHandoff'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HireEmploymentHandoff'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
   ListHiringConsiderations: {
     parameters: {
       query?: {
@@ -19930,7 +21017,9 @@ export interface operations {
   };
   GenerateInterviewPreparationProposal: {
     parameters: {
-      query?: never;
+      query?: {
+        activityKey?: number | string;
+      };
       header?: never;
       path: {
         organizationSlug: string;
@@ -20011,7 +21100,9 @@ export interface operations {
   };
   RefineInterviewPreparationProposal: {
     parameters: {
-      query?: never;
+      query?: {
+        activityKey?: number | string;
+      };
       header?: never;
       path: {
         organizationSlug: string;
@@ -20093,7 +21184,9 @@ export interface operations {
   };
   ApplyInterviewPreparationProposal: {
     parameters: {
-      query?: never;
+      query?: {
+        activityKey?: number | string;
+      };
       header?: never;
       path: {
         organizationSlug: string;
@@ -20175,7 +21268,9 @@ export interface operations {
   };
   DiscardInterviewPreparationProposal: {
     parameters: {
-      query?: never;
+      query?: {
+        activityKey?: number | string;
+      };
       header?: never;
       path: {
         organizationSlug: string;
@@ -20257,7 +21352,9 @@ export interface operations {
   };
   GetInterviewPreparation: {
     parameters: {
-      query?: never;
+      query?: {
+        activityKey?: number | string;
+      };
       header?: never;
       path: {
         organizationSlug: string;
@@ -20316,7 +21413,9 @@ export interface operations {
   };
   SaveInterviewPreparation: {
     parameters: {
-      query?: never;
+      query?: {
+        activityKey?: number | string;
+      };
       header?: never;
       path: {
         organizationSlug: string;
@@ -20377,6 +21476,64 @@ export interface operations {
       };
       /** @description Unprocessable Entity */
       422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ListHiringWorkflowMembers: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HiringWorkflowMember'][];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
         headers: {
           [name: string]: unknown;
         };
@@ -20693,7 +21850,9 @@ export interface operations {
   };
   GetInterviewPreparationConversation: {
     parameters: {
-      query?: never;
+      query?: {
+        activityKey?: number | string;
+      };
       header?: never;
       path: {
         organizationSlug: string;
@@ -20758,6 +21917,7 @@ export interface operations {
         PageIndex?: number | string;
         PageSize?: number | string;
         search?: string;
+        activityKey?: number | string;
       };
       header?: never;
       path: {

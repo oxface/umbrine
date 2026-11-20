@@ -52,6 +52,8 @@ public sealed record ConsiderationSummary(
 )
 {
     public ScreeningOutcome? ScreeningOutcome { get; init; }
+    public string? WorkflowStage { get; init; }
+    public string? WorkflowState { get; init; }
 }
 
 public sealed record ConsiderationDetail(
