@@ -139,10 +139,13 @@ test('Opening preparation tailors selected revisions and applies private assista
     .toBe('Keep this saved context');
   await hiring.getByRole('tab', { name: 'Workflow', exact: true }).click();
   const workflow = hiring.getByRole('tabpanel', { name: 'Workflow', exact: true });
+  await workflow
+    .getByRole('combobox', { name: 'Find an opening type', exact: true })
+    .fill('Backend');
+  await hiring.getByRole('option', { name: 'Backend type', exact: true }).click();
+  await workflow.getByRole('button', { name: 'Use selected revision', exact: true }).click();
   await expect(workflow.getByText(/Backend type · Revision/)).toBeVisible();
-  await expect(
-    workflow.getByRole('combobox', { name: 'Find an opening type', exact: true }),
-  ).toBeVisible();
+  await expectSaved(workflow);
   await hiring.getByRole('tab', { name: 'Definition', exact: true }).click();
   await definition.getByRole('button', { name: 'Testing', exact: true }).click();
   const testingSection = hiring.getByRole('dialog', { name: 'Testing', exact: true });
@@ -284,9 +287,10 @@ test('Opening preparation tailors selected revisions and applies private assista
   await hiring.goto(`${hiringOrigin}/organizations/${slug}/openings`);
   await hiring.getByLabel('Search openings by name or code', { exact: true }).fill('EG4090');
   await hiring.getByRole('row', { name: /EG4090.*Backend engineer/ }).click();
+  await hiring.getByRole('tab', { name: 'Definition', exact: true }).click();
   await expectScreen(
     hiring,
-    `${hiringOrigin}/organizations/${slug}/openings/eg4090`,
+    `${hiringOrigin}/organizations/${slug}/openings/eg4090?tab=definition`,
     hiring.getByLabel('Opening code', { exact: true }),
   );
   await expect(hiring.getByLabel('Opening code', { exact: true })).toHaveValue('EG4090');
