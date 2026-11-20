@@ -56,9 +56,7 @@ test('Candidate context and brief support manual authoring, native refinement, h
   await expectScreen(
     hiring,
     `${hiringOrigin}/organizations/${slug}/openings`,
-    hiring
-      .getByRole('region', { name: 'Openings', exact: true })
-      .getByText('No openings match this search.', { exact: true }),
+    hiring.getByRole('button', { name: 'New opening', exact: true }),
   );
   const session = (await (await hiring.request.get(`${hiringOrigin}/api/session`)).json()) as {
     csrfToken: string;
