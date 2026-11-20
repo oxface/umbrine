@@ -1,7 +1,8 @@
 import { spawn, spawnSync } from 'node:child_process';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { statSync } from 'node:fs';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
-import { delimiter, join } from 'node:path';
+import { delimiter, isAbsolute, join } from 'node:path';
 
 const [command, ...args] = process.argv.slice(2);
 const env = { ...process.env };
@@ -12,8 +13,23 @@ if (env.NODE_TLS_REJECT_UNAUTHORIZED === '0')
   );
 
 if (process.platform === 'linux') {
-  const trust = join(homedir(), '.aspnet', 'dev-certs', 'trust');
+  const userDirectory = homedir();
+  const trust = join(userDirectory, '.aspnet', 'dev-certs', 'trust');
   env.SSL_CERT_DIR = [trust, env.SSL_CERT_DIR || '/etc/ssl/certs'].join(delimiter);
+
+  // Chromium 146+ falls back to its XDG data directory. .NET 10 only discovers the legacy path.
+  const legacyNss = join(userDirectory, '.pki', 'nssdb');
+  const xdgData = isAbsolute(env.XDG_DATA_HOME || '')
+    ? env.XDG_DATA_HOME
+    : join(userDirectory, '.local', 'share');
+  const legacyDb = statSync(legacyNss, { throwIfNoEntry: false });
+  const browserNss = legacyDb?.isDirectory() ? legacyNss : join(xdgData, 'pki', 'nssdb');
+  if (command === '--trust') await mkdir(browserNss, { recursive: true, mode: 0o700 });
+
+  if (browserNss !== legacyNss || env.DOTNET_DEV_CERTS_NSSDB_PATHS) {
+    const nssPaths = (env.DOTNET_DEV_CERTS_NSSDB_PATHS ?? '').split(delimiter).filter(Boolean);
+    env.DOTNET_DEV_CERTS_NSSDB_PATHS = [...new Set([...nssPaths, browserNss])].join(delimiter);
+  }
 }
 
 function devCerts(...options) {

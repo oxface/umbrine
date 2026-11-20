@@ -314,11 +314,12 @@ Layout assertions must wait for fonts and compare document width with the visibl
 which excludes the scrollbar. A passing related probe must be reported separately from an exact
 reproduction of the original CI failure.
 
-Before hosted checks, install the Linux NSS tooling and run `pnpm test:certs`. The shared suite
-launcher supplies the .NET trust directory for OpenSSL and exports the public development
-certificate for Node. The platform trust store covers Chromium, and Aspire supplies trust for
-Vite's outgoing API proxy. The k6 container mounts the same public certificate. These clients
-verify the endpoint hostname and chain.
+Before hosted checks, install the Linux NSS tooling and run `pnpm test:certs`. On Linux this
+initializes Chromium's per-user NSS trust directory before installing the development certificate.
+It uses an existing legacy database or Chromium's XDG data location on a fresh runner.
+The shared suite launcher supplies the .NET trust directory for OpenSSL and exports the public
+development certificate for Node. Aspire supplies trust for Vite's outgoing API proxy, and the
+k6 container mounts the same public certificate. These clients verify the endpoint hostname and chain.
 
 Dependabot version proposals follow the [Gloaming release-age policy](https://github.com/oxface/gloaming/blob/main/.github/dependabot.yml):
 weekly Monday checks, seven-day minimum release age, thirty days for major updates and thirty days
