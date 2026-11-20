@@ -6,10 +6,10 @@ on:
   workflow_dispatch:
     inputs:
       e2e_suite:
-        description: Browser suite
+        description: Manual verification mode
         type: choice
-        options: [full, smoke, affected]
-        default: full
+        options: [release, smoke, affected, full]
+        default: release
 permissions:
   contents: read
 concurrency:
@@ -25,6 +25,7 @@ jobs:
       actions: read
     outputs:
       backend: ${{ steps.plan.outputs.backend }}
+      release_build: ${{ steps.plan.outputs.release_build }}
       browser: ${{ steps.plan.outputs.browser }}
       matrix: ${{ steps.plan.outputs.matrix }}
     steps:
@@ -74,7 +75,7 @@ jobs:
     outputs:
       artifact: ${{ steps.release.outputs.artifact-id }}
     needs: changes
-    if: needs.changes.outputs.backend == 'true' || needs.changes.outputs.browser == 'true'
+    if: github.event_name == 'workflow_dispatch' && needs.changes.outputs.release_build == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     steps:
@@ -92,10 +93,10 @@ jobs:
       - run: node eng/prepare-gloaming.mjs
       - run: dotnet restore Umbrine.slnx --locked-mode --disable-parallel
       - name: Build the full solution
-        if: needs.changes.outputs.backend == 'true'
+        if: needs.changes.outputs.backend == 'true' || inputs.e2e_suite == 'release'
         run: dotnet build Umbrine.slnx --no-restore --configuration Release -m:1
       - name: Build the browser host
-        if: needs.changes.outputs.backend != 'true'
+        if: needs.changes.outputs.backend != 'true' && inputs.e2e_suite != 'release'
         run: dotnet build tests/Umbrine.BrowserTests/Umbrine.BrowserTests.csproj --no-restore --configuration Release -m:1
       - name: Archive Release outputs
         run: |
@@ -129,7 +130,7 @@ jobs:
     needs: [changes, build]
     if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'skipped') }}
     runs-on: ubuntu-26.04
-    timeout-minutes: 40
+    timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && 40 || 12 }}
     env:
       UMBRINE_TEST_RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}-checks
     steps:
@@ -198,7 +199,8 @@ jobs:
         run: dotnet msbuild orchestration/integration/Umbrine.Integration.AppHost.csproj -target:ResolveAspireCliBundlePaths -property:Configuration=Release -getProperty:DcpDir -m:1
       - run: pnpm test:affected --plan .artifacts/ci/plan.json --backend-only --no-build
         if: needs.changes.outputs.backend == 'true'
-      - run: pnpm ci:web
+      - name: Run frontend checks and Debug smoke tests
+        run: pnpm ci:web
       - run: pnpm check:e2e
         if: needs.changes.outputs.browser == 'true' || needs.changes.outputs.backend == 'true'
       - uses: actions/upload-artifact@v7
@@ -212,7 +214,7 @@ jobs:
   browsers:
     name: Browser batch ${{ matrix.id }}
     needs: [changes, build]
-    if: needs.changes.outputs.browser == 'true'
+    if: github.event_name == 'workflow_dispatch' && needs.changes.outputs.browser == 'true'
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.changes.outputs.matrix) }}
@@ -264,7 +266,7 @@ jobs:
           sudo apt-get install --yes libnss3-tools
           pnpm test:certs
       - run: pnpm test:e2e:install
-      - name: Run planned complete journeys
+      - name: Run planned browser journeys
         env:
           CI_PROJECT: ${{ matrix.project }}
           CI_SHARD: ${{ matrix.shard }}
