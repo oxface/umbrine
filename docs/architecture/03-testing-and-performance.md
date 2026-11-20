@@ -308,8 +308,9 @@ autosaved record during an in-flight save. The History tab fetches its own audit
 opened, and its refresh does not delay profile autosave acknowledgement. Fast frontend
 regressions use real TanStack Query observers and its mutation lifecycle, with a fake clock for
 the saved-feedback display window.
-The candidate journey delays its first destination route module for eight seconds and verifies
-that the shell remains busy on the previous resolved route before the destination becomes ready.
+The candidate journey holds the first destination route module while it verifies that the
+shell stays busy on the previous resolved route, then releases the module and waits for the
+destination to settle.
 Layout assertions must wait for fonts and compare document width with the visible client width,
 which excludes the scrollbar. A passing related probe must be reported separately from an exact
 reproduction of the original CI failure.

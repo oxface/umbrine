@@ -1,5 +1,5 @@
 import { createOrganization } from '../organizations';
-import { expectAddress, expectSaved, expectScreen } from '../readiness';
+import { deferred, expectAddress, expectSaved, expectScreen } from '../readiness';
 import { expect, test } from '../fixtures';
 import { mkdir } from 'node:fs/promises';
 import { hiringOrigin } from '../environment';
@@ -184,26 +184,31 @@ test('Candidate context and brief support manual authoring, native refinement, h
     .getByRole('combobox', { name: 'Find an Opening', exact: true })
     .fill('Backend engineer');
   await hiring.getByRole('option', { name: 'Backend engineer', exact: true }).click();
-  // A slow destination module can leave the previous screen visible after the URL changes.
-  let delayedRoute = false;
+  // Hold the destination module until the previous screen reports that navigation is pending.
+  const releaseRoute = deferred();
+  let moduleRequested = false;
   await hiring.route(
     (url) => url.pathname.includes('/considerations/') && url.searchParams.has('tsr-split'),
     async (route) => {
-      delayedRoute = true;
-      await new Promise((resolve) => setTimeout(resolve, 8000));
+      moduleRequested = true;
+      await releaseRoute.promise;
       await route.continue();
     },
     { times: 1 },
   );
-  await hiring.getByRole('button', { name: 'Add to Opening', exact: true }).click();
-  await expectAddress(hiring, /\/considerations\/case-/);
-  await expect.poll(() => delayedRoute).toBe(true);
-  await expect(hiring.getByRole('main')).toHaveAttribute('aria-busy', 'true');
-  await expect(hiring.getByRole('main')).not.toHaveAttribute('data-route', /\/considerations\//);
-  await expect(hiring.getByRole('status', { name: 'Activity', exact: true })).toHaveAttribute(
-    'data-state',
-    'loading',
-  );
+  try {
+    await hiring.getByRole('button', { name: 'Add to Opening', exact: true }).click();
+    await expectAddress(hiring, /\/considerations\/case-/);
+    await expect.poll(() => moduleRequested).toBe(true);
+    await expect(hiring.getByRole('main')).toHaveAttribute('aria-busy', 'true');
+    await expect(hiring.getByRole('main')).not.toHaveAttribute('data-route', /\/considerations\//);
+    await expect(hiring.getByRole('status', { name: 'Activity', exact: true })).toHaveAttribute(
+      'data-state',
+      'loading',
+    );
+  } finally {
+    releaseRoute.resolve();
+  }
   await expectScreen(
     hiring,
     /\/considerations\/case-/,
