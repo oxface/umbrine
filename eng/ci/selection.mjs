@@ -39,7 +39,7 @@ export function readChanges(
       }
     } catch {
       base = null;
-      fallback = 'Comparison revision unavailable: full coverage';
+      fallback = 'Comparison revision unavailable: full coverage for the selected policy';
     }
   }
   return { head, base: base ?? null, paths, fallback };
@@ -57,7 +57,7 @@ function nx(root, args, paths) {
   );
 }
 
-export function readRepository(root) {
+export function readRepository(root, { discoverSmoke = false } = {}) {
   const graph = nx(root, ['graph', '--print']).graph;
   const nodes = Object.values(graph.nodes);
   const projects = nodes
@@ -102,7 +102,51 @@ export function readRepository(root) {
       ),
       `Portal has no E2E project dependency: ${project.name}`,
     );
-  return { root, groups, projects, graph };
+  return { root, groups, projects, graph, smokeCases: discoverSmoke ? readSmokeCases(root) : null };
+}
+
+function readSmokeCases(root) {
+  // Listing loads suite definitions without starting the AppHost or running global setup.
+  const env = { ...process.env };
+  for (const resource of [
+    'ORGANIZATION',
+    'PERSONNEL',
+    'MAIL',
+    'OPERATOR',
+    'HIRING',
+    'GROWTH',
+    'HELP',
+  ])
+    env[`UMBRINE_E2E_${resource}_ORIGIN`] = 'https://127.0.0.1:1';
+  const { suites } = JSON.parse(
+    execFileSync(
+      process.execPath,
+      [
+        fileURLToPath(import.meta.resolve('@playwright/test/cli')),
+        'test',
+        '--list',
+        '--reporter=json',
+      ],
+      { cwd: root, env, encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 },
+    ),
+  );
+  const cases = [];
+  const visit = (suite, parents) => {
+    for (const spec of suite.specs ?? []) {
+      if (!spec.tags.includes('smoke')) continue;
+      const file = spec.file.replaceAll('\\', '/');
+      for (const test of spec.tests)
+        cases.push({
+          file: `tests/e2e/${file}`,
+          id: `${spec.id}:${test.projectName}`,
+          selector: [`[${test.projectName}]`, file, ...parents, spec.title].join(' › '),
+        });
+    }
+    for (const child of suite.suites ?? []) visit(child, [...parents, child.title]);
+  };
+  for (const suite of suites) visit(suite, []);
+  assert(cases.length > 0, 'Playwright must discover at least one smoke test');
+  return cases;
 }
 
 export function selectChecks(
@@ -114,7 +158,9 @@ export function selectChecks(
     Number.isInteger(shardsPerGroup) && shardsPerGroup >= 1 && shardsPerGroup <= 16,
     'Shards per group must be an integer from 1 to 16',
   );
-  const { root, groups, projects } = repository;
+  const { root, groups, projects, smokeCases } = repository;
+  const smokeOnly =
+    event === 'pull_request' || (event === 'workflow_dispatch' && suite === 'smoke');
   const reasons = [];
   const changedPaths = [];
   let backend = false;
@@ -128,7 +174,7 @@ export function selectChecks(
     reasons.push(reason);
   };
   if (fallback) requestFull(fallback);
-  if (event === 'schedule' || (event === 'workflow_dispatch' && suite !== 'affected'))
+  if (event === 'workflow_dispatch' && suite !== 'affected')
     requestFull(`Explicit ${event} ${suite} coverage`);
 
   for (const path of [...new Set(paths)].sort((left, right) => left.localeCompare(right))) {
@@ -183,10 +229,21 @@ export function selectChecks(
       : [],
   );
   let selectedGroups = groups.filter((group) => full || affected.has(group.name));
-  if (event === 'workflow_dispatch' && suite === 'smoke' && !fallback)
-    selectedGroups = groups.filter((group) => group.tags.includes('suite:smoke'));
-  // Preserve the existing post-merge policy; scheduled/manual full runs are the backstop.
-  if (event === 'push') selectedGroups = [];
+  if (smokeOnly) {
+    assert(smokeCases, 'Smoke coverage requires the Playwright inventory');
+    selectedGroups = selectedGroups
+      .map((group) => {
+        const cases = smokeCases.filter(({ file }) => group.testFiles.includes(file));
+        return {
+          ...group,
+          testFiles: [...new Set(cases.map(({ file }) => file))],
+          smokeCases: cases,
+        };
+      })
+      .filter((group) => group.smokeCases.length > 0);
+  }
+  // Browser coverage is a PR gate or a manually requested run.
+  if (event !== 'pull_request' && event !== 'workflow_dispatch') selectedGroups = [];
 
   const webChecks = projects
     .filter((pkg) => (allWeb || affected.has(pkg.name)) && pkg.targets.check)
@@ -200,7 +257,7 @@ export function selectChecks(
     .flatMap((group) => group.testFiles)
     .sort((left, right) => left.localeCompare(right));
   const matrix = { include: [] };
-  for (const { name, group, testFiles: files } of selectedGroups) {
+  for (const { name, group, testFiles: files, smokeCases: cases } of selectedGroups) {
     const total = Math.min(shardsPerGroup, files.length);
     for (let index = 0; index < total; index++)
       matrix.include.push({
@@ -209,6 +266,7 @@ export function selectChecks(
         group,
         shard: `${index + 1}/${total}`,
         testFiles: files,
+        ...(smokeOnly ? { smokeCases: cases } : {}),
       });
   }
 
@@ -217,6 +275,7 @@ export function selectChecks(
     webChecks,
     webBuilds,
     testFiles,
+    smokeOnly,
     full,
     reasons,
     matrix,

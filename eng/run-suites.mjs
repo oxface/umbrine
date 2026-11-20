@@ -114,9 +114,7 @@ switch (suite) {
     );
     if (plan.backend) {
       const fullBackend =
-        plan.fallback ||
-        plan.event === 'schedule' ||
-        (plan.event === 'workflow_dispatch' && plan.suite !== 'affected');
+        plan.fallback || (plan.event === 'workflow_dispatch' && plan.suite !== 'affected');
       const affectedProjects = (target) =>
         plan.paths.length
           ? JSON.parse(

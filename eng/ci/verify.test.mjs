@@ -72,6 +72,21 @@ void test('named groups with identical shard numbers reconcile complete passing 
   assert.deepEqual(verifyBrowserResults(plan, reports()), { files: 2, tests: 2, batches: 2 });
 });
 
+void test('smoke coverage requires each planned case even when another case from its file passes', () => {
+  const smoke = structuredClone({ ...plan, smokeOnly: true });
+  smoke.matrix.include[0].smokeCases = [{ id: 'a.spec.ts:chromium' }, { id: 'second:chromium' }];
+  smoke.matrix.include[1].smokeCases = [{ id: 'b.spec.ts:chromium' }];
+  const selected = reports();
+  assert.throws(() => verifyBrowserResults(smoke, selected), /Selected smoke cases are missing/);
+
+  const specs = selected[0].suites[0].specs;
+  specs.push({ ...specs[0], id: 'second' });
+  assert.deepEqual(verifyBrowserResults(smoke, selected), { files: 2, tests: 3, batches: 2 });
+
+  specs.push({ ...specs[0], id: 'manual-only' });
+  assert.throws(() => verifyBrowserResults(smoke, selected), /Unplanned smoke case/);
+});
+
 void test('missing, duplicate, unrelated and stale batch reports cannot produce green coverage', () => {
   assert.throws(() => verifyBrowserResults(plan, [report('a.spec.ts', 1)]), /Every planned/);
   assert.throws(

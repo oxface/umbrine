@@ -9,11 +9,14 @@ import ts from 'typescript';
 import { readRepository, selectChecks } from './selection.mjs';
 
 const root = resolve(import.meta.dirname, '../..');
-const repository = readRepository(root);
+const repository = readRepository(root, { discoverSmoke: true });
 const select = (paths, options = {}) => selectChecks({ paths, ...options }, repository);
 const allFiles = repository.groups
   .flatMap((group) => group.testFiles)
   .sort((a, b) => a.localeCompare(b));
+const smokeFiles = [...new Set(repository.smokeCases.map(({ file }) => file))].sort((a, b) =>
+  a.localeCompare(b),
+);
 const groupNames = (plan) => [...new Set(plan.matrix.include.map(({ group }) => group))];
 
 void test('native .NET graph preserves references, SDK inputs, serial builds and real test execution', () => {
@@ -62,7 +65,7 @@ void test('native journey projects share one uncached serial Aspire batch implem
 void test('named projects partition the complete inventory and can shard independently', () => {
   const paths = ['src/Umbrine.Server/Program.cs'];
   for (const shardsPerGroup of [1, 2, 4, 16]) {
-    const plan = select(paths, { shardsPerGroup });
+    const plan = select(paths, { event: 'workflow_dispatch', suite: 'full', shardsPerGroup });
     assert.deepEqual(plan.testFiles, allFiles);
     assert.deepEqual(
       groupNames(plan),
@@ -83,21 +86,20 @@ void test('named projects partition the complete inventory and can shard indepen
     assert.throws(() => select(paths, { shardsPerGroup }), /Shards per group/);
 });
 
-void test('Nx selects complete dependent journey projects and the common baseline', () => {
+void test('PRs select smoke cases in Nx affected journey projects and the common baseline', () => {
   for (const [portal, expected] of Object.entries({
-    personnel: ['common', 'cross-portal', 'growth', 'help', 'personnel'],
-    hiring: ['common', 'cross-portal', 'help', 'hiring', 'personnel'],
+    personnel: ['common', 'growth', 'help', 'personnel'],
+    hiring: ['common', 'help', 'hiring', 'personnel'],
     growth: ['common', 'growth', 'help', 'personnel'],
     help: ['common', 'growth', 'help'],
   })) {
     const plan = select([`apps/${portal}/src/features/changed.tsx`]);
     assert.equal(plan.backend, false);
     assert.deepEqual(groupNames(plan), expected);
-    for (const group of repository.groups)
-      assert.equal(
-        group.testFiles.every((file) => plan.testFiles.includes(file)),
-        expected.includes(group.group),
-      );
+    assert.deepEqual(
+      plan.testFiles,
+      smokeFiles.filter((file) => expected.includes(file.split('/')[2])),
+    );
   }
   const plan = select(['apps/help/src/features/help/content/en/growth/planning.md']);
   assert.deepEqual(plan.webChecks, ['@umbrine/help']);
@@ -106,14 +108,7 @@ void test('Nx selects complete dependent journey projects and the common baselin
 
 void test('shared package and generated-route changes use native transitive consumers', () => {
   const assistant = select(['packages/assistant/src/AssistantTimeline.tsx']);
-  assert.deepEqual(groupNames(assistant), [
-    'common',
-    'cross-portal',
-    'growth',
-    'help',
-    'hiring',
-    'personnel',
-  ]);
+  assert.deepEqual(groupNames(assistant), ['common', 'growth', 'help', 'hiring', 'personnel']);
   assert.equal(assistant.backend, false);
   const generated = select(['apps/help/src/routeTree.gen.ts']);
   assert.deepEqual(generated.webChecks, ['@umbrine/help']);
@@ -156,18 +151,23 @@ void test('native affected batch tasks cover generated routes, shared helpers an
   }
 });
 
-void test('a changed journey selects its whole project, including non-smoke cases', () => {
-  const plan = select(['tests/e2e/hiring/interviewer-pools.spec.ts']);
-  assert.deepEqual(groupNames(plan), ['common', 'hiring']);
-  assert.equal(
-    plan.testFiles.length,
-    repository.groups
-      .filter(({ group }) => ['common', 'hiring'].includes(group))
-      .flatMap(({ testFiles }) => testFiles).length,
+void test('a changed journey runs affected smoke cases on PRs and complete projects on demand', () => {
+  const paths = ['tests/e2e/hiring/interviewer-pools.spec.ts'];
+  const pr = select(paths);
+  const manual = select(paths, { event: 'workflow_dispatch' });
+  for (const plan of [pr, manual]) {
+    assert.deepEqual(groupNames(plan), ['common', 'hiring']);
+    assert.equal(plan.backend, false);
+    assert.deepEqual(plan.webChecks, []);
+  }
+  assert.deepEqual(
+    pr.testFiles,
+    smokeFiles.filter((file) => /\/(common|hiring)\//.test(file)),
   );
-  assert.equal(plan.backend, false);
-  assert.deepEqual(plan.webChecks, []);
-  assert(plan.testFiles.includes('tests/e2e/hiring/openings.spec.ts'));
+  assert(!pr.testFiles.includes(paths[0]));
+  assert(manual.testFiles.includes(paths[0]));
+  assert(manual.testFiles.includes('tests/e2e/hiring/openings.spec.ts'));
+  assert.deepEqual(groupNames(select(['tests/e2e/cross-portal/appearance.spec.ts'])), ['common']);
 });
 
 void test('frontend test changes cannot mask an affected journey project', () => {
@@ -179,7 +179,7 @@ void test('frontend test changes cannot mask an affected journey project', () =>
   assert.equal(plan.webChecks.length, repository.projects.filter((p) => p.targets.check).length);
 });
 
-void test('backend, build configuration and unknown inputs retain full coverage', () => {
+void test('backend, build configuration and unknown inputs select every smoke case on PRs', () => {
   for (const path of [
     'src/Modules/Personnel/Umbrine.Personnel/Persistence/Migrations/new.cs',
     'src/Modules/Growth/Umbrine.Growth/ConfirmedSkillLevels.cs',
@@ -195,7 +195,7 @@ void test('backend, build configuration and unknown inputs retain full coverage'
   ]) {
     const plan = select([path]);
     assert.equal(plan.backend, true, path);
-    assert.deepEqual(plan.testFiles, allFiles, path);
+    assert.deepEqual(plan.testFiles, smokeFiles, path);
   }
 });
 
@@ -203,7 +203,7 @@ void test('shared browser helpers select all projects without backend policy tes
   for (const path of ['tests/e2e/identity.ts', 'tests/e2e/verify-environment.ts']) {
     const plan = select([path]);
     assert.equal(plan.backend, false);
-    assert.deepEqual(plan.testFiles, allFiles);
+    assert.deepEqual(plan.testFiles, smokeFiles);
   }
 });
 
@@ -228,25 +228,25 @@ void test('adding changed inputs or both sides of a move cannot reduce coverage'
   assert.deepEqual(groupNames(moved), ['common', 'hiring', 'personnel']);
 });
 
-void test('nightly/full, group smoke and post-merge policies remain explicit', () => {
-  for (const options of [
-    { event: 'schedule' },
-    { event: 'workflow_dispatch', suite: 'full' },
-    { fallback: 'Missing comparison' },
-  ]) {
-    const plan = select([], options);
-    assert.equal(plan.backend, true);
-    assert.deepEqual(plan.testFiles, allFiles);
-  }
+void test('full journeys are manual and missing PR history falls back to all smoke cases', () => {
+  const full = select([], { event: 'workflow_dispatch', suite: 'full' });
+  assert.equal(full.backend, true);
+  assert.deepEqual(full.testFiles, allFiles);
+  assert.deepEqual(select([], { fallback: 'Missing comparison' }).testFiles, smokeFiles);
+  assert.deepEqual(
+    select([], { suite: 'full', fallback: 'Missing comparison' }).testFiles,
+    smokeFiles,
+  );
   const smoke = select([], { event: 'workflow_dispatch', suite: 'smoke' });
   assert.deepEqual(groupNames(smoke), ['common', 'growth', 'help', 'hiring', 'personnel']);
-  assert(smoke.testFiles.includes('tests/e2e/hiring/interviewer-pools.spec.ts'));
+  assert.deepEqual(smoke.testFiles, smokeFiles);
   assert.deepEqual(
     select([], { event: 'workflow_dispatch', suite: 'smoke', fallback: 'Missing history' })
       .testFiles,
-    allFiles,
+    smokeFiles,
   );
   assert.deepEqual(select(['src/Umbrine.Server/Program.cs'], { event: 'push' }).testFiles, []);
+  assert.deepEqual(select([], { event: 'schedule', fallback: 'Missing history' }).testFiles, []);
 });
 
 void test('evaluation presets retain explicit provider-call budgets', () => {
@@ -311,7 +311,10 @@ function fixtureWorkspace() {
 void test('new frontend projects and transitive E2E consumers are discovered by Nx', () => {
   const { directory } = fixtureWorkspace();
   try {
-    const plan = selectChecks({ paths: ['apps/growth/src/index.ts'] }, readRepository(directory));
+    const plan = selectChecks(
+      { paths: ['apps/growth/src/index.ts'], event: 'workflow_dispatch' },
+      readRepository(directory),
+    );
     assert.deepEqual(plan.webChecks, ['@umbrine/bridge', '@umbrine/consumer', '@umbrine/growth']);
     assert.deepEqual(groupNames(plan), ['common']);
   } finally {
@@ -411,7 +414,7 @@ void test('Nx project dependencies cover actual UI navigation and fixture authen
   }
 });
 
-void test('missing comparison history produces full coverage and native project job outputs', () => {
+void test('missing PR history writes exact smoke test lists and native project job outputs', () => {
   const directory = mkdtempSync(resolve(tmpdir(), 'umbrine-ci-'));
   try {
     execFileSync(
@@ -440,11 +443,13 @@ void test('missing comparison history produces full coverage and native project 
     const plan = JSON.parse(readFileSync(resolve(directory, 'plan.json'), 'utf8'));
     assert.equal(plan.base, null);
     assert.equal(plan.backend, true);
-    assert.deepEqual(plan.testFiles, allFiles);
+    assert.deepEqual(plan.testFiles, smokeFiles);
     for (const batch of plan.matrix.include)
       assert.deepEqual(
         readFileSync(resolve(root, batch.testList), 'utf8').trim().split('\n'),
-        batch.testFiles.map((file) => file.slice('tests/e2e/'.length)),
+        repository.smokeCases
+          .filter(({ file }) => batch.testFiles.includes(file))
+          .map(({ selector }) => selector),
       );
     const outputs = readFileSync(resolve(directory, 'outputs'), 'utf8');
     const matrix = outputs.split('\n').find((line) => line.startsWith('matrix='));
