@@ -21,9 +21,11 @@ const { head, base, paths, fallback } = readChanges(root, {
   paths: values.path,
   includeWorktree: !process.env.GITHUB_ACTIONS,
 });
-const repository = readRepository(root);
+const repository = readRepository(root, {
+  discoverSmoke: values.event === 'pull_request' || values.suite === 'smoke',
+});
 const plan = {
-  version: 5,
+  version: 6,
   head,
   base: base ?? null,
   fallback: fallback ?? null,
@@ -52,16 +54,23 @@ mkdirSync(output, { recursive: true });
 writeFileSync(resolve(output, 'plan.json'), JSON.stringify(plan, null, 2) + '\n');
 writeFileSync(
   resolve(output, 'browser-tests.txt'),
-  plan.testFiles.map((file) => file.slice('tests/e2e/'.length)).join('\n') + '\n',
+  [...new Set(plan.matrix.include.flatMap(listEntries))]
+    .sort((left, right) => left.localeCompare(right))
+    .join('\n') + '\n',
 );
 for (const batch of plan.matrix.include) {
   const path = resolve(root, batch.testList);
   mkdirSync(dirname(path), { recursive: true });
-  writeFileSync(
-    path,
-    batch.testFiles.map((file) => file.slice('tests/e2e/'.length)).join('\n') + '\n',
+  writeFileSync(path, listEntries(batch).join('\n') + '\n');
+}
+
+function listEntries(batch) {
+  return (
+    batch.smokeCases?.map(({ selector }) => selector) ??
+    batch.testFiles.map((file) => file.slice('tests/e2e/'.length))
   );
 }
+
 if (process.env.GITHUB_OUTPUT)
   appendFileSync(
     process.env.GITHUB_OUTPUT,
@@ -74,6 +83,6 @@ const groupSummary =
 if (process.env.GITHUB_STEP_SUMMARY)
   appendFileSync(
     process.env.GITHUB_STEP_SUMMARY,
-    `## CI selection\n\nComparison: ${plan.base?.slice(0, 12) ?? 'unavailable'} → ${plan.head.slice(0, 12)} (${plan.paths.length} changed paths).\n\nBackend: ${plan.backend ? 'selected' : 'skipped'}. Frontend: ${plan.webChecks.length} checks, ${plan.webBuilds.length} builds. Browser: ${plan.testFiles.length} files in ${plan.matrix.include.length} batches.\n\nGroups: ${groupSummary}.\n${fallback ? `\nFallback: ${fallback}.\n` : ''}\nFull paths and selection reasons are in the **ci-plan** artifact (\`plan.json\`).\n`,
+    `## CI selection\n\nComparison: ${plan.base?.slice(0, 12) ?? 'unavailable'} → ${plan.head.slice(0, 12)} (${plan.paths.length} changed paths).\n\nBackend: ${plan.backend ? 'selected' : 'skipped'}. Frontend: ${plan.webChecks.length} checks, ${plan.webBuilds.length} builds. Browser: ${plan.smokeOnly ? 'smoke cases' : 'complete files'} from ${plan.testFiles.length} files in ${plan.matrix.include.length} batches.\n\nGroups: ${groupSummary}.\n${fallback ? `\nFallback: ${fallback}.\n` : ''}\nFull paths and selection reasons are in the **ci-plan** artifact (\`plan.json\`).\n`,
   );
 console.log(JSON.stringify(plan, null, 2));

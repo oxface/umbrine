@@ -30,10 +30,15 @@ export function verifyBrowserResults(plan, reports) {
   const batches = new Set();
   const owners = new Map();
   const ids = new Set();
+  const expectedSmokeCases = new Set();
   for (const batch of plan.matrix.include) {
     assert(!ids.has(batch.id), 'Duplicate planned browser batch');
     ids.add(batch.id);
     assert(typeof batch.testList === 'string', 'Missing planned browser test list');
+    if (plan.smokeOnly) {
+      assert(batch.smokeCases?.length > 0, 'Missing planned smoke cases');
+      for (const { id } of batch.smokeCases) expectedSmokeCases.add(id);
+    }
     for (const file of batch.testFiles) {
       assert(
         !owners.has(file) || owners.get(file) === batch.group,
@@ -96,6 +101,11 @@ export function verifyBrowserResults(plan, reports) {
           files.add(file);
           for (const test of spec.tests) {
             const key = `${spec.id}:${test.projectName}`;
+            if (plan.smokeOnly)
+              assert(
+                batch.smokeCases.some(({ id }) => id === key),
+                `Unplanned smoke case in ${batch.id}: ${file}: ${spec.title}`,
+              );
             assert(!tests.has(key), `Duplicate browser test: ${file}: ${spec.title}`);
             tests.add(key);
             assert.equal(
@@ -125,6 +135,8 @@ export function verifyBrowserResults(plan, reports) {
     [...plan.testFiles].sort((left, right) => left.localeCompare(right)),
     'Selected browser files are missing',
   );
+  if (plan.smokeOnly)
+    assert.deepEqual(tests, expectedSmokeCases, 'Selected smoke cases are missing');
   return { files: files.size, tests: tests.size, batches: reports.length };
 }
 

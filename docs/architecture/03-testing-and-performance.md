@@ -40,7 +40,7 @@ leaves the selected run incomplete until its actual native result and cleanup ar
 | `pnpm perf` | Run k6 and BenchmarkDotNet serially with a shared run ID |
 | `pnpm test:tooling --no-build` | Hosted-run selection and paid-run budget policy |
 | `pnpm evals:offline` | Fixture-based native reports without model calls |
-| `pnpm test:e2e --no-build --environment Playwright__Grep=@smoke` | PR browser coverage with the disposable Aspire topology |
+| `pnpm test:e2e --no-build --environment Playwright__Grep=@smoke` | All smoke journeys with the disposable Aspire topology |
 | `pnpm test:e2e --configuration Release --no-build` | Complete browser suite with the disposable Aspire topology |
 | `pnpm test:e2e --no-build --environment Playwright__Test=interview-preparation.spec.ts` | Selected journey using its own disposable Aspire topology |
 | `pnpm test:e2e --configuration Release --no-build --environment Playwright__Test=authenticated-routes.spec.ts --environment Playwright__RepeatEach=3` | Repeat an affected journey without automatic retries |
@@ -66,31 +66,31 @@ failed or cancelled intervening runs remain in scope. An unavailable lookup, a c
 fallback or a non-ancestor baseline requests full event-eligible coverage. PRs retain their
 PR base; the push selector never substitutes the preceding push's `event.before` value.
 Git's rename detection is disabled for this inventory so moves include the removed and added
-paths. Missing comparison history requests full coverage. The plan artifact records the
-comparison, changed paths, reasons, workspace checks, complete browser files and batch matrix.
+paths. Missing comparison history on a PR selects all smoke cases. The plan artifact records the
+comparison, changed paths, reasons, workspace checks, browser selection and batch matrix.
 The job summary shows comparison/counts and any fallback reason; full path-by-path diagnostics
 remain in the downloadable `ci-plan` artifact.
 Use `pnpm ci:plan --base origin/main` locally, or preview a specific change with
 `pnpm ci:plan --path apps/help/src/features/help/content/en/growth/planning.md`.
 Local base comparisons also include staged, unstaged and untracked inputs without changing them.
 
-The initial selection policy is conservative:
+Pull requests gate on smoke cases from affected journey projects. The **CI** workflow's
+**Run workflow** menu offers full, affected and smoke coverage on demand. Full runs are manual.
 
 | Changed input | Selected verification |
 | --- | --- |
 | Known human documentation under `docs/`, README or agent instructions | Repository formatting/lint and selector checks; no hosted stack or backend suite |
-| Portal source or Help article Markdown | Nx affected workspace checks/builds and journeys using the affected portal UIs |
-| Individual browser spec | Its complete Nx journey project plus the common baseline, including non-smoke tests |
-| Shared frontend source | Nx affected frontend consumers and their portal journeys |
-| Shared browser helpers | Full browser coverage and frontend checks |
-| Backend, migrations, contracts, hosting/portal build configuration, manifests/locks, CI tooling or unknown inputs | Backend checks with Nx-selected suites, plus full frontend and browser coverage |
+| Portal source or Help article Markdown | Nx affected workspace checks/builds and smoke cases using the affected portal UIs |
+| Individual browser spec | Smoke cases in its Nx journey project plus the common baseline |
+| Shared frontend source | Nx affected frontend consumers and their smoke cases |
+| Shared browser helpers | All smoke cases and frontend checks |
+| Backend, migrations, contracts, hosting/portal build configuration, manifests/locks, CI tooling or unknown inputs | Backend checks with Nx-selected suites, full frontend checks and all smoke cases |
 
 Each directory under `tests/e2e/` is an ordinary Nx project tagged `type:e2e`. Its `project.json`
 declares portal UI dependencies through `implicitDependencies`; Nx follows their shared-package
 consumers transitively. The common project depends on the other journey projects, making it
-an affected baseline whenever another group changes. It verifies protected-route/recovery,
-prepared-session contracts and cross-portal SSO. Selection does not intersect affected cases
-with `@smoke`.
+an affected baseline whenever another group changes. Its smoke cases verify protected routes,
+session recovery and cross-portal SSO.
 
 Every discovered spec must belong to exactly one journey project, and every portal must have
 an E2E project dependency. New specs inside an existing group are included automatically;
@@ -151,10 +151,11 @@ The foundation gate requires a successful selected build, including on backend-o
 Build artifacts are retained for one day and shared only within their producing workflow run.
 Nx result caching stays local; this handoff does not replay test outcomes or transfer `.nx` caches.
 
-`eng/ci/selection.mjs` retains CI policy and plan generation. Nx selects affected journey
-projects directly. The planner adds conservative full-coverage overrides and serializes their
-complete file inventories for Playwright and the coverage gate. Backend changes still select
-every browser group, while Nx scopes the .NET test projects separately.
+`eng/ci/selection.mjs` owns CI selection policy. Nx selects affected journey projects, and native
+Playwright discovery identifies the cases tagged `@smoke`. The planner writes exact smoke case
+selectors for PRs and complete file selectors for manual `full` or `affected` runs. Backend
+changes trigger smoke coverage across every project that has smoke cases, while Nx scopes the
+.NET test projects separately.
 
 The eight projects are `e2e-common`, `e2e-cross-portal`, `e2e-organization`, `e2e-personnel`,
 `e2e-hiring`, `e2e-growth`, `e2e-operator` and `e2e-help`. They share one `batch` implementation
@@ -179,12 +180,10 @@ from package imports. `pnpm check:editor` aliases the discovered frontend checks
 `pnpm generate:routes` discovers every package's route-generation target. CI does not transfer
 the local task cache between machines; remote caching remains a separate change.
 
-Nightly and default manual dispatch select every browser project. Manual dispatch also offers
-`smoke` (complete projects tagged `suite:smoke`) and `affected`; unavailable comparison history
-still falls back to full. Post-merge pushes retain the existing policy of skipping browsers.
-Group-level selection deliberately runs every spec in an affected project. For example, a
-Personnel UI edit selects the whole Growth group because some Growth journeys use Personnel.
-Shared baseline cases execute once. CI runs one shard per selected group, each with a fresh
+Manual dispatch defaults to `full`, which selects every browser project. `affected` runs all
+journeys in affected projects, and `smoke` runs every smoke case. Main pushes skip browsers.
+An affected project with no smoke cases, such as cross-portal, runs its complete journeys
+on manual dispatch. Shared baseline cases execute once. CI runs one shard per selected group, each with a fresh
 AppHost and one Chromium worker. Local verification serializes batches under the shared-VM
 resource rules. A group can specify `Playwright__Portals` when its journey dependencies are
 known. Aspire still allocates application endpoints and starts the required portals.
@@ -198,8 +197,8 @@ full portal sign-in checks; direct registrations and workforce UI setup keep the
 
 Each batch retains its own JSON report and HTML/trace diagnostics. The final gate requires every
 planned group/shard exactly once, matching test-list/plan/revision metadata, files only from the
-correct group, all selected files, no duplicate cases, no skipped/failed/expected-failing cases,
-and one passing attempt per case. It publishes
+correct group, all selected files and every planned smoke case. It rejects duplicate,
+skipped, failed or expected-failing cases and requires one passing attempt per case. It publishes
 `ci-coverage` separately from the native reports. Run `pnpm test:ci` for selection/gate regression
 checks and `pnpm ci:verify` to reconcile locally retained batch results. When the verifier runs,
 it writes a fresh `coverage.json` with `status: passed` or `status: failed`; failed jobs, missing
