@@ -47,7 +47,7 @@ export function AppShell({
         <header className="topbar">
           <div
             data-testid="topbar-primary"
-            className="topbar__primary flex min-w-0 items-center gap-2 sm:gap-5"
+            className="topbar__primary flex min-w-0 flex-wrap items-center gap-1 sm:gap-5"
           >
             {portalNavigation}
             {brand}
@@ -60,7 +60,7 @@ export function AppShell({
               {organizationNavigation}
             </nav>
           )}
-          <div data-testid="topbar-account" className="account flex items-center gap-3">
+          <div data-testid="topbar-account" className="account flex items-center gap-1 sm:gap-3">
             {activity}
             <ContextHelp />
             <ThemeSwitcher />

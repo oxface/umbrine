@@ -17,14 +17,14 @@ export function PortalAccountMenu({ name, csrfToken }: { name: string; csrfToken
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        render={<Button variant="ghost" className="max-w-full gap-2 rounded-full" />}
+        render={<Button variant="ghost" className="max-w-full rounded-full px-1 sm:px-4" />}
         aria-label={t(($) => $['customerShell.accountMenu'])}
       >
         <span className="grid size-8 shrink-0 place-items-center rounded-full bg-secondary text-secondary-foreground">
           <UserRoundIcon aria-hidden="true" className="size-4" />
         </span>
         <span className="hidden max-w-44 truncate text-sm lg:inline">{name}</span>
-        <ChevronDownIcon aria-hidden="true" className="size-3" />
+        <ChevronDownIcon aria-hidden="true" className="hidden size-3 sm:block" />
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-64" align="end" sideOffset={8}>
         <DropdownMenuGroup>

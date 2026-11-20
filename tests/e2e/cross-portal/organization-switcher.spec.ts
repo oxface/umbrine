@@ -3,6 +3,7 @@ import { expectScreen, openPopup, expectSaved } from '../readiness';
 import { personnelOrigin } from '../environment';
 import { expect, test } from '../fixtures';
 import { register } from '../identity';
+import { expectNoHorizontalOverflow } from '../layout';
 
 test('each portal selects a sole organization and switches organization without carrying record context', async ({
   page,
@@ -89,7 +90,10 @@ test('each portal selects a sole organization and switches organization without 
   await expect(
     page.getByRole('combobox', { name: 'Switch organization', exact: true }),
   ).toHaveValue(first);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await expectNoHorizontalOverflow(page);
+  await page
+    .getByRole('link', { name: 'Help (opens in a new tab)', exact: true })
+    .click({ trial: true });
   await switchApp('Organization');
   await expectScreen(
     page,
