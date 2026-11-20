@@ -22,10 +22,10 @@ const { head, base, paths, fallback } = readChanges(root, {
   includeWorktree: !process.env.GITHUB_ACTIONS,
 });
 const repository = readRepository(root, {
-  discoverSmoke: values.event === 'pull_request' || values.suite === 'smoke',
+  discoverSmoke: values.event === 'workflow_dispatch' && values.suite === 'smoke',
 });
 const plan = {
-  version: 6,
+  version: 7,
   head,
   base: base ?? null,
   fallback: fallback ?? null,
@@ -74,7 +74,7 @@ function listEntries(batch) {
 if (process.env.GITHUB_OUTPUT)
   appendFileSync(
     process.env.GITHUB_OUTPUT,
-    `backend=${plan.backend}\nbrowser=${plan.testFiles.length > 0}\nmatrix=${JSON.stringify({ include: plan.matrix.include.map(({ id, project, shard, testList }) => ({ id, project, shard, testList })) })}\n`,
+    `backend=${plan.backend}\nrelease_build=${plan.releaseBuild}\nbrowser=${plan.testFiles.length > 0}\nmatrix=${JSON.stringify({ include: plan.matrix.include.map(({ id, project, shard, testList }) => ({ id, project, shard, testList })) })}\n`,
   );
 const groupSummary =
   [...new Map(plan.matrix.include.map((batch) => [batch.group, batch.testFiles.length]))]
@@ -83,6 +83,6 @@ const groupSummary =
 if (process.env.GITHUB_STEP_SUMMARY)
   appendFileSync(
     process.env.GITHUB_STEP_SUMMARY,
-    `## CI selection\n\nComparison: ${plan.base?.slice(0, 12) ?? 'unavailable'} → ${plan.head.slice(0, 12)} (${plan.paths.length} changed paths).\n\nBackend: ${plan.backend ? 'selected' : 'skipped'}. Frontend: ${plan.webChecks.length} checks, ${plan.webBuilds.length} builds. Browser: ${plan.smokeOnly ? 'smoke cases' : 'complete files'} from ${plan.testFiles.length} files in ${plan.matrix.include.length} batches.\n\nGroups: ${groupSummary}.\n${fallback ? `\nFallback: ${fallback}.\n` : ''}\nFull paths and selection reasons are in the **ci-plan** artifact (\`plan.json\`).\n`,
+    `## CI selection\n\nComparison: ${plan.base?.slice(0, 12) ?? 'unavailable'} → ${plan.head.slice(0, 12)} (${plan.paths.length} changed paths).\n\nRelease build: ${plan.releaseBuild ? 'selected' : 'skipped'}. Backend: ${plan.backend ? 'full verification' : plan.backendSmoke ? 'Debug architecture smoke' : 'skipped'}. Frontend: ${plan.webChecks.length} checks, ${plan.webBuilds.length} builds. Browser: ${plan.smokeOnly ? 'smoke cases' : 'complete files'} from ${plan.testFiles.length} files in ${plan.matrix.include.length} batches.\n\nGroups: ${groupSummary}.\n${fallback ? `\nFallback: ${fallback}.\n` : ''}\nFull paths and selection reasons are in the **ci-plan** artifact (\`plan.json\`).\n`,
   );
 console.log(JSON.stringify(plan, null, 2));

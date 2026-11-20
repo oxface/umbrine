@@ -106,7 +106,14 @@ switch (suite) {
     const directory = `.artifacts/test-runs/${env.UMBRINE_TEST_RUN_ID}/selection`;
     if (!values.plan)
       run(
-        ['eng/ci/plan.mjs', '--output', directory, ...(values.base ? ['--base', values.base] : [])],
+        [
+          'eng/ci/plan.mjs',
+          '--event',
+          'workflow_dispatch',
+          '--output',
+          directory,
+          ...(values.base ? ['--base', values.base] : []),
+        ],
         true,
       );
     const plan = JSON.parse(
