@@ -44,6 +44,9 @@ export function useOpeningInterviewerPool(
       client.setQueryData(key, result);
       await Promise.all([
         client.invalidateQueries({
+          queryKey: ['interview-preparation', account.user.id, organizationSlug],
+        }),
+        client.invalidateQueries({
           queryKey: ['opening-history', account.user.id, organizationSlug, openingSlug],
         }),
         client.invalidateQueries({

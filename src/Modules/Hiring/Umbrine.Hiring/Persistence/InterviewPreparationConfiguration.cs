@@ -11,7 +11,12 @@ internal sealed class InterviewPreparationConfiguration
     public void Configure(EntityTypeBuilder<InterviewPreparation> builder)
     {
         builder.ToTable("interview_preparations");
-        builder.HasKey(x => new { x.OrganizationId, x.ConsiderationId });
+        builder.HasKey(x => new
+        {
+            x.OrganizationId,
+            x.ConsiderationId,
+            x.ActivityKey,
+        });
         builder.Property(x => x.Version).IsConcurrencyToken();
         builder.Property(x => x.SourceVersion).HasMaxLength(64);
         builder.Property(x => x.Name).HasMaxLength(200);
@@ -23,7 +28,12 @@ internal sealed class InterviewPreparationConfiguration
         builder
             .HasMany(x => x.Sections)
             .WithOne()
-            .HasForeignKey(x => new { x.OrganizationId, x.ConsiderationId })
+            .HasForeignKey(x => new
+            {
+                x.OrganizationId,
+                x.ConsiderationId,
+                x.ActivityKey,
+            })
             .OnDelete(DeleteBehavior.Cascade);
         builder
             .Navigation(x => x.Sections)
@@ -42,6 +52,7 @@ internal sealed class PreparedSectionConfiguration : IEntityTypeConfiguration<Pr
         {
             x.OrganizationId,
             x.ConsiderationId,
+            x.ActivityKey,
             x.Key,
         });
         builder.Property(x => x.Key).HasMaxLength(100);
@@ -60,6 +71,7 @@ internal sealed class PreparedSectionConfiguration : IEntityTypeConfiguration<Pr
             {
                 x.OrganizationId,
                 x.ConsiderationId,
+                x.ActivityKey,
                 x.SectionKey,
             })
             .OnDelete(DeleteBehavior.Cascade);
@@ -80,6 +92,7 @@ internal sealed class PreparedMaterialConfiguration : IEntityTypeConfiguration<P
         {
             x.OrganizationId,
             x.ConsiderationId,
+            x.ActivityKey,
             x.SectionKey,
             x.Slug,
         });

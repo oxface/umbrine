@@ -10,6 +10,7 @@ import { SaveStatus } from '@umbrine/ui/components/save-status';
 import { useHiringPermissions } from '../../shared/access/useHiringPermissions';
 import { OpeningCoverage } from './OpeningCoverage';
 import { PoolMembers } from './PoolMembers';
+import { InterviewerRegistration } from './InterviewerRegistration';
 import { InterviewerExpertiseSheet } from './InterviewerExpertiseSheet';
 import { PagedPersonPicker, type PersonOption } from '@/shared/people/PagedPersonPicker';
 import { useOpeningInterviewerPool } from './useOpeningInterviewerPool';
@@ -18,15 +19,18 @@ export function OpeningInterviewerPool({
   organizationSlug,
   openingSlug,
   canMaintain,
+  compact = false,
 }: {
   organizationSlug: string;
   openingSlug: string;
   canMaintain: boolean;
+  compact?: boolean;
 }) {
   const { t } = useTranslation('hiring');
   const { t: common } = useTranslation('common');
   const permissions = useHiringPermissions(organizationSlug);
   const pool = useOpeningInterviewerPool(organizationSlug, openingSlug, canMaintain);
+  const [registering, setRegistering] = useState(false);
   const [selected, setSelected] = useState<PersonOption | null>(null);
   const [expertiseMember, setExpertiseMember] = useState<PoolMember | null>(null);
   return (
@@ -69,13 +73,15 @@ export function OpeningInterviewerPool({
               <CardHeader className="gap-3">
                 <h2 className="m-0 text-base font-semibold">{t(($) => $['pool.title'])}</h2>
                 <CardDescription>{t(($) => $['pool.description'])}</CardDescription>
-                <Link
-                  to="/organizations/$organizationSlug/interviewers"
-                  params={{ organizationSlug }}
-                  className="text-sm underline underline-offset-4"
-                >
-                  {t(($) => $['registry.open'])}
-                </Link>
+                {!compact && (
+                  <Link
+                    to="/organizations/$organizationSlug/interviewers"
+                    params={{ organizationSlug }}
+                    className="text-sm underline underline-offset-4"
+                  >
+                    {t(($) => $['registry.open'])}
+                  </Link>
+                )}
               </CardHeader>
               <CardContent className="grid min-w-0 gap-6">
                 {canMaintain && (
@@ -110,6 +116,15 @@ export function OpeningInterviewerPool({
                     </Button>
                   </div>
                 )}
+                {canMaintain && permissions.canMaintainInterviewers && (
+                  <Button
+                    variant="outline"
+                    className="justify-self-start"
+                    onClick={() => setRegistering(true)}
+                  >
+                    {t(($) => $['pool.registerAndAdd'])}
+                  </Button>
+                )}
                 <ErrorMessage error={pool.candidates.error ?? pool.save.error} />
                 {pool.candidates.error && (
                   <Button variant="outline" onClick={() => void pool.candidates.refetch()}>
@@ -142,7 +157,15 @@ export function OpeningInterviewerPool({
                 />
               </CardContent>
             </Card>
-            <OpeningCoverage coverage={detail.coverage} members={detail.members} />
+            {!compact && <OpeningCoverage coverage={detail.coverage} members={detail.members} />}
+            {registering && (
+              <InterviewerRegistration
+                organizationSlug={organizationSlug}
+                openingSlug={openingSlug}
+                onClose={() => setRegistering(false)}
+                onRegistered={() => setRegistering(false)}
+              />
+            )}
             {expertiseMember && (
               <InterviewerExpertiseSheet
                 organizationSlug={organizationSlug}

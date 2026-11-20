@@ -20,6 +20,7 @@ public static class PersonnelDatabaseSetup
         await using var grants = new NpgsqlCommand(
             """
             GRANT USAGE ON SCHEMA personnel TO umbrine_customer;
+            GRANT SELECT, INSERT ON personnel.employment_periods TO umbrine_customer;
             GRANT SELECT, INSERT, UPDATE ON personnel.people, personnel.role_assignments TO umbrine_customer;
             GRANT SELECT, INSERT, UPDATE ON personnel.probation_presets, personnel.probation_cases TO umbrine_customer;
             GRANT SELECT, INSERT, UPDATE, DELETE ON

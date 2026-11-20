@@ -2,10 +2,10 @@
 
 ## Current status
 
-Hiring is complete for the current interviewer-focused delivery scope and **open for real-world
-acceptance testing**. Further feature work is paused until the founder can exercise it in an
-actual interview. This status does not claim production readiness or completion of the broader
-recruitment-management direction. [Acceptance criteria](02-v1-acceptance.md) own the remaining checks.
+The standalone interviewer loop is **open for real-world acceptance testing**. The
+[first workflow slice](02-recruiting-workflow-proposal.md) adds internal progression and the
+Personnel handoff. Its pilot acceptance and the standalone
+[interviewer acceptance](02-v1-acceptance.md) have separate checks.
 
 ## Delivered interviewer loop
 
@@ -37,6 +37,7 @@ The following remain documented product direction, outside the completed intervi
 - Dedicated reusable-content import/transfer tooling, including Folio if still needed. Pasted notes
   already support reviewed authoring; historical interviews/assessments are not an implemented import.
 
-Their behavior remains in [assessment rules](02-assessment.md). Revisit scope when a concrete need
-justifies bringing recruitment coordination into Umbrine. Candidate-facing UI, external ATS
+These areas were outside the standalone interviewer increment. The
+[first Hiring workflow slice](02-recruiting-workflow-proposal.md) defines the subset selected
+for the internal pilot through confirmed hire and probation. Candidate-facing UI, external ATS
 synchronization, automatic calendar booking and audio transcription are not delivered capabilities.

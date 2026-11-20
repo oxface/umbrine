@@ -43,6 +43,12 @@ export function useInterviewerExpertiseEditor(
       client.setQueryData(key, result);
       await Promise.all([
         client.invalidateQueries({
+          queryKey: ['interview-preparation', account.user.id, organizationSlug],
+        }),
+        client.invalidateQueries({
+          queryKey: ['preparation-materials', account.user.id, organizationSlug],
+        }),
+        client.invalidateQueries({
           queryKey: ['opening-interviewer-pool', account.user.id, organizationSlug],
         }),
         client.invalidateQueries({

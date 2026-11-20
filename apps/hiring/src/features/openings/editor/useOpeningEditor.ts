@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAccount } from '@umbrine/auth';
 import { useUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
+import { openingWorkflowKey } from '../../workflows/api';
 import { openingsApi, type Opening, type OpeningDraft } from '../api';
 import type { components } from '@umbrine/api-client/schema';
 
@@ -32,6 +33,9 @@ export function useOpeningEditor(
     setRecord(result);
     setSaved(next);
     await Promise.all([
+      client.invalidateQueries({
+        queryKey: openingWorkflowKey(account.user.id, organizationSlug, openingSlug),
+      }),
       client.invalidateQueries({
         queryKey: ['opening-blueprint', account.user.id, organizationSlug],
       }),

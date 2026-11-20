@@ -19,9 +19,11 @@ export function InterviewerRegistration({
   organizationSlug,
   onClose,
   onRegistered,
+  openingSlug,
 }: {
   organizationSlug: string;
   onClose: () => void;
+  openingSlug?: string;
   onRegistered: (profile: InterviewerExpertise) => void;
 }) {
   const { t } = useTranslation('hiring');
@@ -29,6 +31,7 @@ export function InterviewerRegistration({
   const client = useQueryClient();
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<PersonOption | null>(null);
+  const [selections, setSelections] = useState<PersonOption[]>([]);
   const debounced = useDebouncedValue(search, 300);
   const candidates = useInfiniteQuery({
     queryKey: ['interviewer-registration-candidates', account.user.id, organizationSlug, debounced],
@@ -47,11 +50,38 @@ export function InterviewerRegistration({
   });
   const register = useMutation({
     meta: { errorDisplay: 'inline' },
-    mutationFn: (personId: string) => interviewersApi.register(organizationSlug, personId),
+    mutationFn: async (personIds: string[]) => {
+      const profiles = [];
+      for (const personId of personIds)
+        profiles.push(await interviewersApi.register(organizationSlug, personId));
+
+      if (openingSlug) {
+        const pool = await interviewersApi.getPool(organizationSlug, openingSlug);
+        const ids = [...new Set([...pool.members.map((member) => member.personId), ...personIds])];
+        if (ids.length !== pool.members.length)
+          await interviewersApi.savePool(organizationSlug, openingSlug, {
+            expectedVersion: pool.version,
+            personIds: ids,
+          });
+      }
+      return profiles[0];
+    },
     onSuccess: async (profile) => {
       await client.invalidateQueries({
         queryKey: ['interviewer-registry', account.user.id, organizationSlug],
       });
+      if (openingSlug)
+        await Promise.all([
+          client.invalidateQueries({
+            queryKey: ['opening-interviewer-pool', account.user.id, organizationSlug, openingSlug],
+          }),
+          client.invalidateQueries({
+            queryKey: ['interviewer-candidates', account.user.id, organizationSlug, openingSlug],
+          }),
+          client.invalidateQueries({
+            queryKey: ['interview-preparation', account.user.id, organizationSlug],
+          }),
+        ]);
       onRegistered(profile);
     },
   });
@@ -64,21 +94,30 @@ export function InterviewerRegistration({
     >
       <SheetContent side="responsive">
         <SheetHeader>
-          <SheetTitle>{t(($) => $['registry.register'])}</SheetTitle>
+          <SheetTitle>
+            {t(($) => $[openingSlug ? 'pool.registerAndAdd' : 'registry.register'])}
+          </SheetTitle>
           <SheetDescription>{t(($) => $['registry.registrationHelp'])}</SheetDescription>
         </SheetHeader>
         <div className="grid gap-5 overflow-y-auto p-5">
           <PagedPersonPicker
             label={t(($) => $['registry.person'])}
-            items={(candidates.data?.pages.flatMap((page) => page.items) ?? []).map((person) => ({
-              id: person.personId,
-              label: person.displayName,
-              description: person.personSlug,
-            }))}
+            items={(candidates.data?.pages.flatMap((page) => page.items) ?? [])
+              .filter((person) => !selections.some((selection) => selection.id === person.personId))
+              .map((person) => ({
+                id: person.personId,
+                label: person.displayName,
+                description: person.personSlug,
+              }))}
             value={selected}
             search={search}
             onSearch={setSearch}
-            onSelect={setSelected}
+            onSelect={(person) => {
+              if (openingSlug && person) {
+                setSelections((current) => [...current, person]);
+                setSearch('');
+              } else setSelected(person);
+            }}
             pending={candidates.isFetching}
             disabled={register.isPending || !!candidates.error}
             hasMore={candidates.hasNextPage}
@@ -87,13 +126,35 @@ export function InterviewerRegistration({
           <p className="m-0 text-sm text-muted-foreground">
             {t(($) => $['registry.recordedOnly'])}
           </p>
+          {openingSlug && selections.length > 0 && (
+            <ul className="m-0 grid list-none gap-2 p-0">
+              {selections.map((person) => (
+                <li key={person.id} className="flex items-center justify-between gap-2 text-sm">
+                  {person.label}
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    disabled={register.isPending}
+                    onClick={() =>
+                      setSelections((current) => current.filter((item) => item.id !== person.id))
+                    }
+                  >
+                    {t(($) => $['pool.remove'], { name: person.label })}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
           <ErrorMessage error={candidates.error ?? register.error} />
           <Button
-            disabled={!selected || register.isPending}
-            onClick={() => selected && register.mutate(selected.id)}
+            disabled={(!selected && !selections.length) || register.isPending}
+            onClick={() =>
+              register.mutate(openingSlug ? selections.map((person) => person.id) : [selected!.id])
+            }
           >
             <UserPlusIcon aria-hidden="true" />
-            {t(($) => $['registry.register'])}
+            {t(($) => $[openingSlug ? 'pool.registerAndAdd' : 'registry.register'])}
           </Button>
         </div>
       </SheetContent>

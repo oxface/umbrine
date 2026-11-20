@@ -1,4 +1,6 @@
 export default {
+  'personHistory.employmentRecorded': 'Confirmed employment recorded',
+  'personHistory.employmentStart': 'Employment start · {{date}}',
   'probation.title': 'Probation',
   'probation.loading': 'Loading probation…',
   'probation.presets': 'Probation presets',

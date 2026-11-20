@@ -30,6 +30,7 @@ internal sealed class ProbationCaseRow
     public Guid OrganizationId { get; init; }
     public Guid Id { get; init; }
     public Guid PersonId { get; init; }
+    public Guid? EmploymentPeriodId { get; init; }
     public Guid PresetId { get; init; }
     public DateOnly StartOn { get; init; }
     public DateOnly OriginalEndOn { get; init; }
@@ -203,6 +204,25 @@ internal static class ProbationConfiguration
             .HasIndex(x => new { x.OrganizationId, x.PersonId })
             .IsUnique()
             .HasFilter("\"State\" = 1");
+        cases
+            .HasOne<EmploymentPeriodRow>()
+            .WithMany()
+            .HasForeignKey(x => new
+            {
+                x.OrganizationId,
+                x.PersonId,
+                x.EmploymentPeriodId,
+            })
+            .HasPrincipalKey(x => new
+            {
+                x.OrganizationId,
+                x.PersonId,
+                x.Id,
+            });
+        cases
+            .HasIndex(x => new { x.OrganizationId, x.EmploymentPeriodId })
+            .IsUnique()
+            .HasFilter("\"EmploymentPeriodId\" IS NOT NULL");
         cases.Property(x => x.Version).IsConcurrencyToken();
         cases.Property(x => x.HrNotes).HasMaxLength(8000);
         cases.ComplexProperty(

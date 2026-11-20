@@ -9,14 +9,20 @@ import { CollectionResults } from '@umbrine/ui/components/collection-results';
 import { QueryContent } from '@umbrine/ui/components/query-content';
 import { collectionTableFeatures } from '@umbrine/ui/lib/collection-table';
 import { usePersonnelPermissions } from '../people/usePersonnelPermissions';
-import { ApplyProbationPresetPanel } from './ApplyProbationPresetPanel';
+import { ApplyProbationPresetPanel, type ProbationEmployment } from './ApplyProbationPresetPanel';
 import { probationApi, type CaseSummary } from './api';
 import { useProbationQueries } from './useProbationQueries';
 
-export function ProbationList({ organizationSlug }: { organizationSlug: string }) {
+export function ProbationList({
+  organizationSlug,
+  handoff,
+}: {
+  organizationSlug: string;
+  handoff?: ProbationEmployment;
+}) {
   const { t } = useTranslation('personnel');
   const navigate = useNavigate();
-  const [applying, setApplying] = useState(false);
+  const [applying, setApplying] = useState(!!handoff);
   const { cases, acceptCase } = useProbationQueries(organizationSlug);
   const query = useQuery({
     queryKey: cases,
@@ -108,6 +114,7 @@ export function ProbationList({ organizationSlug }: { organizationSlug: string }
       {applying && canPrepare && (
         <ApplyProbationPresetPanel
           organizationSlug={organizationSlug}
+          handoff={handoff}
           onClose={() => setApplying(false)}
           onCreated={(data) => {
             acceptCase(data);

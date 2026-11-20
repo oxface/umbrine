@@ -139,6 +139,10 @@ export default {
   'hiring.interview.clock-invalid':
     'The interview clock cannot make that change. Refresh and try again.',
   'hiring.interview.not-found': 'This interview is unavailable or has not been shared with you.',
+  'hiring.workflow.kit-question-unavailable':
+    'Choose a published question linked to a current rubric revision in this section.',
+  'hiring.workflow.linked-assessors-required':
+    'Choose enough distinct interviewers with active linked accounts in preparation before starting.',
   'hiring.interview.account-unavailable':
     'Link this interviewer to an active organization account before sharing.',
   'hiring.interview.context-invalid': 'Keep shared interview context within 128,000 characters.',

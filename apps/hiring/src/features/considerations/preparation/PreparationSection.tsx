@@ -1,4 +1,7 @@
 import { TextField } from '@umbrine/ui/components/text-field';
+import { useHiringPermissions } from '../../../shared/access/useHiringPermissions';
+import { InterviewerExpertiseSheet } from '../../interviewers/InterviewerExpertiseSheet';
+import type { PoolMember } from '../../interviewers/api';
 import { useState } from 'react';
 import { useTranslation } from '@umbrine/i18n';
 import { PlusIcon } from 'lucide-react';
@@ -27,6 +30,7 @@ export function PreparationSection({
   onChange,
   editable,
   checksPending,
+  poolRefreshing,
 }: {
   organizationSlug: string;
   record: InterviewPreparation;
@@ -34,8 +38,11 @@ export function PreparationSection({
   onChange: (next: PreparedSection) => void;
   editable: boolean;
   checksPending: boolean;
+  poolRefreshing: boolean;
 }) {
   const { t } = useTranslation('hiring');
+  const permissions = useHiringPermissions(organizationSlug);
+  const [qualifying, setQualifying] = useState<PoolMember | null>(null);
   const [picking, setPicking] = useState(false);
   const [personId, setPersonId] = useState('');
   const [added, setAdded] = useState<PreparationMaterial[]>([]);
@@ -54,7 +61,23 @@ export function PreparationSection({
     { value: '', label: t(($) => $['interviewPreparation.chooseParticipant']) },
     ...assignable.map((x) => ({ value: x.personId, label: x.displayName })),
   ];
-  const material = [...record.selectedMaterials, ...added];
+  const kitQuestions = (record.kitQuestions ?? []).filter(
+    (question) => question.sectionKey === value.section.key,
+  );
+  const inheritedMaterials = (ids: string[]) =>
+    kitQuestions.flatMap((question) => {
+      const eligible = ids.filter((id) => question.eligiblePersonIds.includes(id));
+      return eligible.length === 1 &&
+        !value.selection.materials.some((item) => item.slug === question.slug)
+        ? [{ slug: question.slug, revision: question.revision, personId: eligible[0] }]
+        : [];
+    });
+  const eligibleKit = inheritedMaterials(selectedIds);
+  const material = [
+    ...record.selectedMaterials,
+    ...kitQuestions.flatMap((question) => (question.material ? [question.material] : [])),
+    ...added,
+  ];
   return (
     <Card className="min-w-0" role="region" aria-label={value.section.title}>
       <CardHeader className="grid gap-3">
@@ -112,7 +135,12 @@ export function PreparationSection({
                         ? [...selectedIds, person.personId]
                         : selectedIds.filter((id) => id !== person.personId),
                       materials: checked
-                        ? value.selection.materials
+                        ? [
+                            ...value.selection.materials,
+                            ...(selectedIds.length === 0
+                              ? inheritedMaterials([person.personId])
+                              : []),
+                          ]
                         : value.selection.materials.filter((x) => x.personId !== person.personId),
                     },
                   });
@@ -130,10 +158,48 @@ export function PreparationSection({
           ))}
           {!participants.length && (
             <p className="m-0 text-sm text-muted-foreground">
-              {t(($) => $['interviewPreparation.noParticipants'])}
+              {t(($) => $[poolRefreshing ? 'pool.loading' : 'interviewPreparation.noParticipants'])}
             </p>
           )}
         </fieldset>
+        {kitQuestions.length > 0 && (
+          <div className="grid gap-2 rounded-md border p-3 text-sm">
+            <p className="m-0 font-medium">{t(($) => $['workflow.kit'])}</p>
+            {kitQuestions.map((question) => (
+              <p key={question.slug} className="m-0 text-muted-foreground">
+                {question.name} · {t(($) => $['revision'], { number: question.revision })} ·{' '}
+                {t(
+                  ($) =>
+                    $[
+                      value.selection.materials.some((item) => item.slug === question.slug)
+                        ? 'workflow.kitIncluded'
+                        : question.eligiblePersonIds.some((id) => selectedIds.includes(id))
+                          ? 'workflow.kitAvailable'
+                          : 'workflow.kitNeedsReview'
+                    ],
+                )}
+              </p>
+            ))}
+            {editable && eligibleKit.length > 0 && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="justify-self-start"
+                onClick={() =>
+                  onChange({
+                    ...value,
+                    selection: {
+                      ...value.selection,
+                      materials: [...value.selection.materials, ...eligibleKit],
+                    },
+                  })
+                }
+              >
+                {t(($) => $['workflow.useKitQuestions'])}
+              </Button>
+            )}
+          </div>
+        )}
         <div className="grid min-w-0 gap-6">
           {(value.section.criterionSlugs.length > 0 || value.selection.materials.length > 0) &&
             [false, true].map((isBackup) => {
@@ -218,6 +284,34 @@ export function PreparationSection({
           <SheetHeader>
             <SheetTitle>{t(($) => $['interviewPreparation.addMaterial'])}</SheetTitle>
             <SheetDescription>{t(($) => $['interviewPreparation.materialHelp'])}</SheetDescription>
+            {permissions.canMaintainInterviewers &&
+              assignable.some((person) => person.personId === materialPersonId) && (
+                <div className="grid gap-2">
+                  <p className="m-0 text-sm text-muted-foreground">
+                    {record.pool.coverage
+                      .filter((criterion) =>
+                        value.section.criterionSlugs.includes(criterion.criterionSlug),
+                      )
+                      .map(
+                        (criterion) =>
+                          `${criterion.name} · ${t(($) => $['revision'], { number: criterion.revision })}`,
+                      )
+                      .join(', ')}
+                  </p>
+                  <Button
+                    variant="outline"
+                    className="justify-self-start"
+                    onClick={() => {
+                      setPicking(false);
+                      setQualifying(
+                        assignable.find((person) => person.personId === materialPersonId) ?? null,
+                      );
+                    }}
+                  >
+                    {t(($) => $['interviewPreparation.fixExpertise'])}
+                  </Button>
+                </div>
+              )}
           </SheetHeader>
           <div className="flex min-h-0 flex-1 flex-col px-5 pb-5">
             {materialPersonId && (
@@ -226,6 +320,7 @@ export function PreparationSection({
                 organizationSlug={organizationSlug}
                 considerationSlug={record.considerationSlug}
                 sectionKey={value.section.key}
+                activityKey={Number(record.activityKey ?? 0)}
                 personId={materialPersonId}
                 selectedSlugs={value.selection.materials.map((x) => x.slug)}
                 onSelect={(item) => {
@@ -252,6 +347,17 @@ export function PreparationSection({
           </div>
         </SheetContent>
       </Sheet>
+      {qualifying && (
+        <InterviewerExpertiseSheet
+          organizationSlug={organizationSlug}
+          member={qualifying}
+          canMaintain
+          onClose={() => {
+            setQualifying(null);
+            setPicking(true);
+          }}
+        />
+      )}
     </Card>
   );
 }

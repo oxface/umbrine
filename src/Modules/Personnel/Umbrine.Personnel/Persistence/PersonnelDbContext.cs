@@ -23,6 +23,14 @@ public sealed class PersonnelDbContext(
     {
         modelBuilder.HasDefaultSchema("personnel");
         modelBuilder.ApplyConfiguration(new PersonConfiguration());
+        modelBuilder.ApplyConfiguration(new EmploymentPeriodConfiguration());
+        modelBuilder
+            .Entity<EmploymentPeriodRow>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
         modelBuilder.ApplyConfiguration(new PersonRoleAssignmentConfiguration());
         modelBuilder
             .Entity<PersonRoleAssignmentRow>()

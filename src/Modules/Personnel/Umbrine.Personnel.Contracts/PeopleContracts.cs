@@ -97,6 +97,7 @@ public sealed record PersonHistoryEntry(
 [JsonDerivedType(typeof(PersonAccountUnlinkedV1), "person.account-unlinked.v1")]
 [JsonDerivedType(typeof(PersonResponsibleHrChangedV1), "person.responsible-hr-changed.v1")]
 [JsonDerivedType(typeof(PersonRoleAssignmentChangedV1), "person.role-assignment-changed.v1")]
+[JsonDerivedType(typeof(EmploymentRecordedV1), "employment.confirmed-hire-recorded.v1")]
 [JsonDerivedType(typeof(UnknownPersonHistory), "unknown")]
 public abstract record PersonHistoryDetails;
 
@@ -218,3 +219,6 @@ public sealed class PersonnelValidationException(string code) : Exception(code)
 {
     public string Code { get; } = code;
 }
+
+public sealed record EmploymentRecordedV1(Guid PeriodId, Guid SourceId, DateOnly StartOn)
+    : PersonHistoryDetails;

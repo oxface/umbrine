@@ -2,13 +2,15 @@ using Umbrine.Contracts;
 using Umbrine.Hiring.Contracts.Candidates;
 using Umbrine.Hiring.Contracts.Criteria;
 using Umbrine.Hiring.Contracts.InterviewContent;
+using Umbrine.Hiring.Contracts.Workflows;
 
 namespace Umbrine.Hiring.Contracts.Interviews;
 
 public sealed record StartInterviewSession(
     long ExpectedPreparationVersion,
     string ExpectedSourceVersion,
-    string SharedContext
+    string SharedContext,
+    int ActivityKey = 0
 );
 
 public sealed record ShareInterviewSession(Guid PersonId, bool IsShared, long ExpectedVersion);
@@ -18,7 +20,8 @@ public sealed record InterviewSessionSummary(
     string CandidateName,
     string OpeningName,
     string Name,
-    DateTimeOffset StartedAt
+    DateTimeOffset StartedAt,
+    int ActivityKey = 0
 );
 
 public sealed record InterviewParticipant(
@@ -80,6 +83,8 @@ public sealed record InterviewSessionDetail(
 )
 {
     public string OpeningDescription { get; init; } = "";
+    public int ActivityKey { get; init; }
+    public IReadOnlyList<HiringStageHandoff> StageHandoffs { get; init; } = [];
 }
 
 /// <summary>One private evidence entry, optionally attached to a section, criterion or selected material.</summary>

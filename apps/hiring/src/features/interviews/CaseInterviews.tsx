@@ -31,20 +31,30 @@ export function CaseInterviews({
     </div>
   );
 }
-function StartInterview({
+export function StartInterview({
   organizationSlug,
   considerationSlug,
+  activityKey = 0,
+  minimumAssessors = 1,
 }: {
   organizationSlug: string;
   considerationSlug: string;
+  activityKey?: number;
+  minimumAssessors?: number;
 }) {
   const { t } = useTranslation('hiring');
   const account = useAccount();
   const navigate = useNavigate();
   const form = useForm({ defaultValues: { sharedContext: '' } });
   const query = useQuery({
-    queryKey: ['interview-preparation', account.user.id, organizationSlug, considerationSlug],
-    queryFn: () => preparationApi.get(organizationSlug, considerationSlug),
+    queryKey: [
+      'interview-preparation',
+      account.user.id,
+      organizationSlug,
+      considerationSlug,
+      activityKey,
+    ],
+    queryFn: () => preparationApi.get(organizationSlug, considerationSlug, activityKey),
     meta: { errorDisplay: 'inline' },
   });
   const start = useMutation({
@@ -55,6 +65,7 @@ function StartInterview({
         expectedPreparationVersion: query.data.version,
         expectedSourceVersion: query.data.sourceVersion,
         sharedContext: form.state.values.sharedContext,
+        activityKey,
       });
     },
     onSuccess: (record) =>
@@ -63,6 +74,14 @@ function StartInterview({
         params: { organizationSlug, interviewSlug: record.slug },
       }),
   });
+  const preparedPeople = new Set(
+    query.data?.sections.flatMap((section) => section.selection.participantIds),
+  );
+  const preparedNames = query.data?.pool.members
+    .filter((member) => preparedPeople.has(member.personId))
+    .map((member) => member.displayName)
+    .filter(Boolean)
+    .join(', ');
   const ready = query.data && Number(query.data.version) > 0 && !query.data.isSourceChanged;
   return (
     <Card>
@@ -94,14 +113,37 @@ function StartInterview({
             {t(($) => $['interviews.preparationRequired'])}
           </p>
         )}
+        {ready && query.data?.hasUnavailableActivityMaterials && (
+          <p role="status" className="m-0 text-sm">
+            {t(($) => $['workflow.unavailableMaterials'])}
+          </p>
+        )}
+        {ready && query.data?.missingRequiredLibraryQuestion && (
+          <p role="status" className="m-0 text-sm">
+            {t(($) => $['workflow.missingLibraryQuestion'])}
+          </p>
+        )}
+        {activityKey > 0 && (
+          <p className="m-0 text-sm text-muted-foreground">
+            {preparedPeople.size >= minimumAssessors && preparedNames
+              ? t(($) => $['workflow.startSharing'], { names: preparedNames })
+              : t(($) => $['workflow.chooseAssessors'], { count: minimumAssessors })}
+          </p>
+        )}
         <ErrorMessage error={start.error ?? query.error} />
         <Button
           className="justify-self-start"
-          disabled={!ready || start.isPending}
+          disabled={
+            !ready ||
+            query.data?.hasUnavailableActivityMaterials ||
+            query.data?.missingRequiredLibraryQuestion ||
+            (activityKey > 0 && preparedPeople.size < minimumAssessors) ||
+            start.isPending
+          }
           onClick={() => start.mutate()}
         >
           <PlayIcon aria-hidden="true" />
-          {t(($) => $['interviews.start'])}
+          {t(($) => $[activityKey > 0 ? 'workflow.startAndShare' : 'interviews.start'])}
         </Button>
       </CardContent>
     </Card>

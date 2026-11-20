@@ -21,6 +21,8 @@ import {
 } from '@umbrine/ui/components/alert-dialog';
 import { preparationApi, type InterviewPreparation } from './api';
 import { useInterviewPreparationEditor } from './useInterviewPreparationEditor';
+import { OpeningInterviewerPool } from '../../interviewers/OpeningInterviewerPool';
+import { useHiringPermissions } from '../../../shared/access/useHiringPermissions';
 import { PreparationSection } from './PreparationSection';
 import { PreparationFeasibility } from './PreparationFeasibility';
 
@@ -28,16 +30,24 @@ export function InterviewPreparationView({
   organizationSlug,
   considerationSlug,
   editable,
+  activityKey = 0,
 }: {
   organizationSlug: string;
   considerationSlug: string;
+  activityKey?: number;
   editable: boolean;
 }) {
   const account = useAccount();
   const { t } = useTranslation('hiring');
   const query = useQuery({
-    queryKey: ['interview-preparation', account.user.id, organizationSlug, considerationSlug],
-    queryFn: () => preparationApi.get(organizationSlug, considerationSlug),
+    queryKey: [
+      'interview-preparation',
+      account.user.id,
+      organizationSlug,
+      considerationSlug,
+      activityKey,
+    ],
+    queryFn: () => preparationApi.get(organizationSlug, considerationSlug, activityKey),
     refetchInterval: 15000,
     meta: { errorDisplay: 'inline' },
   });
@@ -45,9 +55,10 @@ export function InterviewPreparationView({
     <QueryContent state={query} loading={t(($) => $['interviewPreparation.loading'])}>
       {(record) => (
         <PreparationRecord
-          key={`${organizationSlug}:${considerationSlug}`}
+          key={`${organizationSlug}:${considerationSlug}:${activityKey}`}
           organizationSlug={organizationSlug}
           initial={record}
+          poolRefreshing={query.isFetching}
           editable={editable}
         />
       )}
@@ -57,14 +68,18 @@ export function InterviewPreparationView({
 function PreparationRecord({
   organizationSlug,
   initial,
+  poolRefreshing,
   editable,
 }: {
   organizationSlug: string;
   initial: InterviewPreparation;
+  poolRefreshing: boolean;
   editable: boolean;
 }) {
   const { t } = useTranslation('hiring');
   const { t: common } = useTranslation('common');
+  const permissions = useHiringPermissions(organizationSlug);
+  const [poolOpen, setPoolOpen] = useState(false);
   const [assistantPending, setAssistantPending] = useState(false);
   const editor = useInterviewPreparationEditor(
     organizationSlug,
@@ -122,13 +137,34 @@ function PreparationRecord({
       <p className="m-0 text-sm text-muted-foreground">
         {t(($) => $['interviewPreparation.help'])}
       </p>
-      <Link
-        className="text-sm underline"
-        to="/organizations/$organizationSlug/openings/$openingSlug"
-        params={{ organizationSlug, openingSlug: editor.record.blueprint.openingSlug }}
-      >
-        {t(($) => $['interviewPreparation.openBlueprint'])}
-      </Link>
+      {Number(editor.record.activityKey) > 0 && editable && permissions.canMaintainOpenings ? (
+        <div className="grid gap-3">
+          <Button
+            variant="outline"
+            className="justify-self-start"
+            aria-expanded={poolOpen}
+            onClick={() => setPoolOpen((open) => !open)}
+          >
+            {t(($) => $[poolOpen ? 'pool.hideSetup' : 'pool.manageHere'])}
+          </Button>
+          {poolOpen && (
+            <OpeningInterviewerPool
+              organizationSlug={organizationSlug}
+              openingSlug={editor.record.blueprint.openingSlug}
+              canMaintain
+              compact
+            />
+          )}
+        </div>
+      ) : (
+        <Link
+          className="text-sm underline"
+          to="/organizations/$organizationSlug/openings/$openingSlug"
+          params={{ organizationSlug, openingSlug: editor.record.blueprint.openingSlug }}
+        >
+          {t(($) => $['interviewPreparation.openBlueprint'])}
+        </Link>
+      )}
       <ErrorMessage error={editor.save.error ?? editor.discard.error} />
       {editor.record.isSourceChanged && (
         <div role="status" className="grid gap-3 rounded-lg border border-border bg-muted p-4">
@@ -177,6 +213,7 @@ function PreparationRecord({
           value={section}
           editable={editor.editable}
           checksPending={editor.dirty}
+          poolRefreshing={poolRefreshing}
           onChange={(next) => editor.update(index, next)}
         />
       ))}

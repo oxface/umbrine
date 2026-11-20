@@ -4,22 +4,23 @@ export type InterviewPreparation = components['schemas']['InterviewPreparationDe
 export type PreparedSection = components['schemas']['PreparedInterviewSection'];
 export type PreparationMaterial = components['schemas']['PreparationMaterial'];
 export const preparationApi = {
-  get: (organizationSlug: string, considerationSlug: string) =>
+  get: (organizationSlug: string, considerationSlug: string, activityKey = 0) =>
     unwrap(
       client.GET(
         '/api/organizations/{organizationSlug}/hiring/considerations/{considerationSlug}/interview-preparation',
-        { params: { path: { organizationSlug, considerationSlug } } },
+        { params: { path: { organizationSlug, considerationSlug }, query: { activityKey } } },
       ),
     ),
   save: (
     organizationSlug: string,
     considerationSlug: string,
     body: components['schemas']['SaveInterviewPreparation'],
+    activityKey = 0,
   ) =>
     unwrap(
       client.PUT(
         '/api/organizations/{organizationSlug}/hiring/considerations/{considerationSlug}/interview-preparation',
-        { params: { path: { organizationSlug, considerationSlug } }, body },
+        { params: { path: { organizationSlug, considerationSlug }, query: { activityKey } }, body },
       ),
     ),
   materials: (
@@ -30,6 +31,7 @@ export const preparationApi = {
     pageIndex: number,
     pageSize: number,
     search: string,
+    activityKey = 0,
   ) =>
     unwrap(
       client.GET(
@@ -37,7 +39,14 @@ export const preparationApi = {
         {
           params: {
             path: { organizationSlug, considerationSlug },
-            query: { sectionKey, personId, PageIndex: pageIndex, PageSize: pageSize, search },
+            query: {
+              sectionKey,
+              personId,
+              PageIndex: pageIndex,
+              PageSize: pageSize,
+              search,
+              activityKey,
+            },
           },
         },
       ),

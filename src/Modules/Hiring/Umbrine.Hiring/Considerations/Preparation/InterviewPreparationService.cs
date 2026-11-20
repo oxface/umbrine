@@ -10,10 +10,12 @@ using Umbrine.Hiring.Contracts.Considerations;
 using Umbrine.Hiring.Contracts.Considerations.Briefs;
 using Umbrine.Hiring.Contracts.Considerations.Preparation;
 using Umbrine.Hiring.Contracts.Criteria;
+using Umbrine.Hiring.Contracts.InterviewContent;
 using Umbrine.Hiring.Contracts.Interviewers;
 using Umbrine.Hiring.Contracts.Openings.Blueprints;
 using Umbrine.Hiring.InterviewContent;
 using Umbrine.Hiring.Persistence;
+using Umbrine.Hiring.Workflows;
 using Umbrine.Personnel.Contracts;
 
 namespace Umbrine.Hiring.Considerations.Preparation;
@@ -27,13 +29,15 @@ internal sealed class InterviewPreparationService(
     CandidateAuthorization authorization,
     InterviewContentAuthorization contentAuthorization,
     CandidateAudit audit,
-    ICandidateBriefService briefs
+    ICandidateBriefService briefs,
+    WorkflowInterviewActivity activities
 ) : IInterviewPreparationService, IInterviewPreparationAuthoring
 {
     public async Task<InterviewPreparationDetail> GetAsync(
         string considerationSlug,
-        CancellationToken cancellationToken
-    ) => ToDetail(await ReadTargetAsync(considerationSlug, cancellationToken));
+        CancellationToken cancellationToken,
+        int activityKey = 0
+    ) => ToDetail(await ReadTargetAsync(considerationSlug, activityKey, cancellationToken));
 
     public async Task<PagedResult<PreparationMaterial>> ListMaterialsAsync(
         string considerationSlug,
@@ -41,10 +45,11 @@ internal sealed class InterviewPreparationService(
         Guid personId,
         PageRequest page,
         string? search,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        int activityKey = 0
     )
     {
-        var target = await ReadTargetAsync(considerationSlug, cancellationToken);
+        var target = await ReadTargetAsync(considerationSlug, activityKey, cancellationToken);
         var section =
             target.Blueprint.Content.Sections.SingleOrDefault(x => x.Key == sectionKey)
             ?? throw new HiringValidationException("hiring.preparation.invalid");
@@ -75,7 +80,8 @@ internal sealed class InterviewPreparationService(
     public async Task<InterviewPreparationDetail> SaveAsync(
         string considerationSlug,
         SaveInterviewPreparation request,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        int activityKey = 0
     )
     {
         await authorization.EnsureCanMaintainConsiderationsAsync(cancellationToken);
@@ -88,7 +94,7 @@ internal sealed class InterviewPreparationService(
                 IsolationLevel.Serializable,
                 cancellationToken
             );
-            var target = await ReadTargetAsync(considerationSlug, cancellationToken);
+            var target = await ReadTargetAsync(considerationSlug, activityKey, cancellationToken);
             if (target.Case.IsArchived || target.SourceVersion != request.ExpectedSourceVersion)
                 throw new HiringConflictException();
             var result = await SaveContentAsync(target, request, null, cancellationToken);
@@ -119,11 +125,12 @@ internal sealed class InterviewPreparationService(
 
     public async Task<InterviewPreparationTarget> GetTargetAsync(
         string considerationSlug,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        int activityKey = 0
     )
     {
         await authorization.EnsureCanMaintainConsiderationsAsync(cancellationToken);
-        var target = await ReadTargetAsync(considerationSlug, cancellationToken);
+        var target = await ReadTargetAsync(considerationSlug, activityKey, cancellationToken);
         if (target.Case.IsArchived)
             throw new HiringConflictException();
         return target;
@@ -157,7 +164,11 @@ internal sealed class InterviewPreparationService(
         ValidateReferences(request, target);
         var row =
             target.Preparation
-            ?? InterviewPreparation.Create(db.RequiredOrganization, target.ConsiderationId);
+            ?? InterviewPreparation.Create(
+                db.RequiredOrganization,
+                target.ConsiderationId,
+                target.ActivityKey
+            );
         if (target.Preparation is null)
             db.InterviewPreparations.Add(row);
         row.Save(request, target.Blueprint.Content);
@@ -168,6 +179,7 @@ internal sealed class InterviewPreparationService(
             "consideration.interview-prepared",
             new
             {
+                target.ActivityKey,
                 Preparation = new
                 {
                     result.Name,
@@ -256,6 +268,7 @@ internal sealed class InterviewPreparationService(
 
     private async Task<InterviewPreparationTarget> ReadTargetAsync(
         string slug,
+        int activityKey,
         CancellationToken cancellationToken
     )
     {
@@ -266,18 +279,23 @@ internal sealed class InterviewPreparationService(
             .Considerations.Where(x => x.Slug == slug)
             .Select(x => x.Id)
             .SingleAsync(cancellationToken);
-        var blueprint = await blueprints.GetAsync(record.Opening.Slug, cancellationToken);
+        var (blueprint, requiresLibraryQuestion, kitQuestions) =
+            activityKey == 0
+                ? (await blueprints.GetAsync(record.Opening.Slug, cancellationToken), false, [])
+                : await activities.ResolveAsync(record, id, activityKey, cancellationToken);
         var pool = await interviewers.GetPoolAsync(record.Opening.Slug, cancellationToken);
         var preparation = await db
             .InterviewPreparations.AsSplitQuery()
-            .SingleOrDefaultAsync(x => x.ConsiderationId == id, cancellationToken);
-        var selectedSlugs =
-            preparation
-                ?.Sections.SelectMany(x => x.Materials)
-                .Select(x => x.Slug)
-                .Distinct()
-                .ToArray()
-            ?? [];
+            .SingleOrDefaultAsync(
+                x => x.ConsiderationId == id && x.ActivityKey == activityKey,
+                cancellationToken
+            );
+        var selectedSlugs = (
+            preparation?.Sections.SelectMany(x => x.Materials).Select(x => x.Slug) ?? []
+        )
+            .Concat(kitQuestions.Select(question => question.Slug))
+            .Distinct()
+            .ToArray();
         var criterionSlugs = blueprint
             .Content.Sections.SelectMany(x => x.CriterionSlugs)
             .Distinct()
@@ -360,15 +378,31 @@ internal sealed class InterviewPreparationService(
         return new(
             record,
             id,
+            activityKey,
             preparation,
             blueprint,
             pool,
             material,
             sourceVersion,
             brief.Content,
-            brief.IsSourceChanged
-        );
+            brief.IsSourceChanged,
+            requiresLibraryQuestion
+        )
+        {
+            KitQuestions = kitQuestions,
+        };
     }
+
+    private static PreparationMaterialSource? FindEligibleMaterial(
+        InterviewPreparationTarget target,
+        OpeningBlueprintSection section,
+        PreparedMaterial selected
+    ) =>
+        target.Materials.SingleOrDefault(source =>
+            source.Material.Slug == selected.Slug
+            && source.Material.Revision == selected.Revision
+            && InterviewPreparationRules.IsEligible(source, section, selected.PersonId, target.Pool)
+        );
 
     internal static InterviewPreparationDetail ToDetail(InterviewPreparationTarget target)
     {
@@ -412,6 +446,18 @@ internal sealed class InterviewPreparationService(
             .SelectMany(x => x.Selection.Materials)
             .Select(x => (x.Slug, x.Revision))
             .ToHashSet();
+        var activityMaterials =
+            target.ActivityKey == 0
+                ? []
+                : sections
+                    .SelectMany(section =>
+                        section.Selection.Materials.Select(material => new
+                        {
+                            material.IsBackup,
+                            Source = FindEligibleMaterial(target, section.Section, material),
+                        })
+                    )
+                    .ToArray();
         return new(
             target.Case.Slug,
             target.Preparation?.Version ?? 0,
@@ -427,7 +473,49 @@ internal sealed class InterviewPreparationService(
                 .ToArray(),
             InterviewPreparationRules.Analyze(sections, target.Pool, target.Materials),
             target.Blueprint,
-            target.Pool
-        );
+            target.Pool,
+            target.ActivityKey,
+            target.RequiresLibraryQuestion
+                && !activityMaterials.Any(material =>
+                    !material.IsBackup
+                    && material.Source?.Material.Kind == InterviewContentKind.Question
+                ),
+            activityMaterials.Any(material => material.Source is null)
+        )
+        {
+            KitQuestions = target
+                .KitQuestions.Select(question =>
+                {
+                    var section = target.Blueprint.Content.Sections.SingleOrDefault(x =>
+                        x.Key == question.SectionKey
+                    );
+                    var source = target.Materials.SingleOrDefault(x =>
+                        x.Material.Slug == question.Slug
+                        && x.Material.Revision == question.Revision
+                        && x.IsActive
+                    );
+                    return new InterviewPreparationKitQuestion(
+                        question.SectionKey,
+                        question.Slug,
+                        question.Revision,
+                        question.Name,
+                        source?.Material,
+                        section is null || source is null
+                            ? []
+                            : target
+                                .Pool.Members.Where(person =>
+                                    InterviewPreparationRules.IsEligible(
+                                        source,
+                                        section,
+                                        person.PersonId,
+                                        target.Pool
+                                    )
+                                )
+                                .Select(person => person.PersonId)
+                                .ToArray()
+                    );
+                })
+                .ToArray(),
+        };
     }
 }

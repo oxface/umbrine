@@ -310,6 +310,9 @@ Hiring does not consolidate the contributions into a combined criterion assessme
 
 ## Pipeline and decisions
 
+The [first Hiring workflow slice](02-recruiting-workflow-proposal.md) applies this direction to
+the company pilot and defines the scope and acceptance cases.
+
 An Opening can adopt an organization-owned pipeline preset and configure its stages, expected activities, responsible participants and progression decision points. Publication belongs to the Opening lifecycle; candidates progress independently. A stage can contain several interviews or other assessment activities. Template edits must not silently rewrite active candidate history; exact versioning and change rules await detailed design. A general workflow builder is not selected.
 
 Interviewers assess the candidate against individual rubrics and separately provide an overall hiring recommendation. That recommendation is their human judgment, not a mechanically calculated result of rubric scores or target thresholds. The configured Hiring approver determines progression through the [decision review](#independent-contributions-and-decision-review). The same person may perform both responsibilities when the Opening permits it; their own assessment contribution still follows the shared independent-preparation rules. Business decisions and AI suggestions remain distinct, and AI does not automatically advance or decline a candidate.
@@ -367,6 +370,9 @@ Candidate-facing applications and a cross-company marketplace are separate possi
 For a successful hire, a person with the relevant Personnel authority explicitly creates or links the Personnel record using reviewed candidate information. The [ordinary Personnel identity/account rules](../personnel/02-people-and-relationships.md#person-records-and-account-linking) apply; creating the person record and establishing application access retain their separate lifecycles. Onboarding continues through the [existing Personnel workflow](../personnel/02-onboarding-and-offboarding.md#onboarding).
 
 Hiring retains its notes and history under appropriate permissions; employee status does not automatically expose private interview material. Selected conclusions may inform onboarding or probation without becoming approved Growth assessments. Source access and the authority to maintain the target Personnel record both apply to the handoff.
+
+The [first-slice handoff](02-recruiting-workflow-proposal.md#confirmed-hire-employment-and-probation)
+defines the planned confirmation, Personnel employment period, and probation entry.
 
 ## Open questions
 

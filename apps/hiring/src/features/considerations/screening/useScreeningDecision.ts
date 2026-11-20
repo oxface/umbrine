@@ -33,8 +33,8 @@ export function useScreeningDecision(organizationSlug: string, considerationSlug
       await client.cancelQueries({ queryKey });
       client.setQueryData(queryKey, result);
       await Promise.all(
-        ['consideration', 'candidate-brief', 'consideration-history'].map((key) =>
-          client.invalidateQueries({ queryKey: [key, ...prefix] }),
+        ['consideration', 'candidate-brief', 'consideration-history', 'hiring-pipeline'].map(
+          (key) => client.invalidateQueries({ queryKey: [key, ...prefix] }),
         ),
       );
       await client.invalidateQueries({

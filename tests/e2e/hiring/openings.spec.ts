@@ -111,8 +111,13 @@ test('Opening preparation tailors selected revisions and applies private assista
   await expectScreen(
     hiring,
     /\/openings\/opening-[a-f0-9]+$/,
-    hiring.getByRole('region', { name: 'Definition', exact: true }),
+    hiring.getByRole('tab', { name: 'Workflow', exact: true }),
   );
+  await expect(hiring.getByRole('tab', { name: 'Workflow', exact: true })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await hiring.getByRole('tab', { name: 'Definition', exact: true }).click();
   const openingSlug = new URL(hiring.url()).pathname.split('/').at(-1)!;
   const definition = hiring.getByRole('region', { name: 'Definition', exact: true });
   for (const label of ['Opening name', 'Description', 'Background notes']) {
@@ -132,22 +137,13 @@ test('Opening preparation tailors selected revisions and applies private assista
         ).draft.backgroundNotes,
     )
     .toBe('Keep this saved context');
-  await definition
-    .getByRole('combobox', { name: 'Find an opening type', exact: true })
-    .fill('Backend');
-  await hiring.getByRole('option', { name: 'Backend type', exact: true }).click();
-  await definition.getByRole('button', { name: 'Use selected revision', exact: true }).click();
+  await hiring.getByRole('tab', { name: 'Workflow', exact: true }).click();
+  const workflow = hiring.getByRole('tabpanel', { name: 'Workflow', exact: true });
+  await expect(workflow.getByText(/Backend type · Revision/)).toBeVisible();
   await expect(
-    definition.getByRole('combobox', { name: 'Find an opening type', exact: true }),
-  ).toHaveCount(0);
-  await definition.getByRole('button', { name: 'Change opening type', exact: true }).click();
-  await expect(
-    definition.getByRole('combobox', { name: 'Find an opening type', exact: true }),
+    workflow.getByRole('combobox', { name: 'Find an opening type', exact: true }),
   ).toBeVisible();
-  await definition.getByRole('button', { name: 'Cancel type change', exact: true }).click();
-  await expect(
-    definition.getByRole('combobox', { name: 'Find an opening type', exact: true }),
-  ).toHaveCount(0);
+  await hiring.getByRole('tab', { name: 'Definition', exact: true }).click();
   await definition.getByRole('button', { name: 'Testing', exact: true }).click();
   const testingSection = hiring.getByRole('dialog', { name: 'Testing', exact: true });
   await expect(testingSection).toBeVisible();
@@ -337,8 +333,13 @@ test('Opening preparation tailors selected revisions and applies private assista
   await expectScreen(
     hiring,
     /\/openings\/opening-[a-f0-9]+$/,
-    hiring.getByRole('region', { name: 'Definition', exact: true }),
+    hiring.getByRole('tab', { name: 'Workflow', exact: true }),
   );
+  await expect(hiring.getByRole('tab', { name: 'Workflow', exact: true })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await hiring.getByRole('tab', { name: 'Definition', exact: true }).click();
   const inferredSlug = new URL(hiring.url()).pathname.split('/').at(-1)!;
   await hiring.getByLabel('Opening name', { exact: true }).fill('AI solutions engineer');
   await hiring

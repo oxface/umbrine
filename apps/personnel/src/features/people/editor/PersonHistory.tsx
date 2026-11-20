@@ -50,6 +50,11 @@ function event(entry: Entry, t: TFunction<'personnel'>): AuditEventPresentation 
         </div>
       ),
     };
+  if (detail.kind === 'employment.confirmed-hire-recorded.v1')
+    return {
+      title: t(($) => $['personHistory.employmentRecorded']),
+      details: t(($) => $['personHistory.employmentStart'], { date: detail.startOn }),
+    };
   const titles: Record<string, string> = {
     'person.created.v1': t(($) => $['personHistory.person.created.v1']),
     'person.draft-saved.v1': t(($) => $['personHistory.person.draft-saved.v1']),

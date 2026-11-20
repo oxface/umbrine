@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from '@umbrine/i18n';
+import { StageHandoffNotes } from '../workflows/StageHandoffNotes';
 import { Markdown } from '@umbrine/ui/components/markdown';
 import type { InterviewSession } from './api';
 
@@ -23,11 +24,12 @@ export function InterviewReferencePanel({
         <p className="m-0 text-sm text-muted-foreground">{session.openingName}</p>
         {session.sharedContext ? (
           <Markdown>{session.sharedContext}</Markdown>
-        ) : (
+        ) : !session.stageHandoffs?.length ? (
           <p className="m-0 text-sm text-muted-foreground">
             {t(($) => $['interviews.noSharedContext'])}
           </p>
-        )}
+        ) : null}
+        <StageHandoffNotes handoffs={session.stageHandoffs ?? []} />
         {actions}
       </section>
       <section

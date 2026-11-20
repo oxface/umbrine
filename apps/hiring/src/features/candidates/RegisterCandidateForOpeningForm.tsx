@@ -63,6 +63,7 @@ export function RegisterCandidateForOpeningForm({
       void navigate({
         to: '/organizations/$organizationSlug/considerations/$considerationSlug',
         params: { organizationSlug, considerationSlug: created.slug },
+        search: { from: 'opening' },
       });
   }, [created, navigate, organizationSlug]);
   const pending = create.isPending || reuse.isPending;

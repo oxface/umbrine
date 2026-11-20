@@ -74,6 +74,15 @@ public sealed record InterviewSectionFeasibility(
     IReadOnlyList<string> CoveredCriterionSlugs
 );
 
+public sealed record InterviewPreparationKitQuestion(
+    string SectionKey,
+    string Slug,
+    int Revision,
+    string Name,
+    PreparationMaterial? Material,
+    IReadOnlyList<Guid> EligiblePersonIds
+);
+
 public sealed record InterviewPreparationDetail(
     string ConsiderationSlug,
     long Version,
@@ -85,8 +94,14 @@ public sealed record InterviewPreparationDetail(
     IReadOnlyList<PreparationMaterial> SelectedMaterials,
     IReadOnlyList<InterviewSectionFeasibility> Analysis,
     OpeningBlueprintDetail Blueprint,
-    OpeningInterviewerPoolDetail Pool
-);
+    OpeningInterviewerPoolDetail Pool,
+    int ActivityKey = 0,
+    bool MissingRequiredLibraryQuestion = false,
+    bool HasUnavailableActivityMaterials = false
+)
+{
+    public IReadOnlyList<InterviewPreparationKitQuestion> KitQuestions { get; init; } = [];
+}
 
 public sealed record SaveInterviewPreparation(
     IReadOnlyList<InterviewSectionSelection> Sections,
@@ -103,13 +118,15 @@ public interface IInterviewPreparationService
 {
     Task<InterviewPreparationDetail> GetAsync(
         string considerationSlug,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        int activityKey = 0
     );
 
     Task<InterviewPreparationDetail> SaveAsync(
         string considerationSlug,
         SaveInterviewPreparation request,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        int activityKey = 0
     );
 
     /// <summary>Lists current published, matching material eligible for one assigned participant in a current blueprint section.</summary>
@@ -119,6 +136,7 @@ public interface IInterviewPreparationService
         Guid personId,
         PageRequest page,
         string? search,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        int activityKey = 0
     );
 }

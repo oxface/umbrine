@@ -89,7 +89,7 @@ test('Opening interview blueprint supports manual budgets, native refinement and
   const endpoint = `${root}/openings/${opening.slug}/blueprint`;
   const getBlueprint = async () => (await (await hiring.request.get(endpoint)).json()) as Blueprint;
   await hiring.goto(url);
-  await hiring.getByRole('tab', { name: 'Interview blueprint', exact: true }).click();
+  await hiring.getByRole('tab', { name: 'Standalone blueprint', exact: true }).click();
   const plan = hiring.getByRole('region', { name: 'Plan', exact: true });
   await plan.getByLabel('Blueprint name', { exact: true }).fill('My interview plan');
   await plan.getByLabel('Interview budget (minutes)', { exact: true }).fill('30');
@@ -135,7 +135,7 @@ test('Opening interview blueprint supports manual budgets, native refinement and
     .poll(async () => (await getBlueprint()).context)
     .toBe('Keep at least 10 minutes for candidate questions.');
   await hiring.reload();
-  await hiring.getByRole('tab', { name: 'Interview blueprint', exact: true }).click();
+  await hiring.getByRole('tab', { name: 'Standalone blueprint', exact: true }).click();
   await expect(plan.getByLabel('Blueprint name', { exact: true })).toHaveValue('My interview plan');
   // Reset only this test's blueprint through its ordinary authorized API, then exercise new drafting.
   let saved = await getBlueprint();
@@ -161,7 +161,7 @@ test('Opening interview blueprint supports manual budgets, native refinement and
   });
   expect(expanded.ok()).toBe(true);
   await hiring.reload();
-  await hiring.getByRole('tab', { name: 'Interview blueprint', exact: true }).click();
+  await hiring.getByRole('tab', { name: 'Standalone blueprint', exact: true }).click();
   await expect(plan.getByRole('button', { name: 'Section 12', exact: true })).toBeVisible();
   saved = await getBlueprint();
 
@@ -179,7 +179,7 @@ test('Opening interview blueprint supports manual budgets, native refinement and
     ).ok(),
   ).toBe(true);
   await hiring.reload();
-  await hiring.getByRole('tab', { name: 'Interview blueprint', exact: true }).click();
+  await hiring.getByRole('tab', { name: 'Standalone blueprint', exact: true }).click();
   const assistant = hiring.getByRole('region', { name: 'Drafting assistant', exact: true });
   await expect(assistant).toBeHidden();
   await hiring
@@ -195,7 +195,7 @@ test('Opening interview blueprint supports manual budgets, native refinement and
   ).toBeEnabled();
   expect((await getBlueprint()).content.sections).toHaveLength(0);
   await hiring.reload();
-  await hiring.getByRole('tab', { name: 'Interview blueprint', exact: true }).click();
+  await hiring.getByRole('tab', { name: 'Standalone blueprint', exact: true }).click();
   await hiring
     .getByRole('group', { name: 'Authoring layout', exact: true })
     .getByRole('button', { name: 'Split view', exact: true })

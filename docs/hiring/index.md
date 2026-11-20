@@ -2,8 +2,10 @@
 
 Company-side interview preparation, capture and assessment. The current interviewer-focused slice
 is complete and **open for real-world acceptance**. See [delivery scope](02-v1-scope.md) and
-[acceptance criteria](02-v1-acceptance.md); internal recruitment pipelines/approver flows remain
-deferred. Hiring definitions and judgments stay distinct from Growth and Personnel.
+[acceptance criteria](02-v1-acceptance.md). The
+[first workflow slice](02-recruiting-workflow-proposal.md) adds internal progression and the
+confirmed-hire handoff. Its pilot acceptance remains open. Hiring definitions and judgments
+stay distinct from Growth and Personnel.
 
 ## Reading order
 
@@ -13,6 +15,7 @@ deferred. Hiring definitions and judgments stay distinct from Growth and Personn
 | [01-domain.md](01-domain.md) | Candidates, Opening types, definitions/maintainers, interviews, plans/questions/exercises, rubric-level guidance, candidate briefs, approvers and decisions |
 | [02-v1-scope.md](02-v1-scope.md) | Current delivered interviewer loop, pending acceptance and deferred recruitment management |
 | [02-v1-acceptance.md](02-v1-acceptance.md) | Current authoring/preparation/interview/publication acceptance and pending real-source scenarios |
+| [First Hiring workflow slice](02-recruiting-workflow-proposal.md) | Application-to-hire journey, blueprint reuse, optional approvals, Personnel probation handoff and acceptance cases |
 | [02-definitions.md](02-definitions.md) | Assessment scope, Opening-specific expectations, library/publication, rubric-level answer guidance, AI selection and assisted authoring |
 | [02-assessment.md](02-assessment.md) | Interviews, reusable blueprints versus participant preparation, candidate briefs and human screening decisions, method/style instructions, notes/transcript inputs, individual report content, independent feedback, approver decisions/material correction reviews, edit history, pipeline, candidates and handoff |
 | [03-criterion-authoring-implementation.md](03-criterion-authoring-implementation.md) | Delivered criterion library/editor, shared assistant, native private checkpoint storage, publication, pagination and allowance configuration |

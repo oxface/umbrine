@@ -86,6 +86,12 @@ internal sealed partial class InterviewersService(
                 x.Id == request.PersonId && x.IsAvailable
             ) ?? throw new HiringValidationException("hiring.interviewer.member-unavailable");
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var existing = await db
+            .InterviewerExpertise.AsSplitQuery()
+            .SingleOrDefaultAsync(profile => profile.PersonId == person.Id, cancellationToken);
+        if (existing is not null)
+            return (await GetProfileDetailsAsync([existing], cancellationToken)).Single();
+
         var profile = InterviewerExpertise.Register(
             db.RequiredOrganization,
             person.Id,

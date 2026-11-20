@@ -9,6 +9,7 @@ export const Route = createFileRoute(
       'preparation',
       'interviewers',
       'blueprint',
+      'workflow',
       'candidates',
       'history',
     ].includes(String(search.tab))
@@ -26,7 +27,7 @@ function Page() {
       key={JSON.stringify(params)}
       {...params}
       sections={{
-        value: tab ?? 'definition',
+        value: tab ?? 'workflow',
         onValueChange: (tab) => {
           void navigate({ ignoreBlocker: true, search: (previous) => ({ ...previous, tab }) });
         },

@@ -19,6 +19,7 @@ internal static class ConsiderationEndpoints
             .ProducesProblem(409)
             .ProducesProblem(422);
         TextFormattingEndpoints.MapConsiderations(writes);
+        HiringPipelineEndpoints.Map(considerations, writes);
         considerations
             .MapGet(
                 "",

@@ -24,6 +24,7 @@ using Umbrine.Hiring.Contracts.Interviews.Reports;
 using Umbrine.Hiring.Contracts.Openings;
 using Umbrine.Hiring.Contracts.Openings.Blueprints;
 using Umbrine.Hiring.Contracts.OpeningTypes;
+using Umbrine.Hiring.Contracts.Workflows;
 using Umbrine.Hiring.Criteria;
 using Umbrine.Hiring.Criteria.Authoring;
 using Umbrine.Hiring.InterviewContent;
@@ -42,6 +43,7 @@ using Umbrine.Hiring.Openings.Preparation;
 using Umbrine.Hiring.OpeningTypes;
 using Umbrine.Hiring.OpeningTypes.Authoring;
 using Umbrine.Hiring.Persistence;
+using Umbrine.Hiring.Workflows;
 
 namespace Umbrine.Hiring;
 
@@ -53,6 +55,12 @@ public static class HiringRegistration
     )
     {
         services.AddScoped<InterviewReports>();
+        services.AddScoped<IHiringWorkflowPlans, HiringWorkflowPlans>();
+        services.AddScoped<IHiringPipeline, HiringPipeline>();
+        services.AddScoped<WorkflowInterviewActivity>();
+        services.AddScoped<WorkflowReportVisibility>();
+        services.AddScoped<WorkflowCorrections>();
+        services.AddScoped<IHiringEmploymentHandoffs, HiringEmploymentHandoffs>();
         services.AddScoped<IInterviewReportCompletions, InterviewReportCompletions>();
         services.AddScoped<IInterviewPublishedReports, InterviewPublishedReports>();
         services.AddScoped<IInterviewReports>(sp => sp.GetRequiredService<InterviewReports>());

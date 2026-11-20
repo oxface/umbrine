@@ -458,6 +458,7 @@ test('Candidate context and brief support manual authoring, native refinement, h
     .click();
   await expect.poll(async () => (await getCase()).isArchived).toBe(false);
   await hiring.goto(`${hiringOrigin}/organizations/${slug}/openings/${opening.slug}`);
+  await hiring.getByRole('tab', { name: 'Definition', exact: true }).click();
   const description = 'Backend: .NET OR Java. Cloud experience is optional.';
   await hiring.getByLabel('Description', { exact: true }).fill(description);
   const descriptionControls = hiring.getByRole('group', {

@@ -11,7 +11,11 @@ import { Checkbox } from '@umbrine/ui/components/checkbox';
 import { MinutesField } from '@umbrine/ui/components/minutes-field';
 import type { OpeningBlueprintEditor } from './useOpeningBlueprintEditor';
 import type { BlueprintSection } from './api';
-export function OpeningBlueprintSections({ editor }: { editor: OpeningBlueprintEditor }) {
+export function OpeningBlueprintSections({
+  editor,
+}: {
+  editor: Pick<OpeningBlueprintEditor, 'content' | 'record' | 'editable' | 'update'>;
+}) {
   const { t } = useTranslation('hiring');
   const [selected, setSelected] = useState<string | null>(null);
   const sections = editor.content.sections;

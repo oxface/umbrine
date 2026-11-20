@@ -54,6 +54,15 @@ export function ConsiderationsList({
           : row.candidateName || t(($) => $['candidate.untitled']),
     },
     {
+      id: 'workflow',
+      header: t(($) => $['workflow.title']),
+      enableSorting: false,
+      accessorFn: (row) =>
+        row.workflowStage
+          ? [row.workflowStage, row.workflowState].filter(Boolean).join(' · ')
+          : '—',
+    },
+    {
       id: 'screening',
       header: t(($) => $['screening.title']),
       enableSorting: false,
@@ -127,6 +136,7 @@ export function ConsiderationsList({
                   <Link
                     to="/organizations/$organizationSlug/considerations/$considerationSlug"
                     params={{ organizationSlug, considerationSlug: row.slug }}
+                    search={openingSlug ? { from: 'opening' } : {}}
                   />
                 )}
               />

@@ -99,29 +99,34 @@ public interface IInterviewPreparationConversations
     );
     Task<InterviewPreparationConversation?> GetLatestConversationAsync(
         string considerationSlug,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        int activityKey = 0
     );
     Task<InterviewPreparationConversation> GenerateProposalAsync(
         string considerationSlug,
         GenerateInterviewPreparationProposal request,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        int activityKey = 0
     );
     Task<InterviewPreparationConversation> RefineProposalAsync(
         string considerationSlug,
         Guid conversationId,
         RefineInterviewPreparationProposal request,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        int activityKey = 0
     );
     Task<InterviewPreparationDetail> ApplyProposalAsync(
         string considerationSlug,
         Guid conversationId,
         ApplyInterviewPreparationProposal request,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        int activityKey = 0
     );
     Task<InterviewPreparationConversation> DiscardProposalAsync(
         string considerationSlug,
         Guid conversationId,
         CloseInterviewPreparationConversation request,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        int activityKey = 0
     );
 }
