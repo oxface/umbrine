@@ -3,6 +3,7 @@
   "name": "e2e-growth",
   "tags": ["type:e2e", "suite:smoke"],
   "implicitDependencies": [
+    "@umbrine/employee",
     "@umbrine/growth",
     "@umbrine/help",
     "@umbrine/operator",

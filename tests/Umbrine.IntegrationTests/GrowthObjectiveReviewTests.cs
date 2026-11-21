@@ -19,8 +19,12 @@ public sealed partial class GrowthObjectiveReviewTests(FoundationFixture fixture
     public async Task ObjectiveReview_ReturnAndResubmit_RetainsPartialFindingsAndExactEvidenceWithoutConfirmingLevels()
     {
         var setup = await SetupAsync();
+        Assert.Empty((await InboxAsync(setup, setup.Reviewer)).Items);
         var agreed = await AgreeAsync(setup);
+        Assert.Empty((await InboxAsync(setup, setup.Reviewer)).Items);
         var first = await SubmitAsync(setup, agreed, "Theory explanation");
+        await AssertInboxActionAsync(setup, setup.Reviewer, GrowthInboxAction.ReviewClaim);
+        Assert.Empty((await InboxAsync(setup, setup.Owner)).Items);
         var submission = Assert.Single(first.Submissions);
         var returned = await DecideAsync(
             setup,
@@ -31,6 +35,8 @@ public sealed partial class GrowthObjectiveReviewTests(FoundationFixture fixture
             []
         );
         Assert.Equal(ObjectiveReviewStatus.ClaimReturned, returned.Status);
+        Assert.Empty((await InboxAsync(setup, setup.Reviewer)).Items);
+        await AssertInboxActionAsync(setup, setup.Owner, GrowthInboxAction.ReviseClaim);
         var theory = Assert.Single(Assert.Single(returned.Decisions).Findings);
         await using (var scope = fixture.Services(setup.Owner, setup.Organization.Id))
         {
@@ -74,12 +80,15 @@ public sealed partial class GrowthObjectiveReviewTests(FoundationFixture fixture
             Assert.True(Assert.Single(work.Items).NeedsMyAction);
         }
 
+        await AssertInboxActionAsync(setup, setup.Owner, GrowthInboxAction.ReviseClaim);
         var second = await SubmitAsync(
             setup,
             returned,
             "Theory and tested rollback",
             ["note", "practical"]
         );
+        Assert.Empty((await InboxAsync(setup, setup.Owner)).Items);
+        await AssertInboxActionAsync(setup, setup.Reviewer, GrowthInboxAction.ReviewClaim);
         Assert.Equal(
             "original evidence",
             second.Submissions[0].Progress[0].Evidence[0].SuppliedText
@@ -94,6 +103,8 @@ public sealed partial class GrowthObjectiveReviewTests(FoundationFixture fixture
             [theory.Id]
         );
         Assert.Equal(ObjectiveReviewStatus.Accepted, accepted.Status);
+        Assert.Empty((await InboxAsync(setup, setup.Reviewer)).Items);
+        Assert.Empty((await InboxAsync(setup, setup.Owner)).Items);
         Assert.Equal(submission.Id, accepted.Decisions[0].SubmissionId);
         Assert.Equal(theory.Id, Assert.Single(accepted.Decisions[1].RetainedFindingIds));
         Assert.Equal(setup.Reviewer, accepted.Decisions[0].DecidedBy.UserId);
@@ -119,8 +130,12 @@ public sealed partial class GrowthObjectiveReviewTests(FoundationFixture fixture
         await using var old = fixture.Services(setup.Reviewer, setup.Organization.Id);
         var previous = old.GetRequiredService<IAssignedObjectiveReviews>();
         await previous.GetAsync(setup.Objective.Slug, Token);
+        await AssertInboxActionAsync(setup, setup.Reviewer, GrowthInboxAction.ReviewClaim);
+        Assert.Empty((await InboxAsync(setup, setup.Replacement)).Items);
         await ReplaceAssessorAsync(setup, setup.Replacement);
 
+        Assert.Empty((await InboxAsync(setup, setup.Reviewer)).Items);
+        await AssertInboxActionAsync(setup, setup.Replacement, GrowthInboxAction.ReviewClaim);
         await Assert.ThrowsAsync<GrowthNotFoundException>(() =>
             previous.GetAsync(setup.Objective.Slug, Token)
         );
@@ -677,6 +692,8 @@ public sealed partial class GrowthObjectiveReviewTests(FoundationFixture fixture
             );
         review = await service.GetAsync(objective.Slug, Token);
         Assert.Equal(ObjectiveReviewStatus.AgreementReturned, review.Status);
+        Assert.Empty((await InboxAsync(setup, setup.Owner)).Items);
+        Assert.Empty((await InboxAsync(setup, setup.Reviewer)).Items);
         Assert.Single(
             (
                 await own.GetRequiredService<IMyObjectiveReviewWork>().ListAsync(new(), null, Token)
@@ -689,6 +706,7 @@ public sealed partial class GrowthObjectiveReviewTests(FoundationFixture fixture
         );
         Assert.Equal(ObjectiveReviewStatus.AgreementPending, review.Status);
         Assert.Equal(2, review.AgreementRequests.Count);
+        await AssertInboxActionAsync(setup, setup.Reviewer, GrowthInboxAction.ReviewAgreement);
         await own.GetRequiredService<IMyRoadmap>()
             .CancelObjectiveAsync(
                 objective.Slug,
@@ -699,6 +717,7 @@ public sealed partial class GrowthObjectiveReviewTests(FoundationFixture fixture
             ObjectiveReviewStatus.Draft,
             (await service.GetAsync(objective.Slug, Token)).Status
         );
+        Assert.Empty((await InboxAsync(setup, setup.Reviewer)).Items);
         Assert.Empty(
             (
                 await own.GetRequiredService<IMyObjectiveReviewWork>().ListAsync(new(), null, Token)
@@ -706,9 +725,9 @@ public sealed partial class GrowthObjectiveReviewTests(FoundationFixture fixture
         );
     }
 
-    private async Task<Setup> SetupAsync()
+    private async Task<Setup> SetupAsync(string? subject = null)
     {
-        var subject = "objective-review-" + Guid.NewGuid();
+        subject ??= "objective-review-" + Guid.NewGuid();
         var owner = (await fixture.Account(subject)).Id;
         await using var global = fixture.Services(owner, null);
         var organization = await global

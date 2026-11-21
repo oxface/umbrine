@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Umbrine.Access.Contracts;
@@ -8,25 +9,57 @@ namespace Umbrine.Growth.PerformanceReviews;
 
 internal sealed partial class PerformanceReviews
 {
+    private sealed class ContributionWork
+    {
+        public required PerformanceReview Review { get; init; }
+        public required ReviewParticipantRow Participant { get; init; }
+        public required ReviewStageRow Stage { get; init; }
+    }
+
+    private static readonly Expression<Func<ContributionWork, bool>> PendingContribution = work =>
+        work.Participant.IsActive
+        && work.Review.State == PerformanceReviewState.Assessing
+        && work.Stage.Position == work.Review.ActiveStage
+        && !work.Stage.IsClosed
+        && (work.Participant.SubmissionId == null || work.Participant.NeedsRevision);
+
+    private static readonly Func<ContributionWork, bool> MatchesPendingContribution =
+        PendingContribution.Compile();
+
+    private static bool IsPendingContribution(
+        PerformanceReview review,
+        ReviewParticipantRow participant,
+        ReviewStageRow stage
+    ) =>
+        MatchesPendingContribution(
+            new()
+            {
+                Review = review,
+                Participant = participant,
+                Stage = stage,
+            }
+        );
+
+    private static string ContributionPermission(bool employee) =>
+        employee ? GrowthPermissions.ManageOwnRoadmap : PerformanceReviewPermissions.Contribute;
+
+    private static bool OwnsContribution(ReviewParticipantRow participant, Admission access) =>
+        access.Contribute
+        && participant.UserId == access.UserId
+        && participant.IsSelfAssessment == access.Employee;
+
     private static ReviewParticipantRow OwnParticipant(
         PerformanceReview row,
         Guid participantId,
         Admission access
     )
     {
-        if (!access.Contribute)
-            throw new AccessDeniedException();
         var participant =
             row.Participants.SingleOrDefault(x =>
-                x.Id == participantId && x.UserId == access.UserId && x.IsActive
+                x.Id == participantId && x.IsActive && OwnsContribution(x, access)
             ) ?? throw new AccessDeniedException();
         var stage = row.Stages.Single(x => x.Key == participant.StageKey);
-        if (
-            row.State != PerformanceReviewState.Assessing
-            || stage.Position != row.ActiveStage
-            || stage.IsClosed
-            || (participant.SubmissionId != null && !participant.NeedsRevision)
-        )
+        if (!IsPendingContribution(row, participant, stage))
             throw new GrowthConflictException();
         return participant;
     }

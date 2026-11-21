@@ -38,6 +38,9 @@ public sealed partial class GrowthObjectiveReviewTests
                 .Single((await assignments.ListAsync(setup.Person.Slug, new(), Token)).Items)
                 .PendingReviewCount
         );
+        await AssertInboxActionAsync(setup, setup.Reviewer, GrowthInboxAction.ReviewAgreement);
+        await AssertInboxActionAsync(setup, setup.Replacement, GrowthInboxAction.ReviewAgreement);
+
         async Task DecideAgreement(Guid actor)
         {
             await using var scope = fixture.Services(actor, setup.Organization.Id);
@@ -62,6 +65,8 @@ public sealed partial class GrowthObjectiveReviewTests
         );
         Assert.Single(results, x => x);
         Assert.Single(results, x => !x);
+        Assert.Empty((await InboxAsync(setup, setup.Reviewer)).Items);
+        Assert.Empty((await InboxAsync(setup, setup.Replacement)).Items);
         review = await own.GetAsync(setup.Objective.Slug, Token);
         var firstActor = Assert.Single(review.AgreementDecisions).DecidedBy.UserId;
         var nextActor = firstActor == setup.Reviewer ? setup.Replacement : setup.Reviewer;

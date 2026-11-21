@@ -1,0 +1,38 @@
+{
+  "name": "@umbrine/employee",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "tsr generate && tsc --noEmit && vite build",
+    "check": "tsr generate && tsc --noEmit",
+    "generate:routes": "tsr generate"
+  },
+  "dependencies": {
+    "@tanstack/react-query": "5.105.0",
+    "@tanstack/react-router": "1.170.46",
+    "@umbrine/api-client": "workspace:*",
+    "@umbrine/app-shell": "workspace:*",
+    "@umbrine/auth": "workspace:*",
+    "@umbrine/ui": "workspace:*",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "@umbrine/i18n": "workspace:*",
+    "@umbrine/growth-objective-work": "workspace:*"
+  },
+  "devDependencies": {
+    "@babel/core": "7.29.7",
+    "@rolldown/plugin-babel": "0.2.4",
+    "@tailwindcss/vite": "4.3.3",
+    "@types/babel__core": "7.20.5",
+    "@types/node": "24.19.2",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.1.2",
+    "babel-plugin-react-compiler": "1.0.0",
+    "tailwindcss": "4.3.3",
+    "typescript": "7.0.2",
+    "vite": "8.3.5"
+  }
+}

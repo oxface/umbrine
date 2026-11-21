@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useIsMutating, useQueryClient } from '@tanstack/react-query';
 import { useTable, type ColumnDef } from '@tanstack/react-table';
-import { SendIcon, CheckIcon, CopyIcon } from 'lucide-react';
+import { SendIcon, CheckIcon, CopyIcon, ArrowRightIcon } from 'lucide-react';
 import { useTranslation } from '@umbrine/i18n';
 import { useRecordEditor } from '@umbrine/ui/hooks/use-record-editor';
 import { Button } from '@umbrine/ui/components/button';
@@ -30,14 +30,30 @@ export function ReviewAssessment({
   userId,
   review,
   mode,
+  participantId,
 }: {
   organizationSlug: string;
   userId: string;
   review: Review;
   mode: 'participant' | 'consolidation';
+  participantId?: string;
 }) {
   const { t } = useTranslation('performanceReviews');
-  const own = review.participants.filter((p) => p.person.userId === userId && p.isActive);
+  const own = review.participants.filter(
+    (p) => p.person.userId === userId && p.isActive && (!participantId || p.id === participantId),
+  );
+  const targeted = participantId ? own[0] : undefined;
+  if (participantId && !targeted?.canEdit) {
+    return (
+      <p role="status">
+        {t(($) =>
+          targeted?.submitted && !targeted.needsRevision
+            ? $.assessmentSubmitted
+            : $.assessmentUnavailable,
+        )}
+      </p>
+    );
+  }
   return (
     <div className="space-y-6">
       {mode === 'participant' ? (
@@ -101,12 +117,10 @@ function AssessmentEditor({
   const [selectedSkills, setSelectedSkills] = useState<string[]>([]);
   const [assistanceApplying, setAssistanceApplying] = useState(false);
   const participant = review.participants.find((p) => p.id === participantId);
-  const active = participant
-    ? review.canContribute &&
-      (!participant.submitted || participant.needsRevision) &&
-      review.stages.find((s) => s.key === participant.stageKey)?.position ===
-        review.stages.find((s) => !s.isClosed)?.position
-    : review.canConsolidate;
+  const active = participantId ? (participant?.canEdit ?? false) : review.canConsolidate;
+  const skills = participant?.requestedSkills.length
+    ? review.skills.filter((scope) => participant.requestedSkills.includes(scope.skillSlug))
+    : review.skills;
   const initial = useMemo(() => editRecord(review, participantId), [review, participantId]);
   const transitioning =
     useIsMutating({
@@ -192,14 +206,29 @@ function AssessmentEditor({
         finding,
       ]),
     );
-  const reusable = review.skills.filter(
-    (scope) =>
-      selectedSkills.includes(scope.skillSlug) &&
-      priorResult(review, scope) &&
-      (!participant?.requestedSkills.length ||
-        participant.requestedSkills.includes(scope.skillSlug)),
+  const reusable = skills.filter(
+    (scope) => selectedSkills.includes(scope.skillSlug) && priorResult(review, scope),
   );
-  const selectedScope = review.skills.find((s) => s.skillSlug === selected);
+  const selectedScope = skills.find((scope) => scope.skillSlug === selected);
+  const selectedFinding = editor.values.skills.find((finding) => finding.skillSlug === selected);
+  const recorded = new Set(
+    editor.values.skills.filter(findingRecorded).map((finding) => finding.skillSlug),
+  );
+  const reviewable = participant?.needsRevision
+    ? skills
+    : skills.filter((scope) => !recorded.has(scope.skillSlug));
+  const selectedIndex = skills.findIndex((scope) => scope.skillSlug === selected);
+  const next = reviewable.find((scope) => skills.indexOf(scope) > selectedIndex) ?? reviewable[0];
+  const nextToReview = (
+    <Button
+      variant="outline"
+      disabled={!next || next.skillSlug === selected}
+      onClick={() => setSelected(next?.skillSlug ?? null)}
+    >
+      {t(($) => $.nextToReview)}
+      <ArrowRightIcon aria-hidden="true" />
+    </Button>
+  );
   return (
     <section
       aria-label={t(($) => (participantId ? $.ownAssessment : $.latestResult))}
@@ -291,8 +320,22 @@ function AssessmentEditor({
             ))}
           </div>
         )}
+        {active && participantId && (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm text-muted-foreground">
+              {participant?.needsRevision
+                ? t(($) => $.skillsForRevision, { count: skills.length })
+                : t(($) => $.assessmentProgress, {
+                    recorded: skills.length - reviewable.length,
+                    total: skills.length,
+                  })}
+            </p>
+            {nextToReview}
+          </div>
+        )}
         <SkillFindings
-          skills={review.skills}
+          skills={skills}
+          showReviewStatus={!!participantId && active && !participant?.needsRevision}
           content={editor.values}
           sources={review.sources}
           onSelect={setSelected}
@@ -387,29 +430,38 @@ function AssessmentEditor({
           </Button>
         )}
         {selectedScope && (
-          <RecordPanel title={selectedScope.name} onClose={() => setSelected(null)}>
+          <RecordPanel
+            key={selectedScope.skillSlug}
+            title={selectedScope.name}
+            onClose={() => setSelected(null)}
+            footer={
+              active &&
+              participantId && (
+                <div className="flex flex-wrap justify-end gap-2">
+                  {!selectedFinding && (
+                    <Button
+                      variant="outline"
+                      disabled={assistanceApplying || transitioning}
+                      onClick={() => setFinding(emptyFinding(selectedScope.skillSlug))}
+                    >
+                      {t(($) => $.markNotAssessed)}
+                    </Button>
+                  )}
+                  {nextToReview}
+                </div>
+              )
+            }
+          >
             <PriorResult
               review={review}
               scope={selectedScope}
-              finding={
-                editor.values.skills.find((finding) => finding.skillSlug === selected) ??
-                emptyFinding(selectedScope.skillSlug)
-              }
-              disabled={
-                !active ||
-                assistanceApplying ||
-                transitioning ||
-                (!!participant?.requestedSkills.length &&
-                  !participant.requestedSkills.includes(selectedScope.skillSlug))
-              }
+              finding={selectedFinding ?? emptyFinding(selectedScope.skillSlug)}
+              disabled={!active || assistanceApplying || transitioning}
               onChange={setFinding}
             />
             <ReviewFindingEditor
               scope={selectedScope}
-              finding={
-                editor.values.skills.find((f) => f.skillSlug === selected) ??
-                emptyFinding(selectedScope.skillSlug)
-              }
+              finding={selectedFinding ?? emptyFinding(selectedScope.skillSlug)}
               onChange={setFinding}
               sources={review.sources}
               experiencePolicy={editor.record.review.experiencePolicy}
@@ -417,13 +469,7 @@ function AssessmentEditor({
                 (x) => x.skillSlug === selectedScope.skillSlug,
               )}
               consolidated={!participantId}
-              disabled={
-                !active ||
-                assistanceApplying ||
-                transitioning ||
-                (!!participant?.requestedSkills.length &&
-                  !participant.requestedSkills.includes(selectedScope.skillSlug))
-              }
+              disabled={!active || assistanceApplying || transitioning}
             />
           </RecordPanel>
         )}
@@ -465,14 +511,24 @@ export function emptyFinding(skillSlug: string): Finding {
     experienceConfirmation: null,
   };
 }
+function findingRecorded(finding: Finding) {
+  return (
+    finding.outcome === 'NotAssessed' ||
+    ((finding.outcome !== 'Demonstrated' || !!finding.levelKey) &&
+      finding.narrative.trim().length > 0)
+  );
+}
+
 export function SkillFindings({
   skills,
   content,
   onSelect,
+  showReviewStatus = false,
   selection,
   sources = [],
 }: {
   sources?: Review['sources'];
+  showReviewStatus?: boolean;
   selection?: { selected: string[]; onChange: (value: string[]) => void };
   skills: Scope[];
   content: Content;
@@ -526,6 +582,8 @@ export function SkillFindings({
       enableSorting: false,
       cell: ({ row }) => {
         const finding = content.skills.find((f) => f.skillSlug === row.original.skillSlug);
+        if (showReviewStatus && (!finding || !findingRecorded(finding)))
+          return <Badge variant="outline">{t(($) => $.toReview)}</Badge>;
         if (finding?.basis === 'CarriedForward')
           return (
             <Badge variant="outline">

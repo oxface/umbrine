@@ -4,6 +4,7 @@ using Gloaming.Tenancy;
 using Gloaming.Tenancy.AspNetCore;
 using Microsoft.AspNetCore.Diagnostics;
 using Umbrine.Server;
+using Umbrine.Server.Endpoints;
 using Umbrine.Server.Endpoints.Access;
 using Umbrine.Server.Endpoints.Growth;
 using Umbrine.Server.Endpoints.Hiring;
@@ -64,6 +65,7 @@ var organizationEndpoints = app.MapAccessEndpoints();
 PersonnelEndpoints.Map(organizationEndpoints);
 HiringEndpoints.Map(organizationEndpoints);
 GrowthEndpoints.Map(organizationEndpoints);
+EmployeeEndpoints.Map(organizationEndpoints);
 app.MapBrowserReviewEnvironment();
 
 if (!generatingOpenApi)

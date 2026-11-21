@@ -1,0 +1,27 @@
+{
+  "name": "@umbrine/growth-objective-work",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./skill-requirements": "./src/skill-requirements.ts"
+  },
+  "scripts": {
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@tanstack/react-query": "5.105.0",
+    "@tanstack/react-table": "9.3.1",
+    "@tanstack/react-form": "1.33.5",
+    "@umbrine/api-client": "workspace:*",
+    "@umbrine/i18n": "workspace:*",
+    "@umbrine/ui": "workspace:*",
+    "lucide-react": "1.62.0",
+    "react": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.0",
+    "typescript": "7.0.2"
+  }
+}

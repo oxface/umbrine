@@ -71,12 +71,28 @@ internal sealed partial class ObjectiveReviews(
             )
         )
             throw new AccessDeniedException();
+        return await FindLinkedActorAsync(cancellationToken) ?? throw new AccessDeniedException();
+    }
+
+    private Task<PersonnelDirectoryEntry?> FindLinkedActorAsync(CancellationToken cancellationToken)
+    {
         var actor = actors.Current.RequireIdentifiedActor();
         if (actor.Kind != ActorKind.Human || !Guid.TryParse(actor.Id!.Value, out var userId))
             throw new AccessDeniedException();
-        return await people.FindByUserAsync(userId, cancellationToken)
-            ?? throw new AccessDeniedException();
+        return people.FindByUserAsync(userId, cancellationToken);
     }
+
+    private IQueryable<Roadmap> AssignedRoadmaps(Guid userId, Guid personId) =>
+        db
+            .Roadmaps.AsNoTracking()
+            .Where(roadmap =>
+                roadmap.PersonId != personId
+                && db.RoadmapAssessors.Any(assessor =>
+                    assessor.RoadmapId == roadmap.Id
+                    && assessor.UserId == userId
+                    && assessor.PersonId == personId
+                )
+            );
 
     private async Task<RoadmapObjective> AssignedObjectiveAsync(
         string slug,
@@ -84,29 +100,22 @@ internal sealed partial class ObjectiveReviews(
     )
     {
         var person = await ReviewerAsync(cancellationToken);
-        return await (
-                from objective in db.RoadmapObjectives.AsNoTracking()
-                join roadmap in db.Roadmaps.AsNoTracking() on objective.RoadmapId equals roadmap.Id
-                where
-                    objective.Slug == slug
-                    && roadmap.PersonId != person.Id
-                    && db.RoadmapAssessors.Any(a =>
-                        a.RoadmapId == roadmap.Id
-                        && a.UserId == person.UserId
-                        && a.PersonId == person.Id
-                    )
-                select objective
-            ).SingleOrDefaultAsync(cancellationToken) ?? throw new GrowthNotFoundException();
+        var assigned = AssignedRoadmaps(person.UserId!.Value, person.Id);
+        return await db
+                .RoadmapObjectives.AsNoTracking()
+                .SingleOrDefaultAsync(
+                    objective =>
+                        objective.Slug == slug && assigned.Any(x => x.Id == objective.RoadmapId),
+                    cancellationToken
+                )
+            ?? throw new GrowthNotFoundException();
     }
 
     private async Task<ObjectiveReviewActor> ActorAsync(CancellationToken cancellationToken)
     {
-        var actor = actors.Current.RequireIdentifiedActor();
-        if (actor.Kind != ActorKind.Human || !Guid.TryParse(actor.Id!.Value, out var userId))
+        var person = await FindLinkedActorAsync(cancellationToken);
+        if (person?.UserId is not { } userId)
             throw new AccessDeniedException();
-        var person =
-            await people.FindByUserAsync(userId, cancellationToken)
-            ?? throw new AccessDeniedException();
         return new(userId, person.Id, person.DisplayName);
     }
 

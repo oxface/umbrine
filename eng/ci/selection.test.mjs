@@ -88,7 +88,15 @@ void test('named projects partition the complete inventory and can shard indepen
 });
 
 void test('portal PRs type-check affected apps without production builds or hosted journeys', () => {
-  for (const portal of ['organization', 'personnel', 'hiring', 'growth', 'operator', 'help']) {
+  for (const portal of [
+    'organization',
+    'personnel',
+    'hiring',
+    'growth',
+    'employee',
+    'operator',
+    'help',
+  ]) {
     const plan = select([`apps/${portal}/src/features/changed.tsx`]);
     assert.equal(plan.backend, false);
     assert.equal(plan.backendSmoke, false);
@@ -365,7 +373,9 @@ function requiredUiPortals(source, file) {
     // Data fields in a URL (for example a slug read through another API) are not UI dependencies.
     if (ts.isPropertyAccessExpression(node)) return;
     if (ts.isIdentifier(node)) {
-      const match = /^(organization|personnel|hiring|growth|operator|help)Origin$/.exec(node.text);
+      const match = /^(organization|personnel|hiring|growth|employee|operator|help)Origin$/.exec(
+        node.text,
+      );
       if (match) required.add(match[1]);
       if (bindings.has(node.text) && !visiting.has(node.text)) {
         const next = new Set([...visiting, node.text]);
@@ -394,7 +404,7 @@ function requiredUiPortals(source, file) {
   };
   visit(tree);
   for (const match of source.matchAll(
-    /(?:menuitem', \{ name: '|switchApp\(')(Organization|Personnel|Hiring|Growth|Help|Operator)'/g,
+    /(?:menuitem', \{ name: '|switchApp\(')(Organization|Personnel|Hiring|Growth|Employee|Help|Operator)'/g,
   ))
     required.add(match[1].toLowerCase());
   if (source.includes('fundOrganization') || source.includes('signInWorkforce'))

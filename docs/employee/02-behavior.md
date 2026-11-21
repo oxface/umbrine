@@ -16,6 +16,27 @@ Personnel also owns [probation participation and visibility](../personnel/02-pro
 
 Future [staffing/allocation](../projects/02-staffing-and-allocation.md) includes a [personal confirmed-staffing summary and change requests](../projects/02-staffing-and-allocation.md#employee-visibility-and-change-requests). Projects retains the staffing rules, authority and access boundaries. This view follows staffing's future-scope status.
 
+### Inbox
+
+The Inbox lists pending objective agreement reviews, submitted completion claims awaiting
+review, and returned completion claims the employee can revise. It uses the selected organization
+and the member's current Growth eligibility. Every eligible assigned assessor sees the review
+while it is pending. A decision by one assessor clears that review for all assessors. Returning a
+claim gives the employee a revision item until they resubmit or the objective is cancelled.
+On wide screens, a compact list stays beside the selected task. On narrow screens, the task
+opens separately with a Back to inbox action. Growth supplies the decision form or the returned
+claim draft and feedback. Each task can also open the full objective in Growth.
+
+Growth rechecks access and current state when a member opens or acts on the objective. A successful
+decision or resubmission clears the selection, updates the list and confirms the result.
+
+The Inbox also lists one performance assessment per active assignment, including self-assessments
+and returned assessments when their stage is open. The summary shows saved skill progress or the
+number of skills requested for revision. Resume assessment opens the assigned contribution in
+Growth. Next to review moves through unfinished skills, or through the requested skills on a return.
+Submitting an assessment clears its Inbox card. Growth continues to own access, submission and
+feedback disclosure.
+
 ## Handbook
 
 Handbook names a page set within Employee Portal. Umbrine provides the application's overall layout/navigation and supported entry types; each customer organization supplies the content. Organizations can create sections and arrange/reorder pages within Handbook. Entries may be hosted pages, curated external links or document references. Benefits, policies and practical guidance are examples rather than a universal mandatory content set. The earlier standalone document-library deferral remains in place; this is not a general document-management system or SharePoint replacement.

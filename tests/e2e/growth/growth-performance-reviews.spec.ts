@@ -15,6 +15,7 @@ import { fundOrganization } from '../workforce';
 import { join } from 'node:path';
 import {
   browserFixtureDirectory,
+  employeeOrigin,
   growthOrigin,
   organizationOrigin,
   personnelOrigin,
@@ -441,8 +442,19 @@ test('Formal PPR releases feedback at approval and shows confirmed standing in P
     review = await body<Schema['PerformanceReviewDetail']>(await hr.request.get(path));
     expect(review.state).toBe('Assessing');
     const employeePage = await employee.newPage();
-    await employeePage.goto(url);
-    await employeePage.getByRole('tab', { name: 'Assessments', exact: true }).click();
+    const inboxUrl = employeeOrigin + root + '/inbox';
+    const assessmentCard = (page: Page, stage: string) =>
+      page.getByRole('button', { name: /Performance assessment/ }).filter({ hasText: stage });
+    const workspace = (page: Page) => page.getByRole('region', { name: 'Task workspace' });
+    const resume = (page: Page) =>
+      page.getByRole('link', { name: 'Resume assessment', exact: true });
+    await employeePage.goto(inboxUrl);
+    await assessmentCard(employeePage, 'Self-assessment').click();
+    await expect(workspace(employeePage)).toContainText('0 of 2 skills recorded');
+    await resume(employeePage).click();
+    await expect(
+      employeePage.getByRole('tab', { name: 'Assessments', exact: true }),
+    ).toHaveAttribute('aria-selected', 'true');
     await employeePage
       .getByRole('button', { name: 'Prepare from recorded work', exact: true })
       .click();
@@ -498,9 +510,43 @@ test('Formal PPR releases feedback at approval and shows confirmed standing in P
       employeePage.getByRole('textbox', { name: 'Overall conclusion', exact: true }),
     );
     await expectNoHorizontalOverflow(employeePage);
+    await employeePage.getByRole('link', { name: 'Back to inbox', exact: true }).click();
+    await expect(
+      employeePage.getByText('You have no pending work.', { exact: true }),
+    ).toBeVisible();
+
     const assessorPage = await assessor.newPage();
-    await assessorPage.goto(url);
-    await assessorPage.getByRole('tab', { name: 'Assessments', exact: true }).click();
+    const card = assessmentCard(assessorPage, 'Independent assessment');
+    await assessorPage.goto(inboxUrl);
+    await expect(card).toHaveCount(1);
+    await card.click();
+    await expect(workspace(assessorPage)).toContainText('0 of 2 skills recorded');
+    const assignment = review.participants.find(
+      (participant) => participant.person.userId === ready.sessions.reader.userId,
+    )!;
+    await expect(resume(assessorPage)).toHaveAttribute(
+      'href',
+      url + '?participantId=' + assignment.id,
+    );
+    await resume(assessorPage).click();
+    const ownAssessment = assessorPage.getByRole('region', { name: 'My assessment', exact: true });
+    const toReview = ownAssessment
+      .getByText('To review', { exact: true })
+      .filter({ visible: true });
+    await expect(toReview).toHaveCount(2);
+    await ownAssessment.getByRole('button', { name: 'Next to review', exact: true }).click();
+    const nextPanel = assessorPage.getByRole('dialog');
+    const firstSkill = await nextPanel.getByRole('heading', { level: 2 }).first().textContent();
+    await nextPanel.getByRole('button', { name: 'Mark not assessed', exact: true }).click();
+    await expectSaved(assessorPage);
+    await nextPanel.getByRole('button', { name: 'Next to review', exact: true }).click();
+    await expect(nextPanel.getByRole('heading', { level: 2 }).first()).not.toHaveText(firstSkill!);
+    await nextPanel.getByRole('button', { name: 'Close', exact: true }).click();
+    await assessorPage.getByRole('link', { name: 'Back to inbox', exact: true }).click();
+    await card.click();
+    await expect(workspace(assessorPage)).toContainText('1 of 2 skills recorded');
+    await resume(assessorPage).click();
+    await expect(toReview).toHaveCount(1);
     await applyAssistantWithPendingGuard(
       assessorPage,
       assessorPage.getByRole('textbox', { name: 'Overall conclusion', exact: true }),
@@ -534,6 +580,13 @@ test('Formal PPR releases feedback at approval and shows confirmed standing in P
       assessorPage.getByRole('button', { name: 'Submit assessment', exact: true }),
     ).toBeEnabled();
     await assessorPage.getByRole('button', { name: 'Submit assessment', exact: true }).click();
+    await expect(
+      assessorPage.getByText('Your assessment was submitted.', { exact: true }),
+    ).toBeVisible();
+    await assessorPage.getByRole('link', { name: 'Back to inbox', exact: true }).click();
+    await expect(
+      assessorPage.getByText('You have no pending work.', { exact: true }),
+    ).toBeVisible();
     const privateProgress = await body<Schema['PerformanceReviewDetail']>(
       await employee.request.get(path),
     );
@@ -620,7 +673,7 @@ test('Formal PPR releases feedback at approval and shows confirmed standing in P
       ),
     ).toBeVisible();
     await expectNoHorizontalOverflow(hrPage);
-    await employeePage.reload();
+    await employeePage.goto(url);
     await employeePage.getByRole('tab', { name: 'Result', exact: true }).click();
     await expect(
       employeePage.getByRole('textbox', { name: 'Overall conclusion', exact: true }),

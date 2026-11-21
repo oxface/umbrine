@@ -74,12 +74,7 @@ internal sealed partial class PerformanceReviews(
                 x.IsActive
                 && x.UserId == user
                 && (row.State == PerformanceReviewState.Draft || x.IsSelfAssessment == employee)
-            )
-            && (
-                employee
-                    ? await AllowedAsync(GrowthPermissions.ManageOwnRoadmap)
-                    : await AllowedAsync(PerformanceReviewPermissions.Contribute)
-            );
+            ) && await AllowedAsync(ContributionPermission(employee));
         var consolidate =
             !employee
             && row.ConsolidatorUserId == user
@@ -539,7 +534,13 @@ internal sealed partial class PerformanceReviews(
                     x.NeedsRevision,
                     x.AfterDisclosure,
                     Visible(x) ? x.RequestedSkills.ToArray() : [],
-                    x.IsSelfAssessment
+                    x.IsSelfAssessment,
+                    OwnsContribution(x, access)
+                        && IsPendingContribution(
+                            row,
+                            x,
+                            row.Stages.Single(s => s.Key == x.StageKey)
+                        )
                 ))
                 .ToArray(),
             contributions,

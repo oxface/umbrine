@@ -15,6 +15,7 @@ public sealed class HostedBrowserTests(ITestOutputHelper output)
         "personnel",
         "hiring",
         "growth",
+        "employee",
         "help",
         "operator",
     ];

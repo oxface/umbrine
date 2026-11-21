@@ -212,6 +212,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/organizations/{organizationSlug}/employee/inbox': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['ListMyEmployeeInbox'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/organizations/{organizationSlug}/business-roles': {
     parameters: {
       query?: never;
@@ -5568,6 +5584,18 @@ export interface components {
       /** Format: int64 */
       expectedVersion: number | string;
     };
+    AssessmentInboxSummary: {
+      /** Format: uuid */
+      reviewId: string;
+      stageName: string;
+      needsRevision: boolean;
+      /** Format: date */
+      dueOn: null | string;
+      /** Format: int32 */
+      skillCount: number | string;
+      /** Format: int32 */
+      recordedCount: number | string;
+    };
     AssignHiringStage: {
       /** Format: int64 */
       expectedVersion: number | string;
@@ -6283,6 +6311,17 @@ export interface components {
       /** Format: int32 */
       schemaVersion: number | string;
       details: components['schemas']['JsonElement'];
+    };
+    /** @enum {unknown} */
+    GrowthInboxAction: 'ReviewAgreement' | 'ReviewClaim' | 'ReviseClaim' | 'AssessPerformance';
+    GrowthInboxItem: {
+      /** Format: uuid */
+      id: string;
+      action: components['schemas']['GrowthInboxAction'];
+      title: string;
+      displayName: string;
+      objectiveSlug: null | string;
+      assessment: null | components['schemas']['AssessmentInboxSummary'];
     };
     GrowthPlanningProposal: {
       baselines: components['schemas']['GrowthBaselineProposal'][];
@@ -7804,6 +7843,15 @@ export interface components {
       /** Format: int32 */
       totalCount: number | string;
     };
+    PagedResultOfGrowthInboxItem: {
+      items: components['schemas']['GrowthInboxItem'][];
+      /** Format: int32 */
+      pageIndex: number | string;
+      /** Format: int32 */
+      pageSize: number | string;
+      /** Format: int32 */
+      totalCount: number | string;
+    };
     PagedResultOfHistoricalAssessmentHistoryEntry: {
       items: components['schemas']['HistoricalAssessmentHistoryEntry'][];
       /** Format: int32 */
@@ -8860,6 +8908,8 @@ export interface components {
       requestedSkills: string[];
       /** @default false */
       isSelfAssessment: boolean;
+      /** @default false */
+      canEdit: boolean;
     };
     ReviewParticipantSetup: {
       /** Format: uuid */
@@ -10597,6 +10647,58 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['InterviewSessionDetail'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ListMyEmployeeInbox: {
+    parameters: {
+      query?: {
+        pageIndex?: number | string;
+        pageSize?: number | string;
+      };
+      header?: never;
+      path: {
+        organizationSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PagedResultOfGrowthInboxItem'];
         };
       };
       /** @description Unauthorized */

@@ -131,7 +131,8 @@ public sealed record ReviewParticipant(
     bool NeedsRevision,
     bool AfterDisclosure,
     IReadOnlyList<string> RequestedSkills,
-    bool IsSelfAssessment = false
+    bool IsSelfAssessment = false,
+    bool CanEdit = false
 );
 
 [JsonConverter(typeof(JsonStringEnumConverter<ReviewFindingBasis>))]

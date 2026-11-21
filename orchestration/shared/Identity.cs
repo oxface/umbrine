@@ -13,6 +13,7 @@ internal static class Identity
         IResourceBuilder<ViteAppResource> personnelPortal,
         IResourceBuilder<ViteAppResource> hiringPortal,
         IResourceBuilder<ViteAppResource> growthPortal,
+        IResourceBuilder<ViteAppResource> employeePortal,
         IResourceBuilder<ProjectResource> operations,
         IResourceBuilder<ViteAppResource> operatorPortal,
         AppHostProfile profile
@@ -38,6 +39,10 @@ internal static class Identity
             KnownNetworkIdentifiers.LocalhostNetwork
         );
         var hiringEndpoint = hiringPortal.GetEndpoint(
+            "http",
+            KnownNetworkIdentifiers.LocalhostNetwork
+        );
+        var employeeEndpoint = employeePortal.GetEndpoint(
             "http",
             KnownNetworkIdentifiers.LocalhostNetwork
         );
@@ -96,7 +101,8 @@ internal static class Identity
             portalEndpoint,
             personnelEndpoint,
             hiringEndpoint,
-            growthEndpoint
+            growthEndpoint,
+            employeeEndpoint
         );
     }
 
@@ -120,7 +126,8 @@ internal static class Identity
         EndpointReference organization,
         EndpointReference personnel,
         EndpointReference hiring,
-        EndpointReference growth
+        EndpointReference growth,
+        EndpointReference employee
     )
     {
         // A healthy process alone does not prove the required realm was imported.
@@ -137,6 +144,7 @@ internal static class Identity
                 ("UMBRINE_PERSONNEL", personnel),
                 ("UMBRINE_HIRING", hiring),
                 ("UMBRINE_GROWTH", growth),
+                ("UMBRINE_EMPLOYEE", employee),
             }
         )
         {

@@ -1,4 +1,4 @@
-import { expectScreen } from '../readiness';
+import { expectScreen, openPopup } from '../readiness';
 import {
   newAppContext,
   test,
@@ -6,6 +6,7 @@ import {
   type APIResponse,
   type BrowserContext,
   type Locator,
+  type Page,
 } from '../fixtures';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -14,6 +15,7 @@ import { join } from 'node:path';
 import {
   browserFixtureDirectory,
   growthOrigin,
+  employeeOrigin,
   organizationOrigin,
   personnelOrigin,
   hiringOrigin,
@@ -261,25 +263,84 @@ test('Objective agreement and completion retain partial findings through return 
     await own.getByRole('tab', { name: 'Assessment', exact: true }).click();
     await own.getByRole('button', { name: 'Request agreement', exact: true }).click();
     await expect(own.getByText('Agreement requested', { exact: true })).toBeVisible();
+    const inboxUrl = employeeOrigin + root + '/inbox';
+    const expectEmptyInbox = (page: Page) =>
+      expectScreen(page, inboxUrl, page.getByText('You have no pending work.', { exact: true }));
     const reviewerPage = await specialist.newPage();
     await reviewerPage.goto(growthOrigin + root + '/reviews');
-    await expect(
-      reviewerPage.getByRole('link', { name: objective.content.title, exact: true }),
-    ).toBeVisible();
-    await reviewerPage.getByRole('link', { name: objective.content.title, exact: true }).click();
-    await expectScreen(
-      reviewerPage,
-      new RegExp(`/reviews/${objective.slug}`),
-      reviewerPage.getByRole('tab', { name: 'Assessment', exact: true }),
+    await openPopup(
+      reviewerPage.getByRole('button', { name: 'Apps', exact: true, includeHidden: true }),
+      reviewerPage.getByRole('menu', { name: 'Apps', exact: true }),
     );
+    await reviewerPage.getByRole('menuitem', { name: 'Employee', exact: true }).click();
+    const pending = reviewerPage.getByRole('region', { name: 'Pending work', exact: true });
+    const assessmentTask = reviewerPage.getByRole('region', {
+      name: 'Task workspace',
+      exact: true,
+    });
+    const agreementCard = pending.getByRole('button', {
+      name: /Review objective agreement Practice safe rollback/,
+    });
+    const assignedReviewUrl = growthOrigin + root + `/reviews/${objective.slug}`;
+    await expectScreen(reviewerPage, inboxUrl, agreementCard);
+    const assessorsUrl = `${api}/growth/mentoring/${subject.slug}/roadmaps/${createdPlan.id}/assessors`;
+    const currentAssessors = await body<Schema['RoadmapAssessorSet']>(
+      await owner.request.get(assessorsUrl),
+    );
+    const unassigned = await body<Schema['RoadmapAssessorSet']>(
+      await owner.request.put(assessorsUrl, {
+        headers: ownerHeaders,
+        data: {
+          userId: ready.sessions.reader.userId,
+          isAssigned: false,
+          expectedVersion: currentAssessors.version,
+        },
+      }),
+    );
+    await agreementCard.click();
+    await expect(assessmentTask.getByText('This item is no longer pending for you.')).toBeVisible();
+    await expect(assessmentTask.getByRole('button', { name: 'Agree', exact: true })).toHaveCount(0);
+    await expect(agreementCard).toHaveCount(0);
+    await body(
+      await owner.request.put(assessorsUrl, {
+        headers: ownerHeaders,
+        data: {
+          userId: ready.sessions.reader.userId,
+          isAssigned: true,
+          expectedVersion: unassigned.version,
+        },
+      }),
+    );
+    await reviewerPage.reload();
+    await agreementCard.click();
+    const decisionExplanation = assessmentTask.getByRole('textbox', {
+      name: 'Assessment explanation',
+      exact: true,
+    });
+    await expectScreen(reviewerPage, inboxUrl, decisionExplanation);
+    await expect(agreementCard).toHaveAttribute('aria-pressed', 'true');
+    await expect(pending).toBeVisible();
     await expect(reviewerPage.getByRole('dialog')).toHaveCount(0);
-    const review = reviewerPage.getByRole('main');
-    await review.getByRole('tab', { name: 'Assessment', exact: true }).click();
-    await review
-      .getByRole('textbox', { name: 'Assessment explanation', exact: true })
-      .fill('The activities and evidence expectations are agreed.');
-    await review.getByRole('button', { name: 'Agree', exact: true }).click();
-    await expect(review.getByText('Agreed', { exact: true }).first()).toBeVisible();
+    await expectNoHorizontalOverflow(reviewerPage);
+    const inboxHeading = reviewerPage.getByRole('heading', { name: 'Inbox', exact: true });
+    await expect
+      .poll(
+        async () => {
+          const heading = await inboxHeading.boundingBox();
+          const card = await agreementCard.boundingBox();
+          return heading && card ? card.y - (heading.y + heading.height) : 0;
+        },
+        { message: 'Inbox title-to-content gap in CSS pixels' },
+      )
+      .toBeGreaterThanOrEqual(24);
+    await reviewerPage.screenshot({
+      path: info.outputPath('employee-inbox-split-desktop.png'),
+      fullPage: true,
+    });
+    await decisionExplanation.fill('The activities and evidence expectations are agreed.');
+    await assessmentTask.getByRole('button', { name: 'Agree', exact: true }).click();
+    await expect(reviewerPage.getByText('Agreed', { exact: true })).toBeVisible();
+    await expectEmptyInbox(reviewerPage);
     expect(
       (await specialist.request.get(`${api}/growth/shared-roadmaps/${subject.slug}`)).status(),
     ).toBe(200);
@@ -301,9 +362,25 @@ test('Objective agreement and completion retain partial findings through return 
     await expect(own.getByRole('button', { name: 'Submit', exact: true })).toBeEnabled();
     await own.getByRole('button', { name: 'Submit', exact: true }).click();
     await expect(own.getByText('Completion submitted', { exact: true })).toBeVisible();
-    await review.getByRole('button', { name: 'Refresh', exact: true }).click();
-    await attachCoverage(review, 'Private specialist coverage instruction');
-    await expect(review.getByRole('button', { name: 'Accept', exact: true })).toBeDisabled();
+    // Reopen to load the work submitted after the inbox's empty state was rendered.
+    await reviewerPage.reload();
+    const claimCard = pending.getByRole('button', {
+      name: /Review completion claim Practice safe rollback/,
+    });
+    await claimCard.click();
+    await expectScreen(reviewerPage, inboxUrl, decisionExplanation);
+    const [fullObjective] = await Promise.all([
+      specialist.waitForEvent('page'),
+      assessmentTask.getByRole('link', { name: /Open full objective in Growth/ }).click(),
+    ]);
+    const fullReview = fullObjective.getByRole('main');
+    const fullAssessment = fullReview.getByRole('tab', { name: 'Assessment', exact: true });
+    await expectScreen(fullObjective, assignedReviewUrl, fullAssessment);
+    await fullAssessment.click();
+    await attachCoverage(fullReview, 'Private specialist coverage instruction');
+    await expect(fullReview.getByRole('button', { name: 'Accept', exact: true })).toBeDisabled();
+    await fullObjective.close();
+    await expectScreen(reviewerPage, inboxUrl, decisionExplanation);
     const attachedReports = await body<Schema['AppliedObjectiveAssistance'][]>(
       await specialist.request.get(
         `${api}/growth/objective-reviews/${objective.slug}/assistance/results`,
@@ -315,17 +392,18 @@ test('Objective agreement and completion retain partial findings through return 
       'Private specialist coverage instruction',
     );
 
-    await review
+    await assessmentTask
       .getByRole('textbox', { name: 'Assessment explanation', exact: true })
       .fill('Theory is demonstrated. Add practical test evidence.');
     await recordFinding(
-      review,
+      assessmentTask,
       'Safe rollback · Basic · Explain rollback',
       'The explanation covers preparation and verification.',
       ['Explanation', 'Completion description', 'Progress notes: Written explanation'],
     );
-    await review.getByRole('button', { name: 'Return', exact: true }).click();
-    await expect(review.getByText('Completion returned', { exact: true }).first()).toBeVisible();
+    await assessmentTask.getByRole('button', { name: 'Return', exact: true }).click();
+    await expect(reviewerPage.getByText('Completion returned', { exact: true })).toBeVisible();
+    await expectEmptyInbox(reviewerPage);
     await own.getByRole('button', { name: 'Refresh', exact: true }).click();
     await own.getByRole('tab', { name: 'Details', exact: true }).click();
     const returnNotice = own.getByRole('alert').filter({ hasText: 'Completion returned' });
@@ -333,26 +411,58 @@ test('Objective agreement and completion retain partial findings through return 
     await expect(returnNotice).toContainText(
       'Theory is demonstrated. Add practical test evidence.',
     );
-    await own.getByRole('tab', { name: 'Assessment', exact: true }).click();
-    await own
+    const revisionPage = await employee.newPage();
+    await revisionPage.setViewportSize({ width: 390, height: 844 });
+    await revisionPage.goto(inboxUrl);
+    const revisionCard = revisionPage.getByRole('button', {
+      name: /Revise returned claim Practice safe rollback/,
+    });
+    await expectScreen(revisionPage, inboxUrl, revisionCard);
+    await revisionCard.click();
+    const revision = revisionPage.getByRole('region', { name: 'Task workspace', exact: true });
+    const revisionForm = revision.getByRole('region', { name: 'Completion draft', exact: true });
+    await expectScreen(revisionPage, inboxUrl, revisionForm);
+    await expect(revision.getByRole('alert')).toContainText(
+      'Theory is demonstrated. Add practical test evidence.',
+    );
+    await expect(revisionCard).toBeHidden();
+    await expectNoHorizontalOverflow(revisionPage);
+    await revisionPage.screenshot({
+      path: info.outputPath('employee-inbox-revision-mobile.png'),
+      fullPage: true,
+    });
+    await revision.getByRole('button', { name: 'Back to inbox', exact: true }).click();
+    await expect(revisionCard).toBeVisible();
+    await revisionCard.click();
+    await expectScreen(revisionPage, inboxUrl, revisionForm);
+    await revision
       .getByRole('textbox', { name: 'Completion description', exact: true })
       .fill('I explained rollback and supplied a successful practical run.');
-    await own.getByRole('checkbox', { name: '2026-11-02 · Tested rollback', exact: true }).check();
-    await expect(own.getByRole('button', { name: 'Resubmit', exact: true })).toBeEnabled();
-    await own.getByRole('button', { name: 'Resubmit', exact: true }).click();
+    await revision
+      .getByRole('checkbox', { name: '2026-11-02 · Tested rollback', exact: true })
+      .check();
+    await expect(revision.getByRole('button', { name: 'Resubmit', exact: true })).toBeEnabled();
+    await revision.getByRole('button', { name: 'Resubmit', exact: true }).click();
+    await expect(revisionPage.getByText('Completion submitted', { exact: true })).toBeVisible();
+    await expectEmptyInbox(revisionPage);
+
+    await own.getByRole('tab', { name: 'Assessment', exact: true }).click();
+    await own.getByRole('button', { name: 'Refresh', exact: true }).click();
     await expect(own.getByText('Completion submitted', { exact: true })).toBeVisible();
-    await review.getByRole('button', { name: 'Refresh', exact: true }).click();
-    await review
+    await reviewerPage.reload();
+    await claimCard.click();
+    await expectScreen(reviewerPage, inboxUrl, decisionExplanation);
+    await assessmentTask
       .getByRole('textbox', { name: 'Assessment explanation', exact: true })
       .fill('Both activities are completed. Retain the earlier theory finding.');
     await expect(
-      review.getByRole('checkbox', {
+      assessmentTask.getByRole('checkbox', {
         name: 'The explanation covers preparation and verification. · Review specialist',
         exact: true,
       }),
     ).toBeChecked();
     await recordFinding(
-      review,
+      assessmentTask,
       'Safe rollback · Basic · Demonstrate rollback',
       'The test output demonstrates rollback and subsequent health verification.',
       ['Test output'],
@@ -378,8 +488,15 @@ test('Objective agreement and completion retain partial findings through return 
       path: info.outputPath('objective-review-mobile.png'),
       fullPage: true,
     });
-    await review.getByRole('button', { name: 'Accept', exact: true }).click();
-    await expect(review.getByText('Completion accepted', { exact: true }).first()).toBeVisible();
+    await assessmentTask.getByRole('button', { name: 'Accept', exact: true }).click();
+    await expect(reviewerPage.getByText('Completion accepted', { exact: true })).toBeVisible();
+    await expectEmptyInbox(reviewerPage);
+    await reviewerPage.goto(assignedReviewUrl);
+    const review = reviewerPage.getByRole('main');
+    const assignedAssessment = review.getByRole('tab', { name: 'Assessment', exact: true });
+    await expectScreen(reviewerPage, assignedReviewUrl, assignedAssessment);
+    await assignedAssessment.click();
+    await expect(review.getByRole('button', { name: 'Refresh', exact: true })).toBeVisible();
     await own.getByRole('button', { name: 'Refresh', exact: true }).click();
     await expect(own.getByText('Completion accepted', { exact: true }).first()).toBeVisible();
     await expect(own.getByText('Accepted', { exact: true })).toBeVisible();

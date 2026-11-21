@@ -1,3 +1,4 @@
+import { reviewApi } from '@umbrine/growth-objective-work';
 import { client, parameters, unwrap } from '@umbrine/api-client';
 import type { components } from '@umbrine/api-client/schema';
 type Schema = components['schemas'];
@@ -60,8 +61,7 @@ export const roadmapApi = {
       roadmapId?: string;
     },
   ) => unwrap(client.GET(objectives, { params: { ...parameters(organizationSlug), query } })),
-  objective: (organizationSlug: string, objectiveSlug: string) =>
-    unwrap(client.GET(objective, { params: objectiveParameters(organizationSlug, objectiveSlug) })),
+  objective: reviewApi.ownObjective,
   createObjective: (organizationSlug: string, roadmapId: string) =>
     unwrap(
       client.POST(`${record}/objectives`, { params: { path: { organizationSlug, roadmapId } } }),
