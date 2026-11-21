@@ -4,8 +4,9 @@ import { useTranslation } from '@umbrine/i18n';
 import { Button } from '@umbrine/ui/components/button';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
 import { useUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
-import type { Objective } from '../roadmap/api';
+import type { Objective } from './api';
 import { ClaimEditor } from './ClaimEditor';
+import type { ReviewAssistant } from './ReviewAssistant';
 import { reviewApi, reviewKey, type Review } from './api';
 
 export function OwnAssessment({
@@ -17,6 +18,8 @@ export function OwnAssessment({
   fetching,
   readOnly = false,
   onSaved,
+  onRefused,
+  Assistant,
 }: {
   organizationSlug: string;
   userId: string;
@@ -25,7 +28,9 @@ export function OwnAssessment({
   disabled: boolean;
   fetching: boolean;
   readOnly?: boolean;
-  onSaved: () => Promise<void>;
+  onSaved: (review: Review) => Promise<void>;
+  onRefused?: () => void;
+  Assistant?: ReviewAssistant;
 }) {
   const { t } = useTranslation('objectiveReviews');
   const client = useQueryClient();
@@ -44,7 +49,11 @@ export function OwnAssessment({
             expectedDraftVersion: request.draftVersion,
             expectedObjectiveVersion: objective.version,
           }),
-    onSuccess: onSaved,
+    onSuccess: (saved) => onSaved(saved),
+    onError: (error) => {
+      const status = 'status' in error ? error.status : undefined;
+      if (status === 401 || status === 403 || status === 404) onRefused?.();
+    },
     meta: { errorDisplay: 'inline' },
   });
   useUnsavedChanges(command.isPending);
@@ -95,6 +104,7 @@ export function OwnAssessment({
           busy={command.isPending}
           disabled={disabled || terminal}
           terminal={terminal}
+          Assistant={Assistant}
           submitBlocked={fetching || !canSubmit || !review.assessors.some((item) => item.isReady)}
           onSaved={async () => {
             await client.invalidateQueries({

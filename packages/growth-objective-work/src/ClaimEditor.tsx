@@ -1,13 +1,13 @@
 import { useState } from 'react';
-import { ObjectiveAssistant } from '../objective-assistance/ObjectiveAssistant';
+import type { ReviewAssistant } from './ReviewAssistant';
 import { CheckCheckIcon, CopyIcon, SendIcon } from 'lucide-react';
 import { useTranslation } from '@umbrine/i18n';
 import { Button } from '@umbrine/ui/components/button';
 import { Checkbox } from '@umbrine/ui/components/checkbox';
 import { FormTextField } from '@umbrine/ui/components/form-text-field';
 import { useRecordEditor } from '@umbrine/ui/hooks/use-record-editor';
-import { EditorStatus } from '@/shared/EditorStatus';
-import type { Objective } from '../roadmap/api';
+import { EditorStatus } from './EditorStatus';
+import type { Objective } from './api';
 import { reviewApi, type Review } from './api';
 
 export function ClaimEditor({
@@ -21,6 +21,7 @@ export function ClaimEditor({
   terminal,
   onSubmit,
   onSaved,
+  Assistant,
 }: {
   organizationSlug: string;
   userId: string;
@@ -32,6 +33,7 @@ export function ClaimEditor({
   terminal: boolean;
   onSubmit: (version: Review['claimDraft']['version']) => void;
   onSaved: () => Promise<unknown>;
+  Assistant?: ReviewAssistant;
 }) {
   const [applying, setApplying] = useState(false);
   const { t } = useTranslation('objectiveReviews');
@@ -125,8 +127,8 @@ export function ClaimEditor({
           </label>
         ))}
       </fieldset>
-      {!terminal && (
-        <ObjectiveAssistant
+      {!terminal && Assistant && (
+        <Assistant
           organizationSlug={organizationSlug}
           userId={userId}
           objective={objective}

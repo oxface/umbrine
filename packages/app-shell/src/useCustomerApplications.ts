@@ -1,6 +1,7 @@
 import { useTranslation } from '@umbrine/i18n';
 import {
   Building2Icon,
+  InboxIcon,
   UsersIcon,
   BriefcaseBusinessIcon,
   SproutIcon,
@@ -9,6 +10,13 @@ import {
 
 // Customer application discovery only. The workforce portal has its own identity boundary.
 const customerApplications = [
+  {
+    id: 'employee',
+    labelKey: 'customerApplications.employee',
+    icon: InboxIcon,
+    originKey: 'VITE_EMPLOYEE_ORIGIN',
+    organizationEntry: '/inbox',
+  },
   {
     id: 'organization',
     labelKey: 'customerApplications.organization',

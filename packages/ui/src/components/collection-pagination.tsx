@@ -2,6 +2,7 @@ import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
 import { useLocale, useTranslation, formatNumber } from '@umbrine/i18n';
 import { Button } from './button';
 import { FieldSelect } from './field-select';
+import { cn } from '../lib/utils';
 
 export const collectionPageSizes = [10, 25, 50] as const;
 
@@ -11,12 +12,14 @@ export function CollectionPagination({
   pageSize,
   onPageChange,
   onPageSizeChange,
+  compact = false,
 }: {
   total: number;
   pageIndex: number;
   pageSize: number;
   onPageChange: (page: number) => void;
   onPageSizeChange: (size: number) => void;
+  compact?: boolean;
 }) {
   const { t } = useTranslation('common');
   const locale = useLocale();
@@ -24,7 +27,12 @@ export function CollectionPagination({
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border p-4">
+    <div
+      className={cn(
+        'flex flex-wrap items-center justify-between border-t border-border',
+        compact ? 'gap-2 p-2' : 'gap-4 p-4',
+      )}
+    >
       <span className="text-xs text-muted-foreground" aria-live="polite">
         {total
           ? t(($) => $['collection-pagination.range'], {
@@ -34,7 +42,12 @@ export function CollectionPagination({
             })
           : t(($) => $['collection-pagination.empty'], { count: 0 })}
       </span>
-      <div className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 sm:flex sm:w-auto">
+      <div
+        className={cn(
+          'grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2',
+          !compact && 'sm:flex sm:w-auto',
+        )}
+      >
         <FieldSelect
           compact
           className="col-span-3 justify-self-start"
@@ -48,6 +61,7 @@ export function CollectionPagination({
         />
         <Button
           variant="outline"
+          size={compact ? 'sm' : undefined}
           disabled={pageIndex === 0}
           onClick={() => onPageChange(pageIndex - 1)}
         >
@@ -62,6 +76,7 @@ export function CollectionPagination({
         </span>
         <Button
           variant="outline"
+          size={compact ? 'sm' : undefined}
           disabled={pageIndex + 1 >= pageCount}
           onClick={() => onPageChange(pageIndex + 1)}
         >

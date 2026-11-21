@@ -20,6 +20,7 @@ export const operatorOrigin = origin('UMBRINE_E2E_OPERATOR_ORIGIN');
 export const hiringOrigin = origin('UMBRINE_E2E_HIRING_ORIGIN');
 
 export const growthOrigin = origin('UMBRINE_E2E_GROWTH_ORIGIN');
+export const employeeOrigin = origin('UMBRINE_E2E_EMPLOYEE_ORIGIN');
 export const helpOrigin = origin('UMBRINE_E2E_HELP_ORIGIN');
 
 export function browserFixtureDirectory(prefix: string, stamp = Date.now()) {
@@ -30,7 +31,7 @@ export function browserFixtureDirectory(prefix: string, stamp = Date.now()) {
 }
 
 export const servedPortals = new Set(
-  (process.env.UMBRINE_E2E_PORTALS ?? 'organization,personnel,hiring,growth,help,operator').split(
-    ',',
-  ),
+  (
+    process.env.UMBRINE_E2E_PORTALS ?? 'organization,personnel,hiring,growth,employee,help,operator'
+  ).split(','),
 );

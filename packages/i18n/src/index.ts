@@ -8,6 +8,7 @@ import errors from './errors.en';
 import hiring from './hiring.en';
 import assistant from './assistant.en';
 import operator from './operator.en';
+import employee from './employee.en';
 import growth from './growth.en';
 import roadmap from './roadmap.en';
 import assessmentHistory from './assessment-history.en';
@@ -22,6 +23,7 @@ export const english = {
   organization,
   personnel,
   hiring,
+  employee,
   growth,
   roadmap,
   assessmentHistory,

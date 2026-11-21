@@ -15,12 +15,19 @@ import { reviewKey } from './query-keys';
 import { ReviewFeedback } from './ReviewFeedback';
 import { ReviewSources } from './ReviewSources';
 
+const employeeOrigin = (import.meta.env.VITE_EMPLOYEE_ORIGIN as string | undefined)?.replace(
+  /\/+$/,
+  '',
+);
+
 export function PerformanceReviewView({
   organizationSlug,
   reviewId,
+  participantId,
 }: {
   organizationSlug: string;
   reviewId: string;
+  participantId?: string;
 }) {
   const { user } = useAccount();
   const { t } = useTranslation('performanceReviews');
@@ -32,17 +39,27 @@ export function PerformanceReviewView({
   // QueryContent removes cached business content after a protected read fails.
   return (
     <div className="space-y-5">
-      <Link
-        to="/organizations/$organizationSlug/performance-reviews"
-        params={{ organizationSlug }}
-        className="text-sm text-primary hover:underline"
-      >
-        {t(($) => $.title)}
-      </Link>
+      {participantId && employeeOrigin ? (
+        <a
+          href={`${employeeOrigin}/organizations/${encodeURIComponent(organizationSlug)}/inbox`}
+          className="text-sm text-primary hover:underline"
+        >
+          {t(($) => $.backToInbox)}
+        </a>
+      ) : (
+        <Link
+          to="/organizations/$organizationSlug/performance-reviews"
+          params={{ organizationSlug }}
+          className="text-sm text-primary hover:underline"
+        >
+          {t(($) => $.title)}
+        </Link>
+      )}
       <QueryContent state={query} loading={t(($) => $.loading)}>
         {(review) => (
           <ReviewWorkspace
-            key={`${user.id}:${organizationSlug}:${review.id}`}
+            key={`${user.id}:${organizationSlug}:${review.id}:${participantId ?? ''}`}
+            participantId={participantId}
             organizationSlug={organizationSlug}
             review={review}
             userId={user.id}
@@ -56,14 +73,17 @@ function ReviewWorkspace({
   organizationSlug,
   review,
   userId,
+  participantId,
 }: {
   organizationSlug: string;
   review: Review;
   userId: string;
+  participantId?: string;
 }) {
   const { t } = useTranslation('performanceReviews');
-  const defaultSection =
-    review.state === 'Closed'
+  const defaultSection = participantId
+    ? 'assessments'
+    : review.state === 'Closed'
       ? 'result'
       : review.canPrepare
         ? 'setup'
@@ -165,6 +185,7 @@ function ReviewWorkspace({
                 review={review}
                 userId={userId}
                 mode="participant"
+                participantId={participantId}
               />
             ),
           },

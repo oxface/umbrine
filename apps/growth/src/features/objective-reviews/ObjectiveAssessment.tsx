@@ -6,10 +6,11 @@ import { Button } from '@umbrine/ui/components/button';
 import { QueryContent } from '@umbrine/ui/components/query-content';
 import type { Objective } from '../roadmap/api';
 import { reviewApi, reviewKey, type ReviewScope } from './api';
-import { OwnAssessment } from './OwnAssessment';
+import { OwnAssessment, ReviewDecision } from '@umbrine/growth-objective-work';
+import { ObjectiveAssistant } from '../objective-assistance/ObjectiveAssistant';
+import { SkillReference } from '../roadmap/SkillMapping';
 import { ReviewHistory, AgreementSnapshot } from './ReviewHistory';
 import { AttachedCoverage } from '../objective-assistance/AttachedCoverage';
-import { ReviewDecision } from './ReviewDecision';
 
 export function ObjectiveAssessment({
   organizationSlug,
@@ -133,6 +134,7 @@ export function ObjectiveAssessment({
                 disabled={disabled || readOnly || review.isRoadmapClosed}
                 readOnly={readOnly}
                 fetching={query.isFetching}
+                Assistant={ObjectiveAssistant}
                 onSaved={refresh}
               />
             )}
@@ -143,6 +145,14 @@ export function ObjectiveAssessment({
                 objective={objective}
                 userId={userId}
                 review={review}
+                Assistant={ObjectiveAssistant}
+                renderRequirement={(requirement) => (
+                  <SkillReference
+                    organizationSlug={organizationSlug}
+                    assignedObjectiveSlug={objective.slug}
+                    requirement={requirement}
+                  />
+                )}
                 onSaved={refresh}
                 reload={async () => {
                   const fresh = await query.refetch();

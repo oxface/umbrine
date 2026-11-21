@@ -28,6 +28,7 @@ internal sealed partial class ObjectiveReviews
         var actor = await ActorAsync(cancellationToken);
         var needle = MentoringAssignments.Search(search);
         var directory = await people.ListAsync(cancellationToken);
+        var assigned = AssignedRoadmaps(actor.UserId, actor.PersonId);
         var rows = await (
             from objective in db.RoadmapObjectives.AsNoTracking()
             join roadmap in db.Roadmaps.AsNoTracking() on objective.RoadmapId equals roadmap.Id
@@ -36,15 +37,7 @@ internal sealed partial class ObjectiveReviews
                 into reviews
             from review in reviews.DefaultIfEmpty()
             where
-                (
-                    canApprove
-                    && roadmap.PersonId != actor.PersonId
-                    && db.RoadmapAssessors.Any(a =>
-                        a.RoadmapId == roadmap.Id
-                        && a.UserId == actor.UserId
-                        && a.PersonId == actor.PersonId
-                    )
-                )
+                (canApprove && assigned.Any(x => x.Id == roadmap.Id))
                 || (
                     canOwn
                     && roadmap.PersonId == actor.PersonId

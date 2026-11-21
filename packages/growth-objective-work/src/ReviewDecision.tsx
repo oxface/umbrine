@@ -1,6 +1,6 @@
-import { useState } from 'react';
-import { ObjectiveAssistant } from '../objective-assistance/ObjectiveAssistant';
-import type { Objective } from '../roadmap/api';
+import { useState, type ReactNode } from 'react';
+import type { ReviewAssistant } from './ReviewAssistant';
+import type { Objective } from './api';
 import { useForm, useSelector } from '@tanstack/react-form';
 import { useMutation, useQueries, useQueryClient } from '@tanstack/react-query';
 import { CheckIcon, CornerDownLeftIcon, PlusIcon, RefreshCwIcon, Trash2Icon } from 'lucide-react';
@@ -11,10 +11,11 @@ import { FormTextField } from '@umbrine/ui/components/form-text-field';
 import { FieldSelect } from '@umbrine/ui/components/field-select';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
 import { useUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
-import { reviewApi, type Review, type FindingDraft } from './api';
+import { reviewApi, type Review, type FindingDraft, type Requirement } from './api';
 import { RequirementFindings } from './RequirementFindings';
-import { AgreementSnapshot, ClaimSnapshot } from './ReviewHistory';
-import { requirementLevels } from '../framework/skill-requirements';
+import { AgreementDetails, ClaimSnapshot } from './ReviewSnapshots';
+import { SkillDefinitionReference } from './SkillDefinitionReference';
+import { requirementLevels } from './skill-requirements';
 
 export function ReviewDecision({
   organizationSlug,
@@ -23,15 +24,23 @@ export function ReviewDecision({
   userId,
   review,
   onSaved,
+  onDecided,
   reload,
+  Assistant,
+  renderRequirement,
+  focused = false,
 }: {
   organizationSlug: string;
   objectiveSlug: string;
   objective: Objective;
   userId: string;
   review: Review;
-  onSaved: () => Promise<unknown>;
+  onSaved?: () => Promise<unknown>;
+  onDecided?: (review: Review) => Promise<void>;
   reload: () => Promise<Review>;
+  Assistant?: ReviewAssistant;
+  renderRequirement?: (requirement: Requirement) => ReactNode;
+  focused?: boolean;
 }) {
   const [applying, setApplying] = useState(false);
   const { t } = useTranslation('objectiveReviews');
@@ -89,9 +98,10 @@ export function ReviewDecision({
             expectedVersion: snapshot.version,
             expectedAssignmentVersion: snapshot.assignmentVersion,
           }),
-    onSuccess: async () => {
+    onSuccess: async (saved) => {
       form.reset();
-      await onSaved();
+      if (onDecided) await onDecided(saved);
+      else await onSaved?.();
     },
     onError: (error) => {
       const status = 'status' in error ? error.status : undefined;
@@ -177,16 +187,52 @@ export function ReviewDecision({
   const busy = decide.isPending || applying || !!stale;
   useUnsavedChanges(decide.isPending || !!values.explanation || !!values.findings.length);
   if (!agreement || (!isAgreement && !claim)) return null;
+  const agreementDetails = (
+    <AgreementDetails
+      agreement={agreement}
+      showTitle={!focused || agreement.scope.title !== objective.content.title}
+      renderRequirement={
+        renderRequirement ??
+        ((requirement) => {
+          const skill =
+            sources[
+              definitions.findIndex(
+                (item) =>
+                  item.skillSlug === requirement.skillSlug &&
+                  item.revision === requirement.revision,
+              )
+            ];
+          return (
+            <SkillDefinitionReference
+              requirement={requirement}
+              source={skill?.error ? undefined : skill?.data?.content}
+              loading={skill?.isPending ?? false}
+              error={skill?.error ?? null}
+            />
+          );
+        })
+      }
+    />
+  );
   return (
-    <section className="space-y-5 rounded-lg border border-border p-4">
+    <section
+      className={focused ? 'min-w-0 space-y-5' : 'space-y-5 rounded-lg border border-border p-4'}
+    >
       <h3>{t(($) => (isAgreement ? $.submittedPlan : $.submittedClaim))}</h3>
-      <AgreementSnapshot
-        organizationSlug={organizationSlug}
-        objectiveSlug={objectiveSlug}
-        scope={{ kind: 'assigned' }}
-        agreement={agreement}
-      />
-      {claim && !isAgreement && <ClaimSnapshot submission={claim} />}
+      {focused && claim && !isAgreement ? (
+        <>
+          <ClaimSnapshot submission={claim} />
+          <details className="rounded-lg border border-border p-3">
+            <summary className="cursor-pointer font-medium">{t(($) => $.agreement)}</summary>
+            <div className="mt-3">{agreementDetails}</div>
+          </details>
+        </>
+      ) : (
+        <>
+          {agreementDetails}
+          {claim && !isAgreement && <ClaimSnapshot submission={claim} />}
+        </>
+      )}
       <ErrorMessage error={decide.error ?? sources.find((source) => source.error)?.error ?? null} />
       {stale && (
         <div className="space-y-3">
@@ -210,8 +256,8 @@ export function ReviewDecision({
           </Button>
         </div>
       )}
-      {!isAgreement && (
-        <ObjectiveAssistant
+      {!isAgreement && Assistant && (
+        <Assistant
           organizationSlug={organizationSlug}
           userId={userId}
           objective={objective}
@@ -221,7 +267,7 @@ export function ReviewDecision({
           onApplying={setApplying}
           onApplied={async (comment) => {
             if (comment !== null) form.setFieldValue('explanation', comment);
-            await onSaved();
+            await onSaved?.();
           }}
         />
       )}

@@ -62,6 +62,7 @@ export default {
   'permission.growth.roadmap.manage-own': 'Manage own Growth roadmap',
   'permission.growth.mentoring.coordinate': 'Coordinate Growth participants',
   'permission.growth.roadmap.view-assigned': 'View assigned Growth roadmaps',
+  'customerApplications.employee': 'Employee',
   'customerApplications.growth': 'Growth',
   'permission.growth.framework.view': 'View Growth framework',
   'permission.growth.framework.maintain': 'Maintain Growth framework',

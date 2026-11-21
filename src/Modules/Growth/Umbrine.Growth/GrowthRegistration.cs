@@ -105,6 +105,7 @@ public static class GrowthRegistration
         services.AddScoped<IMyObjectiveReviewWork>(provider =>
             provider.GetRequiredService<ObjectiveReviews.ObjectiveReviews>()
         );
+        services.AddScoped<IMyGrowthInbox, GrowthInbox>();
         services.AddScoped<ParticipantDirectory>();
         services.AddScoped<IMentoringAssignments, MentoringAssignments>();
         services.AddScoped<IMyRoadmapParticipants, MyRoadmapParticipants>();

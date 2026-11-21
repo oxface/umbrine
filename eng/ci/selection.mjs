@@ -115,6 +115,7 @@ function readSmokeCases(root) {
     'OPERATOR',
     'HIRING',
     'GROWTH',
+    'EMPLOYEE',
     'HELP',
   ])
     env[`UMBRINE_E2E_${resource}_ORIGIN`] = 'https://127.0.0.1:1';

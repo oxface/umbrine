@@ -23,16 +23,12 @@ internal sealed partial class ObjectiveReviews
         var directory = await people.ListAsync(cancellationToken);
         var rows = await (
             from objective in db.RoadmapObjectives.AsNoTracking()
-            join roadmap in db.Roadmaps.AsNoTracking() on objective.RoadmapId equals roadmap.Id
+            join roadmap in AssignedRoadmaps(actor.UserId!.Value, actor.Id)
+                on objective.RoadmapId equals roadmap.Id
             join currentReview in db.ObjectiveReviews.AsNoTracking()
                 on objective.Id equals currentReview.ObjectiveId
                 into reviews
             from review in reviews.DefaultIfEmpty()
-            where
-                roadmap.PersonId != actor.Id
-                && db.RoadmapAssessors.Any(a =>
-                    a.RoadmapId == roadmap.Id && a.UserId == actor.UserId && a.PersonId == actor.Id
-                )
             orderby objective.Id
             select new
             {
