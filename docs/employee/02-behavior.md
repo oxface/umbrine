@@ -43,6 +43,12 @@ Handbook names a page set within Employee Portal. Umbrine provides the applicati
 
 The [Organization application](../organization/02-behavior.md#handbook-content) provides content authoring and explicit publication. Employee Portal presents the published Handbook to all active members of that organization; narrower page/section audiences are deferred until a concrete need appears. Draft saves do not change its published content. References to other business records retain their source access rules. [Rendering constraints](03-handbook-rendering.md) own security and implementation considerations.
 
+The **Handbook** directory lists published company pages alongside the built-in **Working calendar**.
+The calendar shows the current and next year using the saved
+organization working days and holidays. The current year follows the organization's time zone.
+Use personal availability for [Personnel-owned absence records](../personnel/02-absence.md)
+and their permitted visibility.
+
 ## Possible assistant
 
 The founder's company also provides a documentation/business-data chatbot. An analogous assistant is a possible later enhancement, not an Employee application prerequisite. It must use authorized sources and business capabilities under the existing inference controls. Retrieval, MCP integration and any actionable behavior require separate design; a broad assistant is not selected merely because the application combines several views.

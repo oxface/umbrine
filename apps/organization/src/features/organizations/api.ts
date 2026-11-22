@@ -7,6 +7,9 @@ export type Role = components['schemas']['BusinessRole'];
 export type GrantAdministration = components['schemas']['BusinessGrantAdministration'];
 export type Membership = components['schemas']['MembershipSummary'];
 
+export type WorkingCalendar = components['schemas']['WorkingCalendar'];
+export type SaveWorkingCalendar = components['schemas']['SaveWorkingCalendar'];
+
 export const api = {
   createRole: (organizationSlug: string, body: components['schemas']['CreateBusinessRole']) =>
     unwrap(
@@ -91,6 +94,19 @@ export const api = {
   organization: (organizationSlug: string) =>
     unwrap(
       client.GET('/api/organizations/{organizationSlug}', { params: parameters(organizationSlug) }),
+    ),
+  workingCalendar: (organizationSlug: string) =>
+    unwrap(
+      client.GET('/api/organizations/{organizationSlug}/working-calendar', {
+        params: parameters(organizationSlug),
+      }),
+    ),
+  saveWorkingCalendar: (organizationSlug: string, body: SaveWorkingCalendar) =>
+    unwrap(
+      client.PUT('/api/organizations/{organizationSlug}/working-calendar', {
+        params: parameters(organizationSlug),
+        body,
+      }),
     ),
   members: (organizationSlug: string) =>
     unwrap(

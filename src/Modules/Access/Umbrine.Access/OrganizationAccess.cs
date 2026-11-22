@@ -7,7 +7,7 @@ using Umbrine.Access.Persistence;
 
 namespace Umbrine.Access;
 
-internal sealed class OrganizationAccess(
+internal sealed partial class OrganizationAccess(
     IDbContextFactory<AccessDbContext> contexts,
     IActorContextAccessor actors,
     AccessAuthorization authorization,

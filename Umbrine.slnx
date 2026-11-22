@@ -22,6 +22,10 @@
     <Project Path="src/Modules/Growth/Umbrine.Growth/Umbrine.Growth.csproj" />
     <Project Path="src/Modules/Growth/Umbrine.Growth.Contracts/Umbrine.Growth.Contracts.csproj" />
   </Folder>
+  <Folder Name="/src/Modules/Handbook/">
+    <Project Path="src/Modules/Handbook/Umbrine.Handbook/Umbrine.Handbook.csproj" />
+    <Project Path="src/Modules/Handbook/Umbrine.Handbook.Contracts/Umbrine.Handbook.Contracts.csproj" />
+  </Folder>
   <Folder Name="/src/Modules/Hiring/">
     <Project Path="src/Modules/Hiring/Umbrine.Hiring/Umbrine.Hiring.csproj" />
     <Project Path="src/Modules/Hiring/Umbrine.Hiring.Contracts/Umbrine.Hiring.Contracts.csproj" />

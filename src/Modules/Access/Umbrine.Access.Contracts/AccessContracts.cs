@@ -58,6 +58,15 @@ public interface IOrganizationAccess
         CancellationToken cancellationToken
     );
     Task<OrganizationSummary> GetAsync(CancellationToken cancellationToken);
+
+    /// <summary>Reads the admitted organization's shared business calendar for an active member.</summary>
+    Task<WorkingCalendar> GetWorkingCalendarAsync(CancellationToken cancellationToken);
+
+    /// <summary>Replaces the shared business calendar for an active administrator with the current organization version.</summary>
+    Task<WorkingCalendar> SaveWorkingCalendarAsync(
+        SaveWorkingCalendar request,
+        CancellationToken cancellationToken
+    );
     Task<OrganizationSummary> RenameAsync(
         string name,
         long expectedVersion,

@@ -29,7 +29,9 @@ export function BusinessPermissionGroups({
       ? t(($) => $['roles.moduleHiring'])
       : portal === 'personnel'
         ? t(($) => $['roles.modulePersonnel'])
-        : portal;
+        : portal === 'handbook'
+          ? t(($) => $['roles.moduleHandbook'])
+          : portal;
   for (const permission of permissions) {
     const portal = permission.key.split('.')[0];
     const subgroup = permissionSubgroup(permission.key);

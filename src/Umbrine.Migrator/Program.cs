@@ -2,6 +2,7 @@ using Azure.Storage.Blobs;
 using Umbrine.Access;
 using Umbrine.Access.Persistence.Setup;
 using Umbrine.Growth.Persistence.Setup;
+using Umbrine.Handbook.Persistence.Setup;
 using Umbrine.Hiring.Persistence.Setup;
 using Umbrine.Inference.Allowance;
 using Umbrine.Migrator;
@@ -47,6 +48,7 @@ await AccessDatabaseSetup.ApplyAsync(
 
 await PersonnelDatabaseSetup.ApplyAsync(setup, customerRole, CancellationToken.None);
 await HiringDatabaseSetup.ApplyAsync(setup, customerRole, CancellationToken.None);
+await HandbookDatabaseSetup.ApplyAsync(setup, customerRole, CancellationToken.None);
 await GrowthDatabaseSetup.ApplyAsync(setup, customerRole, CancellationToken.None);
 await InferenceDatabaseSetup.ApplyAsync(setup, customerRole, CancellationToken.None);
 

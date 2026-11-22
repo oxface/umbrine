@@ -1,0 +1,249 @@
+using System.Net;
+using System.Net.Http.Json;
+using Gloaming.Auditing.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Umbrine.Access.Contracts;
+using Umbrine.Handbook.Contracts;
+using Umbrine.Handbook.Persistence;
+
+namespace Umbrine.IntegrationTests;
+
+[Collection("Foundation")]
+public sealed class HandbookPageTests(FoundationFixture fixture)
+{
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task Handbook_DraftAndPublicationPermissionsAreIndependent_ReaderOnlySeesPublishedSnapshots()
+    {
+        var (owner, organization) = await CreateOrganizationAsync();
+        await using var administration = fixture.Services(owner, organization.Id);
+        var editor = await AdmitMemberAsync(administration);
+        var publisher = await AdmitMemberAsync(administration);
+        var reader = await AdmitMemberAsync(administration);
+        var grants = administration.GetRequiredService<IBusinessPermissions>();
+        await grants.ChangeAsync(editor, new(HandbookPermissions.ManageDrafts, true, 0), Token);
+        await grants.ChangeAsync(publisher, new(HandbookPermissions.Publish, true, 0), Token);
+
+        await using var editorScope = fixture.Services(editor, organization.Id);
+        await using var publisherScope = fixture.Services(publisher, organization.Id);
+        await using var readerScope = fixture.Services(reader, organization.Id);
+        var drafts = editorScope.GetRequiredService<IHandbookAuthoring>();
+        var publications = publisherScope.GetRequiredService<IHandbookAuthoring>();
+        var published = readerScope.GetRequiredService<IHandbookReader>();
+
+        await Assert.ThrowsAsync<AccessDeniedException>(() =>
+            administration.GetRequiredService<IHandbookAuthoring>().ListAsync(Token)
+        );
+        await Assert.ThrowsAsync<AccessDeniedException>(() =>
+            readerScope.GetRequiredService<IHandbookAuthoring>().ListAsync(Token)
+        );
+        Assert.Empty(await published.ListAsync(Token));
+        var initial = await drafts.CreateAsync(new("leave", "", "", 10, ""), Token);
+        Assert.Null(initial.PublishedVersion);
+        await Assert.ThrowsAsync<HandbookPageNotFoundException>(() =>
+            published.GetAsync(initial.Slug, Token)
+        );
+        var authorCatalogue = await drafts.ListAsync(Token);
+        Assert.True(authorCatalogue.CanManageDrafts);
+        Assert.False(authorCatalogue.CanPublish);
+        Assert.Equal(initial.Slug, Assert.Single(authorCatalogue.Pages).Slug);
+
+        var publisherCatalogue = await publications.ListAsync(Token);
+        Assert.False(publisherCatalogue.CanManageDrafts);
+        Assert.True(publisherCatalogue.CanPublish);
+        await Assert.ThrowsAsync<HandbookValidationException>(() =>
+            publications.PublishAsync(initial.Slug, initial.Version, Token)
+        );
+        const string source = "# Leave\r\n\r\nRead the annual leave rules.  \n";
+        var request = new SaveHandbookPageDraft("Leave", "Policies", 20, source, initial.Version);
+        await Assert.ThrowsAsync<AccessDeniedException>(() =>
+            publications.SaveDraftAsync(initial.Slug, request, Token)
+        );
+        var saved = await drafts.SaveDraftAsync(initial.Slug, request, Token);
+        Assert.Equal(source, saved.Markdown);
+        await Assert.ThrowsAsync<HandbookConflictException>(() =>
+            drafts.SaveDraftAsync(initial.Slug, request, Token)
+        );
+        await Assert.ThrowsAsync<AccessDeniedException>(() =>
+            drafts.PublishAsync(saved.Slug, saved.Version, Token)
+        );
+        await using var firstPublication = fixture.Services(publisher, organization.Id);
+        var first = await firstPublication
+            .GetRequiredService<IHandbookAuthoring>()
+            .PublishAsync(saved.Slug, saved.Version, Token);
+        Assert.Equal(first.Version, first.PublishedVersion);
+        var summary = Assert.Single(await published.ListAsync(Token));
+        Assert.Equal(new HandbookPageSummary("leave", "Leave", "Policies", 20), summary);
+        Assert.Equal(source, (await published.GetAsync(first.Slug, Token)).Markdown);
+
+        await using var newEditScope = fixture.Services(editor, organization.Id);
+        var newDraft = await newEditScope
+            .GetRequiredService<IHandbookAuthoring>()
+            .SaveDraftAsync(
+                first.Slug,
+                new("Leave in 2027", "Benefits", 30, "# Upcoming rules", first.Version),
+                Token
+            );
+        Assert.Equal(first.PublishedVersion, newDraft.PublishedVersion);
+        Assert.Equal(summary, Assert.Single(await published.ListAsync(Token)));
+        Assert.Equal(source, (await published.GetAsync(first.Slug, Token)).Markdown);
+
+        await using var freshPublication = fixture.Services(publisher, organization.Id);
+        var updated = await freshPublication
+            .GetRequiredService<IHandbookAuthoring>()
+            .PublishAsync(newDraft.Slug, newDraft.Version, Token);
+        Assert.Equal(updated.Version, updated.PublishedVersion);
+        Assert.Equal(
+            new PublishedHandbookPage(
+                "leave",
+                "Leave in 2027",
+                "Benefits",
+                30,
+                "# Upcoming rules",
+                updated.Version
+            ),
+            await published.GetAsync(updated.Slug, Token)
+        );
+        var history = await freshPublication
+            .GetRequiredService<HandbookDbContext>()
+            .Set<AuditRecord>()
+            .Where(entry => entry.Action == "handbook.page-published")
+            .OrderBy(entry => entry.OccurredAt)
+            .ToArrayAsync(Token);
+        Assert.Equal(2, history.Length);
+    }
+
+    [Fact]
+    public async Task Handbook_PublishedReadsAreTenantScopedAndRecheckAdmission_OnlyAdmittedTenantCanRead()
+    {
+        var (owner, organization) = await CreateOrganizationAsync();
+        var (otherOwner, otherOrganization) = await CreateOrganizationAsync();
+        await using var administration = fixture.Services(owner, organization.Id);
+        var reader = await AdmitMemberAsync(administration);
+        await GrantAuthorAndPublisherAsync(administration, owner);
+        var author = administration.GetRequiredService<IHandbookAuthoring>();
+        var created = await author.CreateAsync(
+            new("holidays", "Holidays", "Policies", 0, "# Holidays"),
+            Token
+        );
+        await author.PublishAsync(created.Slug, created.Version, Token);
+
+        await using var foreign = fixture.Services(otherOwner, otherOrganization.Id);
+        var foreignReader = foreign.GetRequiredService<IHandbookReader>();
+        await Assert.ThrowsAsync<HandbookPageNotFoundException>(() =>
+            foreignReader.GetAsync(created.Slug, Token)
+        );
+        Assert.Empty(await foreignReader.ListAsync(Token));
+        await GrantAuthorAndPublisherAsync(foreign, otherOwner);
+        var sameSlug = await foreign
+            .GetRequiredService<IHandbookAuthoring>()
+            .CreateAsync(
+                new("holidays", "Also holidays", "Policies", 0, "# Different organization"),
+                Token
+            );
+        Assert.Equal(created.Slug, sameSlug.Slug);
+
+        await using var readerScope = fixture.Services(reader, organization.Id);
+        var oldReader = readerScope.GetRequiredService<IHandbookReader>();
+        Assert.Single(await oldReader.ListAsync(Token));
+        var organizationAccess = administration.GetRequiredService<IOrganizationAccess>();
+        var member = (await organizationAccess.ListMembersAsync(Token)).Single(item =>
+            item.UserId == reader
+        );
+        await organizationAccess.SuspendMembershipAsync(reader, member.Version, Token);
+        await Assert.ThrowsAsync<AccessDeniedException>(() =>
+            oldReader.GetAsync(created.Slug, Token)
+        );
+    }
+
+    [Fact]
+    public async Task Handbook_HttpCrudRequiresCsrf_ReaderGetsOnlyPublishedDocument()
+    {
+        var subject = Guid.NewGuid().ToString();
+        var (owner, organization) = await CreateOrganizationAsync(subject);
+        await using var administration = fixture.Services(owner, organization.Id);
+        await GrantAuthorAndPublisherAsync(administration, owner);
+        using var client = fixture.Client(subject);
+        var basePath = $"/api/organizations/{organization.Slug}/handbook";
+        using var noProof = await client.PostAsJsonAsync(
+            $"{basePath}/authoring/pages",
+            new CreateHandbookPage("insurance", "Insurance", "Benefits", 0, "# Policy"),
+            Token
+        );
+        Assert.Equal(HttpStatusCode.BadRequest, noProof.StatusCode);
+        var session = await client.GetFromJsonAsync<TestHandbookSession>("/api/session", Token);
+        client.DefaultRequestHeaders.Add("X-CSRF-TOKEN", session!.CsrfToken);
+
+        using var reserved = await client.PostAsJsonAsync(
+            $"{basePath}/authoring/pages",
+            new CreateHandbookPage("calendar", "Calendar", "Benefits", 0, "# Policy"),
+            Token
+        );
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, reserved.StatusCode);
+
+        using var created = await client.PostAsJsonAsync(
+            $"{basePath}/authoring/pages",
+            new CreateHandbookPage("insurance", "Insurance", "Benefits", 0, "# Policy"),
+            Token
+        );
+        created.EnsureSuccessStatusCode();
+        var draft = await created.Content.ReadFromJsonAsync<HandbookPageDraft>(Token);
+
+        using var duplicate = await client.PostAsJsonAsync(
+            $"{basePath}/authoring/pages",
+            new CreateHandbookPage("insurance", "Other heading", "Benefits", 0, "# Different"),
+            Token
+        );
+        Assert.Equal(HttpStatusCode.Conflict, duplicate.StatusCode);
+        using var unlisted = await client.GetAsync($"{basePath}/pages/insurance", Token);
+        Assert.Equal(HttpStatusCode.NotFound, unlisted.StatusCode);
+        using var publication = await client.PostAsJsonAsync(
+            $"{basePath}/authoring/pages/insurance/publish",
+            new PublishHandbookPage(draft!.Version),
+            Token
+        );
+        publication.EnsureSuccessStatusCode();
+        var page = await client.GetFromJsonAsync<PublishedHandbookPage>(
+            $"{basePath}/pages/insurance",
+            Token
+        );
+        Assert.Equal("# Policy", page!.Markdown);
+    }
+
+    private async Task<(Guid Owner, OrganizationSummary Organization)> CreateOrganizationAsync(
+        string? subject = null
+    )
+    {
+        var owner = await fixture.Account(subject ?? Guid.NewGuid().ToString());
+        await using var global = fixture.Services(owner.Id, null);
+        return (
+            owner.Id,
+            await global.GetRequiredService<IOrganizationAccess>().CreateAsync("Handbook", Token)
+        );
+    }
+
+    private async Task<Guid> AdmitMemberAsync(IServiceProvider administration)
+    {
+        var email = $"{Guid.NewGuid():N}@example.test";
+        var newMember = await fixture.Account(Guid.NewGuid().ToString());
+        var invitation = await administration
+            .GetRequiredService<IOrganizationInvitations>()
+            .CreateAsync(email, Token);
+        await using var guest = fixture.Services(newMember.Id, null, email);
+        await guest
+            .GetRequiredService<IOrganizationInvitations>()
+            .AcceptAsync(invitation.Token, Token);
+        return newMember.Id;
+    }
+
+    private static async Task GrantAuthorAndPublisherAsync(IServiceProvider scope, Guid actor)
+    {
+        var grants = scope.GetRequiredService<IBusinessPermissions>();
+        await grants.ChangeAsync(actor, new(HandbookPermissions.ManageDrafts, true, 0), Token);
+        await grants.ChangeAsync(actor, new(HandbookPermissions.Publish, true, 0), Token);
+    }
+
+    private sealed record TestHandbookSession(string CsrfToken);
+}
