@@ -3,7 +3,7 @@ import { expect, test } from '../fixtures';
 import { register } from '../identity';
 import { expectNoHorizontalOverflow } from '../layout';
 import { createOrganization } from '../organizations';
-import { expectScreen } from '../readiness';
+import { expectScreen, openPopup } from '../readiness';
 
 test('the Handbook shows the current and next working calendar saved by Organization', async ({
   page,
@@ -32,7 +32,10 @@ test('the Handbook shows the current and next working calendar saved by Organiza
 
   const handbook = `${employeeOrigin}/organizations/${slug}/handbook/calendar`;
   await page.goto(`${employeeOrigin}/organizations/${slug}/inbox`);
-  await page.getByRole('button', { name: 'Open navigation', exact: true }).click();
+  await openPopup(
+    page.getByRole('button', { name: 'Open navigation', exact: true, includeHidden: true }),
+    page.getByRole('dialog'),
+  );
   await page.getByRole('link', { name: 'Handbook', exact: true }).click();
   await page.getByRole('link', { name: 'Working calendar', exact: true }).click();
   const heading = page.getByRole('heading', { name: 'Working calendar', exact: true });

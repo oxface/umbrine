@@ -1,5 +1,5 @@
 import { useForm, useSelector } from '@tanstack/react-form';
-import { CheckIcon, RefreshCwIcon, SaveIcon, SendIcon } from 'lucide-react';
+import { RefreshCwIcon, SaveIcon, SendIcon } from 'lucide-react';
 import { useLayoutEffect, useState } from 'react';
 import { ApiError } from '@umbrine/api-client';
 import { useTranslation } from '@umbrine/i18n';
@@ -8,6 +8,7 @@ import { Card, CardContent } from '@umbrine/ui/components/card';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
 import { FormMarkdownField } from '@umbrine/ui/components/form-markdown-field';
 import { FormTextField } from '@umbrine/ui/components/form-text-field';
+import { SaveStatus } from '@umbrine/ui/components/save-status';
 import { useUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
 import { MarkdownFileInput, maxMarkdownLength } from './MarkdownFileInput';
 import type { HandbookPageDraft } from './api';
@@ -202,13 +203,10 @@ export function HandbookDraftEditor({
               </Button>
             )}
             {!dirty && !blocked && (save.isSuccess || publish.isSuccess) && (
-              <span
-                role="status"
-                className="inline-flex items-center gap-1 text-sm text-muted-foreground"
-              >
-                <CheckIcon aria-hidden="true" className="size-4" />
-                {t(($) => $[publish.isSuccess ? 'pagePublished' : 'draftSaved'])}
-              </span>
+              <SaveStatus
+                state="saved"
+                label={t(($) => $[publish.isSuccess ? 'pagePublished' : 'draftSaved'])}
+              />
             )}
           </div>
         </form>
