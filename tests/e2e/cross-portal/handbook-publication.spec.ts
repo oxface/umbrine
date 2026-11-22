@@ -3,6 +3,7 @@ import { expect, test } from '../fixtures';
 import { register } from '../identity';
 import { expectNoHorizontalOverflow } from '../layout';
 import { createOrganization } from '../organizations';
+import { expectSaved, openPopup } from '../readiness';
 
 const publishedMarkdown = `## Requesting time off
 
@@ -37,7 +38,10 @@ test('Handbook draft import and explicit publication control what employees read
   }
 
   await page.reload();
-  await page.getByRole('button', { name: 'Open navigation', exact: true }).click();
+  await openPopup(
+    page.getByRole('button', { name: 'Open navigation', exact: true, includeHidden: true }),
+    page.getByRole('dialog'),
+  );
   await page.getByRole('link', { name: 'Handbook authoring', exact: true }).click();
   await page.getByRole('button', { name: 'New page', exact: true }).click();
   await page.getByLabel('Title', { exact: true }).fill('Vacation policy');
@@ -57,11 +61,14 @@ test('Handbook draft import and explicit publication control what employees read
     page.getByRole('heading', { name: 'Requesting time off', exact: true }),
   ).toBeVisible();
   await page.getByRole('button', { name: 'Save draft', exact: true }).click();
-  await expect(page.getByText('Draft saved.', { exact: true })).toBeVisible();
+  await expectSaved(page);
 
   const reader = await context.newPage();
   await reader.goto(employeeOrigin);
-  await reader.getByRole('button', { name: 'Open navigation', exact: true }).click();
+  await openPopup(
+    reader.getByRole('button', { name: 'Open navigation', exact: true, includeHidden: true }),
+    reader.getByRole('dialog'),
+  );
   await reader.getByRole('link', { name: 'Handbook', exact: true }).click();
   await expect(reader.getByText('No Handbook pages have been published.')).toBeVisible();
 
@@ -83,6 +90,7 @@ test('Handbook draft import and explicit publication control what employees read
   await page.getByRole('button', { name: 'Edit source', exact: true }).click();
   await markdown.fill('## Draft change\n\nKeep this change private until publication.');
   await page.getByRole('button', { name: 'Save draft', exact: true }).click();
+  await expectSaved(page);
   await expect(page.getByText('Unpublished changes', { exact: true })).toBeVisible();
 
   await reader.reload();
