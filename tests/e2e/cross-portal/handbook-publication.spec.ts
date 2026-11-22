@@ -1,0 +1,100 @@
+import { employeeOrigin } from '../environment';
+import { expect, test } from '../fixtures';
+import { register } from '../identity';
+import { expectNoHorizontalOverflow } from '../layout';
+import { createOrganization } from '../organizations';
+
+const publishedMarkdown = `## Requesting time off
+
+Plan time off in advance and agree cover for work that needs attention while you are away.
+
+| Step | What to do |
+| --- | --- |
+| 1 | Check the working calendar for the dates you need. |
+| 2 | Choose a colleague who can cover urgent work. |
+| 3 | Submit your leave request and wait for confirmation. |
+
+If your plans change, update your request in Employee Portal.`;
+
+test('Handbook draft import and explicit publication control what employees read', async ({
+  page,
+  context,
+}, testInfo) => {
+  await page.goto('/');
+  await register(page, `handbook-author-${Date.now()}`);
+  const organizationSlug = await createOrganization(page, 'Northstar Studio');
+  const session = await (await page.request.get('/api/session')).json();
+
+  for (const permission of ['handbook.pages.manage-drafts', 'handbook.pages.publish']) {
+    const response = await page.request.put(
+      `/api/organizations/${organizationSlug}/business-grants/${session.user.id}`,
+      {
+        headers: { 'X-CSRF-TOKEN': session.csrfToken },
+        data: { permission, isGranted: true, expectedVersion: 0 },
+      },
+    );
+    await expect(response).toBeOK();
+  }
+
+  await page.reload();
+  await page.getByRole('button', { name: 'Open navigation', exact: true }).click();
+  await page.getByRole('link', { name: 'Handbook authoring', exact: true }).click();
+  await page.getByRole('button', { name: 'New page', exact: true }).click();
+  await page.getByLabel('Title', { exact: true }).fill('Vacation policy');
+  await page.getByLabel('Page address', { exact: true }).fill('vacation-policy');
+  await page.getByRole('button', { name: 'Create draft', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Vacation policy', exact: true })).toBeVisible();
+  await page.getByLabel('Section', { exact: true }).fill('Time off');
+  await page.getByLabel('Import .md', { exact: true }).setInputFiles({
+    name: 'vacation-policy.md',
+    mimeType: 'text/markdown',
+    buffer: Buffer.from(publishedMarkdown),
+  });
+  const markdown = page.getByLabel('Markdown content', { exact: true });
+  await expect(markdown).toHaveValue(publishedMarkdown);
+  await page.getByRole('button', { name: 'Preview', exact: true }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Requesting time off', exact: true }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Save draft', exact: true }).click();
+  await expect(page.getByText('Draft saved.', { exact: true })).toBeVisible();
+
+  const reader = await context.newPage();
+  await reader.goto(employeeOrigin);
+  await reader.getByRole('button', { name: 'Open navigation', exact: true }).click();
+  await reader.getByRole('link', { name: 'Handbook', exact: true }).click();
+  await expect(reader.getByText('No Handbook pages have been published.')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Publish page', exact: true }).click();
+  await expect(page.getByText('Page published.', { exact: true })).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath('handbook-author.png'), fullPage: true });
+
+  await reader.reload();
+  await expect(reader.getByRole('link', { name: 'Working calendar', exact: true })).toBeVisible();
+  await expect(reader.getByRole('link', { name: 'Vacation policy', exact: true })).toBeVisible();
+  await reader.screenshot({ path: testInfo.outputPath('handbook-index.png'), fullPage: true });
+  await reader.getByRole('link', { name: 'Vacation policy', exact: true }).click();
+  await expect(
+    reader.getByRole('heading', { name: 'Requesting time off', exact: true }),
+  ).toBeVisible();
+  await expect(reader.getByRole('table')).toBeVisible();
+  await reader.screenshot({ path: testInfo.outputPath('handbook-reader.png'), fullPage: true });
+
+  await page.getByRole('button', { name: 'Edit source', exact: true }).click();
+  await markdown.fill('## Draft change\n\nKeep this change private until publication.');
+  await page.getByRole('button', { name: 'Save draft', exact: true }).click();
+  await expect(page.getByText('Unpublished changes', { exact: true })).toBeVisible();
+
+  await reader.reload();
+  await expect(
+    reader.getByRole('heading', { name: 'Requesting time off', exact: true }),
+  ).toBeVisible();
+  await expect(reader.getByRole('heading', { name: 'Draft change', exact: true })).toHaveCount(0);
+  await reader.setViewportSize({ width: 390, height: 844 });
+  await expectNoHorizontalOverflow(reader);
+  await reader.screenshot({
+    path: testInfo.outputPath('handbook-reader-mobile.png'),
+    fullPage: true,
+  });
+  await reader.close();
+});

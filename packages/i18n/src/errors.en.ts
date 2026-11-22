@@ -1,4 +1,13 @@
 export default {
+  'handbook.page.not-found': 'This Handbook page is unavailable.',
+  'handbook.page.slug-unavailable': 'This page address is already in use.',
+  'handbook.page.slug-invalid': 'Enter a valid page address, such as vacation-policy.',
+  'handbook.page.title-invalid': 'Enter a Handbook title of up to 200 characters.',
+  'handbook.page.section-invalid': 'Enter a section of up to 100 characters.',
+  'handbook.page.position-invalid': 'Enter a valid page position.',
+  'handbook.page.markdown-invalid': 'Markdown can contain up to 250,000 characters.',
+  'handbook.page.incomplete': 'Save a title, section, and Markdown content before publishing.',
+
   'growth.experience.invalid':
     'Check the experience dates, active-use estimates and evidence. Active use cannot exceed the stated period or include future work.',
   'growth.experience.policy-invalid': 'Enter a positive conversion rate and a policy explanation.',
@@ -279,6 +288,10 @@ export default {
     'Approve the linked Growth review before recording the Personnel outcome.',
   'personnel.person.not-found': 'This person record is unavailable.',
   'organization.name.invalid': 'Enter an organization name of 1–200 characters.',
+  'organization.working-calendar.time-zone-invalid':
+    'Enter a valid time zone, such as Europe/Kyiv.',
+  'organization.working-calendar.working-days-invalid': 'Select at least one working day.',
+  'organization.working-calendar.holidays-invalid': 'Enter each holiday date once.',
   'organization.slug.invalid':
     'Use 1–63 lowercase letters, numbers and single hyphens for the organization address. New, create and settings are reserved.',
   'identity.unsupported': 'The external identity is not supported.',

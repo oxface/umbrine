@@ -9,6 +9,7 @@ import hiring from './hiring.en';
 import assistant from './assistant.en';
 import operator from './operator.en';
 import employee from './employee.en';
+import handbook from './handbook.en';
 import growth from './growth.en';
 import roadmap from './roadmap.en';
 import assessmentHistory from './assessment-history.en';
@@ -24,6 +25,7 @@ export const english = {
   personnel,
   hiring,
   employee,
+  handbook,
   growth,
   roadmap,
   assessmentHistory,
@@ -104,6 +106,10 @@ export function problemMessage(code?: string, locale = i18n.language) {
 export function permissionLabel(key: string, locale = i18n.language) {
   const translate = i18n.getFixedT(locale, 'common');
   switch (key) {
+    case 'handbook.pages.manage-drafts':
+      return i18n.getFixedT(locale, 'handbook')(($) => $.manageDraftsPermission);
+    case 'handbook.pages.publish':
+      return i18n.getFixedT(locale, 'handbook')(($) => $.publishPermission);
     case 'hiring.candidates.view':
       return translate(($) => $['permission.hiring.candidates.view']);
     case 'hiring.candidates.maintain':
@@ -144,6 +150,10 @@ export function permissionLabel(key: string, locale = i18n.language) {
       return translate(($) => $['permission.growth.review.include-sources']);
     case 'personnel.probation.maintain-presets':
       return translate(($) => $['permission.personnel.probation.maintain-presets']);
+    case 'personnel.absence.approve':
+      return translate(($) => $['permission.personnel.absence.approve']);
+    case 'personnel.absence.coordinate':
+      return translate(($) => $['permission.personnel.absence.coordinate']);
     case 'personnel.probation.prepare':
       return translate(($) => $['permission.personnel.probation.prepare']);
     case 'personnel.probation.decide':

@@ -20,6 +20,8 @@ export default {
   'help.articleMissing': 'This guide could not be found. Choose a guide below.',
   'help.sectionMissing': 'This section could not be found. Choose a section from the contents.',
   'permission.growth.review.include-sources': 'Include permitted performance review sources',
+  'permission.personnel.absence.approve': 'Approve assigned leave requests',
+  'permission.personnel.absence.coordinate': 'Coordinate absence for assigned personnel',
   'permission.personnel.probation.maintain-presets': 'Maintain organization probation presets',
   'permission.personnel.probation.prepare': 'Prepare assigned employee probation cases',
   'permission.personnel.probation.decide': 'Decide assigned employee probation outcomes',

@@ -8,6 +8,14 @@ Planned capability deactivation follows the [wind-down lifecycle](../platform/02
 
 Business definitions remain in their relevant applications: Growth defines the [development framework](../growth/02-development.md#framework-and-roadmaps), and Hiring authors its [assessment definitions](../hiring/02-definitions.md) and [pipeline presets](../hiring/02-assessment.md#pipeline-and-decisions). Organization-level scope or ownership of data does not by itself place its editor in the Organization application. Exact company settings and the placement of individual feature-specific settings require focused design. The application boundary does not imply a general settings or workflow engine.
 
+## Working calendar
+
+Open **Working calendar** in the Organization workspace to see the shared time zone, working
+days and holidays. Active members can view the calendar. Organization administrators can
+change the time zone, select working days, add or remove holiday dates, and save the changes.
+The [shared calendar rules](../platform/02-shared-conventions.md#dates-business-time-and-calendars)
+govern how other workflows use it.
+
 ## Organization structure
 
 Organization Structure owns organizational-unit and location definitions and their structural relationships. [Personnel owns each person's dated affiliations with those units/locations and reporting relationships](../personnel/02-people-and-relationships.md#organization-structure). [Team definitions and membership belong to Projects](../projects/02-behavior.md#team-and-individual-participation). These business ownership boundaries are agreed; exact module packaging and contracts remain focused design.
@@ -39,6 +47,12 @@ The customer organization supplies Handbook content through the Organization app
 Authoring includes creating Handbook sections and arranging/reordering pages within them. [Employee Portal behavior](../employee/02-behavior.md#handbook) owns the agreed reader experience and organization-wide readership; these controls do not customize Employee Portal's overall navigation/layout.
 
 Start with Markdown authored, pasted or uploaded through an appropriate editor, plus links and supported attachments. [Rendering constraints](../employee/03-handbook-rendering.md) apply to both authoring and reader experiences.
+
+Open **Handbook authoring** from Organization navigation. A page draft has a stable address
+and can be placed in a named section. Lower positions appear first within each section.
+Editors can type, paste, or import a Markdown file and preview the draft before saving it.
+Managing drafts and publishing pages require separate business permissions. Employee Portal
+shows the last published version.
 
 AI-assisted Handbook drafting is required for the [first deployed release](../release-scope.md#required-ai-workflows). Editors can turn supplied policy notes into editable page drafts under the [shared AI rules](../platform/02-ai-assistance.md). Authorized people review the prepared content and explicitly publish it through the normal publication process.
 

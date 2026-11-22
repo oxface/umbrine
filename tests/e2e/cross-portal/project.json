@@ -3,6 +3,7 @@
   "name": "e2e-cross-portal",
   "tags": ["type:e2e"],
   "implicitDependencies": [
+    "@umbrine/employee",
     "@umbrine/hiring",
     "@umbrine/operator",
     "@umbrine/organization",

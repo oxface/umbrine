@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
   <ItemGroup>
     <ProjectReference Include="../Modules/Growth/Umbrine.Growth/Umbrine.Growth.csproj" />
+    <ProjectReference Include="../Modules/Handbook/Umbrine.Handbook/Umbrine.Handbook.csproj" />
     <ProjectReference Include="../Modules/Hiring/Umbrine.Hiring/Umbrine.Hiring.csproj" />
     <ProjectReference Include="../Modules/Personnel/Umbrine.Personnel/Umbrine.Personnel.csproj" />
     <PackageReference Include="Azure.Storage.Blobs" />

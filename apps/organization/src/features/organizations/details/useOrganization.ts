@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { api, type Membership } from '../api';
+import { workingCalendarQueryKey } from '../calendar/working-calendar-query';
 import { useAccount } from '@umbrine/auth';
 
 export function useOrganization(organizationSlug: string) {
@@ -45,6 +46,9 @@ export function useOrganization(organizationSlug: string) {
       client.invalidateQueries({ queryKey: ['organizations', account.user.id] }),
       client.invalidateQueries({ queryKey: ['history', account.user.id, organizationSlug] }),
       client.invalidateQueries({ queryKey: ['members', account.user.id, organizationSlug] }),
+      client.invalidateQueries({
+        queryKey: workingCalendarQueryKey(account.user.id, organizationSlug),
+      }),
     ]);
   }
 

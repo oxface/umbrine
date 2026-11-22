@@ -24,6 +24,7 @@ using Umbrine.Access;
 using Umbrine.Access.Contracts;
 using Umbrine.Access.Persistence;
 using Umbrine.Growth;
+using Umbrine.Handbook;
 using Umbrine.Hiring;
 using Umbrine.Hiring.Authoring;
 using Umbrine.Hiring.Criteria.Authoring;
@@ -240,6 +241,7 @@ public sealed class FoundationFixture : IAsyncLifetime
         services.AddLogging();
         services.AddAccessModule(ConnectionString);
         services.AddPersonnelModule(ConnectionString);
+        services.AddHandbookModule(ConnectionString);
         services.AddHiringModule(ConnectionString);
         services.AddGrowthModule(ConnectionString);
         services.AddDbContext<InferenceUsageDbContext>(options =>

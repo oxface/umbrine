@@ -18,6 +18,9 @@ function event(
     'organization.created.v1': t(($) => $['organizationHistory.organization.created.v1']),
     'organization.renamed.v1': t(($) => $['organizationHistory.organization.renamed.v1']),
     'organization.slug-changed.v1': t(($) => $['organizationHistory.organization.slug-changed.v1']),
+    'organization.working-calendar-changed.v1': t(
+      ($) => $['organizationHistory.organization.working-calendar-changed.v1'],
+    ),
     'invitation.created.v1': t(($) => $['organizationHistory.invitation.created.v1']),
     'invitation.accepted.v1': t(($) => $['organizationHistory.invitation.accepted.v1']),
     'invitation.revoked.v1': t(($) => $['organizationHistory.invitation.revoked.v1']),
@@ -85,6 +88,8 @@ function event(
           current: details.slug,
         }),
       };
+    case 'organization.working-calendar-changed.v1':
+      return { title, details: details.timeZoneId };
     case 'invitation.created.v1':
     case 'invitation.accepted.v1':
     case 'invitation.revoked.v1':

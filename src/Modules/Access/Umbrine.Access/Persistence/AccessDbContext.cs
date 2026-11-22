@@ -69,14 +69,6 @@ internal sealed class ExternalIdentityRow
     public Guid UserId { get; init; }
 }
 
-internal sealed class OrganizationRow
-{
-    public Guid Id { get; init; }
-    public required string Name { get; set; }
-    public required string Slug { get; set; }
-    public long Version { get; set; } = 1;
-}
-
 internal sealed class MembershipRow
 {
     public Guid OrganizationId { get; init; }

@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Umbrine.Access.Contracts;
+using Umbrine.Personnel.Absence;
 using Umbrine.Personnel.Contracts;
 using Umbrine.Personnel.Directory;
 using Umbrine.Personnel.Persistence;
@@ -31,6 +32,9 @@ public static class PersonnelRegistration
         )
             services.AddSingleton(new BusinessPermissionDefinition(permission));
 
+        services.AddSingleton(new BusinessPermissionDefinition(AbsencePermissions.Approve));
+        services.AddSingleton(new BusinessPermissionDefinition(AbsencePermissions.Coordinate));
+        services.AddScoped<IPersonnelAbsences, PersonnelAbsences>();
         services.AddScoped<IProbations, Probations>();
         services.AddDbContext<PersonnelDbContext>(options =>
             options.UseNpgsql(

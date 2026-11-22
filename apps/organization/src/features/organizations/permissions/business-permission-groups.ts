@@ -16,6 +16,7 @@ export function permissionSubgroup(key: string) {
     if (key.endsWith('.assign-hr')) return 'permissionGroup.responsibility';
     if (key.endsWith('.link-accounts')) return 'permissionGroup.accountLinks';
     if (area === 'people') return 'permissionGroup.people';
+    if (area === 'absence') return 'permissionGroup.absence';
   }
   return 'permissionGroup.other';
 }

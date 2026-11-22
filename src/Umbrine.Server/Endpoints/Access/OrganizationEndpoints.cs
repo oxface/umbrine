@@ -79,6 +79,8 @@ internal static class OrganizationEndpoints
             .WithName("GetOrganizationHistory")
             .Produces(StatusCodes.Status307TemporaryRedirect);
 
+        OrganizationWorkingCalendarEndpoints.Map(organization);
+
         return organization;
     }
 
