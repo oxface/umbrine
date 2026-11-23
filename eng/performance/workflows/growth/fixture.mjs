@@ -69,7 +69,7 @@ export async function seedGrowthReviews({ base, prefix, actors, config }) {
     expectedVersion: profile.version,
     content: {
       name: profileName,
-      description: 'Full synthetic role profile for review measurement.',
+      description: 'Full synthetic job profile for review measurement.',
       sourceText: '',
       requirements,
     },

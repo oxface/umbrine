@@ -141,7 +141,7 @@ internal sealed partial class Probations
         CancellationToken cancellationToken
     )
     {
-        if (plan.Scope == ProbationReviewScope.FullRoleProfile)
+        if (plan.Scope == ProbationReviewScope.FullJobProfile)
         {
             var profile = await profiles.GetAsync(
                 plan.ProfileSlug!,

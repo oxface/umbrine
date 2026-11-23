@@ -9,7 +9,7 @@ Hiring is [prioritized for v1 after essential organization/people setup](../rele
 Company hiring teams define Opening expectations, coordinate assessment activities, prepare and conduct interviews, and make attributable human progression decisions. Candidates can be assessed without having Umbrine accounts.
 
 - Maintain and publish the organization's reusable Hiring assessment library.
-- Reuse Opening types, role profiles/checklists, questions and practical exercises, with interviewer guidance and AI-assisted selection into plans.
+- Reuse Opening types, job profiles/checklists, questions and practical exercises, with interviewer guidance and AI-assisted selection into plans.
 - Consider a shared candidate profile separately for each Opening.
 - Support a multi-participant interview with preparation, notes and evidence capture.
 - Collect independent criterion assessments and hiring recommendations for an approver's commented progression decision.

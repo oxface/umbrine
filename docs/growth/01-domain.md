@@ -19,11 +19,11 @@ A specific assessable expectation within a Growth skill-level rubric.
 **Career requirements**:
 The expected skill levels and other criteria for a job and seniority within an organization.
 
-**Role profile**:
+**Job profile**:
 A reusable, named set of career requirements selecting skills and their expected levels, such as Senior .NET Engineer. It describes expectations rather than an individual's demonstrated proficiency. Growth owns its definitions and published revisions.
 
-**Target role profile**:
-A role profile selected as the development or review target. This is a use of a role profile, not a separate kind of definition or an automatic company job assignment.
+**Target job profile**:
+A job profile selected as the development or review target. This is a use of a job profile, not a separate kind of definition or an automatic company job assignment.
 
 **Skill tag**:
 An organization-managed classification attached to a skill, optionally grouped into a dimension such as skill kind, technology or discipline. Tags describe skills; they do not establish assessment requirements.

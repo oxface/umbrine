@@ -16,9 +16,9 @@ import { collectionTableFeatures } from '@umbrine/ui/lib/collection-table';
 import { useDebouncedValue } from '@umbrine/ui/hooks/use-debounced-value';
 import { useUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
 import { usePersonnelPermissions } from '../usePersonnelPermissions';
-import { roleProfilesApi, type RoleAssignment } from './role-profiles-api';
+import { jobProfilesApi, type JobProfileAssignment } from './job-profiles-api';
 
-export function PersonRoleProfiles({
+export function PersonJobProfiles({
   organizationSlug,
   personSlug,
 }: {
@@ -31,12 +31,12 @@ export function PersonRoleProfiles({
   const canAssign =
     permissions.query.data?.includes('personnel.people.assign-role-profile') ?? false;
   const query = useQuery({
-    queryKey: ['person-role-profiles', user.id, organizationSlug, personSlug],
-    queryFn: () => roleProfilesApi.get(organizationSlug, personSlug),
+    queryKey: ['person-job-profiles', user.id, organizationSlug, personSlug],
+    queryFn: () => jobProfilesApi.get(organizationSlug, personSlug),
     meta: { errorDisplay: 'inline' },
   });
-  const [editing, setEditing] = useState<'new' | RoleAssignment | null>(null);
-  const columns: ColumnDef<typeof collectionTableFeatures, RoleAssignment>[] = [
+  const [editing, setEditing] = useState<'new' | JobProfileAssignment | null>(null);
+  const columns: ColumnDef<typeof collectionTableFeatures, JobProfileAssignment>[] = [
     {
       id: 'profile',
       header: t(($) => $['roles.profile']),
@@ -142,7 +142,7 @@ function RoleEditor({
   organizationSlug: string;
   personSlug: string;
   version: number | string;
-  assignment?: RoleAssignment;
+  assignment?: JobProfileAssignment;
   onClose: () => void;
 }) {
   const { t } = useTranslation('personnel');
@@ -153,7 +153,7 @@ function RoleEditor({
   const options = useInfiniteQuery({
     queryKey: ['person-role-options', user.id, organizationSlug, search],
     initialPageParam: 0,
-    queryFn: ({ pageParam }) => roleProfilesApi.options(organizationSlug, search, pageParam),
+    queryFn: ({ pageParam }) => jobProfilesApi.options(organizationSlug, search, pageParam),
     getNextPageParam: (page) =>
       (Number(page.pageIndex) + 1) * Number(page.pageSize) < Number(page.totalCount)
         ? Number(page.pageIndex) + 1
@@ -184,12 +184,12 @@ function RoleEditor({
   const save = useMutation({
     mutationFn: (value: typeof values) =>
       assignment
-        ? roleProfilesApi.end(organizationSlug, personSlug, assignment.id, {
+        ? jobProfilesApi.end(organizationSlug, personSlug, assignment.id, {
             expectedVersion: version,
             endsOn: value.endsOn,
             reason: value.reason,
           })
-        : roleProfilesApi.assign(organizationSlug, personSlug, {
+        : jobProfilesApi.assign(organizationSlug, personSlug, {
             ...value,
             endsOn: value.endsOn || null,
             expectedVersion: version,
@@ -197,7 +197,7 @@ function RoleEditor({
     onSuccess: async () => {
       await Promise.all([
         client.invalidateQueries({
-          queryKey: ['person-role-profiles', user.id, organizationSlug, personSlug],
+          queryKey: ['person-job-profiles', user.id, organizationSlug, personSlug],
         }),
         client.invalidateQueries({ queryKey: ['person', user.id, organizationSlug, personSlug] }),
         client.invalidateQueries({

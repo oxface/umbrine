@@ -12,7 +12,7 @@ without having their own Personnel profile.
 
 In Growth, open **Performance reviews → New review**, choose the employee and create a draft.
 Choose published skills, target levels and optionally individual requirements. The selected rubric
-revisions and classifications stay with the review. Record the reason, deadline and current/target role profiles.
+revisions and classifications stay with the review. Record the reason, deadline and current/target job profiles.
 A review does not change the employee's job assignment or employment status.
 
 Configure the ordered assessment stages and their participants. A linked employee's self-assessment
@@ -28,7 +28,7 @@ active review before starting another for the same employee.
 
 ## Use profiles and assigned people {#profiles}
 
-Choose **Current role profile** and **Target role profile** from the published catalogue. A single current Personnel profile assignment is suggested automatically. **Use full profile** fills every profile skill and target level; confirm before replacing an existing scope. **Add profile skills** only adds missing skills. Individual skill selection remains available for focused reviews.
+Choose **Current job profile** and **Target job profile** from the published catalogue. A single current Personnel profile assignment is suggested automatically. **Use full profile** fills every profile skill and target level; confirm before replacing an existing scope. **Add profile skills** only adds missing skills. Individual skill selection remains available for focused reviews.
 
 Assigned mentors and active-roadmap assessors appear as suggestions. In **Participants and responsibilities**, select assessment stages, consolidation and final approval for each person. One independent person can hold compatible responsibilities. **Configure assessment stages** exposes ordering and required/optional participation. Existing relationships alone grant no review authority.
 

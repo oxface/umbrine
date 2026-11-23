@@ -18,7 +18,7 @@ These priorities are also [required first-release journeys](../release-scope.md#
 
 ## Delivered and remaining
 
-The development-to-review loop includes published role profiles, dated Personnel
+The development-to-review loop includes published job profiles, dated Personnel
 assignments, provisional starting levels, gap planning, shared roadmaps, objective agreement and
 assessment, advisory coverage checks, private assistant drafts, and full/partial PPR through
 released results and explicit confirmed skill levels. The implementation guides linked below own

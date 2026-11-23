@@ -6,7 +6,9 @@ public static class PersonnelPermissions
 {
     public const string View = "personnel.people.view";
     public const string Manage = "personnel.people.manage";
-    public const string AssignRoleProfile = "personnel.people.assign-role-profile";
+
+    // Existing grants retain their persisted permission key.
+    public const string AssignJobProfile = "personnel.people.assign-role-profile";
     public const string AssignHr = "personnel.people.assign-hr";
     public const string LinkAccounts = "personnel.people.link-accounts";
 }
@@ -96,7 +98,7 @@ public sealed record PersonHistoryEntry(
 [JsonDerivedType(typeof(PersonAccountLinkedV1), "person.account-linked.v1")]
 [JsonDerivedType(typeof(PersonAccountUnlinkedV1), "person.account-unlinked.v1")]
 [JsonDerivedType(typeof(PersonResponsibleHrChangedV1), "person.responsible-hr-changed.v1")]
-[JsonDerivedType(typeof(PersonRoleAssignmentChangedV1), "person.role-assignment-changed.v1")]
+[JsonDerivedType(typeof(PersonJobProfileAssignmentChangedV1), "person.role-assignment-changed.v1")]
 [JsonDerivedType(typeof(EmploymentRecordedV1), "employment.confirmed-hire-recorded.v1")]
 [JsonDerivedType(typeof(UnknownPersonHistory), "unknown")]
 public abstract record PersonHistoryDetails;
@@ -125,9 +127,9 @@ public sealed record PersonResponsibleHrChangedV1(
     bool IsAssigned
 ) : PersonHistoryDetails;
 
-public sealed record PersonRoleAssignmentChangedV1(
+public sealed record PersonJobProfileAssignmentChangedV1(
     long Version,
-    PersonRoleAssignment Assignment,
+    PersonJobProfileAssignment Assignment,
     string Reason
 ) : PersonHistoryDetails;
 

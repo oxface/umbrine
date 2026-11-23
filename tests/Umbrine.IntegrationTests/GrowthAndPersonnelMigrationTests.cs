@@ -60,7 +60,7 @@ public sealed class GrowthAndPersonnelMigrationTests(FoundationFixture fixture)
                     new("First", "https://example.test/proof", ""),
                 ]
             );
-            PersonRoleAssignment[] assignments =
+            PersonJobProfileAssignment[] assignments =
             [
                 new(
                     Guid.NewGuid(),
@@ -158,7 +158,7 @@ public sealed class GrowthAndPersonnelMigrationTests(FoundationFixture fixture)
         Guid organization,
         Guid id,
         ExperienceDraft content,
-        PersonRoleAssignment[] assignments,
+        PersonJobProfileAssignment[] assignments,
         CancellationToken cancellationToken
     )
     {
@@ -190,8 +190,8 @@ public sealed class GrowthAndPersonnelMigrationTests(FoundationFixture fixture)
             var projection = typeof(PersonnelDbContext)
                 .Assembly.GetType("Umbrine.Personnel.People")!
                 .GetMethod("Roles", BindingFlags.Static | BindingFlags.NonPublic)!;
-            var result = (PersonRoleAssignments)projection.Invoke(null, [row])!;
-            Assert.Equal<PersonRoleAssignment>(assignments, result.Assignments);
+            var result = (PersonJobProfileAssignments)projection.Invoke(null, [row])!;
+            Assert.Equal<PersonJobProfileAssignment>(assignments, result.Assignments);
         }
     }
 }

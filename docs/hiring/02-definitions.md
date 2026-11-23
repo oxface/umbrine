@@ -19,7 +19,7 @@ authority and retain audit history. With no organization override, use the initi
 
 ## Reusable definitions
 
-Reusable Opening types, role profiles/checklists and a questions library support definition authoring. An Opening type primarily describes assessment scope: for example, .NET Developer identifies the assessment areas normally relevant to that kind of hiring need. An Opening type does not carry seniority. Any overall seniority assessment is a separate criterion added directly to the Opening alongside the type's selected criteria; it does not establish uniform target levels for those criteria.
+Reusable Opening types, job profiles/checklists and a questions library support definition authoring. An Opening type primarily describes assessment scope: for example, .NET Developer identifies the assessment areas normally relevant to that kind of hiring need. An Opening type does not carry seniority. Any overall seniority assessment is a separate criterion added directly to the Opening alongside the type's selected criteria; it does not establish uniform target levels for those criteria.
 
 The specific Opening explicitly adopts its assessment criteria, rubric revisions, targets and priorities, tailoring those expectations to the work. A senior .NET Opening for a project without cloud-infrastructure responsibilities may use a less demanding cloud target or lower priority than usual. Seniority does not imply the same required level in every criterion. Adjust the Opening's expectations while preserving the candidate's assessed proficiency against the selected rubric.
 

@@ -65,8 +65,8 @@ public sealed record ReviewPreparation(
     string Reason,
     bool IsPartial,
     DateOnly? DueOn,
-    RoleProfileReference? CurrentProfile,
-    RoleProfileReference? TargetProfile,
+    JobProfileReference? CurrentProfile,
+    JobProfileReference? TargetProfile,
     Guid? ConsolidatorUserId,
     Guid? ApproverUserId,
     IReadOnlyList<Guid> CoordinatorUserIds,
@@ -84,7 +84,7 @@ public sealed record ReviewParticipantSuggestion(
 );
 
 public sealed record ReviewSetupSuggestions(
-    IReadOnlyList<RoleProfileReference> CurrentProfiles,
+    IReadOnlyList<JobProfileReference> CurrentProfiles,
     IReadOnlyList<ReviewParticipantSuggestion> People
 );
 
@@ -333,15 +333,15 @@ public interface IPerformanceReviews
     /// <summary>Lists active organization accounts for explicit review responsibilities; assignment grants no permission.</summary>
     Task<IReadOnlyList<ReviewPerson>> CandidatesAsync(CancellationToken cancellationToken);
 
-    /// <summary>Lists published role profiles for review setup.</summary>
-    Task<PagedResult<RoleProfileReference>> ProfilesAsync(
+    /// <summary>Lists published job profiles for review setup.</summary>
+    Task<PagedResult<JobProfileReference>> ProfilesAsync(
         PageRequest page,
         string? search,
         CancellationToken cancellationToken
     );
 
     /// <summary>Reads exact published requirements for explicit bulk scope selection.</summary>
-    Task<PublishedRoleProfile> ProfileAsync(
+    Task<PublishedJobProfile> ProfileAsync(
         string slug,
         int revision,
         CancellationToken cancellationToken

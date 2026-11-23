@@ -170,7 +170,7 @@ test('Growth framework shares authoring tables and forms, preserves pinned revis
       await expectNoHorizontalOverflow(page);
       await page.screenshot({ path: info.outputPath('growth-skill-desktop.png'), fullPage: true });
       await page.goto(growthOrigin + root + '/target-profiles');
-      await page.getByRole('button', { name: 'New target profile', exact: true }).click();
+      await page.getByRole('button', { name: 'New job profile', exact: true }).click();
       await page.getByLabel('Name', { exact: true }).fill('Backend Engineer/Senior');
       await page.getByRole('button', { name: 'Add skill', exact: true }).click();
       await page.getByRole('combobox', { name: 'Select a published skill', exact: true }).click();
@@ -298,7 +298,7 @@ test('Growth framework shares authoring tables and forms, preserves pinned revis
       );
       const navigation = page.getByRole('navigation', { name: 'Growth', exact: true });
       await expectNoHorizontalOverflow(page);
-      await navigation.getByRole('link', { name: 'Role profiles', exact: true }).click();
+      await navigation.getByRole('link', { name: 'Job profiles', exact: true }).click();
       await page.getByRole('link', { name: 'Backend Engineer/Senior', exact: true }).click();
       await expect(
         page

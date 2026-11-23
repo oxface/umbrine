@@ -72,7 +72,7 @@ export async function approveReview(hr, assessor, path, review) {
     {
       expectedReviewVersion: submitted.version,
       expectedVersion: submitted.consolidation.version,
-      content: findings(review, 'The review confirmed the full role profile.', 'Confirm'),
+      content: findings(review, 'The review confirmed the full job profile.', 'Confirm'),
     },
     'reviews_consolidate',
   );

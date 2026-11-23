@@ -15,7 +15,7 @@ import { usePersonEditor } from './usePersonEditor';
 import { PersonAccountPanel } from './PersonAccountPanel';
 import { ResponsibleHrPanel } from './ResponsibleHrPanel';
 import { PersonHistory } from './PersonHistory';
-import { PersonRoleProfiles } from './PersonRoleProfiles';
+import { PersonJobProfiles } from './PersonJobProfiles';
 import { PersonSkillLevels } from './PersonSkillLevels';
 
 export function PersonView({
@@ -147,10 +147,10 @@ function PersonEditor({
             ),
           },
           {
-            value: 'role-profiles',
+            value: 'job-profiles',
             label: t(($) => $['roles.title']),
             content: (
-              <PersonRoleProfiles organizationSlug={organizationSlug} personSlug={person.slug} />
+              <PersonJobProfiles organizationSlug={organizationSlug} personSlug={person.slug} />
             ),
           },
           { value: 'profile', label: t(($) => $['personView.profile']), content: profile },

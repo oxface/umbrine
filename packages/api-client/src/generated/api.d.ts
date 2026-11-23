@@ -340,23 +340,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/organizations/{organizationSlug}/personnel/people/{personSlug}/role-profiles': {
+  '/api/organizations/{organizationSlug}/personnel/people/{personSlug}/job-profiles': {
     parameters: {
       query?: never;
       header?: never;
       path?: never;
       cookie?: never;
     };
-    get: operations['GetPersonRoleProfiles'];
+    get: operations['GetPersonJobProfiles'];
     put?: never;
-    post: operations['AssignPersonRoleProfile'];
+    post: operations['AssignPersonJobProfile'];
     delete?: never;
     options?: never;
     head?: never;
     patch?: never;
     trace?: never;
   };
-  '/api/organizations/{organizationSlug}/personnel/people/{personSlug}/role-profiles/{assignmentId}/end': {
+  '/api/organizations/{organizationSlug}/personnel/people/{personSlug}/job-profiles/{assignmentId}/end': {
     parameters: {
       query?: never;
       header?: never;
@@ -365,7 +365,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    post: operations['EndPersonRoleProfile'];
+    post: operations['EndPersonJobProfile'];
     delete?: never;
     options?: never;
     head?: never;
@@ -484,14 +484,14 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/organizations/{organizationSlug}/personnel/people/role-profile-options': {
+  '/api/organizations/{organizationSlug}/personnel/people/job-profile-options': {
     parameters: {
       query?: never;
       header?: never;
       path?: never;
       cookie?: never;
     };
-    get: operations['ListPersonnelRoleProfileOptions'];
+    get: operations['ListPersonnelJobProfileOptions'];
     put?: never;
     post?: never;
     delete?: never;
@@ -5884,7 +5884,7 @@ export interface components {
       assessments: components['schemas']['HiringAssessmentAssignment'][];
       reason: string;
     };
-    AssignPersonRoleProfile: {
+    AssignPersonJobProfile: {
       /** Format: int64 */
       expectedVersion: number | string;
       profileSlug: string;
@@ -6409,7 +6409,7 @@ export interface components {
       /** Format: int64 */
       expectedVersion: number | string;
     };
-    EndPersonRoleProfile: {
+    EndPersonJobProfile: {
       /** Format: int64 */
       expectedVersion: number | string;
       /** Format: date */
@@ -7511,6 +7511,12 @@ export interface components {
       /** Format: int64 */
       version: number | string;
     };
+    JobProfileReference: {
+      slug: string;
+      /** Format: int32 */
+      revision: number | string;
+      name: string;
+    };
     JsonElement: unknown;
     LinkPersonAccount: {
       /** Format: uuid */
@@ -8315,6 +8321,15 @@ export interface components {
       /** Format: int32 */
       totalCount: number | string;
     };
+    PagedResultOfJobProfileReference: {
+      items: components['schemas']['JobProfileReference'][];
+      /** Format: int32 */
+      pageIndex: number | string;
+      /** Format: int32 */
+      pageSize: number | string;
+      /** Format: int32 */
+      totalCount: number | string;
+    };
     PagedResultOfMentoringCandidate: {
       items: components['schemas']['MentoringCandidate'][];
       /** Format: int32 */
@@ -8405,8 +8420,8 @@ export interface components {
       /** Format: int32 */
       totalCount: number | string;
     };
-    PagedResultOfPersonRoleProfileReference: {
-      items: components['schemas']['PersonRoleProfileReference'][];
+    PagedResultOfPersonJobProfileReference: {
+      items: components['schemas']['PersonJobProfileReference'][];
       /** Format: int32 */
       pageIndex: number | string;
       /** Format: int32 */
@@ -8452,15 +8467,6 @@ export interface components {
     };
     PagedResultOfRoadmapSummary: {
       items: components['schemas']['RoadmapSummary'][];
-      /** Format: int32 */
-      pageIndex: number | string;
-      /** Format: int32 */
-      pageSize: number | string;
-      /** Format: int32 */
-      totalCount: number | string;
-    };
-    PagedResultOfRoleProfileReference: {
-      items: components['schemas']['RoleProfileReference'][];
       /** Format: int32 */
       pageIndex: number | string;
       /** Format: int32 */
@@ -8580,7 +8586,7 @@ export interface components {
       | components['schemas']['PersonHistoryDetailsPersonAccountLinkedV1']
       | components['schemas']['PersonHistoryDetailsPersonAccountUnlinkedV1']
       | components['schemas']['PersonHistoryDetailsPersonResponsibleHrChangedV1']
-      | components['schemas']['PersonHistoryDetailsPersonRoleAssignmentChangedV1']
+      | components['schemas']['PersonHistoryDetailsPersonJobProfileAssignmentChangedV1']
       | components['schemas']['PersonHistoryDetailsEmploymentRecordedV1']
       | components['schemas']['PersonHistoryDetailsUnknownPersonHistory'];
     PersonHistoryDetailsEmploymentRecordedV1: {
@@ -8626,6 +8632,14 @@ export interface components {
       version: number | string;
       draft: components['schemas']['PersonProfile'];
     };
+    PersonHistoryDetailsPersonJobProfileAssignmentChangedV1: {
+      /** @enum {string} */
+      kind?: 'person.role-assignment-changed.v1';
+      /** Format: int64 */
+      version: number | string;
+      assignment: components['schemas']['PersonJobProfileAssignment'];
+      reason: string;
+    };
     PersonHistoryDetailsPersonProfileAppliedV1: {
       /** @enum {string} */
       kind?: 'person.profile-applied.v1';
@@ -8643,14 +8657,6 @@ export interface components {
       displayName: null | string;
       isAssigned: boolean;
     };
-    PersonHistoryDetailsPersonRoleAssignmentChangedV1: {
-      /** @enum {string} */
-      kind?: 'person.role-assignment-changed.v1';
-      /** Format: int64 */
-      version: number | string;
-      assignment: components['schemas']['PersonRoleAssignment'];
-      reason: string;
-    };
     PersonHistoryDetailsUnknownPersonHistory: {
       /** @enum {string} */
       kind?: 'unknown';
@@ -8666,6 +8672,28 @@ export interface components {
       schemaVersion: number | string;
       details: components['schemas']['PersonHistoryDetails'];
     };
+    PersonJobProfileAssignment: {
+      /** Format: uuid */
+      id: string;
+      profile: components['schemas']['PersonJobProfileReference'];
+      jobTitle: string;
+      careerLevel: string;
+      /** Format: date */
+      startsOn: string;
+      /** Format: date */
+      endsOn: null | string;
+    };
+    PersonJobProfileAssignments: {
+      /** Format: int64 */
+      version: number | string;
+      assignments: components['schemas']['PersonJobProfileAssignment'][];
+    };
+    PersonJobProfileReference: {
+      slug: string;
+      /** Format: int32 */
+      revision: number | string;
+      name: string;
+    };
     PersonProfile: {
       displayName: string;
       contactEmail: null | string;
@@ -8675,28 +8703,6 @@ export interface components {
       userId: string;
       displayName: null | string;
       isActive: boolean;
-    };
-    PersonRoleAssignment: {
-      /** Format: uuid */
-      id: string;
-      profile: components['schemas']['PersonRoleProfileReference'];
-      jobTitle: string;
-      careerLevel: string;
-      /** Format: date */
-      startsOn: string;
-      /** Format: date */
-      endsOn: null | string;
-    };
-    PersonRoleAssignments: {
-      /** Format: int64 */
-      version: number | string;
-      assignments: components['schemas']['PersonRoleAssignment'][];
-    };
-    PersonRoleProfileReference: {
-      slug: string;
-      /** Format: int32 */
-      revision: number | string;
-      name: string;
     };
     PersonSkillLevel: {
       skillSlug: string;
@@ -8869,7 +8875,7 @@ export interface components {
       stages: components['schemas']['ProbationStage'][];
     };
     /** @enum {unknown} */
-    ProbationReviewScope: 'FullRoleProfile' | 'ManualFull' | 'ManualPartial';
+    ProbationReviewScope: 'FullJobProfile' | 'ManualFull' | 'ManualPartial';
     ProbationStage: {
       name: string;
       role: components['schemas']['ProbationStageRole'];
@@ -8924,16 +8930,16 @@ export interface components {
       /** Format: date-time */
       publishedAt: null | string;
     };
+    PublishedJobProfile: {
+      reference: components['schemas']['JobProfileReference'];
+      content: components['schemas']['TargetProfileDraft'];
+    };
     PublishedOpeningTypeRevision: {
       /** Format: int32 */
       number: number | string;
       name: string;
       /** Format: date-time */
       publishedAt: string;
-    };
-    PublishedRoleProfile: {
-      reference: components['schemas']['RoleProfileReference'];
-      content: components['schemas']['TargetProfileDraft'];
     };
     PublishHandbookPage: {
       /** Format: int64 */
@@ -9306,8 +9312,8 @@ export interface components {
       isPartial: boolean;
       /** Format: date */
       dueOn: null | string;
-      currentProfile: null | components['schemas']['RoleProfileReference'];
-      targetProfile: null | components['schemas']['RoleProfileReference'];
+      currentProfile: null | components['schemas']['JobProfileReference'];
+      targetProfile: null | components['schemas']['JobProfileReference'];
       /** Format: uuid */
       consolidatorUserId: null | string;
       /** Format: uuid */
@@ -9333,7 +9339,7 @@ export interface components {
       experience: components['schemas']['ReviewExperienceProposal'][];
     };
     ReviewSetupSuggestions: {
-      currentProfiles: components['schemas']['RoleProfileReference'][];
+      currentProfiles: components['schemas']['JobProfileReference'][];
       people: components['schemas']['ReviewParticipantSuggestion'][];
     };
     ReviewSkillFinding: {
@@ -9557,12 +9563,6 @@ export interface components {
       createdAt: string;
       /** Format: date-time */
       closedAt: null | string;
-    };
-    RoleProfileReference: {
-      slug: string;
-      /** Format: int32 */
-      revision: number | string;
-      name: string;
     };
     RubricLevelDraft: {
       key: string;
@@ -11822,7 +11822,7 @@ export interface operations {
       };
     };
   };
-  GetPersonRoleProfiles: {
+  GetPersonJobProfiles: {
     parameters: {
       query?: never;
       header?: never;
@@ -11840,7 +11840,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['PersonRoleAssignments'];
+          'application/json': components['schemas']['PersonJobProfileAssignments'];
         };
       };
       /** @description Unauthorized */
@@ -11881,7 +11881,7 @@ export interface operations {
       };
     };
   };
-  AssignPersonRoleProfile: {
+  AssignPersonJobProfile: {
     parameters: {
       query?: never;
       header?: never;
@@ -11893,7 +11893,7 @@ export interface operations {
     };
     requestBody: {
       content: {
-        'application/json': components['schemas']['AssignPersonRoleProfile'];
+        'application/json': components['schemas']['AssignPersonJobProfile'];
       };
     };
     responses: {
@@ -11903,7 +11903,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['PersonRoleAssignments'];
+          'application/json': components['schemas']['PersonJobProfileAssignments'];
         };
       };
       /** @description Unauthorized */
@@ -11944,7 +11944,7 @@ export interface operations {
       };
     };
   };
-  EndPersonRoleProfile: {
+  EndPersonJobProfile: {
     parameters: {
       query?: never;
       header?: never;
@@ -11957,7 +11957,7 @@ export interface operations {
     };
     requestBody: {
       content: {
-        'application/json': components['schemas']['EndPersonRoleProfile'];
+        'application/json': components['schemas']['EndPersonJobProfile'];
       };
     };
     responses: {
@@ -11967,7 +11967,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['PersonRoleAssignments'];
+          'application/json': components['schemas']['PersonJobProfileAssignments'];
         };
       };
       /** @description Unauthorized */
@@ -12646,7 +12646,7 @@ export interface operations {
       };
     };
   };
-  ListPersonnelRoleProfileOptions: {
+  ListPersonnelJobProfileOptions: {
     parameters: {
       query?: {
         pageIndex?: number | string;
@@ -12667,7 +12667,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['PagedResultOfPersonRoleProfileReference'];
+          'application/json': components['schemas']['PagedResultOfPersonJobProfileReference'];
         };
       };
       /** @description Unauthorized */
@@ -33074,7 +33074,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['PagedResultOfRoleProfileReference'];
+          'application/json': components['schemas']['PagedResultOfJobProfileReference'];
         };
       };
       /** @description Unauthorized */
@@ -33134,7 +33134,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['PublishedRoleProfile'];
+          'application/json': components['schemas']['PublishedJobProfile'];
         };
       };
       /** @description Unauthorized */

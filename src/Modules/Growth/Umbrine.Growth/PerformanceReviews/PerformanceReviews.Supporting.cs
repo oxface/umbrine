@@ -36,7 +36,7 @@ internal sealed partial class PerformanceReviews
         row.EmployeePreparationPrivate = true;
         var profile =
             setup.ProfileSlug is { } slug && setup.ProfileRevision is { } revision
-                ? await roleProfiles.GetAsync(slug, revision, cancellationToken)
+                ? await jobProfiles.GetAsync(slug, revision, cancellationToken)
                 : null;
         var skills =
             profile
@@ -53,7 +53,7 @@ internal sealed partial class PerformanceReviews
             setup.Reason,
             setup.IsPartial,
             setup.DueOn,
-            row.CurrentProfile?.Deserialize<RoleProfileReference>(),
+            row.CurrentProfile?.Deserialize<JobProfileReference>(),
             profile?.Reference,
             setup.ConsolidatorUserId,
             setup.ApproverUserId,
