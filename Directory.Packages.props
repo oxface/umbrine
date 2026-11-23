@@ -86,11 +86,11 @@
     <PackageVersion Include="Azure.Extensions.AspNetCore.DataProtection.Blobs" Version="[1.5.4]" />
     <PackageVersion Include="Azure.Storage.Blobs" Version="[12.29.2]" />
     <PackageVersion Include="Azure.Identity" Version="[1.21.0]" />
-    <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="[1.20.0]" />
-    <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="[1.20.0]" />
-    <PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="[1.20.0]" />
-    <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="[1.20.0]" />
-    <PackageVersion Include="OpenTelemetry.Instrumentation.Runtime" Version="[1.20.0]" />
+    <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="[1.21.0]" />
+    <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="[1.21.0]" />
+    <PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="[1.21.0]" />
+    <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="[1.21.0]" />
+    <PackageVersion Include="OpenTelemetry.Instrumentation.Runtime" Version="[1.21.0]" />
     <PackageVersion Include="Npgsql.OpenTelemetry" Version="[10.0.3]" />
     <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.14" />
     <PackageVersion Include="System.Security.Cryptography.Xml" Version="[10.0.14]" />
