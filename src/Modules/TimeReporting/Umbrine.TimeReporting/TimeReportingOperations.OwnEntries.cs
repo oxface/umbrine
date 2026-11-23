@@ -1,0 +1,261 @@
+using Microsoft.EntityFrameworkCore;
+using Umbrine.TimeReporting.Contracts;
+using Umbrine.TimeReporting.Persistence;
+
+namespace Umbrine.TimeReporting;
+
+internal sealed partial class TimeReportingOperations
+{
+    public async Task<TimeEntry> CreateDraftAsync(
+        DateOnly month,
+        CreateTimeEntry request,
+        CancellationToken cancellationToken
+    )
+    {
+        var period = ReadMonth(month);
+        var person = await GetLinkedPersonAsync(cancellationToken);
+        var details = await CreateDetailsAsync(person.Id, period, request, cancellationToken);
+        var report = RestorePeriod(person.Id, period);
+        report.RecordDraft(Guid.CreateVersion7(), details, CurrentActor());
+
+        var row = TimeEntryRecord.Create(
+            db.OrganizationId,
+            person.Id,
+            person.DisplayName,
+            period,
+            report.Entries.Single()
+        );
+        db.Entries.Add(row);
+        await SaveAsync(cancellationToken);
+
+        return ToOwnEntry(row);
+    }
+
+    public async Task<TimeEntry> ReviseDraftAsync(
+        DateOnly month,
+        Guid entryId,
+        ReviseTimeEntry request,
+        CancellationToken cancellationToken
+    )
+    {
+        var period = ReadMonth(month);
+        var person = await GetLinkedPersonAsync(cancellationToken);
+        var row =
+            await OwnEntries(person.Id, period.FirstDate)
+                .Include(entry => entry.History)
+                .SingleOrDefaultAsync(entry => entry.Id == entryId, cancellationToken)
+            ?? throw new TimeEntryNotFoundException();
+        row.EnsureVersion(request.ExpectedVersion);
+
+        var details = await CreateDetailsAsync(
+            person.Id,
+            period,
+            new(
+                request.WorkDate,
+                request.ProjectId,
+                request.ArticleId,
+                request.Hours,
+                request.IsProvisional
+            ),
+            cancellationToken
+        );
+        var report = RestorePeriod(person.Id, period, row);
+        ApplyTransition(() => report.ReviseDraft(entryId, details, CurrentActor()));
+
+        row.Apply(report.Entries.Single());
+        await SaveAsync(cancellationToken);
+
+        return ToOwnEntry(row);
+    }
+
+    public async Task DiscardDraftAsync(
+        DateOnly month,
+        Guid entryId,
+        long expectedVersion,
+        CancellationToken cancellationToken
+    )
+    {
+        var period = ReadMonth(month);
+        var person = await GetLinkedPersonAsync(cancellationToken);
+        // The database cascades removal of unused history. Runtime has no direct history deletion grant.
+        var row =
+            await OwnEntries(person.Id, period.FirstDate)
+                .SingleOrDefaultAsync(entry => entry.Id == entryId, cancellationToken)
+            ?? throw new TimeEntryNotFoundException();
+        row.EnsureVersion(expectedVersion);
+
+        var report = RestorePeriod(person.Id, period, row);
+        ApplyTransition(() => report.DiscardDraft(entryId));
+
+        db.Entries.Remove(row);
+        await SaveAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<TimeEntry>> SubmitEntriesAsync(
+        DateOnly month,
+        TimeEntryBatch request,
+        CancellationToken cancellationToken
+    )
+    {
+        var period = ReadMonth(month);
+        var person = await GetLinkedPersonAsync(cancellationToken);
+        var rows = await LoadSelectedEntriesAsync(
+            person.Id,
+            period.FirstDate,
+            request,
+            cancellationToken
+        );
+        var report = RestorePeriod(person.Id, period, rows);
+        var today = await GetTodayAsync(cancellationToken);
+        var actor = CurrentActor();
+        ApplyTransition(() =>
+            report.SubmitEntries(rows.Select(row => row.Id).ToArray(), today, actor)
+        );
+
+        foreach (
+            var group in rows.GroupBy(row =>
+                (row.Details.WorkDate, row.Details.Attribution.ProjectId)
+            )
+        )
+        {
+            var project = await projects.FindProjectForWorkDateAsync(
+                person.Id,
+                group.Key.WorkDate,
+                group.Key.ProjectId,
+                cancellationToken
+            );
+            if (
+                project is null
+                || group.Any(row =>
+                    !project.Articles.Any(article =>
+                        article.Id == row.Details.Attribution.ArticleId
+                    )
+                )
+            )
+                throw new TimeReportingValidationException(
+                    "time-reporting.entry.attribution-ineligible"
+                );
+        }
+
+        var availableReviewers = (await personnel.ListAsync(cancellationToken))
+            .Where(person => person.UserId is not null && person.IsAvailable)
+            .Select(person => person.Id)
+            .ToHashSet();
+        foreach (var projectId in rows.Select(row => row.Details.Attribution.ProjectId).Distinct())
+        {
+            var reviewers = await projects.FindReviewersAsync(projectId, cancellationToken);
+            if (
+                reviewers is null
+                || !reviewers.ConfiguredPersonIds().Any(availableReviewers.Contains)
+            )
+                throw new TimeReportingValidationException(
+                    "time-reporting.entry.reviewer-required"
+                );
+        }
+
+        await SaveSelectedEntriesAsync(rows, report, cancellationToken);
+        return rows.Select(ToOwnEntry).ToArray();
+    }
+
+    public async Task<IReadOnlyList<TimeEntry>> ConfirmProvisionalWorkAsync(
+        DateOnly month,
+        TimeEntryBatch request,
+        CancellationToken cancellationToken
+    )
+    {
+        var period = ReadMonth(month);
+        var person = await GetLinkedPersonAsync(cancellationToken);
+        var rows = await LoadSelectedEntriesAsync(
+            person.Id,
+            period.FirstDate,
+            request,
+            cancellationToken
+        );
+        var report = RestorePeriod(person.Id, period, rows);
+        var today = await GetTodayAsync(cancellationToken);
+        var actor = CurrentActor();
+        ApplyTransition(() =>
+            report.ConfirmUnchangedProvisionalWork(
+                rows.Select(row => row.Id).ToArray(),
+                today,
+                actor
+            )
+        );
+
+        await SaveSelectedEntriesAsync(rows, report, cancellationToken);
+        return rows.Select(ToOwnEntry).ToArray();
+    }
+
+    private IQueryable<TimeEntryRecord> OwnEntries(Guid personId, DateOnly month) =>
+        db.Entries.Where(entry => entry.PersonId == personId && entry.MonthStart == month);
+
+    private async Task<WorkEntryDetails> CreateDetailsAsync(
+        Guid personId,
+        ReportingMonth month,
+        CreateTimeEntry request,
+        CancellationToken cancellationToken
+    )
+    {
+        if (!month.Contains(request.WorkDate))
+            throw new TimeReportingValidationException("time-reporting.entry.work-date-invalid");
+
+        var project = await projects.FindProjectForWorkDateAsync(
+            personId,
+            request.WorkDate,
+            request.ProjectId,
+            cancellationToken
+        );
+        var article = project?.Articles.SingleOrDefault(item => item.Id == request.ArticleId);
+        if (project is null || article is null)
+            throw new TimeReportingValidationException(
+                "time-reporting.entry.attribution-ineligible"
+            );
+
+        return new(
+            request.WorkDate,
+            new(project.Id, article.Id, project.Name, article.Name),
+            request.Hours,
+            request.IsProvisional
+        );
+    }
+
+    private async Task<TimeEntryRecord[]> LoadSelectedEntriesAsync(
+        Guid personId,
+        DateOnly month,
+        TimeEntryBatch request,
+        CancellationToken cancellationToken
+    )
+    {
+        if (request.Entries is not { Length: > 0 } || request.Entries.Any(entry => entry is null))
+            throw new TimeReportingValidationException("time-reporting.entry.selection-invalid");
+
+        var ids = request.Entries.Select(entry => entry.EntryId).ToArray();
+        if (ids.Distinct().Count() != ids.Length)
+            throw new TimeReportingValidationException("time-reporting.entry.selection-invalid");
+
+        var rows = await OwnEntries(personId, month)
+            .Where(entry => ids.Contains(entry.Id))
+            .Include(entry => entry.History)
+            .ToDictionaryAsync(entry => entry.Id, cancellationToken);
+        if (rows.Count != ids.Length)
+            throw new TimeEntryNotFoundException();
+
+        foreach (var reference in request.Entries)
+            rows[reference.EntryId].EnsureVersion(reference.ExpectedVersion);
+
+        return ids.Select(id => rows[id]).ToArray();
+    }
+
+    private async Task SaveSelectedEntriesAsync(
+        TimeEntryRecord[] rows,
+        PersonReportingMonth report,
+        CancellationToken cancellationToken
+    )
+    {
+        var byId = report.Entries.ToDictionary(entry => entry.Id);
+        foreach (var row in rows)
+            row.Apply(byId[row.Id]);
+
+        await SaveAsync(cancellationToken);
+    }
+}

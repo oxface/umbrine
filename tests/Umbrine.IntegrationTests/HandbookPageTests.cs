@@ -159,6 +159,33 @@ public sealed class HandbookPageTests(FoundationFixture fixture)
     }
 
     [Fact]
+    public async Task Handbook_PagesSharePosition_ListsSortByTitleThenAddress()
+    {
+        var (owner, organization) = await CreateOrganizationAsync();
+        await using var administration = fixture.Services(owner, organization.Id);
+        await GrantAuthorAndPublisherAsync(administration, owner);
+        var author = administration.GetRequiredService<IHandbookAuthoring>();
+        foreach (
+            var page in new[]
+            {
+                new CreateHandbookPage("benefits-z", "Benefits", "Policies", 10, "# Benefits"),
+                new CreateHandbookPage("absences", "Absences", "Policies", 10, "# Absences"),
+                new CreateHandbookPage("benefits-a", "Benefits", "Policies", 10, "# Benefits"),
+                new CreateHandbookPage("first", "Welcome", "Policies", 5, "# Welcome"),
+            }
+        )
+        {
+            var draft = await author.CreateAsync(page, Token);
+            await author.PublishAsync(draft.Slug, draft.Version, Token);
+        }
+
+        string[] expected = ["first", "absences", "benefits-a", "benefits-z"];
+        Assert.Equal(expected, (await author.ListAsync(Token)).Pages.Select(page => page.Slug));
+        var reader = administration.GetRequiredService<IHandbookReader>();
+        Assert.Equal(expected, (await reader.ListAsync(Token)).Select(page => page.Slug));
+    }
+
+    [Fact]
     public async Task Handbook_HttpCrudRequiresCsrf_ReaderGetsOnlyPublishedDocument()
     {
         var subject = Guid.NewGuid().ToString();

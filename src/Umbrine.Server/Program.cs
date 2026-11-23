@@ -10,6 +10,8 @@ using Umbrine.Server.Endpoints.Growth;
 using Umbrine.Server.Endpoints.Handbook;
 using Umbrine.Server.Endpoints.Hiring;
 using Umbrine.Server.Endpoints.Personnel;
+using Umbrine.Server.Endpoints.Projects;
+using Umbrine.Server.Endpoints.TimeReporting;
 using Umbrine.Server.Http;
 using Umbrine.Server.Inference;
 using Umbrine.Server.Testing;
@@ -40,6 +42,8 @@ builder.Services.AddPersonnelHttp(customerConnection);
 builder.Services.AddHiringHttp(customerConnection);
 builder.Services.AddHandbookHttp(customerConnection);
 builder.Services.AddGrowthHttp(customerConnection);
+builder.Services.AddProjectsHttp(customerConnection);
+builder.Services.AddTimeReportingHttp(customerConnection);
 builder.Services.AddExceptionHandler<RequestExceptionHandler>();
 builder.AddCustomerInference(customerConnection);
 
@@ -69,6 +73,8 @@ HiringEndpoints.Map(organizationEndpoints);
 HandbookEndpoints.Map(organizationEndpoints);
 GrowthEndpoints.Map(organizationEndpoints);
 EmployeeEndpoints.Map(organizationEndpoints);
+ProjectsEndpoints.Map(organizationEndpoints);
+TimeReportingEndpoints.Map(organizationEndpoints);
 app.MapBrowserReviewEnvironment();
 
 if (!generatingOpenApi)

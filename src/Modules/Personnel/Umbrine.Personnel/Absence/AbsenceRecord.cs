@@ -4,6 +4,8 @@ namespace Umbrine.Personnel.Absence;
 
 internal sealed class AbsenceRecord
 {
+    internal const int MaxDescriptionLength = 1000;
+
     private AbsenceRecord() { }
 
     public Guid OrganizationId { get; private init; }
@@ -13,6 +15,7 @@ internal sealed class AbsenceRecord
     public AbsenceStatus Status { get; private set; }
     public AbsenceWindow Period { get; private set; } = null!;
     public bool IsPaid { get; private set; }
+    public string? Description { get; private init; }
     private Guid[] ApproverUserIds { get; init; } = [];
     private Guid[] ApprovedUserIds { get; set; } = [];
     public Guid? CoveringUserId { get; private set; }
@@ -30,7 +33,8 @@ internal sealed class AbsenceRecord
         AbsenceWindow period,
         bool isPaid,
         IReadOnlyList<Guid>? approverUserIds,
-        Guid coveringUserId
+        Guid coveringUserId,
+        string? description
     )
     {
         period.RequireEndDate();
@@ -44,6 +48,10 @@ internal sealed class AbsenceRecord
         if (coveringUserId == requesterId)
             throw new PersonnelValidationException("personnel.absence.coverer-invalid");
 
+        var normalizedDescription = description?.Trim();
+        if (normalizedDescription is { Length: > MaxDescriptionLength })
+            throw new PersonnelValidationException("personnel.absence.description-too-long");
+
         return new()
         {
             OrganizationId = organizationId,
@@ -55,6 +63,9 @@ internal sealed class AbsenceRecord
             IsPaid = isPaid,
             ApproverUserIds = approverUserIds.ToArray(),
             CoveringUserId = coveringUserId,
+            Description = string.IsNullOrEmpty(normalizedDescription)
+                ? null
+                : normalizedDescription,
         };
     }
 

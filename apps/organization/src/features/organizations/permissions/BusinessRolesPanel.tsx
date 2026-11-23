@@ -1,7 +1,6 @@
 import { PlusIcon, PencilIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useLocale, useTranslation } from '@umbrine/i18n';
-import { permissionLabel } from '@umbrine/api-client';
 import { Button } from '@umbrine/ui/components/button';
 import { Input } from '@umbrine/ui/components/input';
 import { Badge } from '@umbrine/ui/components/badge';
@@ -11,6 +10,7 @@ import type { Role } from '../api';
 import { RoleMembers } from './RoleMembers';
 import { useBusinessAdministration } from './useBusinessAdministration';
 import { BusinessRoleEditor } from './BusinessRoleEditor';
+import { BusinessPermissionGroups } from './BusinessPermissionGroups';
 
 export function BusinessRolesPanel({ organizationSlug }: { organizationSlug: string }) {
   const { t } = useTranslation('organization');
@@ -46,7 +46,7 @@ export function BusinessRolesPanel({ organizationSlug }: { organizationSlug: str
             </CardContent>
           </Card>
         ) : (
-          <div className="grid items-start gap-5 lg:grid-cols-[minmax(14rem,1fr)_minmax(0,2fr)]">
+          <div className="grid items-start gap-5 lg:grid-cols-[minmax(13rem,1fr)_minmax(0,3fr)]">
             <div className="min-w-0 space-y-3">
               <Input
                 aria-label={t(($) => $['roles.search'])}
@@ -91,18 +91,15 @@ export function BusinessRolesPanel({ organizationSlug }: { organizationSlug: str
                   <CardDescription>{t(($) => $['roles.effectiveDescription'])}</CardDescription>
                 </CardHeader>
                 <CardContent className="flex flex-col gap-6">
-                  <div className="flex flex-wrap gap-2">
-                    {role.permissions.map((key) => (
-                      <Badge key={key} variant="secondary" className="max-w-full whitespace-normal">
-                        {permissionLabel(key, locale)}
-                      </Badge>
-                    ))}
-                    {role.permissions.length === 0 && (
-                      <p className="m-0 text-sm text-muted-foreground">
-                        {t(($) => $['roles.noPermissions'])}
-                      </p>
-                    )}
-                  </div>
+                  {role.permissions.length ? (
+                    <BusinessPermissionGroups
+                      permissions={role.permissions.map((key) => ({ key }))}
+                    />
+                  ) : (
+                    <p className="m-0 text-sm text-muted-foreground">
+                      {t(($) => $['roles.noPermissions'])}
+                    </p>
+                  )}
                   <RoleMembers
                     key={role.id}
                     organizationSlug={organizationSlug}

@@ -16,7 +16,7 @@ internal sealed partial class PersonnelAbsences(
     IOrganizationAccess organizations,
     IActorContextAccessor actors,
     TimeProvider clock
-) : IPersonnelAbsences
+) : IPersonnelAbsences, ILeaveInbox
 {
     private Guid UserId =>
         actors.Current.RequireIdentifiedActor() is { Kind: ActorKind.Human } actor
@@ -37,9 +37,17 @@ internal sealed partial class PersonnelAbsences(
         if (!CanWorkFor(person, grants))
             throw new AbsenceNotFoundException();
 
+        return await ListForPersonAsync(person.Id, cancellationToken);
+    }
+
+    private async Task<AbsenceDetail[]> ListForPersonAsync(
+        Guid personId,
+        CancellationToken cancellationToken
+    )
+    {
         var rows = await db
             .Absences.AsNoTracking()
-            .Where(row => row.PersonId == person.Id)
+            .Where(row => row.PersonId == personId)
             .OrderByDescending(row => row.Period.StartOn)
             .ThenBy(row => row.Id)
             .ToArrayAsync(cancellationToken);
@@ -122,7 +130,8 @@ internal sealed partial class PersonnelAbsences(
             row.Approvals.ToArray(),
             row.CoveringUserId,
             row.CoverageDecision,
-            row.Version
+            row.Version,
+            row.Description
         );
 
     private async Task<AbsenceDetail> SaveAsync(
@@ -133,6 +142,8 @@ internal sealed partial class PersonnelAbsences(
     {
         var now = clock.GetUtcNow();
         var detail = ToDetail(row);
+
+        // Keep private free text on the access-checked absence record.
         new EfAudit<PersonnelDbContext>(db).Stage(
             new AuditEntry(
                 Guid.CreateVersion7(now),
@@ -144,7 +155,7 @@ internal sealed partial class PersonnelAbsences(
                 row.Id.ToString("D"),
                 "accepted",
                 1,
-                JsonSerializer.SerializeToElement(detail),
+                JsonSerializer.SerializeToElement(detail with { Description = null }),
                 tenantKey: row.OrganizationId.ToString("D")
             )
         );

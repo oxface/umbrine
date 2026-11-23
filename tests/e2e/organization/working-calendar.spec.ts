@@ -38,9 +38,21 @@ test('an administrator saves the working calendar and recovers from a stale edit
   const addHoliday = page.getByRole('button', { name: 'Add holiday', exact: true });
   for (const date of ['2026-12-25', '2027-01-01', '2027-01-07']) {
     await holidayDate.fill(date);
+    if (date === '2027-01-01')
+      await page.getByLabel('Holiday name (optional)', { exact: true }).fill("New Year's Day");
     await addHoliday.click();
   }
   await page.getByRole('button', { name: 'Remove January 7, 2027', exact: true }).click();
+  await page.getByRole('button', { name: 'Edit January 1, 2027', exact: true }).click();
+  await page.getByRole('button', { name: 'Use next working day', exact: true }).click();
+  await expect(page.getByLabel('Observed day off', { exact: true })).toHaveValue('2027-01-04');
+  await page.getByText('Copy holidays between years', { exact: true }).click();
+  await page.getByRole('button', { name: 'Preview dates', exact: true }).click();
+  const destination = page.getByLabel('Destination date for January 1, 2027', { exact: true });
+  await expect(destination).toHaveValue('2028-01-01');
+  await destination.fill('2028-01-02');
+  await page.screenshot({ path: testInfo.outputPath('copy-holiday-preview.png'), fullPage: true });
+  await page.getByRole('button', { name: 'Copy selected holidays', exact: true }).click();
   await saveCalendar.click();
   await expect(page.getByText('Calendar saved.', { exact: true })).toBeVisible();
   await page.screenshot({
@@ -57,6 +69,9 @@ test('an administrator saves the working calendar and recovers from a stale edit
   await expect(page.getByText('December 25, 2026', { exact: true })).toBeVisible();
   await expect(page.getByText('January 1, 2027', { exact: true })).toBeVisible();
   await expect(page.getByText('January 7, 2027', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('January 2, 2028', { exact: true })).toBeVisible();
+  await expect(page.getByText('Observed on January 4, 2027', { exact: true })).toBeVisible();
+  await expect(page.getByText("New Year's Day", { exact: true })).toHaveCount(2);
 
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(saveCalendar).toBeVisible();

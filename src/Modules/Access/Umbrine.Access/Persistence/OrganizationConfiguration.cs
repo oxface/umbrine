@@ -1,5 +1,8 @@
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Umbrine.Access.Contracts;
 
 namespace Umbrine.Access.Persistence;
 
@@ -15,7 +18,24 @@ internal sealed class OrganizationConfiguration : IEntityTypeConfiguration<Organ
         builder.HasIndex(x => x.Slug).IsUnique().HasDatabaseName("ux_organizations_slug");
         builder.Property(x => x.TimeZoneId).HasMaxLength(100).HasDefaultValue("UTC");
         builder.Property<int[]>("WorkingDayNumbers").HasDefaultValueSql("ARRAY[1, 2, 3, 4, 5]");
-        builder.Property<DateOnly[]>("Holidays").HasDefaultValueSql("ARRAY[]::date[]");
+        builder
+            .Property<CalendarHoliday[]>("Holidays")
+            .HasConversion(
+                holidays => JsonSerializer.Serialize(holidays, (JsonSerializerOptions?)null),
+                json =>
+                    JsonSerializer.Deserialize<CalendarHoliday[]>(
+                        json,
+                        (JsonSerializerOptions?)null
+                    )!,
+                new ValueComparer<CalendarHoliday[]>(
+                    (first, second) => first!.SequenceEqual(second!),
+                    holidays =>
+                        holidays.Aggregate(0, (hash, holiday) => HashCode.Combine(hash, holiday)),
+                    holidays => holidays.ToArray()
+                )
+            )
+            .HasColumnType("jsonb")
+            .HasDefaultValueSql("'[]'::jsonb");
         builder.Property(x => x.Version).IsConcurrencyToken();
     }
 }

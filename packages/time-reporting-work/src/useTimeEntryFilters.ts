@@ -1,0 +1,104 @@
+import { useState } from 'react';
+import { useLocale } from '@umbrine/i18n';
+import type { ReportingPeriod, ReportingPeriodDates, TimeEntry } from './api';
+import {
+  reportingMonthsInRange,
+  reportingMonthRange,
+  type ReportingDateRange,
+  type ReportingSpan,
+  weekContaining,
+  workDateInReportingMonth,
+} from './reporting-dates';
+import { useReportingEntries } from './useTimeReporting';
+
+const all = '';
+
+type FilterOption = { value: string; label: string };
+
+export function useTimeEntryFilters({
+  organizationSlug,
+  period,
+  own,
+}: { organizationSlug: string } & (
+  { period: ReportingPeriod; own: true } | { period: ReportingPeriodDates; own: false }
+)) {
+  const locale = useLocale();
+  const [span, setSpan] = useState<ReportingSpan>('month');
+  const [weekDate, setWeekDate] = useState(workDateInReportingMonth(period.month, period.today));
+  const [custom, setCustom] = useState<ReportingDateRange>();
+  const [projectId, setProjectId] = useState(all);
+  const [articleId, setArticleId] = useState(all);
+
+  const monthRange = reportingMonthRange(period.month);
+  const range =
+    span === 'custom'
+      ? (custom ?? monthRange)
+      : span === 'week'
+        ? weekContaining(weekDate)
+        : monthRange;
+  const months = reportingMonthsInRange(range);
+  const result = useReportingEntries(organizationSlug, months, own ? period : undefined);
+  const byDate = (result.data ?? [])
+    .filter((entry) => entry.workDate >= range.from && entry.workDate <= range.to)
+    .sort(
+      (left, right) =>
+        left.workDate.localeCompare(right.workDate) || left.id.localeCompare(right.id),
+    );
+  const projectEntries = byDate.filter((entry) => !projectId || entry.projectId === projectId);
+
+  return {
+    result: {
+      ...result,
+      data: result.data
+        ? {
+            unfiltered: result.data,
+            entries: projectEntries.filter((entry) => !articleId || entry.articleId === articleId),
+          }
+        : undefined,
+    },
+    span,
+    range,
+    weekDate,
+    projectId,
+    articleId,
+    projectOptions: entryOptions(
+      byDate,
+      (entry) => entry.projectId,
+      (entry) => entry.projectName,
+      locale,
+    ),
+    articleOptions: entryOptions(
+      projectEntries,
+      (entry) => entry.articleId,
+      (entry) => (projectId ? entry.articleName : `${entry.articleName} · ${entry.projectName}`),
+      locale,
+    ),
+    updateSpan: setSpan,
+    updateWeekDate: setWeekDate,
+    updateRange: setCustom,
+    updateProject: (next: string) => {
+      setProjectId(next);
+      setArticleId(all);
+    },
+    updateArticle: setArticleId,
+    clear: () => {
+      setSpan('month');
+      setWeekDate(workDateInReportingMonth(period.month, period.today));
+      setCustom(undefined);
+      setProjectId(all);
+      setArticleId(all);
+    },
+  };
+}
+
+function entryOptions(
+  entries: TimeEntry[],
+  key: (entry: TimeEntry) => string,
+  label: (entry: TimeEntry) => string,
+  locale: string,
+): FilterOption[] {
+  const names = new Map(entries.map((entry) => [key(entry), label(entry)]));
+  return Array.from(names, ([value, label]) => ({ value, label })).sort((left, right) =>
+    left.label.localeCompare(right.label, locale),
+  );
+}

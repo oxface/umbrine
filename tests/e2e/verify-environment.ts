@@ -5,6 +5,7 @@ import {
   hiringOrigin,
   growthOrigin,
   employeeOrigin,
+  projectsOrigin,
   operatorOrigin,
   servedPortals,
 } from './environment';
@@ -22,6 +23,7 @@ export default async function verifyEnvironment(config: FullConfig) {
       hiring: hiringOrigin,
       growth: growthOrigin,
       employee: employeeOrigin,
+      projects: projectsOrigin,
       operator: operatorOrigin,
     })) {
       if (!servedPortals.has(portal)) continue;

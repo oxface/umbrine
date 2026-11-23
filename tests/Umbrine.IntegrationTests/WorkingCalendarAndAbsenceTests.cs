@@ -34,7 +34,7 @@ public sealed class WorkingCalendarAndAbsenceTests(FoundationFixture fixture)
             ],
             initial.WorkingDays
         );
-        var holiday = new DateOnly(2027, 1, 1);
+        var holiday = new CalendarHoliday(new(2027, 1, 1), " New Year's Day ", new(2027, 1, 4));
         var update = new SaveWorkingCalendar(
             "Europe/Warsaw",
             [DayOfWeek.Wednesday, DayOfWeek.Monday],
@@ -47,12 +47,25 @@ public sealed class WorkingCalendarAndAbsenceTests(FoundationFixture fixture)
         await Assert.ThrowsAsync<AccessValidationException>(() =>
             access.SaveWorkingCalendarAsync(update with { TimeZoneId = "Bad/TimeZone" }, Token)
         );
+        var invalidObservation = await Assert.ThrowsAsync<AccessValidationException>(() =>
+            access.SaveWorkingCalendarAsync(
+                update with
+                {
+                    Holidays = [holiday with { ObservedOn = new(2027, 1, 2) }],
+                },
+                Token
+            )
+        );
+        Assert.Equal(
+            "organization.working-calendar.observed-date-invalid",
+            invalidObservation.Code
+        );
         var saved = await access.SaveWorkingCalendarAsync(update, Token);
         Assert.Equal(initial.Version + 1, saved.Version);
         var readBack = await reader.GetWorkingCalendarAsync(Token);
         Assert.Equal("Europe/Warsaw", readBack.TimeZoneId);
         Assert.Equal([DayOfWeek.Monday, DayOfWeek.Wednesday], readBack.WorkingDays);
-        Assert.Equal(holiday, Assert.Single(readBack.Holidays));
+        Assert.Equal(holiday with { Name = "New Year's Day" }, Assert.Single(readBack.Holidays));
         var unchanged = await access.SaveWorkingCalendarAsync(
             update with
             {
@@ -67,7 +80,7 @@ public sealed class WorkingCalendarAndAbsenceTests(FoundationFixture fixture)
         );
         Assert.Contains(
             await access.GetHistoryAsync(Token),
-            entry => entry.Details is OrganizationWorkingCalendarChangedV1
+            entry => entry.Details is OrganizationWorkingCalendarChangedV2
         );
     }
 
@@ -88,24 +101,92 @@ public sealed class WorkingCalendarAndAbsenceTests(FoundationFixture fixture)
         await using var admin = fixture.Services(owner, organization);
         var grants = admin.GetRequiredService<IBusinessPermissions>();
         await grants.ChangeAsync(approver, new(AbsencePermissions.Approve, true, 0), Token);
-        await grants.ChangeAsync(secondApprover, new(AbsencePermissions.Approve, true, 0), Token);
+        var roles = admin.GetRequiredService<IBusinessRoles>();
+        var role = await roles.CreateAsync(
+            new("Leave approver", [AbsencePermissions.Approve]),
+            Token
+        );
+        await roles.ChangeMemberAsync(role.Slug, secondApprover, new(true, 0), Token);
         await using var employeeScope = fixture.Services(employee, organization);
+        var employeeAbsences = employeeScope.GetRequiredService<IPersonnelAbsences>();
+        var options = await employeeAbsences.GetRequestOptionsAsync(Token);
+        Assert.Equal(
+            new[] { approver, secondApprover }.Order(),
+            options.Approvers.Select(option => option.UserId).Order()
+        );
+        Assert.Contains(options.Coverers, option => option.UserId == coverer);
+        Assert.DoesNotContain(options.Coverers, option => option.UserId == employee);
+
         var period = isPaid
             ? new AbsencePeriod(new(2035, 4, 3), new(2035, 4, 7), null)
             : new AbsencePeriod(new(2035, 4, 3), new(2035, 4, 3), 2.5m);
-        var leave = await employeeScope
-            .GetRequiredService<IPersonnelAbsences>()
-            .RequestLeaveAsync(
+        const string handover = "Cover the on-call handover while I am out.";
+        var description = isPaid ? handover : null;
+        var request = new RequestLeave(
+            period,
+            isPaid,
+            [approver, secondApprover],
+            coverer,
+            $"  {description}  "
+        );
+        var longDescription = await Assert.ThrowsAsync<PersonnelValidationException>(() =>
+            employeeAbsences.RequestLeaveAsync(
                 person.Slug,
-                new(period, isPaid, [approver, secondApprover], coverer),
+                request with
+                {
+                    Description = new string('x', 1001),
+                },
                 Token
-            );
+            )
+        );
+        Assert.Equal("personnel.absence.description-too-long", longDescription.Code);
+
+        var leave = await employeeAbsences.RequestLeaveAsync(person.Slug, request, Token);
         Assert.Equal(AbsenceStatus.Pending, leave.Status);
+        Assert.Equal(description, leave.Description);
+        var myLeave = await employeeAbsences.GetWorkspaceAsync(Token);
+        Assert.Equal(person.Slug, myLeave.PersonSlug);
+        var ownAbsence = Assert.Single(myLeave.Own);
+        Assert.Equal(leave.Id, ownAbsence.Id);
+        Assert.Equal(description, ownAbsence.Description);
+        var administratorAbsences = admin.GetRequiredService<IPersonnelAbsences>();
+        await Assert.ThrowsAsync<AbsenceNotFoundException>(() =>
+            administratorAbsences.GetAsync(leave.Id, Token)
+        );
+        Assert.Empty((await administratorAbsences.GetWorkspaceAsync(Token)).Assigned);
+        var leaveEvents = await admin
+            .GetRequiredService<PersonnelDbContext>()
+            .Set<AuditRecord>()
+            .Where(entry =>
+                entry.Action == "absence.leave-requested"
+                && entry.SubjectKey == leave.Id.ToString("D")
+            )
+            .ToArrayAsync(Token);
+        Assert.False(Assert.Single(leaveEvents).Details.TryGetProperty("Description", out _));
+        Assert.Empty(myLeave.Assigned);
+        Assert.Contains(myLeave.Participants, participant => participant.UserId == coverer);
+
         await using var covererScope = fixture.Services(coverer, organization);
-        var declined = await covererScope
-            .GetRequiredService<IPersonnelAbsences>()
-            .DecideCoverageAsync(leave.Id, new(AbsenceDecision.Declined, leave.Version), Token);
+        var coverage = covererScope.GetRequiredService<IPersonnelAbsences>();
+        var covererWorkspace = await coverage.GetWorkspaceAsync(Token);
+        Assert.Null(covererWorkspace.PersonSlug);
+        Assert.Empty(covererWorkspace.Own);
+        var assignedCoverage = Assert.Single(covererWorkspace.Assigned);
+        Assert.Equal(leave.Id, assignedCoverage.Absence.Id);
+        Assert.Equal(description, assignedCoverage.Absence.Description);
+        Assert.True(assignedCoverage.CanCover);
+        Assert.False(assignedCoverage.CanApprove);
+        await Assert.ThrowsAsync<AbsenceNotFoundException>(() =>
+            coverage.GetRequestOptionsAsync(Token)
+        );
+
+        var declined = await coverage.DecideCoverageAsync(
+            leave.Id,
+            new(AbsenceDecision.Declined, leave.Version),
+            Token
+        );
         Assert.Equal(AbsenceStatus.Pending, declined.Status);
+        Assert.Empty((await coverage.GetWorkspaceAsync(Token)).Assigned);
         await using var coordinatorScope = fixture.Services(employee, organization);
         var reassigned = await coordinatorScope
             .GetRequiredService<IPersonnelAbsences>()
@@ -121,6 +202,12 @@ public sealed class WorkingCalendarAndAbsenceTests(FoundationFixture fixture)
         Assert.Equal(AbsenceStatus.Pending, covered.Status);
         await using var approverScope = fixture.Services(approver, organization);
         var decisions = approverScope.GetRequiredService<IPersonnelAbsences>();
+        var assignedApproval = Assert.Single((await decisions.GetWorkspaceAsync(Token)).Assigned);
+        Assert.Equal(leave.Id, assignedApproval.Absence.Id);
+        Assert.Equal(description, assignedApproval.Absence.Description);
+        Assert.True(assignedApproval.CanApprove);
+        Assert.False(assignedApproval.CanCover);
+
         await Assert.ThrowsAsync<PersonnelConflictException>(() =>
             decisions.DecideLeaveAsync(
                 leave.Id,
@@ -135,6 +222,7 @@ public sealed class WorkingCalendarAndAbsenceTests(FoundationFixture fixture)
         );
         Assert.Equal(AbsenceStatus.Pending, firstApproval.Status);
         Assert.Equal(approver, Assert.Single(firstApproval.ApprovedUserIds));
+        Assert.Empty((await decisions.GetWorkspaceAsync(Token)).Assigned);
         await using var secondScope = fixture.Services(secondApprover, organization);
         var confirmed = await secondScope
             .GetRequiredService<IPersonnelAbsences>()
@@ -148,6 +236,7 @@ public sealed class WorkingCalendarAndAbsenceTests(FoundationFixture fixture)
         Assert.Equal(AbsenceKind.Leave, confirmed.Kind);
         Assert.Equal(isPaid, confirmed.IsPaid);
         Assert.Equal(period, confirmed.Period);
+        Assert.Equal(description, confirmed.Description);
 
         await using var freshEmployee = fixture.Services(employee, organization);
         var cancelled = await freshEmployee
@@ -174,6 +263,7 @@ public sealed class WorkingCalendarAndAbsenceTests(FoundationFixture fixture)
             Token
         );
         Assert.Equal(AbsenceStatus.Reported, report.Status);
+        Assert.Null(report.Description);
         Assert.Null(report.Period.EndOn);
 
         var changed = await absences.CorrectSicknessAsync(
@@ -185,9 +275,14 @@ public sealed class WorkingCalendarAndAbsenceTests(FoundationFixture fixture)
         Assert.False(changed.IsPaid);
 
         await using var admin = fixture.Services(owner, organization);
+        var administratorAbsences = admin.GetRequiredService<IPersonnelAbsences>();
         await Assert.ThrowsAsync<AbsenceNotFoundException>(() =>
-            admin.GetRequiredService<IPersonnelAbsences>().GetAsync(report.Id, Token)
+            administratorAbsences.GetAsync(report.Id, Token)
         );
+        var administratorWorkspace = await administratorAbsences.GetWorkspaceAsync(Token);
+        Assert.Empty(administratorWorkspace.Own);
+        Assert.Empty(administratorWorkspace.Assigned);
+        Assert.Empty(administratorWorkspace.Participants);
         var (_, otherOrganization) = await CreateOrganizationAsync(employee);
         await using var other = fixture.Services(employee, otherOrganization);
         await Assert.ThrowsAsync<AbsenceNotFoundException>(() =>

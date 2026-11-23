@@ -1,0 +1,119 @@
+using Umbrine.Projects.Contracts;
+
+namespace Umbrine.Projects.Catalogue;
+
+internal sealed class ProjectDefinition
+{
+    private ProjectDefinition() { }
+
+    public Guid OrganizationId { get; private init; }
+    public Guid Id { get; private init; }
+    public string Name { get; private set; } = "";
+    public Guid? CustomerAccountId { get; private init; }
+    public Guid? TimeReportReviewerPersonId { get; private set; }
+    public Guid? TimeReportSubstituteReviewerPersonId { get; private set; }
+    public long ArticlesRevision { get; private set; }
+
+    private readonly List<ReportingArticle> articles = [];
+    public IReadOnlyList<ReportingArticle> Articles => articles.AsReadOnly();
+
+    internal static ProjectDefinition Create(
+        Guid organizationId,
+        Guid id,
+        string? name,
+        Guid? customerAccountId
+    ) =>
+        new()
+        {
+            OrganizationId = organizationId,
+            Id = id,
+            Name = ProjectLabels.Require(name, "projects.project.name-invalid"),
+            CustomerAccountId = customerAccountId,
+        };
+
+    internal bool Rename(string name, string expectedName)
+    {
+        var next = ProjectLabels.Require(name, "projects.project.name-invalid");
+        if (Name == next)
+            return false;
+
+        if (Name != expectedName)
+            throw new ProjectNameConflictException();
+
+        Name = next;
+        return true;
+    }
+
+    internal ReportingArticle AddArticle(string name)
+    {
+        var label = ProjectLabels.Require(name, "projects.article.name-invalid");
+        EnsureUniqueArticleName(label);
+
+        var article = ReportingArticle.Create(OrganizationId, Id, label);
+        articles.Add(article);
+        ArticlesRevision++;
+        return article;
+    }
+
+    internal (ReportingArticle Article, bool Changed) RenameArticle(
+        Guid articleId,
+        string name,
+        string expectedName
+    )
+    {
+        var article =
+            articles.SingleOrDefault(item => item.Id == articleId)
+            ?? throw new ProjectNotFoundException();
+        var next = ProjectLabels.Require(name, "projects.article.name-invalid");
+        if (article.Name == next)
+            return (article, false);
+
+        if (article.Name != expectedName)
+            throw new ProjectArticleConflictException();
+
+        EnsureUniqueArticleName(next, articleId);
+        article.Rename(next);
+        ArticlesRevision++;
+        return (article, true);
+    }
+
+    internal ProjectTimeReportReviewer Reviewers() =>
+        new(TimeReportReviewerPersonId, TimeReportSubstituteReviewerPersonId);
+
+    internal bool ConfigureTimeReportReviewers(
+        ProjectTimeReportReviewer next,
+        ProjectTimeReportReviewer expected
+    )
+    {
+        if (next.SubstitutePersonId is { } substitute)
+        {
+            if (next.PersonId is null)
+                throw new ProjectValidationException("projects.reviewer.primary-required");
+
+            if (next.PersonId == substitute)
+                throw new ProjectValidationException("projects.reviewer.duplicate");
+        }
+
+        var current = Reviewers();
+        if (current == next)
+            return false;
+
+        if (current != expected)
+            throw new ProjectReviewerConflictException();
+
+        TimeReportReviewerPersonId = next.PersonId;
+        TimeReportSubstituteReviewerPersonId = next.SubstitutePersonId;
+        return true;
+    }
+
+    private void EnsureUniqueArticleName(string name, Guid? exceptArticleId = null)
+    {
+        if (
+            articles.Any(article =>
+                article.Id != exceptArticleId
+                && StringComparer.OrdinalIgnoreCase.Equals(article.Name, name)
+            )
+        )
+            throw new ProjectValidationException("projects.article.duplicate-name");
+    }
+}

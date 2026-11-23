@@ -1,13 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
-import { CalendarDaysIcon, GlobeIcon } from 'lucide-react';
+import { GlobeIcon } from 'lucide-react';
 import { useAccount } from '@umbrine/auth';
 import { useLocale, useTranslation } from '@umbrine/i18n';
 import { Button } from '@umbrine/ui/components/button';
+import { PageLayout } from '@umbrine/ui/components/page-layout';
 import { QueryContent } from '@umbrine/ui/components/query-content';
 import { loadWorkingCalendar, type WorkingCalendar } from './api';
 import { CalendarMonth, dayStyles } from './CalendarMonth';
 import { calendarMonths, organizationYear, type CalendarDayKind } from './calendar-year';
+import './calendar-colors.css';
 
 export function YearCalendarView({
   organizationSlug,
@@ -27,15 +28,7 @@ export function YearCalendarView({
   });
 
   return (
-    <div className="space-y-5">
-      <Link
-        to="/organizations/$organizationSlug/handbook"
-        params={{ organizationSlug }}
-        className="flex w-fit items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground"
-      >
-        <CalendarDaysIcon className="size-4" aria-hidden="true" />
-        {t(($) => $['handbook.title'])}
-      </Link>
+    <PageLayout>
       <h1 className="m-0">{t(($) => $['handbook.calendar.title'])}</h1>
       <QueryContent state={calendar} loading={t(($) => $['handbook.calendar.loading'])}>
         {(data) => (
@@ -46,7 +39,7 @@ export function YearCalendarView({
           />
         )}
       </QueryContent>
-    </div>
+    </PageLayout>
   );
 }
 
@@ -64,11 +57,23 @@ function SavedYearCalendar({
   const currentYear = organizationYear(calendar.timeZoneId);
   const year = requestedYear === currentYear + 1 ? requestedYear : currentYear;
   const years = [currentYear, currentYear + 1];
-  const kinds: CalendarDayKind[] = ['working', 'off', 'holiday'];
+  const months = calendarMonths(year, calendar.workingDays, calendar.holidays);
+  const namedHolidays = months
+    .flatMap((month) => month.weeks.flat())
+    .flatMap((day) => (day?.holidayName ? [day] : []));
+  const kinds: CalendarDayKind[] = [
+    'working',
+    'off',
+    'holiday',
+    'holidayOnDayOff',
+    'observedHoliday',
+  ];
   const labels = {
     working: t(($) => $['handbook.calendar.workingDay']),
     off: t(($) => $['handbook.calendar.dayOff']),
     holiday: t(($) => $['handbook.calendar.holiday']),
+    holidayOnDayOff: t(($) => $['handbook.calendar.holidayOnDayOff']),
+    observedHoliday: t(($) => $['handbook.calendar.observedHoliday']),
   };
   const dateOptions = { timeZone: 'UTC', calendar: 'gregory' };
   const monthFormat = new Intl.DateTimeFormat(locale, { ...dateOptions, month: 'long' });
@@ -78,11 +83,13 @@ function SavedYearCalendar({
     ...dateOptions,
     weekday: 'short',
   });
-  const hasHolidays = calendar.holidays.some((date) => date.startsWith(`${year}-`));
+  const hasHolidays = calendar.holidays.some(
+    ({ date, observedOn }) => date.startsWith(`${year}-`) || observedOn?.startsWith(`${year}-`),
+  );
 
   return (
     <section
-      className="space-y-4"
+      className="handbook-calendar space-y-4"
       aria-label={t(($) => $['handbook.calendar.calendarYear'], { year })}
     >
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -116,10 +123,7 @@ function SavedYearCalendar({
         >
           {kinds.map((kind) => (
             <li key={kind} className="inline-flex items-center gap-2">
-              <span
-                aria-hidden="true"
-                className={`size-4 rounded border border-border ${dayStyles[kind]}`}
-              />
+              <span aria-hidden="true" className={`size-4 rounded ${dayStyles[kind]}`} />
               {labels[kind]}
             </li>
           ))}
@@ -130,8 +134,8 @@ function SavedYearCalendar({
           </p>
         )}
       </div>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        {calendarMonths(year, calendar.workingDays, calendar.holidays).map((month) => (
+      <div className="grid gap-3 @min-[30rem]:grid-cols-2 @min-[45rem]:grid-cols-3 @min-[60rem]:grid-cols-4">
+        {months.map((month) => (
           <CalendarMonth
             key={month.first.toISOString()}
             month={month}
@@ -143,6 +147,19 @@ function SavedYearCalendar({
           />
         ))}
       </div>
+      {namedHolidays.length > 0 && (
+        <ul className="m-0 list-none divide-y divide-border rounded-xl border border-border bg-card p-0 text-sm">
+          {namedHolidays.map((day) => (
+            <li key={day.key} className="flex flex-wrap gap-x-3 gap-y-1 px-4 py-2">
+              <time dateTime={day.key} className="font-medium">
+                {dayFormat.format(day.date)}
+              </time>
+              <span>{day.holidayName}</span>
+              <span className="text-muted-foreground">{labels[day.kind]}</span>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }

@@ -1,11 +1,11 @@
 import { queryOptions, useQuery, type QueryClient } from '@tanstack/react-query';
-import { client, createCsrfMiddleware, unwrap } from '@umbrine/api-client';
+import { client, createCsrfMiddleware } from '@umbrine/api-client';
 
 export function sessionQueryOptions() {
   return queryOptions({
     meta: { errorDisplay: 'inline' },
     queryKey: ['session'],
-    queryFn: ({ signal }) => unwrap(client.GET('/api/session', { signal })),
+    queryFn: ({ signal }) => client.GET('/api/session', { signal }),
     staleTime: 60_000,
     retry: false,
   });

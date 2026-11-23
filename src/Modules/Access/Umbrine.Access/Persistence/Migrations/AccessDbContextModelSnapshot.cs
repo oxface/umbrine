@@ -486,11 +486,11 @@ namespace Umbrine.Access.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
-                    b.PrimitiveCollection<DateOnly[]>("Holidays")
+                    b.Property<string>("Holidays")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("date[]")
-                        .HasDefaultValueSql("ARRAY[]::date[]");
+                        .HasColumnType("jsonb")
+                        .HasDefaultValueSql("'[]'::jsonb");
 
                     b.Property<string>("Name")
                         .IsRequired()

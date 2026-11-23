@@ -1,6 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { operatorClient as client } from '@umbrine/api-client/operator';
-import { unwrap } from '@umbrine/api-client';
 import type { components } from '@umbrine/api-client/operator-schema';
 import { useStaffSession } from '@umbrine/auth/staff';
 export type AllowanceOverview = components['schemas']['AllowanceOverview'];
@@ -15,9 +14,7 @@ export function useAllowance(
     queryKey: ['operations-organization', slug],
     enabled: slug !== undefined,
     queryFn: () =>
-      unwrap(
-        client.GET('/api/operations/organizations/{slug}', { params: { path: { slug: slug! } } }),
-      ),
+      client.GET('/api/operations/organizations/{slug}', { params: { path: { slug: slug! } } }),
     meta: { errorDisplay: 'inline' },
   });
   const key = ['allowance', slug ?? 'installation'];
@@ -27,12 +24,10 @@ export function useAllowance(
     refetchOnReconnect: false,
     queryFn: () =>
       slug
-        ? unwrap(
-            client.GET('/api/operations/organizations/{slug}/allowance', {
-              params: { path: { slug } },
-            }),
-          )
-        : unwrap(client.GET('/api/operations/installation')),
+        ? client.GET('/api/operations/organizations/{slug}/allowance', {
+            params: { path: { slug } },
+          })
+        : client.GET('/api/operations/installation'),
     meta: { errorDisplay: 'inline' },
   });
   const history = useQuery({
@@ -40,28 +35,22 @@ export function useAllowance(
     queryKey: [...key, 'history', page],
     queryFn: () =>
       slug
-        ? unwrap(
-            client.GET('/api/operations/organizations/{slug}/allowance/history', {
-              params: { path: { slug }, query: page },
-            }),
-          )
-        : unwrap(client.GET('/api/operations/installation/history', { params: { query: page } })),
+        ? client.GET('/api/operations/organizations/{slug}/allowance/history', {
+            params: { path: { slug }, query: page },
+          })
+        : client.GET('/api/operations/installation/history', { params: { query: page } }),
     meta: { errorDisplay: 'inline' },
   });
   const change = useMutation({
     mutationFn: (body: components['schemas']['ChangeAllowance']) =>
       slug
-        ? unwrap(
-            client.PUT('/api/operations/organizations/{slug}/allowance', {
-              params: { path: { slug } },
-              body,
-            }),
-          )
-        : unwrap(
-            client.PUT('/api/operations/installation', {
-              body,
-            }),
-          ),
+        ? client.PUT('/api/operations/organizations/{slug}/allowance', {
+            params: { path: { slug } },
+            body,
+          })
+        : client.PUT('/api/operations/installation', {
+            body,
+          }),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: key });
     },

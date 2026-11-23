@@ -1,0 +1,82 @@
+using Gloaming.Auditing.EntityFrameworkCore;
+using Gloaming.Persistence.EntityFrameworkCore;
+using Gloaming.Tenancy;
+using Microsoft.EntityFrameworkCore;
+using Umbrine.Projects.Assignments;
+using Umbrine.Projects.Catalogue;
+
+namespace Umbrine.Projects.Persistence;
+
+public sealed class ProjectsDbContext(
+    DbContextOptions<ProjectsDbContext> options,
+    ITenantContextAccessor tenants
+) : DbContext(options)
+{
+    internal const string Schema = "projects";
+    internal Guid OrganizationId => Guid.Parse(OrganizationKey);
+    private string OrganizationKey => tenants.Current.RequireTenant().Value;
+
+    internal DbSet<CustomerAccountRecord> CustomerAccounts => Set<CustomerAccountRecord>();
+    internal DbSet<ProjectDefinition> Projects => Set<ProjectDefinition>();
+    internal DbSet<ReportingArticle> Articles => Set<ReportingArticle>();
+    internal DbSet<Assignment> Assignments => Set<Assignment>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.HasDefaultSchema(Schema);
+
+        modelBuilder.ApplyConfiguration(new CustomerAccountConfiguration());
+        modelBuilder.ApplyConfiguration(new ProjectConfiguration());
+        modelBuilder.ApplyConfiguration(new ReportingArticleConfiguration());
+        modelBuilder.ApplyConfiguration(new AssignmentConfiguration());
+        modelBuilder
+            .Entity<CustomerAccountRecord>()
+            .HasTenantOwnership(
+                account => account.OrganizationId,
+                () => OrganizationId,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<ProjectDefinition>()
+            .HasTenantOwnership(
+                project => project.OrganizationId,
+                () => OrganizationId,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<ReportingArticle>()
+            .HasTenantOwnership(
+                article => article.OrganizationId,
+                () => OrganizationId,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<Assignment>()
+            .HasTenantOwnership(
+                assignment => assignment.OrganizationId,
+                () => OrganizationId,
+                "OrganizationScope"
+            );
+
+        var history = modelBuilder.ConfigureAudit(Schema, "history");
+        history.Property(x => x.Details).HasColumnType("jsonb");
+        history.HasQueryFilter(x => x.TenantKey == OrganizationKey);
+    }
+
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        this.ValidateTenantChanges(() => OrganizationId);
+        this.ValidateAuditChanges();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override Task<int> SaveChangesAsync(
+        bool acceptAllChangesOnSuccess,
+        CancellationToken cancellationToken = default
+    )
+    {
+        this.ValidateTenantChanges(() => OrganizationId);
+        this.ValidateAuditChanges();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+}

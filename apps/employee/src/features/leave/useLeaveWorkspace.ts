@@ -1,0 +1,45 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ApiError } from '@umbrine/api-client';
+import { useAccount } from '@umbrine/auth';
+import { leaveApi, type AbsenceDetail } from './api';
+
+function useLeaveKey(organizationSlug: string) {
+  const { user } = useAccount();
+  return ['leave', user.id, organizationSlug] as const;
+}
+
+export function useLeaveWorkspace(organizationSlug: string) {
+  return useQuery({
+    queryKey: [...useLeaveKey(organizationSlug), 'workspace'],
+    queryFn: () => leaveApi.workspace(organizationSlug),
+    meta: { errorDisplay: 'inline' },
+  });
+}
+
+export function useLeaveOptions(organizationSlug: string, enabled = true) {
+  return useQuery({
+    queryKey: [...useLeaveKey(organizationSlug), 'request-options'],
+    queryFn: () => leaveApi.requestOptions(organizationSlug),
+    enabled,
+    meta: { errorDisplay: 'inline' },
+  });
+}
+
+export function useLeaveMutation<Variables>(
+  organizationSlug: string,
+  submit: (variables: Variables) => Promise<AbsenceDetail>,
+) {
+  const queryClient = useQueryClient();
+  const queryKey = useLeaveKey(organizationSlug);
+
+  return useMutation({
+    mutationFn: submit,
+    meta: { errorDisplay: 'inline' },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey }),
+    onError: (error) => {
+      if (error instanceof ApiError && [403, 404, 409, 422].includes(error.status)) {
+        return queryClient.invalidateQueries({ queryKey });
+      }
+    },
+  });
+}

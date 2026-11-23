@@ -54,19 +54,51 @@ internal sealed class BusinessPermissions(
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         var caller = await authorization.RequireMemberAsync(db, cancellationToken);
-        var recipient = await db
+        return catalog.ContainsKey(permission)
+            && await EligibleMembers(db, caller.OrganizationId, permission)
+                .AnyAsync(id => id == userId, cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<Guid>> ListReadyAsync(
+        string permission,
+        CancellationToken cancellationToken
+    )
+    {
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        var caller = await authorization.RequireMemberAsync(db, cancellationToken);
+        return catalog.ContainsKey(permission)
+            ? await EligibleMembers(db, caller.OrganizationId, permission)
+                .ToArrayAsync(cancellationToken)
+            : [];
+    }
+
+    private static IQueryable<Guid> EligibleMembers(
+        AccessDbContext db,
+        Guid organizationId,
+        string permission
+    )
+    {
+        var direct = db
+            .BusinessGrants.AsNoTracking()
+            .Where(grant =>
+                grant.OrganizationId == organizationId
+                && grant.Permission == permission
+                && grant.IsGranted
+            )
+            .Select(grant => grant.UserId);
+        var assigned = BusinessRoleQueries
+            .ActiveAssignments(db, organizationId)
+            .Where(assignment => assignment.Role.Permissions.Contains(permission))
+            .Select(assignment => assignment.UserId);
+
+        return db
             .Memberships.AsNoTracking()
-            .SingleOrDefaultAsync(
-                x => x.OrganizationId == caller.OrganizationId && x.UserId == userId && x.IsActive,
-                cancellationToken
-            );
-        return recipient is not null
-            && catalog.ContainsKey(permission)
-            && (
-                await Direct(db, recipient).ContainsAsync(permission, cancellationToken)
-                || await AssignedRoles(db, recipient)
-                    .AnyAsync(x => x.Permissions.Contains(permission), cancellationToken)
-            );
+            .Where(member =>
+                member.OrganizationId == organizationId
+                && member.IsActive
+                && (direct.Contains(member.UserId) || assigned.Contains(member.UserId))
+            )
+            .Select(member => member.UserId);
     }
 
     private static IQueryable<string> Direct(AccessDbContext db, MembershipRow member) =>

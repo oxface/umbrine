@@ -5,6 +5,7 @@ import { useTranslation } from '@umbrine/i18n';
 import { Badge } from '@umbrine/ui/components/badge';
 import { Button } from '@umbrine/ui/components/button';
 import { Card, CardContent } from '@umbrine/ui/components/card';
+import { PageLayout } from '@umbrine/ui/components/page-layout';
 import { QueryContent } from '@umbrine/ui/components/query-content';
 import { NewHandbookPage } from './NewHandbookPage';
 import type { HandbookDraftSummary } from './api';
@@ -17,7 +18,7 @@ export function HandbookAuthoringLibrary({ organizationSlug }: { organizationSlu
   const [creating, setCreating] = useState(false);
 
   return (
-    <div className="space-y-5">
+    <PageLayout>
       <Link
         to="/organizations/$organizationSlug"
         params={{ organizationSlug }}
@@ -41,7 +42,7 @@ export function HandbookAuthoringLibrary({ organizationSlug }: { organizationSlu
       {creating && catalogue.data?.canManageDrafts && !catalogue.isError && (
         <NewHandbookPage organizationSlug={organizationSlug} onClose={() => setCreating(false)} />
       )}
-    </div>
+    </PageLayout>
   );
 }
 

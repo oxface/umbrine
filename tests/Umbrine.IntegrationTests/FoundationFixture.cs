@@ -31,6 +31,7 @@ using Umbrine.Hiring.Criteria.Authoring;
 using Umbrine.Hosting;
 using Umbrine.Inference.Allowance;
 using Umbrine.Personnel;
+using Umbrine.Projects;
 
 namespace Umbrine.IntegrationTests;
 
@@ -60,7 +61,7 @@ public sealed class FoundationFixture : IAsyncLifetime
             startup.CancelAfter(TimeSpan.FromMinutes(2));
             var cancellationToken = startup.Token;
             postgresBuilder =
-                await DistributedApplicationTestingBuilder.CreateAsync<Projects.Umbrine_Integration_AppHost>(
+                await DistributedApplicationTestingBuilder.CreateAsync<global::Projects.Umbrine_Integration_AppHost>(
                     ["--environment=Development"],
                     cancellationToken
                 );
@@ -244,6 +245,7 @@ public sealed class FoundationFixture : IAsyncLifetime
         services.AddHandbookModule(ConnectionString);
         services.AddHiringModule(ConnectionString);
         services.AddGrowthModule(ConnectionString);
+        services.AddProjectsModule(ConnectionString);
         services.AddDbContext<InferenceUsageDbContext>(options =>
             options.UseNpgsql(
                 ConnectionString,

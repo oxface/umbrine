@@ -7,6 +7,7 @@
     ".": "./src/AppShell.tsx",
     "./customer": "./src/CustomerShell.tsx",
     "./portal": "./src/PortalShell.tsx",
+    "./portal-startup": "./src/portal-startup.ts",
     "./organization-switcher": "./src/OrganizationSwitcher.tsx",
     "./navigation": "./src/PortalNavigationGuard.tsx",
     "./activity": "./src/portal-activity.tsx",

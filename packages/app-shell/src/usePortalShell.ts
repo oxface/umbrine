@@ -11,12 +11,17 @@ import type { PortalShellDefinition } from './PortalShell';
 export function usePortalShell(definition: PortalShellDefinition) {
   const location = useLocation();
   const navigate = useNavigate();
-  const organizationSlug = useMatches({
-    select: (matches): string | undefined => {
-      const params = matches.at(-1)?.params;
-      return params && 'organizationSlug' in params && typeof params.organizationSlug === 'string'
-        ? params.organizationSlug
-        : undefined;
+  const { organizationSlug, routeId } = useMatches({
+    select: (matches) => {
+      const match = matches.at(-1);
+      const params = match?.params;
+      return {
+        organizationSlug:
+          params && 'organizationSlug' in params && typeof params.organizationSlug === 'string'
+            ? params.organizationSlug
+            : undefined,
+        routeId: match?.routeId,
+      };
     },
   });
   const session = useSession();
@@ -44,6 +49,7 @@ export function usePortalShell(definition: PortalShellDefinition) {
           organizationSlug: nextSlug,
           currentOrganizationSlug: organizationSlug,
           pathname: location.pathname,
+          routeId,
         }) ?? customerApplicationPath(definition.application, nextSlug);
       void navigate({ href });
     },

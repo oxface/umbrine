@@ -1,0 +1,15 @@
+{
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "name": "e2e-projects",
+  "tags": ["type:e2e"],
+  "implicitDependencies": ["@umbrine/organization", "@umbrine/projects"],
+  "targets": {
+    "batch": {
+      "options": {
+        "env": {
+          "Playwright__Test": "projects/"
+        }
+      }
+    }
+  }
+}

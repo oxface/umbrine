@@ -1,4 +1,4 @@
-import { client, unwrap } from '@umbrine/api-client';
+import { client } from '@umbrine/api-client';
 import type { components } from '@umbrine/api-client/schema';
 export type InterviewPreparationConversation =
   components['schemas']['InterviewPreparationConversation'];
@@ -14,20 +14,16 @@ const conversationPath = (
 ) => ({ path: { organizationSlug, considerationSlug, conversationId }, query: { activityKey } });
 export const preparationConversationApi = {
   getAssistanceStatus: (organizationSlug: string) =>
-    unwrap(
-      client.GET(
-        '/api/organizations/{organizationSlug}/hiring/considerations/interview-preparation-assistance',
-        {
-          params: { path: { organizationSlug } },
-        },
-      ),
+    client.GET(
+      '/api/organizations/{organizationSlug}/hiring/considerations/interview-preparation-assistance',
+      {
+        params: { path: { organizationSlug } },
+      },
     ),
   getLatestConversation: (organizationSlug: string, considerationSlug: string, activityKey = 0) =>
-    unwrap(
-      client.GET(
-        '/api/organizations/{organizationSlug}/hiring/considerations/{considerationSlug}/interview-preparation/conversation',
-        { params: path(organizationSlug, considerationSlug, activityKey) },
-      ),
+    client.GET(
+      '/api/organizations/{organizationSlug}/hiring/considerations/{considerationSlug}/interview-preparation/conversation',
+      { params: path(organizationSlug, considerationSlug, activityKey) },
     ),
   generateProposal: (
     organizationSlug: string,
@@ -35,11 +31,9 @@ export const preparationConversationApi = {
     body: components['schemas']['GenerateInterviewPreparationProposal'],
     activityKey = 0,
   ) =>
-    unwrap(
-      client.POST(
-        '/api/organizations/{organizationSlug}/hiring/considerations/{considerationSlug}/interview-preparation/conversations',
-        { params: path(organizationSlug, considerationSlug, activityKey), body },
-      ),
+    client.POST(
+      '/api/organizations/{organizationSlug}/hiring/considerations/{considerationSlug}/interview-preparation/conversations',
+      { params: path(organizationSlug, considerationSlug, activityKey), body },
     ),
   refineProposal: (
     organizationSlug: string,
@@ -48,19 +42,12 @@ export const preparationConversationApi = {
     body: components['schemas']['RefineInterviewPreparationProposal'],
     activityKey = 0,
   ) =>
-    unwrap(
-      client.POST(
-        '/api/organizations/{organizationSlug}/hiring/considerations/{considerationSlug}/interview-preparation/conversations/{conversationId}/refine',
-        {
-          params: conversationPath(
-            organizationSlug,
-            considerationSlug,
-            conversationId,
-            activityKey,
-          ),
-          body,
-        },
-      ),
+    client.POST(
+      '/api/organizations/{organizationSlug}/hiring/considerations/{considerationSlug}/interview-preparation/conversations/{conversationId}/refine',
+      {
+        params: conversationPath(organizationSlug, considerationSlug, conversationId, activityKey),
+        body,
+      },
     ),
   applyProposal: (
     organizationSlug: string,
@@ -69,19 +56,12 @@ export const preparationConversationApi = {
     body: components['schemas']['ApplyInterviewPreparationProposal'],
     activityKey = 0,
   ) =>
-    unwrap(
-      client.POST(
-        '/api/organizations/{organizationSlug}/hiring/considerations/{considerationSlug}/interview-preparation/conversations/{conversationId}/apply',
-        {
-          params: conversationPath(
-            organizationSlug,
-            considerationSlug,
-            conversationId,
-            activityKey,
-          ),
-          body,
-        },
-      ),
+    client.POST(
+      '/api/organizations/{organizationSlug}/hiring/considerations/{considerationSlug}/interview-preparation/conversations/{conversationId}/apply',
+      {
+        params: conversationPath(organizationSlug, considerationSlug, conversationId, activityKey),
+        body,
+      },
     ),
   discardProposal: (
     organizationSlug: string,
@@ -90,18 +70,11 @@ export const preparationConversationApi = {
     conversationVersion: InterviewPreparationConversation['version'],
     activityKey = 0,
   ) =>
-    unwrap(
-      client.POST(
-        '/api/organizations/{organizationSlug}/hiring/considerations/{considerationSlug}/interview-preparation/conversations/{conversationId}/discard',
-        {
-          params: conversationPath(
-            organizationSlug,
-            considerationSlug,
-            conversationId,
-            activityKey,
-          ),
-          body: { conversationVersion },
-        },
-      ),
+    client.POST(
+      '/api/organizations/{organizationSlug}/hiring/considerations/{considerationSlug}/interview-preparation/conversations/{conversationId}/discard',
+      {
+        params: conversationPath(organizationSlug, considerationSlug, conversationId, activityKey),
+        body: { conversationVersion },
+      },
     ),
 };

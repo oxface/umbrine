@@ -24,7 +24,8 @@ export default {
   title: 'Title',
   section: 'Section',
   position: 'Position',
-  positionHelp: 'Lower numbers appear first within a section.',
+  positionHelp:
+    'Lower numbers appear first. Pages with the same position sort by title, then by page address.',
   invalidPosition: 'Enter a whole number between 0 and 2147483647.',
   markdown: 'Markdown content',
   upload: 'Import .md',

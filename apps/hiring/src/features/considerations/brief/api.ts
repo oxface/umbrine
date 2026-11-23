@@ -1,4 +1,4 @@
-import { client, unwrap } from '@umbrine/api-client';
+import { client } from '@umbrine/api-client';
 import type { components } from '@umbrine/api-client/schema';
 export type CandidateBrief = components['schemas']['CandidateBriefDetail'];
 export type CandidateBriefContent = components['schemas']['CandidateBriefContent'];
@@ -15,51 +15,41 @@ const conversationPath = (
 ) => ({ path: { organizationSlug, considerationSlug, conversationId } });
 export const briefApi = {
   get: (organizationSlug: string, considerationSlug: string) =>
-    unwrap(
-      client.GET(
-        '/api/organizations/{organizationSlug}/hiring/considerations/{considerationSlug}/brief',
-        {
-          params: path(organizationSlug, considerationSlug),
-        },
-      ),
+    client.GET(
+      '/api/organizations/{organizationSlug}/hiring/considerations/{considerationSlug}/brief',
+      {
+        params: path(organizationSlug, considerationSlug),
+      },
     ),
   save: (
     organizationSlug: string,
     considerationSlug: string,
     body: components['schemas']['SaveCandidateBrief'],
   ) =>
-    unwrap(
-      client.PUT(
-        '/api/organizations/{organizationSlug}/hiring/considerations/{considerationSlug}/brief',
-        {
-          params: path(organizationSlug, considerationSlug),
-          body,
-        },
-      ),
+    client.PUT(
+      '/api/organizations/{organizationSlug}/hiring/considerations/{considerationSlug}/brief',
+      {
+        params: path(organizationSlug, considerationSlug),
+        body,
+      },
     ),
   getAssistanceStatus: (organizationSlug: string) =>
-    unwrap(
-      client.GET('/api/organizations/{organizationSlug}/hiring/considerations/brief-assistance', {
-        params: { path: { organizationSlug } },
-      }),
-    ),
+    client.GET('/api/organizations/{organizationSlug}/hiring/considerations/brief-assistance', {
+      params: { path: { organizationSlug } },
+    }),
   getLatestConversation: (organizationSlug: string, considerationSlug: string) =>
-    unwrap(
-      client.GET(
-        '/api/organizations/{organizationSlug}/hiring/considerations/{considerationSlug}/brief/conversation',
-        { params: path(organizationSlug, considerationSlug) },
-      ),
+    client.GET(
+      '/api/organizations/{organizationSlug}/hiring/considerations/{considerationSlug}/brief/conversation',
+      { params: path(organizationSlug, considerationSlug) },
     ),
   generateProposal: (
     organizationSlug: string,
     considerationSlug: string,
     body: components['schemas']['GenerateCandidateBriefProposal'],
   ) =>
-    unwrap(
-      client.POST(
-        '/api/organizations/{organizationSlug}/hiring/considerations/{considerationSlug}/brief/conversations',
-        { params: path(organizationSlug, considerationSlug), body },
-      ),
+    client.POST(
+      '/api/organizations/{organizationSlug}/hiring/considerations/{considerationSlug}/brief/conversations',
+      { params: path(organizationSlug, considerationSlug), body },
     ),
   refineProposal: (
     organizationSlug: string,
@@ -67,11 +57,9 @@ export const briefApi = {
     conversationId: string,
     body: components['schemas']['RefineCandidateBriefProposal'],
   ) =>
-    unwrap(
-      client.POST(
-        '/api/organizations/{organizationSlug}/hiring/considerations/{considerationSlug}/brief/conversations/{conversationId}/refine',
-        { params: conversationPath(organizationSlug, considerationSlug, conversationId), body },
-      ),
+    client.POST(
+      '/api/organizations/{organizationSlug}/hiring/considerations/{considerationSlug}/brief/conversations/{conversationId}/refine',
+      { params: conversationPath(organizationSlug, considerationSlug, conversationId), body },
     ),
   applyProposal: (
     organizationSlug: string,
@@ -79,11 +67,9 @@ export const briefApi = {
     conversationId: string,
     body: components['schemas']['ApplyCandidateBriefProposal'],
   ) =>
-    unwrap(
-      client.POST(
-        '/api/organizations/{organizationSlug}/hiring/considerations/{considerationSlug}/brief/conversations/{conversationId}/apply',
-        { params: conversationPath(organizationSlug, considerationSlug, conversationId), body },
-      ),
+    client.POST(
+      '/api/organizations/{organizationSlug}/hiring/considerations/{considerationSlug}/brief/conversations/{conversationId}/apply',
+      { params: conversationPath(organizationSlug, considerationSlug, conversationId), body },
     ),
   discardProposal: (
     organizationSlug: string,
@@ -91,13 +77,11 @@ export const briefApi = {
     conversationId: string,
     conversationVersion: CandidateBriefConversation['version'],
   ) =>
-    unwrap(
-      client.POST(
-        '/api/organizations/{organizationSlug}/hiring/considerations/{considerationSlug}/brief/conversations/{conversationId}/discard',
-        {
-          params: conversationPath(organizationSlug, considerationSlug, conversationId),
-          body: { conversationVersion },
-        },
-      ),
+    client.POST(
+      '/api/organizations/{organizationSlug}/hiring/considerations/{considerationSlug}/brief/conversations/{conversationId}/discard',
+      {
+        params: conversationPath(organizationSlug, considerationSlug, conversationId),
+        body: { conversationVersion },
+      },
     ),
 };

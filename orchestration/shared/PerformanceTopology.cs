@@ -47,6 +47,7 @@ public static class PerformanceTopology
             endpoint,
             endpoint,
             endpoint,
+            endpoint,
             endpoint
         );
     }

@@ -26,6 +26,7 @@ internal sealed class AbsenceConfiguration : IEntityTypeConfiguration<AbsenceRec
         );
         builder.Property<Guid[]>("ApproverUserIds").HasColumnType("uuid[]");
         builder.Property<Guid[]>("ApprovedUserIds").HasColumnType("uuid[]");
+        builder.Property(row => row.Description).HasMaxLength(AbsenceRecord.MaxDescriptionLength);
         builder.Property(row => row.Version).IsConcurrencyToken();
     }
 }

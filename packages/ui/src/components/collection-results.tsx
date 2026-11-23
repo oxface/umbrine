@@ -1,9 +1,23 @@
-import { cloneElement, type ReactElement, type AnchorHTMLAttributes, type MouseEvent } from 'react';
+import {
+  cloneElement,
+  type ReactElement,
+  type ReactNode,
+  type AnchorHTMLAttributes,
+  type MouseEvent,
+} from 'react';
 import type { ReactTable, RowData } from '@tanstack/react-table';
 import type { CollectionTableFeatures } from '../lib/collection-table';
 import { ArrowUpIcon, ArrowDownIcon, ArrowUpDownIcon } from 'lucide-react';
 import { Button } from './button';
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from './table';
+import {
+  Table,
+  TableHeader,
+  TableBody,
+  TableFooter,
+  TableRow,
+  TableHead,
+  TableCell,
+} from './table';
 
 type RecordLinkProps = AnchorHTMLAttributes<HTMLAnchorElement> & {
   'data-collection-record-link'?: boolean;
@@ -17,6 +31,8 @@ export function CollectionResults<T extends RowData>({
   recordLink,
   onOpenRecord,
   selectedRecordId,
+  compact = false,
+  footer,
 }: {
   table: ReactTable<CollectionTableFeatures, T>;
   label: string;
@@ -25,6 +41,11 @@ export function CollectionResults<T extends RowData>({
   recordLink?: (record: T) => ReactElement<RecordLinkProps>;
   onOpenRecord?: (record: T) => void;
   selectedRecordId?: string;
+  compact?: boolean;
+  footer?: {
+    renderRows: (visibleColumnCount: number) => ReactNode;
+    mobile: ReactNode;
+  };
 }) {
   const interactive = !!(recordLink || onOpenRecord);
   const identity = (record: T, selected = false) =>
@@ -81,7 +102,11 @@ export function CollectionResults<T extends RowData>({
                     {group.headers.map((header) => (
                       <TableHead
                         key={header.id}
-                        className="px-4 py-2 text-xs text-muted-foreground"
+                        className={
+                          compact
+                            ? 'h-9 px-3 py-1 text-xs text-muted-foreground'
+                            : 'px-4 py-2 text-xs text-muted-foreground'
+                        }
                         aria-sort={
                           header.column.getIsSorted() === 'asc'
                             ? 'ascending'
@@ -93,7 +118,8 @@ export function CollectionResults<T extends RowData>({
                         {header.column.getCanSort() ? (
                           <Button
                             variant="ghost"
-                            className="-ml-3 gap-2 text-xs"
+                            size={compact ? 'sm' : 'default'}
+                            className={compact ? '-ml-2 gap-1 text-xs' : '-ml-3 gap-2 text-xs'}
                             onClick={header.column.getToggleSortingHandler()}
                           >
                             <table.FlexRender header={header} />
@@ -122,7 +148,7 @@ export function CollectionResults<T extends RowData>({
                     onClick={interactive ? openRecord : undefined}
                   >
                     {row.getVisibleCells().map((cell) => (
-                      <TableCell className="px-4 py-3" key={cell.id}>
+                      <TableCell className={compact ? 'px-3 py-2' : 'px-4 py-3'} key={cell.id}>
                         {interactive && cell.column.id === identityColumn ? (
                           identity(row.original, row.id === selectedRecordId)
                         ) : (
@@ -133,17 +159,25 @@ export function CollectionResults<T extends RowData>({
                   </TableRow>
                 ))}
               </TableBody>
+              {footer && (
+                <TableFooter>{footer.renderRows(table.getVisibleLeafColumns().length)}</TableFooter>
+              )}
             </Table>
           </div>
-          <div className="space-y-3 p-4 sm:hidden" aria-label={label}>
+          <div
+            className={compact ? 'space-y-2 sm:hidden' : 'space-y-3 p-4 sm:hidden'}
+            aria-label={label}
+          >
             {table.getRowModel().rows.map((row) => (
               <article
                 key={row.id}
                 aria-label={recordLabel(row.original)}
-                className={`min-w-0 rounded-lg border border-border p-4 ${row.id === selectedRecordId ? 'bg-muted/50' : ''} ${interactive ? 'cursor-pointer hover:bg-muted/50 focus-within:bg-muted/50' : ''}`}
+                className={`min-w-0 rounded-lg border border-border ${compact ? 'p-3' : 'p-4'} ${row.id === selectedRecordId ? 'bg-muted/50' : ''} ${interactive ? 'cursor-pointer hover:bg-muted/50 focus-within:bg-muted/50' : ''}`}
                 onClick={interactive ? openRecord : undefined}
               >
-                <div className="mb-3 flex min-w-0 items-center justify-between gap-3 font-medium">
+                <div
+                  className={`flex min-w-0 items-center justify-between font-medium ${compact ? 'mb-2 gap-2' : 'mb-3 gap-3'}`}
+                >
                   {row
                     .getVisibleCells()
                     .filter((cell) => cell.column.id === identityColumn)
@@ -157,7 +191,7 @@ export function CollectionResults<T extends RowData>({
                       </span>
                     ))}
                 </div>
-                <dl className="m-0 space-y-3">
+                <dl className={compact ? 'm-0 space-y-1.5' : 'm-0 space-y-3'}>
                   {row
                     .getVisibleCells()
                     .filter((cell) => cell.column.id !== identityColumn)
@@ -179,6 +213,7 @@ export function CollectionResults<T extends RowData>({
                 </dl>
               </article>
             ))}
+            {footer?.mobile}
           </div>
         </>
       )}

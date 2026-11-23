@@ -97,6 +97,7 @@ export default {
 
   'customerApplications.organization': 'Organization',
   'customerApplications.personnel': 'Personnel',
+  'customerApplications.projects': 'Projects',
   'customerApplications.hiring': 'Hiring',
   'activity.unsaved': 'Unsaved changes',
   'activity.title': 'Activity',
@@ -142,12 +143,7 @@ export default {
   'customerShell.current': 'Current',
   'customerShell.accountMenu': 'Account menu',
   'customerShell.signOut': 'Sign out',
-  'customerShell.yourCompanyConnected': 'Your company, connected',
-  'customerShell.spaceToDoGoodWork': 'Space to do good work.',
   'customerShell.openingYourWorkspace': 'Opening your workspace…',
-  'customerShell.aPlaceForTheWorkBehindTheWork': 'A place for the work behind the work',
-  'customerShell.bringYourOrganizationItsPeopleAndTheirWork':
-    'Bring your organization, its people, and their work together.',
   'customerShell.signInOrCreateAnAccount': 'Sign in or create an account',
   'customerShell.tryAgain': 'Try again',
   'organizationSwitcher.switchOrganization': 'Switch organization',
@@ -171,6 +167,8 @@ export default {
   'collection-settings.useTheArrowsToChangeOrderTheIdentifying':
     'Use the arrows to change order. The identifying field stays visible.',
   'sheet.close': 'Close',
+  'permission.projects.catalogue.manage': 'Manage customer accounts and projects',
+  'permission.projects.assignments.manage': 'Manage project assignments',
   'permission.personnel.people.view': 'View people',
   'permission.personnel.people.manage': 'Manage people (includes viewing)',
   'collection.open': 'Open {{name}}',
@@ -187,5 +185,4 @@ export default {
   'save-status.saving': 'Saving draft…',
   'save-status.unsaved': 'Unsaved changes',
   'save-status.error': 'Draft not saved',
-  'customerShell.headline': 'Make room for\nyour next chapter.',
 } as const;

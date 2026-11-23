@@ -1,5 +1,5 @@
 import { createOrganization } from '../organizations';
-import { expectScreen, openPopup, expectSaved } from '../readiness';
+import { deferred, expectScreen, openPopup, expectSaved } from '../readiness';
 import { personnelOrigin } from '../environment';
 import { expect, test } from '../fixtures';
 import { register } from '../identity';
@@ -7,7 +7,7 @@ import { expectNoHorizontalOverflow } from '../layout';
 
 test('each portal selects a sole organization and switches organization without carrying record context', async ({
   page,
-}) => {
+}, testInfo) => {
   const stamp = Date.now();
   const first = `Maple ${stamp}`;
   const second = `Willow ${stamp}`;
@@ -67,7 +67,53 @@ test('each portal selects a sole organization and switches organization without 
     page.getByRole('heading', { name: first, exact: true }),
   );
   await expect(page.getByRole('heading', { name: first, exact: true })).toBeVisible();
-  await switchApp('Personnel');
+  const startup = deferred();
+  const peopleRequested = deferred();
+  const peopleResponse = deferred();
+  await page.route(
+    (url) =>
+      url.origin === new URL(personnelOrigin).origin &&
+      url.pathname === `/api/organizations/${firstSlug}/personnel/people`,
+    async (request) => {
+      peopleRequested.resolve();
+      await peopleResponse.promise;
+      await request.continue();
+    },
+    { times: 1 },
+  );
+  await page.route(
+    (url) => url.origin === new URL(personnelOrigin).origin && url.pathname === '/src/main.tsx',
+    async (request) => {
+      await startup.promise;
+      await request.continue();
+    },
+    { times: 1 },
+  );
+  const switching = switchApp('Personnel');
+  try {
+    await expect(page.locator('#portal-startup')).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath('portal-startup.png') });
+    startup.resolve();
+    await switching;
+
+    await peopleRequested.promise;
+    await expect(page.locator('main')).toHaveAttribute('aria-busy', 'true');
+    await page.screenshot({ path: testInfo.outputPath('portal-during-first-read.png') });
+    await expect(page.locator('#portal-startup')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'People', exact: true })).toBeHidden();
+  } finally {
+    startup.resolve();
+    peopleResponse.resolve();
+    await switching;
+  }
+
+  await expectScreen(
+    page,
+    new RegExp(`/organizations/${firstSlug}/people$`),
+    page.getByRole('heading', { name: 'People', exact: true }),
+  );
+  await expect(page.locator('#portal-startup')).toBeHidden();
+  await page.screenshot({ path: testInfo.outputPath('portal-first-screen.png') });
   await page.getByRole('button', { name: 'New person draft', exact: true }).click();
   await page.getByLabel('Display name', { exact: true }).fill('Maple person');
   await expectSaved(page);

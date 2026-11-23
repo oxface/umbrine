@@ -84,7 +84,7 @@ export function HandbookDraftEditor({
             if (dirty && !blocked && !conflict) void form.handleSubmit();
           }}
         >
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_10rem]">
+          <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(10rem,14rem)]">
             <form.Field name="title">
               {(field) => (
                 <FormTextField

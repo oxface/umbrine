@@ -51,7 +51,7 @@ export function WorkingCalendarPanel({
                   </dd>
                 </div>
               </dl>
-              <CalendarHolidays dates={record.holidays} />
+              <CalendarHolidays holidays={record.holidays} workingDays={record.workingDays} />
             </div>
           ))}
       </CardContent>

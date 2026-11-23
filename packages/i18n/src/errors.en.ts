@@ -287,11 +287,22 @@ export default {
   'personnel.probation.approved-review-required':
     'Approve the linked Growth review before recording the Personnel outcome.',
   'personnel.person.not-found': 'This person record is unavailable.',
+  'personnel.absence.not-found': 'This absence or action is unavailable.',
+  'personnel.absence.description-too-long': 'Enter a description of up to 1,000 characters.',
+  'personnel.absence.period-invalid':
+    'Enter valid dates. An hourly absence must be on one date and between 0 and 24 hours.',
+  'personnel.absence.approvers-invalid': 'Choose at least one eligible leave approver.',
+  'personnel.absence.coverer-invalid': 'Choose another active covering colleague.',
+  'personnel.absence.decision-invalid': 'Choose a valid decision.',
   'organization.name.invalid': 'Enter an organization name of 1–200 characters.',
   'organization.working-calendar.time-zone-invalid':
     'Enter a valid time zone, such as Europe/Kyiv.',
   'organization.working-calendar.working-days-invalid': 'Select at least one working day.',
   'organization.working-calendar.holidays-invalid': 'Enter each holiday date once.',
+  'organization.working-calendar.holiday-name-invalid':
+    'Use a holiday name of 200 characters or fewer.',
+  'organization.working-calendar.observed-date-invalid':
+    'An observed date must be an unused working day after a holiday that falls on a regular day off.',
   'organization.slug.invalid':
     'Use 1–63 lowercase letters, numbers and single hyphens for the organization address. New, create and settings are reserved.',
   'identity.unsupported': 'The external identity is not supported.',
@@ -310,5 +321,40 @@ export default {
   'personnel.profile.email-invalid': 'Enter a valid contact email or leave it empty.',
   'personnel.profile.too-long':
     'Keep the name within 200 characters and the email within 254 characters.',
+  'projects.resource.not-found':
+    'This project, customer account or Personnel record could not be found.',
+  'projects.customer-account.name-invalid':
+    'Enter a customer account name of up to 200 characters.',
+  'projects.project.name-conflict':
+    'Someone changed the project name. Reopen the editor and try again.',
+  'projects.project.name-invalid': 'Enter a project name of up to 200 characters.',
+  'projects.article.name-invalid': 'Enter reporting article names of up to 200 characters.',
+  'projects.article.duplicate-name': 'Enter each reporting article name only once.',
+  'projects.article.conflict':
+    'Reporting articles changed. Reopen the editor to use the latest names.',
+  'projects.reviewer.conflict':
+    'The reviewer configuration changed. Reopen the editor to use the current settings.',
+  'projects.reviewer.primary-required': 'Set a primary reviewer before adding a substitute.',
+  'projects.reviewer.duplicate': 'Choose a different person as substitute reviewer.',
+  'projects.assignment.responsibility-invalid': 'Enter a responsibility of up to 200 characters.',
+  'projects.assignment.date-range-invalid': 'The end date must be on or after the start date.',
+  'projects.assignment.already-ended': 'An end date has already been recorded for this assignment.',
+  'time-reporting.month.invalid': 'Choose a valid reporting month.',
+  'time-reporting.linked-person-required':
+    'Ask your organization administrator to link your account to your Personnel profile.',
+  'time-reporting.entry.not-found': 'This time entry is no longer available.',
+  'time-reporting.entry.conflict':
+    'This time entry has changed. Reopen it to use its latest version.',
+  'time-reporting.entry.attribution-ineligible':
+    'Choose a project you were assigned to on this work date and one of its reporting articles.',
+  'time-reporting.entry.reviewer-required':
+    'Ask the project manager to set a time-report reviewer before submitting this entry.',
+  'time-reporting.entry.selection-invalid': 'Select one or more available time entries.',
+  'time-reporting.entry.work-date-invalid': 'Choose a work date in this reporting month.',
+  'time-reporting.entry.return-reason-invalid': 'Enter a return reason of up to 2,000 characters.',
+  'time-reporting.entry.future-work-provisional':
+    'Mark future work as provisional before submitting it.',
+  'time-reporting.entry.hours-invalid':
+    'Enter between 0.01 and 24 hours, with up to two decimal places.',
   'request.failed': 'We could not complete this request. Please try again.',
 } as const;

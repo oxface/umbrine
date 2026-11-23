@@ -1,3 +1,4 @@
+import { PageLayout } from '@umbrine/ui/components/page-layout';
 import { ContextHelp } from '@umbrine/app-shell/help';
 import type { ComponentProps } from 'react';
 import { useTranslation } from '@umbrine/i18n';
@@ -76,7 +77,7 @@ function OrganizationDetails({ organizationSlug }: { organizationSlug: string })
       content: <OrganizationHistory state={state} />,
     });
   return (
-    <div className="space-y-6">
+    <PageLayout>
       <Link
         to="/"
         search={{ manage: true }}
@@ -112,6 +113,6 @@ function OrganizationDetails({ organizationSlug }: { organizationSlug: string })
         label={t(($) => $['organizationView.organizationSections'])}
         items={items}
       />
-    </div>
+    </PageLayout>
   );
 }

@@ -9,6 +9,7 @@ import { FieldSelect } from '@umbrine/ui/components/field-select';
 import { CollectionSettings, CollectionColumns } from '@umbrine/ui/components/collection-settings';
 import { CollectionResults } from '@umbrine/ui/components/collection-results';
 import { CollectionPagination } from '@umbrine/ui/components/collection-pagination';
+import { CollectionToolbar } from '@umbrine/ui/components/collection-toolbar';
 import { usePeopleList, type PersonSummary } from './usePeopleList';
 import { isPeopleColumn, peopleColumnIds, type PeopleFilterId } from './people-list-preferences';
 
@@ -69,7 +70,7 @@ export function PeopleList({
       className="overflow-hidden rounded-xl border border-border bg-card"
     >
       <div className="space-y-4 border-b border-border p-4">
-        <div className="flex flex-wrap items-center gap-3">
+        <CollectionToolbar>
           <Input
             aria-label={t(($) => $['peopleList.searchPeople'])}
             placeholder={t(($) => $['peopleList.searchPeopleByName'])}
@@ -85,7 +86,7 @@ export function PeopleList({
               <Columns3Icon aria-hidden="true" /> {t(($) => $['peopleList.columns'])}
             </Button>
           </div>
-        </div>
+        </CollectionToolbar>
         {preferences.pinned.length > 0 && (
           <div className="grid gap-3 sm:grid-cols-2">{preferences.pinned.map(control)}</div>
         )}

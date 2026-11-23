@@ -84,12 +84,7 @@ internal sealed partial class PersonnelAbsences
         if (person.LinkedUserId != UserId || row.Kind != AbsenceKind.Leave)
             throw new AbsenceNotFoundException();
 
-        var calendar = await organizations.GetWorkingCalendarAsync(cancellationToken);
-        var today = DateOnly.FromDateTime(
-            TimeZoneInfo
-                .ConvertTimeBySystemTimeZoneId(clock.GetUtcNow(), calendar.TimeZoneId)
-                .DateTime
-        );
+        var today = await GetTodayAsync(cancellationToken);
         row.CancelLeave(today, request.ExpectedVersion);
         var detail = await SaveAsync(row, "absence.leave-cancelled", cancellationToken);
         await transaction.CommitAsync(cancellationToken);

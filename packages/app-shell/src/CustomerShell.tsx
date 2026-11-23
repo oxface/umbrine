@@ -1,4 +1,10 @@
-import { ChevronDownIcon, Grid2X2Icon, LogInIcon, RefreshCwIcon } from 'lucide-react';
+import {
+  ChevronDownIcon,
+  Grid2X2Icon,
+  LoaderCircleIcon,
+  LogInIcon,
+  RefreshCwIcon,
+} from 'lucide-react';
 import { useRouter } from '@tanstack/react-router';
 import { PortalAccountMenu } from './PortalAccountMenu';
 import { useTranslation } from '@umbrine/i18n';
@@ -46,6 +52,7 @@ export function CustomerShell({
   return (
     <AppShell
       contentLayout={account ? contentLayout : 'standard'}
+      initialSessionPending={session.isPending}
       brand={brand}
       portalNavigation={account && portalNavigation}
       organizationNavigation={account && organizationNavigation}
@@ -89,28 +96,25 @@ export function CustomerShell({
         )
       }
       account={
-        account ? (
+        account && (
           <PortalAccountMenu name={account.user.displayName} csrfToken={account.csrfToken} />
-        ) : (
-          <span className="hidden text-sm text-muted-foreground sm:inline">
-            {t(($) => $['customerShell.yourCompanyConnected'])}
-          </span>
         )
-      }
-
-      footer={
-        <>
-          Umbrine <span>{t(($) => $['customerShell.spaceToDoGoodWork'])}</span>
-        </>
       }
     >
       {session.isPending ? (
-        <p role="status">{t(($) => $['customerShell.openingYourWorkspace'])}</p>
+        <div
+          role="status"
+          className="grid min-h-[40vh] place-content-center justify-items-center gap-4 text-sm text-muted-foreground"
+        >
+          <LoaderCircleIcon
+            aria-hidden="true"
+            className="size-6 animate-spin motion-reduce:animate-none"
+          />
+          {t(($) => $['customerShell.openingYourWorkspace'])}
+        </div>
       ) : session.error ? (
         <section className="welcome">
-          <p className="eyebrow">{t(($) => $['customerShell.aPlaceForTheWorkBehindTheWork'])}</p>
-          <h1 className="whitespace-pre-line">{t(($) => $['customerShell.headline'])}</h1>
-          <p>{t(($) => $['customerShell.bringYourOrganizationItsPeopleAndTheirWork'])}</p>
+          <h1>{application}</h1>
           {session.error instanceof ApiError && session.error.status === 401 ? (
             <a
               className={buttonVariants()}

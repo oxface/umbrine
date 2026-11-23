@@ -30,6 +30,28 @@ internal static class AbsenceEndpoints
             .ProducesProblem(404);
         records
             .MapGet(
+                "/workspace",
+                (
+                    string organizationSlug,
+                    IPersonnelAbsences service,
+                    CancellationToken cancellationToken
+                ) => service.GetWorkspaceAsync(cancellationToken)
+            )
+            .WithName("GetLeaveWorkspace")
+            .Produces(StatusCodes.Status307TemporaryRedirect);
+        records
+            .MapGet(
+                "/request-options",
+                (
+                    string organizationSlug,
+                    IPersonnelAbsences service,
+                    CancellationToken cancellationToken
+                ) => service.GetRequestOptionsAsync(cancellationToken)
+            )
+            .WithName("GetLeaveRequestOptions")
+            .Produces(StatusCodes.Status307TemporaryRedirect);
+        records
+            .MapGet(
                 "/{id:guid}",
                 (
                     string organizationSlug,
@@ -39,6 +61,19 @@ internal static class AbsenceEndpoints
                 ) => service.GetAsync(id, cancellationToken)
             )
             .WithName("GetPersonnelAbsence")
+            .Produces(StatusCodes.Status307TemporaryRedirect);
+
+        records
+            .MapGet(
+                "/{id:guid}/assigned-action",
+                (
+                    string organizationSlug,
+                    Guid id,
+                    ILeaveInbox service,
+                    CancellationToken cancellationToken
+                ) => service.GetDetailsAsync(id, cancellationToken)
+            )
+            .WithName("GetLeaveInboxDetails")
             .Produces(StatusCodes.Status307TemporaryRedirect);
 
         var writes = records

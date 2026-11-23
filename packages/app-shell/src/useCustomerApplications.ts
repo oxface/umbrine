@@ -4,6 +4,7 @@ import {
   InboxIcon,
   UsersIcon,
   BriefcaseBusinessIcon,
+  FolderOpenIcon,
   SproutIcon,
   type LucideIcon,
 } from 'lucide-react';
@@ -37,6 +38,13 @@ const customerApplications = [
     icon: SproutIcon,
     originKey: 'VITE_GROWTH_ORIGIN',
     organizationEntry: '/roadmap',
+  },
+  {
+    id: 'projects',
+    labelKey: 'customerApplications.projects',
+    icon: FolderOpenIcon,
+    originKey: 'VITE_PROJECTS_ORIGIN',
+    organizationEntry: '/projects',
   },
   {
     id: 'hiring',

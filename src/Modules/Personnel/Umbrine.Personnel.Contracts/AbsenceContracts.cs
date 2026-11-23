@@ -38,7 +38,8 @@ public sealed record RequestLeave(
     AbsencePeriod Period,
     bool IsPaid,
     Guid[] ApproverUserIds,
-    Guid CoveringUserId
+    Guid CoveringUserId,
+    string? Description = null
 );
 
 public sealed record ReportSickness(AbsencePeriod Period, bool IsPaid);
@@ -62,12 +63,20 @@ public sealed record AbsenceDetail(
     IReadOnlyList<Guid> ApprovedUserIds,
     Guid? CoveringUserId,
     AbsenceDecision? CoverageDecision,
-    long Version
+    long Version,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        string? Description = null
 );
 
 /// <summary>Records dated leave and sickness in the admitted organization. Both period dates are inclusive.</summary>
 public interface IPersonnelAbsences
 {
+    /// <summary>Lists the caller's absences and their pending approval and coverage actions.</summary>
+    Task<LeaveWorkspace> GetWorkspaceAsync(CancellationToken cancellationToken);
+
+    /// <summary>Lists eligible approvers and covering colleagues for the caller's linked profile.</summary>
+    Task<LeaveRequestOptions> GetRequestOptionsAsync(CancellationToken cancellationToken);
+
     /// <summary>Lists records for the linked person or their authorized coordinating HR.</summary>
     Task<IReadOnlyList<AbsenceDetail>> ListAsync(
         string personSlug,

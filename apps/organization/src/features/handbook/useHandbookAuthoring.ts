@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useAccount, useSession } from '@umbrine/auth';
+import { useAccount } from '@umbrine/auth';
 import {
   handbookApi,
   type CreateHandbookPage,
@@ -12,24 +12,6 @@ const inlineErrors = { errorDisplay: 'inline' } as const;
 
 export function handbookAuthoringQueryKey(userId: string, organizationSlug: string) {
   return ['handbook-authoring', userId, organizationSlug];
-}
-
-export function useHandbookNavigationAccess(organizationSlug: string) {
-  const session = useSession();
-  const permissions = useQuery({
-    queryKey: ['permissions', session.data?.user.id, organizationSlug],
-    queryFn: () => handbookApi.permissions(organizationSlug),
-    enabled: session.isSuccess,
-    meta: inlineErrors,
-  });
-
-  return (
-    !permissions.isError &&
-    permissions.data?.some(
-      (permission) =>
-        permission === 'handbook.pages.manage-drafts' || permission === 'handbook.pages.publish',
-    ) === true
-  );
 }
 
 export function useHandbookCatalogue(organizationSlug: string) {

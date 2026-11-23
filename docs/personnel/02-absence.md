@@ -2,6 +2,15 @@
 
 Personnel owns absence requests and records, including planned leave and reported sickness. Employee Portal provides employee submission, tracking and personal availability using those records and their business rules.
 
+## Employee Leave workspace
+
+In Employee Portal, **Leave** shows the signed-in member's own linked Personnel absences and
+pending approval or coverage actions assigned to their organization account. A linked Personnel
+profile is required to request leave or report sickness. Approvers and covering colleagues can
+act on requests assigned to them with their organization account. The request form lists active
+colleagues who can cover and members with effective leave-approval permission. The Employee Inbox lists a separate task for each pending approval and coverage response.
+Project-based suggestions and transfer of absence hours to Time Reporting remain open.
+
 ## Absence requests and coverage
 
 The initial scope is recording absence dates and hour quantities and coordinating requests, without finance, leave balances, entitlement allocation, accrual or carryover calculations. Include paid and unpaid time off, retaining the relevant absence category and paid/unpaid designation for reporting. Different organizations may grant annual allowances, accrue entitlement continuously or use other policies. Revisit balance management when a concrete implementation need justifies it; do not design a policy engine now.
@@ -15,6 +24,10 @@ all managers or make them required approvers. Configured role filters can narrow
 set, but editable role names do not determine who is a project manager or authorize approval.
 The owning module validates current eligibility when accepting the selection or submission.
 This follows the [shared people-selection convention](../platform/02-shared-conventions.md#contextual-people-selection).
+
+The requester can add a description of up to 1,000 characters to planned leave. The description
+appears in absence details for the requester, authorized Personnel coordinators, named approvers
+and the covering colleague under the same access rules as the request.
 
 Each approver receives an individual inbox action, preserving the single-assignee rule. Approvers and the covering colleague can respond in parallel, without a required response order. Exact eligibility rules and the effect of changes after responses have been received require focused design.
 

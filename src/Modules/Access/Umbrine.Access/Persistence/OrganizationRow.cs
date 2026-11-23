@@ -10,18 +10,18 @@ internal sealed class OrganizationRow
     public required string Slug { get; set; }
     public string TimeZoneId { get; private set; } = "UTC";
     private int[] WorkingDayNumbers { get; set; } = [1, 2, 3, 4, 5];
-    private DateOnly[] Holidays { get; set; } = [];
+    private CalendarHoliday[] Holidays { get; set; } = [];
     public long Version { get; set; } = 1;
 
     internal IEnumerable<DayOfWeek> GetWorkingDays() =>
         WorkingDayNumbers.Select(day => (DayOfWeek)day);
 
-    internal IReadOnlyList<DateOnly> GetHolidays() => Array.AsReadOnly(Holidays);
+    internal IReadOnlyList<CalendarHoliday> GetHolidays() => Array.AsReadOnly(Holidays);
 
     internal bool ChangeWorkingCalendar(
         string? timeZoneId,
         DayOfWeek[]? workingDays,
-        DateOnly[]? holidays,
+        CalendarHoliday[]? holidays,
         long expectedVersion
     )
     {

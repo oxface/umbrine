@@ -1,5 +1,11 @@
 import { openPopup } from '../readiness';
-import { organizationOrigin, personnelOrigin, hiringOrigin, growthOrigin } from '../environment';
+import {
+  organizationOrigin,
+  personnelOrigin,
+  hiringOrigin,
+  growthOrigin,
+  projectsOrigin,
+} from '../environment';
 import { expect, test } from '../fixtures';
 import { register, signOut } from '../identity';
 
@@ -18,6 +24,7 @@ test('Keycloak SSO restores a customer session through each portal without anoth
     [personnelOrigin, 'Personnel', 'Personnel'],
     [hiringOrigin, 'Hiring', 'Hiring'],
     [growthOrigin, 'Growth', 'Growth'],
+    [projectsOrigin, 'Projects', 'Projects'],
     [organizationOrigin, 'Your organizations', 'Organization'],
   ]) {
     // Ports share host cookies. Remove only Umbrine cookies and retain the IdP session,
@@ -59,6 +66,7 @@ test('Keycloak SSO restores a customer session through each portal without anoth
       ['Organization', organizationOrigin],
       ['Personnel', personnelOrigin],
       ['Growth', growthOrigin],
+      ['Projects', projectsOrigin],
       ['Hiring', hiringOrigin],
     ]) {
       const item = page.getByRole('menuitem', { name: new RegExp(`^${label}\\b`) });

@@ -9,6 +9,7 @@ Project/customer context and dated participation. Broader allocation and deliver
 | [01-overview.md](01-overview.md) | Audience, journeys and scope |
 | [01-domain.md](01-domain.md) | Customer accounts, projects/business ownership, teams, participation, staffing and project-practice review vocabulary |
 | [02-behavior.md](02-behavior.md) | Account/project ownership and department retirement, account lifecycle, team participation, explicit/bulk assignments and requests, project completion/cancellation, scoped responsibility rules and PRJ acceptance cases |
+| [03-catalogue-and-assignments-implementation.md](03-catalogue-and-assignments-implementation.md) | Projects portal, catalogue, dated assignments, reporting configuration and eligibility |
 | [02-staffing-and-allocation.md](02-staffing-and-allocation.md) | Future-scope staffing needs, allocations, capacity, authority, employee visibility, project-assignment links, project endings, business completion walkthrough and remaining questions |
 | [02-project-excellence.md](02-project-excellence.md) | Future-scope advisory reviews, expectations/applicability, preparation/reminders, findings, follow-up agreement/verification, closure/reuse, changes/cancellation, readership, business completion walkthrough and remaining questions |
 

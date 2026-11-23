@@ -8,7 +8,16 @@ import { CollectionPagination } from '@umbrine/ui/components/collection-paginati
 import { Progress } from '@umbrine/ui/components/progress';
 import { QueryContent } from '@umbrine/ui/components/query-content';
 import { useUnsavedChangesController } from '@umbrine/ui/components/unsaved-changes';
-import { loadInbox, type InboxItem, type InboxPage, type ObjectiveInboxItem } from './api';
+import { formatAbsenceDates } from '../leave/leave-presentation';
+import {
+  employeeInboxKey,
+  isLeaveInboxItem,
+  loadInbox,
+  type InboxItem,
+  type InboxPage,
+  type ObjectiveInboxItem,
+} from './api';
+import { InboxLeaveTask } from './InboxLeaveTask';
 import { InboxTask, UnavailableTask } from './InboxTask';
 
 const growthOrigin = (import.meta.env.VITE_GROWTH_ORIGIN as string | undefined)?.replace(
@@ -21,19 +30,23 @@ function objectiveHref(organizationSlug: string, item: ObjectiveInboxItem) {
   return `${growthOrigin ?? ''}/organizations/${encodeURIComponent(organizationSlug)}/reviews/${encodeURIComponent(item.objectiveSlug)}${search}`;
 }
 
+type InboxOutcome = { kind: 'growth'; status: Review['status'] } | { kind: 'leave' };
+
 export function InboxView({ organizationSlug }: { organizationSlug: string }) {
   const { t } = useTranslation('employee');
   const { t: growthText } = useTranslation('objectiveReviews');
+  const { t: leaveText } = useTranslation('leave');
+  const locale = useLocale();
   const { user } = useAccount();
   const { confirm } = useUnsavedChangesController();
   const client = useQueryClient();
   const [pageIndex, setPageIndex] = useState(0);
   const [pageSize, setPageSize] = useState(25);
   const [selected, setSelected] = useState<InboxItem>();
-  const [outcome, setOutcome] = useState<Review['status']>();
+  const [outcome, setOutcome] = useState<InboxOutcome>();
   const heading = useRef<HTMLHeadingElement>(null);
   const taskHeading = useRef<HTMLHeadingElement>(null);
-  const inboxKey = ['employee-inbox', user.id, organizationSlug];
+  const inboxKey = employeeInboxKey(user.id, organizationSlug);
   const pageKey = [...inboxKey, pageIndex, pageSize];
   const query = useQuery({
     queryKey: pageKey,
@@ -71,7 +84,7 @@ export function InboxView({ organizationSlug }: { organizationSlug: string }) {
     setPageSize(size);
   };
 
-  const resolve = async (item: InboxItem, saved: Review) => {
+  const resolve = async (item: InboxItem, result: InboxOutcome) => {
     client.setQueryData<InboxPage>(pageKey, (current) => {
       if (!current) return current;
       const items = current.items.filter((row) => row.id !== item.id || row.action !== item.action);
@@ -81,8 +94,10 @@ export function InboxView({ organizationSlug }: { organizationSlug: string }) {
         totalCount: Number(current.totalCount) - (current.items.length - items.length),
       };
     });
-    setSelected((current) => (current === item ? undefined : current));
-    setOutcome(saved.status);
+    setSelected((current) =>
+      current?.id === item.id && current.action === item.action ? undefined : current,
+    );
+    setOutcome(result);
     await client.invalidateQueries({ queryKey: inboxKey });
   };
 
@@ -95,7 +110,9 @@ export function InboxView({ organizationSlug }: { organizationSlug: string }) {
       </header>
       {outcome && (
         <p role="status" className="rounded-lg border border-border bg-card px-4 py-2 text-sm">
-          {growthText(($) => $[outcome])}
+          {outcome.kind === 'growth'
+            ? growthText(($) => $[outcome.status])
+            : leaveText(($) => $.decisionSaved)}
         </p>
       )}
       <QueryContent state={query} loading={t(($) => $.loading)}>
@@ -103,9 +120,11 @@ export function InboxView({ organizationSlug }: { organizationSlug: string }) {
           const active =
             selected &&
             data.items.find((item) => item.id === selected.id && item.action === selected.action);
-          const objective = active?.objectiveSlug
-            ? { ...active, objectiveSlug: active.objectiveSlug }
-            : undefined;
+          const leave = active && isLeaveInboxItem(active) ? active : undefined;
+          const objective =
+            active?.objectiveSlug && !leave
+              ? { ...active, objectiveSlug: active.objectiveSlug }
+              : undefined;
           return (
             <div className="grid items-start gap-4 lg:grid-cols-[15rem_1px_minmax(0,1fr)] lg:gap-x-3">
               <section
@@ -114,33 +133,42 @@ export function InboxView({ organizationSlug }: { organizationSlug: string }) {
               >
                 {data.items.length ? (
                   <ul className="m-0 grid list-none gap-2 p-0">
-                    {data.items.map((item) => (
-                      <li key={`${item.id}:${item.action}`} className="min-w-0">
-                        <button
-                          type="button"
-                          aria-pressed={item === active}
-                          onClick={() => void selectTask(item)}
-                          className="block w-full min-w-0 space-y-1 rounded-lg border border-border bg-card p-3 text-start wrap-break-word hover:border-primary/60 focus-visible:outline-2 focus-visible:outline-ring aria-pressed:border-primary aria-pressed:bg-accent"
-                        >
-                          <span className="block text-sm font-medium text-primary">
-                            {t(($) => $[item.action])}
-                          </span>
-                          <span className="block font-medium">
-                            {item.title || t(($) => $.untitledObjective)}
-                          </span>
-                          {item.assessment && (
-                            <span className="block text-sm text-muted-foreground">
-                              {item.assessment.stageName}
+                    {data.items.map((item) => {
+                      const isLeave = isLeaveInboxItem(item);
+                      return (
+                        <li key={`${item.id}:${item.action}`} className="min-w-0">
+                          <button
+                            type="button"
+                            aria-pressed={item === active}
+                            onClick={() => void selectTask(item)}
+                            className="block w-full min-w-0 space-y-1 rounded-lg border border-border bg-card p-3 text-start wrap-break-word hover:border-primary/60 focus-visible:outline-2 focus-visible:outline-ring aria-pressed:border-primary aria-pressed:bg-accent"
+                          >
+                            <span className="block text-sm font-medium text-primary">
+                              {t(($) => $[item.action])}
                             </span>
-                          )}
-                          {item.action !== 'ReviseClaim' && (
-                            <span className="block text-sm text-muted-foreground">
-                              {item.displayName}
+                            <span className="block font-medium">
+                              {isLeave
+                                ? item.displayName
+                                : item.title || t(($) => $.untitledObjective)}
                             </span>
-                          )}
-                        </button>
-                      </li>
-                    ))}
+                            {item.assessment && (
+                              <span className="block text-sm text-muted-foreground">
+                                {item.assessment.stageName}
+                              </span>
+                            )}
+                            {isLeave ? (
+                              <span className="block text-sm text-muted-foreground">
+                                {formatAbsenceDates(locale, item.leave)}
+                              </span>
+                            ) : item.action !== 'ReviseClaim' ? (
+                              <span className="block text-sm text-muted-foreground">
+                                {item.displayName}
+                              </span>
+                            ) : null}
+                          </button>
+                        </li>
+                      );
+                    })}
                   </ul>
                 ) : (
                   <p role="status" className="rounded-lg border border-border bg-card p-3">
@@ -186,11 +214,13 @@ export function InboxView({ organizationSlug }: { organizationSlug: string }) {
                           {active && t(($) => $[active.action])}
                         </p>
                         <h2 ref={taskHeading} tabIndex={-1} className="wrap-break-word">
-                          {active
-                            ? active.title || t(($) => $.untitledObjective)
-                            : t(($) => $.workspace)}
+                          {leave
+                            ? leave.displayName
+                            : active
+                              ? active.title || t(($) => $.untitledObjective)
+                              : t(($) => $.workspace)}
                         </h2>
-                        {active && active.action !== 'ReviseClaim' && (
+                        {active && !leave && active.action !== 'ReviseClaim' && (
                           <p className="text-sm text-muted-foreground">{active.displayName}</p>
                         )}
                       </div>
@@ -207,7 +237,16 @@ export function InboxView({ organizationSlug }: { organizationSlug: string }) {
                       </a>
                     )}
                   </div>
-                  {active?.assessment ? (
+                  {leave ? (
+                    <InboxLeaveTask
+                      key={`${leave.id}:${leave.action}`}
+                      organizationSlug={organizationSlug}
+                      userId={user.id}
+                      item={leave}
+                      onResolved={() => resolve(selected, { kind: 'leave' })}
+                      refreshInbox={refreshInbox}
+                    />
+                  ) : active?.assessment ? (
                     <AssessmentSummary
                       organizationSlug={organizationSlug}
                       itemId={active.id}
@@ -219,7 +258,9 @@ export function InboxView({ organizationSlug }: { organizationSlug: string }) {
                       organizationSlug={organizationSlug}
                       userId={user.id}
                       item={objective}
-                      onResolved={(saved) => resolve(selected, saved)}
+                      onResolved={(saved) =>
+                        resolve(selected, { kind: 'growth', status: saved.status })
+                      }
                       refreshInbox={refreshInbox}
                     />
                   ) : (

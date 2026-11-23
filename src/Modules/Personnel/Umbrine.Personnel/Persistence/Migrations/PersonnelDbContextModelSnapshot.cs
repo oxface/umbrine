@@ -103,7 +103,7 @@ namespace Umbrine.Personnel.Persistence.Migrations
                     b.HasAnnotation("Gloaming:Audit", true);
                 });
 
-            modelBuilder.Entity("Umbrine.Personnel.Persistence.AbsenceRow", b =>
+            modelBuilder.Entity("Umbrine.Personnel.Absence.AbsenceRecord", b =>
                 {
                     b.Property<Guid>("OrganizationId")
                         .IsConcurrencyToken()
@@ -126,12 +126,9 @@ namespace Umbrine.Personnel.Persistence.Migrations
                     b.Property<Guid?>("CoveringUserId")
                         .HasColumnType("uuid");
 
-                    b.Property<DateOnly?>("EndOn")
-                        .HasColumnType("date");
-
-                    b.Property<decimal?>("Hours")
-                        .HasPrecision(4, 2)
-                        .HasColumnType("numeric(4,2)");
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
 
                     b.Property<bool>("IsPaid")
                         .HasColumnType("boolean");
@@ -142,15 +139,30 @@ namespace Umbrine.Personnel.Persistence.Migrations
                     b.Property<Guid>("PersonId")
                         .HasColumnType("uuid");
 
-                    b.Property<DateOnly>("StartOn")
-                        .HasColumnType("date");
-
                     b.Property<int>("Status")
                         .HasColumnType("integer");
 
                     b.Property<long>("Version")
                         .IsConcurrencyToken()
                         .HasColumnType("bigint");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Period", "Umbrine.Personnel.Absence.AbsenceRecord.Period#AbsenceWindow", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<DateOnly?>("EndOn")
+                                .HasColumnType("date")
+                                .HasColumnName("EndOn");
+
+                            b1.Property<decimal?>("Hours")
+                                .HasPrecision(4, 2)
+                                .HasColumnType("numeric(4,2)")
+                                .HasColumnName("Hours");
+
+                            b1.Property<DateOnly>("StartOn")
+                                .HasColumnType("date")
+                                .HasColumnName("StartOn");
+                        });
 
                     b.HasKey("OrganizationId", "Id");
 
@@ -625,7 +637,7 @@ namespace Umbrine.Personnel.Persistence.Migrations
                         .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
                 });
 
-            modelBuilder.Entity("Umbrine.Personnel.Persistence.AbsenceRow", b =>
+            modelBuilder.Entity("Umbrine.Personnel.Absence.AbsenceRecord", b =>
                 {
                     b.HasOne("Umbrine.Personnel.Persistence.PersonRow", null)
                         .WithMany()

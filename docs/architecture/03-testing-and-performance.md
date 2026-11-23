@@ -155,8 +155,8 @@ Playwright discovery identifies the cases tagged `@smoke`. The planner writes ex
 selectors for manual `smoke` runs and complete file selectors for manual `full` or `affected`
 runs. Nx scopes the .NET test projects separately.
 
-The eight projects are `e2e-common`, `e2e-cross-portal`, `e2e-organization`, `e2e-personnel`,
-`e2e-hiring`, `e2e-growth`, `e2e-operator` and `e2e-help`. They share one `batch` implementation
+The nine projects are `e2e-common`, `e2e-cross-portal`, `e2e-organization`, `e2e-personnel`,
+`e2e-hiring`, `e2e-growth`, `e2e-projects`, `e2e-operator` and `e2e-help`. They share one `batch` implementation
 in `nx.json`: uncached and serial, compiling the Release AppHost test project before delegating
 to the native browser test runner. Each project supplies its own
 `Playwright__Test` directory filter. Aspire owns the full runtime; Playwright owns file execution
