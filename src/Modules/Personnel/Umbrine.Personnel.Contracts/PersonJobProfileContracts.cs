@@ -2,23 +2,23 @@ using Umbrine.Contracts;
 
 namespace Umbrine.Personnel.Contracts;
 
-public sealed record PersonRoleProfileReference(string Slug, int Revision, string Name);
+public sealed record PersonJobProfileReference(string Slug, int Revision, string Name);
 
-public sealed record PersonRoleAssignment(
+public sealed record PersonJobProfileAssignment(
     Guid Id,
-    PersonRoleProfileReference Profile,
+    PersonJobProfileReference Profile,
     string JobTitle,
     string CareerLevel,
     DateOnly StartsOn,
     DateOnly? EndsOn
 );
 
-public sealed record PersonRoleAssignments(
+public sealed record PersonJobProfileAssignments(
     long Version,
-    IReadOnlyList<PersonRoleAssignment> Assignments
+    IReadOnlyList<PersonJobProfileAssignment> Assignments
 );
 
-public sealed record AssignPersonRoleProfile(
+public sealed record AssignPersonJobProfile(
     long ExpectedVersion,
     string ProfileSlug,
     int Revision,
@@ -29,42 +29,45 @@ public sealed record AssignPersonRoleProfile(
     string Reason
 );
 
-public sealed record EndPersonRoleProfile(long ExpectedVersion, DateOnly EndsOn, string Reason);
+public sealed record EndPersonJobProfile(long ExpectedVersion, DateOnly EndsOn, string Reason);
 
 /// <summary>Owns dated job/profile assignments without changing confirmed skill levels or application permissions.</summary>
-public interface IPersonRoleProfiles
+public interface IPersonJobProfiles
 {
     /// <summary>Reads assignment history after Personnel profile authorization.</summary>
-    Task<PersonRoleAssignments> GetAsync(string personSlug, CancellationToken cancellationToken);
+    Task<PersonJobProfileAssignments> GetAsync(
+        string personSlug,
+        CancellationToken cancellationToken
+    );
 
     /// <summary>Lists published definitions for authorized assignment editors.</summary>
-    Task<PagedResult<PersonRoleProfileReference>> ProfilesAsync(
+    Task<PagedResult<PersonJobProfileReference>> ProfilesAsync(
         PageRequest page,
         string? search,
         CancellationToken cancellationToken
     );
 
     /// <summary>Records a published profile assignment with its dates and attributable reason; concurrent assignments are allowed.</summary>
-    Task<PersonRoleAssignments> AssignAsync(
+    Task<PersonJobProfileAssignments> AssignAsync(
         string personSlug,
-        AssignPersonRoleProfile request,
+        AssignPersonJobProfile request,
         CancellationToken cancellationToken
     );
 
     /// <summary>Ends one assignment, retaining its original profile and start date.</summary>
-    Task<PersonRoleAssignments> EndAsync(
+    Task<PersonJobProfileAssignments> EndAsync(
         string personSlug,
         Guid assignmentId,
-        EndPersonRoleProfile request,
+        EndPersonJobProfile request,
         CancellationToken cancellationToken
     );
 }
 
-/// <summary>Reads only dated role assignments for admitted business consumers; callers enforce person-specific authority.</summary>
-public interface IPersonRoleProfileDirectory
+/// <summary>Reads only dated job profile assignments for admitted business consumers; callers enforce person-specific authority.</summary>
+public interface IPersonJobProfileDirectory
 {
     /// <summary>Returns assignments effective on the requested date, without private HR details.</summary>
-    Task<IReadOnlyList<PersonRoleAssignment>> CurrentAsync(
+    Task<IReadOnlyList<PersonJobProfileAssignment>> CurrentAsync(
         Guid personId,
         DateOnly effectiveOn,
         CancellationToken cancellationToken

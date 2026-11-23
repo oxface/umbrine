@@ -7,24 +7,24 @@ namespace Umbrine.Growth.PerformanceReviews;
 
 internal sealed partial class PerformanceReviews
 {
-    public async Task<PagedResult<RoleProfileReference>> ProfilesAsync(
+    public async Task<PagedResult<JobProfileReference>> ProfilesAsync(
         PageRequest page,
         string? search,
         CancellationToken cancellationToken
     )
     {
         await RequirePreparationCatalogueAsync(cancellationToken);
-        return await roleProfiles.ListAsync(page, search, cancellationToken);
+        return await jobProfiles.ListAsync(page, search, cancellationToken);
     }
 
-    public async Task<PublishedRoleProfile> ProfileAsync(
+    public async Task<PublishedJobProfile> ProfileAsync(
         string slug,
         int revision,
         CancellationToken cancellationToken
     )
     {
         await RequirePreparationCatalogueAsync(cancellationToken);
-        return await roleProfiles.GetAsync(slug, revision, cancellationToken);
+        return await jobProfiles.GetAsync(slug, revision, cancellationToken);
     }
 
     public async Task<ReviewSetupSuggestions> SuggestionsAsync(
@@ -86,7 +86,7 @@ internal sealed partial class PerformanceReviews
 
         return new(
             linked
-                .Select(x => new RoleProfileReference(
+                .Select(x => new JobProfileReference(
                     x.Profile.Slug,
                     x.Profile.Revision,
                     x.Profile.Name
@@ -107,13 +107,13 @@ internal sealed partial class PerformanceReviews
             throw new AccessDeniedException();
     }
 
-    private async Task<RoleProfileReference?> ResolveProfileAsync(
-        RoleProfileReference? reference,
+    private async Task<JobProfileReference?> ResolveProfileAsync(
+        JobProfileReference? reference,
         CancellationToken cancellationToken
     ) =>
         reference == null
             ? null
             : (
-                await roleProfiles.GetAsync(reference.Slug, reference.Revision, cancellationToken)
+                await jobProfiles.GetAsync(reference.Slug, reference.Revision, cancellationToken)
             ).Reference;
 }

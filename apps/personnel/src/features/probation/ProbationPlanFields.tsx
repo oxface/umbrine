@@ -9,7 +9,7 @@ import { useDebouncedValue } from '@umbrine/ui/hooks/use-debounced-value';
 import { probationApi, type Plan, type Stage } from './api';
 import { useProbationQueries } from './useProbationQueries';
 
-const scopes = ['FullRoleProfile', 'ManualFull', 'ManualPartial'] as const;
+const scopes = ['FullJobProfile', 'ManualFull', 'ManualPartial'] as const;
 const stageRoles = ['Employee', 'Mentor'] as const;
 
 export function ProbationPlanFields({
@@ -32,7 +32,7 @@ export function ProbationPlanFields({
   const profiles = useQuery({
     queryKey: [...root, 'profiles', search],
     queryFn: () => probationApi.profiles(organizationSlug, search),
-    enabled: !reviewLocked && plan.review.scope === 'FullRoleProfile',
+    enabled: !reviewLocked && plan.review.scope === 'FullJobProfile',
     meta: { errorDisplay: 'inline' },
   });
   const patchReview = (patch: Partial<Plan['review']>) =>
@@ -166,7 +166,7 @@ export function ProbationPlanFields({
               })
             }
           />
-          {plan.review.scope === 'FullRoleProfile' && (
+          {plan.review.scope === 'FullJobProfile' && (
             <FieldSelect
               label={t(($) => $['probation.profile'])}
               value={selectedProfile}

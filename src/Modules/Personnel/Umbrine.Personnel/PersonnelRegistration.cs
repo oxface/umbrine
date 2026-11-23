@@ -43,13 +43,13 @@ public static class PersonnelRegistration
             )
         );
         services.AddSingleton(
-            new BusinessPermissionDefinition(PersonnelPermissions.AssignRoleProfile)
+            new BusinessPermissionDefinition(PersonnelPermissions.AssignJobProfile)
         );
         services.AddScoped<People>();
         services.AddScoped<IPeople>(p => p.GetRequiredService<People>());
         services.AddScoped<IConfirmedHireEmployment>(p => p.GetRequiredService<People>());
-        services.AddScoped<IPersonRoleProfiles>(p => p.GetRequiredService<People>());
-        services.AddScoped<IPersonRoleProfileDirectory, PersonRoleProfileDirectory>();
+        services.AddScoped<IPersonJobProfiles>(p => p.GetRequiredService<People>());
+        services.AddScoped<IPersonJobProfileDirectory, PersonJobProfileDirectory>();
         services.AddScoped<IPersonnelDirectory, PersonnelDirectory>();
         services.AddScoped<IPersonnelResponsibilities, PersonnelResponsibilities>();
         return services;

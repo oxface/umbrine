@@ -93,7 +93,7 @@ This business acceptance example uses [Alex, Morgan and Casey](../growth/02-firs
 
 Research checked 16 October 2026 supports dated probation reviews and reuse of configurable performance-review templates. It does not establish exhaustive all-skills assessment at every seniority as a universal practice.
 
-The walkthrough still needs the founder's actual preset, published role profile and check-in plan,
+The walkthrough still needs the founder's actual preset, published job profile and check-in plan,
 current employee account link, mentor and HR assignments, and the corresponding Growth and Personnel
 permissions. Use real permitted rollback evidence, review the suggestions produced with the
 organization's provider, and confirm that the shared dates, outcome and extension or cancellation

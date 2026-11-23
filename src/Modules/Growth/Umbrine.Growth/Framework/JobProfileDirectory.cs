@@ -6,10 +6,10 @@ using Umbrine.Growth.Persistence;
 
 namespace Umbrine.Growth.Framework;
 
-internal sealed class RoleProfileDirectory(GrowthDbContext db, IBusinessPermissions permissions)
-    : IRoleProfileDirectory
+internal sealed class JobProfileDirectory(GrowthDbContext db, IBusinessPermissions permissions)
+    : IJobProfileDirectory
 {
-    public async Task<PagedResult<RoleProfileReference>> ListAsync(
+    public async Task<PagedResult<JobProfileReference>> ListAsync(
         PageRequest page,
         string? search,
         CancellationToken cancellationToken
@@ -48,7 +48,7 @@ internal sealed class RoleProfileDirectory(GrowthDbContext db, IBusinessPermissi
                 .ThenBy(x => x.Slug)
                 .Skip(page.Offset)
                 .Take(page.PageSize)
-                .Select(x => new RoleProfileReference(x.Slug, x.Number, x.Name))
+                .Select(x => new JobProfileReference(x.Slug, x.Number, x.Name))
                 .ToArrayAsync(cancellationToken),
             page.PageIndex,
             page.PageSize,
@@ -56,7 +56,7 @@ internal sealed class RoleProfileDirectory(GrowthDbContext db, IBusinessPermissi
         );
     }
 
-    public async Task<PublishedRoleProfile> GetAsync(
+    public async Task<PublishedJobProfile> GetAsync(
         string slug,
         int revision,
         CancellationToken cancellationToken

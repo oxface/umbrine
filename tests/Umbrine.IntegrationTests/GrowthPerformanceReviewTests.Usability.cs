@@ -111,7 +111,7 @@ public sealed partial class GrowthPerformanceReviewTests
     }
 
     [Fact]
-    public async Task RoleProfiles_DatedAssignments_RetainPublishedRevisionAndRequireSeparateAuthority()
+    public async Task JobProfiles_DatedAssignments_RetainPublishedRevisionAndRequireSeparateAuthority()
     {
         var s = await SetupAsync();
         await using var scope = fixture.Services(s.Hr, s.Organization);
@@ -126,8 +126,8 @@ public sealed partial class GrowthPerformanceReviewTests
             Token
         );
         profile = await profiles.PublishAsync(profile.Slug, profile.Version, Token);
-        var assignments = scope.GetRequiredService<IPersonRoleProfiles>();
-        var request = new AssignPersonRoleProfile(
+        var assignments = scope.GetRequiredService<IPersonJobProfiles>();
+        var request = new AssignPersonJobProfile(
             s.Person.Version,
             profile.Slug,
             1,
@@ -142,7 +142,7 @@ public sealed partial class GrowthPerformanceReviewTests
         );
         await scope
             .GetRequiredService<IBusinessPermissions>()
-            .ChangeAsync(s.Hr, new(PersonnelPermissions.AssignRoleProfile, true, 0), Token);
+            .ChangeAsync(s.Hr, new(PersonnelPermissions.AssignJobProfile, true, 0), Token);
         var result = await assignments.AssignAsync(s.Person.Slug, request, Token);
         var assigned = Assert.Single(result.Assignments);
         Assert.Equal("Senior Engineer", assigned.Profile.Name);
@@ -180,10 +180,10 @@ public sealed partial class GrowthPerformanceReviewTests
         Assert.Equal(new DateOnly(2026, 11, 1), Assert.Single(result.Assignments).EndsOn);
         Assert.Empty(
             await scope
-                .GetRequiredService<IPersonRoleProfileDirectory>()
+                .GetRequiredService<IPersonJobProfileDirectory>()
                 .CurrentAsync(s.Person.Id, new(2026, 11, 2), Token)
         );
-        var directory = scope.GetRequiredService<IPersonRoleProfileDirectory>();
+        var directory = scope.GetRequiredService<IPersonJobProfileDirectory>();
         Assert.Empty(await directory.CurrentAsync(s.Person.Id, new(2025, 12, 31), Token));
         Assert.Equal(
             assigned.Id,
@@ -206,7 +206,7 @@ public sealed partial class GrowthPerformanceReviewTests
         await using (var fresh = fixture.Services(s.Hr, s.Organization))
         {
             var reloaded = await fresh
-                .GetRequiredService<IPersonRoleProfiles>()
+                .GetRequiredService<IPersonJobProfiles>()
                 .GetAsync(s.Person.Slug, Token);
             Assert.Collection(
                 reloaded.Assignments,
@@ -214,18 +214,18 @@ public sealed partial class GrowthPerformanceReviewTests
                 second => Assert.Equal("Next role", second.JobTitle)
             );
             var current = await fresh
-                .GetRequiredService<IPersonRoleProfileDirectory>()
+                .GetRequiredService<IPersonJobProfileDirectory>()
                 .CurrentAsync(s.Person.Id, new(2026, 11, 2), Token);
             Assert.Equal(result.Assignments[1].Id, Assert.Single(current).Id);
         }
 
         Assert.Contains(
             await scope.GetRequiredService<IPeople>().HistoryAsync(s.Person.Slug, Token),
-            item => item.Details is PersonRoleAssignmentChangedV1
+            item => item.Details is PersonJobProfileAssignmentChangedV1
         );
         await using var employee = fixture.Services(s.Employee, s.Organization);
         await Assert.ThrowsAsync<AccessDeniedException>(() =>
-            employee.GetRequiredService<IPersonRoleProfiles>().GetAsync(s.Person.Slug, Token)
+            employee.GetRequiredService<IPersonJobProfiles>().GetAsync(s.Person.Slug, Token)
         );
     }
 

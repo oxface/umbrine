@@ -270,13 +270,8 @@ test('Probation uses a Growth assessment and keeps the Personnel decision separa
       .getByRole('textbox', { name: 'Check-in name', exact: true })
       .fill('First-month check-in');
     await hrPanel.getByRole('spinbutton', { name: 'Day of probation', exact: true }).fill('30');
-    await choose(hrPanel, 'Assessment scope', 'Full published role profile');
-    await choose(
-      hrPanel,
-      'Published role profile',
-      'Probation engineer · v1',
-      'Probation engineer',
-    );
+    await choose(hrPanel, 'Assessment scope', 'Full published job profile');
+    await choose(hrPanel, 'Published job profile', 'Probation engineer · v1', 'Probation engineer');
     await hrPanel.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(hrPanel).toBeHidden();
     if (handoffUrl) {

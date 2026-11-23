@@ -19,8 +19,8 @@ internal sealed partial class PerformanceReviews(
     IBusinessResponsibilityReadiness readiness,
     IPersonnelDirectory people,
     IPersonnelResponsibilities responsibilities,
-    IPersonRoleProfileDirectory personProfiles,
-    IRoleProfileDirectory roleProfiles,
+    IPersonJobProfileDirectory personProfiles,
+    IJobProfileDirectory jobProfiles,
     IActorContextAccessor actors,
     GrowthAudit audit,
     Mentoring.MentoringAccess mentoringAccess,
@@ -370,7 +370,7 @@ internal sealed partial class PerformanceReviews(
         );
         if (assignedProfiles.Count == 1)
             row.CurrentProfile = JsonSerializer.SerializeToDocument(
-                new RoleProfileReference(
+                new JobProfileReference(
                     assignedProfiles[0].Profile.Slug,
                     assignedProfiles[0].Profile.Revision,
                     assignedProfiles[0].Profile.Name
@@ -388,8 +388,8 @@ internal sealed partial class PerformanceReviews(
             row.Reason,
             row.IsPartial,
             row.DueOn,
-            row.CurrentProfile?.Deserialize<RoleProfileReference>(),
-            row.TargetProfile?.Deserialize<RoleProfileReference>(),
+            row.CurrentProfile?.Deserialize<JobProfileReference>(),
+            row.TargetProfile?.Deserialize<JobProfileReference>(),
             row.ConsolidatorUserId,
             row.ApproverUserId,
             row.CoordinatorUserIds.ToArray(),

@@ -131,13 +131,13 @@ test('Personal roadmap keeps provisional sources, pinned skill work and retained
       await page.goto(growthOrigin + root + '/roadmap');
       await page.getByRole('button', { name: 'Start roadmap', exact: true }).click();
       await page
-        .getByRole('combobox', { name: 'Target role profile', exact: true })
+        .getByRole('combobox', { name: 'Target job profile', exact: true })
         .fill('Senior Backend');
       await page.getByRole('option', { name: 'Senior Backend Engineer · 1', exact: true }).click();
       await expect(
         page.getByText('Starting level not recorded', { exact: true }).first(),
       ).toBeVisible();
-      const targetInput = page.getByRole('combobox', { name: 'Target role profile', exact: true });
+      const targetInput = page.getByRole('combobox', { name: 'Target job profile', exact: true });
       await targetInput.fill('No matching profile');
       await expect(page.getByText('No matching options.', { exact: true })).toBeVisible();
       await targetInput.press('Escape');

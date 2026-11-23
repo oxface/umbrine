@@ -17,7 +17,7 @@ export default {
     'This level requires more confirmed practical experience. Confirm sufficient experience in this review or retain the current skill level.',
 
   'personnel.role.invalid': 'Provide valid assignment dates and a reason.',
-  'personnel.role.applied-required': 'Apply the person’s profile before assigning a role profile.',
+  'personnel.role.applied-required': 'Apply the person’s profile before assigning a job profile.',
   'personnel.role.overlap': 'This profile already has an assignment covering those dates.',
   'growth.review.reuse-invalid':
     'The previous result cannot be reused for this assessment. Check the rubric revision and source.',

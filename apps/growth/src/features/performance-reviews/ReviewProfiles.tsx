@@ -42,7 +42,7 @@ export function ReviewProfiles({
       reference?.revision,
     ],
     queryFn: () => {
-      if (!reference) throw new Error('Select a role profile before reading its requirements.');
+      if (!reference) throw new Error('Select a job profile before reading its requirements.');
       return performanceApi.profile(organizationSlug, reference.slug, Number(reference.revision));
     },
     enabled: !!reference,

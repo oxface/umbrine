@@ -12,7 +12,7 @@ Normally, end the employee's previous performance review through approved closur
 
 ### Profile-based setup and participant suggestions
 
-Personnel owns dated current role-profile assignments; Growth owns the definitions. Preparation selects current and target published profiles with their exact revisions. A single current Personnel assignment is suggested automatically; concurrent assignments require HR's choice. **Use full profile** replaces the draft scope with every profile skill and expected level after explicit confirmation. **Add profile skills** adds missing entries without overwriting existing selections. HR can still prepare a custom or partial scope. Profile selection never proves achievement or changes the person's company assignment.
+Personnel owns dated current job-profile assignments; Growth owns the definitions. Preparation selects current and target published profiles with their exact revisions. A single current Personnel assignment is suggested automatically; concurrent assignments require HR's choice. **Use full profile** replaces the draft scope with every profile skill and expected level after explicit confirmation. **Add profile skills** adds missing entries without overwriting existing selections. HR can still prepare a custom or partial scope. Profile selection never proves achievement or changes the person's company assignment.
 
 Existing mentors and assessors on the active roadmap are suggested with current responsibility readiness. HR confirms formal review assignments; suggestions confer no authority. One participant table allows the same independent person to hold compatible assessment, consolidation and approval responsibilities. Ordered stages remain configurable.
 

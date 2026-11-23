@@ -71,9 +71,9 @@ version, actor/time and unlink reason. They commit atomically with the person ch
 profile/history payloads remain readable. Live account names and membership activity in the
 profile are resolved through Access; they do not rewrite past audit snapshots.
 
-## Dated role-profile storage
+## Dated job-profile storage
 
-Dated role-profile assignments use relational child rows owned by the person's tenant-scoped key.
+Dated job-profile assignments use relational child rows owned by the person's tenant-scoped key.
 Each row retains its assignment ID, insertion position, exact published profile reference and name,
 job context and inclusive effective dates. Reads project public contracts from these rows; the
 business directory filters effective dates in SQL. Assigning or ending a role shares the person's

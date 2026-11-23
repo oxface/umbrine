@@ -23,7 +23,7 @@ internal static class PersonnelEndpoints
         var writes = people.MapGroup("").AddEndpointFilter<ValidateAntiforgery>();
         PersonAccountEndpoints.Map(people, writes);
         ResponsibleHrEndpoints.Map(people, writes);
-        PersonRoleProfileEndpoints.Map(people, writes);
+        PersonJobProfileEndpoints.Map(people, writes);
         PersonReadEndpoints.Map(people);
         PersonWriteEndpoints.Map(writes);
         ProbationEndpoints.Map(organization);

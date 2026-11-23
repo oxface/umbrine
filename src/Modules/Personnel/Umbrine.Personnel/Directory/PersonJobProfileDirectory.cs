@@ -5,12 +5,12 @@ using Umbrine.Personnel.Persistence;
 
 namespace Umbrine.Personnel.Directory;
 
-internal sealed class PersonRoleProfileDirectory(
+internal sealed class PersonJobProfileDirectory(
     PersonnelDbContext db,
     IBusinessPermissions permissions
-) : IPersonRoleProfileDirectory
+) : IPersonJobProfileDirectory
 {
-    public async Task<IReadOnlyList<PersonRoleAssignment>> CurrentAsync(
+    public async Task<IReadOnlyList<PersonJobProfileAssignment>> CurrentAsync(
         Guid personId,
         DateOnly effectiveOn,
         CancellationToken cancellationToken
@@ -28,9 +28,9 @@ internal sealed class PersonRoleProfileDirectory(
                 )
             )
             .OrderBy(x => x.Position)
-            .Select(x => new PersonRoleAssignment(
+            .Select(x => new PersonJobProfileAssignment(
                 x.Id,
-                new PersonRoleProfileReference(x.ProfileSlug, x.ProfileRevision, x.ProfileName),
+                new PersonJobProfileReference(x.ProfileSlug, x.ProfileRevision, x.ProfileName),
                 x.JobTitle,
                 x.CareerLevel,
                 x.StartsOn,

@@ -421,7 +421,7 @@ public sealed partial class GrowthPerformanceReviewTests
                             0,
                             profileSlug is null
                                 ? ProbationReviewScope.ManualFull
-                                : ProbationReviewScope.FullRoleProfile,
+                                : ProbationReviewScope.FullJobProfile,
                             profileSlug,
                             profileSlug is null ? null : 1,
                             [

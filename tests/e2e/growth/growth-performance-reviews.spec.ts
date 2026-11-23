@@ -218,7 +218,7 @@ test('Formal PPR releases feedback at approval and shows confirmed standing in P
           expectedVersion: profile.version,
           content: {
             name: 'Reliable delivery engineer',
-            description: 'Review the complete role profile.',
+            description: 'Review the complete job profile.',
             sourceText: '',
             requirements: [
               { skillSlug: skill.slug, revision: 1, levelKey: 'basic' },
@@ -243,10 +243,10 @@ test('Formal PPR releases feedback at approval and shows confirmed standing in P
     const blankPage = await hr.newPage();
     await blankPage.goto(growthOrigin + root + '/performance-reviews/' + blank.id);
     await expect(
-      blankPage.getByRole('combobox', { name: 'Current role profile', exact: true }),
+      blankPage.getByRole('combobox', { name: 'Current job profile', exact: true }),
     ).toBeVisible();
     await expect(
-      blankPage.getByRole('combobox', { name: 'Current role profile', exact: true }),
+      blankPage.getByRole('combobox', { name: 'Current job profile', exact: true }),
     ).toHaveValue('Choose a published profile');
     await body(
       await hr.request.post(`${api}/growth/performance-reviews/${blank.id}/cancel`, {
@@ -257,10 +257,10 @@ test('Formal PPR releases feedback at approval and shows confirmed standing in P
     await blankPage.close();
     const rolePage = await hr.newPage();
     await rolePage.goto(personnelOrigin + root + '/people/' + person.slug);
-    await rolePage.getByRole('tab', { name: 'Role profiles', exact: true }).click();
+    await rolePage.getByRole('tab', { name: 'Job profiles', exact: true }).click();
     await rolePage.getByRole('button', { name: 'Assign profile', exact: true }).click();
     const rolePanel = rolePage.getByRole('dialog', { name: 'Assign profile', exact: true });
-    await choose(rolePanel, 'Role profile', 'Reliable delivery engineer');
+    await choose(rolePanel, 'Job profile', 'Reliable delivery engineer');
     await rolePanel
       .getByRole('textbox', { name: 'Job title (optional)', exact: true })
       .fill('Software engineer');
@@ -419,7 +419,7 @@ test('Formal PPR releases feedback at approval and shows confirmed standing in P
     await hrPage.goto(url);
     await hrPage.getByRole('tab', { name: 'Setup', exact: true }).click();
     await expect(
-      hrPage.getByRole('combobox', { name: 'Current role profile', exact: true }),
+      hrPage.getByRole('combobox', { name: 'Current job profile', exact: true }),
     ).toHaveValue('Reliable delivery engineer');
     await hrPage.getByRole('button', { name: 'Use full profile', exact: true }).click();
     const scopePanel = hrPage.getByRole('alertdialog');

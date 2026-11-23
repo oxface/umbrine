@@ -82,7 +82,7 @@ cross-module write transaction, publication outbox or second Personnel approval 
 
 ## Profile setup, reuse and self-assessment preparation
 
-Preparation retains canonical published current/target role-profile references and populates full profile scope through the normal preparation save core. Its narrow published-profile directory never exposes draft definitions or private Personnel data. Personnel owns dated profile assignments; a sole currently effective assignment supplies a draft default. Suggested mentors/active-roadmap assessors are explicitly selected and checked for live responsibility permissions.
+Preparation retains canonical published current/target job-profile references and populates full profile scope through the normal preparation save core. Its narrow published-profile directory never exposes draft definitions or private Personnel data. Personnel owns dated profile assignments; a sole currently effective assignment supplies a draft default. Suggested mentors/active-roadmap assessors are explicitly selected and checked for live responsibility permissions.
 
 Findings retain New assessment, Carried forward or Reaffirmed basis and the included prior source ID. The same save cores validate source ownership, matching rubric revisions, supported previous levels and the prohibition on confirming carried work. Carrying forward changes no standing/date. Reaffirmation uses normal human assessment and full-level confirmation checks.
 

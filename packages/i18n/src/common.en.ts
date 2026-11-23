@@ -124,7 +124,7 @@ export default {
   'peoplePicker.you': 'You',
   'peoplePicker.suggested': 'Suggested',
 
-  'permission.personnel.people.assign-role-profile': 'Assign employee role profiles',
+  'permission.personnel.people.assign-role-profile': 'Assign employee job profiles',
   'permission.personnel.people.assign-hr': 'Assign responsible HR',
   'combobox.toggleOptions': 'Show options',
   'combobox.clearSelection': 'Clear selection',

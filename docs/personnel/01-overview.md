@@ -8,7 +8,7 @@ Personnel is the management-facing HR/people application for employees, contract
 - Coordinate [onboarding](02-onboarding-and-offboarding.md#onboarding) from reusable organization presets, with Personnel preparation and identity/access setup progressing independently.
 - Coordinate [offboarding](02-onboarding-and-offboarding.md#offboarding) from reusable organization presets, including company-relationship ends, handovers and relevant access changes while retaining business history.
 - Manage dated affiliations and reporting relationships.
-- Record dated company job/role-profile assignments with their full history.
+- Record dated company job/job-profile assignments with their full history.
 - Identify the HR people responsible for each employee's coordination.
 - View permitted project participation, Growth history and current confirmed skill levels.
 - Track probation and an explicit company-relationship decision, with Growth support according to organization policy.

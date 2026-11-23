@@ -17,7 +17,7 @@ internal sealed partial class Probations(
     IActorContextAccessor actors,
     IOrganizationMemberDirectory members,
     IPersonnelResponsibilities responsibilities,
-    IRoleProfileDirectory profiles,
+    IJobProfileDirectory profiles,
     ISupportingPerformanceReviews supportingReviews,
     TimeProvider clock
 ) : IProbations

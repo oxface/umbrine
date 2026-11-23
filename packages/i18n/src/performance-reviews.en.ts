@@ -93,8 +93,8 @@ const performanceReviews = {
   selectAllSkills: 'Select all review skills',
   selectSkill: 'Select {{name}}',
 
-  currentProfile: 'Current role profile',
-  targetProfile: 'Target role profile',
+  currentProfile: 'Current job profile',
+  targetProfile: 'Target job profile',
   chooseProfile: 'Choose a published profile',
   addProfileSkills: 'Add profile skills ({{count}})',
   people: 'Participants and responsibilities',

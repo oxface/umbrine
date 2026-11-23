@@ -3,19 +3,19 @@ using Umbrine.Personnel.Contracts;
 
 namespace Umbrine.Server.Endpoints.Personnel;
 
-internal static class PersonRoleProfileEndpoints
+internal static class PersonJobProfileEndpoints
 {
     internal static void Map(RouteGroupBuilder people, RouteGroupBuilder writes)
     {
         people
             .MapGet(
-                "/role-profile-options",
+                "/job-profile-options",
                 (
                     string organizationSlug,
                     int? pageIndex,
                     int? pageSize,
                     string? search,
-                    IPersonRoleProfiles service,
+                    IPersonJobProfiles service,
                     CancellationToken cancellationToken
                 ) =>
                     service.ProfilesAsync(
@@ -24,42 +24,42 @@ internal static class PersonRoleProfileEndpoints
                         cancellationToken
                     )
             )
-            .WithName("ListPersonnelRoleProfileOptions");
+            .WithName("ListPersonnelJobProfileOptions");
         people
             .MapGet(
-                "/{personSlug}/role-profiles",
+                "/{personSlug}/job-profiles",
                 (
                     string organizationSlug,
                     string personSlug,
-                    IPersonRoleProfiles service,
+                    IPersonJobProfiles service,
                     CancellationToken cancellationToken
                 ) => service.GetAsync(personSlug, cancellationToken)
             )
-            .WithName("GetPersonRoleProfiles");
+            .WithName("GetPersonJobProfiles");
         writes
             .MapPost(
-                "/{personSlug}/role-profiles",
+                "/{personSlug}/job-profiles",
                 (
                     string organizationSlug,
                     string personSlug,
-                    AssignPersonRoleProfile request,
-                    IPersonRoleProfiles service,
+                    AssignPersonJobProfile request,
+                    IPersonJobProfiles service,
                     CancellationToken cancellationToken
                 ) => service.AssignAsync(personSlug, request, cancellationToken)
             )
-            .WithName("AssignPersonRoleProfile");
+            .WithName("AssignPersonJobProfile");
         writes
             .MapPost(
-                "/{personSlug}/role-profiles/{assignmentId:guid}/end",
+                "/{personSlug}/job-profiles/{assignmentId:guid}/end",
                 (
                     string organizationSlug,
                     string personSlug,
                     Guid assignmentId,
-                    EndPersonRoleProfile request,
-                    IPersonRoleProfiles service,
+                    EndPersonJobProfile request,
+                    IPersonJobProfiles service,
                     CancellationToken cancellationToken
                 ) => service.EndAsync(personSlug, assignmentId, request, cancellationToken)
             )
-            .WithName("EndPersonRoleProfile");
+            .WithName("EndPersonJobProfile");
     }
 }

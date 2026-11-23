@@ -35,7 +35,7 @@ internal static class ProbationRules
             || review.DueOffsetDays <= -durationDays
             || !Enum.IsDefined(review.Scope)
             || (
-                review.Scope == ProbationReviewScope.FullRoleProfile
+                review.Scope == ProbationReviewScope.FullJobProfile
                     ? string.IsNullOrWhiteSpace(review.ProfileSlug)
                         || review.ProfileRevision is null or < 1
                     : review.ProfileSlug is not null || review.ProfileRevision is not null

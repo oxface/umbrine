@@ -36,9 +36,9 @@ in [Growth → Mentoring](/growth/mentoring), independently of this HR relations
 
 The **Confirmed skills** tab shows explicit approved [performance review outcomes](../growth/performance-reviews#help-current-standing). It preserves withdrawals and exposes no private assessor feedback. Planning baselines and historical transcriptions are separate provisional sources.
 
-## Assign role profiles {#role-profiles}
+## Assign job profiles {#job-profiles}
 
-Open the person's **Role profiles** tab and choose **Assign profile**. Select a published role profile, effective dates and a reason. Job title and career level are optional company descriptions. This requires **Assign employee role profiles** and Personnel viewing authority; ordinary profile management or responsible-HR assignment is insufficient.
+Open the person's **Job profiles** tab and choose **Assign profile**. Select a published job profile, effective dates and a reason. Job title and career level are optional company descriptions. This requires **Assign employee job profiles** and Personnel viewing authority; ordinary profile management or responsible-HR assignment is insufficient.
 
 Different profiles can be assigned concurrently. **End assignment** retains its history. A later published revision does not automatically change an existing assignment. End the earlier assignment and add the intended revision with its effective dates. These assignments describe expected work, not confirmed proficiency. A successful review does not automatically change the employee's job assignment.
 

@@ -29,7 +29,7 @@ public enum ProbationOutcome
 [JsonConverter(typeof(JsonStringEnumConverter<ProbationReviewScope>))]
 public enum ProbationReviewScope
 {
-    FullRoleProfile = 1,
+    FullJobProfile = 1,
     ManualFull = 2,
     ManualPartial = 3,
 }
@@ -178,7 +178,7 @@ public interface IProbations
     /// <summary>Lists active organization accounts for preparers to select review responsibilities.</summary>
     Task<IReadOnlyList<ProbationMember>> ListMembersAsync(CancellationToken cancellationToken);
 
-    /// <summary>Searches published role profiles for preset or case setup.</summary>
+    /// <summary>Searches published job profiles for preset or case setup.</summary>
     Task<IReadOnlyList<ProbationProfile>> ListProfilesAsync(
         string? search,
         CancellationToken cancellationToken
