@@ -25,8 +25,8 @@
     />
     <PackageVersion Include="OpenAI" Version="[2.14.0]" />
     <PackageVersion Include="Microsoft.Agents.AI" Version="[1.26.0]" />
-    <PackageVersion Include="Microsoft.Agents.AI.OpenAI" Version="[1.26.0]" />
-    <PackageVersion Include="Microsoft.Agents.AI.Workflows" Version="[1.26.0]" />
+    <PackageVersion Include="Microsoft.Agents.AI.OpenAI" Version="[1.28.0]" />
+    <PackageVersion Include="Microsoft.Agents.AI.Workflows" Version="[1.28.0]" />
     <PackageVersion Include="Microsoft.Extensions.AI.Evaluation" Version="[10.11.0]" />
     <PackageVersion Include="Microsoft.Extensions.AI.Evaluation.Quality" Version="[10.11.0]" />
     <PackageVersion Include="Microsoft.Extensions.AI.Evaluation.Reporting" Version="[10.11.0]" />
