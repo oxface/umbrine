@@ -44,7 +44,7 @@ void test('native .NET graph preserves references, SDK inputs, serial builds and
 });
 
 void test('native journey projects share one uncached serial Aspire batch implementation', () => {
-  assert.equal(repository.groups.length, 8);
+  assert.equal(repository.groups.length, 9);
   assert(!repository.graph.nodes['browser-journeys']);
   const common = repository.groups.find((group) => group.tags.includes('suite:baseline'));
   for (const group of repository.groups) {
@@ -373,9 +373,10 @@ function requiredUiPortals(source, file) {
     // Data fields in a URL (for example a slug read through another API) are not UI dependencies.
     if (ts.isPropertyAccessExpression(node)) return;
     if (ts.isIdentifier(node)) {
-      const match = /^(organization|personnel|hiring|growth|employee|operator|help)Origin$/.exec(
-        node.text,
-      );
+      const match =
+        /^(organization|personnel|hiring|growth|employee|projects|operator|help)Origin$/.exec(
+          node.text,
+        );
       if (match) required.add(match[1]);
       if (bindings.has(node.text) && !visiting.has(node.text)) {
         const next = new Set([...visiting, node.text]);

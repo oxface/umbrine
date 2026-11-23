@@ -1,3 +1,4 @@
+import { PageLayout } from '@umbrine/ui/components/page-layout';
 import { ContextHelp } from '@umbrine/app-shell/help';
 import { PlusIcon } from 'lucide-react';
 import { useTranslation } from '@umbrine/i18n';
@@ -39,7 +40,7 @@ export function PeopleView({ organizationSlug }: { organizationSlug: string }) {
   });
 
   return (
-    <div className="space-y-6">
+    <PageLayout>
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="mb-2 text-xs font-medium uppercase tracking-widest text-muted-foreground">
@@ -79,6 +80,6 @@ export function PeopleView({ organizationSlug }: { organizationSlug: string }) {
           </QueryContent>
         )}
       </QueryContent>
-    </div>
+    </PageLayout>
   );
 }

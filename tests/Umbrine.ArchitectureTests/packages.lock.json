@@ -786,6 +786,23 @@
           "Umbrine.Contracts": "[1.0.0, )"
         }
       },
+      "umbrine.projects": {
+        "type": "Project",
+        "dependencies": {
+          "Gloaming.ActorIdentity": "[1.0.0-local.1793799717115.g3b793e78, 1.0.0-local.1793799717115.g3b793e78]",
+          "Gloaming.Auditing.EntityFrameworkCore": "[1.0.0-local.1793799717115.g3b793e78, 1.0.0-local.1793799717115.g3b793e78]",
+          "Gloaming.Persistence.EntityFrameworkCore": "[1.0.0-local.1793799717115.g3b793e78, 1.0.0-local.1793799717115.g3b793e78]",
+          "Gloaming.Tenancy": "[1.0.0-local.1793799717115.g3b793e78, 1.0.0-local.1793799717115.g3b793e78]",
+          "Microsoft.EntityFrameworkCore.Relational": "[10.0.14, 10.0.14]",
+          "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.3, 10.0.3]",
+          "Umbrine.Access.Contracts": "[1.0.0, )",
+          "Umbrine.Personnel.Contracts": "[1.0.0, )",
+          "Umbrine.Projects.Contracts": "[1.0.0, )"
+        }
+      },
+      "umbrine.projects.contracts": {
+        "type": "Project"
+      },
       "umbrine.server": {
         "type": "Project",
         "dependencies": {
@@ -801,7 +818,9 @@
           "Umbrine.Hiring": "[1.0.0, )",
           "Umbrine.Hosting": "[1.0.0, )",
           "Umbrine.Personnel": "[1.0.0, )",
-          "Umbrine.ServiceDefaults": "[1.0.0, )"
+          "Umbrine.Projects": "[1.0.0, )",
+          "Umbrine.ServiceDefaults": "[1.0.0, )",
+          "Umbrine.TimeReporting": "[1.0.0, )"
         }
       },
       "umbrine.servicedefaults": {
@@ -815,6 +834,23 @@
           "OpenTelemetry.Instrumentation.Http": "[1.20.0, 1.20.0]",
           "OpenTelemetry.Instrumentation.Runtime": "[1.20.0, 1.20.0]"
         }
+      },
+      "umbrine.timereporting": {
+        "type": "Project",
+        "dependencies": {
+          "Gloaming.ActorIdentity": "[1.0.0-local.1793799717115.g3b793e78, 1.0.0-local.1793799717115.g3b793e78]",
+          "Gloaming.Persistence.EntityFrameworkCore": "[1.0.0-local.1793799717115.g3b793e78, 1.0.0-local.1793799717115.g3b793e78]",
+          "Gloaming.Tenancy": "[1.0.0-local.1793799717115.g3b793e78, 1.0.0-local.1793799717115.g3b793e78]",
+          "Microsoft.EntityFrameworkCore.Relational": "[10.0.14, 10.0.14]",
+          "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.3, 10.0.3]",
+          "Umbrine.Access.Contracts": "[1.0.0, )",
+          "Umbrine.Personnel.Contracts": "[1.0.0, )",
+          "Umbrine.Projects.Contracts": "[1.0.0, )",
+          "Umbrine.TimeReporting.Contracts": "[1.0.0, )"
+        }
+      },
+      "umbrine.timereporting.contracts": {
+        "type": "Project"
       },
       "Aspire.Npgsql": {
         "type": "CentralTransitive",

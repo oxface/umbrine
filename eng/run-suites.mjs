@@ -8,8 +8,9 @@ import { parseArgs } from 'node:util';
 const [suite, ...options] = process.argv.slice(2);
 const root = resolve(import.meta.dirname, '..');
 const nx = fileURLToPath(import.meta.resolve('nx'));
+const unit = ['Umbrine.InferenceTests', 'Umbrine.TimeReportingTests'];
 const backend = [
-  'Umbrine.InferenceTests',
+  ...unit,
   'Umbrine.IntegrationTests',
   'Umbrine.ArchitectureTests',
   'Umbrine.AppHostTests',
@@ -57,7 +58,7 @@ function dotnet(projects, nativeArgs = []) {
 
 switch (suite) {
   case 'unit':
-    dotnet(['Umbrine.InferenceTests'], forwarded);
+    dotnet(unit, forwarded);
     break;
   case 'integration':
     dotnet(['Umbrine.IntegrationTests'], forwarded);

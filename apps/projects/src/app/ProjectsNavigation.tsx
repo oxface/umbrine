@@ -1,0 +1,58 @@
+import { Link, useMatchRoute } from '@tanstack/react-router';
+import { Building2Icon, ClipboardCheckIcon, FolderOpenIcon } from 'lucide-react';
+import { PortalNavigationMenu, type PortalNavigationItem } from '@umbrine/app-shell/portal-menu';
+import { useTranslation } from '@umbrine/i18n';
+import { useReportingMonth } from '@umbrine/time-reporting-work';
+import { projectAccess } from '../features/projects/project-access';
+import { useProjectPermissions } from '../features/projects/useProjectPermissions';
+
+export function ProjectsNavigation({ organizationSlug }: { organizationSlug: string }) {
+  const { t } = useTranslation('projects');
+  const { t: reporting } = useTranslation('timeReporting');
+  const matchRoute = useMatchRoute();
+  const permissions = useProjectPermissions(organizationSlug);
+  const reviewAccess = useReportingMonth(organizationSlug);
+  const params = { organizationSlug };
+  const items: PortalNavigationItem[] = [];
+
+  if (projectAccess(permissions).canViewCatalogue) {
+    items.push(
+      {
+        id: 'projects',
+        label: t(($) => $.heading),
+        icon: <FolderOpenIcon aria-hidden="true" className="size-4" />,
+        link: <Link to="/organizations/$organizationSlug/projects" params={params} />,
+        current: !!matchRoute({
+          to: '/organizations/$organizationSlug/projects',
+          params,
+          fuzzy: true,
+        }),
+      },
+      {
+        id: 'customer-accounts',
+        label: t(($) => $.customerAccounts),
+        icon: <Building2Icon aria-hidden="true" className="size-4" />,
+        link: <Link to="/organizations/$organizationSlug/customer-accounts" params={params} />,
+        current: !!matchRoute({
+          to: '/organizations/$organizationSlug/customer-accounts',
+          params,
+          fuzzy: true,
+        }),
+      },
+    );
+  }
+
+  if (reviewAccess.isSuccess && reviewAccess.data.isReviewer) {
+    items.push({
+      id: 'reviews',
+      label: reporting(($) => $.reviews),
+      icon: <ClipboardCheckIcon aria-hidden="true" className="size-4" />,
+      link: <Link to="/organizations/$organizationSlug/reviews" params={params} />,
+      current: !!matchRoute({ to: '/organizations/$organizationSlug/reviews', params }),
+    });
+  }
+
+  return items.length > 0 ? (
+    <PortalNavigationMenu title={t(($) => $.heading)} items={items} />
+  ) : null;
+}

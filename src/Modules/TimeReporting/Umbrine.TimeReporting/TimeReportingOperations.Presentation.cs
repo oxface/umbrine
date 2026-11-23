@@ -1,0 +1,54 @@
+using Umbrine.TimeReporting.Contracts;
+using Umbrine.TimeReporting.Persistence;
+
+namespace Umbrine.TimeReporting;
+
+internal sealed partial class TimeReportingOperations
+{
+    private static TimeEntry ToOwnEntry(TimeEntryRecord entry) => ToEntry(entry, entry.History);
+
+    private static TimeEntry ToReviewedEntry(TimeEntryRecord entry) =>
+        ToEntry(
+            entry,
+            entry.History.Where(item =>
+                item.Action != WorkEntryAction.DraftSaved
+                && item.Details.Attribution.ProjectId == entry.Details.Attribution.ProjectId
+            )
+        );
+
+    private static TimeEntry ToEntry(
+        TimeEntryRecord entry,
+        IEnumerable<TimeEntryHistoryRecord> history
+    ) =>
+        new(
+            entry.Id,
+            entry.PersonId,
+            entry.PersonName,
+            entry.Details.WorkDate,
+            entry.Details.Attribution.ProjectId,
+            entry.Details.Attribution.ProjectName,
+            entry.Details.Attribution.ArticleId,
+            entry.Details.Attribution.ArticleName,
+            entry.Details.Hours,
+            entry.Details.IsProvisional,
+            entry.ConfirmedAt,
+            entry.Status,
+            entry.Version,
+            history.OrderBy(item => item.Position).Select(ToHistory).ToArray()
+        );
+
+    private static TimeEntryHistory ToHistory(TimeEntryHistoryRecord history) =>
+        new(
+            history.Action,
+            history.Details.WorkDate,
+            history.Details.Attribution.ProjectId,
+            history.Details.Attribution.ProjectName,
+            history.Details.Attribution.ArticleId,
+            history.Details.Attribution.ArticleName,
+            history.Details.Hours,
+            history.Details.IsProvisional,
+            history.ActorUserId,
+            history.ActedAt,
+            history.ReturnReason
+        );
+}

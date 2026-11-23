@@ -1,4 +1,4 @@
-import { useCallback, useContext, useSyncExternalStore } from 'react';
+import { useCallback, useContext, useEffect, useState, useSyncExternalStore } from 'react';
 import { MutationCache, notifyManager, QueryClientContext } from '@tanstack/react-query';
 
 let snapshot = { jobs: 0, saved: false, message: '' };
@@ -76,4 +76,26 @@ export function useInitialQueryCount() {
     [client],
   );
   return useSyncExternalStore(subscribe, read, read);
+}
+
+export function usePortalOpening(enabled: boolean, busy: boolean) {
+  const [opening, setOpening] = useState(
+    () => enabled && typeof document !== 'undefined' && !!document.getElementById('portal-startup'),
+  );
+
+  useEffect(() => {
+    if (!opening || busy) return;
+
+    // Give mounted observers and entry redirects a paint to register their first reads.
+    let ready: number;
+    const mounted = requestAnimationFrame(() => {
+      ready = requestAnimationFrame(() => setOpening(false));
+    });
+    return () => {
+      cancelAnimationFrame(mounted);
+      cancelAnimationFrame(ready);
+    };
+  }, [opening, busy]);
+
+  return opening;
 }

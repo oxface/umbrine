@@ -1,11 +1,11 @@
 import { queryOptions, useQuery, type QueryClient } from '@tanstack/react-query';
 import { operatorClient } from '@umbrine/api-client/operator';
-import { createCsrfMiddleware, unwrap } from '@umbrine/api-client';
+import { createCsrfMiddleware } from '@umbrine/api-client';
 
 export function staffSessionQueryOptions() {
   return queryOptions({
     queryKey: ['staff-session'],
-    queryFn: ({ signal }) => unwrap(operatorClient.GET('/api/session', { signal })),
+    queryFn: ({ signal }) => operatorClient.GET('/api/session', { signal }),
     staleTime: 60_000,
     retry: false,
     meta: { errorDisplay: 'inline' },

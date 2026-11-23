@@ -46,7 +46,7 @@ internal sealed partial class OrganizationAccess
             clock,
             organization.Id,
             organization.Id,
-            new OrganizationWorkingCalendarChangedV1(
+            new OrganizationWorkingCalendarChangedV2(
                 calendar.Version,
                 calendar.TimeZoneId,
                 calendar.WorkingDays.ToArray(),

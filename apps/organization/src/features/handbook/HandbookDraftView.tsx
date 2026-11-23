@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router';
 import { ArrowLeftIcon } from 'lucide-react';
 import { useTranslation } from '@umbrine/i18n';
 import { Badge } from '@umbrine/ui/components/badge';
+import { PageLayout } from '@umbrine/ui/components/page-layout';
 import { QueryContent } from '@umbrine/ui/components/query-content';
 import { HandbookDraftEditor } from './HandbookDraftEditor';
 import { publicationState } from './presentation';
@@ -19,7 +20,7 @@ export function HandbookDraftView({
   const editor = useHandbookDraft(organizationSlug, pageSlug);
 
   return (
-    <div className="space-y-5">
+    <PageLayout>
       <Link
         to="/organizations/$organizationSlug/handbook/pages"
         params={{ organizationSlug }}
@@ -48,6 +49,6 @@ export function HandbookDraftView({
           </QueryContent>
         )}
       </QueryContent>
-    </div>
+    </PageLayout>
   );
 }

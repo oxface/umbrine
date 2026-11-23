@@ -1,13 +1,13 @@
-import { createFileRoute } from '@tanstack/react-router';
-import { HandbookReader } from '@/features/handbook/HandbookReader';
+import { createFileRoute, redirect } from '@tanstack/react-router';
 
 export const Route = createFileRoute(
   '/_authenticated/organizations/$organizationSlug/handbook/pages/',
 )({
-  component: HandbookPages,
+  beforeLoad: ({ params }) => {
+    throw redirect({
+      to: '/organizations/$organizationSlug/handbook/calendar',
+      params,
+      replace: true,
+    });
+  },
 });
-
-function HandbookPages() {
-  const { organizationSlug } = Route.useParams();
-  return <HandbookReader key={organizationSlug} organizationSlug={organizationSlug} />;
-}

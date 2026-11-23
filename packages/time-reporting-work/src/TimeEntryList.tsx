@@ -1,0 +1,137 @@
+import { useTable, type ColumnDef } from '@tanstack/react-table';
+import { useLocale, useTranslation, formatNumber } from '@umbrine/i18n';
+import { Checkbox } from '@umbrine/ui/components/checkbox';
+import { CollectionResults } from '@umbrine/ui/components/collection-results';
+import { collectionTableFeatures } from '@umbrine/ui/lib/collection-table';
+import { useTimeEntryHoursFooter } from './TimeEntryHoursFooter';
+import { TimeEntryStatus, entryStatuses } from './TimeEntryStatus';
+import { formatWorkDate, reportingMonthFor } from './reporting-dates';
+import type { TimeEntry } from './api';
+
+type EntrySelection = {
+  ids: ReadonlySet<string>;
+  busy: boolean;
+  today: string;
+  month: string;
+  toggle: (entryId: string, selected: boolean) => void;
+};
+
+export function entrySelectionAction(entry: TimeEntry, today: string, month: string) {
+  if (reportingMonthFor(entry.workDate) !== month) return undefined;
+
+  if (entry.status === entryStatuses.draft || entry.status === entryStatuses.returned) {
+    return 'submit';
+  }
+
+  if (entry.isProvisional && !entry.confirmedAt && entry.workDate <= today) {
+    return 'confirm';
+  }
+
+  return undefined;
+}
+
+export function TimeEntryList({
+  entries,
+  selection,
+  onOpen,
+}: {
+  entries: TimeEntry[];
+  selection?: EntrySelection;
+  onOpen: (entry: TimeEntry) => void;
+}) {
+  const { t } = useTranslation('timeReporting');
+  const locale = useLocale();
+  const footer = useTimeEntryHoursFooter(entries);
+  const columns: ColumnDef<typeof collectionTableFeatures, TimeEntry>[] = [
+    ...(selection
+      ? [
+          {
+            id: 'selection',
+            header: t(($) => $.selection),
+            enableSorting: false,
+            cell: ({ row }: { row: { original: TimeEntry } }) => {
+              const entry = row.original;
+              return (
+                entrySelectionAction(entry, selection.today, selection.month) && (
+                  <Checkbox
+                    aria-label={t(($) => $.selectEntry, {
+                      project: entry.projectName,
+                      article: entry.articleName,
+                      date: formatWorkDate(locale, entry.workDate),
+                      hours: formatNumber(Number(entry.hours), locale),
+                    })}
+                    checked={selection.ids.has(entry.id)}
+                    disabled={selection.busy}
+                    onCheckedChange={(checked) => selection.toggle(entry.id, checked === true)}
+                  />
+                )
+              );
+            },
+          } satisfies ColumnDef<typeof collectionTableFeatures, TimeEntry>,
+        ]
+      : [
+          {
+            accessorKey: 'personName',
+            header: t(($) => $.person),
+            cell: ({ row }: { row: { original: TimeEntry } }) => (
+              <span className="whitespace-normal wrap-break-word">{row.original.personName}</span>
+            ),
+          } satisfies ColumnDef<typeof collectionTableFeatures, TimeEntry>,
+        ]),
+    {
+      id: 'workDate',
+      header: t(($) => $.workDate),
+      accessorFn: (entry) => entry.workDate,
+      sortFn: 'text',
+      cell: ({ row }) => (
+        <time dateTime={row.original.workDate} className="tabular-nums">
+          {formatWorkDate(locale, row.original.workDate)}
+        </time>
+      ),
+    },
+    {
+      accessorKey: 'projectName',
+      header: t(($) => $.project),
+      sortFn: 'text',
+    },
+    {
+      accessorKey: 'articleName',
+      header: t(($) => $.article),
+      sortFn: 'text',
+      cell: ({ row }) => (
+        <span className="whitespace-normal wrap-break-word">{row.original.articleName}</span>
+      ),
+    },
+    {
+      accessorKey: 'hours',
+      header: t(($) => $.hours),
+      cell: ({ row }) => (
+        <span className="tabular-nums">{formatNumber(Number(row.original.hours), locale)}</span>
+      ),
+    },
+    {
+      accessorKey: 'status',
+      header: t(($) => $.status),
+      cell: ({ row }) => <TimeEntryStatus entry={row.original} />,
+    },
+  ];
+  const table = useTable({
+    features: collectionTableFeatures,
+    data: entries,
+    columns,
+    manualPagination: true,
+    getRowId: (entry) => entry.id,
+  });
+
+  return (
+    <CollectionResults
+      table={table}
+      label={t(($) => $[selection ? 'entryList' : 'reviewList'])}
+      identityColumn="projectName"
+      recordLabel={(entry) => entry.projectName}
+      onOpenRecord={onOpen}
+      compact
+      footer={footer}
+    />
+  );
+}

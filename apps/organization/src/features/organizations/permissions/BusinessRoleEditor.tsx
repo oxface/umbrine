@@ -69,7 +69,10 @@ export function BusinessRoleEditor({
           if (!open && !save.isPending && (await confirm())) onClose();
         }}
       >
-        <SheetContent side="responsive" className="sm:w-[32rem]">
+        <SheetContent
+          side="responsive"
+          className="sm:data-[side=responsive]:w-[min(60rem,calc(100vw-2rem))]"
+        >
           <SheetHeader className="pr-12">
             <SheetTitle>{t(($) => $[role ? 'roles.edit' : 'roles.new'])}</SheetTitle>
             <SheetDescription>{t(($) => $['roles.editorDescription'])}</SheetDescription>

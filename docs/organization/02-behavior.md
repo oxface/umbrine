@@ -12,7 +12,14 @@ Business definitions remain in their relevant applications: Growth defines the [
 
 Open **Working calendar** in the Organization workspace to see the shared time zone, working
 days and holidays. Active members can view the calendar. Organization administrators can
-change the time zone, select working days, add or remove holiday dates, and save the changes.
+change the time zone, select working days, add or remove holidays, and save the changes. A
+holiday can have a display name. The calendar marks holidays that fall on an ordinary day off.
+An administrator can leave the holiday on its original date or choose a later, available working
+day to observe it as a day off. Both dates remain visible.
+
+Administrators can preview and copy selected holidays into another year. The preview proposes
+matching month and day, allows editing the destination dates, and checks for conflicts. The
+destination year retains the holiday name. Choose observed dates again for the new year's calendar.
 The [shared calendar rules](../platform/02-shared-conventions.md#dates-business-time-and-calendars)
 govern how other workflows use it.
 
@@ -49,7 +56,8 @@ Authoring includes creating Handbook sections and arranging/reordering pages wit
 Start with Markdown authored, pasted or uploaded through an appropriate editor, plus links and supported attachments. [Rendering constraints](../employee/03-handbook-rendering.md) apply to both authoring and reader experiences.
 
 Open **Handbook authoring** from Organization navigation. A page draft has a stable address
-and can be placed in a named section. Lower positions appear first within each section.
+and can be placed in a named section. Lower positions appear first within each section. Pages
+with the same position sort by title, then by their stable page address.
 Editors can type, paste, or import a Markdown file and preview the draft before saving it.
 Managing drafts and publishing pages require separate business permissions. Employee Portal
 shows the last published version.

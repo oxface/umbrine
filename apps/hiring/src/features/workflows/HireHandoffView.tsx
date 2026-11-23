@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { client, unwrap } from '@umbrine/api-client';
+import { client } from '@umbrine/api-client';
 import { useAccount } from '@umbrine/auth';
 import { useTranslation } from '@umbrine/i18n';
 import { Button, buttonVariants } from '@umbrine/ui/components/button';
@@ -64,11 +64,9 @@ function HandoffRecord({
   const people = useQuery({
     queryKey: ['hire-person-selection', account.user.id, organizationSlug],
     queryFn: () =>
-      unwrap(
-        client.GET('/api/organizations/{organizationSlug}/personnel/people', {
-          params: { path: { organizationSlug } },
-        }),
-      ),
+      client.GET('/api/organizations/{organizationSlug}/personnel/people', {
+        params: { path: { organizationSlug } },
+      }),
     enabled: !record.personSlug,
     meta: { errorDisplay: 'inline' },
   });

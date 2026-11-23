@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useTable, type ColumnDef } from '@tanstack/react-table';
 import { operatorClient } from '@umbrine/api-client/operator';
-import { unwrap } from '@umbrine/api-client';
 import type { components } from '@umbrine/api-client/operator-schema';
 import { collectionTableFeatures } from '@umbrine/ui/lib/collection-table';
 import { useServerCollection } from '@umbrine/ui/hooks/use-server-collection';
@@ -14,9 +13,7 @@ export function useOrganizations() {
   const query = useQuery({
     queryKey: ['operations-organizations', list.query],
     queryFn: () =>
-      unwrap(
-        operatorClient.GET('/api/operations/organizations', { params: { query: list.query } }),
-      ),
+      operatorClient.GET('/api/operations/organizations', { params: { query: list.query } }),
     meta: { errorDisplay: 'inline' },
   });
   const columns: ColumnDef<typeof collectionTableFeatures, Organization>[] = [

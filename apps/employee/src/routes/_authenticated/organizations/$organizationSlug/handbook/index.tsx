@@ -3,7 +3,7 @@ import { createFileRoute, redirect } from '@tanstack/react-router';
 export const Route = createFileRoute('/_authenticated/organizations/$organizationSlug/handbook/')({
   beforeLoad: ({ params }) => {
     throw redirect({
-      to: '/organizations/$organizationSlug/handbook/pages',
+      to: '/organizations/$organizationSlug/handbook/calendar',
       params,
       replace: true,
     });

@@ -46,7 +46,10 @@ export function InterviewContextFromBrief({
       >
         {t(($) => $['interviews.prepareReference'])}
       </SheetTrigger>
-      <SheetContent side="responsive" className="h-[90dvh] sm:w-[34rem]">
+      <SheetContent
+        side="responsive"
+        className="h-[90dvh] sm:data-[side=responsive]:w-[min(34rem,90vw)]"
+      >
         <SheetHeader>
           <SheetTitle>{t(($) => $['interviews.prepareReference'])}</SheetTitle>
           <SheetDescription>{t(($) => $['interviews.reviewReferenceHelp'])}</SheetDescription>

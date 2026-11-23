@@ -8,12 +8,13 @@ export const ApplicationShell = createPortalShell({
   environment: import.meta.env,
   loadOrganizations,
   navigation: EmployeeNavigation,
-  organizationDestination: ({ organizationSlug, currentOrganizationSlug, pathname }) =>
-    currentOrganizationSlug &&
-    isPortalNavigationPath(
-      pathname,
-      `/organizations/${encodeURIComponent(currentOrganizationSlug)}/handbook`,
-    )
-      ? `/organizations/${encodeURIComponent(organizationSlug)}/handbook`
-      : `/organizations/${encodeURIComponent(organizationSlug)}/inbox`,
+  organizationDestination: ({ organizationSlug, currentOrganizationSlug, pathname }) => {
+    const current = `/organizations/${encodeURIComponent(currentOrganizationSlug ?? '')}`;
+    const section = ['handbook', 'leave', 'time-reporting'].find(
+      (candidate) =>
+        currentOrganizationSlug && isPortalNavigationPath(pathname, `${current}/${candidate}`),
+    );
+
+    return `/organizations/${encodeURIComponent(organizationSlug)}/${section ?? 'inbox'}`;
+  },
 });

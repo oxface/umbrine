@@ -8,4 +8,10 @@ namespace Umbrine.Access.Contracts;
 public interface IBusinessResponsibilityReadiness
 {
     Task<bool> IsReadyAsync(Guid userId, string permission, CancellationToken cancellationToken);
+
+    /// <summary>Lists eligible active members for one responsibility validated by the calling module.</summary>
+    Task<IReadOnlyList<Guid>> ListReadyAsync(
+        string permission,
+        CancellationToken cancellationToken
+    );
 }

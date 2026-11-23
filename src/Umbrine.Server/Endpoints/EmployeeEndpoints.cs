@@ -1,5 +1,6 @@
 using Umbrine.Contracts;
 using Umbrine.Growth.Contracts;
+using Umbrine.Personnel.Contracts;
 
 namespace Umbrine.Server.Endpoints;
 
@@ -15,10 +16,13 @@ internal static class EmployeeEndpoints
                     int? pageIndex,
                     int? pageSize,
                     IMyGrowthInbox growth,
+                    ILeaveInbox leave,
                     CancellationToken cancellationToken
                 ) =>
-                    growth.ListAsync(
+                    EmployeeInbox.ListAsync(
                         new PageRequest(pageIndex ?? 0, pageSize ?? 25),
+                        growth,
+                        leave,
                         cancellationToken
                     )
             )

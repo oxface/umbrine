@@ -15,12 +15,13 @@ Plan time off in advance and agree cover for work that needs attention while you
 | 2 | Choose a colleague who can cover urgent work. |
 | 3 | Submit your leave request and wait for confirmation. |
 
-If your plans change, update your request in Employee Portal.`;
+If your plans change, notify your approver and covering colleague.`;
 
 test('Handbook draft import and explicit publication control what employees read', async ({
   page,
   context,
 }, testInfo) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
   await register(page, `handbook-author-${Date.now()}`);
   const organizationSlug = await createOrganization(page, 'Northstar Studio');
@@ -49,6 +50,14 @@ test('Handbook draft import and explicit publication control what employees read
   await page.getByRole('button', { name: 'Create draft', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Vacation policy', exact: true })).toBeVisible();
   await page.getByLabel('Section', { exact: true }).fill('Time off');
+  const positions = await Promise.all(
+    ['Title', 'Section', 'Position'].map(async (label) =>
+      page
+        .getByLabel(label, { exact: true })
+        .evaluate((field) => field.getBoundingClientRect().top),
+    ),
+  );
+  expect(new Set(positions).size).toBe(1);
   await page.getByLabel('Import .md', { exact: true }).setInputFiles({
     name: 'vacation-policy.md',
     mimeType: 'text/markdown',
@@ -77,14 +86,15 @@ test('Handbook draft import and explicit publication control what employees read
   await page.screenshot({ path: testInfo.outputPath('handbook-author.png'), fullPage: true });
 
   await reader.reload();
-  await expect(reader.getByRole('link', { name: 'Working calendar', exact: true })).toBeVisible();
-  await expect(reader.getByRole('link', { name: 'Vacation policy', exact: true })).toBeVisible();
-  await reader.screenshot({ path: testInfo.outputPath('handbook-index.png'), fullPage: true });
-  await reader.getByRole('link', { name: 'Vacation policy', exact: true }).click();
+  const navigation = reader.getByRole('navigation', { name: 'Handbook pages', exact: true });
+  await expect(navigation.getByRole('link')).toHaveText(['Working calendar', 'Vacation policy']);
+  const vacationPolicy = navigation.getByRole('link', { name: 'Vacation policy', exact: true });
+  await vacationPolicy.click();
   await expect(
     reader.getByRole('heading', { name: 'Requesting time off', exact: true }),
   ).toBeVisible();
-  await expect(reader.getByRole('table')).toBeVisible();
+  await expect(vacationPolicy).toHaveAttribute('aria-current', 'page');
+  await expect(reader.getByRole('article').getByRole('table')).toBeVisible();
   await reader.screenshot({ path: testInfo.outputPath('handbook-reader.png'), fullPage: true });
 
   await page.getByRole('button', { name: 'Edit source', exact: true }).click();
@@ -100,6 +110,11 @@ test('Handbook draft import and explicit publication control what employees read
   await expect(reader.getByRole('heading', { name: 'Draft change', exact: true })).toHaveCount(0);
   await reader.setViewportSize({ width: 390, height: 844 });
   await expectNoHorizontalOverflow(reader);
+  const mobileNavigation = reader.getByRole('button', { name: 'Handbook pages', exact: true });
+  await mobileNavigation.click();
+  await expect(vacationPolicy).toHaveAttribute('aria-current', 'page');
+  await vacationPolicy.click();
+  await expect(mobileNavigation).toHaveAttribute('aria-expanded', 'false');
   await reader.screenshot({
     path: testInfo.outputPath('handbook-reader-mobile.png'),
     fullPage: true,

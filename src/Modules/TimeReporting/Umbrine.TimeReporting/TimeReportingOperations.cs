@@ -1,0 +1,151 @@
+using Gloaming.ActorIdentity;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+using Umbrine.Access.Contracts;
+using Umbrine.Personnel.Contracts;
+using Umbrine.Projects.Contracts;
+using Umbrine.TimeReporting.Contracts;
+using Umbrine.TimeReporting.Persistence;
+
+namespace Umbrine.TimeReporting;
+
+internal sealed partial class TimeReportingOperations(
+    TimeReportingDbContext db,
+    IPersonnelDirectory personnel,
+    IProjectTimeReportingDirectory projects,
+    IOrganizationAccess organizations,
+    IActorContextAccessor actors,
+    TimeProvider clock
+) : ITimeReporting
+{
+    private Guid UserId =>
+        actors.Current.RequireIdentifiedActor() is { Kind: ActorKind.Human } actor
+        && Guid.TryParseExact(actor.Id!.Value, "D", out var id)
+            ? id
+            : throw new AccessDeniedException();
+
+    public async Task<TimeReportingMonth> GetMyMonthAsync(
+        DateOnly? month,
+        CancellationToken cancellationToken
+    )
+    {
+        var today = await GetTodayAsync(cancellationToken);
+        var period = month is { } requested
+            ? ReadMonth(requested)
+            : ReportingMonth.Containing(today);
+        var person = await personnel.FindByUserAsync(UserId, cancellationToken);
+        if (person is null)
+            return new(period.FirstDate, today, null, false, []);
+
+        var reviewProjects = await projects.ListReviewedProjectIdsAsync(
+            person.Id,
+            cancellationToken
+        );
+        var entries = await db
+            .Entries.AsNoTracking()
+            .Where(entry => entry.PersonId == person.Id && entry.MonthStart == period.FirstDate)
+            .Include(entry => entry.History)
+            .OrderBy(entry => entry.Details.WorkDate)
+            .ThenBy(entry => entry.Id)
+            .ToArrayAsync(cancellationToken);
+
+        return new(
+            period.FirstDate,
+            today,
+            person.Id,
+            reviewProjects.Count != 0,
+            entries.Select(ToOwnEntry).ToArray()
+        );
+    }
+
+    public async Task<IReadOnlyList<TimeReportingProject>> ListMyWorkOptionsAsync(
+        DateOnly workDate,
+        CancellationToken cancellationToken
+    )
+    {
+        var person = await GetLinkedPersonAsync(cancellationToken);
+        var options = await projects.ListProjectsForWorkDateAsync(
+            person.Id,
+            workDate,
+            cancellationToken
+        );
+
+        return options
+            .Select(project => new TimeReportingProject(
+                project.Id,
+                project.Name,
+                project
+                    .Articles.Select(article => new TimeReportingArticle(article.Id, article.Name))
+                    .ToArray()
+            ))
+            .ToArray();
+    }
+
+    private async Task<PersonnelDirectoryEntry> GetLinkedPersonAsync(
+        CancellationToken cancellationToken
+    ) =>
+        await personnel.FindByUserAsync(UserId, cancellationToken)
+        ?? throw new TimeReportingLinkRequiredException();
+
+    private async Task<DateOnly> GetTodayAsync(CancellationToken cancellationToken)
+    {
+        var calendar = await organizations.GetWorkingCalendarAsync(cancellationToken);
+        return DateOnly.FromDateTime(
+            TimeZoneInfo
+                .ConvertTimeBySystemTimeZoneId(clock.GetUtcNow(), calendar.TimeZoneId)
+                .DateTime
+        );
+    }
+
+    private ReportingActor CurrentActor() => new(UserId, clock.GetUtcNow());
+
+    private static ReportingMonth ReadMonth(DateOnly month)
+    {
+        if (month.Day != 1)
+            throw new TimeReportingValidationException("time-reporting.month.invalid");
+
+        return ReportingMonth.Containing(month);
+    }
+
+    private PersonReportingMonth RestorePeriod(
+        Guid personId,
+        ReportingMonth month,
+        params TimeEntryRecord[] entries
+    ) => new(db.OrganizationId, personId, month, entries.Select(entry => entry.Restore()));
+
+    private async Task SaveAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new TimeEntryConflictException();
+        }
+        catch (DbUpdateException exception)
+            when (exception.InnerException
+                    is PostgresException
+                    {
+                        SqlState: PostgresErrorCodes.UniqueViolation,
+                        ConstraintName: "PK_entry_history",
+                    }
+            )
+        {
+            // A concurrent writer can append at the expected position before the version update is checked.
+            throw new TimeEntryConflictException();
+        }
+    }
+
+    private static void ApplyTransition(Action transition)
+    {
+        try
+        {
+            transition();
+        }
+        catch (InvalidOperationException)
+        {
+            throw new TimeEntryConflictException();
+        }
+    }
+}

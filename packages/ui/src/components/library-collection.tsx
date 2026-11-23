@@ -1,3 +1,4 @@
+import { PageLayout } from './page-layout';
 import { useState } from 'react';
 import type { LibrarySummary, LibraryTable } from '../hooks/use-library-table';
 import type { ReactNode, ReactElement, AnchorHTMLAttributes } from 'react';
@@ -36,7 +37,7 @@ export function LibraryCollection<T extends LibrarySummary = LibrarySummary>({
   const [settings, setSettings] = useState(false);
   const { list, table, labels, name, preferences, setPreferences, defaultPreferences } = collection;
   return (
-    <div className="space-y-6">
+    <PageLayout>
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3 sm:flex sm:flex-wrap">
         <TextField
           className="col-span-2 sm:flex-1"
@@ -153,6 +154,6 @@ export function LibraryCollection<T extends LibrarySummary = LibrarySummary>({
           onReset={() => setPreferences(defaultPreferences)}
         />
       </CollectionSettings>
-    </div>
+    </PageLayout>
   );
 }

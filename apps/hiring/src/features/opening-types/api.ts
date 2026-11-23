@@ -1,4 +1,4 @@
-import { client, unwrap, parameters } from '@umbrine/api-client';
+import { client, parameters } from '@umbrine/api-client';
 import type { components } from '@umbrine/api-client/schema';
 export type OpeningType = components['schemas']['OpeningTypeDetail'];
 export type OpeningTypeDraft = components['schemas']['OpeningTypeDraft'];
@@ -26,108 +26,86 @@ export const openingTypesApi = {
       descending: boolean;
     },
   ) =>
-    unwrap(
-      client.GET('/api/organizations/{organizationSlug}/hiring/opening-types', {
-        params: { ...parameters(organizationSlug), query },
-      }),
-    ),
+    client.GET('/api/organizations/{organizationSlug}/hiring/opening-types', {
+      params: { ...parameters(organizationSlug), query },
+    }),
   create: (organizationSlug: string) =>
-    unwrap(
-      client.POST('/api/organizations/{organizationSlug}/hiring/opening-types', {
-        params: parameters(organizationSlug),
-      }),
-    ),
+    client.POST('/api/organizations/{organizationSlug}/hiring/opening-types', {
+      params: parameters(organizationSlug),
+    }),
   get: (organizationSlug: string, openingTypeSlug: string) =>
-    unwrap(
-      client.GET('/api/organizations/{organizationSlug}/hiring/opening-types/{openingTypeSlug}', {
-        params: path(organizationSlug, openingTypeSlug),
-      }),
-    ),
+    client.GET('/api/organizations/{organizationSlug}/hiring/opening-types/{openingTypeSlug}', {
+      params: path(organizationSlug, openingTypeSlug),
+    }),
   saveDraft: (
     organizationSlug: string,
     openingTypeSlug: string,
     body: components['schemas']['SaveOpeningTypeDraft'],
   ) =>
-    unwrap(
-      client.PUT(
-        '/api/organizations/{organizationSlug}/hiring/opening-types/{openingTypeSlug}/draft',
-        {
-          params: path(organizationSlug, openingTypeSlug),
-          body,
-        },
-      ),
+    client.PUT(
+      '/api/organizations/{organizationSlug}/hiring/opening-types/{openingTypeSlug}/draft',
+      {
+        params: path(organizationSlug, openingTypeSlug),
+        body,
+      },
     ),
   publish: (
     organizationSlug: string,
     openingTypeSlug: string,
     expectedVersion: OpeningType['version'],
   ) =>
-    unwrap(
-      client.POST(
-        '/api/organizations/{organizationSlug}/hiring/opening-types/{openingTypeSlug}/publish',
-        {
-          params: path(organizationSlug, openingTypeSlug),
-          body: { expectedVersion },
-        },
-      ),
+    client.POST(
+      '/api/organizations/{organizationSlug}/hiring/opening-types/{openingTypeSlug}/publish',
+      {
+        params: path(organizationSlug, openingTypeSlug),
+        body: { expectedVersion },
+      },
     ),
   revise: (
     organizationSlug: string,
     openingTypeSlug: string,
     expectedVersion: OpeningType['version'],
   ) =>
-    unwrap(
-      client.POST(
-        '/api/organizations/{organizationSlug}/hiring/opening-types/{openingTypeSlug}/revise',
-        {
-          params: path(organizationSlug, openingTypeSlug),
-          body: { expectedVersion },
-        },
-      ),
+    client.POST(
+      '/api/organizations/{organizationSlug}/hiring/opening-types/{openingTypeSlug}/revise',
+      {
+        params: path(organizationSlug, openingTypeSlug),
+        body: { expectedVersion },
+      },
     ),
   getRevision: (organizationSlug: string, openingTypeSlug: string, number: number) =>
-    unwrap(
-      client.GET(
-        '/api/organizations/{organizationSlug}/hiring/opening-types/{openingTypeSlug}/revisions/{number}',
-        { params: { path: { organizationSlug, openingTypeSlug, number } } },
-      ),
+    client.GET(
+      '/api/organizations/{organizationSlug}/hiring/opening-types/{openingTypeSlug}/revisions/{number}',
+      { params: { path: { organizationSlug, openingTypeSlug, number } } },
     ),
   getHistory: (
     organizationSlug: string,
     openingTypeSlug: string,
     query: { pageIndex: number; pageSize: number },
   ) =>
-    unwrap(
-      client.GET(
-        '/api/organizations/{organizationSlug}/hiring/opening-types/{openingTypeSlug}/history',
-        {
-          params: { ...path(organizationSlug, openingTypeSlug), query },
-        },
-      ),
+    client.GET(
+      '/api/organizations/{organizationSlug}/hiring/opening-types/{openingTypeSlug}/history',
+      {
+        params: { ...path(organizationSlug, openingTypeSlug), query },
+      },
     ),
   getAssistanceStatus: (organizationSlug: string) =>
-    unwrap(
-      client.GET('/api/organizations/{organizationSlug}/hiring/opening-types/assistance', {
-        params: parameters(organizationSlug),
-      }),
-    ),
+    client.GET('/api/organizations/{organizationSlug}/hiring/opening-types/assistance', {
+      params: parameters(organizationSlug),
+    }),
   getLatestConversation: (organizationSlug: string, openingTypeSlug: string) =>
-    unwrap(
-      client.GET(
-        '/api/organizations/{organizationSlug}/hiring/opening-types/{openingTypeSlug}/conversation',
-        { params: path(organizationSlug, openingTypeSlug) },
-      ),
+    client.GET(
+      '/api/organizations/{organizationSlug}/hiring/opening-types/{openingTypeSlug}/conversation',
+      { params: path(organizationSlug, openingTypeSlug) },
     ),
   generateProposal: (
     organizationSlug: string,
     openingTypeSlug: string,
     body: components['schemas']['GenerateOpeningTypeProposal'],
   ) =>
-    unwrap(
-      client.POST(
-        '/api/organizations/{organizationSlug}/hiring/opening-types/{openingTypeSlug}/conversations',
-        { params: path(organizationSlug, openingTypeSlug), body },
-      ),
+    client.POST(
+      '/api/organizations/{organizationSlug}/hiring/opening-types/{openingTypeSlug}/conversations',
+      { params: path(organizationSlug, openingTypeSlug), body },
     ),
   refineProposal: (
     organizationSlug: string,
@@ -135,14 +113,12 @@ export const openingTypesApi = {
     conversationId: string,
     body: components['schemas']['RefineOpeningTypeProposal'],
   ) =>
-    unwrap(
-      client.POST(
-        '/api/organizations/{organizationSlug}/hiring/opening-types/{openingTypeSlug}/conversations/{conversationId}/refine',
-        {
-          params: conversationPath(organizationSlug, openingTypeSlug, conversationId),
-          body,
-        },
-      ),
+    client.POST(
+      '/api/organizations/{organizationSlug}/hiring/opening-types/{openingTypeSlug}/conversations/{conversationId}/refine',
+      {
+        params: conversationPath(organizationSlug, openingTypeSlug, conversationId),
+        body,
+      },
     ),
   applyProposal: (
     organizationSlug: string,
@@ -150,14 +126,12 @@ export const openingTypesApi = {
     conversationId: string,
     body: components['schemas']['ApplyOpeningTypeProposal'],
   ) =>
-    unwrap(
-      client.POST(
-        '/api/organizations/{organizationSlug}/hiring/opening-types/{openingTypeSlug}/conversations/{conversationId}/apply',
-        {
-          params: conversationPath(organizationSlug, openingTypeSlug, conversationId),
-          body,
-        },
-      ),
+    client.POST(
+      '/api/organizations/{organizationSlug}/hiring/opening-types/{openingTypeSlug}/conversations/{conversationId}/apply',
+      {
+        params: conversationPath(organizationSlug, openingTypeSlug, conversationId),
+        body,
+      },
     ),
   discardProposal: (
     organizationSlug: string,
@@ -165,13 +139,11 @@ export const openingTypesApi = {
     conversationId: string,
     conversationVersion: number | string,
   ) =>
-    unwrap(
-      client.POST(
-        '/api/organizations/{organizationSlug}/hiring/opening-types/{openingTypeSlug}/conversations/{conversationId}/discard',
-        {
-          params: conversationPath(organizationSlug, openingTypeSlug, conversationId),
-          body: { conversationVersion },
-        },
-      ),
+    client.POST(
+      '/api/organizations/{organizationSlug}/hiring/opening-types/{openingTypeSlug}/conversations/{conversationId}/discard',
+      {
+        params: conversationPath(organizationSlug, openingTypeSlug, conversationId),
+        body: { conversationVersion },
+      },
     ),
 };

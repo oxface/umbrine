@@ -1,0 +1,143 @@
+namespace Umbrine.TimeReporting.Contracts;
+
+public sealed record TimeReportingArticle(Guid Id, string Name);
+
+public sealed record TimeReportingProject(
+    Guid Id,
+    string Name,
+    IReadOnlyList<TimeReportingArticle> Articles
+);
+
+public sealed record TimeReportingMonth(
+    DateOnly Month,
+    DateOnly Today,
+    Guid? PersonId,
+    bool IsReviewer,
+    IReadOnlyList<TimeEntry> Entries
+);
+
+public sealed record TimeEntry(
+    Guid Id,
+    Guid PersonId,
+    string PersonName,
+    DateOnly WorkDate,
+    Guid ProjectId,
+    string ProjectName,
+    Guid ArticleId,
+    string ArticleName,
+    decimal Hours,
+    bool IsProvisional,
+    DateTimeOffset? ConfirmedAt,
+    WorkEntryStatus Status,
+    long Version,
+    IReadOnlyList<TimeEntryHistory> History
+);
+
+public sealed record TimeEntryHistory(
+    WorkEntryAction Action,
+    DateOnly WorkDate,
+    Guid ProjectId,
+    string ProjectName,
+    Guid ArticleId,
+    string ArticleName,
+    decimal Hours,
+    bool IsProvisional,
+    Guid ActorUserId,
+    DateTimeOffset ActedAt,
+    string? ReturnReason
+);
+
+public sealed record CreateTimeEntry(
+    DateOnly WorkDate,
+    Guid ProjectId,
+    Guid ArticleId,
+    decimal Hours,
+    bool IsProvisional
+);
+
+public sealed record ReviseTimeEntry(
+    DateOnly WorkDate,
+    Guid ProjectId,
+    Guid ArticleId,
+    decimal Hours,
+    bool IsProvisional,
+    long ExpectedVersion
+);
+
+public sealed record TimeEntryVersion(Guid EntryId, long ExpectedVersion);
+
+public sealed record TimeEntryBatch(TimeEntryVersion[] Entries);
+
+public sealed record ApproveTimeEntry(long ExpectedVersion);
+
+public sealed record ReturnTimeEntry(string Reason, long ExpectedVersion);
+
+/// <summary>Own reported work and designated project review in the current organization.</summary>
+public interface ITimeReporting
+{
+    /// <summary>Returns the caller's month, defaulting to the current month in the organization's time zone.</summary>
+    Task<TimeReportingMonth> GetMyMonthAsync(DateOnly? month, CancellationToken cancellationToken);
+
+    /// <summary>Lists only projects and articles available to the caller on that work date.</summary>
+    Task<IReadOnlyList<TimeReportingProject>> ListMyWorkOptionsAsync(
+        DateOnly workDate,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Records a draft for the caller's linked Personnel record.</summary>
+    Task<TimeEntry> CreateDraftAsync(
+        DateOnly month,
+        CreateTimeEntry request,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Revises the caller's draft or returned entry at the expected version.</summary>
+    Task<TimeEntry> ReviseDraftAsync(
+        DateOnly month,
+        Guid entryId,
+        ReviseTimeEntry request,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Removes one of the caller's drafts before it is submitted for the first time.</summary>
+    Task DiscardDraftAsync(
+        DateOnly month,
+        Guid entryId,
+        long expectedVersion,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Atomically submits selected entries with eligible work dates and attribution.</summary>
+    Task<IReadOnlyList<TimeEntry>> SubmitEntriesAsync(
+        DateOnly month,
+        TimeEntryBatch request,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Atomically confirms selected, unchanged provisional entries for work that has occurred.</summary>
+    Task<IReadOnlyList<TimeEntry>> ConfirmProvisionalWorkAsync(
+        DateOnly month,
+        TimeEntryBatch request,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Lists submitted and approved work for projects the caller is currently designated to review.</summary>
+    Task<IReadOnlyList<TimeEntry>> ListProjectReviewsAsync(
+        DateOnly month,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Approves the expected submitted version as the current primary or substitute project reviewer.</summary>
+    Task<TimeEntry> ApproveEntryAsync(
+        Guid entryId,
+        ApproveTimeEntry request,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Returns the expected submitted or approved version, preserving the prior review and reason.</summary>
+    Task<TimeEntry> ReturnEntryAsync(
+        Guid entryId,
+        ReturnTimeEntry request,
+        CancellationToken cancellationToken
+    );
+}

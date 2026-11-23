@@ -7,7 +7,8 @@
     "@umbrine/hiring",
     "@umbrine/operator",
     "@umbrine/organization",
-    "@umbrine/personnel"
+    "@umbrine/personnel",
+    "@umbrine/projects"
   ],
   "targets": {
     "batch": {

@@ -8,6 +8,7 @@
     "@umbrine/operator",
     "@umbrine/organization",
     "@umbrine/personnel",
+    "@umbrine/projects",
     "e2e-*",
     "!e2e-common"
   ],

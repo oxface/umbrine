@@ -28,7 +28,8 @@ internal sealed partial class PersonnelAbsences
             ToWindow(request.Period),
             request.IsPaid,
             request.ApproverUserIds,
-            request.CoveringUserId
+            request.CoveringUserId,
+            request.Description
         );
         foreach (var approver in row.Approvers)
         {

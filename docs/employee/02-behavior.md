@@ -37,15 +37,32 @@ Growth. Next to review moves through unfinished skills, or through the requested
 Submitting an assessment clears its Inbox card. Growth continues to own access, submission and
 feedback disclosure.
 
+Personnel adds a separate Inbox task for each pending leave approval and coverage response.
+Leave tasks appear before Growth work, with earlier leave dates first. Opening a task checks
+the current assignment and opens the appropriate decision. Completing one response clears
+its task. Confirmed, rejected or cancelled leave clears the remaining tasks, and replacing a
+covering colleague assigns a task to the replacement.
+
+## Leave
+
+Open **Leave** to request planned leave, report or correct sickness, and view your absence status.
+Submitting your own absence requires a linked Personnel record. **Assigned actions** is available
+to eligible approvers and covering colleagues regardless of that link. Approvers and covering
+colleagues respond separately. You can replace a colleague who declines coverage and cancel
+future pending or confirmed leave. [Personnel absence](../personnel/02-absence.md) owns the rules.
+
 ## Handbook
 
 Handbook names a page set within Employee Portal. Umbrine provides the application's overall layout/navigation and supported entry types; each customer organization supplies the content. Organizations can create sections and arrange/reorder pages within Handbook. Entries may be hosted pages, curated external links or document references. Benefits, policies and practical guidance are examples rather than a universal mandatory content set. The earlier standalone document-library deferral remains in place; this is not a general document-management system or SharePoint replacement.
 
 The [Organization application](../organization/02-behavior.md#handbook-content) provides content authoring and explicit publication. Employee Portal presents the published Handbook to all active members of that organization; narrower page/section audiences are deferred until a concrete need appears. Draft saves do not change its published content. References to other business records retain their source access rules. [Rendering constraints](03-handbook-rendering.md) own security and implementation considerations.
 
-The **Handbook** directory lists published company pages alongside the built-in **Working calendar**.
+The **Handbook** opens the built-in **Working calendar** and keeps published company pages in its
+sectioned navigation. On narrow screens, open **Handbook pages** to choose a page.
 The calendar shows the current and next year using the saved
-organization working days and holidays. The current year follows the organization's time zone.
+organization working days and holidays. It distinguishes holidays on regular days off from
+observed days off and shows names when the organization supplies them. The current year follows
+the organization's time zone.
 Use personal availability for [Personnel-owned absence records](../personnel/02-absence.md)
 and their permitted visibility.
 

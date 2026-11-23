@@ -7,7 +7,7 @@ import { ThemeSwitcher } from './ThemeSwitcher';
 import type { ContentLayout } from './content-layout';
 import { TooltipProvider } from '@umbrine/ui/components/tooltip';
 import { ContextHelp } from './help';
-import { useInitialQueryCount } from './portal-readiness';
+import { useInitialQueryCount, usePortalOpening } from './portal-readiness';
 
 export function AppShell({
   brand,
@@ -19,6 +19,7 @@ export function AppShell({
   activity = <PortalActivityIndicator />,
   children,
   contentLayout = 'standard',
+  initialSessionPending,
 }: {
   brand: ReactNode;
   account?: ReactNode;
@@ -29,6 +30,7 @@ export function AppShell({
   activity?: ReactNode;
   children: ReactNode;
   contentLayout?: ContentLayout;
+  initialSessionPending?: boolean;
 }) {
   const { t } = useTranslation('common');
   const initialQueries = useInitialQueryCount();
@@ -41,9 +43,20 @@ export function AppShell({
     }),
   });
 
+  const screenBusy = route.busy || initialQueries > 0;
+  const opening = usePortalOpening(
+    initialSessionPending !== undefined,
+    screenBusy || initialSessionPending === true,
+  );
+
   return (
     <TooltipProvider>
-      <div className="app-shell" data-layout={contentLayout}>
+      <div
+        className="app-shell"
+        data-layout={contentLayout}
+        data-portal-opening={opening ? '' : undefined}
+        inert={opening}
+      >
         <header className="topbar">
           <div
             data-testid="topbar-primary"
@@ -73,7 +86,7 @@ export function AppShell({
           data-route={route.resolved}
           data-route-state={route.busy ? 'pending' : 'settled'}
           data-pending-queries={initialQueries}
-          aria-busy={route.busy || initialQueries > 0}
+          aria-busy={screenBusy}
         >
           {children}
         </main>

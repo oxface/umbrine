@@ -8,7 +8,7 @@ import { register } from '../identity';
 test('organization roles and separate responsible-HR assignment across both portals', async ({
   page,
   context,
-}) => {
+}, testInfo) => {
   await mkdir('.artifacts/roles-and-hr', { recursive: true });
   const stamp = Date.now();
   const username = `hr-owner-${stamp}`;
@@ -56,6 +56,24 @@ test('organization roles and separate responsible-HR assignment across both port
     .getByRole('checkbox', { name: 'Manage people (includes viewing)', exact: true })
     .check();
   await editor.getByRole('checkbox', { name: 'Assign responsible HR', exact: true }).check();
+  for (const permission of [
+    'View Growth framework',
+    'Prepare assigned employee performance reviews',
+    'View Hiring openings',
+    'Manage customer accounts and projects',
+    'Manage project assignments',
+  ]) {
+    await editor.getByRole('checkbox', { name: permission, exact: true }).check();
+  }
+  await expect.poll(async () => (await editor.boundingBox())?.width ?? 0).toBeGreaterThan(820);
+  await editor.evaluate((dialog) => {
+    const contents = dialog.querySelector('.overflow-y-auto');
+    if (contents) contents.scrollTop = 0;
+  });
+  await page.screenshot({
+    path: testInfo.outputPath('permission-editor-wide.png'),
+    animations: 'disabled',
+  });
   await editor.getByRole('button', { name: 'Close', exact: true }).click();
   const unsaved = page.getByRole('alertdialog');
   await expect(unsaved).toBeVisible();
@@ -71,6 +89,13 @@ test('organization roles and separate responsible-HR assignment across both port
   await expect(
     details.getByRole('heading', { name: 'People coordinator', exact: true }),
   ).toBeVisible();
+  const growth = details.getByRole('region', { name: 'Growth', exact: true });
+  await expect(
+    growth.getByRole('heading', { name: 'Performance reviews', exact: true }),
+  ).toBeVisible();
+  const projects = details.getByRole('region', { name: 'Projects', exact: true });
+  await expect(projects.getByText('Manage project assignments', { exact: true })).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath('permission-overview.png'), fullPage: true });
   const member = details.getByRole('combobox', { name: 'Organization member', exact: true });
   const assignRole = details.getByRole('button', { name: 'Assign role', exact: true });
   await expect

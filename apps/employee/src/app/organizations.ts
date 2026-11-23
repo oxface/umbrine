@@ -1,3 +1,3 @@
-import { client, unwrap } from '@umbrine/api-client';
+import { client } from '@umbrine/api-client';
 
-export const loadOrganizations = () => unwrap(client.GET('/api/organizations'));
+export const loadOrganizations = () => client.GET('/api/organizations');

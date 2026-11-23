@@ -84,7 +84,10 @@ export function InterviewReferenceEditor({
           setOpen(next);
         }}
       >
-        <SheetContent side="responsive" className="h-[90dvh] sm:w-[40rem]">
+        <SheetContent
+          side="responsive"
+          className="h-[90dvh] sm:data-[side=responsive]:w-[min(40rem,90vw)]"
+        >
           <SheetHeader>
             <SheetTitle>{t(($) => $['interviews.editReference'])}</SheetTitle>
             <SheetDescription>{t(($) => $['interviews.referenceEditingHelp'])}</SheetDescription>

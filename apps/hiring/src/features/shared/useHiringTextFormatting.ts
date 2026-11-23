@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
-import { client, unwrap } from '@umbrine/api-client';
+import { client } from '@umbrine/api-client';
 import type { FormatText, TextFormattingInput } from '@umbrine/assistant';
 
 function useFormattingMutation(format: FormatText): FormatText {
@@ -13,11 +13,9 @@ function useFormattingMutation(format: FormatText): FormatText {
 
 export function useCandidateTextFormatting(organizationSlug: string, candidateSlug: string) {
   return useFormattingMutation((body, signal) =>
-    unwrap(
-      client.POST(
-        '/api/organizations/{organizationSlug}/hiring/candidates/{candidateSlug}/text-formatting',
-        { params: { path: { organizationSlug, candidateSlug } }, body, signal },
-      ),
+    client.POST(
+      '/api/organizations/{organizationSlug}/hiring/candidates/{candidateSlug}/text-formatting',
+      { params: { path: { organizationSlug, candidateSlug } }, body, signal },
     ),
   );
 }
@@ -27,22 +25,18 @@ export function useConsiderationTextFormatting(
   considerationSlug: string,
 ) {
   return useFormattingMutation((body, signal) =>
-    unwrap(
-      client.POST(
-        '/api/organizations/{organizationSlug}/hiring/considerations/{considerationSlug}/text-formatting',
-        { params: { path: { organizationSlug, considerationSlug } }, body, signal },
-      ),
+    client.POST(
+      '/api/organizations/{organizationSlug}/hiring/considerations/{considerationSlug}/text-formatting',
+      { params: { path: { organizationSlug, considerationSlug } }, body, signal },
     ),
   );
 }
 
 export function useOpeningTextFormatting(organizationSlug: string, openingSlug: string) {
   return useFormattingMutation((body, signal) =>
-    unwrap(
-      client.POST(
-        '/api/organizations/{organizationSlug}/hiring/openings/{openingSlug}/text-formatting',
-        { params: { path: { organizationSlug, openingSlug } }, body, signal },
-      ),
+    client.POST(
+      '/api/organizations/{organizationSlug}/hiring/openings/{openingSlug}/text-formatting',
+      { params: { path: { organizationSlug, openingSlug } }, body, signal },
     ),
   );
 }

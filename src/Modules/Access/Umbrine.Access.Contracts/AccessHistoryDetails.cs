@@ -12,6 +12,10 @@ namespace Umbrine.Access.Contracts;
     typeof(OrganizationWorkingCalendarChangedV1),
     "organization.working-calendar-changed.v1"
 )]
+[JsonDerivedType(
+    typeof(OrganizationWorkingCalendarChangedV2),
+    "organization.working-calendar-changed.v2"
+)]
 [JsonDerivedType(typeof(MembershipCreatedV1), "membership.created.v1")]
 [JsonDerivedType(typeof(MembershipSuspendedV1), "membership.suspended.v1")]
 [JsonDerivedType(typeof(InvitationCreatedV1), "invitation.created.v1")]
@@ -40,6 +44,13 @@ public sealed record OrganizationWorkingCalendarChangedV1(
     string TimeZoneId,
     DayOfWeek[] WorkingDays,
     DateOnly[] Holidays
+) : AccessHistoryDetails(Version);
+
+public sealed record OrganizationWorkingCalendarChangedV2(
+    long Version,
+    string TimeZoneId,
+    DayOfWeek[] WorkingDays,
+    CalendarHoliday[] Holidays
 ) : AccessHistoryDetails(Version);
 
 public sealed record MembershipCreatedV1(

@@ -18,7 +18,8 @@ To regard a week or month as fully reported, account for all applicable expected
 
 Keep work and absence distinguishable within reporting totals. Recording an absence category or paid/unpaid designation does not calculate entitlement or pay. [Personnel](../personnel/02-absence.md) remains authoritative for absence records; [corresponding reporting entries are generated automatically](#absence-derived-reporting).
 
-Holidays in the [organization's working calendar](../platform/02-shared-conventions.md#dates-business-time-and-calendars) reduce expected reporting hours when they fall on a normal working day. Sickness and paid/unpaid leave continue to account for expected capacity through categorized absence.
+Holidays in the [organization's working calendar](../platform/02-shared-conventions.md#dates-business-time-and-calendars) reduce expected reporting hours when they fall on a normal working day. An observed holiday
+reduces expected hours on the configured working day. Sickness and paid/unpaid leave continue to account for expected capacity through categorized absence.
 
 For initial expected-total calculations, spread each person's weekly target evenly across the organization's normal working days. Use those daily shares to derive monthly expectations from the working days in that month and to deduct applicable holidays. For example, a 20-hour target across five working days gives a four-hour share per working day.
 
@@ -48,11 +49,16 @@ People explicitly submit their reported time for review by a designated responsi
 
 People can submit selected time entries as they become ready, in smaller batches or all together for the week. Reviewers can review those entries without waiting for the whole week to be submitted. Submitting additional entries does not require submitting earlier entries again or withdraw their existing approvals; corrections to approved entries follow their own rules. Reporting deadlines still require the person's complete applicable capacity to be covered by submitted entries or automatically accepted absence. Draft work alone does not meet that submission requirement.
 
-Each project has a designated time-report reviewer. When a person reports work across several projects, each project's reviewer handles the time attributed to that project. The same person can review several projects. Automatically accepted absence entries do not require another approval from the mapped internal project's reviewer.
+The project catalogue manager designates a primary time-report reviewer and can add a substitute.
+Either can approve or return a submission attributed to that project. One decision applies to the
+submitted revision, and history names the person who made it. A new configuration applies
+immediately, including to submissions already waiting for review. When a person reports work
+across several projects, each project handles its own attributed time. The same person can review
+several projects. Automatically accepted absence entries do not require another project review.
 
 The reviewer can approve the submitted time or return it to the reporter with a reason for correction and resubmission. The reporter corrects returned work and explicitly submits it for review again. The [shared business audit rules](../platform/02-shared-conventions.md#business-audit) apply throughout.
 
-Responsibility for assigning reviewers and editing while review is pending remain open. Submission and approval of reported time are separate from overtime authorization; project review responsibility does not establish overtime approval authority.
+Editing while review is pending remains open. Submission and approval of reported time are separate from overtime authorization; project review responsibility does not establish overtime approval authority.
 
 ### Corrections to approved time
 
@@ -195,7 +201,7 @@ The [17 October 2026 research note](02-behavior.md) compares internal-project ma
 - Timing and reminders for [provisional-work confirmation](#early-submissions) and [Personnel-derived absence reconciliation](#absence-derived-reporting).
 - [Closure and adjustments](#closed-periods-and-later-adjustments): detailed readiness rules and authority administration, adjustment review, reassessment of original-period completeness and effects on existing overtime approvals. This includes later overtime decisions affecting already closed entries in a [week spanning months](#weeks-spanning-months). Exceptional reopening is deferred beyond v1.
 - Withdrawal of pending [linked reallocations](#reallocation-corrections) and changes to already effective corrections.
-- Responsibility for assigning project reviewers and editing while review is pending.
+- Editing while review is pending.
 - Administration of project-specific articles, possible project-creation defaults/templates, and reporting eligibility after project or assignment changes and for absence-derived entries.
 - [Automatic absence reporting](#absence-derived-reporting): mapping administration and detailed source-change handling.
 - [AI-assisted drafting](#ai-assisted-time-entry-drafting): detailed context selection and handling of ambiguous or incomplete notes.

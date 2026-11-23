@@ -1,9 +1,11 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Umbrine.Access.Contracts;
 using Umbrine.Contracts;
 using Umbrine.Growth.Contracts;
+using Umbrine.Personnel.Contracts;
 
 namespace Umbrine.IntegrationTests;
 
@@ -82,6 +84,95 @@ public sealed partial class GrowthObjectiveReviewTests
         );
         await Assert.ThrowsAsync<AccessDeniedException>(() =>
             DecideAsync(setup, setup.Reviewer, submission, false, [], [])
+        );
+    }
+
+    [Fact]
+    public async Task EmployeeInbox_LeaveAndGrowthActions_PageAndResolveIndependently()
+    {
+        var setup = await SetupAsync();
+        var claim = await SubmitAsync(setup, await AgreeAsync(setup), "Needs revision");
+        await DecideAsync(setup, setup.Reviewer, claim, false, [], []);
+
+        var organizationId = setup.Organization.Id;
+        await using var assignee = fixture.Services(setup.Owner, organizationId);
+        await assignee
+            .GetRequiredService<IBusinessPermissions>()
+            .ChangeAsync(setup.Owner, new(AbsencePermissions.Approve, true, 0), Token);
+        await using var requesterScope = fixture.Services(setup.Reviewer, organizationId);
+        var requester = await requesterScope
+            .GetRequiredService<IPersonnelDirectory>()
+            .FindByUserAsync(setup.Reviewer, Token);
+        Assert.NotNull(requester);
+
+        var absences = requesterScope.GetRequiredService<IPersonnelAbsences>();
+        const string privateDescription = "Covering colleague has the handover.";
+        var start = new DateOnly(2035, 6, 11);
+        var leave = await absences.RequestLeaveAsync(
+            requester.Slug,
+            new(new(start, start, null), true, [setup.Owner], setup.Owner, privateDescription),
+            Token
+        );
+
+        using var client = fixture.Client(setup.SubjectKey);
+        var organization = $"/api/organizations/{setup.Organization.Slug}";
+        var path = $"{organization}/employee/inbox";
+        var page = (
+            await client.GetFromJsonAsync<PagedResult<JsonElement>>($"{path}?pageSize=2", Token)
+        )!;
+        Assert.Equal(3, page.TotalCount);
+        Assert.Equal(
+            ["ApproveLeave", "RespondToLeaveCoverage"],
+            page.Items.Select(item => item.GetProperty("action").GetString())
+        );
+        Assert.All(
+            page.Items,
+            item =>
+            {
+                Assert.Equal(leave.Id, item.GetProperty("id").GetGuid());
+                Assert.DoesNotContain(privateDescription, item.GetRawText());
+            }
+        );
+        var next = (
+            await client.GetFromJsonAsync<PagedResult<JsonElement>>(
+                $"{path}?pageIndex=1&pageSize=2",
+                Token
+            )
+        )!;
+        Assert.Equal("ReviseClaim", Assert.Single(next.Items).GetProperty("action").GetString());
+
+        var detailsPath = $"{organization}/personnel/absences/{leave.Id:D}/assigned-action";
+        var details = (await client.GetFromJsonAsync<LeaveInboxDetails>(detailsPath, Token))!;
+        Assert.Equal(privateDescription, details.Assignment.Absence.Description);
+        Assert.True(details.Assignment.CanApprove);
+        Assert.True(details.Assignment.CanCover);
+        await using var unrelated = fixture.Services(setup.Replacement, organizationId);
+        await Assert.ThrowsAsync<AbsenceNotFoundException>(() =>
+            unrelated.GetRequiredService<ILeaveInbox>().GetDetailsAsync(leave.Id, Token)
+        );
+
+        var approved = await assignee
+            .GetRequiredService<IPersonnelAbsences>()
+            .DecideLeaveAsync(leave.Id, new(AbsenceDecision.Accepted, leave.Version), Token);
+        var remaining = (await client.GetFromJsonAsync<PagedResult<JsonElement>>(path, Token))!;
+        Assert.Equal(2, remaining.TotalCount);
+        Assert.Equal(
+            ["RespondToLeaveCoverage", "ReviseClaim"],
+            remaining.Items.Select(item => item.GetProperty("action").GetString())
+        );
+
+        await using var refreshedRequester = fixture.Services(setup.Reviewer, organizationId);
+        await refreshedRequester
+            .GetRequiredService<IPersonnelAbsences>()
+            .CancelLeaveAsync(leave.Id, new(approved.Version), Token);
+        using var unavailable = await client.GetAsync(detailsPath, Token);
+        Assert.Equal(HttpStatusCode.NotFound, unavailable.StatusCode);
+        var afterCancellation = (
+            await client.GetFromJsonAsync<PagedResult<JsonElement>>(path, Token)
+        )!;
+        Assert.Equal(
+            "ReviseClaim",
+            Assert.Single(afterCancellation.Items).GetProperty("action").GetString()
         );
     }
 

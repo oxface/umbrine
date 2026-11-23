@@ -17,6 +17,7 @@ export type PortalShellDefinition = {
     organizationSlug: string;
     currentOrganizationSlug?: string;
     pathname: string;
+    routeId?: string;
   }) => string;
 };
 

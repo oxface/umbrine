@@ -33,6 +33,13 @@ public static class UmbrineTopology
             "apps/employee",
             profile.EmployeePortalHttpsPort
         );
+        var projectsPortal = CustomerApplications.AddPortal(
+            builder,
+            server,
+            "projects-portal",
+            "apps/projects",
+            profile.ProjectsPortalHttpsPort
+        );
         var helpPortal = CustomerApplications.AddHelpPortal(builder, profile);
         helpPortal.WithEnvironment(
             "VITE_ORGANIZATION_ORIGIN",
@@ -46,6 +53,7 @@ public static class UmbrineTopology
                 hiringPortal,
                 growthPortal,
                 employeePortal,
+                projectsPortal,
             }
         )
         {
@@ -72,6 +80,10 @@ public static class UmbrineTopology
             portal.WithEnvironment(
                 "VITE_HIRING_ORIGIN",
                 hiringPortal.GetEndpoint("http", KnownNetworkIdentifiers.LocalhostNetwork)
+            );
+            portal.WithEnvironment(
+                "VITE_PROJECTS_ORIGIN",
+                projectsPortal.GetEndpoint("http", KnownNetworkIdentifiers.LocalhostNetwork)
             );
         }
 
@@ -108,6 +120,7 @@ public static class UmbrineTopology
             hiringPortal,
             growthPortal,
             employeePortal,
+            projectsPortal,
             operations,
             operatorPortal,
             profile

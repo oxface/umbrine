@@ -26,7 +26,7 @@ internal static class AccessAudit
             AccountRegisteredV1 => ("account.registered", "account"),
             OrganizationCreatedV1 => ("organization.created", "organization"),
             OrganizationRenamedV1 => ("organization.renamed", "organization"),
-            OrganizationWorkingCalendarChangedV1 => (
+            OrganizationWorkingCalendarChangedV2 => (
                 "organization.working-calendar-changed",
                 "organization"
             ),
@@ -49,7 +49,7 @@ internal static class AccessAudit
                 subjectType,
                 subject.ToString("D"),
                 "accepted",
-                1,
+                details is OrganizationWorkingCalendarChangedV2 ? 2 : 1,
                 JsonSerializer.SerializeToElement(details, details.GetType()),
                 tenantKey: organizationId?.ToString("D")
             )
@@ -71,6 +71,8 @@ internal static class AccessAudit
             ("organization.renamed", 1) => record.Details.Deserialize<OrganizationRenamedV1>()!,
             ("organization.working-calendar-changed", 1) =>
                 record.Details.Deserialize<OrganizationWorkingCalendarChangedV1>()!,
+            ("organization.working-calendar-changed", 2) =>
+                record.Details.Deserialize<OrganizationWorkingCalendarChangedV2>()!,
             ("organization.slug-changed", 1) =>
                 record.Details.Deserialize<OrganizationSlugChangedV1>()!,
             ("membership.created", 1) => record.Details.Deserialize<MembershipCreatedV1>()!,

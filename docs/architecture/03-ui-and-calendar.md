@@ -68,6 +68,10 @@ layer taxonomy. Follow the official [TanStack route-tree conventions](https://ta
 
 ### Record navigation and actionable feedback
 
+Use the shared `PageLayout` for page headings, command areas and content. Its grid gap preserves
+vertical spacing independently of typography margins. Keep controls that belong to the same
+heading or collection in one child group.
+
 Primary collections open their records as navigable detail pages with stable links. An aggregate's child requirements, findings, assignments and evidence may use overlay panels inside that workspace. A short create panel can lead into the created record's page. Settings entries without a substantial detail workspace can retain compact editors. My reviews opens an objective review page; the Hiring interviewer registry opens the interviewer profile page. Opening-specific interviewer expertise remains contextual child work.
 
 Show the current workflow outcome together with its permitted reason, attribution, affected work and next action in the working view. A returned status cannot require opening history to discover the requested revision. History retains earlier events; contextual Help explains general rules. Stage/privacy filtering belongs to the business read model, including explicit revision recipients. Shared `WorkflowNotice` owns presentation only. Closed PPRs initially open their released result.
@@ -303,7 +307,9 @@ mobile cards and responsive column/filter settings. The [People collection](../p
 uses the production summary contracts. Reuse shared controls, not throwaway fixtures or simulated
 actions; alternative explorer/review-desk layouts are not production modes.
 
-Shared production controls use owned shadcn Base UI source and TanStack Table 9.3.1. Desktop
+Shared production controls use owned shadcn Base UI source and TanStack Table 9.3.1.
+Place collection search and adjacent commands in the shared `CollectionToolbar`.
+Desktop
 headers sort; phones use labeled cards and a Sort control. Every row/card offers a named profile
 link and a separate right-edge Open link for discoverability. Columns and Filters use a right
 sheet on desktop and bottom sheet on phones. Applications own validated preference schemas and
@@ -333,6 +339,11 @@ The organization working calendar defines working week and manually maintained h
 ## Drafts and concurrency
 
 Use debounced autosave for draft editing, grouping nearby edits into a save attempt after a pause in editing. Autosave updates draft content; submit, approve and publish remain explicit business transitions under the [shared draft/validation rules](../platform/02-shared-conventions.md#drafts-and-validation).
+
+An explicit Save applies a bounded change to live settings, such as the working calendar, a
+business role, or a project name. Direct-grant checkboxes apply each grant or revocation as an
+individual action. Handbook authoring uses an explicit draft save for its editor and a separate
+publication action.
 
 Debounce timing, pending-save handling at navigation/submission, retries and initial draft creation remain implementation details. Persistence/revision behavior should be designed per application rather than assuming every autosave publishes a definition revision. Preserve input on concurrent-edit conflicts; live collaborative editing is deferred. Shared UI should support keyboard navigation, clear labels, visible focus and understandable validation.
 

@@ -1,0 +1,222 @@
+import {
+  TimeEntryDetails,
+  TimeEntryFilters,
+  TimeEntryList,
+  entrySelectionAction,
+  entryStatuses,
+  reportingMonthFor,
+  useTimeEntryFilters,
+  useChangeEntrySelection,
+  type ReportingPeriod,
+  type TimeEntry,
+} from '@umbrine/time-reporting-work';
+import { useState } from 'react';
+import { PlusIcon } from 'lucide-react';
+import { useTranslation } from '@umbrine/i18n';
+import { Button } from '@umbrine/ui/components/button';
+import { Card, CardContent, CardHeader } from '@umbrine/ui/components/card';
+import { CollectionToolbar } from '@umbrine/ui/components/collection-toolbar';
+import { QueryContent } from '@umbrine/ui/components/query-content';
+import { ErrorMessage } from '@umbrine/ui/components/error-message';
+import { RecordPanel } from '@umbrine/ui/components/record-panel';
+import { SaveStatus } from '@umbrine/ui/components/save-status';
+import { useUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
+import { TimeEntryEditor } from './TimeEntryEditor';
+
+export function MyTimeEntries({
+  organizationSlug,
+  period,
+  onMonthChange,
+}: {
+  organizationSlug: string;
+  period: ReportingPeriod;
+  onMonthChange: (month: string) => void;
+}) {
+  const { t } = useTranslation('timeReporting');
+  const [panel, setPanel] = useState<'new' | TimeEntry | null>(null);
+  const [selected, setSelected] = useState(new Set<string>());
+  const [outcome, setOutcome] = useState<
+    'saved' | 'discardSucceeded' | 'submitSucceeded' | 'confirmSucceeded'
+  >();
+  const filters = useTimeEntryFilters({ organizationSlug, period, own: true });
+  const selectionMutation = useChangeEntrySelection(organizationSlug, period.month);
+  useUnsavedChanges(selectionMutation.isPending);
+
+  if (!period.personId) {
+    return (
+      <Card>
+        <CardContent className="text-sm text-muted-foreground">
+          {t(($) => $.noPersonnelProfile)}
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const submitEntries: TimeEntry[] = [];
+  const confirmEntries: TimeEntry[] = [];
+  for (const entry of filters.result.data?.entries ?? []) {
+    if (!selected.has(entry.id)) continue;
+    const action = entrySelectionAction(entry, period.today, period.month);
+    if (action === 'submit') submitEntries.push(entry);
+    if (action === 'confirm') confirmEntries.push(entry);
+  }
+
+  function changeSelection(entryId: string, checked: boolean) {
+    setOutcome(undefined);
+    selectionMutation.reset();
+    setSelected((current) => {
+      const next = new Set(current);
+      if (checked) next.add(entryId);
+      else next.delete(entryId);
+      return next;
+    });
+  }
+
+  function applySelection(entries: TimeEntry[], action: 'submit' | 'confirm') {
+    setOutcome(undefined);
+    selectionMutation.mutate(
+      { entries, action },
+      {
+        onSuccess: () => {
+          setSelected((current) => {
+            const next = new Set(current);
+            for (const entry of entries) next.delete(entry.id);
+            return next;
+          });
+          setOutcome(action === 'submit' ? 'submitSucceeded' : 'confirmSucceeded');
+        },
+      },
+    );
+  }
+
+  const entry = panel && panel !== 'new' ? panel : undefined;
+  const entryMonth = entry && reportingMonthFor(entry.workDate);
+  const outsideMonth = entryMonth !== undefined && entryMonth !== period.month;
+  const canEdit =
+    !entry ||
+    (!outsideMonth &&
+      (entry.status === entryStatuses.draft || entry.status === entryStatuses.returned));
+
+  return (
+    <Card size="sm" className="gap-3">
+      <CardHeader>
+        <CollectionToolbar className="justify-between">
+          <h2 className="m-0 text-base font-semibold">{t(($) => $.entryList)}</h2>
+          <div className="flex flex-wrap items-center gap-2">
+            {submitEntries.length > 0 && (
+              <Button
+                variant="outline"
+                disabled={selectionMutation.isPending}
+                onClick={() => applySelection(submitEntries, 'submit')}
+              >
+                {t(($) => $.submitSelection)}
+              </Button>
+            )}
+            {confirmEntries.length > 0 && (
+              <Button
+                variant="outline"
+                disabled={selectionMutation.isPending}
+                onClick={() => applySelection(confirmEntries, 'confirm')}
+              >
+                {t(($) => $.confirmSelection)}
+              </Button>
+            )}
+            <Button
+              disabled={selectionMutation.isPending}
+              onClick={() => {
+                setOutcome(undefined);
+                setPanel('new');
+              }}
+            >
+              <PlusIcon aria-hidden="true" />
+              {t(($) => $.newEntry)}
+            </Button>
+          </div>
+        </CollectionToolbar>
+      </CardHeader>
+      <CardContent className="space-y-2">
+        {outcome === 'saved' ? (
+          <SaveStatus state="saved" label={t(($) => $.saved)} />
+        ) : outcome ? (
+          <p className="m-0 text-sm text-muted-foreground" role="status">
+            {t(($) => $[outcome])}
+          </p>
+        ) : null}
+        <ErrorMessage error={selectionMutation.error} />
+        <TimeEntryFilters
+          filters={filters}
+          disabled={selectionMutation.isPending}
+          onChange={() => {
+            setSelected(new Set());
+            selectionMutation.reset();
+          }}
+        />
+        <QueryContent state={filters.result} loading={t(($) => $.monthLoading)}>
+          {({ entries, unfiltered }) => (
+            <>
+              {entries.some((item) => reportingMonthFor(item.workDate) !== period.month) && (
+                <p className="m-0 text-xs text-muted-foreground">
+                  {t(($) => $.otherReportingMonths)}
+                </p>
+              )}
+              {!entries.length ? (
+                <p className="m-0 text-sm text-muted-foreground">
+                  {t(
+                    ($) =>
+                      $[
+                        unfiltered.length || filters.span !== 'month'
+                          ? 'noMatchingEntries'
+                          : 'noEntries'
+                      ],
+                  )}
+                </p>
+              ) : (
+                <TimeEntryList
+                  entries={entries}
+                  selection={{
+                    ids: selected,
+                    busy: selectionMutation.isPending,
+                    today: period.today,
+                    month: period.month,
+                    toggle: changeSelection,
+                  }}
+                  onOpen={(item) => {
+                    if (selectionMutation.isPending) return;
+                    setOutcome(undefined);
+                    setPanel(item);
+                  }}
+                />
+              )}
+            </>
+          )}
+        </QueryContent>
+        {panel && canEdit && (
+          <TimeEntryEditor
+            organizationSlug={organizationSlug}
+            period={period}
+            entry={entry}
+            onClose={() => setPanel(null)}
+            onSaved={() => {
+              setPanel(null);
+              setOutcome('saved');
+            }}
+            onDiscarded={() => {
+              setPanel(null);
+              setOutcome('discardSucceeded');
+            }}
+          />
+        )}
+        {entry && !canEdit && (
+          <RecordPanel title={t(($) => $.viewDetails)} onClose={() => setPanel(null)}>
+            <TimeEntryDetails entry={entry} />
+            {outsideMonth && entryMonth && (
+              <Button type="button" variant="outline" onClick={() => onMonthChange(entryMonth)}>
+                {t(($) => $.openReportingMonth)}
+              </Button>
+            )}
+          </RecordPanel>
+        )}
+      </CardContent>
+    </Card>
+  );
+}

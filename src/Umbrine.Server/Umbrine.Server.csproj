@@ -9,6 +9,8 @@
     <ProjectReference Include="../Modules/Handbook/Umbrine.Handbook/Umbrine.Handbook.csproj" />
     <ProjectReference Include="../Modules/Hiring/Umbrine.Hiring/Umbrine.Hiring.csproj" />
     <ProjectReference Include="../Modules/Personnel/Umbrine.Personnel/Umbrine.Personnel.csproj" />
+    <ProjectReference Include="../Modules/Projects/Umbrine.Projects/Umbrine.Projects.csproj" />
+    <ProjectReference Include="../Modules/TimeReporting/Umbrine.TimeReporting/Umbrine.TimeReporting.csproj" />
     <ProjectReference Include="../Umbrine.Hosting/Umbrine.Hosting.csproj" />
     <PackageReference Include="Aspire.Npgsql" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />

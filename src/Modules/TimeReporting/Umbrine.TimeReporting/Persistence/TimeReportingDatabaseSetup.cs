@@ -1,0 +1,35 @@
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+
+namespace Umbrine.TimeReporting.Persistence;
+
+public static class TimeReportingDatabaseSetup
+{
+    public static async Task ApplyAsync(
+        string setupConnectionString,
+        bool provisionRuntime,
+        CancellationToken cancellationToken
+    )
+    {
+        await using var db = TimeReportingDesignTimeFactory.Create(setupConnectionString);
+        await db.Database.MigrateAsync(cancellationToken);
+        if (!provisionRuntime)
+            return;
+
+        await using var connection = new NpgsqlConnection(setupConnectionString);
+        await connection.OpenAsync(cancellationToken);
+        await using var grants = new NpgsqlCommand(
+            """
+            GRANT USAGE ON SCHEMA time_reporting TO umbrine_customer;
+            GRANT SELECT, INSERT, DELETE ON time_reporting.entries TO umbrine_customer;
+            GRANT UPDATE (
+                "WorkDate", "Hours", "IsProvisional", "ProjectId", "ProjectName",
+                "ArticleId", "ArticleName", "Status", "ConfirmedByUserId", "ConfirmedAt", "Version"
+            ) ON time_reporting.entries TO umbrine_customer;
+            GRANT SELECT, INSERT ON time_reporting.entry_history TO umbrine_customer;
+            """,
+            connection
+        );
+        await grants.ExecuteNonQueryAsync(cancellationToken);
+    }
+}

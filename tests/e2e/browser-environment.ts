@@ -10,6 +10,7 @@ import {
   hiringOrigin,
   growthOrigin,
   employeeOrigin,
+  projectsOrigin,
   operatorOrigin,
   servedPortals,
 } from './environment';
@@ -70,6 +71,7 @@ export async function recordBrowserEnvironment(config: FullConfig) {
         hiring: hiringOrigin,
         growth: growthOrigin,
         employee: employeeOrigin,
+        projects: projectsOrigin,
         operator: operatorOrigin,
       })) {
         if (!servedPortals.has(portal)) continue;

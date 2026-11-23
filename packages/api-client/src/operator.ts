@@ -1,3 +1,8 @@
-import createClient from 'openapi-fetch';
+import { createDataClient } from './data-client';
+import { problemMessage } from './messages';
 import type { paths } from './generated/operator';
-export const operatorClient = createClient<paths>({ credentials: 'same-origin' });
+
+export const operatorClient = createDataClient<paths>(
+  { credentials: 'same-origin' },
+  problemMessage,
+);

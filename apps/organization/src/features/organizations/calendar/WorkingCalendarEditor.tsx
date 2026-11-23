@@ -44,6 +44,7 @@ export function WorkingCalendarEditor({
       }
     },
   });
+  const workingDays = useSelector(form.store, (state) => state.values.workingDays);
   const dirty = useSelector(form.store, (state) => !state.isDefaultValue);
   useUnsavedChanges(dirty || pending);
   useLayoutEffect(() => {
@@ -149,7 +150,8 @@ export function WorkingCalendarEditor({
           <form.Field name="holidays">
             {(field) => (
               <CalendarHolidays
-                dates={field.state.value}
+                holidays={field.state.value}
+                workingDays={workingDays}
                 onChange={field.handleChange}
                 disabled={pending}
               />

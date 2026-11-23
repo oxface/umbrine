@@ -97,7 +97,10 @@ export function InterviewSessionTools({
           if (!open) setPanel(null);
         }}
       >
-        <SheetContent side="responsive" className="h-[90dvh] sm:w-[min(48rem,90vw)]">
+        <SheetContent
+          side="responsive"
+          className="h-[90dvh] sm:data-[side=responsive]:w-[min(48rem,90vw)]"
+        >
           <SheetHeader>
             <SheetTitle>{items.find((item) => item.id === panel)?.label}</SheetTitle>
           </SheetHeader>

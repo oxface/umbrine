@@ -7,6 +7,8 @@ using Umbrine.Hiring.Persistence.Setup;
 using Umbrine.Inference.Allowance;
 using Umbrine.Migrator;
 using Umbrine.Personnel.Persistence.Setup;
+using Umbrine.Projects.Persistence;
+using Umbrine.TimeReporting.Persistence;
 
 var builder = Host.CreateApplicationBuilder(args);
 var setup =
@@ -50,6 +52,8 @@ await PersonnelDatabaseSetup.ApplyAsync(setup, customerRole, CancellationToken.N
 await HiringDatabaseSetup.ApplyAsync(setup, customerRole, CancellationToken.None);
 await HandbookDatabaseSetup.ApplyAsync(setup, customerRole, CancellationToken.None);
 await GrowthDatabaseSetup.ApplyAsync(setup, customerRole, CancellationToken.None);
+await ProjectsDatabaseSetup.ApplyAsync(setup, customerRole, CancellationToken.None);
+await TimeReportingDatabaseSetup.ApplyAsync(setup, customerRole, CancellationToken.None);
 await InferenceDatabaseSetup.ApplyAsync(setup, customerRole, CancellationToken.None);
 
 if (operatorRole)

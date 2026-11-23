@@ -45,7 +45,9 @@ Umbrine conventions consumed by the query/mutation caches and shell indicator, n
 TanStack behavior. Active first reads also drive the shell main landmark's `aria-busy` alongside
 routing. Cached refreshes, disabled queries and inactive prefetches do not block. Optional reads
 that do not determine screen usability can declare `screenReadiness: 'background'`.
-`query-meta.ts` registers their types globally. `errorDisplay: 'inline'` leaves
+On a full-page customer portal load, the document's startup cover stays visible through session
+resolution, routing and active first reads. Once loaded, route changes use the usual in-page
+feedback. `query-meta.ts` registers their types globally. `errorDisplay: 'inline'` leaves
 the error with the owning form; the default/`toast` choice uses shared error notifications.
 
 Mutations default to save feedback. Set `meta: { activity: 'work' }` for operations such as AI

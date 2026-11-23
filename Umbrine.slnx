@@ -38,6 +38,14 @@
     <Project Path="src/Modules/Personnel/Umbrine.Personnel/Umbrine.Personnel.csproj" />
     <Project Path="src/Modules/Personnel/Umbrine.Personnel.Contracts/Umbrine.Personnel.Contracts.csproj" />
   </Folder>
+  <Folder Name="/src/Modules/Projects/">
+    <Project Path="src/Modules/Projects/Umbrine.Projects/Umbrine.Projects.csproj" />
+    <Project Path="src/Modules/Projects/Umbrine.Projects.Contracts/Umbrine.Projects.Contracts.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/TimeReporting/">
+    <Project Path="src/Modules/TimeReporting/Umbrine.TimeReporting/Umbrine.TimeReporting.csproj" />
+    <Project Path="src/Modules/TimeReporting/Umbrine.TimeReporting.Contracts/Umbrine.TimeReporting.Contracts.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Umbrine.AppHostTests/Umbrine.AppHostTests.csproj" />
     <Project Path="tests/Umbrine.BrowserTests/Umbrine.BrowserTests.csproj" />
@@ -47,6 +55,7 @@
     <Project Path="tests/Umbrine.InferenceTests/Umbrine.InferenceTests.csproj" />
     <Project Path="tests/Umbrine.ArchitectureTests/Umbrine.ArchitectureTests.csproj" />
     <Project Path="tests/Umbrine.IntegrationTests/Umbrine.IntegrationTests.csproj" />
+    <Project Path="tests/Umbrine.TimeReportingTests/Umbrine.TimeReportingTests.csproj" />
   </Folder>
   <Folder Name="/benchmarks/">
     <Project Path="benchmarks/Umbrine.Benchmarks/Umbrine.Benchmarks.csproj" />

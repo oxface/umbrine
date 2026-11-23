@@ -9,7 +9,10 @@ import hiring from './hiring.en';
 import assistant from './assistant.en';
 import operator from './operator.en';
 import employee from './employee.en';
+import leave from './leave.en';
+import timeReporting from './time-reporting.en';
 import handbook from './handbook.en';
+import projects from './projects.en';
 import growth from './growth.en';
 import roadmap from './roadmap.en';
 import assessmentHistory from './assessment-history.en';
@@ -25,7 +28,10 @@ export const english = {
   personnel,
   hiring,
   employee,
+  leave,
+  timeReporting,
   handbook,
+  projects,
   growth,
   roadmap,
   assessmentHistory,
@@ -180,6 +186,10 @@ export function permissionLabel(key: string, locale = i18n.language) {
       return translate(($) => $['permission.growth.framework.view']);
     case 'growth.framework.maintain':
       return translate(($) => $['permission.growth.framework.maintain']);
+    case 'projects.catalogue.manage':
+      return translate(($) => $['permission.projects.catalogue.manage']);
+    case 'projects.assignments.manage':
+      return translate(($) => $['permission.projects.assignments.manage']);
     case 'hiring.criteria.view':
       return translate(($) => $['permission.hiring.criteria.view']);
     case 'hiring.criteria.maintain':

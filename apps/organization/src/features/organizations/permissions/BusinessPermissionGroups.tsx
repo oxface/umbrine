@@ -1,5 +1,5 @@
 import { type ReactNode } from 'react';
-import { permissionSubgroup } from './business-permission-groups';
+import { permissionModuleLabelKeys, permissionSubgroup } from './business-permission-groups';
 import { useLocale, useTranslation } from '@umbrine/i18n';
 import { permissionLabel } from '@umbrine/api-client';
 import { type GrantAdministration } from '../api';
@@ -15,58 +15,83 @@ export function BusinessPermissionGroups({
   permissions: GrantAdministration['permissions'];
   search?: string;
   disabled?: boolean;
-  children: (permission: Permission) => ReactNode;
+  children?: (permission: Permission) => ReactNode;
 }) {
   const { t } = useTranslation('organization');
   const locale = useLocale();
-  const groups: Record<
-    string,
-    Partial<Record<ReturnType<typeof permissionSubgroup>, Permission[]>>
-  > = {};
+  type GroupKey = ReturnType<typeof permissionSubgroup>;
+  const groups = new Map<string, Map<GroupKey, Permission[]>>();
   const query = search.trim().toLocaleLowerCase(locale);
-  const portalLabel = (portal: string) =>
-    portal === 'hiring'
-      ? t(($) => $['roles.moduleHiring'])
-      : portal === 'personnel'
-        ? t(($) => $['roles.modulePersonnel'])
-        : portal === 'handbook'
-          ? t(($) => $['roles.moduleHandbook'])
-          : portal;
+  const moduleLabel = (module: string) => {
+    const key = permissionModuleLabelKeys.get(module);
+    return key ? t(($) => $[key]) : module;
+  };
   for (const permission of permissions) {
-    const portal = permission.key.split('.')[0];
+    const module = permission.key.split('.')[0];
     const subgroup = permissionSubgroup(permission.key);
     const label = [
-      portalLabel(portal),
+      moduleLabel(module),
       t(($) => $[subgroup]),
       permissionLabel(permission.key, locale),
     ].join(' ');
     if (!label.toLocaleLowerCase(locale).includes(query)) continue;
-    const subgroups = (groups[portal] ??= {});
-    (subgroups[subgroup] ??= []).push(permission);
+
+    const subgroups = groups.get(module) ?? new Map<GroupKey, Permission[]>();
+    groups.set(module, subgroups);
+    const items = subgroups.get(subgroup) ?? [];
+    subgroups.set(subgroup, items);
+    items.push(permission);
   }
 
+  const modules = [...groups].sort(([left], [right]) =>
+    moduleLabel(left).localeCompare(moduleLabel(right), locale),
+  );
   return (
     <div className="grid gap-6">
-      {Object.entries(groups).map(([portal, subgroups]) => (
-        <section key={portal} className="grid gap-3" aria-label={portalLabel(portal)}>
-          <h3 className="m-0 text-sm font-semibold">{portalLabel(portal)}</h3>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {Object.entries(subgroups).map(([subgroup, items]) => (
-              <fieldset
-                key={subgroup}
-                disabled={disabled}
-                className="min-w-0 space-y-3 rounded-lg border border-border p-4"
-              >
-                <legend className="px-2 text-xs font-medium text-muted-foreground">
-                  {t(($) => $[subgroup as ReturnType<typeof permissionSubgroup>])}
-                </legend>
-                {items?.map(children)}
-              </fieldset>
-            ))}
+      {modules.map(([module, subgroups]) => (
+        <section key={module} className="grid gap-3" aria-label={moduleLabel(module)}>
+          <h3 className="m-0 border-b border-border pb-2 text-sm font-semibold">
+            {moduleLabel(module)}
+          </h3>
+          <div className="grid items-start gap-3 sm:grid-cols-2">
+            {[...subgroups]
+              .sort(([left], [right]) =>
+                t(($) => $[left]).localeCompare(
+                  t(($) => $[right]),
+                  locale,
+                ),
+              )
+              .map(([subgroup, items]) =>
+                children ? (
+                  <fieldset
+                    key={subgroup}
+                    disabled={disabled}
+                    className="min-w-0 space-y-3 rounded-lg border border-border p-3"
+                  >
+                    <legend className="px-2 text-xs font-medium text-muted-foreground">
+                      {t(($) => $[subgroup])}
+                    </legend>
+                    {items.map(children)}
+                  </fieldset>
+                ) : (
+                  <div key={subgroup} className="min-w-0 space-y-2 px-2 pb-2">
+                    <h4 className="m-0 text-xs font-medium text-muted-foreground">
+                      {t(($) => $[subgroup])}
+                    </h4>
+                    <ul className="m-0 list-disc space-y-1.5 pl-4 text-sm marker:text-muted-foreground">
+                      {items.map(({ key }) => (
+                        <li key={key} className="wrap-break-word">
+                          {permissionLabel(key, locale)}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ),
+              )}
           </div>
         </section>
       ))}
-      {Object.keys(groups).length === 0 && (
+      {groups.size === 0 && (
         <p className="text-sm text-muted-foreground">{t(($) => $['roles.noMatches'])}</p>
       )}
     </div>
