@@ -348,6 +348,12 @@ export default {
   'time-reporting.overtime.conflict':
     'Overtime changed while you were working. Reload the latest details and try again.',
   'time-reporting.overtime.request-invalid': 'Start a new overtime request.',
+  'time-reporting.overtime.planned-date-invalid':
+    'Choose today or a future date for planned overtime.',
+  'time-reporting.overtime.planned-project-ineligible':
+    'Choose a project you are assigned to on the planned date.',
+  'time-reporting.overtime.advance-ineligible':
+    'Choose an approved advance request for this project and date with enough hours remaining.',
   'time-reporting.overtime.entry-ineligible':
     'Choose a submitted work entry with available actual overtime hours.',
   'time-reporting.overtime.hours-invalid':

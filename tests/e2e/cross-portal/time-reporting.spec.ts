@@ -1271,6 +1271,125 @@ test('an employee corrects returned project time and the designated reviewer app
         })
       ).status(),
     ).toBe(403);
+
+    await reporter.goto(laterMonth);
+    await expectScreen(reporter, laterMonth, myEntries);
+    await reporter.getByRole('tab', { name: 'Overtime', exact: true }).click();
+    const startPlan = reporter.getByRole('button', {
+      name: 'Request planned overtime',
+      exact: true,
+    });
+    await reporter.setViewportSize({ width: 390, height: 844 });
+    await expectNoHorizontalOverflow(reporter);
+    await startPlan.click();
+    const plannedEditor = reporter.getByRole('dialog', {
+      name: 'Request planned overtime',
+      exact: true,
+    });
+    await expect(plannedEditor.getByLabel('Planned work date', { exact: true })).toHaveValue(today);
+    const plannedProject = plannedEditor.getByRole('combobox', { name: 'Project', exact: true });
+    await plannedProject.click();
+    await chooseOption(
+      plannedProject,
+      reporter.getByRole('option', { name: 'Atlas', exact: true }),
+    );
+    await plannedEditor.getByLabel('Overtime hours', { exact: true }).fill('4');
+    await plannedEditor
+      .getByLabel('Description (optional)', { exact: true })
+      .fill('Production rollout after the support window.');
+    await reporter.screenshot({
+      path: testInfo.outputPath('employee-planned-overtime-mobile.png'),
+      animations: 'disabled',
+    });
+    await reporter.setViewportSize({ width: 1440, height: 1000 });
+    await reporter.screenshot({
+      path: testInfo.outputPath('employee-planned-overtime-request.png'),
+      animations: 'disabled',
+    });
+    await plannedEditor.getByRole('button', { name: 'Send overtime request', exact: true }).click();
+    const ownPlan = ownOvertime.getByRole('row', { name: /Atlas.*Planned overtime/ });
+    await expect(ownPlan.getByText('Awaiting authorization', { exact: true })).toBeVisible();
+
+    await reviewer.goto(laterReviews);
+    await expectScreen(reviewer, laterReviews, records);
+    await reviewer.getByRole('tab', { name: 'Overtime approvals', exact: true }).click();
+    const planInQueue = approvalQueue.getByRole('row', {
+      name: /Riley Chen.*Atlas.*Planned overtime/,
+    });
+    await planInQueue.getByRole('button', { name: 'Atlas', exact: true }).click();
+    await expect(overtimeDecision.getByText('Planned work date', { exact: true })).toBeVisible();
+    await expect(
+      overtimeDecision.getByText('Production rollout after the support window.', { exact: true }),
+    ).toBeVisible();
+    await overtimeDecision
+      .getByLabel('Decision note', { exact: true })
+      .fill('Approved for the rollout.');
+    await reviewer.screenshot({
+      path: testInfo.outputPath('project-planned-overtime-decision.png'),
+      animations: 'disabled',
+    });
+    await overtimeDecision.getByRole('button', { name: 'Authorize overtime', exact: true }).click();
+    await expect(overtimeDecision).toBeHidden();
+    await expect(planInQueue.getByText('Overtime authorized', { exact: true })).toBeVisible();
+
+    await reporter.reload();
+    await expectScreen(reporter, laterMonth, myEntries);
+    await reporter.getByRole('tab', { name: 'Overtime', exact: true }).click();
+    await expect(ownPlan.getByText('Approved for the rollout.', { exact: true })).toBeVisible();
+    await reporter.screenshot({
+      path: testInfo.outputPath('employee-planned-overtime-approved.png'),
+      animations: 'disabled',
+    });
+
+    await prepareEntry(
+      reporter,
+      employee,
+      organizationApi,
+      today,
+      4,
+      extraAttributions.get('Testing')!,
+      true,
+    );
+    await reporter.reload();
+    await expectScreen(reporter, laterMonth, myEntries);
+    await reporter.getByRole('tab', { name: 'Overtime', exact: true }).click();
+    await reporter.getByRole('button', { name: 'Request overtime', exact: true }).click();
+    const actualEntry = requestEditor.getByRole('combobox', {
+      name: 'Reported work entry',
+      exact: true,
+    });
+    await actualEntry.click();
+    await chooseOption(
+      actualEntry,
+      reporter.getByRole('option', { name: /Atlas \/ Testing · up to 4 h/ }),
+    );
+    const authorization = requestEditor.getByRole('combobox', {
+      name: 'Authorization',
+      exact: true,
+    });
+    await authorization.click();
+    await chooseOption(
+      authorization,
+      reporter.getByRole('option', { name: /^Use advance approval · 4 h available/ }),
+    );
+    await requestEditor.getByLabel('Overtime hours', { exact: true }).fill('4');
+    await reporter.screenshot({
+      path: testInfo.outputPath('employee-apply-advance-overtime.png'),
+      animations: 'disabled',
+    });
+    await requestEditor
+      .getByRole('button', { name: 'Apply advance approval', exact: true })
+      .click();
+    await expect(
+      ownOvertime
+        .getByRole('row', { name: /Atlas.*Covered by advance approval/ })
+        .getByText('Overtime authorized', { exact: true }),
+    ).toBeVisible();
+
+    await reporter.getByRole('tab', { name: 'My time', exact: true }).click();
+    await expect(
+      myEntries.getByRole('row', { name: /Atlas.*Testing.*4.*Submitted/ }),
+    ).toBeVisible();
   } finally {
     await reporterContext.close();
   }

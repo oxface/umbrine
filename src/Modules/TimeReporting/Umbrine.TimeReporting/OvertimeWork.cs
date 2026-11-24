@@ -3,7 +3,7 @@ namespace Umbrine.TimeReporting;
 internal sealed record OvertimeWork(
     Guid ProjectId,
     string ProjectName,
-    string ArticleName,
+    string? ArticleName,
     DateOnly WorkDate,
-    decimal EntryHours
+    decimal? EntryHours
 );

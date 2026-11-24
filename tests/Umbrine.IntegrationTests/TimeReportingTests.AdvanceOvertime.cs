@@ -1,0 +1,306 @@
+using System.Net;
+using System.Net.Http.Json;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
+using Umbrine.Access.Contracts;
+using Umbrine.Projects.Contracts;
+using Umbrine.TimeReporting.Contracts;
+
+namespace Umbrine.IntegrationTests;
+
+public sealed partial class TimeReportingTests
+{
+    [Fact]
+    public async Task AdvanceOvertime_ApprovedPlan_CoversOnlyMatchingReportedExcessUpToItsHours()
+    {
+        var employeeSubject = Guid.NewGuid().ToString();
+        var approverSubject = Guid.NewGuid().ToString();
+        var employeeAccount = await fixture.Account(employeeSubject);
+        var approverAccount = await fixture.Account(approverSubject);
+        await using var global = fixture.Services(employeeAccount.Id, null);
+        var organization = await global
+            .GetRequiredService<IOrganizationAccess>()
+            .CreateAsync("Advance overtime", Token);
+        await using var admin = fixture.Services(employeeAccount.Id, organization.Id);
+        var approverEmail = await AdmitReviewerAsync(admin, approverAccount.Id);
+        var employeePerson = await LinkPersonAsync(
+            admin,
+            employeeAccount.Id,
+            employeeAccount.Id,
+            "Riley Employee"
+        );
+        var approverPerson = await LinkPersonAsync(
+            admin,
+            employeeAccount.Id,
+            approverAccount.Id,
+            "Taylor Approver"
+        );
+        var grants = admin.GetRequiredService<IBusinessPermissions>();
+        await grants.ChangeAsync(
+            employeeAccount.Id,
+            new(ProjectPermissions.ManageCatalogue, true, 0),
+            Token
+        );
+        await grants.ChangeAsync(
+            employeeAccount.Id,
+            new(ProjectPermissions.ManageAssignments, true, 0),
+            Token
+        );
+
+        var workDate = new DateOnly(2026, 9, 29);
+        var catalogue = admin.GetRequiredService<IProjectCatalogue>();
+        var project = await catalogue.CreateProjectAsync(new("Atlas", null), Token);
+        var article = await catalogue.AddArticleAsync(project.Id, new("Support"), Token);
+        var assignments = admin.GetRequiredService<IProjectAssignments>();
+        await assignments.CreateAssignmentAsync(
+            project.Id,
+            new(employeePerson.Id, "Developer", workDate, null),
+            Token
+        );
+        await catalogue.ConfigureTimeReportReviewerAsync(
+            project.Id,
+            new(employeePerson.Id, null),
+            Token
+        );
+        await catalogue.ConfigureOvertimeApproverAsync(
+            project.Id,
+            new(approverPerson.Id, null),
+            Token
+        );
+
+        var clock = new ReportingTestClock(new(2026, 9, 28, 12, 0, 0, TimeSpan.Zero));
+        await using var application = fixture.Application.WithWebHostBuilder(builder =>
+            builder.ConfigureServices(services => services.AddSingleton<TimeProvider>(clock))
+        );
+        using var employee = CreateClient(employeeSubject);
+        using var approver = CreateClient(approverSubject, approverEmail);
+        await SetCsrfAsync(employee);
+        await SetCsrfAsync(approver);
+
+        var organizationPath = $"/api/organizations/{organization.Slug}";
+        await ReadAsync<BusinessPermissionGrant>(
+            await employee.PutAsJsonAsync(
+                $"{organizationPath}/business-grants/{employeeAccount.Id}",
+                new ChangeBusinessGrant(TimeReportingPermissions.ViewCoverage, true, 0),
+                Token
+            )
+        );
+        var time = $"{organizationPath}/time-reporting";
+        var overtime = $"{time}/overtime";
+        var weekPath = $"{overtime}/weeks/{workDate:yyyy-MM-dd}";
+        var monthPath = $"{time}/months/2026-09-01";
+        var approvalsPath = $"{overtime}/approvals/2026-09-01";
+        var planBody = new RequestAdvanceOvertime(project.Id, workDate, 4, "Deployment window.");
+        var planPath = $"{overtime}/advance-requests/{Guid.NewGuid()}";
+
+        using var past = await employee.PutAsJsonAsync(
+            planPath,
+            planBody with
+            {
+                WorkDate = workDate.AddDays(-2),
+            },
+            Token
+        );
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, past.StatusCode);
+        using var unassigned = await employee.PutAsJsonAsync(
+            planPath,
+            planBody with
+            {
+                WorkDate = workDate.AddDays(-1),
+            },
+            Token
+        );
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, unassigned.StatusCode);
+
+        var plan = await ReadAsync<ReportedOvertimeRequest>(
+            await employee.PutAsJsonAsync(planPath, planBody, Token)
+        );
+        Assert.Null(plan.EntryId);
+        Assert.Null(plan.EntryHours);
+        Assert.Equal(
+            plan.Id,
+            (
+                await ReadAsync<ReportedOvertimeRequest>(
+                    await employee.PutAsJsonAsync(planPath, planBody, Token)
+                )
+            ).Id
+        );
+        Assert.Empty(
+            (await ReadAsync<TimeReportingMonth>(await employee.GetAsync(monthPath, Token))).Entries
+        );
+        Assert.Equal(
+            plan.Id,
+            Assert
+                .Single(
+                    await ReadAsync<ReportedOvertimeRequest[]>(
+                        await approver.GetAsync(approvalsPath, Token)
+                    )
+                )
+                .Id
+        );
+
+        var decisionPath = $"{overtime}/requests/{plan.Id}/decision";
+        var decision = new DecideOvertime(
+            OvertimeStatus.Approved,
+            plan.Version,
+            "Deployment approved."
+        );
+        using var ordinaryReviewer = await employee.PostAsJsonAsync(decisionPath, decision, Token);
+        Assert.Equal(HttpStatusCode.NotFound, ordinaryReviewer.StatusCode);
+        using var missingReason = await approver.PostAsJsonAsync(
+            decisionPath,
+            new DecideOvertime(OvertimeStatus.Refused, plan.Version),
+            Token
+        );
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, missingReason.StatusCode);
+        var approved = await ReadAsync<ReportedOvertimeRequest>(
+            await approver.PostAsJsonAsync(decisionPath, decision, Token)
+        );
+        Assert.Equal(OvertimeStatus.Approved, approved.Status);
+
+        var refusedPlan = await ReadAsync<ReportedOvertimeRequest>(
+            await employee.PutAsJsonAsync(
+                $"{overtime}/advance-requests/{Guid.NewGuid()}",
+                planBody with
+                {
+                    Description = "Separate maintenance.",
+                },
+                Token
+            )
+        );
+        var refused = await ReadAsync<ReportedOvertimeRequest>(
+            await approver.PostAsJsonAsync(
+                $"{overtime}/requests/{refusedPlan.Id}/decision",
+                new DecideOvertime(
+                    OvertimeStatus.Refused,
+                    refusedPlan.Version,
+                    "Schedule changed."
+                ),
+                Token
+            )
+        );
+        Assert.Equal(OvertimeStatus.Refused, refused.Status);
+        var unusedPlan = await ReadAsync<ReportedOvertimeRequest>(
+            await employee.PutAsJsonAsync(
+                $"{overtime}/advance-requests/{Guid.NewGuid()}",
+                planBody with
+                {
+                    WorkDate = workDate.AddDays(1),
+                },
+                Token
+            )
+        );
+        Assert.Equal(OvertimeStatus.Pending, unusedPlan.Status);
+
+        clock.Now = clock.Now.AddDays(2);
+        var matching = await ReportAsync(workDate, 23);
+        await ReportAsync(workDate.AddDays(1), 22);
+        var week = await ReadAsync<OvertimeWeek>(await employee.GetAsync(weekPath, Token));
+        Assert.Equal(45, week.ActualWorkedHours);
+        Assert.Equal(5, week.UnrequestedHours);
+        var matchingCandidate = Assert.Single(week.Candidates, item => item.EntryId == matching.Id);
+        Assert.Equal(4, Assert.Single(matchingCandidate.AdvanceApprovals).AvailableHours);
+        Assert.Empty(
+            Assert.Single(week.Candidates, item => item.EntryId != matching.Id).AdvanceApprovals
+        );
+
+        var actualBody = new RequestActualOvertime(
+            matching.Id,
+            matching.Version,
+            4,
+            AdvanceRequestId: approved.Id
+        );
+        var actualPath = $"{overtime}/requests/{Guid.NewGuid()}";
+        using var excessive = await employee.PutAsJsonAsync(
+            actualPath,
+            actualBody with
+            {
+                Hours = 5,
+            },
+            Token
+        );
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, excessive.StatusCode);
+        var applied = await ReadAsync<ReportedOvertimeRequest>(
+            await employee.PutAsJsonAsync(actualPath, actualBody, Token)
+        );
+        Assert.Equal(plan.Id, applied.AdvanceRequestId);
+        Assert.Equal(OvertimeStatus.Approved, applied.Status);
+        Assert.Equal(approved.DecidedAt, applied.DecidedAt);
+        Assert.Equal(
+            applied.Id,
+            (
+                await ReadAsync<ReportedOvertimeRequest>(
+                    await employee.PutAsJsonAsync(actualPath, actualBody, Token)
+                )
+            ).Id
+        );
+
+        using var doubleUse = await employee.PutAsJsonAsync(
+            $"{overtime}/requests/{Guid.NewGuid()}",
+            actualBody with
+            {
+                Hours = 1,
+            },
+            Token
+        );
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, doubleUse.StatusCode);
+        var remaining = await ReadAsync<OvertimeWeek>(await employee.GetAsync(weekPath, Token));
+        Assert.Equal(1, remaining.UnrequestedHours);
+        Assert.All(remaining.Candidates, candidate => Assert.Empty(candidate.AdvanceApprovals));
+        var reported = await ReadAsync<TimeReportingMonth>(
+            await employee.GetAsync(monthPath, Token)
+        );
+        var unchanged = Assert.Single(reported.Entries, entry => entry.Id == matching.Id);
+        Assert.Equal(WorkEntryStatus.Submitted, unchanged.Status);
+        Assert.Equal(23, unchanged.Hours);
+        var coverage = await ReadAsync<OrganizationReportingCoverage>(
+            await employee.GetAsync($"{time}/coverage/people?period=Month&date=2026-09-29", Token)
+        );
+        var employeeCoverage = Assert.Single(
+            coverage.People.Items,
+            item => item.PersonId == employeePerson.Id
+        );
+        Assert.False(
+            Assert.IsType<ReportingMonthReadiness>(employeeCoverage.Readiness).HasPendingOvertime
+        );
+
+        HttpClient CreateClient(string subject, string? email = null)
+        {
+            var client = application.CreateClient(
+                new WebApplicationFactoryClientOptions
+                {
+                    BaseAddress = new Uri("https://localhost"),
+                    AllowAutoRedirect = false,
+                }
+            );
+            client.DefaultRequestHeaders.Add("Test-Subject", subject);
+            if (email is not null)
+            {
+                client.DefaultRequestHeaders.Add("Test-Email", email);
+                client.DefaultRequestHeaders.Add("Test-Email-Verified", "true");
+            }
+
+            return client;
+        }
+
+        async Task<TimeEntry> ReportAsync(DateOnly date, decimal hours)
+        {
+            var draft = await ReadAsync<TimeEntry>(
+                await employee.PostAsJsonAsync(
+                    $"{monthPath}/entries",
+                    new CreateTimeEntry(date, project.Id, article.Id, hours, false),
+                    Token
+                )
+            );
+            return Assert.Single(
+                await ReadAsync<TimeEntry[]>(
+                    await employee.PostAsJsonAsync(
+                        $"{monthPath}/submit",
+                        new TimeEntryBatch([new(draft.Id, draft.Version)]),
+                        Token
+                    )
+                )
+            );
+        }
+    }
+}

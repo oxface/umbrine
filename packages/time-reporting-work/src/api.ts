@@ -16,6 +16,18 @@ export const timeReportingApi = {
         body,
       },
     ),
+  requestAdvanceOvertime: (
+    organizationSlug: string,
+    requestId: string,
+    body: AdvanceOvertimeForm,
+  ) =>
+    client.PUT(
+      '/api/organizations/{organizationSlug}/time-reporting/overtime/advance-requests/{requestId}',
+      {
+        params: { path: { organizationSlug, requestId } },
+        body,
+      },
+    ),
   overtimeApprovals: (organizationSlug: string, month: string) =>
     client.GET('/api/organizations/{organizationSlug}/time-reporting/overtime/approvals/{month}', {
       params: { path: { organizationSlug, month } },
@@ -163,6 +175,7 @@ export type AdjustmentDetails = Omit<
 >;
 export type DraftDetails = components['schemas']['CreateTimeEntry'];
 export type EntryVersion = components['schemas']['TimeEntryVersion'];
+export type AdvanceOvertimeForm = components['schemas']['RequestAdvanceOvertime'];
 export type ActualOvertimeForm = components['schemas']['RequestActualOvertime'];
 export type ActualOvertimeCandidate = components['schemas']['ActualOvertimeCandidate'];
 export type OvertimeRequest = components['schemas']['ReportedOvertimeRequest'];

@@ -12,19 +12,23 @@ import { CollectionToolbar } from '@umbrine/ui/components/collection-toolbar';
 import { QueryContent } from '@umbrine/ui/components/query-content';
 import { TextField } from '@umbrine/ui/components/text-field';
 import { ActualOvertimeEditor } from './ActualOvertimeEditor';
+import { AdvanceOvertimeEditor } from './AdvanceOvertimeEditor';
 
 export function MyOvertimeWeek({
   organizationSlug,
   initialDate,
+  today,
 }: {
   organizationSlug: string;
   initialDate: string;
+  today: string;
 }) {
   const { t } = useTranslation('timeReporting');
   const locale = useLocale();
   const [date, setDate] = useState(initialDate);
-  const [editor, setEditor] = useState<ActualOvertimeCandidate[]>();
-  const [saved, setSaved] = useState(false);
+  const [actualEditor, setActualEditor] = useState<ActualOvertimeCandidate[]>();
+  const [advanceEditor, setAdvanceEditor] = useState(false);
+  const [outcome, setOutcome] = useState<'overtimeRequestSent' | 'advanceOvertimeApplied'>();
   const week = useOvertimeWeek(organizationSlug, date);
 
   return (
@@ -39,24 +43,36 @@ export function MyOvertimeWeek({
             max="9999-12-31"
             onChange={(value) => {
               setDate(value || initialDate);
-              setSaved(false);
+              setOutcome(undefined);
             }}
           />
-          {!!week.data?.candidates.length && (
+          <div className="flex flex-wrap gap-2">
+            {!!week.data?.candidates.length && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setOutcome(undefined);
+                  setActualEditor(week.data?.candidates);
+                }}
+              >
+                {t(($) => $.requestOvertime)}
+              </Button>
+            )}
             <Button
               type="button"
               onClick={() => {
-                setSaved(false);
-                setEditor(week.data?.candidates);
+                setOutcome(undefined);
+                setAdvanceEditor(true);
               }}
             >
-              {t(($) => $.requestOvertime)}
+              {t(($) => $.requestPlannedOvertime)}
             </Button>
-          )}
+          </div>
         </CollectionToolbar>
-        {saved && (
+        {outcome && (
           <p role="status" className="m-0 text-sm text-muted-foreground">
-            {t(($) => $.overtimeRequestSent)}
+            {t(($) => $[outcome])}
           </p>
         )}
         <QueryContent state={week} loading={t(($) => $.overtimeLoading)}>
@@ -107,14 +123,27 @@ export function MyOvertimeWeek({
             );
           }}
         </QueryContent>
-        {editor && (
+        {actualEditor && (
           <ActualOvertimeEditor
             organizationSlug={organizationSlug}
-            candidates={editor}
-            onClose={() => setEditor(undefined)}
-            onRequested={() => {
-              setEditor(undefined);
-              setSaved(true);
+            candidates={actualEditor}
+            onClose={() => setActualEditor(undefined)}
+            onRequested={(appliedAdvance) => {
+              setActualEditor(undefined);
+              setOutcome(appliedAdvance ? 'advanceOvertimeApplied' : 'overtimeRequestSent');
+            }}
+          />
+        )}
+        {advanceEditor && (
+          <AdvanceOvertimeEditor
+            organizationSlug={organizationSlug}
+            initialDate={date >= today ? date : today}
+            today={today}
+            onClose={() => setAdvanceEditor(false)}
+            onRequested={(workDate) => {
+              setAdvanceEditor(false);
+              setDate(workDate);
+              setOutcome('overtimeRequestSent');
             }}
           />
         )}

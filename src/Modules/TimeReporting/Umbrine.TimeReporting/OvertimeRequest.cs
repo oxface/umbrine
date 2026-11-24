@@ -10,7 +10,8 @@ internal sealed class OvertimeRequest
     public Guid Id { get; private init; }
     public Guid PersonId { get; private init; }
     public string PersonName { get; private init; } = null!;
-    public Guid EntryId { get; private init; }
+    public Guid? EntryId { get; private init; }
+    public Guid? AdvanceRequestId { get; private set; }
     public DateOnly? AdjustmentMonth { get; private init; }
     public DateOnly WeekStart { get; private init; }
     public OvertimeWork Work { get; private init; } = null!;
@@ -24,7 +25,7 @@ internal sealed class OvertimeRequest
     public string? DecisionReason { get; private set; }
     public long Version { get; private set; } = 1;
 
-    internal static OvertimeRequest Create(
+    internal static OvertimeRequest CreateActual(
         Guid organizationId,
         Guid id,
         Guid personId,
@@ -37,6 +38,63 @@ internal sealed class OvertimeRequest
         string? description,
         ReportingActor requester,
         DateOnly? adjustmentMonth = null
+    ) =>
+        Create(
+            organizationId,
+            id,
+            personId,
+            personName,
+            entryId,
+            weekStart,
+            work,
+            hours,
+            requestableHours,
+            description,
+            requester,
+            adjustmentMonth
+        );
+
+    internal static OvertimeRequest CreateAdvance(
+        Guid organizationId,
+        Guid id,
+        Guid personId,
+        string personName,
+        DateOnly weekStart,
+        Guid projectId,
+        string projectName,
+        DateOnly workDate,
+        decimal hours,
+        string? description,
+        ReportingActor requester
+    ) =>
+        Create(
+            organizationId,
+            id,
+            personId,
+            personName,
+            null,
+            weekStart,
+            new(projectId, projectName, null, workDate, null),
+            hours,
+            24,
+            description,
+            requester,
+            null
+        );
+
+    private static OvertimeRequest Create(
+        Guid organizationId,
+        Guid id,
+        Guid personId,
+        string personName,
+        Guid? entryId,
+        DateOnly weekStart,
+        OvertimeWork work,
+        decimal hours,
+        decimal requestableHours,
+        string? description,
+        ReportingActor requester,
+        DateOnly? adjustmentMonth
     )
     {
         if (hours <= 0 || hours > requestableHours || decimal.Round(hours, 2) != hours)
@@ -62,8 +120,42 @@ internal sealed class OvertimeRequest
 
     internal bool Matches(RequestActualOvertime request) =>
         EntryId == request.EntryId
+        && AdvanceRequestId == request.AdvanceRequestId
         && Hours == request.Hours
         && Description == ReadNote(request.Description);
+
+    internal bool Matches(RequestAdvanceOvertime request) =>
+        EntryId is null
+        && Work.ProjectId == request.ProjectId
+        && Work.WorkDate == request.WorkDate
+        && Hours == request.Hours
+        && Description == ReadNote(request.Description);
+
+    internal bool IsApprovedAdvance => EntryId is null && Status == OvertimeStatus.Approved;
+
+    internal bool Authorizes(Guid projectId, DateOnly workDate) =>
+        IsApprovedAdvance && Work.ProjectId == projectId && Work.WorkDate == workDate;
+
+    internal void ApplyAdvanceApproval(OvertimeRequest approval, decimal alreadyApplied)
+    {
+        if (
+            EntryId is null
+            || Status != OvertimeStatus.Pending
+            || approval.OrganizationId != OrganizationId
+            || approval.PersonId != PersonId
+            || !approval.Authorizes(Work.ProjectId, Work.WorkDate)
+            || Hours > approval.Hours - alreadyApplied
+        )
+            throw new TimeReportingValidationException(
+                "time-reporting.overtime.advance-ineligible"
+            );
+
+        AdvanceRequestId = approval.Id;
+        Status = OvertimeStatus.Approved;
+        DecidedByUserId = approval.DecidedByUserId;
+        DecidedAt = approval.DecidedAt;
+        DecisionReason = approval.DecisionReason;
+    }
 
     internal void Decide(DecideOvertime request, ReportingActor approver)
     {

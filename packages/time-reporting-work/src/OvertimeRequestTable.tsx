@@ -12,6 +12,11 @@ const statuses = {
   Refused: { label: 'overtimeRefused', variant: 'destructive' },
 } as const;
 
+export function overtimeRequestKind(request: OvertimeRequest) {
+  if (!request.entryId) return 'plannedOvertime';
+  return request.advanceRequestId ? 'actualOvertimeFromAdvance' : 'actualOvertime';
+}
+
 export function OvertimeRequestStatus({ request }: { request: OvertimeRequest }) {
   const { t } = useTranslation('timeReporting');
   if (!request.status) return null;
@@ -50,7 +55,16 @@ export function OvertimeRequestTable({
       ),
     },
     { accessorKey: 'projectName', header: t(($) => $.project) },
-    { accessorKey: 'articleName', header: t(($) => $.article) },
+    {
+      id: 'requestKind',
+      header: t(($) => $.overtimeRequestKind),
+      cell: ({ row }) => t(($) => $[overtimeRequestKind(row.original)]),
+    },
+    {
+      accessorKey: 'articleName',
+      header: t(($) => $.article),
+      cell: ({ row }) => row.original.articleName ?? '—',
+    },
     {
       accessorKey: 'hours',
       header: t(($) => $.overtimeHours),
