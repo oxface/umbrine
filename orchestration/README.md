@@ -290,6 +290,16 @@ Playwright directly. Failure status and native reports come from Playwright. Asy
 cleans up the disposable host on success, failure and cancellation. Browser reports are under
 `.artifacts/test-runs/<run-id>/browser/`. See the [testing guide](../docs/architecture/03-testing-and-performance.md#hosted-browser-runner).
 
+The disposable browser and performance AppHosts wait for Aspire resource cleanup at shutdown.
+Stopping an entire systemd test scope can interrupt both the AppHost and Aspire's Podman cleanup.
+On Linux with Podman selected, the next `pnpm test:e2e`, `pnpm test:performance`, or
+`pnpm browser:e2e:start` reclaims marked, abandoned Umbrine test containers and their anonymous
+volumes. Select Podman with `ASPIRE_CONTAINER_RUNTIME=podman` or its Unix socket in
+`DOCKER_HOST`. Recovery uses the local Podman store and checks that the AppHost and its Aspire
+orchestrator have exited. To recover a marked session without starting a test, run
+`node eng/aspire-cleanup.mjs` from the repository root. The local developer AppHost uses retained
+named volumes.
+
 Select journeys using native .NET test environment options:
 
 ```bash
