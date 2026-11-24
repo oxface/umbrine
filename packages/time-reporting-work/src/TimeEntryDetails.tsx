@@ -1,7 +1,7 @@
 import { formatNumber, useLocale, useTranslation } from '@umbrine/i18n';
 import { TimeEntryHistory } from './TimeEntryHistory';
 import { TimeEntryStatus } from './TimeEntryStatus';
-import { formatWorkDate } from './reporting-dates';
+import { formatReportingMonth, formatWorkDate } from './reporting-dates';
 import type { TimeEntry } from './api';
 
 export function TimeEntryDetails({
@@ -28,12 +28,28 @@ export function TimeEntryDetails({
         <dd className="m-0">
           <time dateTime={entry.workDate}>{formatWorkDate(locale, entry.workDate)}</time>
         </dd>
+        {entry.adjustment && (
+          <>
+            <dt className="text-muted-foreground">{t(($) => $.month)}</dt>
+            <dd className="m-0">{formatReportingMonth(locale, entry.adjustment.reportingMonth)}</dd>
+            <dt className="text-muted-foreground">{t(($) => $.adjustmentReason)}</dt>
+            <dd className="m-0 wrap-break-word whitespace-pre-wrap">{entry.adjustment.reason}</dd>
+          </>
+        )}
         <dt className="text-muted-foreground">{t(($) => $.project)}</dt>
         <dd className="m-0 wrap-break-word">{entry.projectName}</dd>
         <dt className="text-muted-foreground">{t(($) => $.article)}</dt>
         <dd className="m-0 wrap-break-word">{entry.articleName}</dd>
-        <dt className="text-muted-foreground">{t(($) => $.hours)}</dt>
-        <dd className="m-0 tabular-nums">{formatNumber(Number(entry.hours), locale)}</dd>
+        <dt className="text-muted-foreground">
+          {t(($) => $[entry.adjustment ? 'adjustmentHours' : 'hours'])}
+        </dt>
+        <dd className="m-0 tabular-nums">
+          {entry.adjustment
+            ? new Intl.NumberFormat(locale, { signDisplay: 'exceptZero' }).format(
+                Number(entry.hours),
+              )
+            : formatNumber(Number(entry.hours), locale)}
+        </dd>
         <dt className="text-muted-foreground">{t(($) => $.status)}</dt>
         <dd className="m-0">
           <TimeEntryStatus entry={entry} />

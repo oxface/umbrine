@@ -3,6 +3,7 @@ import { useForm, useSelector } from '@tanstack/react-form';
 import { formatNumber, useLocale, useTranslation } from '@umbrine/i18n';
 import {
   formatWorkDate,
+  formatReportingMonth,
   OvertimeRequestStatus,
   OvertimeRequestTable,
   useDecideOvertime,
@@ -102,7 +103,10 @@ function OvertimeDecisionPanel({
     ['project', request.projectName],
     ['article', request.articleName],
     ['workDate', formatWorkDate(locale, request.workDate)],
-    ['entryWorkedHours', hours(request.entryHours)],
+    [
+      request.adjustmentMonth ? 'adjustmentWorkedHours' : 'entryWorkedHours',
+      hours(request.entryHours),
+    ],
     ['overtimeHours', hours(request.hours)],
   ] as const;
 
@@ -116,6 +120,14 @@ function OvertimeDecisionPanel({
               <dd className="m-0 wrap-break-word">{value}</dd>
             </div>
           ))}
+          {request.adjustmentMonth && (
+            <>
+              <dt className="text-muted-foreground">{t(($) => $.month)}</dt>
+              <dd className="m-0">{formatReportingMonth(locale, request.adjustmentMonth)}</dd>
+              <dt className="text-muted-foreground">{t(($) => $.originalWorkweek)}</dt>
+              <dd className="m-0">{formatWorkDate(locale, request.weekStart)}</dd>
+            </>
+          )}
         </dl>
         <OvertimeRequestStatus request={request} />
         {request.description && (

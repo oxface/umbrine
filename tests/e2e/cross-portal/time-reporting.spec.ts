@@ -869,6 +869,90 @@ test('an employee corrects returned project time and the designated reviewer app
     const closedEntry = reviewer.getByRole('dialog', { name: 'Entry details', exact: true });
     await expect(closedEntry.getByText('Closed', { exact: true })).toBeVisible();
     await expect(closedEntry.getByRole('button', { name: /^Return/ })).toHaveCount(0);
+
+    await myEntries
+      .getByRole('row', { name: /Atlas.*Testing.*8.*Approved/ })
+      .getByRole('button', { name: 'Atlas', exact: true })
+      .click();
+    await reporter.getByRole('button', { name: 'Add hours adjustment', exact: true }).click();
+    const adjustmentEditor = reporter.getByRole('dialog', {
+      name: 'Add hours adjustment',
+      exact: true,
+    });
+    const targetMonth = today.slice(0, 7) + '-01';
+    await expect(adjustmentEditor.getByLabel('Reporting month', { exact: true })).toHaveValue(
+      today.slice(0, 7),
+    );
+    await expectControlsAligned(
+      adjustmentEditor.getByLabel('Reporting month', { exact: true }),
+      adjustmentEditor.getByLabel('Hours to add or subtract', { exact: true }),
+    );
+    await adjustmentEditor.getByLabel('Hours to add or subtract', { exact: true }).fill('2');
+    const correctionReason = 'Two hours of incident follow-up were omitted.';
+    await adjustmentEditor.getByLabel('Correction reason', { exact: true }).fill(correctionReason);
+    await reporter.screenshot({
+      path: testInfo.outputPath('hours-adjustment-create.png'),
+      animations: 'disabled',
+    });
+    await adjustmentEditor.getByRole('button', { name: 'Save draft', exact: true }).click();
+
+    const laterMonth = `${timeReporting}?month=${targetMonth}`;
+    const adjustmentRow = myEntries.getByRole('row', {
+      name: /Hours adjustment.*Atlas.*Testing.*\+2/,
+    });
+    await expectScreen(reporter, laterMonth, adjustmentRow);
+    await expect(adjustmentRow.getByText('Draft', { exact: true })).toBeVisible();
+    await adjustmentRow.getByRole('checkbox').check();
+    await reporter.getByRole('button', { name: 'Submit selected', exact: true }).click();
+    await expect(adjustmentRow.getByText('Submitted', { exact: true })).toBeVisible();
+    await expect(myEntries.getByText('Current-period hours', { exact: true })).toBeVisible();
+    await reporter.screenshot({
+      path: testInfo.outputPath('hours-adjustment-submitted.png'),
+      animations: 'disabled',
+    });
+    await reporter.setViewportSize({ width: 390, height: 844 });
+    await expectNoHorizontalOverflow(reporter);
+    await reporter.screenshot({
+      path: testInfo.outputPath('hours-adjustment-mobile.png'),
+      animations: 'disabled',
+    });
+    await reporter.setViewportSize({ width: 1440, height: 1000 });
+
+    const laterReviews = `${reviewsPath}?month=${targetMonth}&tab=entries`;
+    await reviewer.goto(laterReviews);
+    await expectScreen(reviewer, laterReviews, records);
+    const queuedAdjustment = records.getByRole('row', {
+      name: /Riley Chen.*Hours adjustment.*Atlas.*Testing.*\+2/,
+    });
+    await queuedAdjustment.getByRole('button', { name: 'Atlas', exact: true }).click();
+    const reviewAdjustment = reviewer.getByRole('dialog', { name: 'Entry details', exact: true });
+    await expect(
+      reviewAdjustment.locator('dd').filter({ hasText: correctionReason }),
+    ).toBeVisible();
+    await reviewer.screenshot({
+      path: testInfo.outputPath('hours-adjustment-project-review.png'),
+      animations: 'disabled',
+    });
+    await reviewAdjustment.getByRole('button', { name: 'Approve', exact: true }).click();
+    await expect(queuedAdjustment.getByText('Approved', { exact: true })).toBeVisible();
+
+    await reviewer.getByRole('tab', { name: 'Overtime approvals', exact: true }).click();
+    await approvalQueue.getByRole('button', { name: 'Atlas', exact: true }).click();
+    await expect(overtimeDecision.getByText(correctionReason, { exact: true })).toBeVisible();
+    await expect(
+      overtimeDecision.getByText('Original workweek starting', { exact: true }),
+    ).toBeVisible();
+    await reviewer.screenshot({
+      path: testInfo.outputPath('hours-adjustment-overtime.png'),
+      animations: 'disabled',
+    });
+    await overtimeDecision.getByRole('button', { name: 'Authorize overtime', exact: true }).click();
+    await expect(overtimeDecision).toBeHidden();
+
+    await reporter.goto(lateMonth);
+    await expectScreen(reporter, lateMonth, myEntries);
+    await expect(myEntries.getByRole('row', { name: /Atlas.*Testing.*8.*Approved/ })).toBeVisible();
+    await expect(myEntries.getByText('Hours adjustment', { exact: true })).toHaveCount(0);
   } finally {
     await reporterContext.close();
   }

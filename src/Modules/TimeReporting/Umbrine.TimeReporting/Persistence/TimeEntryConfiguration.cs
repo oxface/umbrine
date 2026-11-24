@@ -9,7 +9,15 @@ internal sealed class TimeEntryConfiguration : IEntityTypeConfiguration<TimeEntr
     {
         builder.ToTable(
             "entries",
-            table => table.HasCheckConstraint("ck_entries_positive_hours", "\"Hours\" > 0")
+            table =>
+                table.HasCheckConstraint(
+                    "ck_entries_hours",
+                    """
+                    ("OriginalEntryId" IS NULL AND "CorrectionReason" IS NULL AND "Hours" > 0)
+                    OR ("OriginalEntryId" IS NOT NULL AND "CorrectionReason" IS NOT NULL
+                        AND "Hours" <> 0 AND "WorkDate" < "MonthStart" AND NOT "IsProvisional")
+                    """
+                )
         );
         builder.HasKey(entry => new { entry.OrganizationId, entry.Id });
         builder.HasIndex(entry => new

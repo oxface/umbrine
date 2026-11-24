@@ -78,6 +78,11 @@ internal sealed record WorkEntry
         if (Status is not (WorkEntryStatus.Submitted or WorkEntryStatus.Approved))
             throw new InvalidOperationException("Only submitted or approved work can be returned.");
 
+        if (Status == WorkEntryStatus.Approved && Details.OriginalEntryId is not null)
+            throw new TimeReportingValidationException(
+                "time-reporting.adjustment.already-approved"
+            );
+
         ArgumentException.ThrowIfNullOrWhiteSpace(reason);
 
         var entry = this with { Status = WorkEntryStatus.Returned };

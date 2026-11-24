@@ -9,6 +9,11 @@ internal static class WorkEntryDetailsConfiguration
     {
         details.Property(value => value.WorkDate).HasColumnName("WorkDate");
         details.Property(value => value.Hours).HasColumnName("Hours");
+        details.Property(value => value.OriginalEntryId).HasColumnName("OriginalEntryId");
+        details
+            .Property(value => value.CorrectionReason)
+            .HasColumnName("CorrectionReason")
+            .HasMaxLength(2000);
         details.Property(value => value.IsProvisional).HasColumnName("IsProvisional");
         details.ComplexProperty(
             value => value.Attribution,

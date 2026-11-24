@@ -149,7 +149,23 @@ months and reporters remain open.
 The closure and ordinary work writes share a person-specific transaction lock. Project review
 batches acquire locks in a stable order. The same lock serializes overtime reservations across
 month boundaries. The database grants the application read and insert access to closure records.
-Later-period adjustments and closed-month Personnel source reconciliation remain the next increment.
+## Hours adjustments
+
+From the employee's closed month, open an approved work entry and select **Add hours adjustment**.
+Save the signed hours and reason to a later reporting month, then submit from that month's entry
+list. Project reviewers see the adjustment under **Reviews → Time entries** for the destination
+month, with the original work date and the correction reason. Submitted adjustments count toward
+the monthly project review queue. Coverage and the current-period hours summary exclude them.
+
+The original work entry and its closure stay intact. The adjustment has its own status, optimistic
+version and history, with its work attribution copied from the original. Project approval applies
+the signed delta. It also creates a pending overtime request for any additional excess in the
+original workweek, using the existing calendar and reporting policy calculation. The request is
+visible to the designated overtime approver under the destination month and retains the actual
+work date, original workweek and reason. The later month's closure checks that decision.
+
+This covers TIM-15 and TIM-16 for changes to an existing approved entry. Linked project or article
+reallocation and closed-month Personnel source reconciliation remain open.
 
 ## Absence entries in open months
 
@@ -184,5 +200,5 @@ workspace. Projects review applies to manual work entries.
 This covers the manual part of TIM-01 to TIM-03, coverage and deadlines in TIM-11,
 manual provisional confirmation in TIM-12, and the open-report portions of source-accepted
 absence and provisional sickness in TIM-19 and TIM-20. Monthly closure covers the explicit action
-and write boundary in TIM-12 through TIM-14. Later-period adjustments and their review remain open.
+and write boundary in TIM-12 through TIM-14. Closed-month absence reconciliation remains open.
 The [acceptance cases](02-v1-acceptance.md) describe the complete monthly cycle.

@@ -388,5 +388,18 @@ export default {
     'Mark future work as provisional before submitting it.',
   'time-reporting.entry.hours-invalid':
     'Enter between 0.01 and 24 hours, with up to two decimal places.',
+  'time-reporting.adjustment.hours-invalid':
+    'Enter a nonzero amount up to 24 hours, with up to two decimal places.',
+  'time-reporting.adjustment.corrected-hours-invalid':
+    'The original entry plus its adjustments must total between 0 and 24 hours.',
+  'time-reporting.adjustment.reason-invalid':
+    'Enter a correction reason of up to 2,000 characters.',
+  'time-reporting.adjustment.month-invalid':
+    'Choose a later open reporting month for work in a closed month.',
+  'time-reporting.adjustment.original-invalid': 'Choose an original approved time entry.',
+  'time-reporting.adjustment.in-progress':
+    'This entry already has an adjustment in progress. Open that adjustment to continue.',
+  'time-reporting.adjustment.already-approved':
+    'This adjustment has taken effect. Submit another adjustment against the original entry.',
   'request.failed': 'We could not complete this request. Please try again.',
 } as const;

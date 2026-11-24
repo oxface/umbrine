@@ -34,7 +34,9 @@ internal static partial class TimeReportingEndpoints
         MapMonthClosure(writes);
         MapOvertime(time.MapGroup("/overtime"), writes.MapGroup("/overtime"));
         MapSettings(time, writes);
-        MapOwnWrites(writes.MapGroup("/months/{month}"));
+        var months = writes.MapGroup("/months/{month}");
+        MapOwnWrites(months);
+        MapAdjustments(months);
         MapReviewWrites(writes.MapGroup("/reviews"));
     }
 

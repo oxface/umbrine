@@ -52,6 +52,9 @@ internal sealed partial class TimeReportingOperations
             ?? throw new TimeEntryNotFoundException();
         row.EnsureVersion(request.ExpectedVersion);
 
+        if (row.Details.OriginalEntryId is not null)
+            throw new TimeEntryConflictException();
+
         var details = await CreateDetailsAsync(
             person.Id,
             period,
@@ -124,9 +127,8 @@ internal sealed partial class TimeReportingOperations
         );
 
         foreach (
-            var group in rows.GroupBy(row =>
-                (row.Details.WorkDate, row.Details.Attribution.ProjectId)
-            )
+            var group in rows.Where(row => row.Details.OriginalEntryId == null)
+                .GroupBy(row => (row.Details.WorkDate, row.Details.Attribution.ProjectId))
         )
         {
             var project = await projects.FindProjectForWorkDateAsync(

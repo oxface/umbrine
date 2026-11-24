@@ -62,6 +62,24 @@ export const timeReportingApi = {
         body: { ...body, expectedVersion },
       },
     ),
+  createAdjustment: (organizationSlug: string, month: string, body: CreateAdjustment) =>
+    client.POST('/api/organizations/{organizationSlug}/time-reporting/months/{month}/adjustments', {
+      params: { path: { organizationSlug, month } },
+      body,
+    }),
+  reviseAdjustment: (
+    organizationSlug: string,
+    month: string,
+    { entryId, expectedVersion }: EntryVersion,
+    body: AdjustmentDetails,
+  ) =>
+    client.PUT(
+      '/api/organizations/{organizationSlug}/time-reporting/months/{month}/adjustments/{entryId}',
+      {
+        params: { path: { organizationSlug, month, entryId } },
+        body: { ...body, expectedVersion },
+      },
+    ),
   discardDraft: (
     organizationSlug: string,
     month: string,
@@ -115,6 +133,11 @@ export type ReportingPeriod = Awaited<ReturnType<typeof timeReportingApi.month>>
 export type TimeEntry = ReportingPeriod['entries'][number];
 export type ReportingPeriodDates = Pick<ReportingPeriod, 'month' | 'today'>;
 
+export type CreateAdjustment = components['schemas']['CreateHoursAdjustment'];
+export type AdjustmentDetails = Omit<
+  components['schemas']['ReviseHoursAdjustment'],
+  'expectedVersion'
+>;
 export type DraftDetails = components['schemas']['CreateTimeEntry'];
 export type EntryVersion = components['schemas']['TimeEntryVersion'];
 export type ActualOvertimeForm = components['schemas']['RequestActualOvertime'];

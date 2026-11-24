@@ -23,6 +23,14 @@ export function lastWorkDateInMonth(month: string) {
   return date.toISOString().slice(0, 10);
 }
 
+export function formatReportingMonth(locale: string, month: string) {
+  return new Intl.DateTimeFormat(locale, {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(`${month}T00:00:00Z`));
+}
+
 export function formatWorkDate(locale: string, date: string) {
   return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(
     new Date(`${date}T00:00:00Z`),

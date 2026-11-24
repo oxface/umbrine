@@ -98,11 +98,16 @@ internal sealed partial class TimeReportingOperations
                 ReportingMonth.Containing(month.Key.MonthStart),
                 month.ToArray()
             );
-            foreach (var row in month)
-                ApplyTransition(() => report.ApproveEntry(row.Id, actor));
-
-            foreach (var entry in report.Entries)
-                rows[entry.Id].Apply(entry);
+            foreach (var row in month.OrderBy(row => row.Details.Hours).ThenBy(row => row.Id))
+            {
+                ApplyTransition(() => row.Apply(report.ApproveEntry(row.Id, actor)));
+                if (row.Details.OriginalEntryId is not null)
+                {
+                    await RequestAdjustmentOvertimeAsync(row, actor, cancellationToken);
+                    // Subsequent corrections in this batch must see the updated original-week total.
+                    await SaveAsync(cancellationToken);
+                }
+            }
         }
 
         await SaveAsync(cancellationToken);

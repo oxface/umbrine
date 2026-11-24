@@ -10,6 +10,8 @@ export type {
 export { entryVersion } from './api';
 export {
   formatWorkDate,
+  formatReportingMonth,
+  nextReportingMonth,
   isReportingMonth,
   isWorkDate,
   lastWorkDateInMonth,
@@ -43,4 +45,5 @@ export {
   useReportingWorkOptions,
   useReviewTimeEntry,
   useSaveTimeEntry,
+  useSaveHoursAdjustment,
 } from './useTimeReporting';

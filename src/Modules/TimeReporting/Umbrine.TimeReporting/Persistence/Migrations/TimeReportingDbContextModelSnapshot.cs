@@ -114,6 +114,9 @@ namespace Umbrine.TimeReporting.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
+                    b.Property<DateOnly?>("AdjustmentMonth")
+                        .HasColumnType("date");
+
                     b.Property<DateTimeOffset?>("DecidedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -235,6 +238,11 @@ namespace Umbrine.TimeReporting.Persistence.Migrations
                         {
                             b1.IsRequired();
 
+                            b1.Property<string>("CorrectionReason")
+                                .HasMaxLength(2000)
+                                .HasColumnType("character varying(2000)")
+                                .HasColumnName("CorrectionReason");
+
                             b1.Property<decimal>("Hours")
                                 .HasColumnType("numeric")
                                 .HasColumnName("Hours");
@@ -242,6 +250,10 @@ namespace Umbrine.TimeReporting.Persistence.Migrations
                             b1.Property<bool>("IsProvisional")
                                 .HasColumnType("boolean")
                                 .HasColumnName("IsProvisional");
+
+                            b1.Property<Guid?>("OriginalEntryId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("OriginalEntryId");
 
                             b1.Property<DateOnly>("WorkDate")
                                 .HasColumnType("date")
@@ -320,6 +332,11 @@ namespace Umbrine.TimeReporting.Persistence.Migrations
                         {
                             b1.IsRequired();
 
+                            b1.Property<string>("CorrectionReason")
+                                .HasMaxLength(2000)
+                                .HasColumnType("character varying(2000)")
+                                .HasColumnName("CorrectionReason");
+
                             b1.Property<decimal>("Hours")
                                 .HasColumnType("numeric")
                                 .HasColumnName("Hours");
@@ -327,6 +344,10 @@ namespace Umbrine.TimeReporting.Persistence.Migrations
                             b1.Property<bool>("IsProvisional")
                                 .HasColumnType("boolean")
                                 .HasColumnName("IsProvisional");
+
+                            b1.Property<Guid?>("OriginalEntryId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("OriginalEntryId");
 
                             b1.Property<DateOnly>("WorkDate")
                                 .HasColumnType("date")
@@ -364,7 +385,7 @@ namespace Umbrine.TimeReporting.Persistence.Migrations
 
                     b.ToTable("entries", "time_reporting", t =>
                         {
-                            t.HasCheckConstraint("ck_entries_positive_hours", "\"Hours\" > 0");
+                            t.HasCheckConstraint("ck_entries_hours", "(\"OriginalEntryId\" IS NULL AND \"CorrectionReason\" IS NULL AND \"Hours\" > 0)\nOR (\"OriginalEntryId\" IS NOT NULL AND \"CorrectionReason\" IS NOT NULL\n    AND \"Hours\" <> 0 AND \"WorkDate\" < \"MonthStart\" AND NOT \"IsProvisional\")");
                         });
 
                     b

@@ -72,6 +72,7 @@ internal sealed partial class TimeReportingOperations
                 entry.Details.Attribution.ProjectId == projectId
                 && entry.MonthStart >= firstMonth
                 && entry.MonthStart <= lastMonth
+                && entry.Details.OriginalEntryId == null
                 && entry.Details.WorkDate >= range.StartsOn
                 && entry.Details.WorkDate <= range.EndsOn
             )

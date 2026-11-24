@@ -5860,6 +5860,38 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/organizations/{organizationSlug}/time-reporting/months/{month}/adjustments': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['CreateTimeReportingAdjustment'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/time-reporting/months/{month}/adjustments/{entryId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations['ReviseTimeReportingAdjustment'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/organizations/{organizationSlug}/time-reporting/reviews/approve': {
     parameters: {
       query?: never;
@@ -6979,6 +7011,13 @@ export interface components {
       /** Format: int32 */
       position: number | string;
       markdown: string;
+    };
+    CreateHoursAdjustment: {
+      /** Format: uuid */
+      originalEntryId: string;
+      /** Format: double */
+      hours: number | string;
+      reason: string;
     };
     CreateInvitation: {
       email: string;
@@ -9927,6 +9966,8 @@ export interface components {
       /** Format: double */
       approvedHours: number | string;
       /** Format: int32 */
+      approvedAdjustments: number | string;
+      /** Format: int32 */
       pendingEntries: number | string;
       /** Format: double */
       pendingHours: number | string;
@@ -10178,6 +10219,8 @@ export interface components {
       decisionReason: null | string;
       /** Format: int64 */
       version: number | string;
+      /** Format: date */
+      adjustmentMonth?: null | string;
     };
     ReportingCoverage: {
       /** Format: double */
@@ -10563,6 +10606,13 @@ export interface components {
       personId: string;
       personSlug: string;
       name: string;
+    };
+    ReviseHoursAdjustment: {
+      /** Format: double */
+      hours: number | string;
+      reason: string;
+      /** Format: int64 */
+      expectedVersion: number | string;
     };
     ReviseTimeEntry: {
       /** Format: date */
@@ -11174,12 +11224,20 @@ export interface components {
       absenceSource?: null | components['schemas']['TimeEntryAbsenceSource'];
       /** @default false */
       isInClosedMonth: boolean;
+      adjustment?: null | components['schemas']['TimeEntryAdjustment'];
     };
     TimeEntryAbsenceSource: {
       /** Format: uuid */
       absenceId: string;
       category: components['schemas']['AbsenceReportingCategory'];
       isPaid: boolean;
+    };
+    TimeEntryAdjustment: {
+      /** Format: uuid */
+      originalEntryId: string;
+      /** Format: date */
+      reportingMonth: string;
+      reason: string;
     };
     TimeEntryBatch: {
       entries: components['schemas']['TimeEntryVersion'][];
@@ -11202,6 +11260,7 @@ export interface components {
       /** Format: date-time */
       actedAt: string;
       returnReason: null | string;
+      correctionReason?: null | string;
     };
     TimeEntryVersion: {
       /** Format: uuid */
@@ -40594,6 +40653,201 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['TimeEntry'][];
+        };
+      };
+      /** @description Temporary Redirect */
+      307: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  CreateTimeReportingAdjustment: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        month: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateHoursAdjustment'];
+      };
+    };
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TimeEntry'];
+        };
+      };
+      /** @description Temporary Redirect */
+      307: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ReviseTimeReportingAdjustment: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        month: string;
+        entryId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ReviseHoursAdjustment'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TimeEntry'];
         };
       };
       /** @description Temporary Redirect */

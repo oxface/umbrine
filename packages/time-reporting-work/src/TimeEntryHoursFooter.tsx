@@ -18,7 +18,7 @@ export function useTimeEntryHoursFooter(entries: TimeEntry[]) {
   const byStatus = new Map<number, number>();
   let total = 0;
   for (const entry of entries) {
-    if (entry.status === entryStatuses.leaveRejected) continue;
+    if (entry.adjustment || entry.status === entryStatuses.leaveRejected) continue;
     const increments = Math.round(Number(entry.hours) * 100);
     total += increments;
     byStatus.set(entry.status, (byStatus.get(entry.status) ?? 0) + increments);
@@ -26,7 +26,9 @@ export function useTimeEntryHoursFooter(entries: TimeEntry[]) {
 
   const duration = (increments: number) =>
     t(($) => $.hoursAmount, { hours: formatNumber(increments / 100, locale) });
-  const totalLabel = t(($) => $.hoursInView);
+  const totalLabel = t(
+    ($) => $[entries.some((entry) => entry.adjustment) ? 'currentPeriodHours' : 'hoursInView'],
+  );
   const summaryLabel = t(($) => $.hoursSummary);
   const statuses = (
     <dl className="m-0 flex flex-wrap gap-x-3 gap-y-1 text-xs whitespace-normal">

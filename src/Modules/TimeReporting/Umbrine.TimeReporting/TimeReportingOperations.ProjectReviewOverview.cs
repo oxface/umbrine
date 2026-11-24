@@ -73,6 +73,7 @@ internal sealed partial class TimeReportingOperations
         var activity = await ReadProjectReviewActivityAsync(
             projectIds,
             checkpoint.Range,
+            period,
             cancellationToken
         );
         var reviewers = (await personnel.ListAsync(cancellationToken))
@@ -96,6 +97,7 @@ internal sealed partial class TimeReportingOperations
                         ? reviewers.GetValueOrDefault(substitute)
                         : null,
                     totals?.ApprovedHours ?? 0,
+                    totals?.ApprovedAdjustments ?? 0,
                     totals?.PendingEntries ?? 0,
                     totals?.PendingHours ?? 0,
                     totals?.ReturnedEntries ?? 0,
@@ -167,6 +169,7 @@ internal sealed partial class TimeReportingOperations
     private Task<Dictionary<Guid, ProjectReviewActivity>> ReadProjectReviewActivityAsync(
         Guid[] projectIds,
         ReportingDateRange range,
+        ReportingCoveragePeriod period,
         CancellationToken cancellationToken
     )
     {
@@ -178,19 +181,33 @@ internal sealed partial class TimeReportingOperations
                 projectIds.Contains(entry.Details.Attribution.ProjectId)
                 && entry.MonthStart >= firstMonth
                 && entry.MonthStart <= lastMonth
-                && entry.Details.WorkDate >= range.StartsOn
-                && entry.Details.WorkDate <= range.EndsOn
+                && (
+                    entry.Details.OriginalEntryId != null
+                        ? period == ReportingCoveragePeriod.Month
+                        : entry.Details.WorkDate >= range.StartsOn
+                            && entry.Details.WorkDate <= range.EndsOn
+                )
                 && entry.Status != WorkEntryStatus.Draft
             )
             .GroupBy(entry => entry.Details.Attribution.ProjectId)
             .Select(group => new ProjectReviewActivity(
                 group.Key,
                 group.Sum(entry =>
-                    entry.Status == WorkEntryStatus.Approved ? entry.Details.Hours : 0
+                    entry.Status == WorkEntryStatus.Approved
+                    && entry.Details.OriginalEntryId == null
+                        ? entry.Details.Hours
+                        : 0
+                ),
+                group.Count(entry =>
+                    entry.Status == WorkEntryStatus.Approved
+                    && entry.Details.OriginalEntryId != null
                 ),
                 group.Count(entry => entry.Status == WorkEntryStatus.Submitted),
                 group.Sum(entry =>
-                    entry.Status == WorkEntryStatus.Submitted ? entry.Details.Hours : 0
+                    entry.Status == WorkEntryStatus.Submitted
+                    && entry.Details.OriginalEntryId == null
+                        ? entry.Details.Hours
+                        : 0
                 ),
                 group.Count(entry => entry.Status == WorkEntryStatus.Returned),
                 group.Min(entry =>
@@ -224,6 +241,7 @@ internal sealed partial class TimeReportingOperations
     private sealed record ProjectReviewActivity(
         Guid ProjectId,
         decimal ApprovedHours,
+        int ApprovedAdjustments,
         int PendingEntries,
         decimal PendingHours,
         int ReturnedEntries,
