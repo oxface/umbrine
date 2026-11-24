@@ -200,6 +200,14 @@ public interface ITimeReporting
         CancellationToken cancellationToken
     );
 
+    /// <summary>Requests approval for extra work on a dated project assignment before reporting that work.</summary>
+    /// <remarks>Replaying the same request identity and contents returns the existing request.</remarks>
+    Task<ReportedOvertimeRequest> RequestAdvanceOvertimeAsync(
+        Guid requestId,
+        RequestAdvanceOvertime request,
+        CancellationToken cancellationToken
+    );
+
     /// <summary>Lists requests dated in the selected month for the caller's designated overtime projects.</summary>
     Task<IReadOnlyList<ReportedOvertimeRequest>> ListOvertimeApprovalsAsync(
         DateOnly month,

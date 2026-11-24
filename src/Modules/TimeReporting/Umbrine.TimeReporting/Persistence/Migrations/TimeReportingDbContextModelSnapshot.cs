@@ -186,6 +186,9 @@ namespace Umbrine.TimeReporting.Persistence.Migrations
                     b.Property<DateOnly?>("AdjustmentMonth")
                         .HasColumnType("date");
 
+                    b.Property<Guid?>("AdvanceRequestId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTimeOffset?>("DecidedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -200,7 +203,7 @@ namespace Umbrine.TimeReporting.Persistence.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)");
 
-                    b.Property<Guid>("EntryId")
+                    b.Property<Guid?>("EntryId")
                         .HasColumnType("uuid");
 
                     b.Property<decimal>("Hours")
@@ -236,12 +239,11 @@ namespace Umbrine.TimeReporting.Persistence.Migrations
                             b1.IsRequired();
 
                             b1.Property<string>("ArticleName")
-                                .IsRequired()
                                 .HasMaxLength(200)
                                 .HasColumnType("character varying(200)")
                                 .HasColumnName("ArticleName");
 
-                            b1.Property<decimal>("EntryHours")
+                            b1.Property<decimal?>("EntryHours")
                                 .HasPrecision(4, 2)
                                 .HasColumnType("numeric(4,2)")
                                 .HasColumnName("EntryHours");
@@ -263,6 +265,8 @@ namespace Umbrine.TimeReporting.Persistence.Migrations
 
                     b.HasKey("OrganizationId", "Id");
 
+                    b.HasIndex("OrganizationId", "AdvanceRequestId");
+
                     b.HasIndex("OrganizationId", "EntryId");
 
                     b.HasIndex("OrganizationId", "PersonId", "WeekStart");
@@ -270,6 +274,8 @@ namespace Umbrine.TimeReporting.Persistence.Migrations
                     b.ToTable("overtime_requests", "time_reporting", t =>
                         {
                             t.HasCheckConstraint("CK_overtime_requests_positive_hours", "\"Hours\" > 0");
+
+                            t.HasCheckConstraint("CK_overtime_requests_work_context", "(\"EntryId\" IS NULL AND \"EntryHours\" IS NULL AND \"ArticleName\" IS NULL\n    AND \"AdjustmentMonth\" IS NULL AND \"AdvanceRequestId\" IS NULL)\nOR (\"EntryId\" IS NOT NULL AND \"EntryHours\" IS NOT NULL AND \"ArticleName\" IS NOT NULL)");
                         });
 
                     b
@@ -520,11 +526,15 @@ namespace Umbrine.TimeReporting.Persistence.Migrations
 
             modelBuilder.Entity("Umbrine.TimeReporting.OvertimeRequest", b =>
                 {
+                    b.HasOne("Umbrine.TimeReporting.OvertimeRequest", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId", "AdvanceRequestId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Umbrine.TimeReporting.Persistence.TimeEntryRecord", null)
                         .WithMany()
                         .HasForeignKey("OrganizationId", "EntryId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("Umbrine.TimeReporting.Persistence.TimeEntryHistoryRecord", b =>

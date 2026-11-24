@@ -178,6 +178,7 @@ internal sealed partial class TimeReportingOperations
                             && item.Work.WorkDate <= range.EndsOn
                         )
                     )
+                    && item.EntryId != null
                     && item.Status == OvertimeStatus.Pending
                 )
                 .Select(item => item.PersonId)

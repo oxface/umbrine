@@ -24,7 +24,11 @@ export { ProjectReviewOverview } from './ProjectReviewOverview';
 export { PendingSubmissionAge } from './PendingSubmissionAge';
 export type { ProjectReviewSelection } from './project-review-overview-query';
 export { ReportingDeadlineBadge, ReportingDeadlineTime } from './ReportingDeadline';
-export { OvertimeRequestTable, OvertimeRequestStatus } from './OvertimeRequestTable';
+export {
+  OvertimeRequestTable,
+  OvertimeRequestStatus,
+  overtimeRequestKind,
+} from './OvertimeRequestTable';
 export { TimeEntryDetails } from './TimeEntryDetails';
 export { TimeEntryFilters } from './TimeEntryFilters';
 export { TimeEntryHistory } from './TimeEntryHistory';
@@ -38,6 +42,7 @@ export {
   useOvertimeApprovals,
   useOvertimeWeek,
   useRequestActualOvertime,
+  useRequestAdvanceOvertime,
   useChangeEntrySelection,
   useDiscardTimeEntry,
   reportingMonthQueryOptions,

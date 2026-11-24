@@ -44,6 +44,19 @@ internal static partial class TimeReportingEndpoints
             .WithName("RequestActualOvertime")
             .Produces(StatusCodes.Status307TemporaryRedirect);
         writes
+            .MapPut(
+                "/advance-requests/{requestId:guid}",
+                (
+                    string organizationSlug,
+                    Guid requestId,
+                    RequestAdvanceOvertime request,
+                    ITimeReporting service,
+                    CancellationToken cancellationToken
+                ) => service.RequestAdvanceOvertimeAsync(requestId, request, cancellationToken)
+            )
+            .WithName("RequestAdvanceOvertime")
+            .Produces(StatusCodes.Status307TemporaryRedirect);
+        writes
             .MapPost(
                 "/requests/{requestId:guid}/decision",
                 (

@@ -16,7 +16,15 @@ public sealed record ActualOvertimeCandidate(
     DateOnly WorkDate,
     string ProjectName,
     string ArticleName,
-    decimal AvailableHours
+    decimal AvailableHours,
+    IReadOnlyList<AvailableAdvanceOvertime> AdvanceApprovals
+);
+
+public sealed record AvailableAdvanceOvertime(
+    Guid RequestId,
+    decimal AvailableHours,
+    DateTimeOffset RequestedAt,
+    string? Description
 );
 
 public sealed record OvertimeWeek(
@@ -33,13 +41,13 @@ public sealed record OvertimeWeek(
 
 public sealed record ReportedOvertimeRequest(
     Guid Id,
-    Guid EntryId,
+    Guid? EntryId,
     string PersonName,
     string ProjectName,
-    string ArticleName,
+    string? ArticleName,
     DateOnly WeekStart,
     DateOnly WorkDate,
-    decimal EntryHours,
+    decimal? EntryHours,
     decimal Hours,
     string? Description,
     OvertimeStatus Status,
@@ -47,12 +55,21 @@ public sealed record ReportedOvertimeRequest(
     DateTimeOffset? DecidedAt,
     string? DecisionReason,
     long Version,
-    DateOnly? AdjustmentMonth = null
+    DateOnly? AdjustmentMonth = null,
+    Guid? AdvanceRequestId = null
 );
 
 public sealed record RequestActualOvertime(
     Guid EntryId,
     long ExpectedEntryVersion,
+    decimal Hours,
+    string? Description = null,
+    Guid? AdvanceRequestId = null
+);
+
+public sealed record RequestAdvanceOvertime(
+    Guid ProjectId,
+    DateOnly WorkDate,
     decimal Hours,
     string? Description = null
 );

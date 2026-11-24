@@ -113,8 +113,14 @@ The current project approver handles requests under **Projects → Reviews → O
 The queue uses the month of the recorded work date. A decision records the actor, time and
 optional note. Refusal requires a reason. Overtime stores the reported work context at the time
 of request and leaves the original entry and ordinary project approval intact. This implements
-TIM-06 through TIM-08 for actual overtime. Advance requests and reconciliation after corrections
-remain separate increments.
+TIM-06 through TIM-08 for actual overtime.
+
+In the same Employee tab, **Request planned overtime** takes a date, a project with an active
+assignment on that date, and hours. The project approver sees planned requests in the same queue
+as actual requests. An approved plan can be selected when attributing an actual overtime
+request on the same project and date. Time Reporting locks the person's reporting scope while
+recording the link and checks the unused authorized hours. Planned requests do not contribute to
+worked hours or consume actual excess. This implements TIM-09.
 
 ## Reporting deadlines
 

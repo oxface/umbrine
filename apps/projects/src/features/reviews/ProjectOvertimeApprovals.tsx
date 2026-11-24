@@ -6,6 +6,7 @@ import {
   formatReportingMonth,
   OvertimeRequestStatus,
   OvertimeRequestTable,
+  overtimeRequestKind,
   useDecideOvertime,
   useOvertimeApprovals,
   type OvertimeRequest,
@@ -101,11 +102,12 @@ function OvertimeDecisionPanel({
   const details = [
     ['person', request.personName],
     ['project', request.projectName],
+    ['overtimeRequestKind', t(($) => $[overtimeRequestKind(request)])],
+    [request.entryId ? 'workDate' : 'plannedWorkDate', formatWorkDate(locale, request.workDate)],
     ['article', request.articleName],
-    ['workDate', formatWorkDate(locale, request.workDate)],
     [
       request.adjustmentMonth ? 'adjustmentWorkedHours' : 'entryWorkedHours',
-      hours(request.entryHours),
+      request.entryHours != null ? hours(request.entryHours) : undefined,
     ],
     ['overtimeHours', hours(request.hours)],
   ] as const;
@@ -114,12 +116,14 @@ function OvertimeDecisionPanel({
     <RecordPanel title={t(($) => $.overtimeDetails)} busy={save.isPending} onClose={onClose}>
       <div className="grid gap-4">
         <dl className="m-0 grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-4 gap-y-2 text-sm">
-          {details.map(([label, value]) => (
-            <div key={label} className="contents">
-              <dt className="text-muted-foreground">{t(($) => $[label])}</dt>
-              <dd className="m-0 wrap-break-word">{value}</dd>
-            </div>
-          ))}
+          {details.map(([label, value]) =>
+            value == null ? null : (
+              <div key={label} className="contents">
+                <dt className="text-muted-foreground">{t(($) => $[label])}</dt>
+                <dd className="m-0 wrap-break-word">{value}</dd>
+              </div>
+            ),
+          )}
           {request.adjustmentMonth && (
             <>
               <dt className="text-muted-foreground">{t(($) => $.month)}</dt>

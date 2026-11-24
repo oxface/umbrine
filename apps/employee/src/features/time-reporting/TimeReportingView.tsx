@@ -52,6 +52,7 @@ export function TimeReportingView({
                       <MyOvertimeWeek
                         key={period.month}
                         organizationSlug={organizationSlug}
+                        today={period.today}
                         initialDate={workDateInReportingMonth(period.month, period.today)}
                       />
                     ),

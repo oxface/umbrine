@@ -29,67 +29,95 @@ internal sealed partial class TimeReportingOperations
 
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         await LockPersonReportingAsync(person.Id, cancellationToken);
-        try
-        {
-            var previous = await db
-                .OvertimeRequests.AsNoTracking()
+        var previous = await FindOwnOvertimeRequestAsync(person.Id, requestId, cancellationToken);
+        if (previous is not null)
+            return previous.Matches(request)
+                ? ToOvertimeRequest(previous)
+                : throw new OvertimeConflictException();
+
+        var entry =
+            await ReviewableEntries()
+                .AsNoTracking()
                 .SingleOrDefaultAsync(
-                    item => item.Id == requestId && item.PersonId == person.Id,
+                    item => item.Id == request.EntryId && item.PersonId == person.Id,
                     cancellationToken
-                );
-            if (previous is not null)
-                return previous.Matches(request)
-                    ? ToOvertimeRequest(previous)
-                    : throw new OvertimeConflictException();
+                )
+            ?? throw new TimeEntryNotFoundException();
+        entry.EnsureVersion(request.ExpectedEntryVersion);
+        await RequireOpenMonthAsync(person.Id, entry.MonthStart, cancellationToken);
 
-            var entry =
-                await ReviewableEntries()
-                    .AsNoTracking()
-                    .SingleOrDefaultAsync(
-                        item => item.Id == request.EntryId && item.PersonId == person.Id,
-                        cancellationToken
-                    )
-                ?? throw new TimeEntryNotFoundException();
-            entry.EnsureVersion(request.ExpectedEntryVersion);
-            await RequireOpenMonthAsync(person.Id, entry.MonthStart, cancellationToken);
+        var week = await ReadOvertimeWeekAsync(person, entry.Details.WorkDate, cancellationToken);
+        var candidate = week.Candidates.SingleOrDefault(item => item.EntryId == entry.Id);
+        if (candidate is null)
+            throw new TimeReportingValidationException("time-reporting.overtime.entry-ineligible");
 
-            var week = await ReadOvertimeWeekAsync(
-                person,
-                entry.Details.WorkDate,
-                cancellationToken
-            );
-            var candidate = week.Candidates.SingleOrDefault(item => item.EntryId == entry.Id);
-            if (candidate is null)
-                throw new TimeReportingValidationException(
-                    "time-reporting.overtime.entry-ineligible"
-                );
-
-            var attribution = entry.Details.Attribution;
+        var attribution = entry.Details.Attribution;
+        if (request.AdvanceRequestId is null)
             await RequireAvailableOvertimeApproverAsync(attribution.ProjectId, cancellationToken);
 
-            var overtime = OvertimeRequest.Create(
-                db.OrganizationId,
-                requestId,
-                person.Id,
-                person.DisplayName,
-                entry.Id,
-                week.StartsOn,
-                new(
-                    attribution.ProjectId,
-                    attribution.ProjectName,
-                    attribution.ArticleName,
-                    entry.Details.WorkDate,
-                    entry.Details.Hours
-                ),
-                request.Hours,
-                candidate.AvailableHours,
-                request.Description,
-                CurrentActor()
+        var overtime = OvertimeRequest.CreateActual(
+            db.OrganizationId,
+            requestId,
+            person.Id,
+            person.DisplayName,
+            entry.Id,
+            week.StartsOn,
+            new(
+                attribution.ProjectId,
+                attribution.ProjectName,
+                attribution.ArticleName,
+                entry.Details.WorkDate,
+                entry.Details.Hours
+            ),
+            request.Hours,
+            candidate.AvailableHours,
+            request.Description,
+            CurrentActor()
+        );
+        if (request.AdvanceRequestId is { } advanceId)
+        {
+            var available = candidate.AdvanceApprovals.SingleOrDefault(item =>
+                item.RequestId == advanceId
             );
-            db.OvertimeRequests.Add(overtime);
+            if (available is null)
+                throw new TimeReportingValidationException(
+                    "time-reporting.overtime.advance-ineligible"
+                );
+
+            var approval =
+                await FindOwnOvertimeRequestAsync(person.Id, advanceId, cancellationToken)
+                ?? throw new TimeReportingValidationException(
+                    "time-reporting.overtime.advance-ineligible"
+                );
+            overtime.ApplyAdvanceApproval(approval, approval.Hours - available.AvailableHours);
+        }
+
+        await InsertOvertimeRequestAsync(overtime, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return ToOvertimeRequest(overtime);
+    }
+
+    private Task<OvertimeRequest?> FindOwnOvertimeRequestAsync(
+        Guid personId,
+        Guid requestId,
+        CancellationToken cancellationToken
+    ) =>
+        db
+            .OvertimeRequests.AsNoTracking()
+            .SingleOrDefaultAsync(
+                item => item.Id == requestId && item.PersonId == personId,
+                cancellationToken
+            );
+
+    private async Task InsertOvertimeRequestAsync(
+        OvertimeRequest request,
+        CancellationToken cancellationToken
+    )
+    {
+        db.OvertimeRequests.Add(request);
+        try
+        {
             await db.SaveChangesAsync(cancellationToken);
-            await transaction.CommitAsync(cancellationToken);
-            return ToOvertimeRequest(overtime);
         }
         catch (DbUpdateException exception)
             when (exception.InnerException
@@ -229,10 +257,18 @@ internal sealed partial class TimeReportingOperations
 
         var actualHours = actual.Sum(entry => entry.Details.Hours);
         var excess = Math.Max(0, actualHours - Math.Max(0, expected - absence));
-        var unrequested = Math.Max(0, excess - requests.Sum(request => request.Hours));
-        var byEntry = requests
-            .GroupBy(request => request.EntryId)
+        var actualRequests = requests.Where(request => request.EntryId.HasValue).ToArray();
+        var unrequested = Math.Max(0, excess - actualRequests.Sum(request => request.Hours));
+        var byEntry = actualRequests
+            .GroupBy(request => request.EntryId!.Value)
             .ToDictionary(group => group.Key, group => group.Sum(request => request.Hours));
+        var appliedByPlan = actualRequests
+            .Where(request => request.AdvanceRequestId.HasValue)
+            .GroupBy(request => request.AdvanceRequestId!.Value)
+            .ToDictionary(group => group.Key, group => group.Sum(request => request.Hours));
+        var approvalsByWork = requests
+            .Where(request => request.IsApprovedAdvance)
+            .ToLookup(request => (request.Work.ProjectId, request.Work.WorkDate));
         var closedMonths = await db
             .MonthClosures.AsNoTracking()
             .Where(row =>
@@ -252,7 +288,16 @@ internal sealed partial class TimeReportingOperations
                 entry.Details.WorkDate,
                 entry.Details.Attribution.ProjectName,
                 entry.Details.Attribution.ArticleName,
-                Math.Min(unrequested, entry.Details.Hours - byEntry.GetValueOrDefault(entry.Id))
+                Math.Min(unrequested, entry.Details.Hours - byEntry.GetValueOrDefault(entry.Id)),
+                approvalsByWork[(entry.Details.Attribution.ProjectId, entry.Details.WorkDate)]
+                    .Select(approval => new AvailableAdvanceOvertime(
+                        approval.Id,
+                        approval.Hours - appliedByPlan.GetValueOrDefault(approval.Id),
+                        approval.RequestedAt,
+                        approval.Description
+                    ))
+                    .Where(approval => approval.AvailableHours > 0)
+                    .ToArray()
             ))
             .Where(candidate => candidate.AvailableHours > 0)
             .ToArray();
@@ -299,7 +344,7 @@ internal sealed partial class TimeReportingOperations
         var attribution = details.Attribution;
         await RequireAvailableOvertimeApproverAsync(attribution.ProjectId, cancellationToken);
         db.OvertimeRequests.Add(
-            OvertimeRequest.Create(
+            OvertimeRequest.CreateActual(
                 db.OrganizationId,
                 Guid.CreateVersion7(),
                 adjustment.PersonId,
@@ -354,6 +399,7 @@ internal sealed partial class TimeReportingOperations
             request.DecidedAt,
             request.DecisionReason,
             request.Version,
-            request.AdjustmentMonth
+            request.AdjustmentMonth,
+            request.AdvanceRequestId
         );
 }

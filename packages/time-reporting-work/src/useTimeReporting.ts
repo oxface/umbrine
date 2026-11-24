@@ -15,6 +15,7 @@ import {
   type CreateReallocation,
   type EntryVersion,
   type ActualOvertimeForm,
+  type AdvanceOvertimeForm,
   type OvertimeDecision,
   type ReportingCoveragePeriod,
   type ReportingPeriod,
@@ -213,6 +214,12 @@ export function useOvertimeWeek(organizationSlug: string, date: string) {
 export function useRequestActualOvertime(organizationSlug: string, requestId: string) {
   return useReportingMutation(organizationSlug, (body: ActualOvertimeForm) =>
     timeReportingApi.requestActualOvertime(organizationSlug, requestId, body),
+  );
+}
+
+export function useRequestAdvanceOvertime(organizationSlug: string, requestId: string) {
+  return useReportingMutation(organizationSlug, (body: AdvanceOvertimeForm) =>
+    timeReportingApi.requestAdvanceOvertime(organizationSlug, requestId, body),
   );
 }
 

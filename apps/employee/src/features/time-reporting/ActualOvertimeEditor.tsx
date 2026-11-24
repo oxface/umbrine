@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useForm, useSelector } from '@tanstack/react-form';
-import { formatNumber, useLocale, useTranslation } from '@umbrine/i18n';
+import { formatDateTime, formatNumber, useLocale, useTranslation } from '@umbrine/i18n';
 import {
   formatWorkDate,
   useRequestActualOvertime,
@@ -22,24 +22,30 @@ export function ActualOvertimeEditor({
   organizationSlug: string;
   candidates: ActualOvertimeCandidate[];
   onClose: () => void;
-  onRequested: () => void;
+  onRequested: (appliedAdvance: boolean) => void;
 }) {
   const { t } = useTranslation('timeReporting');
   const locale = useLocale();
   const [requestId] = useState(() => crypto.randomUUID());
   const request = useRequestActualOvertime(organizationSlug, requestId);
   const form = useForm({
-    defaultValues: { entryId: '', hours: '', description: '' },
+    defaultValues: { entryId: '', advanceRequestId: '', hours: '', description: '' },
     validators: {
       onSubmit: ({ value }) => {
         const entry = candidates.find((item) => item.entryId === value.entryId);
         if (!entry) return t(($) => $.selectOvertimeEntry);
+
+        const approval = entry.advanceApprovals.find(
+          (item) => item.requestId === value.advanceRequestId,
+        );
+        if (value.advanceRequestId && !approval) return t(($) => $.selectAdvanceApproval);
 
         const hours = Number(value.hours);
         if (
           !Number.isFinite(hours) ||
           hours <= 0 ||
           hours > Number(entry.availableHours) ||
+          (approval && hours > Number(approval.availableHours)) ||
           Math.round(hours * 100) / 100 !== hours
         )
           return t(($) => $.overtimeHoursInvalid);
@@ -57,9 +63,10 @@ export function ActualOvertimeEditor({
           expectedEntryVersion: entry.entryVersion,
           hours: Number(value.hours),
           description: value.description.trim() || null,
+          advanceRequestId: value.advanceRequestId || null,
         });
         form.reset();
-        onRequested();
+        onRequested(Boolean(value.advanceRequestId));
       } catch {
         // Keep the request and its identity available for retry.
       }
@@ -68,6 +75,9 @@ export function ActualOvertimeEditor({
   const dirty = useSelector(form.store, (state) => !state.isDefaultValue);
   const validation = useSelector(form.store, (state) => state.errorMap.onSubmit);
   useUnsavedChanges(dirty || request.isPending);
+  const values = useSelector(form.store, (state) => state.values);
+  const activeEntry = candidates.find((entry) => entry.entryId === values.entryId);
+  const approvals = activeEntry?.advanceApprovals ?? [];
   const options = candidates.map((entry) => ({
     value: entry.entryId,
     label: t(($) => $.overtimeChoice, {
@@ -87,7 +97,10 @@ export function ActualOvertimeEditor({
           void form.handleSubmit();
         }}
       >
-        <form.Field name="entryId">
+        <form.Field
+          name="entryId"
+          listeners={{ onChange: () => form.setFieldValue('advanceRequestId', '') }}
+        >
           {(field) => (
             <FieldSelect
               label={t(($) => $.overtimeEntry)}
@@ -99,6 +112,37 @@ export function ActualOvertimeEditor({
             />
           )}
         </form.Field>
+        {activeEntry && approvals.length > 0 && (
+          <form.Field name="advanceRequestId">
+            {(field) => (
+              <FieldSelect
+                label={t(($) => $.overtimeAuthorization)}
+                labelSize="sm"
+                value={field.state.value}
+                options={[
+                  { value: '', label: t(($) => $.requestNewOvertimeApproval) },
+                  ...approvals.map((item) => {
+                    const label = t(($) => $.advanceApprovalOption, {
+                      date: formatDateTime(item.requestedAt, undefined, locale),
+                      hours: formatNumber(
+                        Math.min(Number(item.availableHours), Number(activeEntry.availableHours)),
+                        locale,
+                      ),
+                    });
+                    return {
+                      value: item.requestId,
+                      label: item.description
+                        ? `${label} · ${item.description.slice(0, 60)}`
+                        : label,
+                    };
+                  }),
+                ]}
+                onChange={field.handleChange}
+                disabled={request.isPending}
+              />
+            )}
+          </form.Field>
+        )}
         <form.Field name="hours">
           {(field) => (
             <FormTextField
@@ -129,7 +173,7 @@ export function ActualOvertimeEditor({
         )}
         <ErrorMessage error={request.error} />
         <Button type="submit" className="w-fit" disabled={request.isPending}>
-          {t(($) => $.sendOvertimeRequest)}
+          {t(($) => $[values.advanceRequestId ? 'applyAdvanceOvertime' : 'sendOvertimeRequest'])}
         </Button>
       </form>
     </RecordPanel>
