@@ -5,6 +5,7 @@ import { register } from '../identity';
 import { expectNoHorizontalOverflow } from '../layout';
 import { createOrganization } from '../organizations';
 import { chooseOption, closePopup, expectSaved, expectScreen, openPopup } from '../readiness';
+import { fundOrganization } from '../workforce';
 
 type Schema = components['schemas'];
 
@@ -1393,4 +1394,131 @@ test('an employee corrects returned project time and the designated reviewer app
   } finally {
     await reporterContext.close();
   }
+});
+
+test('employee AI drafts can be refined, applied selectively and submitted separately', async ({
+  page: employee,
+  browser,
+}, testInfo) => {
+  test.slow();
+  await employee.goto('/');
+  await register(employee, `draft-time-${Date.now()}`);
+  const slug = await createOrganization(employee, 'Time Drafting Studio');
+  const organizationApi = `/api/organizations/${slug}`;
+  const session = await getSession(employee);
+  const headers = { 'X-CSRF-TOKEN': session.csrfToken };
+  for (const permission of [
+    'projects.catalogue.manage',
+    'projects.assignments.manage',
+    'personnel.people.manage',
+    'personnel.people.link-accounts',
+  ]) {
+    await expect(
+      await employee.request.put(`${organizationApi}/business-grants/${session.user.id}`, {
+        headers,
+        data: { permission, isGranted: true, expectedVersion: 0 },
+      }),
+    ).toBeOK();
+  }
+  const personId = await linkPerson(
+    employee,
+    organizationApi,
+    headers,
+    'Riley Chen',
+    session.user.id,
+  );
+  const today = new Date().toISOString().slice(0, 10);
+  for (const [name, article] of [
+    ['Atlas', 'Testing'],
+    ['Mentoring', 'Coaching'],
+  ]) {
+    const project = await employee.request.post(`${organizationApi}/projects`, {
+      headers,
+      data: { name, customerAccountId: null },
+    });
+    await expect(project).toBeOK();
+    const { id } = (await project.json()) as Schema['Project'];
+    const path = `${organizationApi}/projects/${id}`;
+    await expect(
+      await employee.request.post(`${path}/articles`, { headers, data: { name: article } }),
+    ).toBeOK();
+    await expect(
+      await employee.request.post(`${path}/assignments`, {
+        headers,
+        data: { personId, responsibility: 'Developer', startsOn: today, endsOn: null },
+      }),
+    ).toBeOK();
+    await expect(
+      await employee.request.put(`${path}/time-report-reviewer`, {
+        headers,
+        data: { personId, expectedPersonId: null },
+      }),
+    ).toBeOK();
+  }
+  await fundOrganization(browser, slug);
+  const reporting = `${employeeOrigin}/organizations/${slug}/time-reporting`;
+  await employee.setViewportSize({ width: 1440, height: 1050 });
+  await employee.goto(reporting);
+  const launch = employee.getByRole('button', { name: 'Draft time with AI', exact: true });
+  await expectScreen(employee, reporting, launch);
+  await launch.click();
+  const assistant = employee.getByRole('dialog', { name: 'Draft time with AI', exact: true });
+  const instructions = assistant.getByRole('textbox', { name: 'Instructions', exact: true });
+  await instructions.fill(
+    'Today I spent 2 hours testing on Atlas and 1 hour coaching on Mentoring.',
+  );
+  await assistant.getByRole('button', { name: 'Draft with AI', exact: true }).click();
+  const preview = assistant.getByRole('group', { name: 'Proposed time entries', exact: true });
+  await expect(preview.getByRole('checkbox', { name: /Atlas.*Testing.*2 h/ })).toBeVisible();
+  await expect(preview.getByRole('checkbox', { name: /Mentoring.*Coaching.*1 h/ })).toBeVisible();
+  const month = `${today.slice(0, 7)}-01`;
+  const monthPath = `${organizationApi}/time-reporting/months/${month}`;
+  const beforeApply = await employee.request.get(monthPath);
+  await expect(beforeApply).toBeOK();
+  expect(((await beforeApply.json()) as Schema['TimeReportingMonth']).entries).toHaveLength(0);
+
+  await employee.reload();
+  await expectScreen(employee, reporting, launch);
+  await launch.click();
+  await expect(preview.getByRole('checkbox', { name: /Atlas.*Testing.*2 h/ })).toBeVisible();
+  await instructions.fill('Change Atlas to 90 minutes. Keep Mentoring.');
+  await assistant.getByRole('button', { name: 'Refine proposal', exact: true }).click();
+  const atlasSuggestion = preview.getByRole('checkbox', { name: /Atlas.*Testing.*1\.5 h/ });
+  await expect(atlasSuggestion).toBeVisible();
+  await atlasSuggestion.check();
+  await employee.screenshot({
+    path: testInfo.outputPath('time-entry-ai-proposal.png'),
+    animations: 'disabled',
+  });
+  await employee.setViewportSize({ width: 390, height: 844 });
+  await expectNoHorizontalOverflow(employee);
+  await employee.screenshot({
+    path: testInfo.outputPath('time-entry-ai-mobile.png'),
+    animations: 'disabled',
+  });
+  await employee.setViewportSize({ width: 1440, height: 1050 });
+  await assistant.getByRole('button', { name: 'Apply proposal', exact: true }).click();
+  await expect(assistant).toBeHidden();
+
+  const entries = employee.getByRole('table', { name: 'My time entries', exact: true });
+  const atlas = entries.getByRole('row', { name: /Atlas.*Testing/ });
+  await expect(atlas.getByText('Draft', { exact: true })).toBeVisible();
+  await expect(entries.getByRole('row', { name: /Mentoring/ })).toHaveCount(0);
+  await employee.screenshot({
+    path: testInfo.outputPath('time-entry-ai-applied.png'),
+    animations: 'disabled',
+  });
+  await atlas.getByRole('button', { name: 'Atlas', exact: true }).click();
+  const editor = employee.getByRole('dialog', { name: 'Edit time entry', exact: true });
+  await editor.getByLabel('Hours', { exact: true }).fill('1.75');
+  await editor.getByRole('button', { name: 'Save draft', exact: true }).click();
+  await expectSaved(employee);
+  await atlas.getByRole('checkbox').check();
+  await employee.getByRole('button', { name: 'Submit selected', exact: true }).click();
+  await expect(atlas.getByText('Submitted', { exact: true })).toBeVisible();
+  await expect(atlas.getByRole('cell', { name: '1.75', exact: true })).toBeVisible();
+  await employee.screenshot({
+    path: testInfo.outputPath('time-entry-ai-submitted.png'),
+    animations: 'disabled',
+  });
 });

@@ -21,6 +21,8 @@ public static class TimeReportingDatabaseSetup
         await using var grants = new NpgsqlCommand(
             """
             GRANT USAGE ON SCHEMA time_reporting TO umbrine_customer;
+            GRANT SELECT, INSERT ON time_reporting.draft_assistants TO umbrine_customer;
+            GRANT UPDATE ("State", "Version") ON time_reporting.draft_assistants TO umbrine_customer;
             GRANT SELECT, INSERT, DELETE ON time_reporting.entries TO umbrine_customer;
             GRANT UPDATE (
                 "WorkDate", "Hours", "IsProvisional", "ProjectId", "ProjectName",

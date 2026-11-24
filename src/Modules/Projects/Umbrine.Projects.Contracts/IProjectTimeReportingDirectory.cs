@@ -2,6 +2,15 @@ namespace Umbrine.Projects.Contracts;
 
 public sealed record ReviewedProject(Guid Id, string Name);
 
+public sealed record ReportingAssignmentWindow(DateOnly StartsOn, DateOnly EndsOn);
+
+public sealed record AssignedReportingProject(
+    Guid Id,
+    string Name,
+    IReadOnlyList<ProjectArticle> Articles,
+    IReadOnlyList<ReportingAssignmentWindow> Windows
+);
+
 public sealed record ProjectReviewDesignation(
     Guid Id,
     string Name,
@@ -27,6 +36,14 @@ public interface IProjectTimeReportingDirectory
     Task<IReadOnlyList<Project>> ListProjectsForWorkDateAsync(
         Guid personId,
         DateOnly workDate,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Lists project attribution options with the caller's covered dates in the requested range.</summary>
+    Task<IReadOnlyList<AssignedReportingProject>> ListAssignedReportingProjectsAsync(
+        Guid personId,
+        DateOnly startsOn,
+        DateOnly endsOn,
         CancellationToken cancellationToken
     );
 

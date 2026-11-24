@@ -113,7 +113,8 @@ internal sealed partial class TimeReportingOperations
         CancellationToken cancellationToken
     ) => ReportingPersonLock.AcquireAsync(db, personId, cancellationToken);
 
-    private async Task LockOpenMonthAsync(
+    /// <summary>Serializes writes in the caller's open reporting month, inside the caller's transaction.</summary>
+    internal async Task LockOpenMonthAsync(
         Guid personId,
         DateOnly month,
         CancellationToken cancellationToken
@@ -123,7 +124,8 @@ internal sealed partial class TimeReportingOperations
         await RequireOpenMonthAsync(personId, month, cancellationToken);
     }
 
-    private async Task RequireOpenMonthAsync(
+    /// <summary>Refuses work on an already closed reporting month.</summary>
+    internal async Task RequireOpenMonthAsync(
         Guid personId,
         DateOnly month,
         CancellationToken cancellationToken

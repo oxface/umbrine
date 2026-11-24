@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Umbrine.Personnel.Contracts;
 using Umbrine.TimeReporting.Contracts;
 using Umbrine.TimeReporting.Persistence;
 
@@ -16,22 +17,43 @@ internal sealed partial class TimeReportingOperations
         var person = await GetLinkedPersonAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         await LockOpenMonthAsync(person.Id, month, cancellationToken);
-        var details = await CreateDetailsAsync(person.Id, period, request, cancellationToken);
-        var report = RestorePeriod(person.Id, period);
-        report.RecordDraft(Guid.CreateVersion7(), details, CurrentActor());
-
-        var row = TimeEntryRecord.Create(
-            db.OrganizationId,
-            person.Id,
-            person.DisplayName,
-            period,
-            report.Entries.Single()
-        );
-        db.Entries.Add(row);
+        var drafts = await RecordDraftsAsync(person, period, [request], cancellationToken);
         await SaveAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
-        return ToOwnEntry(row);
+        return drafts.Single();
+    }
+
+    /// <summary>Records ordinary drafts under the caller's already-held open-month lock.</summary>
+    /// <remarks>The caller owns the transaction and flush. Attribution is validated for every date.</remarks>
+    internal async Task<IReadOnlyList<TimeEntry>> RecordDraftsAsync(
+        PersonnelDirectoryEntry person,
+        ReportingMonth period,
+        IReadOnlyList<CreateTimeEntry> requests,
+        CancellationToken cancellationToken
+    )
+    {
+        var report = RestorePeriod(person.Id, period);
+        var actor = CurrentActor();
+        foreach (var request in requests)
+        {
+            var details = await CreateDetailsAsync(person.Id, period, request, cancellationToken);
+            report.RecordDraft(Guid.CreateVersion7(), details, actor);
+        }
+
+        var rows = report
+            .Entries.Select(entry =>
+                TimeEntryRecord.Create(
+                    db.OrganizationId,
+                    person.Id,
+                    person.DisplayName,
+                    period,
+                    entry
+                )
+            )
+            .ToArray();
+        db.Entries.AddRange(rows);
+        return rows.Select(ToOwnEntry).ToArray();
     }
 
     public async Task<TimeEntry> ReviseDraftAsync(
