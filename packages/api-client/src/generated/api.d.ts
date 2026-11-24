@@ -244,6 +244,134 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/organizations/{organizationSlug}/structure': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['GetOrganizationStructure'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/structure/unit-lead-candidates': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['ListOrganizationUnitLeadCandidates'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/structure/definitions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['CreateOrganizationStructureDefinition'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/structure/definitions/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations['ReviseOrganizationStructureDefinition'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/structure/definitions/{id}/archive': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['ArchiveOrganizationStructureDefinition'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/structure/definitions/{id}/unit-leads': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['ScheduleOrganizationUnitLead'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/structure/definitions/{id}/unit-leads/{assignmentId}/end': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['EndOrganizationUnitLead'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/structure/definitions/{id}/unit-leads/{assignmentId}/cancel': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['CancelOrganizationUnitLead'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/organizations/{organizationSlug}/business-roles': {
     parameters: {
       query?: never;
@@ -6415,6 +6543,8 @@ export interface components {
       | components['schemas']['AccessHistoryDetailsOrganizationSlugChangedV1']
       | components['schemas']['AccessHistoryDetailsOrganizationWorkingCalendarChangedV1']
       | components['schemas']['AccessHistoryDetailsOrganizationWorkingCalendarChangedV2']
+      | components['schemas']['AccessHistoryDetailsOrganizationStructureChangedV1']
+      | components['schemas']['AccessHistoryDetailsOrganizationUnitLeadChangedV1']
       | components['schemas']['AccessHistoryDetailsMembershipCreatedV1']
       | components['schemas']['AccessHistoryDetailsMembershipSuspendedV1']
       | components['schemas']['AccessHistoryDetailsInvitationCreatedV1']
@@ -6545,6 +6675,25 @@ export interface components {
       kind?: 'organization.slug-changed.v1';
       slug: string;
       previousSlug: string;
+      /** Format: int64 */
+      version: number | string;
+    };
+    AccessHistoryDetailsOrganizationStructureChangedV1: {
+      /** @enum {string} */
+      kind?: 'organization.structure-changed.v1';
+      before: null | components['schemas']['StructureDefinition'];
+      after: components['schemas']['StructureDefinition'];
+      /** Format: int64 */
+      version: number | string;
+    };
+    AccessHistoryDetailsOrganizationUnitLeadChangedV1: {
+      /** @enum {string} */
+      kind?: 'organization.unit-lead-changed.v1';
+      unit: components['schemas']['StructureDefinition'];
+      before: null | components['schemas']['UnitLeadAssignment'];
+      after: components['schemas']['UnitLeadAssignment'];
+      relatedBefore: null | components['schemas']['UnitLeadAssignment'];
+      relatedAfter: null | components['schemas']['UnitLeadAssignment'];
       /** Format: int64 */
       version: number | string;
     };
@@ -6782,6 +6931,10 @@ export interface components {
       /** Format: int64 */
       expectedVersion: number | string;
     };
+    ArchiveStructureDefinition: {
+      /** Format: int64 */
+      expectedVersion: number | string;
+    };
     AssessmentInboxSummary: {
       /** Format: uuid */
       reviewId: string;
@@ -6896,6 +7049,10 @@ export interface components {
     };
     CancelRoadmapObjective: {
       reason: string;
+      /** Format: int64 */
+      expectedVersion: number | string;
+    };
+    CancelScheduledUnitLead: {
       /** Format: int64 */
       expectedVersion: number | string;
     };
@@ -7264,6 +7421,14 @@ export interface components {
       name: string;
       group: string;
     };
+    CreateStructureDefinition: {
+      kind: components['schemas']['StructureDefinitionKind'];
+      name: string;
+      /** Format: uuid */
+      parentId: null | string;
+      /** Format: int64 */
+      expectedVersion: number | string;
+    };
     CreateTimeEntry: {
       /** Format: date */
       workDate: string;
@@ -7468,6 +7633,12 @@ export interface components {
     EndProjectAssignment: {
       /** Format: date */
       endsOn: string;
+    };
+    EndUnitLead: {
+      /** Format: date */
+      endsOn: string;
+      /** Format: int64 */
+      expectedVersion: number | string;
     };
     ExcludeInterviewContent: {
       /** Format: int64 */
@@ -9218,6 +9389,14 @@ export interface components {
       people: components['schemas']['PagedResultOfPersonReportingCoverage'];
       deadline?: null | components['schemas']['ReportingDeadline'];
     };
+    OrganizationStructureWorkspace: {
+      /** Format: int64 */
+      version: number | string;
+      definitions: components['schemas']['StructureDefinition'][];
+      /** Format: date */
+      today: string;
+      unitLeads: components['schemas']['UnitLeadAssignment'][];
+    };
     OrganizationSummary: {
       /** Format: uuid */
       id: string;
@@ -10906,6 +11085,13 @@ export interface components {
       /** Format: int64 */
       expectedVersion: number | string;
     };
+    ReviseStructureDefinition: {
+      name: string;
+      /** Format: uuid */
+      parentId: null | string;
+      /** Format: int64 */
+      expectedVersion: number | string;
+    };
     ReviseTimeEntry: {
       /** Format: date */
       workDate: string;
@@ -11311,6 +11497,17 @@ export interface components {
       /** Format: int64 */
       expectedVersion: number | string;
     };
+    ScheduleUnitLead: {
+      /** Format: uuid */
+      personId: string;
+      title: null | string;
+      /** Format: date */
+      startsOn: string;
+      /** Format: date */
+      endsOn: null | string;
+      /** Format: int64 */
+      expectedVersion: number | string;
+    };
     ScreeningDecisionDetail: {
       outcome: components['schemas']['ScreeningOutcome'];
       reason: string;
@@ -11442,6 +11639,18 @@ export interface components {
        */
       activityKey: number | string;
     };
+    StructureDefinition: {
+      /** Format: uuid */
+      id: string;
+      kind: components['schemas']['StructureDefinitionKind'];
+      name: string;
+      /** Format: uuid */
+      parentId: null | string;
+      /** Format: date-time */
+      archivedAt: null | string;
+    };
+    /** @enum {unknown} */
+    StructureDefinitionKind: 'Department' | 'BusinessUnit' | 'Location';
     SubmitObjectiveClaim: {
       /** Format: int64 */
       expectedVersion: number | string;
@@ -11647,6 +11856,28 @@ export interface components {
       internalProjects: components['schemas']['TimeReportingProject'][];
       people: components['schemas']['ReportingTargetPerson'][];
       timeZoneId: string;
+    };
+    UnitLeadAssignment: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      unitId: string;
+      /** Format: uuid */
+      personId: string;
+      personName: string;
+      title: null | string;
+      /** Format: date */
+      startsOn: string;
+      /** Format: date */
+      endsOn: null | string;
+      /** Format: date-time */
+      cancelledAt: null | string;
+    };
+    UnitLeadCandidate: {
+      /** Format: uuid */
+      id: string;
+      displayName: string;
+      slug: string;
     };
     UnlinkPersonAccount: {
       reason: string;
@@ -12886,6 +13117,647 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['WorkingCalendar'];
+        };
+      };
+      /** @description Temporary Redirect */
+      307: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  GetOrganizationStructure: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OrganizationStructureWorkspace'];
+        };
+      };
+      /** @description Temporary Redirect */
+      307: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ListOrganizationUnitLeadCandidates: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['UnitLeadCandidate'][];
+        };
+      };
+      /** @description Temporary Redirect */
+      307: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  CreateOrganizationStructureDefinition: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateStructureDefinition'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OrganizationStructureWorkspace'];
+        };
+      };
+      /** @description Temporary Redirect */
+      307: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ReviseOrganizationStructureDefinition: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ReviseStructureDefinition'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OrganizationStructureWorkspace'];
+        };
+      };
+      /** @description Temporary Redirect */
+      307: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ArchiveOrganizationStructureDefinition: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ArchiveStructureDefinition'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OrganizationStructureWorkspace'];
+        };
+      };
+      /** @description Temporary Redirect */
+      307: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ScheduleOrganizationUnitLead: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ScheduleUnitLead'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OrganizationStructureWorkspace'];
+        };
+      };
+      /** @description Temporary Redirect */
+      307: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  EndOrganizationUnitLead: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        id: string;
+        assignmentId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['EndUnitLead'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OrganizationStructureWorkspace'];
+        };
+      };
+      /** @description Temporary Redirect */
+      307: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  CancelOrganizationUnitLead: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        id: string;
+        assignmentId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CancelScheduledUnitLead'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OrganizationStructureWorkspace'];
         };
       };
       /** @description Temporary Redirect */

@@ -7,6 +7,7 @@ import { useAccount } from '@umbrine/auth';
 import { Badge } from '@umbrine/ui/components/badge';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
 import { RecordTabs } from '@umbrine/ui/components/record-tabs';
+import { OrganizationStructurePanel } from '../structure/OrganizationStructurePanel';
 import { WorkingCalendarPanel } from '../calendar/WorkingCalendarPanel';
 import { BusinessPermissionsPanel } from '../permissions/BusinessPermissionsPanel';
 import { InvitationsPanel } from '../invitations/InvitationsPanel';
@@ -51,6 +52,17 @@ export function OrganizationView({
       value: 'general',
       label: t(($) => $['organizationView.general']),
       content: <OrganizationGeneral organizationSlug={organizationSlug} state={state} />,
+    },
+    {
+      value: 'structure',
+      label: t(($) => $['structure.title']),
+      content: (
+        <OrganizationStructurePanel
+          organizationSlug={organizationSlug}
+          canManage={permissions.includes('organization.structure.manage')}
+          canAssignLeads={permissions.includes('organization.structure.assign-unit-leads')}
+        />
+      ),
     },
     {
       value: 'calendar',

@@ -170,6 +170,8 @@ export default {
   'permission.time-reporting.coverage.view': 'View reporting coverage',
   'permission.time-reporting.absence-adjustments.approve': 'Approve absence reporting adjustments',
   'permission.time-reporting.months.close': 'Close reporting months',
+  'permission.organization.structure.manage': 'Manage organization structure',
+  'permission.organization.structure.assign-unit-leads': 'Assign organizational unit leads',
   'permission.time-reporting.settings.manage': 'Manage time reporting settings',
   'permission.projects.catalogue.manage': 'Manage customer accounts and projects',
   'permission.projects.assignments.manage': 'Manage project assignments',

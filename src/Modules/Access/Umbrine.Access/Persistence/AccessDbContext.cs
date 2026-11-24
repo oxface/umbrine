@@ -2,6 +2,7 @@ using Gloaming.Auditing.EntityFrameworkCore;
 using Gloaming.Messaging.EntityFrameworkCore;
 using Gloaming.Messaging.EntityFrameworkCore.Postgres;
 using Microsoft.EntityFrameworkCore;
+using Umbrine.Access.Structure;
 
 namespace Umbrine.Access.Persistence;
 
@@ -14,6 +15,7 @@ public sealed class AccessDbContext(DbContextOptions<AccessDbContext> options) :
         Set<BusinessRoleMembershipRow>();
     internal DbSet<AccountRow> Accounts => Set<AccountRow>();
     internal DbSet<ExternalIdentityRow> Identities => Set<ExternalIdentityRow>();
+    internal DbSet<OrganizationStructure> OrganizationStructures => Set<OrganizationStructure>();
     internal DbSet<OrganizationRow> Organizations => Set<OrganizationRow>();
     internal DbSet<OrganizationAddressRow> OrganizationAddresses => Set<OrganizationAddressRow>();
     internal DbSet<InvitationRow> Invitations => Set<InvitationRow>();
@@ -50,6 +52,9 @@ public sealed class AccessDbContext(DbContextOptions<AccessDbContext> options) :
         modelBuilder.ApplyConfiguration(new AccountConfiguration());
         modelBuilder.ApplyConfiguration(new ExternalIdentityConfiguration());
         modelBuilder.ApplyConfiguration(new OrganizationConfiguration());
+        modelBuilder.ApplyConfiguration(new OrganizationStructureConfiguration());
+        modelBuilder.ApplyConfiguration(new OrganizationStructureDefinitionConfiguration());
+        modelBuilder.ApplyConfiguration(new OrganizationUnitLeadConfiguration());
         modelBuilder.ApplyConfiguration(new MembershipConfiguration());
         modelBuilder.ApplyConfiguration(new OrganizationAddressConfiguration());
         modelBuilder.ApplyConfiguration(new InvitationConfiguration());

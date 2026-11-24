@@ -14,6 +14,7 @@ export function TextField({
   error,
   disabled,
   maxLength,
+  list,
   rows,
   type,
   min,
@@ -31,6 +32,7 @@ export function TextField({
   error?: string;
   disabled?: boolean;
   maxLength?: number;
+  list?: string;
   rows?: number;
   type?: 'text' | 'number' | 'date' | 'time' | 'month';
   min?: string;
@@ -62,6 +64,7 @@ export function TextField({
           aria-invalid={Boolean(error)}
           value={value}
           maxLength={maxLength}
+          list={list}
           disabled={disabled}
           onChange={(event) => onChange(event.target.value)}
         />

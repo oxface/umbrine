@@ -21,7 +21,7 @@ namespace Umbrine.Access.Persistence.Migrations
                 .HasDefaultSchema("access")
                 .HasAnnotation("Gloaming:Requires:audit", true)
                 .HasAnnotation("Gloaming:Requires:outbox", true)
-                .HasAnnotation("ProductVersion", "10.0.14")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -529,6 +529,93 @@ namespace Umbrine.Access.Persistence.Migrations
                     b.ToTable("organizations", "access");
                 });
 
+            modelBuilder.Entity("Umbrine.Access.Structure.OrganizationStructure", b =>
+                {
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.HasKey("OrganizationId");
+
+                    b.ToTable("organization_structures", "access");
+                });
+
+            modelBuilder.Entity("Umbrine.Access.Structure.OrganizationStructureDefinition", b =>
+                {
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("ArchivedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<Guid?>("ParentId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("OrganizationId", "Id");
+
+                    b.HasIndex("OrganizationId", "ParentId");
+
+                    b.ToTable("organization_structure_definitions", "access");
+                });
+
+            modelBuilder.Entity("Umbrine.Access.Structure.OrganizationUnitLead", b =>
+                {
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("CancelledAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly?>("EndsOn")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("PersonId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("PersonName")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateOnly?>("PreviousEndsOn")
+                        .HasColumnType("date");
+
+                    b.Property<Guid?>("PreviousLeadId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("StartsOn")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Title")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<Guid>("UnitId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("OrganizationId", "Id");
+
+                    b.HasIndex("OrganizationId", "UnitId");
+
+                    b.ToTable("organization_unit_leads", "access");
+                });
+
             modelBuilder.Entity("Umbrine.Access.Persistence.BusinessGrantRow", b =>
                 {
                     b.HasOne("Umbrine.Access.Persistence.MembershipRow", null)
@@ -607,6 +694,51 @@ namespace Umbrine.Access.Persistence.Migrations
                         .HasForeignKey("OrganizationId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Umbrine.Access.Structure.OrganizationStructure", b =>
+                {
+                    b.HasOne("Umbrine.Access.Persistence.OrganizationRow", null)
+                        .WithOne()
+                        .HasForeignKey("Umbrine.Access.Structure.OrganizationStructure", "OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Umbrine.Access.Structure.OrganizationStructureDefinition", b =>
+                {
+                    b.HasOne("Umbrine.Access.Structure.OrganizationStructure", null)
+                        .WithMany("Definitions")
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Umbrine.Access.Structure.OrganizationStructureDefinition", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId", "ParentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("Umbrine.Access.Structure.OrganizationUnitLead", b =>
+                {
+                    b.HasOne("Umbrine.Access.Structure.OrganizationStructure", null)
+                        .WithMany("UnitLeads")
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Umbrine.Access.Structure.OrganizationStructureDefinition", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId", "UnitId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Umbrine.Access.Structure.OrganizationStructure", b =>
+                {
+                    b.Navigation("Definitions");
+
+                    b.Navigation("UnitLeads");
                 });
 #pragma warning restore 612, 618
         }

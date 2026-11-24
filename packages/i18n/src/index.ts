@@ -156,6 +156,10 @@ export function permissionLabel(key: string, locale = i18n.language) {
       return translate(($) => $['permission.growth.review.include-sources']);
     case 'personnel.probation.maintain-presets':
       return translate(($) => $['permission.personnel.probation.maintain-presets']);
+    case 'organization.structure.manage':
+      return translate(($) => $['permission.organization.structure.manage']);
+    case 'organization.structure.assign-unit-leads':
+      return translate(($) => $['permission.organization.structure.assign-unit-leads']);
     case 'personnel.absence.approve':
       return translate(($) => $['permission.personnel.absence.approve']);
     case 'personnel.absence.coordinate':
