@@ -336,6 +336,16 @@ retain their own groups. Major upgrades remain individual proposals with the lon
 Review Aspire SDK/integration/CLI compatibility together and preserve the explicit Gloaming bundle
 adoption process. This policy controls automated proposals, not developer install commands.
 
+Dependabot can miss lock files for projects that consume a changed package through a
+`ProjectReference`. When a NuGet proposal fails locked restore with `NU1004`, refresh the
+entire solution and verify the result before building. Review and include the changed lock
+files with the version bump. See [Dependabot issue #13950](https://github.com/dependabot/dependabot-core/issues/13950).
+
+```bash
+dotnet restore Umbrine.slnx --force-evaluate --disable-parallel -p:RestoreLockedMode=false
+dotnet restore Umbrine.slnx --locked-mode --disable-parallel
+```
+
 Release Please and automatic application version bumps remain deferred. Before enabling them,
 choose the shared application version/release convention and bot authentication that allows
 release PRs to trigger normal required CI checks.
