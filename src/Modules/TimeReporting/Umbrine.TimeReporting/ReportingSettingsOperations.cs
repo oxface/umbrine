@@ -1,0 +1,131 @@
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+using Umbrine.Access.Contracts;
+using Umbrine.Personnel.Contracts;
+using Umbrine.Projects.Contracts;
+using Umbrine.TimeReporting.Contracts;
+using Umbrine.TimeReporting.Persistence;
+
+namespace Umbrine.TimeReporting;
+
+internal sealed class ReportingSettingsOperations(
+    TimeReportingDbContext db,
+    IBusinessPermissions permissions,
+    IPersonnelDirectory personnel,
+    IProjectTimeReportingDirectory projects
+) : ITimeReportingSettings
+{
+    public async Task<TimeReportingSettingsWorkspace> GetAsync(CancellationToken cancellationToken)
+    {
+        await RequireMaintainerAsync(cancellationToken);
+        var settings =
+            await db.Settings.AsNoTracking().SingleOrDefaultAsync(cancellationToken)
+            ?? new OrganizationReportingSettings(db.OrganizationId);
+        var internalProjects = await projects.ListInternalProjectsAsync(cancellationToken);
+        var people = await personnel.ListAsync(cancellationToken);
+
+        return new(
+            settings.ToSettings(),
+            internalProjects
+                .Select(project => new TimeReportingProject(
+                    project.Id,
+                    project.Name,
+                    project
+                        .Articles.Select(article => new TimeReportingArticle(
+                            article.Id,
+                            article.Name
+                        ))
+                        .ToArray()
+                ))
+                .ToArray(),
+            people
+                .Select(person => new ReportingTargetPerson(person.Id, person.DisplayName))
+                .ToArray()
+        );
+    }
+
+    public async Task<TimeReportingSettings> SaveAsync(
+        SaveTimeReportingSettings request,
+        CancellationToken cancellationToken
+    )
+    {
+        await RequireMaintainerAsync(cancellationToken);
+        var settings = await db.Settings.SingleOrDefaultAsync(cancellationToken);
+        var policy = ReportingPolicy.From(request);
+
+        if (settings is null)
+        {
+            settings = new(db.OrganizationId);
+            db.Settings.Add(settings);
+        }
+
+        await ValidateDirectoryReferencesAsync(policy, cancellationToken);
+        settings.Replace(policy, request.ExpectedVersion);
+
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new TimeReportingSettingsConflictException();
+        }
+        catch (DbUpdateException exception)
+            when (exception.InnerException
+                    is PostgresException
+                    {
+                        SqlState: PostgresErrorCodes.UniqueViolation,
+                        ConstraintName: "PK_settings",
+                    }
+            )
+        {
+            throw new TimeReportingSettingsConflictException();
+        }
+
+        return settings.ToSettings();
+    }
+
+    private async Task ValidateDirectoryReferencesAsync(
+        ReportingPolicy policy,
+        CancellationToken cancellationToken
+    )
+    {
+        if (policy.Mappings.Length > 0)
+        {
+            var available = await projects.ListInternalProjectsAsync(cancellationToken);
+            if (
+                policy.Mappings.Any(mapping =>
+                    !available.Any(project =>
+                        project.Id == mapping.ProjectId
+                        && project.Articles.Any(article => article.Id == mapping.ArticleId)
+                    )
+                )
+            )
+                throw new TimeReportingValidationException(
+                    "time-reporting.settings.mappings-invalid"
+                );
+        }
+
+        if (policy.PersonalTargets.Length > 0)
+        {
+            var people = (await personnel.ListAsync(cancellationToken))
+                .Select(person => person.Id)
+                .ToHashSet();
+            if (policy.PersonalTargets.Any(target => !people.Contains(target.PersonId)))
+                throw new TimeReportingValidationException(
+                    "time-reporting.settings.targets-invalid"
+                );
+        }
+    }
+
+    private async Task RequireMaintainerAsync(CancellationToken cancellationToken)
+    {
+        if (
+            !await permissions.IsAllowedAsync(
+                TimeReportingPermissions.ManageSettings,
+                cancellationToken
+            )
+        )
+            throw new AccessDeniedException();
+    }
+}

@@ -4,11 +4,13 @@ import { expect, newAppContext, test, type Page } from '../fixtures';
 import { register } from '../identity';
 import { expectNoHorizontalOverflow } from '../layout';
 import { createOrganization } from '../organizations';
-import { chooseOption, expectScreen, openPopup } from '../readiness';
+import { chooseOption, expectSaved, expectScreen, openPopup } from '../readiness';
 
 type Schema = components['schemas'];
 
 const leaveDescription = 'Cover the on-call handover while I am out.';
+const approvalNote = 'The handover is ready.';
+const rejectionNote = 'The team needs coverage on that date.';
 
 async function session(page: Page) {
   const response = await page.request.get('/api/session');
@@ -43,12 +45,59 @@ async function linkEmployee(
       data: { userId, expectedVersion: profile.version },
     }),
   ).toBeOK();
+  return profile.slug;
 }
 
 async function chooseLeaveOption(page: Page, field: string, option: string) {
   const trigger = page.getByRole('dialog').getByRole('combobox', { name: field, exact: true });
   await trigger.click();
   await chooseOption(trigger, page.getByRole('option', { name: option, exact: true }));
+}
+
+async function configureAbsenceReporting(
+  owner: Page,
+  organizationApi: string,
+  headers: Record<string, string>,
+) {
+  const projectsApi = `${organizationApi}/projects`;
+  const created = await owner.request.post(projectsApi, {
+    headers,
+    data: { name: 'Internal absence', customerAccountId: null },
+  });
+  await expect(created).toBeOK();
+  const project = (await created.json()) as Schema['Project'];
+  for (const category of ['Paid leave', 'Unpaid leave', 'Sickness']) {
+    await expect(
+      await owner.request.post(`${projectsApi}/${project.id}/articles`, {
+        headers,
+        data: { name: category },
+      }),
+    ).toBeOK();
+  }
+
+  await owner.reload();
+  await owner.getByRole('tab', { name: 'Time reporting', exact: true }).click();
+  await expect(owner.getByLabel('Default weekly hours', { exact: true })).toHaveValue('40');
+  const person = owner.getByRole('combobox', { name: 'Add a person-specific target' });
+  const people = owner.getByRole('listbox');
+  await openPopup(person, people);
+  await people.getByRole('option', { name: 'Riley Chen', exact: true }).click();
+  await expect(people).toBeHidden();
+  await owner.getByLabel('Weekly hours for Riley Chen', { exact: true }).fill('32');
+
+  for (const category of ['Paid leave', 'Unpaid leave', 'Sickness']) {
+    for (const [field, value] of [
+      ['project', 'Internal absence'],
+      ['article', category],
+    ]) {
+      const picker = owner.getByRole('combobox', { name: `${category} ${field}`, exact: true });
+      await picker.click();
+      await chooseOption(picker, owner.getByRole('option', { name: value!, exact: true }));
+    }
+  }
+
+  await owner.getByRole('button', { name: 'Save reporting settings', exact: true }).click();
+  await expectSaved(owner);
 }
 
 test('an employee requests leave and their colleague handles separate Inbox approval and coverage actions', async ({
@@ -73,6 +122,9 @@ test('an employee requests leave and their colleague handles separate Inbox appr
       'personnel.people.manage',
       'personnel.people.link-accounts',
       'personnel.absence.approve',
+      'projects.catalogue.manage',
+      'time-reporting.settings.manage',
+      'time-reporting.coverage.view',
     ]) {
       await expect(
         await owner.request.put(`${organizationApi}/business-grants/${ownerSession.user.id}`, {
@@ -100,10 +152,23 @@ test('an employee requests leave and their colleague handles separate Inbox appr
     await expect(
       employee.getByRole('link', { name: 'Open organization', exact: true }),
     ).toBeVisible();
-    await linkEmployee(owner, organizationApi, headers, (await session(employee)).user.id);
+    const employeeSession = await session(employee);
+    const employeeSlug = await linkEmployee(
+      owner,
+      organizationApi,
+      headers,
+      employeeSession.user.id,
+    );
+    await configureAbsenceReporting(owner, organizationApi, headers);
+    await owner.screenshot({
+      path: testInfo.outputPath('absence-reporting-settings.png'),
+      fullPage: true,
+    });
 
     const employeeArea = `${employeeOrigin}/organizations/${organizationSlug}`;
     const leavePath = `${employeeArea}/leave`;
+    const reportPath = `${employeeArea}/time-reporting`;
+    const leaveMonthPath = `${reportPath}?month=${leaveDate.slice(0, 7)}-01`;
     await employee.goto(`${employeeArea}/inbox`);
     await openPopup(
       employee.getByRole('button', { name: 'Open navigation', exact: true, includeHidden: true }),
@@ -117,8 +182,9 @@ test('an employee requests leave and their colleague handles separate Inbox appr
     );
     await employee.getByRole('button', { name: 'Request leave', exact: true }).click();
     const employeePanel = employee.getByRole('dialog');
+    await chooseLeaveOption(employee, 'Duration', 'Hours on one day');
     await employeePanel.getByLabel('Start date', { exact: true }).fill(leaveDate);
-    await employeePanel.getByLabel('End date', { exact: true }).fill(leaveDate);
+    await employeePanel.getByLabel('Hours', { exact: true }).fill('2');
     await employeePanel
       .getByLabel('Description (optional)', { exact: true })
       .fill(`  ${leaveDescription}  `);
@@ -148,6 +214,44 @@ test('an employee requests leave and their colleague handles separate Inbox appr
     ).toBeVisible();
     const leave = employee.getByRole('row', { name: /Planned leave/ });
     await expect(leave.getByText('Pending', { exact: true })).toBeVisible();
+    await employee.goto(leaveMonthPath);
+    const pendingEntry = employee.getByRole('row').filter({ hasText: 'Pending leave' });
+    await expect(pendingEntry.getByText('2', { exact: true })).toBeVisible();
+    await expect(pendingEntry.getByRole('checkbox')).toHaveCount(0);
+    await employee.screenshot({ path: testInfo.outputPath('leave-reporting-pending.png') });
+    const employeeSpan = employee.getByRole('combobox', { name: 'Time span', exact: true });
+    await employeeSpan.click();
+    await chooseOption(employeeSpan, employee.getByRole('option', { name: 'Week', exact: true }));
+    await employee.getByLabel('Week containing', { exact: true }).fill(leaveDate);
+    const ownCoverage = employee.getByRole('region', { name: 'Reporting coverage', exact: true });
+    await expect(ownCoverage.getByText('32 h', { exact: true })).toHaveCount(2);
+    await expect(ownCoverage.getByText('2 h', { exact: true })).toBeVisible();
+    await employee.screenshot({ path: testInfo.outputPath('reporting-coverage-employee.png') });
+    await employee.setViewportSize({ width: 390, height: 844 });
+    await expectNoHorizontalOverflow(employee);
+    await employee.screenshot({
+      path: testInfo.outputPath('reporting-coverage-employee-mobile.png'),
+    });
+    await employee.setViewportSize({ width: 1280, height: 720 });
+
+    await owner.getByRole('tab', { name: 'Reporting coverage', exact: true }).click();
+    const coordinatorSpan = owner.getByRole('combobox', { name: 'Time span', exact: true });
+    await coordinatorSpan.click();
+    await chooseOption(coordinatorSpan, owner.getByRole('option', { name: 'Week', exact: true }));
+    await owner.getByLabel('Date in period', { exact: true }).fill(leaveDate);
+    const roster = owner.getByRole('table', { name: 'Reporting coverage', exact: true });
+    const reporter = roster.getByRole('row', { name: /Riley Chen/ });
+    await expect(reporter.getByRole('cell', { name: '32 h', exact: true })).toHaveCount(2);
+    await expect(reporter.getByRole('cell', { name: '2 h', exact: true })).toBeVisible();
+    await owner.screenshot({ path: testInfo.outputPath('reporting-coverage-coordinator.png') });
+    await owner.getByRole('tab', { name: 'Time reporting', exact: true }).click();
+    await owner.getByLabel('Weekly hours for Riley Chen', { exact: true }).fill('30');
+    await owner.getByRole('button', { name: 'Save reporting settings', exact: true }).click();
+    await expectSaved(owner);
+    await owner.getByRole('tab', { name: 'Reporting coverage', exact: true }).click();
+    await expect(reporter.getByRole('cell', { name: '30 h', exact: true })).toHaveCount(2);
+
+    await employee.goto(leavePath);
 
     await owner.goto(leavePath);
     await owner.getByRole('tab', { name: 'My leave', exact: true }).click();
@@ -186,7 +290,13 @@ test('an employee requests leave and their colleague handles separate Inbox appr
     await expect(approve).toBeVisible();
     await expect(workspace.getByText(leaveDescription, { exact: true })).toBeVisible();
     await expect(acceptCoverage).toHaveCount(0);
-    await owner.screenshot({ path: testInfo.outputPath('leave-inbox-approval.png') });
+    await workspace.getByRole('button', { name: 'Reject leave', exact: true }).click();
+    await expect(workspace.getByText('Enter a reason for rejecting this leave.')).toBeVisible();
+    await workspace.getByLabel('Decision note', { exact: true }).fill(approvalNote);
+    await owner.screenshot({
+      path: testInfo.outputPath('leave-inbox-approval.png'),
+      fullPage: true,
+    });
     await approve.click();
     await expect(owner.getByRole('status').filter({ hasText: 'Decision recorded.' })).toBeVisible();
     await expect(approvalTask).toHaveCount(0);
@@ -219,8 +329,29 @@ test('an employee requests leave and their colleague handles separate Inbox appr
     await employee.reload();
     await expect(leave.getByText('Confirmed', { exact: true })).toBeVisible();
     await employee.screenshot({ path: testInfo.outputPath('leave-confirmed.png') });
+    await employee.goto(leaveMonthPath);
+    await expectScreen(
+      employee,
+      leaveMonthPath,
+      employee.getByRole('heading', { name: 'Time reporting', exact: true }),
+    );
+    const automaticLeave = employee.getByRole('row').filter({ hasText: 'Automatically accepted' });
+    await expect(automaticLeave).toHaveCount(1);
+    await expect(automaticLeave.getByText('2', { exact: true })).toBeVisible();
+    await expect(ownCoverage.getByText('2 h', { exact: true })).toBeVisible();
+    await expect(automaticLeave.getByText('Internal absence', { exact: true })).toBeVisible();
+    await expect(automaticLeave.getByRole('checkbox')).toHaveCount(0);
+    await automaticLeave.getByRole('button', { name: 'Internal absence', exact: true }).click();
+    await expect(
+      employeePanel.getByText('Generated from your Personnel absence record.'),
+    ).toBeVisible();
+    await expect(employeePanel.getByText(leaveDescription, { exact: true })).toHaveCount(0);
+    await employee.screenshot({ path: testInfo.outputPath('absence-reporting-leave.png') });
+
+    await employee.goto(leavePath);
     await leave.getByRole('button').click();
     await expect(employeePanel.getByText(leaveDescription, { exact: true })).toBeVisible();
+    await expect(employeePanel.getByText(approvalNote, { exact: true })).toBeVisible();
     await employeePanel.getByRole('button', { name: 'Cancel leave', exact: true }).click();
     await employeePanel.getByRole('button', { name: 'Confirm cancellation', exact: true }).click();
     await expect(leave.getByText('Cancelled', { exact: true })).toBeVisible();
@@ -251,6 +382,53 @@ test('an employee requests leave and their colleague handles separate Inbox appr
     await employee.setViewportSize({ width: 390, height: 844 });
     await expectNoHorizontalOverflow(employee);
     await employee.screenshot({ path: testInfo.outputPath('leave-sickness-mobile.png') });
+
+    await employee.setViewportSize({ width: 1280, height: 720 });
+    await employee.goto(reportPath);
+    const automaticSickness = employee
+      .getByRole('row')
+      .filter({ hasText: 'Automatically accepted' });
+    await expect(automaticSickness).toHaveCount(1);
+    await expect(automaticSickness.getByText('2.5', { exact: true })).toBeVisible();
+    await expect(automaticSickness).toContainText('Sickness');
+    await employee.reload();
+    await expect(automaticSickness).toHaveCount(1);
+    await employee.screenshot({ path: testInfo.outputPath('absence-reporting-my-time.png') });
+
+    const secondLeave = await employee.request.post(
+      `${organizationApi}/personnel/people/${employeeSlug}/absences/leave`,
+      {
+        headers: { 'X-CSRF-TOKEN': (await session(employee)).csrfToken },
+        data: {
+          period: { startOn: leaveDate, endOn: leaveDate, hours: 3 },
+          isPaid: true,
+          approverUserIds: [ownerSession.user.id],
+          coveringUserId: ownerSession.user.id,
+        },
+      },
+    );
+    await expect(secondLeave).toBeOK();
+    await owner.setViewportSize({ width: 1280, height: 720 });
+    await owner.goto(inboxPath);
+    await approvalTask.click();
+    await workspace.getByLabel('Decision note', { exact: true }).fill(rejectionNote);
+    await workspace.getByRole('button', { name: 'Reject leave', exact: true }).click();
+    await expect(approvalTask).toHaveCount(0);
+
+    await employee.goto(leaveMonthPath);
+    const rejectedEntry = employee.getByRole('row').filter({ hasText: 'Leave rejected' });
+    await expect(rejectedEntry.getByText('3', { exact: true })).toBeVisible();
+    const hoursSummary = employee.getByRole('row', { name: 'Hours summary', exact: true });
+    await expect(hoursSummary).not.toContainText('3 h');
+    await employee.screenshot({ path: testInfo.outputPath('leave-reporting-rejected.png') });
+    await employee.goto(leavePath);
+    const rejectedLeave = employee.getByRole('row').filter({ hasText: 'Rejected' });
+    await rejectedLeave.getByRole('button').click();
+    await expect(employeePanel.getByText(rejectionNote, { exact: true })).toBeVisible();
+    await employee.screenshot({
+      path: testInfo.outputPath('leave-rejection-note.png'),
+      fullPage: true,
+    });
   } finally {
     await employeeContext.close();
   }

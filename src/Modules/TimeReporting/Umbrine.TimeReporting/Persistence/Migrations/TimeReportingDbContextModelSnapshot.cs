@@ -25,6 +25,74 @@ namespace Umbrine.TimeReporting.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Umbrine.TimeReporting.LeaveReportingEntry", b =>
+                {
+                    b.Property<Guid>("OrganizationId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("EndsOn")
+                        .HasColumnType("date");
+
+                    b.Property<bool>("IsPaid")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid>("PersonId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal?>("RecordedHours")
+                        .HasPrecision(4, 2)
+                        .HasColumnType("numeric(4,2)");
+
+                    b.Property<DateOnly>("StartsOn")
+                        .HasColumnType("date");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.HasKey("OrganizationId", "Id");
+
+                    b.HasIndex("OrganizationId", "PersonId", "StartsOn");
+
+                    b.ToTable("leave_entries", "time_reporting");
+
+                    b
+                        .HasAnnotation("Gloaming:TenantContextMember", "Umbrine.TimeReporting.Persistence.TimeReportingDbContext, Umbrine.TimeReporting, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null|Property|OrganizationId")
+                        .HasAnnotation("Gloaming:TenantOwnershipFilter", "OrganizationScope")
+                        .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
+                });
+
+            modelBuilder.Entity("Umbrine.TimeReporting.OrganizationReportingSettings", b =>
+                {
+                    b.Property<Guid>("OrganizationId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Policy")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.HasKey("OrganizationId");
+
+                    b.ToTable("settings", "time_reporting");
+
+                    b
+                        .HasAnnotation("Gloaming:TenantContextMember", "Umbrine.TimeReporting.Persistence.TimeReportingDbContext, Umbrine.TimeReporting, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null|Property|OrganizationId")
+                        .HasAnnotation("Gloaming:TenantOwnershipFilter", "OrganizationScope")
+                        .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
+                });
+
             modelBuilder.Entity("Umbrine.TimeReporting.Persistence.TimeEntryHistoryRecord", b =>
                 {
                     b.Property<Guid>("OrganizationId")

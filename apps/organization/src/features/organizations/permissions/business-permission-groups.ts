@@ -5,6 +5,7 @@ const moduleLabels = [
   ['hiring', 'roles.moduleHiring'],
   ['personnel', 'roles.modulePersonnel'],
   ['projects', 'roles.moduleProjects'],
+  ['time-reporting', 'roles.moduleTimeReporting'],
 ] as const;
 
 export const permissionModuleLabelKeys: ReadonlyMap<string, (typeof moduleLabels)[number][1]> =
@@ -32,6 +33,8 @@ const groupLabels = [
   ['personnel.probation', 'permissionGroup.probation'],
   ['projects.assignments', 'permissionGroup.projectAssignments'],
   ['projects.catalogue', 'permissionGroup.projectCatalogue'],
+  ['time-reporting.coverage', 'permissionGroup.timeReportingCoverage'],
+  ['time-reporting.settings', 'permissionGroup.timeReportingSettings'],
 ] as const;
 
 type PermissionSubgroup = (typeof groupLabels)[number][1] | 'permissionGroup.other';

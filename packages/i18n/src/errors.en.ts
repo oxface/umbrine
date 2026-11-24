@@ -293,6 +293,9 @@ export default {
     'Enter valid dates. An hourly absence must be on one date and between 0 and 24 hours.',
   'personnel.absence.approvers-invalid': 'Choose at least one eligible leave approver.',
   'personnel.absence.coverer-invalid': 'Choose another active covering colleague.',
+  'personnel.absence.decision-description-too-long':
+    'Enter a decision note of up to 1,000 characters.',
+  'personnel.absence.rejection-description-required': 'Enter a reason for rejecting this leave.',
   'personnel.absence.decision-invalid': 'Choose a valid decision.',
   'organization.name.invalid': 'Enter an organization name of 1–200 characters.',
   'organization.working-calendar.time-zone-invalid':
@@ -339,6 +342,13 @@ export default {
   'projects.assignment.responsibility-invalid': 'Enter a responsibility of up to 200 characters.',
   'projects.assignment.date-range-invalid': 'The end date must be on or after the start date.',
   'projects.assignment.already-ended': 'An end date has already been recorded for this assignment.',
+  'time-reporting.coverage.period-invalid': 'Choose a reporting week or month.',
+  'time-reporting.settings.conflict':
+    'These settings changed while you were editing. Reload to continue.',
+  'time-reporting.settings.targets-invalid':
+    'Enter a weekly target between 0 and 168 hours for each selected person.',
+  'time-reporting.settings.mappings-invalid':
+    'Choose an internal project and one of its reporting articles for each mapped category.',
   'time-reporting.month.invalid': 'Choose a valid reporting month.',
   'time-reporting.linked-person-required':
     'Ask your organization administrator to link your account to your Personnel profile.',

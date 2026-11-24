@@ -46,7 +46,7 @@ export const leaveApi = {
       params: { path: { organizationSlug, id } },
       body,
     }),
-  decideLeave: (organizationSlug: string, id: string, body: Schema['DecideAbsence']) =>
+  decideLeave: (organizationSlug: string, id: string, body: Schema['DecideLeave']) =>
     client.POST('/api/organizations/{organizationSlug}/personnel/absences/{id}/leave-decision', {
       params: { path: { organizationSlug, id } },
       body,

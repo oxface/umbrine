@@ -11,18 +11,19 @@ import {
   timeReportingApi,
   entryVersion,
   type DraftDetails,
+  type ReportingCoveragePeriod,
   type ReportingPeriod,
   type TimeEntry,
 } from './api';
 
-function reportingKey(userId: string | undefined, organizationSlug: string) {
+export function timeReportingQueryKey(userId: string | undefined, organizationSlug: string) {
   return ['time-reporting', userId, organizationSlug] as const;
 }
 
 function useReportingKey(organizationSlug: string) {
   const { user } = useAccount();
 
-  return reportingKey(user.id, organizationSlug);
+  return timeReportingQueryKey(user.id, organizationSlug);
 }
 
 export function reportingMonthQueryOptions(
@@ -31,7 +32,7 @@ export function reportingMonthQueryOptions(
   month?: string,
 ) {
   return queryOptions({
-    queryKey: [...reportingKey(userId, organizationSlug), 'month', month ?? 'current'],
+    queryKey: [...timeReportingQueryKey(userId, organizationSlug), 'month', month ?? 'current'],
     queryFn: () => timeReportingApi.month(organizationSlug, month),
     enabled: userId !== undefined,
     meta: { errorDisplay: 'inline' },
@@ -42,6 +43,18 @@ export function useReportingMonth(organizationSlug: string, month?: string) {
   const session = useSession();
   const userId = session.isSuccess ? session.data.user.id : undefined;
   return useQuery(reportingMonthQueryOptions(userId, organizationSlug, month));
+}
+
+export function useReportingCoverage(
+  organizationSlug: string,
+  period: ReportingCoveragePeriod,
+  date: string,
+) {
+  return useQuery({
+    queryKey: [...useReportingKey(organizationSlug), 'coverage', period, date],
+    queryFn: () => timeReportingApi.ownCoverage(organizationSlug, period, date),
+    meta: { errorDisplay: 'inline' },
+  });
 }
 
 export function useReportingWorkOptions(organizationSlug: string, workDate: string) {
@@ -83,10 +96,17 @@ export function useReportingEntries(
         ]
       : undefined;
 
+  const hasUnmappedAbsence =
+    (ownPeriod?.hasUnmappedAbsence && months.includes(ownPeriod.month)) ||
+    queries.some(
+      (query) => query.data && !Array.isArray(query.data) && query.data.hasUnmappedAbsence,
+    );
+
   return {
     data,
     error,
     isPending,
+    hasUnmappedAbsence,
     refetch: () => Promise.all(queries.map((query) => query.refetch())),
   };
 }

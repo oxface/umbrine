@@ -33,7 +33,10 @@ Each approver receives an individual inbox action, preserving the single-assigne
 
 Responsibility coverage is distinct from approval. The founder's current process selects one person to cover responsibilities during the absence. Retain one covering colleague initially; separate coverage per project or responsibility is a possible later refinement, not an initial requirement. The covering colleague must explicitly accept and receives a separate inbox action. Planned leave requires both all selected approvals and accepted coverage. Final terminology remains open. This designation should not silently grant technical access or approval authority.
 
-An approver's rejection ends the current submission as rejected; proceeding requires revision/resubmission. A covering colleague declining leaves coverage unresolved, allowing another covering colleague to be selected. Preserve response history in both cases. Stop actions and reminders that are no longer relevant under the [personal-work rules](../platform/02-personal-work.md#notifications-and-reminders).
+An approver's rejection ends the current submission and requires a reason. An approval can include
+an optional note. Both accept up to 1,000 characters, and authorized participants can see the
+decision and its note in the Leave record. Proceeding after a rejection requires revision or
+resubmission. A covering colleague declining leaves coverage unresolved, allowing another covering colleague to be selected. Preserve response history in both cases. Stop actions and reminders that are no longer relevant under the [personal-work rules](../platform/02-personal-work.md#notifications-and-reminders).
 
 ## Changes and cancellation
 
@@ -47,9 +50,13 @@ Record sickness immediately as a reported absence and notify the responsible peo
 
 Sickness can be reported without a known end date. The reporter or an authorized coordinator can later add the end date or correct the report, preserving history. These updates maintain the reported absence rather than introduce retrospective leave approval.
 
-Absence records and time reporting have different purposes. Personnel remains the authoritative source of absence records. [Time Reporting automatically generates corresponding entries](../time-reporting/02-behavior.md#absence-derived-reporting) from confirmed leave and reported sickness, preserving absence category and paid/unpaid status. Its owning discussion retains the reporting mappings, lifecycle questions and founder's company examples. External synchronization and accounting mappings remain deferred. Recording an absence does not require payroll, finance or a completed Time Reporting workflow.
+In v1 each organization manages paid and unpaid sickness manually. A manager can coordinate the
+classification with the person or their authorized Personnel coordinator. Automatic paid-sickness
+allowances are future scope, including monthly or calendar-year limits and periods measured from
+employment or a policy change.
 
-Paid sickness may be subject to organization-defined limits, such as monthly or yearly allowances. Calculation and enforcement of those limits remain deferred with entitlement and detailed sickness-policy calculations; recording absence and its classification does not depend on them.
+Absence records and time reporting have different purposes. Personnel remains the authoritative source of absence records. [Time Reporting automatically generates corresponding entries](../time-reporting/02-behavior.md#absence-derived-reporting) from submitted leave and reported sickness, preserving absence category and paid/unpaid status.
+Leave reporting stays pending until Personnel confirms it. Its owning discussion retains the reporting mappings, lifecycle questions and founder's company examples. External synchronization and accounting mappings remain deferred. Recording an absence does not require payroll, finance or a completed Time Reporting workflow.
 
 ## External reference context
 

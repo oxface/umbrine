@@ -6,4 +6,7 @@ public enum WorkEntryStatus
     Submitted = 2,
     Approved = 3,
     Returned = 4,
+    SourceAccepted = 5,
+    LeavePending = 6,
+    LeaveRejected = 7,
 }

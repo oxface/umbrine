@@ -27,6 +27,10 @@ public static class TimeReportingDatabaseSetup
                 "ArticleId", "ArticleName", "Status", "ConfirmedByUserId", "ConfirmedAt", "Version"
             ) ON time_reporting.entries TO umbrine_customer;
             GRANT SELECT, INSERT ON time_reporting.entry_history TO umbrine_customer;
+            GRANT SELECT, INSERT ON time_reporting.leave_entries TO umbrine_customer;
+            GRANT UPDATE ("Status", "Version") ON time_reporting.leave_entries TO umbrine_customer;
+            GRANT SELECT, INSERT ON time_reporting.settings TO umbrine_customer;
+            GRANT UPDATE ("Policy", "Version") ON time_reporting.settings TO umbrine_customer;
             """,
             connection
         );

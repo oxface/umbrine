@@ -138,7 +138,7 @@ internal static class AbsenceEndpoints
                 (
                     string organizationSlug,
                     Guid id,
-                    DecideAbsence request,
+                    DecideLeave request,
                     IPersonnelAbsences service,
                     CancellationToken cancellationToken
                 ) => service.DecideLeaveAsync(id, request, cancellationToken)

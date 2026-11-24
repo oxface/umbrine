@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Umbrine.Access.Contracts;
 using Umbrine.TimeReporting.Contracts;
 using Umbrine.TimeReporting.Persistence;
 
@@ -15,7 +16,22 @@ public static class TimeReportingRegistration
         services.AddDbContext<TimeReportingDbContext>(options =>
             options.UseTimeReportingDatabase(connectionString)
         );
-        services.AddScoped<ITimeReporting, TimeReportingOperations>();
+        services.AddSingleton(
+            new BusinessPermissionDefinition(TimeReportingPermissions.ManageSettings)
+        );
+        services.AddSingleton(
+            new BusinessPermissionDefinition(TimeReportingPermissions.ViewCoverage)
+        );
+        services.AddScoped<TimeReportingOperations>();
+        services.AddScoped<ITimeReporting>(provider =>
+            provider.GetRequiredService<TimeReportingOperations>()
+        );
+        services.AddScoped<ITimeReportingCoverage>(provider =>
+            provider.GetRequiredService<TimeReportingOperations>()
+        );
+        services.AddScoped<ITimeReportingSettings, ReportingSettingsOperations>();
+        services.AddScoped<AbsenceReporting>();
+        services.AddScoped<LeaveReportingWriter>();
         return services;
     }
 

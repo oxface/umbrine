@@ -13,12 +13,32 @@ public sealed class TimeReportingDbContext(
     internal Guid OrganizationId => Guid.Parse(tenants.Current.RequireTenant().Value);
 
     internal DbSet<TimeEntryRecord> Entries => Set<TimeEntryRecord>();
+    internal DbSet<LeaveReportingEntry> LeaveEntries => Set<LeaveReportingEntry>();
+    internal DbSet<OrganizationReportingSettings> Settings => Set<OrganizationReportingSettings>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Schema);
         modelBuilder.ApplyConfiguration(new TimeEntryConfiguration());
+        modelBuilder.ApplyConfiguration(new LeaveReportingEntryConfiguration());
         modelBuilder.ApplyConfiguration(new TimeEntryHistoryConfiguration());
+        modelBuilder.ApplyConfiguration(new OrganizationReportingSettingsConfiguration());
+
+        modelBuilder
+            .Entity<OrganizationReportingSettings>()
+            .HasTenantOwnership(
+                settings => settings.OrganizationId,
+                () => OrganizationId,
+                "OrganizationScope"
+            );
+
+        modelBuilder
+            .Entity<LeaveReportingEntry>()
+            .HasTenantOwnership(
+                entry => entry.OrganizationId,
+                () => OrganizationId,
+                "OrganizationScope"
+            );
 
         modelBuilder
             .Entity<TimeEntryRecord>()

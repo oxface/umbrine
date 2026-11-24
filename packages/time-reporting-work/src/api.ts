@@ -1,7 +1,13 @@
 import { client } from '@umbrine/api-client';
 import type { components } from '@umbrine/api-client/schema';
 
+export type ReportingCoveragePeriod = components['schemas']['ReportingCoveragePeriod'];
+
 export const timeReportingApi = {
+  ownCoverage: (organizationSlug: string, period: ReportingCoveragePeriod, date: string) =>
+    client.GET('/api/organizations/{organizationSlug}/time-reporting/coverage/my', {
+      params: { path: { organizationSlug }, query: { period, date } },
+    }),
   month: (organizationSlug: string, month?: string) =>
     month
       ? client.GET('/api/organizations/{organizationSlug}/time-reporting/months/{month}', {

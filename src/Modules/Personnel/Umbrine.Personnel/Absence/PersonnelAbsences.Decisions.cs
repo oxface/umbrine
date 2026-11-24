@@ -7,7 +7,7 @@ internal sealed partial class PersonnelAbsences
 {
     public async Task<AbsenceDetail> DecideLeaveAsync(
         Guid id,
-        DecideAbsence request,
+        DecideLeave request,
         CancellationToken cancellationToken
     )
     {
@@ -18,7 +18,7 @@ internal sealed partial class PersonnelAbsences
         if (!grants.Contains(AbsencePermissions.Approve))
             throw new AbsenceNotFoundException();
 
-        row.DecideLeave(userId, request.Decision, request.ExpectedVersion);
+        row.DecideLeave(userId, request, clock.GetUtcNow());
         var detail = await SaveAsync(row, "absence.leave-decided", cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 

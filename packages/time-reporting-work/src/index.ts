@@ -1,5 +1,11 @@
-export type { ReportingPeriod, ReportingPeriodDates, TimeEntry } from './api';
+export type {
+  ReportingCoveragePeriod,
+  ReportingPeriod,
+  ReportingPeriodDates,
+  TimeEntry,
+} from './api';
 export {
+  formatWorkDate,
   isReportingMonth,
   lastWorkDateInMonth,
   reportingMonthFor,
@@ -16,7 +22,9 @@ export {
   useChangeEntrySelection,
   useDiscardTimeEntry,
   reportingMonthQueryOptions,
+  timeReportingQueryKey,
   useReportingMonth,
+  useReportingCoverage,
   useReportingWorkOptions,
   useReviewTimeEntry,
   useSaveTimeEntry,

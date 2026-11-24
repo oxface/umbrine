@@ -13,6 +13,7 @@ export function TimeEntryDetails({
 }) {
   const { t } = useTranslation('timeReporting');
   const locale = useLocale();
+  const absence = entry.absenceSource;
 
   return (
     <>
@@ -37,8 +38,20 @@ export function TimeEntryDetails({
         <dd className="m-0">
           <TimeEntryStatus entry={entry} />
         </dd>
+        {absence?.category === 3 && (
+          <>
+            <dt className="text-muted-foreground">{t(($) => $.absencePayment)}</dt>
+            <dd className="m-0">{t(($) => $[absence.isPaid ? 'paid' : 'unpaid'])}</dd>
+          </>
+        )}
       </dl>
-      <TimeEntryHistory entry={entry} />
+      {absence ? (
+        <p className="m-0 border-t border-border pt-3 text-sm text-muted-foreground">
+          {t(($) => $.absenceFromPersonnel)}
+        </p>
+      ) : (
+        <TimeEntryHistory entry={entry} />
+      )}
     </>
   );
 }

@@ -8,6 +8,7 @@ import { RecordPanel } from '@umbrine/ui/components/record-panel';
 import { useUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
 import { employeeInboxKey } from '../inbox/api';
 import { AbsenceSummary } from './AbsenceSummary';
+import { LeaveApprovalDecisionFields } from './LeaveApprovalDecisionFields';
 import { leaveApi, type AbsenceDecision, type AbsenceWorkspace, type AssignedAbsence } from './api';
 import { useLeaveMutation } from './useLeaveWorkspace';
 
@@ -34,10 +35,18 @@ export function AssignedLeave({
   const { absence, personName } = assigned;
   const save = useLeaveMutation(
     organizationSlug,
-    ({ action, decision }: { action: DecisionAction; decision: AbsenceDecision }) => {
+    ({
+      action,
+      decision,
+      description,
+    }: {
+      action: DecisionAction;
+      decision: AbsenceDecision;
+      description?: string;
+    }) => {
       const request = { decision, expectedVersion: absence.version };
       return action === 'approval'
-        ? leaveApi.decideLeave(organizationSlug, absence.id, request)
+        ? leaveApi.decideLeave(organizationSlug, absence.id, { ...request, description })
         : leaveApi.decideCoverage(organizationSlug, absence.id, request);
     },
   );
@@ -45,9 +54,13 @@ export function AssignedLeave({
 
   const refreshInbox = () =>
     client.invalidateQueries({ queryKey: employeeInboxKey(user.id, organizationSlug) });
-  const submitDecision = async (action: DecisionAction, decision: AbsenceDecision) => {
+  const submitDecision = async (
+    action: DecisionAction,
+    decision: AbsenceDecision,
+    description?: string,
+  ) => {
     try {
-      await save.mutateAsync({ action, decision });
+      await save.mutateAsync({ action, decision, description });
     } catch (error) {
       if (error instanceof ApiError && [403, 404, 409, 422].includes(error.status)) {
         await refreshInbox();
@@ -59,50 +72,38 @@ export function AssignedLeave({
     await onSaved();
   };
 
-  const actions = [
-    {
-      name: 'approval',
-      enabled: assigned.canApprove,
-      heading: 'approvalDecision',
-      accept: 'approve',
-      decline: 'decline',
-    },
-    {
-      name: 'coverage',
-      enabled: assigned.canCover,
-      heading: 'coverageResponse',
-      accept: 'acceptCoverage',
-      decline: 'declineCoverage',
-    },
-  ] as const;
   const details = (
     <>
       <AbsenceSummary absence={absence} participants={participants} personName={personName} />
-      {actions
-        .filter(
-          ({ name, enabled }) =>
-            enabled && (selectedAction === undefined || selectedAction === name),
-        )
-        .map(({ name, heading, accept, decline }) => (
-          <fieldset className="flex flex-wrap gap-2" key={name}>
-            <legend className="mb-2 text-sm font-semibold">{t(($) => $[heading])}</legend>
-            <Button
-              type="button"
-              disabled={save.isPending}
-              onClick={() => void submitDecision(name, 'Accepted')}
-            >
-              {t(($) => $[accept])}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={save.isPending}
-              onClick={() => void submitDecision(name, 'Declined')}
-            >
-              {t(($) => $[decline])}
-            </Button>
-          </fieldset>
-        ))}
+      {assigned.canApprove && selectedAction !== 'coverage' && (
+        <LeaveApprovalDecisionFields
+          key={absence.id}
+          disabled={save.isPending}
+          onDecide={(decision, description) =>
+            void submitDecision('approval', decision, description)
+          }
+        />
+      )}
+      {assigned.canCover && selectedAction !== 'approval' && (
+        <fieldset className="flex flex-wrap gap-2" disabled={save.isPending}>
+          <legend className="mb-2 text-sm font-semibold">{t(($) => $.coverageResponse)}</legend>
+          <Button
+            type="button"
+            disabled={save.isPending}
+            onClick={() => void submitDecision('coverage', 'Accepted')}
+          >
+            {t(($) => $.acceptCoverage)}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={save.isPending}
+            onClick={() => void submitDecision('coverage', 'Declined')}
+          >
+            {t(($) => $.declineCoverage)}
+          </Button>
+        </fieldset>
+      )}
       <ErrorMessage error={save.error} />
     </>
   );

@@ -1,0 +1,33 @@
+using Umbrine.Access.Contracts;
+
+namespace Umbrine.TimeReporting;
+
+internal sealed class CalendarWorkingHours
+{
+    private readonly HashSet<DateOnly> holidays;
+    private readonly Dictionary<DayOfWeek, decimal> dailyHours;
+
+    internal CalendarWorkingHours(WorkingCalendar calendar, decimal weeklyHours)
+    {
+        holidays = calendar
+            .Holidays.Select(holiday => holiday.Date)
+            .Concat(calendar.Holidays.Select(holiday => holiday.ObservedOn).OfType<DateOnly>())
+            .ToHashSet();
+        var days = calendar.WorkingDays.OrderBy(day => ((int)day + 6) % 7).ToArray();
+
+        // Round cumulative shares so a full holiday-free week accounts for exactly the target.
+        dailyHours = days.Select(
+                (day, index) =>
+                    new
+                    {
+                        Day = day,
+                        Hours = decimal.Round(weeklyHours * (index + 1) / days.Length, 2)
+                            - decimal.Round(weeklyHours * index / days.Length, 2),
+                    }
+            )
+            .ToDictionary(day => day.Day, day => day.Hours);
+    }
+
+    internal decimal On(DateOnly date) =>
+        holidays.Contains(date) ? 0 : dailyHours.GetValueOrDefault(date.DayOfWeek);
+}

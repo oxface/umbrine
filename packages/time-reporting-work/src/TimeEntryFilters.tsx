@@ -16,7 +16,8 @@ import {
 import type { useTimeEntryFilters } from './useTimeEntryFilters';
 
 const pickerClass =
-  'flex-[1_1_8rem] lg:flex-[0_1_9rem] gap-1 [&_[data-slot=input-group]]:h-9 [&_[data-slot=input-group-control]]:h-full';
+  'gap-1 [&_[data-slot=input-group]]:h-9 [&_[data-slot=input-group-control]]:h-full';
+const compactPickerClass = `flex-[1_1_8rem] lg:flex-[0_1_9rem] ${pickerClass}`;
 const dateClass =
   'flex-[1_1_8rem] lg:flex-[0_1_9rem] gap-1 [&_label]:text-xs [&_label]:text-muted-foreground [&_[data-slot=input]]:h-9 [&_[data-slot=input]]:px-2 [&_[data-slot=input]]:text-sm';
 
@@ -46,7 +47,7 @@ export function TimeEntryFilters({
     >
       <CollectionToolbar className="items-end gap-2">
         <FieldSelect
-          className={pickerClass}
+          className={`flex-[1_1_10.5rem] lg:flex-[0_1_10.5rem] ${pickerClass}`}
           label={t(($) => $.timeSpan)}
           options={dateOptions}
           value={span}
@@ -59,7 +60,7 @@ export function TimeEntryFilters({
           disabled={disabled}
         />
         <FieldSelect
-          className={pickerClass}
+          className={compactPickerClass}
           label={t(($) => $.project)}
           options={[{ label: t(($) => $.allProjects), value: '' }, ...filters.projectOptions]}
           value={filters.projectId}
@@ -70,7 +71,7 @@ export function TimeEntryFilters({
           disabled={disabled}
         />
         <FieldSelect
-          className={pickerClass}
+          className={compactPickerClass}
           label={t(($) => $.article)}
           options={[{ label: t(($) => $.allArticles), value: '' }, ...filters.articleOptions]}
           value={filters.articleId}

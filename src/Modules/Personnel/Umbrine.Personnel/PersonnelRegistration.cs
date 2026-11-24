@@ -36,6 +36,7 @@ public static class PersonnelRegistration
         services.AddSingleton(new BusinessPermissionDefinition(AbsencePermissions.Coordinate));
         services.AddScoped<IPersonnelAbsences, PersonnelAbsences>();
         services.AddScoped<ILeaveInbox, PersonnelAbsences>();
+        services.AddScoped<IAbsenceReportingSource, AbsenceReportingSource>();
         services.AddScoped<IProbations, Probations>();
         services.AddDbContext<PersonnelDbContext>(options =>
             options.UseNpgsql(

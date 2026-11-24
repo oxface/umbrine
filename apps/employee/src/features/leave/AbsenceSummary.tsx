@@ -80,20 +80,36 @@ export function AbsenceSummary({
             <div className="grid gap-2">
               <h3 className="m-0 text-sm font-semibold">{t(($) => $.approvers)}</h3>
               <ul className="m-0 grid list-none gap-2 p-0 text-sm">
-                {absence.approverUserIds.map((id) => (
-                  <li key={id} className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <span className="wrap-break-word">
-                      {names.get(id) ?? t(($) => $.memberUnavailable)}
-                    </span>
-                    {absence.approvedUserIds.includes(id) ? (
-                      <Badge variant="outline">{t(($) => $.approved)}</Badge>
-                    ) : (
-                      absence.status === 'Pending' && (
-                        <Badge variant="outline">{t(($) => $.waiting)}</Badge>
-                      )
-                    )}
-                  </li>
-                ))}
+                {absence.approverUserIds.map((id) => {
+                  const decision = absence.approvalDecisions?.find((item) => item.userId === id);
+                  const status =
+                    decision?.decision === 'Declined'
+                      ? 'rejected'
+                      : absence.approvedUserIds.includes(id)
+                        ? 'approved'
+                        : absence.status === 'Pending'
+                          ? 'waiting'
+                          : undefined;
+                  return (
+                    <li key={id} className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <span className="wrap-break-word">
+                          {names.get(id) ?? t(($) => $.memberUnavailable)}
+                        </span>
+                        {status && (
+                          <Badge variant={status === 'rejected' ? 'destructive' : 'outline'}>
+                            {t(($) => $[status])}
+                          </Badge>
+                        )}
+                      </div>
+                      {decision?.description && (
+                        <p className="mt-1 mb-0 text-sm wrap-break-word whitespace-pre-wrap text-muted-foreground">
+                          {decision.description}
+                        </p>
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
             </div>
             {absence.coveringUserId && (

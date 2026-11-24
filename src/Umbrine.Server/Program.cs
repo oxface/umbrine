@@ -3,6 +3,7 @@ using Gloaming.ActorIdentity.AspNetCore;
 using Gloaming.Tenancy;
 using Gloaming.Tenancy.AspNetCore;
 using Microsoft.AspNetCore.Diagnostics;
+using Umbrine.Personnel.Contracts;
 using Umbrine.Server;
 using Umbrine.Server.Endpoints;
 using Umbrine.Server.Endpoints.Access;
@@ -44,6 +45,7 @@ builder.Services.AddHandbookHttp(customerConnection);
 builder.Services.AddGrowthHttp(customerConnection);
 builder.Services.AddProjectsHttp(customerConnection);
 builder.Services.AddTimeReportingHttp(customerConnection);
+builder.Services.AddScoped<ILeaveReportingSink, LeaveReportingBridge>();
 builder.Services.AddExceptionHandler<RequestExceptionHandler>();
 builder.AddCustomerInference(customerConnection);
 

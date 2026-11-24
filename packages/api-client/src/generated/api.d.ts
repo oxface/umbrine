@@ -5716,6 +5716,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/organizations/{organizationSlug}/time-reporting/settings': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['GetTimeReportingSettings'];
+    put: operations['SaveTimeReportingSettings'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/organizations/{organizationSlug}/time-reporting/months/{month}/entries': {
     parameters: {
       query?: never;
@@ -5876,6 +5892,38 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/organizations/{organizationSlug}/time-reporting/coverage/my': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['GetMyReportingCoverage'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/time-reporting/coverage/people': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['ListPeopleReportingCoverage'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/invitations/{invitationToken}': {
     parameters: {
       query?: never;
@@ -5931,6 +5979,7 @@ export interface components {
       /** Format: int64 */
       version: number | string;
       description?: null | string;
+      approvalDecisions?: null | components['schemas']['LeaveApprovalDecision'][];
     };
     /** @enum {unknown} */
     AbsenceKind: 'Leave' | 'Sickness';
@@ -5941,6 +5990,14 @@ export interface components {
       endOn: null | string;
       /** Format: double */
       hours: null | number | string;
+    };
+    AbsenceReportingCategory: number;
+    AbsenceReportingMapping: {
+      category: components['schemas']['AbsenceReportingCategory'];
+      /** Format: uuid */
+      projectId: string;
+      /** Format: uuid */
+      articleId: string;
     };
     /** @enum {unknown} */
     AbsenceStatus: 'Pending' | 'Confirmed' | 'Reported' | 'Rejected' | 'Cancelled';
@@ -6846,6 +6903,12 @@ export interface components {
       decision: components['schemas']['AbsenceDecision'];
       /** Format: int64 */
       expectedVersion: number | string;
+    };
+    DecideLeave: {
+      decision: components['schemas']['AbsenceDecision'];
+      /** Format: int64 */
+      expectedVersion: number | string;
+      description?: null | string;
     };
     DecideObjectiveAgreement: {
       /** Format: uuid */
@@ -8003,6 +8066,14 @@ export interface components {
       name: string;
     };
     JsonElement: unknown;
+    LeaveApprovalDecision: {
+      /** Format: uuid */
+      userId: string;
+      decision: components['schemas']['AbsenceDecision'];
+      description: null | string;
+      /** Format: date-time */
+      decidedAt: string;
+    };
     LeaveInboxDetails: {
       assignment: components['schemas']['AssignedLeave'];
       participants: components['schemas']['LeaveParticipant'][];
@@ -8634,6 +8705,15 @@ export interface components {
       schemaVersion: number | string;
       details: components['schemas']['AccessHistoryDetails'];
     };
+    OrganizationReportingCoverage: {
+      /** Format: date */
+      today: string;
+      /** Format: date */
+      startsOn: string;
+      /** Format: date */
+      endsOn: string;
+      people: components['schemas']['PagedResultOfPersonReportingCoverage'];
+    };
     OrganizationSummary: {
       /** Format: uuid */
       id: string;
@@ -8643,6 +8723,13 @@ export interface components {
       version: number | string;
       canAdminister: boolean;
       canManageBusinessGrants: boolean;
+    };
+    OwnReportingCoverage: {
+      /** Format: date */
+      startsOn: string;
+      /** Format: date */
+      endsOn: string;
+      coverage: components['schemas']['ReportingCoverage'];
     };
     PagedResultOfCandidateHistoryEntry: {
       items: components['schemas']['CandidateHistoryEntry'][];
@@ -8941,6 +9028,15 @@ export interface components {
       /** Format: int32 */
       totalCount: number | string;
     };
+    PagedResultOfPersonReportingCoverage: {
+      items: components['schemas']['PersonReportingCoverage'][];
+      /** Format: int32 */
+      pageIndex: number | string;
+      /** Format: int32 */
+      pageSize: number | string;
+      /** Format: int32 */
+      totalCount: number | string;
+    };
     PagedResultOfPreparationMaterial: {
       items: components['schemas']['PreparationMaterial'][];
       /** Format: int32 */
@@ -9063,6 +9159,12 @@ export interface components {
       userId: string;
       displayName: null | string;
       isActive: boolean;
+    };
+    PersonalReportingTarget: {
+      /** Format: uuid */
+      personId: string;
+      /** Format: double */
+      weeklyHours: number | string;
     };
     PersonCandidate: {
       /** Format: uuid */
@@ -9209,6 +9311,12 @@ export interface components {
     PersonProfile: {
       displayName: string;
       contactEmail: null | string;
+    };
+    PersonReportingCoverage: {
+      /** Format: uuid */
+      personId: string;
+      personName: string;
+      coverage: components['schemas']['ReportingCoverage'];
     };
     PersonResponsibleHr: {
       /** Format: uuid */
@@ -9668,6 +9776,28 @@ export interface components {
       /** Format: uuid */
       userId: string;
       reason: string;
+    };
+    ReportingCoverage: {
+      /** Format: double */
+      expectedHours: number | string;
+      /** Format: double */
+      submittedWorkHours: number | string;
+      /** Format: double */
+      submittedProvisionalHours: number | string;
+      /** Format: double */
+      acceptedAbsenceHours: number | string;
+      /** Format: double */
+      pendingLeaveHours: number | string;
+      /** Format: double */
+      unreportedHours: number | string;
+      hasUnmappedAbsence: boolean;
+    };
+    /** @enum {unknown} */
+    ReportingCoveragePeriod: 'Week' | 'Month';
+    ReportingTargetPerson: {
+      /** Format: uuid */
+      id: string;
+      name: string;
     };
     ReportSickness: {
       period: components['schemas']['AbsencePeriod'];
@@ -10358,6 +10488,14 @@ export interface components {
       /** Format: int64 */
       expectedVersion: number | string;
     };
+    SaveTimeReportingSettings: {
+      /** Format: double */
+      defaultWeeklyHours: number | string;
+      personalTargets: components['schemas']['PersonalReportingTarget'][];
+      mappings: components['schemas']['AbsenceReportingMapping'][];
+      /** Format: int64 */
+      expectedVersion: number | string;
+    };
     SaveWorkingCalendar: {
       timeZoneId: string;
       workingDays: components['schemas']['DayOfWeek'][];
@@ -10578,6 +10716,13 @@ export interface components {
       /** Format: int64 */
       version: number | string;
       history: components['schemas']['TimeEntryHistory'][];
+      absenceSource?: null | components['schemas']['TimeEntryAbsenceSource'];
+    };
+    TimeEntryAbsenceSource: {
+      /** Format: uuid */
+      absenceId: string;
+      category: components['schemas']['AbsenceReportingCategory'];
+      isPaid: boolean;
     };
     TimeEntryBatch: {
       entries: components['schemas']['TimeEntryVersion'][];
@@ -10621,12 +10766,27 @@ export interface components {
       personId: null | string;
       isReviewer: boolean;
       entries: components['schemas']['TimeEntry'][];
+      /** @default false */
+      hasUnmappedAbsence: boolean;
     };
     TimeReportingProject: {
       /** Format: uuid */
       id: string;
       name: string;
       articles: components['schemas']['TimeReportingArticle'][];
+    };
+    TimeReportingSettings: {
+      /** Format: double */
+      defaultWeeklyHours: number | string;
+      personalTargets: components['schemas']['PersonalReportingTarget'][];
+      mappings: components['schemas']['AbsenceReportingMapping'][];
+      /** Format: int64 */
+      version: number | string;
+    };
+    TimeReportingSettingsWorkspace: {
+      settings: components['schemas']['TimeReportingSettings'];
+      internalProjects: components['schemas']['TimeReportingProject'][];
+      people: components['schemas']['ReportingTargetPerson'][];
     };
     UnlinkPersonAccount: {
       reason: string;
@@ -15063,7 +15223,7 @@ export interface operations {
     };
     requestBody: {
       content: {
-        'application/json': components['schemas']['DecideAbsence'];
+        'application/json': components['schemas']['DecideLeave'];
       };
     };
     responses: {
@@ -38942,6 +39102,167 @@ export interface operations {
       };
     };
   };
+  GetTimeReportingSettings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TimeReportingSettingsWorkspace'];
+        };
+      };
+      /** @description Temporary Redirect */
+      307: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  SaveTimeReportingSettings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SaveTimeReportingSettings'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TimeReportingSettings'];
+        };
+      };
+      /** @description Temporary Redirect */
+      307: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
   CreateTimeReportingDraft: {
     parameters: {
       query?: never;
@@ -39843,6 +40164,162 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  GetMyReportingCoverage: {
+    parameters: {
+      query: {
+        period: components['schemas']['ReportingCoveragePeriod'];
+        date?: string;
+      };
+      header?: never;
+      path: {
+        organizationSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OwnReportingCoverage'];
+        };
+      };
+      /** @description Temporary Redirect */
+      307: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ListPeopleReportingCoverage: {
+    parameters: {
+      query: {
+        period: components['schemas']['ReportingCoveragePeriod'];
+        date?: string;
+        PageIndex?: number | string;
+        PageSize?: number | string;
+      };
+      header?: never;
+      path: {
+        organizationSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OrganizationReportingCoverage'];
+        };
+      };
+      /** @description Temporary Redirect */
+      307: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
       };
       /** @description Unauthorized */
       401: {
