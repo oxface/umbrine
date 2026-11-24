@@ -12,10 +12,8 @@ internal sealed partial class TimeReportingOperations
         CancellationToken cancellationToken
     )
     {
-        var period = ReadMonth(month);
+        var period = await ReadAdjustmentMonthAsync(month, cancellationToken);
         var person = await GetLinkedPersonAsync(cancellationToken);
-        if (month > ReportingMonth.Containing(await GetTodayAsync(cancellationToken)).FirstDate)
-            throw new TimeReportingValidationException("time-reporting.adjustment.month-invalid");
 
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         await LockOpenMonthAsync(person.Id, month, cancellationToken);
@@ -57,6 +55,9 @@ internal sealed partial class TimeReportingOperations
                 .Include(entry => entry.History)
                 .SingleOrDefaultAsync(entry => entry.Id == entryId, cancellationToken)
             ?? throw new TimeEntryNotFoundException();
+        if (row.ReallocationId is not null)
+            throw new TimeEntryConflictException();
+
         var originalId = row.Details.OriginalEntryId ?? throw new TimeEntryNotFoundException();
         row.EnsureVersion(request.ExpectedVersion);
 
@@ -83,6 +84,57 @@ internal sealed partial class TimeReportingOperations
         string? reason,
         CancellationToken cancellationToken,
         Guid? revisedId = null
+    )
+    {
+        var (original, reference) = await ReadClosedWorkAsync(
+            destination,
+            originalId,
+            cancellationToken
+        );
+        var details = WorkEntryDetails.Adjust(
+            reference,
+            original.Details.Attribution,
+            hours,
+            reason
+        );
+        var (netChange, sourceChange) = await ReadAdjustmentChangesAsync(
+            original,
+            revisedId,
+            cancellationToken
+        );
+        PersonReportingMonth.EnsureValidCorrectedHours(
+            original.Details.Hours,
+            netChange,
+            details.Hours
+        );
+        PersonReportingMonth.EnsureValidCorrectedHours(
+            original.Details.Hours,
+            sourceChange,
+            details.Hours
+        );
+
+        return details;
+    }
+
+    private async Task<ReportingMonth> ReadAdjustmentMonthAsync(
+        DateOnly month,
+        CancellationToken cancellationToken
+    )
+    {
+        var period = ReadMonth(month);
+        if (month > ReportingMonth.Containing(await GetTodayAsync(cancellationToken)).FirstDate)
+            throw new TimeReportingValidationException("time-reporting.adjustment.month-invalid");
+
+        return period;
+    }
+
+    private async Task<(
+        TimeEntryRecord Original,
+        PriorPeriodAdjustmentReference Reference
+    )> ReadClosedWorkAsync(
+        PersonReportingMonth destination,
+        Guid originalId,
+        CancellationToken cancellationToken
     )
     {
         var original =
@@ -120,29 +172,41 @@ internal sealed partial class TimeReportingOperations
             );
         }
 
-        var details = WorkEntryDetails.Adjust(
-            reference,
-            original.Details.Attribution,
-            hours,
-            reason
-        );
+        return (original, reference);
+    }
+
+    private async Task<(decimal NetChange, decimal SourceChange)> ReadAdjustmentChangesAsync(
+        TimeEntryRecord original,
+        Guid? excludeId,
+        CancellationToken cancellationToken
+    )
+    {
         var related = await db
             .Entries.AsNoTracking()
             .Where(row =>
-                row.PersonId == destination.PersonId
-                && row.Details.OriginalEntryId == originalId
-                && (revisedId == null || row.Id != revisedId)
+                row.PersonId == original.PersonId
+                && row.Details.OriginalEntryId == original.Id
+                && (
+                    excludeId == null
+                    || (
+                        row.Id != excludeId
+                        && (row.ReallocationId == null || row.ReallocationId != excludeId)
+                    )
+                )
             )
-            .Select(row => new { row.Status, row.Details.Hours })
+            .Select(row => new
+            {
+                row.Status,
+                row.Details.Hours,
+                row.ReallocationId,
+            })
             .ToArrayAsync(cancellationToken);
         if (related.Any(row => row.Status != WorkEntryStatus.Approved))
             throw new TimeReportingValidationException("time-reporting.adjustment.in-progress");
 
-        PersonReportingMonth.EnsureValidCorrectedHours(
-            original.Details.Hours,
+        return (
             related.Sum(row => row.Hours),
-            details.Hours
+            related.Where(row => row.ReallocationId == null || row.Hours < 0).Sum(row => row.Hours)
         );
-        return details;
     }
 }

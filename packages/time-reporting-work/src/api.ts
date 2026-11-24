@@ -80,6 +80,27 @@ export const timeReportingApi = {
         body: { ...body, expectedVersion },
       },
     ),
+  createReallocation: (organizationSlug: string, month: string, body: CreateReallocation) =>
+    client.POST(
+      '/api/organizations/{organizationSlug}/time-reporting/months/{month}/reallocations',
+      {
+        params: { path: { organizationSlug, month } },
+        body,
+      },
+    ),
+  reviseReallocation: (
+    organizationSlug: string,
+    month: string,
+    reallocationId: string,
+    body: ReviseReallocation,
+  ) =>
+    client.PUT(
+      '/api/organizations/{organizationSlug}/time-reporting/months/{month}/reallocations/{reallocationId}',
+      {
+        params: { path: { organizationSlug, month, reallocationId } },
+        body,
+      },
+    ),
   discardDraft: (
     organizationSlug: string,
     month: string,
@@ -133,6 +154,8 @@ export type ReportingPeriod = Awaited<ReturnType<typeof timeReportingApi.month>>
 export type TimeEntry = ReportingPeriod['entries'][number];
 export type ReportingPeriodDates = Pick<ReportingPeriod, 'month' | 'today'>;
 
+export type CreateReallocation = components['schemas']['CreateWorkReallocation'];
+export type ReviseReallocation = components['schemas']['ReviseWorkReallocation'];
 export type CreateAdjustment = components['schemas']['CreateHoursAdjustment'];
 export type AdjustmentDetails = Omit<
   components['schemas']['ReviseHoursAdjustment'],

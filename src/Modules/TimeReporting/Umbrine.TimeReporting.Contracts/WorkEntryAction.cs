@@ -7,4 +7,5 @@ public enum WorkEntryAction
     Approved = 3,
     Returned = 4,
     ProvisionalConfirmed = 5,
+    ReallocationPartApproved = 6,
 }

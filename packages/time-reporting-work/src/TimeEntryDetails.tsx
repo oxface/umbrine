@@ -7,9 +7,11 @@ import type { TimeEntry } from './api';
 export function TimeEntryDetails({
   entry,
   showPerson = false,
+  counterpart,
 }: {
   entry: TimeEntry;
   showPerson?: boolean;
+  counterpart?: TimeEntry;
 }) {
   const { t } = useTranslation('timeReporting');
   const locale = useLocale();
@@ -41,7 +43,16 @@ export function TimeEntryDetails({
         <dt className="text-muted-foreground">{t(($) => $.article)}</dt>
         <dd className="m-0 wrap-break-word">{entry.articleName}</dd>
         <dt className="text-muted-foreground">
-          {t(($) => $[entry.adjustment ? 'adjustmentHours' : 'hours'])}
+          {t(
+            ($) =>
+              $[
+                entry.reallocation
+                  ? 'reallocationChange'
+                  : entry.adjustment
+                    ? 'adjustmentHours'
+                    : 'hours'
+              ],
+          )}
         </dt>
         <dd className="m-0 tabular-nums">
           {entry.adjustment
@@ -50,6 +61,19 @@ export function TimeEntryDetails({
               )
             : formatNumber(Number(entry.hours), locale)}
         </dd>
+        {counterpart && (
+          <>
+            <dt className="text-muted-foreground">
+              {t(
+                ($) =>
+                  $[Number(entry.hours) < 0 ? 'reallocationDestination' : 'reallocationSource'],
+              )}
+            </dt>
+            <dd className="m-0 wrap-break-word">
+              {counterpart.projectName} · {counterpart.articleName}
+            </dd>
+          </>
+        )}
         <dt className="text-muted-foreground">{t(($) => $.status)}</dt>
         <dd className="m-0">
           <TimeEntryStatus entry={entry} />

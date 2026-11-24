@@ -36,7 +36,8 @@ public sealed record TimeEntry(
     IReadOnlyList<TimeEntryHistory> History,
     TimeEntryAbsenceSource? AbsenceSource = null,
     bool IsInClosedMonth = false,
-    TimeEntryAdjustment? Adjustment = null
+    TimeEntryAdjustment? Adjustment = null,
+    TimeEntryReallocation? Reallocation = null
 );
 
 public sealed record TimeEntryHistory(
@@ -118,6 +119,21 @@ public interface ITimeReporting
         DateOnly month,
         Guid entryId,
         ReviseHoursAdjustment request,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Creates a linked reduction and increase against owned work in a closed month.</summary>
+    Task<IReadOnlyList<TimeEntry>> CreateReallocationAsync(
+        DateOnly month,
+        CreateWorkReallocation request,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Revises a draft or returned reallocation as one correction.</summary>
+    Task<IReadOnlyList<TimeEntry>> ReviseReallocationAsync(
+        DateOnly month,
+        Guid reallocationId,
+        ReviseWorkReallocation request,
         CancellationToken cancellationToken
     );
 

@@ -164,8 +164,26 @@ original workweek, using the existing calendar and reporting policy calculation.
 visible to the designated overtime approver under the destination month and retains the actual
 work date, original workweek and reason. The later month's closure checks that decision.
 
-This covers TIM-15 and TIM-16 for changes to an existing approved entry. Linked project or article
-reallocation and closed-month Personnel source reconciliation remain open.
+This covers TIM-15 and TIM-16 for changes to an existing approved entry.
+
+## Linked reallocations
+
+Choose **Reallocate hours** on an original approved entry in a closed month. Select the destination
+project and reporting article from the employee's work options on the original date. Saving creates
+a linked draft reduction and increase in the selected later month. Selecting the outgoing entry
+and submitting sends both to the affected project review queues.
+
+The source and destination preserve the original date and carry equal and opposite hours. Each
+project reviewer sees their own entries in **Reviews → Time entries**. The first project approval
+on a cross-project move records a decision and leaves both parts pending. The last required
+approval applies both in the same transaction. Moving hours within one project needs one decision.
+A return sends both parts back with the reason. The employee can edit either linked entry to
+revise the pair, and resubmission requires fresh decisions with earlier decisions retained in
+history.
+
+Closure of the later month requires the linked entries to be approved. The move leaves the
+original week's total worked hours and the later month's capacity unchanged. This covers TIM-17
+and TIM-18. Closed-month Personnel source reconciliation remains open.
 
 ## Absence entries in open months
 

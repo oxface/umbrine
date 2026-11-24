@@ -48,9 +48,32 @@ internal sealed record WorkEntry
         if (Details == revised)
             return this;
 
+        return RecordRevision(revised, author);
+    }
+
+    internal WorkEntry RecordRevision(WorkEntryDetails revised, ReportingActor author)
+    {
+        EnsureSubmittable();
         var entry = this with { Details = revised, ProvisionalConfirmation = null };
         return entry.Record(WorkEntryAction.DraftSaved, author);
     }
+
+    internal WorkEntry RecordReallocationPartApproval(ReportingActor reviewer)
+    {
+        if (Status != WorkEntryStatus.Submitted || HasCurrentReallocationPartApproval)
+            throw new InvalidOperationException(
+                "That project review has already been recorded or is unavailable."
+            );
+
+        return Record(WorkEntryAction.ReallocationPartApproved, reviewer);
+    }
+
+    internal bool HasCurrentReallocationPartApproval =>
+        Status == WorkEntryStatus.Submitted
+        && History
+            .Reverse()
+            .TakeWhile(item => item.Action != WorkEntryAction.Submitted)
+            .Any(item => item.Action == WorkEntryAction.ReallocationPartApproved);
 
     internal WorkEntry Submit(DateOnly today, ReportingActor reporter)
     {

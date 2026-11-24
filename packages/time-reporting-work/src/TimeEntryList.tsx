@@ -17,7 +17,8 @@ type EntrySelection = {
 };
 
 export function entrySelectionAction(entry: TimeEntry, today: string, month: string) {
-  if (entry.absenceSource) return undefined;
+  if (entry.absenceSource || (entry.reallocation && entry.id !== entry.reallocation.id))
+    return undefined;
   if ((entry.adjustment?.reportingMonth ?? reportingMonthFor(entry.workDate)) !== month)
     return undefined;
 
@@ -100,7 +101,18 @@ export function TimeEntryList({
             {formatWorkDate(locale, row.original.workDate)}
           </time>
           {row.original.adjustment && (
-            <Badge variant="outline">{t(($) => $.hoursAdjustment)}</Badge>
+            <Badge variant="outline">
+              {t(
+                ($) =>
+                  $[
+                    row.original.reallocation
+                      ? Number(row.original.hours) < 0
+                        ? 'reallocationOut'
+                        : 'reallocationIn'
+                      : 'hoursAdjustment'
+                  ],
+              )}
+            </Badge>
           )}
         </div>
       ),

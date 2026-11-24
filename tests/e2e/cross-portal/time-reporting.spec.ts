@@ -953,6 +953,169 @@ test('an employee corrects returned project time and the designated reviewer app
     await expectScreen(reporter, lateMonth, myEntries);
     await expect(myEntries.getByRole('row', { name: /Atlas.*Testing.*8.*Approved/ })).toBeVisible();
     await expect(myEntries.getByText('Hours adjustment', { exact: true })).toHaveCount(0);
+
+    const draftTransfer = async (
+      project: string,
+      article: string,
+      hours: string,
+      reason: string,
+      screenshot: string,
+    ) => {
+      await reporter.goto(lateMonth);
+      await expectScreen(reporter, lateMonth, myEntries);
+      await myEntries
+        .getByRole('row', { name: /Atlas.*Testing.*8.*Approved/ })
+        .getByRole('button', { name: 'Atlas', exact: true })
+        .click();
+      await reporter.getByRole('button', { name: 'Reallocate hours', exact: true }).click();
+      const transferEditor = reporter.getByRole('dialog', {
+        name: 'Reallocate hours',
+        exact: true,
+      });
+      const projectOption = transferEditor.getByRole('combobox', {
+        name: 'Destination project',
+        exact: true,
+      });
+      await projectOption.click();
+      await chooseOption(
+        projectOption,
+        reporter.getByRole('option', { name: project, exact: true }),
+      );
+      const articleOption = transferEditor.getByRole('combobox', {
+        name: 'Destination reporting article',
+        exact: true,
+      });
+      await articleOption.click();
+      await chooseOption(
+        articleOption,
+        reporter.getByRole('option', { name: article, exact: true }),
+      );
+      await transferEditor.getByLabel('Hours to move', { exact: true }).fill(hours);
+      await transferEditor.getByLabel('Correction reason', { exact: true }).fill(reason);
+      await expectControlsAligned(
+        transferEditor.getByLabel('Reporting month', { exact: true }),
+        transferEditor.getByLabel('Hours to move', { exact: true }),
+      );
+      await reporter.screenshot({ path: testInfo.outputPath(screenshot), animations: 'disabled' });
+      await transferEditor.getByRole('button', { name: 'Save draft', exact: true }).click();
+      await expectScreen(reporter, laterMonth, myEntries);
+    };
+
+    await draftTransfer(
+      'Mentoring',
+      'Coaching',
+      '2',
+      'Coaching hours were logged under Atlas testing.',
+      'reallocation-editor.png',
+    );
+    const outgoing = myEntries.getByRole('row', { name: /Reallocation out.*Atlas.*Testing/ });
+    const incoming = myEntries.getByRole('row', { name: /Reallocation in.*Mentoring.*Coaching/ });
+    await expect(incoming.getByText('Draft', { exact: true })).toBeVisible();
+    await expect(incoming.getByRole('checkbox')).toHaveCount(0);
+    await outgoing.getByRole('checkbox').check();
+    await reporter.getByRole('button', { name: 'Submit selected', exact: true }).click();
+    await expect(outgoing.getByText('Submitted', { exact: true })).toBeVisible();
+    await expect(incoming.getByText('Submitted', { exact: true })).toBeVisible();
+
+    const outgoingReview = records.getByRole('row', { name: /Reallocation out.*Atlas.*Testing/ });
+    const incomingReview = records.getByRole('row', {
+      name: /Reallocation in.*Mentoring.*Coaching/,
+    });
+    await reviewer.goto(laterReviews);
+    await expectScreen(reviewer, laterReviews, outgoingReview);
+    await outgoingReview.getByRole('button', { name: 'Atlas', exact: true }).click();
+    await reviewAdjustment.getByRole('button', { name: 'Approve', exact: true }).click();
+    await expect(
+      outgoingReview.getByText('Waiting for other project', { exact: true }),
+    ).toBeVisible();
+    await expect(outgoingReview.getByRole('checkbox')).toHaveCount(0);
+    await expect(incomingReview.getByText('Submitted', { exact: true })).toBeVisible();
+    await reviewer.screenshot({
+      path: testInfo.outputPath('reallocation-project-waiting.png'),
+      animations: 'disabled',
+    });
+
+    await incomingReview.getByRole('button', { name: 'Mentoring', exact: true }).click();
+    await reviewAdjustment
+      .getByRole('button', { name: 'Return for correction', exact: true })
+      .click();
+    const transferReturnReason = 'Move only the coaching follow-up.';
+    await reviewAdjustment.getByLabel('Reason', { exact: true }).fill(transferReturnReason);
+    await reviewAdjustment
+      .getByRole('button', { name: 'Return for correction', exact: true })
+      .click();
+    await expect(incomingReview).toHaveCount(0);
+    await expect(outgoingReview).toHaveCount(0);
+
+    await reporter.reload();
+    await expectScreen(reporter, laterMonth, outgoing);
+    await expect(outgoing.getByText('Returned for correction', { exact: true })).toBeVisible();
+    await expect(incoming.getByText('Returned for correction', { exact: true })).toBeVisible();
+    await incoming.getByRole('button', { name: 'Mentoring', exact: true }).click();
+    const returnEditor = reporter.getByRole('dialog', { name: 'Edit reallocation', exact: true });
+    await expect(returnEditor.getByText(transferReturnReason, { exact: true })).toBeVisible();
+    await returnEditor.getByLabel('Hours to move', { exact: true }).fill('1.5');
+    await returnEditor.getByRole('button', { name: 'Save correction', exact: true }).click();
+    await expectSaved(reporter);
+    await outgoing.getByRole('checkbox').check();
+    await reporter.getByRole('button', { name: 'Submit selected', exact: true }).click();
+    await expect(incoming.getByText('Submitted', { exact: true })).toBeVisible();
+
+    await reviewer.reload();
+    await expectScreen(reviewer, laterReviews, outgoingReview);
+    await expect(outgoingReview.getByText('Submitted', { exact: true })).toBeVisible();
+    await outgoingReview.getByRole('checkbox').check();
+    await incomingReview.getByRole('checkbox').check();
+    await reviewer.getByRole('button', { name: 'Approve selected (2)', exact: true }).click();
+    await expect(outgoingReview.getByText('Reallocation applied', { exact: true })).toBeVisible();
+    await expect(incomingReview.getByText('Reallocation applied', { exact: true })).toBeVisible();
+
+    await reporter.reload();
+    await expectScreen(reporter, laterMonth, outgoing);
+    await expect(outgoing.getByRole('cell', { name: '-1.5', exact: true })).toBeVisible();
+    await expect(incoming.getByRole('cell', { name: '+1.5', exact: true })).toBeVisible();
+    await expect(incoming.getByText('Reallocation applied', { exact: true })).toBeVisible();
+    await reporter.screenshot({
+      path: testInfo.outputPath('reallocation-project-applied.png'),
+      animations: 'disabled',
+    });
+
+    await draftTransfer(
+      'Atlas',
+      'Development',
+      '1',
+      'Move hours to the development article.',
+      'reallocation-article-editor.png',
+    );
+    const articleOutgoing = outgoing.filter({
+      has: reporter.getByRole('cell', { name: '-1', exact: true }),
+    });
+    const articleIncoming = myEntries.getByRole('row', {
+      name: /Reallocation in.*Atlas.*Development/,
+    });
+    await articleOutgoing.getByRole('checkbox').check();
+    await reporter.getByRole('button', { name: 'Submit selected', exact: true }).click();
+    await expect(articleIncoming.getByText('Submitted', { exact: true })).toBeVisible();
+
+    await reviewer.reload();
+    const articleReview = records.getByRole('row', { name: /Reallocation in.*Atlas.*Development/ });
+    await expectScreen(reviewer, laterReviews, articleReview);
+    await articleReview.getByRole('button', { name: 'Atlas', exact: true }).click();
+    await reviewAdjustment.getByRole('button', { name: 'Approve', exact: true }).click();
+    await expect(articleReview.getByText('Reallocation applied', { exact: true })).toBeVisible();
+    await expect(
+      outgoingReview
+        .filter({ has: reviewer.getByRole('cell', { name: '-1', exact: true }) })
+        .getByText('Reallocation applied', { exact: true }),
+    ).toBeVisible();
+
+    await reporter.reload();
+    await expectScreen(reporter, laterMonth, articleIncoming);
+    await expect(articleIncoming.getByText('Reallocation applied', { exact: true })).toBeVisible();
+    await reporter.screenshot({
+      path: testInfo.outputPath('reallocation-article-applied.png'),
+      animations: 'disabled',
+    });
   } finally {
     await reporterContext.close();
   }

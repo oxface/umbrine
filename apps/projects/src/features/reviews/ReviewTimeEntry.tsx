@@ -22,7 +22,7 @@ export function ReviewTimeEntry({
   organizationSlug: string;
   entry: TimeEntry;
   onClose: () => void;
-  onReviewed: (action: 'approve' | 'return') => void;
+  onReviewed: (action: 'approve' | 'return' | 'record-review') => void;
 }) {
   const { t } = useTranslation('timeReporting');
   const [returning, setReturning] = useState(false);
@@ -46,6 +46,11 @@ export function ReviewTimeEntry({
     <RecordPanel title={t(($) => $.details)} busy={review.isPending} onClose={onClose}>
       <div className="space-y-3">
         <TimeEntryDetails entry={entry} showPerson />
+        {entry.reallocation && entry.status === entryStatuses.submitted && (
+          <p className="m-0 text-sm text-muted-foreground">
+            {t(($) => $.reallocationReviewerNote)}
+          </p>
+        )}
         <ErrorMessage error={review.error} />
         {entry.isInClosedMonth ? (
           <p className="m-0 text-sm text-muted-foreground">{t(($) => $.monthClosed)}</p>
@@ -94,10 +99,20 @@ export function ReviewTimeEntry({
           </form>
         ) : (
           <div className="flex flex-wrap gap-2 border-t border-border pt-3">
-            {entry.status === entryStatuses.submitted && (
+            {entry.status === entryStatuses.submitted && !entry.reallocation?.projectApproved && (
               <Button
                 disabled={review.isPending}
-                onClick={() => review.mutate({}, { onSuccess: () => onReviewed('approve') })}
+                onClick={() =>
+                  review.mutate(
+                    {},
+                    {
+                      onSuccess: (result) =>
+                        onReviewed(
+                          result.reallocation?.projectApproved ? 'record-review' : 'approve',
+                        ),
+                    },
+                  )
+                }
               >
                 {t(($) => $.approve)}
               </Button>

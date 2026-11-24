@@ -63,25 +63,9 @@ internal sealed partial class TimeReportingOperations
         CancellationToken cancellationToken
     )
     {
-        var reviewer = await GetLinkedPersonAsync(cancellationToken);
         var ids = ReadEntrySelection(request);
-        var projectsInScope = await projects.ListReviewedProjectIdsAsync(
-            reviewer.Id,
-            cancellationToken
-        );
-        var rows = await ReviewableEntries()
-            .Where(row =>
-                ids.Contains(row.Id) && projectsInScope.Contains(row.Details.Attribution.ProjectId)
-            )
-            .Include(row => row.History)
-            .ToDictionaryAsync(row => row.Id, cancellationToken);
-        if (rows.Count != ids.Length)
-            throw new TimeEntryNotFoundException();
-
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        foreach (var personId in rows.Values.Select(row => row.PersonId).Distinct().Order())
-            await LockPersonReportingAsync(personId, cancellationToken);
-
+        var rows = await LoadLockedReviewEntriesAsync(ids, cancellationToken);
         foreach (var entry in request.Entries)
             rows[entry.EntryId].EnsureVersion(entry.ExpectedVersion);
 
@@ -93,12 +77,13 @@ internal sealed partial class TimeReportingOperations
                 month.Key.MonthStart,
                 cancellationToken
             );
+            var ordinary = month.Where(row => row.ReallocationId is null).ToArray();
             var report = RestorePeriod(
                 month.Key.PersonId,
                 ReportingMonth.Containing(month.Key.MonthStart),
-                month.ToArray()
+                ordinary
             );
-            foreach (var row in month.OrderBy(row => row.Details.Hours).ThenBy(row => row.Id))
+            foreach (var row in ordinary.OrderBy(row => row.Details.Hours).ThenBy(row => row.Id))
             {
                 ApplyTransition(() => row.Apply(report.ApproveEntry(row.Id, actor)));
                 if (row.Details.OriginalEntryId is not null)
@@ -107,6 +92,29 @@ internal sealed partial class TimeReportingOperations
                     // Subsequent corrections in this batch must see the updated original-week total.
                     await SaveAsync(cancellationToken);
                 }
+            }
+
+            foreach (
+                var selection in month
+                    .Where(row => row.ReallocationId != null)
+                    .GroupBy(row => row.ReallocationId!.Value)
+            )
+            {
+                var linked = await ReadReallocationAsync(
+                    month.Key.PersonId,
+                    month.Key.MonthStart,
+                    selection.Key,
+                    cancellationToken
+                );
+                var reallocation = linked.Restore();
+                foreach (
+                    var projectId in selection
+                        .Select(row => row.Details.Attribution.ProjectId)
+                        .Distinct()
+                )
+                    ApplyTransition(() => reallocation.ApproveProject(projectId, actor));
+
+                linked.Apply(reallocation);
             }
         }
 
@@ -122,18 +130,39 @@ internal sealed partial class TimeReportingOperations
         CancellationToken cancellationToken
     )
     {
-        var row = await GetEntryForReviewAsync(entryId, request.ExpectedVersion, cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var rows = await LoadLockedReviewEntriesAsync([entryId], cancellationToken);
+        var row = rows[entryId];
+        row.EnsureVersion(request.ExpectedVersion);
         if (string.IsNullOrWhiteSpace(request.Reason) || request.Reason.Trim().Length > 2000)
             throw new TimeReportingValidationException(
                 "time-reporting.entry.return-reason-invalid"
             );
 
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        await LockOpenMonthAsync(row.PersonId, row.MonthStart, cancellationToken);
-        var report = RestorePeriod(row.PersonId, ReportingMonth.Containing(row.MonthStart), row);
-        ApplyTransition(() => report.ReturnEntry(entryId, request.Reason, CurrentActor()));
+        await RequireOpenMonthAsync(row.PersonId, row.MonthStart, cancellationToken);
+        if (row.ReallocationId is { } reallocationId)
+        {
+            var linked = await ReadReallocationAsync(
+                row.PersonId,
+                row.MonthStart,
+                reallocationId,
+                cancellationToken
+            );
+            var reallocation = linked.Restore();
+            ApplyTransition(() => reallocation.Return(request.Reason, CurrentActor()));
+            linked.Apply(reallocation);
+        }
+        else
+        {
+            var report = RestorePeriod(
+                row.PersonId,
+                ReportingMonth.Containing(row.MonthStart),
+                row
+            );
+            ApplyTransition(() => report.ReturnEntry(entryId, request.Reason, CurrentActor()));
+            row.Apply(report.Entries.Single());
+        }
 
-        row.Apply(report.Entries.Single());
         await SaveAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
@@ -145,26 +174,34 @@ internal sealed partial class TimeReportingOperations
             entry.Status == WorkEntryStatus.Submitted || entry.Status == WorkEntryStatus.Approved
         );
 
-    private async Task<TimeEntryRecord> GetEntryForReviewAsync(
-        Guid entryId,
-        long expectedVersion,
+    private async Task<Dictionary<Guid, TimeEntryRecord>> LoadLockedReviewEntriesAsync(
+        Guid[] ids,
         CancellationToken cancellationToken
     )
     {
         var reviewer = await GetLinkedPersonAsync(cancellationToken);
-        var row =
-            await ReviewableEntries()
-                .Include(entry => entry.History)
-                .SingleOrDefaultAsync(entry => entry.Id == entryId, cancellationToken)
-            ?? throw new TimeEntryNotFoundException();
-        var reviewers = await projects.FindReviewersAsync(
-            row.Details.Attribution.ProjectId,
+        var projectsInScope = await projects.ListReviewedProjectIdsAsync(
+            reviewer.Id,
             cancellationToken
         );
-        if (reviewers is null || !reviewers.ConfiguredPersonIds().Contains(reviewer.Id))
+        var scope = ReviewableEntries()
+            .Where(row =>
+                ids.Contains(row.Id) && projectsInScope.Contains(row.Details.Attribution.ProjectId)
+            );
+        var owners = await scope.Select(row => row.PersonId).ToArrayAsync(cancellationToken);
+        if (owners.Length != ids.Length)
             throw new TimeEntryNotFoundException();
 
-        row.EnsureVersion(expectedVersion);
-        return row;
+        // Read tracked status and linked decisions only after acquiring their owners' locks.
+        foreach (var personId in owners.Distinct().Order())
+            await LockPersonReportingAsync(personId, cancellationToken);
+
+        var rows = await scope
+            .Include(row => row.History)
+            .ToDictionaryAsync(row => row.Id, cancellationToken);
+        if (rows.Count != ids.Length)
+            throw new TimeEntryNotFoundException();
+
+        return rows;
     }
 }

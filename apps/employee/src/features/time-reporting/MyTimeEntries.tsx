@@ -21,6 +21,7 @@ import { ErrorMessage } from '@umbrine/ui/components/error-message';
 import { RecordPanel } from '@umbrine/ui/components/record-panel';
 import { SaveStatus } from '@umbrine/ui/components/save-status';
 import { useUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
+import { HoursReallocationEditor } from './HoursReallocationEditor';
 import { HoursAdjustmentEditor } from './HoursAdjustmentEditor';
 import { TimeEntryEditor } from './TimeEntryEditor';
 import { MyReportingCoverage } from './MyReportingCoverage';
@@ -37,7 +38,7 @@ export function MyTimeEntries({
   const { t } = useTranslation('timeReporting');
   const locale = useLocale();
   const [panel, setPanel] = useState<'new' | TimeEntry | null>(null);
-  const [addingAdjustment, setAddingAdjustment] = useState(false);
+  const [addingCorrection, setAddingCorrection] = useState<'hours' | 'reallocation'>();
   const [savedAdjustmentMonth, setSavedAdjustmentMonth] = useState<string>();
   const [selected, setSelected] = useState(new Set<string>());
   const [outcome, setOutcome] = useState<
@@ -110,14 +111,42 @@ export function MyTimeEntries({
         !entry.absenceSource &&
         (entry.status === entryStatuses.draft || entry.status === entryStatuses.returned)));
 
-  const showAdjustmentEditor =
-    entry && (addingAdjustment || (canEdit && Boolean(entry.adjustment)));
+  const linkId = entry?.reallocation?.id;
+  const source = linkId ? period.entries.find((item) => item.id === linkId) : undefined;
+  const destination = linkId
+    ? period.entries.find((item) => item.id !== linkId && item.reallocation?.id === linkId)
+    : undefined;
+  const reallocationSource =
+    addingCorrection === 'reallocation' ? entry : canEdit ? source : undefined;
+  const adjustmentEntry =
+    entry &&
+    !entry.reallocation &&
+    (addingCorrection === 'hours' || (canEdit && Boolean(entry.adjustment)))
+      ? entry
+      : undefined;
   const canAddAdjustment =
     entry?.isInClosedMonth &&
     entry.status === entryStatuses.approved &&
     !entry.adjustment &&
     !entry.absenceSource &&
     reportingMonthFor(entry.workDate) < reportingMonthFor(period.today);
+
+  function closeCorrectionEditor() {
+    if (addingCorrection) setAddingCorrection(undefined);
+    else setPanel(null);
+  }
+
+  function correctionSaved(month: string) {
+    setAddingCorrection(undefined);
+    setPanel(null);
+    setOutcome('saved');
+    setSavedAdjustmentMonth(month);
+  }
+
+  function correctionDiscarded() {
+    setPanel(null);
+    setOutcome('discardSucceeded');
+  }
 
   return (
     <Card size="sm" className="gap-3">
@@ -244,7 +273,7 @@ export function MyTimeEntries({
             </>
           )}
         </QueryContent>
-        {panel && canEdit && !showAdjustmentEditor && (
+        {panel && canEdit && !adjustmentEntry && !reallocationSource && (
           <TimeEntryEditor
             organizationSlug={organizationSlug}
             period={period}
@@ -260,34 +289,49 @@ export function MyTimeEntries({
             }}
           />
         )}
-        {showAdjustmentEditor && (
+        {reallocationSource && (
+          <HoursReallocationEditor
+            organizationSlug={organizationSlug}
+            today={period.today}
+            source={reallocationSource}
+            destination={destination}
+            onClose={closeCorrectionEditor}
+            onSaved={correctionSaved}
+            onDiscarded={correctionDiscarded}
+          />
+        )}
+        {adjustmentEntry && !reallocationSource && (
           <HoursAdjustmentEditor
             organizationSlug={organizationSlug}
             today={period.today}
-            entry={entry}
-            onClose={() => {
-              if (addingAdjustment) setAddingAdjustment(false);
-              else setPanel(null);
-            }}
-            onSaved={(month) => {
-              setAddingAdjustment(false);
-              setPanel(null);
-              setOutcome('saved');
-              setSavedAdjustmentMonth(month);
-            }}
-            onDiscarded={() => {
-              setPanel(null);
-              setOutcome('discardSucceeded');
-            }}
+            entry={adjustmentEntry}
+            onClose={closeCorrectionEditor}
+            onSaved={correctionSaved}
+            onDiscarded={correctionDiscarded}
           />
         )}
-        {entry && !canEdit && !showAdjustmentEditor && (
-          <RecordPanel title={t(($) => $.viewDetails)} onClose={() => setPanel(null)}>
-            <TimeEntryDetails entry={entry} />
+        {entry && !canEdit && !adjustmentEntry && !reallocationSource && (
+          <RecordPanel
+            title={t(($) => $[entry.reallocation ? 'linkedReallocation' : 'viewDetails'])}
+            onClose={() => setPanel(null)}
+          >
+            <TimeEntryDetails
+              entry={entry}
+              counterpart={entry.id === source?.id ? destination : source}
+            />
             {canAddAdjustment && (
-              <Button type="button" onClick={() => setAddingAdjustment(true)}>
-                {t(($) => $.addHoursAdjustment)}
-              </Button>
+              <div className="flex flex-wrap gap-2">
+                <Button type="button" onClick={() => setAddingCorrection('hours')}>
+                  {t(($) => $.addHoursAdjustment)}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setAddingCorrection('reallocation')}
+                >
+                  {t(($) => $.reallocateHours)}
+                </Button>
+              </div>
             )}
             {outsideMonth && entryMonth && (
               <Button type="button" variant="outline" onClick={() => onMonthChange(entryMonth)}>

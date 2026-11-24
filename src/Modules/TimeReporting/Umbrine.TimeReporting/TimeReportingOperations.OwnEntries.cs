@@ -95,10 +95,21 @@ internal sealed partial class TimeReportingOperations
             ?? throw new TimeEntryNotFoundException();
         row.EnsureVersion(expectedVersion);
 
-        var report = RestorePeriod(person.Id, period, row);
-        ApplyTransition(() => report.DiscardDraft(entryId));
+        if (row.ReallocationId is { } reallocationId)
+        {
+            var pair = await ReallocationEntries(person.Id, month, reallocationId)
+                .ToArrayAsync(cancellationToken);
+            var linked = RequireReallocationPair(pair, reallocationId);
+            ApplyTransition(() => linked.Restore().EnsureDiscardable());
+            db.Entries.RemoveRange(linked.Entries);
+        }
+        else
+        {
+            var report = RestorePeriod(person.Id, period, row);
+            ApplyTransition(() => report.DiscardDraft(entryId));
+            db.Entries.Remove(row);
+        }
 
-        db.Entries.Remove(row);
         await SaveAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
     }
@@ -119,15 +130,41 @@ internal sealed partial class TimeReportingOperations
             request,
             cancellationToken
         );
-        var report = RestorePeriod(person.Id, period, rows);
+        var ordinary = rows.Where(row => row.ReallocationId is null).ToArray();
+        var allRows = ordinary.ToList();
         var today = await GetTodayAsync(cancellationToken);
         var actor = CurrentActor();
-        ApplyTransition(() =>
-            report.SubmitEntries(rows.Select(row => row.Id).ToArray(), today, actor)
-        );
+        if (ordinary.Length > 0)
+        {
+            var report = RestorePeriod(person.Id, period, ordinary);
+            ApplyTransition(() =>
+                report.SubmitEntries(ordinary.Select(row => row.Id).ToArray(), today, actor)
+            );
+            ApplySelectedEntries(ordinary, report);
+        }
 
         foreach (
-            var group in rows.Where(row => row.Details.OriginalEntryId == null)
+            var reallocationId in rows.Select(row => row.ReallocationId).OfType<Guid>().Distinct()
+        )
+        {
+            var linked = await ReadReallocationAsync(
+                person.Id,
+                month,
+                reallocationId,
+                cancellationToken
+            );
+            var correction = linked.Restore();
+            ApplyTransition(() => correction.Submit(today, actor));
+            linked.Apply(correction);
+            allRows.AddRange(linked.Entries);
+        }
+
+        foreach (
+            var group in allRows
+                .Where(row =>
+                    row.Details.OriginalEntryId == null
+                    || (row.ReallocationId != null && row.Details.Hours > 0)
+                )
                 .GroupBy(row => (row.Details.WorkDate, row.Details.Attribution.ProjectId))
         )
         {
@@ -154,7 +191,9 @@ internal sealed partial class TimeReportingOperations
             .Where(person => person.UserId is not null && person.IsAvailable)
             .Select(person => person.Id)
             .ToHashSet();
-        foreach (var projectId in rows.Select(row => row.Details.Attribution.ProjectId).Distinct())
+        foreach (
+            var projectId in allRows.Select(row => row.Details.Attribution.ProjectId).Distinct()
+        )
         {
             var reviewers = await projects.FindReviewersAsync(projectId, cancellationToken);
             if (
@@ -166,9 +205,9 @@ internal sealed partial class TimeReportingOperations
                 );
         }
 
-        await SaveSelectedEntriesAsync(rows, report, cancellationToken);
+        await SaveAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return rows.Select(ToOwnEntry).ToArray();
+        return allRows.Select(ToOwnEntry).ToArray();
     }
 
     public async Task<IReadOnlyList<TimeEntry>> ConfirmProvisionalWorkAsync(
@@ -196,7 +235,8 @@ internal sealed partial class TimeReportingOperations
             )
         );
 
-        await SaveSelectedEntriesAsync(rows, report, cancellationToken);
+        ApplySelectedEntries(rows, report);
+        await SaveAsync(cancellationToken);
         return rows.Select(ToOwnEntry).ToArray();
     }
 
@@ -213,24 +253,37 @@ internal sealed partial class TimeReportingOperations
         if (!month.Contains(request.WorkDate))
             throw new TimeReportingValidationException("time-reporting.entry.work-date-invalid");
 
-        var project = await projects.FindProjectForWorkDateAsync(
+        var attribution = await ReadAttributionAsync(
             personId,
             request.WorkDate,
             request.ProjectId,
+            request.ArticleId,
             cancellationToken
         );
-        var article = project?.Articles.SingleOrDefault(item => item.Id == request.ArticleId);
+        return new(request.WorkDate, attribution, request.Hours, request.IsProvisional);
+    }
+
+    private async Task<WorkAttribution> ReadAttributionAsync(
+        Guid personId,
+        DateOnly workDate,
+        Guid projectId,
+        Guid articleId,
+        CancellationToken cancellationToken
+    )
+    {
+        var project = await projects.FindProjectForWorkDateAsync(
+            personId,
+            workDate,
+            projectId,
+            cancellationToken
+        );
+        var article = project?.Articles.SingleOrDefault(item => item.Id == articleId);
         if (project is null || article is null)
             throw new TimeReportingValidationException(
                 "time-reporting.entry.attribution-ineligible"
             );
 
-        return new(
-            request.WorkDate,
-            new(project.Id, article.Id, project.Name, article.Name),
-            request.Hours,
-            request.IsProvisional
-        );
+        return new(project.Id, article.Id, project.Name, article.Name);
     }
 
     private async Task<TimeEntryRecord[]> LoadSelectedEntriesAsync(
@@ -267,16 +320,10 @@ internal sealed partial class TimeReportingOperations
         return ids;
     }
 
-    private async Task SaveSelectedEntriesAsync(
-        TimeEntryRecord[] rows,
-        PersonReportingMonth report,
-        CancellationToken cancellationToken
-    )
+    private static void ApplySelectedEntries(TimeEntryRecord[] rows, PersonReportingMonth report)
     {
         var byId = report.Entries.ToDictionary(entry => entry.Id);
         foreach (var row in rows)
             row.Apply(byId[row.Id]);
-
-        await SaveAsync(cancellationToken);
     }
 }

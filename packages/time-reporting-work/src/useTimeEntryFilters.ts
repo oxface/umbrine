@@ -52,7 +52,9 @@ export function useTimeEntryFilters({
     )
     .sort(
       (left, right) =>
-        left.workDate.localeCompare(right.workDate) || left.id.localeCompare(right.id),
+        left.workDate.localeCompare(right.workDate) ||
+        (left.reallocation?.id ?? left.id).localeCompare(right.reallocation?.id ?? right.id) ||
+        Number(left.hours) - Number(right.hours),
     );
   const projectEntries = byDate.filter((entry) => !projectId || entry.projectId === projectId);
   const projectOptions = entryOptions(

@@ -321,6 +321,9 @@ namespace Umbrine.TimeReporting.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<Guid?>("ReallocationId")
+                        .HasColumnType("uuid");
+
                     b.Property<int>("Status")
                         .HasColumnType("integer");
 
@@ -381,11 +384,16 @@ namespace Umbrine.TimeReporting.Persistence.Migrations
 
                     b.HasKey("OrganizationId", "Id");
 
+                    b.HasIndex("OrganizationId", "ReallocationId")
+                        .HasFilter("\"ReallocationId\" IS NOT NULL");
+
                     b.HasIndex("OrganizationId", "PersonId", "MonthStart");
 
                     b.ToTable("entries", "time_reporting", t =>
                         {
                             t.HasCheckConstraint("ck_entries_hours", "(\"OriginalEntryId\" IS NULL AND \"CorrectionReason\" IS NULL AND \"Hours\" > 0)\nOR (\"OriginalEntryId\" IS NOT NULL AND \"CorrectionReason\" IS NOT NULL\n    AND \"Hours\" <> 0 AND \"WorkDate\" < \"MonthStart\" AND NOT \"IsProvisional\")");
+
+                            t.HasCheckConstraint("ck_entries_reallocation_reference", "\"ReallocationId\" IS NULL OR \"OriginalEntryId\" IS NOT NULL");
                         });
 
                     b

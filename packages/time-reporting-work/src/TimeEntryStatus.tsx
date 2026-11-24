@@ -37,17 +37,23 @@ const statuses: Partial<
 export function TimeEntryStatus({
   entry,
 }: {
-  entry: Pick<TimeEntry, 'status' | 'isProvisional' | 'confirmedAt' | 'absenceSource'>;
+  entry: Pick<
+    TimeEntry,
+    'status' | 'isProvisional' | 'confirmedAt' | 'absenceSource' | 'reallocation'
+  >;
 }) {
   const { t } = useTranslation('timeReporting');
   const status = statuses[entry.status];
   const absence = entry.absenceSource;
+  const label = entry.reallocation?.projectApproved
+    ? 'reallocationWaiting'
+    : entry.reallocation && entry.status === entryStatuses.approved
+      ? 'reallocationApplied'
+      : (status?.label ?? 'unknownStatus');
 
   return (
     <div className="flex flex-wrap gap-1">
-      <Badge variant={status?.variant ?? 'outline'}>
-        {t(($) => $[status?.label ?? 'unknownStatus'])}
-      </Badge>
+      <Badge variant={status?.variant ?? 'outline'}>{t(($) => $[label])}</Badge>
       {absence && (
         <Badge variant="outline">
           {t(($) => $[absenceCategoryLabels[absence.category] ?? 'absenceUnknown'])}

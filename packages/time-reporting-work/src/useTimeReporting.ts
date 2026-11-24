@@ -12,6 +12,7 @@ import {
   entryVersion,
   type DraftDetails,
   type AdjustmentDetails,
+  type CreateReallocation,
   type EntryVersion,
   type ActualOvertimeForm,
   type OvertimeDecision,
@@ -151,6 +152,22 @@ export function useSaveHoursAdjustment(organizationSlug: string, entry: TimeEntr
         : timeReportingApi.createAdjustment(organizationSlug, month, {
             ...details,
             originalEntryId: entry.id,
+          }),
+  );
+}
+
+export function useSaveWorkReallocation(organizationSlug: string, source: TimeEntry) {
+  return useReportingMutation(
+    organizationSlug,
+    ({ month, ...details }: Omit<CreateReallocation, 'originalEntryId'> & { month: string }) =>
+      source.reallocation
+        ? timeReportingApi.reviseReallocation(organizationSlug, month, source.reallocation.id, {
+            ...details,
+            expectedVersion: source.version,
+          })
+        : timeReportingApi.createReallocation(organizationSlug, month, {
+            ...details,
+            originalEntryId: source.id,
           }),
   );
 }
