@@ -20,6 +20,7 @@ type Option = { value: string; label: string };
 export function FieldSelect({
   label,
   labelHidden = false,
+  labelSize = 'xs',
   value,
   options,
   onChange,
@@ -36,6 +37,7 @@ export function FieldSelect({
 }: {
   label: string;
   labelHidden?: boolean;
+  labelSize?: 'xs' | 'sm';
   value: string;
   options: Option[];
   onChange: (value: string) => void;
@@ -63,10 +65,21 @@ export function FieldSelect({
       ? [...options, selected]
       : options;
   return (
-    <div className={cn('grid min-w-0 gap-1.5', compact && 'flex items-center gap-2', className)}>
+    <div
+      className={cn(
+        'grid min-w-0',
+        labelSize === 'sm' ? 'gap-2' : 'gap-1.5',
+        compact && 'flex items-center gap-2',
+        className,
+      )}
+    >
       <label
         htmlFor={id}
-        className={cn('text-xs font-medium text-muted-foreground', labelHidden && 'sr-only')}
+        className={cn(
+          'min-w-0 wrap-break-word font-medium',
+          labelSize === 'sm' ? 'text-sm' : 'text-xs text-muted-foreground',
+          labelHidden && 'sr-only',
+        )}
       >
         {label}
       </label>

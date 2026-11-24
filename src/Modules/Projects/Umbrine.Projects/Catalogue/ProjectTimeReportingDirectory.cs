@@ -31,13 +31,49 @@ internal sealed class ProjectTimeReportingDirectory(ProjectsDbContext db)
         Guid reviewerPersonId,
         CancellationToken cancellationToken
     ) =>
-        await db
-            .Projects.Where(project =>
-                project.TimeReportReviewerPersonId == reviewerPersonId
-                || project.TimeReportSubstituteReviewerPersonId == reviewerPersonId
-            )
+        await ReviewedProjects(reviewerPersonId)
             .Select(project => project.Id)
             .OrderBy(id => id)
+            .ToArrayAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<ReviewedProject>> ListReviewedProjectsAsync(
+        Guid reviewerPersonId,
+        CancellationToken cancellationToken
+    ) =>
+        await ReviewedProjects(reviewerPersonId)
+            .OrderBy(project => project.Name)
+            .ThenBy(project => project.Id)
+            .Select(project => new ReviewedProject(project.Id, project.Name))
+            .ToArrayAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<ProjectReviewDesignation>> ListReviewDesignationsAsync(
+        CancellationToken cancellationToken
+    ) =>
+        await db
+            .Projects.Select(project => new ProjectReviewDesignation(
+                project.Id,
+                project.Name,
+                new(
+                    project.TimeReportReviewerPersonId,
+                    project.TimeReportSubstituteReviewerPersonId
+                )
+            ))
+            .ToArrayAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<Guid>> ListAssignedPersonIdsAsync(
+        Guid projectId,
+        DateOnly startsOn,
+        DateOnly endsOn,
+        CancellationToken cancellationToken
+    ) =>
+        await db
+            .Assignments.Where(assignment =>
+                assignment.ProjectId == projectId
+                && assignment.Period.StartsOn <= endsOn
+                && (assignment.Period.EndsOn == null || assignment.Period.EndsOn >= startsOn)
+            )
+            .Select(assignment => assignment.PersonId)
+            .Distinct()
             .ToArrayAsync(cancellationToken);
 
     public async Task<IReadOnlyList<Project>> ListInternalProjectsAsync(
@@ -59,6 +95,12 @@ internal sealed class ProjectTimeReportingDirectory(ProjectsDbContext db)
                 project.TimeReportSubstituteReviewerPersonId
             ))
             .SingleOrDefaultAsync(cancellationToken);
+
+    private IQueryable<ProjectDefinition> ReviewedProjects(Guid reviewerPersonId) =>
+        db.Projects.Where(project =>
+            project.TimeReportReviewerPersonId == reviewerPersonId
+            || project.TimeReportSubstituteReviewerPersonId == reviewerPersonId
+        );
 
     private IQueryable<ProjectDefinition> EligibleProjects(Guid personId, DateOnly workDate)
     {

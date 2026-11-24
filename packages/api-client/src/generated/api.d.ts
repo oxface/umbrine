@@ -5796,6 +5796,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/organizations/{organizationSlug}/time-reporting/reviews/approve': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['ApproveTimeReportingEntries'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/organizations/{organizationSlug}/time-reporting/reviews/{entryId}/approve': {
     parameters: {
       query?: never;
@@ -5892,6 +5908,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/organizations/{organizationSlug}/time-reporting/coverage/review-oversight': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['ListProjectReviewExceptions'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/organizations/{organizationSlug}/time-reporting/coverage/my': {
     parameters: {
       query?: never;
@@ -5916,6 +5948,22 @@ export interface paths {
       cookie?: never;
     };
     get: operations['ListPeopleReportingCoverage'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/time-reporting/coverage/projects': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['GetProjectReportingCoverage'];
     put?: never;
     post?: never;
     delete?: never;
@@ -8135,6 +8183,12 @@ export interface components {
       unavailableCount: number | string;
       hasRoadmap: boolean;
     };
+    MonthEndReportingDeadline: {
+      /** Format: int32 */
+      daysBeforeEnd: number | string;
+      /** Format: time */
+      localTime: string;
+    };
     MyRoadmapWorkspace: {
       personSlug: string;
       displayName: string;
@@ -8713,6 +8767,7 @@ export interface components {
       /** Format: date */
       endsOn: string;
       people: components['schemas']['PagedResultOfPersonReportingCoverage'];
+      deadline?: null | components['schemas']['ReportingDeadline'];
     };
     OrganizationSummary: {
       /** Format: uuid */
@@ -8730,6 +8785,7 @@ export interface components {
       /** Format: date */
       endsOn: string;
       coverage: components['schemas']['ReportingCoverage'];
+      deadline?: null | components['schemas']['ReportingDeadline'];
     };
     PagedResultOfCandidateHistoryEntry: {
       items: components['schemas']['CandidateHistoryEntry'][];
@@ -9028,6 +9084,15 @@ export interface components {
       /** Format: int32 */
       totalCount: number | string;
     };
+    PagedResultOfPersonProjectReportingCoverage: {
+      items: components['schemas']['PersonProjectReportingCoverage'][];
+      /** Format: int32 */
+      pageIndex: number | string;
+      /** Format: int32 */
+      pageSize: number | string;
+      /** Format: int32 */
+      totalCount: number | string;
+    };
     PagedResultOfPersonReportingCoverage: {
       items: components['schemas']['PersonReportingCoverage'][];
       /** Format: int32 */
@@ -9039,6 +9104,15 @@ export interface components {
     };
     PagedResultOfPreparationMaterial: {
       items: components['schemas']['PreparationMaterial'][];
+      /** Format: int32 */
+      pageIndex: number | string;
+      /** Format: int32 */
+      pageSize: number | string;
+      /** Format: int32 */
+      totalCount: number | string;
+    };
+    PagedResultOfProjectReviewExceptionRow: {
+      items: components['schemas']['ProjectReviewExceptionRow'][];
       /** Format: int32 */
       pageIndex: number | string;
       /** Format: int32 */
@@ -9312,6 +9386,12 @@ export interface components {
       displayName: string;
       contactEmail: null | string;
     };
+    PersonProjectReportingCoverage: {
+      /** Format: uuid */
+      personId: string;
+      personName: string;
+      hours: components['schemas']['ProjectReportingHours'];
+    };
     PersonReportingCoverage: {
       /** Format: uuid */
       personId: string;
@@ -9562,6 +9642,53 @@ export interface components {
       customerAccounts: components['schemas']['CustomerAccount'][];
       projects: components['schemas']['Project'][];
     };
+    ProjectReportingCoverage: {
+      projects: components['schemas']['ReportingCoverageProject'][];
+      /** Format: uuid */
+      projectId: null | string;
+      /** Format: date */
+      today: string;
+      /** Format: date */
+      startsOn: string;
+      /** Format: date */
+      endsOn: string;
+      deadline: null | components['schemas']['ReportingDeadline'];
+      totals: components['schemas']['ProjectReportingHours'];
+      people: components['schemas']['PagedResultOfPersonProjectReportingCoverage'];
+    };
+    ProjectReportingHours: {
+      /** Format: double */
+      approvedHours: number | string;
+      /** Format: double */
+      awaitingApprovalHours: number | string;
+      /** Format: double */
+      lateSubmittedHours: number | string;
+    };
+    ProjectReviewExceptionRow: {
+      /** Format: uuid */
+      projectId: string;
+      projectName: string;
+      primaryReviewer: null | string;
+      substituteReviewer: null | string;
+      /** Format: int32 */
+      pendingEntries: number | string;
+      /** Format: date-time */
+      oldestSubmittedAt: null | string;
+      missingReviewer?: boolean;
+    };
+    /** @enum {unknown} */
+    ProjectReviewIssue: 'All' | 'Pending' | 'MissingReviewer' | null;
+    ProjectReviewOversight: {
+      /** Format: date-time */
+      asOf: string;
+      /** Format: int32 */
+      pendingEntries: number | string;
+      /** Format: int32 */
+      projectsWithPendingEntries: number | string;
+      /** Format: int32 */
+      projectsWithoutReviewer: number | string;
+      projects: components['schemas']['PagedResultOfProjectReviewExceptionRow'];
+    };
     ProjectTimeReportReviewer: {
       /** Format: uuid */
       personId: null | string;
@@ -9791,9 +9918,26 @@ export interface components {
       /** Format: double */
       unreportedHours: number | string;
       hasUnmappedAbsence: boolean;
+      deadlineStatus?: null | components['schemas']['ReportingDeadlineStatus'];
     };
     /** @enum {unknown} */
     ReportingCoveragePeriod: 'Week' | 'Month';
+    ReportingCoverageProject: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+    };
+    ReportingDeadline: {
+      /** Format: date-time */
+      dueAt: string;
+      timeZoneId: string;
+    };
+    ReportingDeadlines: {
+      weekly: null | components['schemas']['WeeklyReportingDeadline'];
+      monthEnd: null | components['schemas']['MonthEndReportingDeadline'];
+    };
+    /** @enum {unknown} */
+    ReportingDeadlineStatus: 'Due' | 'Overdue' | 'Complete' | 'CompletedLate' | null;
     ReportingTargetPerson: {
       /** Format: uuid */
       id: string;
@@ -10495,6 +10639,7 @@ export interface components {
       mappings: components['schemas']['AbsenceReportingMapping'][];
       /** Format: int64 */
       expectedVersion: number | string;
+      deadlines?: null | components['schemas']['ReportingDeadlines'];
     };
     SaveWorkingCalendar: {
       timeZoneId: string;
@@ -10782,11 +10927,13 @@ export interface components {
       mappings: components['schemas']['AbsenceReportingMapping'][];
       /** Format: int64 */
       version: number | string;
+      deadlines?: null | components['schemas']['ReportingDeadlines'];
     };
     TimeReportingSettingsWorkspace: {
       settings: components['schemas']['TimeReportingSettings'];
       internalProjects: components['schemas']['TimeReportingProject'][];
       people: components['schemas']['ReportingTargetPerson'][];
+      timeZoneId: string;
     };
     UnlinkPersonAccount: {
       reason: string;
@@ -10804,6 +10951,11 @@ export interface components {
       /** Format: int64 */
       expectedVersion: number | string;
       sharedContext: string;
+    };
+    WeeklyReportingDeadline: {
+      day: components['schemas']['DayOfWeek'];
+      /** Format: time */
+      localTime: string;
     };
     WorkEntryAction: number;
     WorkEntryStatus: number;
@@ -39746,6 +39898,102 @@ export interface operations {
       };
     };
   };
+  ApproveTimeReportingEntries: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['TimeEntryBatch'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TimeEntry'][];
+        };
+      };
+      /** @description Temporary Redirect */
+      307: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
   ApproveTimeReportingEntry: {
     parameters: {
       query?: never;
@@ -40203,6 +40451,84 @@ export interface operations {
       };
     };
   };
+  ListProjectReviewExceptions: {
+    parameters: {
+      query?: {
+        issue?: components['schemas']['ProjectReviewIssue'];
+        PageIndex?: number | string;
+        PageSize?: number | string;
+      };
+      header?: never;
+      path: {
+        organizationSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ProjectReviewOversight'];
+        };
+      };
+      /** @description Temporary Redirect */
+      307: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
   GetMyReportingCoverage: {
     parameters: {
       query: {
@@ -40332,6 +40658,95 @@ export interface operations {
       };
       /** @description Forbidden */
       403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  GetProjectReportingCoverage: {
+    parameters: {
+      query: {
+        projectId?: string;
+        period: components['schemas']['ReportingCoveragePeriod'];
+        date?: string;
+        PageIndex?: number | string;
+        PageSize?: number | string;
+      };
+      header?: never;
+      path: {
+        organizationSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ProjectReportingCoverage'];
+        };
+      };
+      /** @description Temporary Redirect */
+      307: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
         headers: {
           [name: string]: unknown;
         };

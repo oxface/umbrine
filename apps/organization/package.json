@@ -18,6 +18,7 @@
     "@umbrine/app-shell": "workspace:*",
     "@umbrine/auth": "workspace:*",
     "@umbrine/i18n": "workspace:*",
+    "@umbrine/time-reporting-work": "workspace:*",
     "@umbrine/ui": "workspace:*",
     "lucide-react": "1.62.0",
     "react": "19.3.1",

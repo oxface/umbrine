@@ -645,6 +645,9 @@ importers:
       '@umbrine/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
+      '@umbrine/time-reporting-work':
+        specifier: workspace:*
+        version: link:../../packages/time-reporting-work
       '@umbrine/ui':
         specifier: workspace:*
         version: link:../../packages/ui

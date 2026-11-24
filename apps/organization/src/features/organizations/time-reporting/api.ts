@@ -20,6 +20,10 @@ export const reportingSettingsApi = {
     }),
 };
 
+export function reportingSettingsKey(userId: string, organizationSlug: string) {
+  return ['time-reporting-settings', userId, organizationSlug] as const;
+}
+
 export function reportingCoverageKey(userId: string, organizationSlug: string) {
   return ['people-reporting-coverage', userId, organizationSlug] as const;
 }

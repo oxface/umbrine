@@ -71,6 +71,11 @@ export const timeReportingApi = {
       params: { path: { organizationSlug, entryId } },
       body: { expectedVersion },
     }),
+  approveEntries: (organizationSlug: string, entries: EntryVersion[]) =>
+    client.POST('/api/organizations/{organizationSlug}/time-reporting/reviews/approve', {
+      params: { path: { organizationSlug } },
+      body: { entries },
+    }),
   returnEntry: (
     organizationSlug: string,
     { entryId, expectedVersion }: EntryVersion,

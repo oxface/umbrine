@@ -33,7 +33,7 @@ internal static partial class TimeReportingEndpoints
         MapCoverage(time);
         MapSettings(time, writes);
         MapOwnWrites(writes.MapGroup("/months/{month}"));
-        MapReviewWrites(writes.MapGroup("/reviews/{entryId:guid}"));
+        MapReviewWrites(writes.MapGroup("/reviews"));
     }
 
     private static void MapReads(RouteGroupBuilder time)
@@ -174,6 +174,18 @@ internal static partial class TimeReportingEndpoints
                 "/approve",
                 (
                     string organizationSlug,
+                    TimeEntryBatch request,
+                    ITimeReporting service,
+                    CancellationToken cancellationToken
+                ) => service.ApproveEntriesAsync(request, cancellationToken)
+            )
+            .WithName("ApproveTimeReportingEntries")
+            .Produces(StatusCodes.Status307TemporaryRedirect);
+        review
+            .MapPost(
+                "/{entryId:guid}/approve",
+                (
+                    string organizationSlug,
                     Guid entryId,
                     ApproveTimeEntry request,
                     ITimeReporting service,
@@ -184,7 +196,7 @@ internal static partial class TimeReportingEndpoints
             .Produces(StatusCodes.Status307TemporaryRedirect);
         review
             .MapPost(
-                "/return",
+                "/{entryId:guid}/return",
                 (
                     string organizationSlug,
                     Guid entryId,

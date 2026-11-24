@@ -187,8 +187,8 @@ export function MyTimeEntries({
                   selection={{
                     ids: selected,
                     busy: selectionMutation.isPending,
-                    today: period.today,
-                    month: period.month,
+                    isSelectable: (entry) =>
+                      Boolean(entrySelectionAction(entry, period.today, period.month)),
                     toggle: changeSelection,
                   }}
                   onOpen={(item) => {

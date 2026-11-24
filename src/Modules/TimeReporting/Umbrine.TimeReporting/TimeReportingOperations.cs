@@ -16,6 +16,7 @@ internal sealed partial class TimeReportingOperations(
     IOrganizationAccess organizations,
     IBusinessPermissions permissions,
     AbsenceReporting absenceReporting,
+    IAbsenceReportingSource absenceSource,
     IActorContextAccessor actors,
     TimeProvider clock
 ) : ITimeReporting, ITimeReportingCoverage
@@ -32,7 +33,8 @@ internal sealed partial class TimeReportingOperations(
     )
     {
         var calendar = await organizations.GetWorkingCalendarAsync(cancellationToken);
-        var today = TodayIn(calendar);
+        var now = clock.GetUtcNow();
+        var today = TodayIn(calendar, now);
         var period = month is { } requested
             ? ReadMonth(requested)
             : ReportingMonth.Containing(today);
@@ -49,11 +51,14 @@ internal sealed partial class TimeReportingOperations(
             .Where(entry => entry.PersonId == person.Id && entry.MonthStart == period.FirstDate)
             .Include(entry => entry.History)
             .ToArrayAsync(cancellationToken);
+        var settings = await ReadReportingSettingsAsync(cancellationToken);
         var absence = await absenceReporting.ProjectAsync(
             [person],
             ReportingDateRange.For(ReportingCoveragePeriod.Month, period.FirstDate),
             today,
+            now,
             calendar,
+            settings,
             cancellationToken
         );
         var combined = entries
@@ -103,13 +108,17 @@ internal sealed partial class TimeReportingOperations(
         ?? throw new TimeReportingLinkRequiredException();
 
     private async Task<DateOnly> GetTodayAsync(CancellationToken cancellationToken) =>
-        TodayIn(await organizations.GetWorkingCalendarAsync(cancellationToken));
+        TodayIn(await organizations.GetWorkingCalendarAsync(cancellationToken), clock.GetUtcNow());
 
-    private DateOnly TodayIn(WorkingCalendar calendar) =>
+    private async Task<OrganizationReportingSettings> ReadReportingSettingsAsync(
+        CancellationToken cancellationToken
+    ) =>
+        await db.Settings.AsNoTracking().SingleOrDefaultAsync(cancellationToken)
+        ?? new OrganizationReportingSettings(db.OrganizationId);
+
+    private static DateOnly TodayIn(WorkingCalendar calendar, DateTimeOffset now) =>
         DateOnly.FromDateTime(
-            TimeZoneInfo
-                .ConvertTimeBySystemTimeZoneId(clock.GetUtcNow(), calendar.TimeZoneId)
-                .DateTime
+            TimeZoneInfo.ConvertTimeBySystemTimeZoneId(now, calendar.TimeZoneId).DateTime
         );
 
     private ReportingActor CurrentActor() => new(UserId, clock.GetUtcNow());

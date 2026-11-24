@@ -1,16 +1,28 @@
 import {
   TimeEntryFilters,
   TimeEntryList,
+  entryStatuses,
+  entryVersion,
+  useApproveTimeEntries,
   useTimeEntryFilters,
+  type EntryVersion,
   type ReportingPeriodDates,
   type TimeEntry,
 } from '@umbrine/time-reporting-work';
 import { useState } from 'react';
 import { ApiError } from '@umbrine/api-client';
 import { useTranslation } from '@umbrine/i18n';
+import { Button } from '@umbrine/ui/components/button';
 import { Card, CardContent, CardHeader } from '@umbrine/ui/components/card';
+import { Checkbox } from '@umbrine/ui/components/checkbox';
+import { CollectionToolbar } from '@umbrine/ui/components/collection-toolbar';
+import { ErrorMessage } from '@umbrine/ui/components/error-message';
+import { FieldSelect } from '@umbrine/ui/components/field-select';
 import { QueryContent } from '@umbrine/ui/components/query-content';
+import { useUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
 import { ReviewTimeEntry } from './ReviewTimeEntry';
+
+type ReviewStatusFilter = 'all' | 'submitted' | 'approved';
 
 export function ProjectReviewEntries({
   organizationSlug,
@@ -21,58 +33,179 @@ export function ProjectReviewEntries({
 }) {
   const { t } = useTranslation('timeReporting');
   const filters = useTimeEntryFilters({ organizationSlug, period, own: false });
+  const approve = useApproveTimeEntries(organizationSlug);
+  const [status, setStatus] = useState<ReviewStatusFilter>('all');
+  const [openEntry, setOpenEntry] = useState<TimeEntry>();
+  const [selected, setSelected] = useState(new Map<string, EntryVersion>());
+  const [outcome, setOutcome] = useState<'approvalSucceeded' | 'returnSucceeded'>();
+  const [approvedCount, setApprovedCount] = useState(0);
+  useUnsavedChanges(approve.isPending);
+
   const readError = filters.result.error;
   const canViewSelection = !(
     readError instanceof ApiError && [401, 403, 404].includes(readError.status)
   );
-  const [selected, setSelected] = useState<TimeEntry>();
-  const [outcome, setOutcome] = useState<'approvalSucceeded' | 'returnSucceeded'>();
+  const entries = (filters.result.data?.entries ?? []).filter(
+    (entry) => status === 'all' || entry.status === entryStatuses[status],
+  );
+  const submitted = entries.filter((entry) => entry.status === entryStatuses.submitted);
+  const selection = submitted.flatMap((entry) => selected.get(entry.id) ?? []);
+  const disabled = approve.isPending;
+
+  function clearSelection() {
+    setSelected(new Map());
+    approve.reset();
+  }
+
+  function toggleEntry(entryId: string, checked: boolean) {
+    approve.reset();
+    const entry = submitted.find((item) => item.id === entryId);
+    if (!entry) return;
+
+    setSelected((current) => {
+      const next = new Map(current);
+      if (checked) next.set(entryId, entryVersion(entry));
+      else next.delete(entryId);
+
+      return next;
+    });
+  }
+
+  function approveSelection() {
+    setOutcome(undefined);
+    setApprovedCount(0);
+    approve.mutate(selection, {
+      onSuccess: (approved) => {
+        setSelected(new Map());
+        setApprovedCount(approved.length);
+      },
+      onError: (error) => {
+        if (error instanceof ApiError && [404, 409, 422].includes(error.status))
+          setSelected(new Map());
+      },
+    });
+  }
 
   return (
     <Card size="sm" className="gap-3">
       <CardHeader>
-        <h2 className="m-0 text-base font-semibold">{t(($) => $.reviewList)}</h2>
-      </CardHeader>
-      <CardContent className="space-y-2">
-        {outcome && (
-          <p className="m-0 text-sm text-muted-foreground" role="status">
-            {t(($) => $[outcome])}
-          </p>
-        )}
-        <TimeEntryFilters filters={filters} />
-        <QueryContent state={filters.result} loading={t(($) => $.reviewersLoading)}>
-          {({ entries, unfiltered }) => (
-            <>
-              {entries.length > 0 ? (
-                <TimeEntryList
-                  entries={entries}
-                  onOpen={(entry) => {
-                    setOutcome(undefined);
-                    setSelected(entry);
+        <CollectionToolbar className="justify-between">
+          <h2 className="m-0 text-base font-semibold">{t(($) => $.reviewList)}</h2>
+          {submitted.length > 0 && (
+            <div className="flex flex-wrap items-center gap-3">
+              <label className="flex items-center gap-2 text-sm">
+                <Checkbox
+                  checked={selection.length === submitted.length}
+                  indeterminate={selection.length > 0 && selection.length < submitted.length}
+                  disabled={disabled}
+                  onCheckedChange={(checked) => {
+                    approve.reset();
+                    setSelected(
+                      new Map(
+                        checked
+                          ? submitted.map((entry) => [
+                              entry.id,
+                              selected.get(entry.id) ?? entryVersion(entry),
+                            ])
+                          : [],
+                      ),
+                    );
                   }}
                 />
-              ) : (
-                <p className="m-0 text-sm text-muted-foreground">
-                  {t(
-                    ($) =>
-                      $[
-                        unfiltered.length || filters.span !== 'month'
-                          ? 'noMatchingEntries'
-                          : 'noReviews'
-                      ],
-                  )}
-                </p>
-              )}
-            </>
+                {t(($) => $.selectSubmittedInView)}
+              </label>
+              <Button
+                size="sm"
+                disabled={disabled || selection.length === 0}
+                onClick={approveSelection}
+              >
+                {t(($) => $.approveSelection, { count: selection.length })}
+              </Button>
+            </div>
           )}
+        </CollectionToolbar>
+      </CardHeader>
+      <CardContent className="grid gap-2">
+        {(outcome || approvedCount > 0) && (
+          <p className="m-0 text-sm text-muted-foreground" role="status">
+            {outcome
+              ? t(($) => $[outcome])
+              : t(($) => $.batchApprovalSucceeded, { count: approvedCount })}
+          </p>
+        )}
+        <ErrorMessage error={approve.error} />
+        <TimeEntryFilters
+          filters={filters}
+          disabled={disabled}
+          onChange={clearSelection}
+          additionalFilter={{
+            active: status !== 'all',
+            clear: () => setStatus('all'),
+            content: (
+              <FieldSelect
+                label={t(($) => $.status)}
+                className="flex-[1_1_12rem] gap-1 lg:flex-[0_1_12rem] [&_[data-slot=input-group]]:h-9 [&_[data-slot=input-group-control]]:h-full"
+                value={status}
+                options={[
+                  { value: 'all', label: t(($) => $.allReviewStatuses) },
+                  { value: 'submitted', label: t(($) => $.awaitingApproval) },
+                  { value: 'approved', label: t(($) => $.approved) },
+                ]}
+                onChange={(value) => {
+                  if (value !== 'all' && value !== 'submitted' && value !== 'approved') return;
+                  setStatus(value);
+                  clearSelection();
+                }}
+                disabled={disabled}
+              />
+            ),
+          }}
+        />
+        <QueryContent state={filters.result} loading={t(($) => $.reviewersLoading)}>
+          {({ unfiltered }) =>
+            entries.length > 0 ? (
+              <TimeEntryList
+                entries={entries}
+                showPerson
+                selection={{
+                  ids: new Set(selection.map((entry) => entry.entryId)),
+                  busy: disabled,
+                  isSelectable: (entry) => entry.status === entryStatuses.submitted,
+                  toggle: toggleEntry,
+                }}
+                onOpen={(entry) => {
+                  if (disabled) return;
+                  setOutcome(undefined);
+                  setApprovedCount(0);
+                  setOpenEntry(entry);
+                }}
+              />
+            ) : (
+              <p className="m-0 text-sm text-muted-foreground">
+                {t(
+                  ($) =>
+                    $[
+                      unfiltered.length || filters.span !== 'month' || status !== 'all'
+                        ? 'noMatchingEntries'
+                        : 'noReviews'
+                    ],
+                )}
+              </p>
+            )
+          }
         </QueryContent>
-        {selected && canViewSelection && (
+        {openEntry && canViewSelection && (
           <ReviewTimeEntry
             organizationSlug={organizationSlug}
-            entry={selected}
-            onClose={() => setSelected(undefined)}
+            entry={openEntry}
+            onClose={() => setOpenEntry(undefined)}
             onReviewed={(action) => {
-              setSelected(undefined);
+              setOpenEntry(undefined);
+              setSelected((current) => {
+                const next = new Map(current);
+                next.delete(openEntry.id);
+                return next;
+              });
               setOutcome(action === 'approve' ? 'approvalSucceeded' : 'returnSucceeded');
             }}
           />

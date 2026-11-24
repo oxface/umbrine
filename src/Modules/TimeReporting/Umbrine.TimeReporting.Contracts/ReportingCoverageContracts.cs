@@ -17,13 +17,15 @@ public sealed record ReportingCoverage(
     decimal AcceptedAbsenceHours,
     decimal PendingLeaveHours,
     decimal UnreportedHours,
-    bool HasUnmappedAbsence
+    bool HasUnmappedAbsence,
+    ReportingDeadlineStatus? DeadlineStatus = null
 );
 
 public sealed record OwnReportingCoverage(
     DateOnly StartsOn,
     DateOnly EndsOn,
-    ReportingCoverage Coverage
+    ReportingCoverage Coverage,
+    ReportingDeadline? Deadline = null
 );
 
 public sealed record PersonReportingCoverage(
@@ -36,10 +38,11 @@ public sealed record OrganizationReportingCoverage(
     DateOnly Today,
     DateOnly StartsOn,
     DateOnly EndsOn,
-    PagedResult<PersonReportingCoverage> People
+    PagedResult<PersonReportingCoverage> People,
+    ReportingDeadline? Deadline = null
 );
 
-/// <summary>Reads all-project reporting coverage for one week or month in the current organization.</summary>
+/// <summary>Reads reporting coverage and project review oversight in the current organization.</summary>
 public interface ITimeReportingCoverage
 {
     /// <summary>Reads the linked person's coverage, using the organization's business date by default.</summary>
@@ -53,6 +56,25 @@ public interface ITimeReportingCoverage
     Task<OrganizationReportingCoverage> ListPeopleAsync(
         ReportingCoveragePeriod period,
         DateOnly? anchorDate,
+        PageRequest page,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Reads participation and submitted hours for a project the caller is designated to review.</summary>
+    /// <remarks>Defaults to the first reviewed project. An explicit out-of-scope project is not found.
+    /// Project coverage contains no employee capacity, drafts, or Personnel absence data.</remarks>
+    Task<ProjectReportingCoverage> GetProjectAsync(
+        Guid? projectId,
+        ReportingCoveragePeriod period,
+        DateOnly? anchorDate,
+        PageRequest page,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Lists outstanding submissions and projects without an available reviewer for an authorized coverage coordinator.</summary>
+    /// <remarks>Reviews all pending reporting periods. The response includes aggregate counts and reviewer names.</remarks>
+    Task<ProjectReviewOversight> ListProjectReviewExceptionsAsync(
+        ProjectReviewIssue issue,
         PageRequest page,
         CancellationToken cancellationToken
     );

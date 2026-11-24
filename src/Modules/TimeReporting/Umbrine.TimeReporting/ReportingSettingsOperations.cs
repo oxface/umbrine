@@ -11,6 +11,7 @@ namespace Umbrine.TimeReporting;
 internal sealed class ReportingSettingsOperations(
     TimeReportingDbContext db,
     IBusinessPermissions permissions,
+    IOrganizationAccess organizations,
     IPersonnelDirectory personnel,
     IProjectTimeReportingDirectory projects
 ) : ITimeReportingSettings
@@ -23,6 +24,7 @@ internal sealed class ReportingSettingsOperations(
             ?? new OrganizationReportingSettings(db.OrganizationId);
         var internalProjects = await projects.ListInternalProjectsAsync(cancellationToken);
         var people = await personnel.ListAsync(cancellationToken);
+        var calendar = await organizations.GetWorkingCalendarAsync(cancellationToken);
 
         return new(
             settings.ToSettings(),
@@ -40,7 +42,8 @@ internal sealed class ReportingSettingsOperations(
                 .ToArray(),
             people
                 .Select(person => new ReportingTargetPerson(person.Id, person.DisplayName))
-                .ToArray()
+                .ToArray(),
+            calendar.TimeZoneId
         );
     }
 
@@ -60,7 +63,7 @@ internal sealed class ReportingSettingsOperations(
         }
 
         await ValidateDirectoryReferencesAsync(policy, cancellationToken);
-        settings.Replace(policy, request.ExpectedVersion);
+        settings.Replace(policy, request.Deadlines, request.ExpectedVersion);
 
         try
         {

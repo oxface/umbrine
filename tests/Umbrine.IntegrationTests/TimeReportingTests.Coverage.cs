@@ -61,18 +61,28 @@ public sealed partial class TimeReportingTests
             Token
         );
         var monday = new DateOnly(2026, 9, 28);
-        await admin
-            .GetRequiredService<IProjectAssignments>()
-            .CreateAssignmentAsync(
-                atlas.Id,
-                new(employeePerson.Id, "Developer", monday, null),
-                Token
-            );
+        var assignments = admin.GetRequiredService<IProjectAssignments>();
+        await assignments.CreateAssignmentAsync(
+            atlas.Id,
+            new(employeePerson.Id, "Developer", monday, null),
+            Token
+        );
+        await assignments.CreateAssignmentAsync(
+            atlas.Id,
+            new(reviewerPerson.Id, "Coordinator", monday, null),
+            Token
+        );
 
         await ReadAsync<TimeReportingSettings>(
             await employeeClient.PutAsJsonAsync(
                 $"{root}/settings",
-                new SaveTimeReportingSettings(40, [new(employeePerson.Id, 20)], [], 0),
+                new SaveTimeReportingSettings(
+                    40,
+                    [new(employeePerson.Id, 20)],
+                    [],
+                    0,
+                    new(new(DayOfWeek.Friday, new(12, 0)), new(3, new(16, 30)))
+                ),
                 Token
             )
         );
@@ -91,7 +101,7 @@ public sealed partial class TimeReportingTests
         var september = $"{root}/months/2026-09-01";
         var october = $"{root}/months/2026-10-01";
         var septemberWork = await CreateDraftAsync(september, monday.AddDays(1), 6);
-        await SubmitAsync(september, septemberWork);
+        var septemberSubmitted = await SubmitAsync(september, septemberWork);
         var octoberWork = await CreateDraftAsync(october, monday.AddDays(4), 3);
         var octoberSubmitted = await SubmitAsync(october, octoberWork);
         await ReadAsync<TimeEntry>(
@@ -122,6 +132,8 @@ public sealed partial class TimeReportingTests
         Assert.Equal(16, own.Coverage.ExpectedHours);
         Assert.Equal(9, own.Coverage.SubmittedWorkHours);
         Assert.Equal(7, own.Coverage.UnreportedHours);
+        Assert.Equal(ReportingDeadlineStatus.Overdue, own.Coverage.DeadlineStatus);
+        Assert.Equal(new DateTimeOffset(2026, 10, 2, 12, 0, 0, TimeSpan.Zero), own.Deadline!.DueAt);
 
         var month = await employeeClient.GetFromJsonAsync<OwnReportingCoverage>(
             $"{root}/coverage/my?period=Month&date=2026-09-29",
@@ -131,6 +143,10 @@ public sealed partial class TimeReportingTests
         Assert.Equal(new DateOnly(2026, 9, 30), month.EndsOn);
         Assert.Equal(84, month.Coverage.ExpectedHours);
         Assert.Equal(6, month.Coverage.SubmittedWorkHours);
+        Assert.Equal(
+            new DateTimeOffset(2026, 9, 27, 16, 30, 0, TimeSpan.Zero),
+            month.Deadline!.DueAt
+        );
 
         using var viewerDenied = await reviewerClient.GetAsync(
             $"{root}/coverage/people?{week}",
@@ -182,6 +198,142 @@ public sealed partial class TimeReportingTests
         );
         Assert.Equal(13, confirmedEstimate!.Coverage.SubmittedWorkHours);
         Assert.Equal(0, confirmedEstimate.Coverage.SubmittedProvisionalHours);
+
+        var lateDraft = await CreateDraftAsync(october, monday.AddDays(4), 3);
+        var late = await SubmitAsync(october, lateDraft);
+        var completed = await employeeClient.GetFromJsonAsync<OwnReportingCoverage>(
+            $"{root}/coverage/my?{week}",
+            Token
+        );
+        Assert.Equal(WorkEntryStatus.Submitted, late.Status);
+        Assert.Equal(0, completed!.Coverage.UnreportedHours);
+        Assert.Equal(ReportingDeadlineStatus.CompletedLate, completed.Coverage.DeadlineStatus);
+        var octoberReport = await employeeClient.GetFromJsonAsync<TimeReportingMonth>(
+            october,
+            Token
+        );
+        Assert.Contains(
+            octoberReport!.Entries,
+            entry => entry.Id == octoberSubmitted.Id && entry.Status == WorkEntryStatus.Approved
+        );
+
+        var boreal = await SubmitOtherProjectAsync("Boreal", reviewerPerson.Id);
+        var cygnus = await SubmitOtherProjectAsync("Cygnus", employeePerson.Id);
+        var projectCoveragePath = $"{root}/coverage/projects?projectId={atlas.Id}&{week}";
+        var atlasCoverage = await ReadAsync<ProjectReportingCoverage>(
+            await reviewerClient.GetAsync(projectCoveragePath, Token)
+        );
+        Assert.Equal(
+            new[] { atlas.Id, boreal.ProjectId },
+            atlasCoverage.Projects.Select(project => project.Id)
+        );
+        Assert.Equal(own.Deadline, atlasCoverage.Deadline);
+        Assert.Equal(new ProjectReportingHours(3, 13, 16), atlasCoverage.Totals);
+        Assert.Equal(
+            atlasCoverage.Totals,
+            Assert
+                .Single(atlasCoverage.People.Items, row => row.PersonId == employeePerson.Id)
+                .Hours
+        );
+        Assert.Equal(
+            new ProjectReportingHours(0, 0, 0),
+            Assert
+                .Single(atlasCoverage.People.Items, row => row.PersonId == reviewerPerson.Id)
+                .Hours
+        );
+        using var otherProjectCoverage = await reviewerClient.GetAsync(
+            $"{root}/coverage/projects?projectId={cygnus.ProjectId}&{week}",
+            Token
+        );
+        Assert.Equal(HttpStatusCode.NotFound, otherProjectCoverage.StatusCode);
+
+        var approvePath = $"{root}/reviews/approve";
+        var selected = new TimeEntryVersion(septemberSubmitted.Id, septemberSubmitted.Version);
+        using var unauthorizedBatch = await reviewerClient.PostAsJsonAsync(
+            approvePath,
+            new TimeEntryBatch([selected, new(cygnus.Id, cygnus.Version)]),
+            Token
+        );
+        Assert.Equal(HttpStatusCode.NotFound, unauthorizedBatch.StatusCode);
+        using var staleBatch = await reviewerClient.PostAsJsonAsync(
+            approvePath,
+            new TimeEntryBatch([selected, new(boreal.Id, boreal.Version - 1)]),
+            Token
+        );
+        Assert.Equal(HttpStatusCode.Conflict, staleBatch.StatusCode);
+        using var invalidBatch = await reviewerClient.PostAsJsonAsync(
+            approvePath,
+            new TimeEntryBatch([selected, selected]),
+            Token
+        );
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, invalidBatch.StatusCode);
+        var afterRefusal = await ReadAsync<ProjectReportingCoverage>(
+            await reviewerClient.GetAsync(projectCoveragePath, Token)
+        );
+        Assert.Equal(atlasCoverage.Totals, afterRefusal.Totals);
+
+        var approved = await ReadAsync<TimeEntry[]>(
+            await reviewerClient.PostAsJsonAsync(
+                approvePath,
+                new TimeEntryBatch([selected, new(boreal.Id, boreal.Version)]),
+                Token
+            )
+        );
+        Assert.Equal(
+            new[] { atlas.Id, boreal.ProjectId },
+            approved.Select(entry => entry.ProjectId)
+        );
+        Assert.All(
+            approved,
+            entry =>
+            {
+                Assert.Equal(WorkEntryStatus.Approved, entry.Status);
+                Assert.Equal(
+                    reviewer.Id,
+                    Assert
+                        .Single(entry.History, item => item.Action == WorkEntryAction.Approved)
+                        .ActorUserId
+                );
+            }
+        );
+        var refreshed = await ReadAsync<ProjectReportingCoverage>(
+            await reviewerClient.GetAsync(projectCoveragePath, Token)
+        );
+        Assert.Equal(new ProjectReportingHours(9, 7, 16), refreshed.Totals);
+
+        async Task<TimeEntry> SubmitOtherProjectAsync(string name, Guid reviewerPersonId)
+        {
+            var project = await catalogue.CreateProjectAsync(new(name, null), Token);
+            var reportingArticle = await catalogue.AddArticleAsync(
+                project.Id,
+                new("Development"),
+                Token
+            );
+            await catalogue.ConfigureTimeReportReviewerAsync(
+                project.Id,
+                new(reviewerPersonId, null),
+                Token
+            );
+            await assignments.CreateAssignmentAsync(
+                project.Id,
+                new(employeePerson.Id, "Developer", monday, null),
+                Token
+            );
+            var draft = await ReadAsync<TimeEntry>(
+                await employeeClient.PostAsJsonAsync(
+                    $"{october}/entries",
+                    new CreateTimeEntry(
+                        monday.AddDays(4),
+                        project.Id,
+                        reportingArticle.Id,
+                        2,
+                        false
+                    ),
+                    Token
+                )
+            );
+            return await SubmitAsync(october, draft);
+        }
 
         async Task GrantReportingPermissionAsync(Guid userId, string permission) =>
             await ReadAsync<BusinessPermissionGrant>(

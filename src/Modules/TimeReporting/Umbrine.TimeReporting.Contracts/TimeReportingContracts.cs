@@ -136,6 +136,13 @@ public interface ITimeReporting
         CancellationToken cancellationToken
     );
 
+    /// <summary>Atomically approves selected submitted revisions across the caller's designated projects.</summary>
+    /// <remarks>Every entry must still be in scope and at its expected version.</remarks>
+    Task<IReadOnlyList<TimeEntry>> ApproveEntriesAsync(
+        TimeEntryBatch request,
+        CancellationToken cancellationToken
+    );
+
     /// <summary>Returns the expected submitted or approved version, preserving the prior review and reason.</summary>
     Task<TimeEntry> ReturnEntryAsync(
         Guid entryId,

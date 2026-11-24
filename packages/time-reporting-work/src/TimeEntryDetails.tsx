@@ -16,7 +16,7 @@ export function TimeEntryDetails({
   const absence = entry.absenceSource;
 
   return (
-    <>
+    <div className="grid gap-3">
       <dl className="m-0 grid grid-cols-[minmax(5.5rem,max-content)_minmax(0,1fr)] items-baseline gap-x-4 gap-y-1.5 text-sm">
         {showPerson && (
           <>
@@ -52,6 +52,6 @@ export function TimeEntryDetails({
       ) : (
         <TimeEntryHistory entry={entry} />
       )}
-    </>
+    </div>
   );
 }

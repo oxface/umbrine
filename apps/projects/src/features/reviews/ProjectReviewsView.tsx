@@ -1,7 +1,13 @@
 import { useTranslation } from '@umbrine/i18n';
-import { ReportingMonthPicker, useReportingMonth } from '@umbrine/time-reporting-work';
+import {
+  ReportingMonthPicker,
+  useReportingMonth,
+  workDateInReportingMonth,
+} from '@umbrine/time-reporting-work';
 import { PageLayout } from '@umbrine/ui/components/page-layout';
 import { QueryContent } from '@umbrine/ui/components/query-content';
+import { RecordTabs } from '@umbrine/ui/components/record-tabs';
+import { ProjectCoveragePanel } from './ProjectCoveragePanel';
 import { ProjectReviewEntries } from './ProjectReviewEntries';
 
 export function ProjectReviewsView({
@@ -31,14 +37,37 @@ export function ProjectReviewsView({
 
           const month = requestedMonth ?? period.month;
           return (
-            <>
-              <ReportingMonthPicker month={month} onMonthChange={onMonthChange} />
-              <ProjectReviewEntries
-                key={month}
-                organizationSlug={organizationSlug}
-                period={{ month, today: period.today }}
-              />
-            </>
+            <RecordTabs
+              label={t(($) => $.reviews)}
+              items={[
+                {
+                  value: 'entries',
+                  label: t(($) => $.reviewEntriesTab),
+                  content: (
+                    <div className="grid gap-4">
+                      <div>
+                        <ReportingMonthPicker month={month} onMonthChange={onMonthChange} />
+                      </div>
+                      <ProjectReviewEntries
+                        key={month}
+                        organizationSlug={organizationSlug}
+                        period={{ month, today: period.today }}
+                      />
+                    </div>
+                  ),
+                },
+                {
+                  value: 'coverage',
+                  label: t(($) => $.projectCoverage),
+                  content: (
+                    <ProjectCoveragePanel
+                      organizationSlug={organizationSlug}
+                      initialDate={workDateInReportingMonth(month, period.today)}
+                    />
+                  ),
+                },
+              ]}
+            />
           );
         }}
       </QueryContent>

@@ -1,6 +1,8 @@
 import { useId } from 'react';
 import {
   formatWorkDate,
+  ReportingDeadlineBadge,
+  ReportingDeadlineTime,
   useReportingCoverage,
   type ReportingCoveragePeriod,
 } from '@umbrine/time-reporting-work';
@@ -24,7 +26,7 @@ export function MyReportingCoverage({
   return (
     <section aria-labelledby={id} className="space-y-2 border-b border-border pb-3">
       <QueryContent state={query} loading={t(($) => $.coverageLoading)}>
-        {({ startsOn, endsOn, coverage }) => {
+        {({ startsOn, endsOn, coverage, deadline }) => {
           const totals = [
             { label: 'expectedHours', value: coverage.expectedHours },
             { label: 'submittedWorkHours', value: coverage.submittedWorkHours },
@@ -47,6 +49,14 @@ export function MyReportingCoverage({
                   {' · '}
                   {t(($) => $.allProjects)}
                 </p>
+                {deadline && (
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                    <ReportingDeadlineTime deadline={deadline} />
+                    {coverage.deadlineStatus && (
+                      <ReportingDeadlineBadge status={coverage.deadlineStatus} />
+                    )}
+                  </div>
+                )}
               </div>
               <dl className="m-0 grid grid-cols-2 gap-x-3 gap-y-2 rounded-lg bg-muted/50 px-3 py-2 text-sm sm:grid-cols-5">
                 {totals.map(({ label, value }) => (

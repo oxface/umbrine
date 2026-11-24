@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useAccount } from '@umbrine/auth';
+import { ReportingDeadlineTime } from '@umbrine/time-reporting-work';
 import { useLocale, useTranslation } from '@umbrine/i18n';
 import { Card, CardContent } from '@umbrine/ui/components/card';
 import { CollectionPagination } from '@umbrine/ui/components/collection-pagination';
@@ -42,6 +43,7 @@ export function ReportingCoveragePanel({ organizationSlug }: { organizationSlug:
         <CollectionToolbar className="items-end gap-3">
           <FieldSelect
             label={t(($) => $.timeSpan)}
+            labelSize="sm"
             value={period}
             options={[
               { value: 'Month', label: t(($) => $.month) },
@@ -66,16 +68,16 @@ export function ReportingCoveragePanel({ organizationSlug }: { organizationSlug:
           />
         </CollectionToolbar>
         <QueryContent state={coverageQuery} loading={t(($) => $.coverageLoading)}>
-          {({ startsOn, endsOn, people }) => (
+          {({ startsOn, endsOn, people, deadline }) => (
             <>
-              <p className="m-0 text-xs text-muted-foreground">
-                {t(($) => $.datesInView, {
-                  start: formatDay(startsOn),
-                  end: formatDay(endsOn),
-                })}
-              </p>
+              <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                <p className="m-0">
+                  {t(($) => $.datesInView, { start: formatDay(startsOn), end: formatDay(endsOn) })}
+                </p>
+                {deadline && <ReportingDeadlineTime deadline={deadline} />}
+              </div>
               {people.items.length > 0 ? (
-                <ReportingCoverageTable people={people.items} />
+                <ReportingCoverageTable people={people.items} showDeadline={Boolean(deadline)} />
               ) : (
                 <p className="m-0 text-sm text-muted-foreground">{t(($) => $.coverageNoPeople)}</p>
               )}

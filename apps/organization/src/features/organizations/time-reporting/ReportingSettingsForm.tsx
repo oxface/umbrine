@@ -2,9 +2,10 @@ import { useForm, useSelector } from '@tanstack/react-form';
 import { SaveIcon, Trash2Icon } from 'lucide-react';
 import { useLayoutEffect } from 'react';
 import { ApiError } from '@umbrine/api-client';
-import { useTranslation } from '@umbrine/i18n';
+import { useLocale, useTranslation } from '@umbrine/i18n';
 import { Button } from '@umbrine/ui/components/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@umbrine/ui/components/card';
+import { Checkbox } from '@umbrine/ui/components/checkbox';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
 import { FieldSelect } from '@umbrine/ui/components/field-select';
 import { FormTextField } from '@umbrine/ui/components/form-text-field';
@@ -15,8 +16,16 @@ import type { ReportingSettings, ReportingSettingsWorkspace } from './api';
 import type { useReportingSettings } from './useReportingSettings';
 
 function formValues(settings: ReportingSettings) {
+  const deadlines = settings.deadlines;
   return {
     version: settings.version,
+    deadlines: {
+      weeklyDay: deadlines?.weekly ? String(deadlines.weekly.day) : '',
+      weeklyTime: deadlines?.weekly?.localTime.slice(0, 5) ?? '12:00',
+      monthEndEnabled: Boolean(deadlines?.monthEnd),
+      monthEndOffset: String(deadlines?.monthEnd?.daysBeforeEnd ?? 0),
+      monthEndTime: deadlines?.monthEnd?.localTime.slice(0, 5) ?? '12:00',
+    },
     defaultWeeklyHours: String(settings.defaultWeeklyHours),
     personalTargets: settings.personalTargets.map((target) => ({
       personId: target.personId,
@@ -40,6 +49,9 @@ function validHours(text: string) {
   );
 }
 
+const deadlineTimePattern = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+const monthEndOffsetPattern = /^(?:[0-9]|1[0-9]|2[0-7])$/;
+
 export function ReportingSettingsForm({
   workspace,
   save,
@@ -50,7 +62,13 @@ export function ReportingSettingsForm({
   reload: ReturnType<typeof useReportingSettings>['reload'];
 }) {
   const { t } = useTranslation('timeReporting');
-  const { settings, people, internalProjects } = workspace;
+  const locale = useLocale();
+  const weekday = new Intl.DateTimeFormat(locale, { weekday: 'long', timeZone: 'UTC' });
+  const weekdays = [1, 2, 3, 4, 5, 6, 0].map((day) => ({
+    value: String(day),
+    label: weekday.format(new Date(Date.UTC(2026, 0, 4 + day))),
+  }));
+  const { settings, people, internalProjects, timeZoneId } = workspace;
   const busy = save.isPending || reload.isPending;
   const conflict = save.error instanceof ApiError && save.error.status === 409;
   const form = useForm({
@@ -64,6 +82,14 @@ export function ReportingSettingsForm({
           return t(($) => $.targetHoursInvalid);
         if (value.mappings.some((mapping) => mapping.projectId && !mapping.articleId))
           return t(($) => $.mappingArticleRequired);
+        const deadlines = value.deadlines;
+        if (
+          (deadlines.weeklyDay && !deadlineTimePattern.test(deadlines.weeklyTime)) ||
+          (deadlines.monthEndEnabled &&
+            (!deadlineTimePattern.test(deadlines.monthEndTime) ||
+              !monthEndOffsetPattern.test(deadlines.monthEndOffset)))
+        )
+          return t(($) => $.deadlinesInvalid);
         return undefined;
       },
     },
@@ -77,6 +103,20 @@ export function ReportingSettingsForm({
           })),
           mappings: value.mappings.filter((mapping) => mapping.projectId),
           expectedVersion: value.version,
+          deadlines: {
+            weekly: value.deadlines.weeklyDay
+              ? {
+                  day: Number(value.deadlines.weeklyDay),
+                  localTime: `${value.deadlines.weeklyTime}:00`,
+                }
+              : null,
+            monthEnd: value.deadlines.monthEndEnabled
+              ? {
+                  daysBeforeEnd: Number(value.deadlines.monthEndOffset),
+                  localTime: `${value.deadlines.monthEndTime}:00`,
+                }
+              : null,
+          },
         });
         form.reset(formValues(saved));
       } catch {
@@ -211,6 +251,110 @@ export function ReportingSettingsForm({
           </CardContent>
         </Card>
       </div>
+      <Card size="sm">
+        <CardHeader>
+          <CardTitle>{t(($) => $.deadlines)}</CardTitle>
+        </CardHeader>
+        <CardContent className="grid gap-4">
+          <p className="m-0 text-sm text-muted-foreground">
+            {t(($) => $.deadlinesTimeZone, { zone: timeZoneId })}
+          </p>
+          <form.Field name="deadlines.weeklyDay">
+            {(day) => (
+              <div className="grid items-start gap-3 sm:grid-cols-2">
+                <FieldSelect
+                  label={t(($) => $.weeklyDeadlineDay)}
+                  labelSize="sm"
+                  value={day.state.value}
+                  options={[{ value: '', label: t(($) => $.deadlineDisabled) }, ...weekdays]}
+                  onChange={day.handleChange}
+                  disabled={busy}
+                />
+                {day.state.value && (
+                  <form.Field
+                    name="deadlines.weeklyTime"
+                    validators={{
+                      onBlur: ({ value }) =>
+                        deadlineTimePattern.test(value)
+                          ? undefined
+                          : t(($) => $.deadlineTimeInvalid),
+                    }}
+                  >
+                    {(time) => (
+                      <FormTextField
+                        field={time}
+                        type="time"
+                        step="60"
+                        label={t(($) => $.weeklyDeadlineTime)}
+                        disabled={busy}
+                      />
+                    )}
+                  </form.Field>
+                )}
+              </div>
+            )}
+          </form.Field>
+          <form.Field name="deadlines.monthEndEnabled">
+            {(enabled) => (
+              <>
+                <label className="flex w-fit items-center gap-2 text-sm">
+                  <Checkbox
+                    checked={enabled.state.value}
+                    onCheckedChange={(checked) => enabled.handleChange(checked === true)}
+                    onBlur={enabled.handleBlur}
+                    disabled={busy}
+                  />
+                  {t(($) => $.enableMonthEndDeadline)}
+                </label>
+                {enabled.state.value && (
+                  <div className="grid items-start gap-3 sm:grid-cols-2">
+                    <form.Field
+                      name="deadlines.monthEndOffset"
+                      validators={{
+                        onBlur: ({ value }) =>
+                          monthEndOffsetPattern.test(value)
+                            ? undefined
+                            : t(($) => $.monthEndOffsetInvalid),
+                      }}
+                    >
+                      {(offset) => (
+                        <FormTextField
+                          field={offset}
+                          type="number"
+                          step="1"
+                          min="0"
+                          max="27"
+                          label={t(($) => $.monthEndOffset)}
+                          disabled={busy}
+                        />
+                      )}
+                    </form.Field>
+                    <form.Field
+                      name="deadlines.monthEndTime"
+                      validators={{
+                        onBlur: ({ value }) =>
+                          deadlineTimePattern.test(value)
+                            ? undefined
+                            : t(($) => $.deadlineTimeInvalid),
+                      }}
+                    >
+                      {(time) => (
+                        <FormTextField
+                          field={time}
+                          type="time"
+                          step="60"
+                          label={t(($) => $.monthEndTime)}
+                          disabled={busy}
+                        />
+                      )}
+                    </form.Field>
+                  </div>
+                )}
+              </>
+            )}
+          </form.Field>
+        </CardContent>
+      </Card>
       {validation && (
         <p role="alert" className="m-0 text-sm text-destructive">
           {validation}

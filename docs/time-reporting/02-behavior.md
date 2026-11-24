@@ -12,6 +12,8 @@ People report their work time; both the person reporting and responsible manager
 
 Reporting coordinators [monitor incomplete reporting and follow up with people](#reporting-deadlines) within their authorized scope. Additional coordination responsibilities and detailed visibility remain open. Viewing reported time is separate from responsibility for reviewing a submission.
 
+Organization reporting coordinators can monitor project review exceptions across reporting periods. Surface projects with pending submissions or without an active, account-linked primary or substitute reviewer. Show the number of entries awaiting approval and how long the oldest current submission has been waiting. Returned entries leave the backlog until the reporter resubmits. Oversight supports follow-up, and designated project reviewers continue to handle approval decisions.
+
 ## Reporting coverage and completeness
 
 To regard a week or month as fully reported, account for all applicable expected capacity through work and categorized absence. Sickness, paid vacation and unpaid vacation/days off are included in reporting coverage. Clearly distinguish unpaid absence; it still accounts for the person's time even though it is unpaid.
@@ -57,6 +59,10 @@ across several projects, each project handles its own attributed time. The same 
 several projects. Automatically accepted absence entries do not require another project review.
 
 The reviewer can approve the submitted time or return it to the reporter with a reason for correction and resubmission. The reporter corrects returned work and explicitly submits it for review again. The [shared business audit rules](../platform/02-shared-conventions.md#business-audit) apply throughout.
+
+Project reviewers can work from a single queue across their designated projects, filter for entries awaiting approval, and approve selected submissions together. Every selected revision must still be awaiting approval and within the reviewer's scope. If any revision fails that check, the batch leaves all entries unchanged. Each approval is recorded on its entry.
+
+Project coverage shows the people assigned during a selected week or month and anyone with submitted work for that project in that period. It separates hours awaiting approval from approved hours and shows hours submitted after the applicable cutoff. Dated assignments establish participation. They carry no allocation of expected reporting hours, so a project row with no submitted hours only shows that the reviewer has received no current submission for that person. The person's expected capacity and accepted absences are assessed across projects.
 
 Editing while review is pending remains open. Submission and approval of reported time are separate from overtime authorization; project review responsibility does not establish overtime approval authority.
 
@@ -133,6 +139,8 @@ Weekly target configuration does not itself select the reporting submission sche
 ## Reporting deadlines
 
 Organizations can configure a recurring weekly deadline for submitting time, plus an additional month-end deadline when needed. Deadlines use the organization's authoritative named time zone under the [shared business-time conventions](../platform/02-shared-conventions.md#dates-business-time-and-calendars).
+
+Set the weekly cutoff by weekday and local time. Set the month-end cutoff by local time and calendar days before the month's last day, with zero meaning the last day itself. Each rule can be enabled independently. During a clock change, a skipped cutoff time advances to the next valid local time and a repeated cutoff time uses the later occurrence.
 
 Weekly reporting primarily gives the organization a current picture; monthly reporting is the main reporting and finalization period. Weekly and month-end deadlines check the [same entries' submitted coverage](#submission-and-review); entries already submitted for one deadline do not need duplicate submission for another.
 

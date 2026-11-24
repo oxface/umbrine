@@ -1,6 +1,6 @@
 import type { components } from '../../../packages/api-client/src/generated/api';
-import { employeeOrigin, projectsOrigin } from '../environment';
-import { expect, newAppContext, test, type Page } from '../fixtures';
+import { employeeOrigin, organizationOrigin, projectsOrigin } from '../environment';
+import { expect, newAppContext, test, type Locator, type Page } from '../fixtures';
 import { register } from '../identity';
 import { expectNoHorizontalOverflow } from '../layout';
 import { createOrganization } from '../organizations';
@@ -63,6 +63,16 @@ async function applyTimeRange(page: Page, from: string, to: string) {
   await filters.getByRole('button', { name: 'Apply dates', exact: true }).click();
 }
 
+async function expectControlsAligned(...controls: Locator[]) {
+  await expect
+    .poll(async () => {
+      const boxes = await Promise.all(controls.map((control) => control.boundingBox()));
+      const centers = boxes.map((box) => (box ? box.y + box.height / 2 : Number.NaN));
+      return Math.max(...centers) - Math.min(...centers);
+    })
+    .toBeLessThanOrEqual(2);
+}
+
 async function prepareEntry(
   reporter: Page,
   session: Schema['SessionResponse'],
@@ -116,6 +126,8 @@ test('an employee corrects returned project time and the designated reviewer app
       'projects.assignments.manage',
       'personnel.people.manage',
       'personnel.people.link-accounts',
+      'time-reporting.settings.manage',
+      'time-reporting.coverage.view',
     ]) {
       const response = await reviewer.request.put(
         `${organizationApi}/business-grants/${owner.user.id}`,
@@ -197,6 +209,19 @@ test('an employee corrects returned project time and the designated reviewer app
           await reviewer.request.put(`${projectApi}/time-report-reviewer`, {
             headers,
             data: { personId: reviewerPersonId, expectedPersonId: null },
+          }),
+        ).toBeOK();
+      }
+      if (name === 'Atlas') {
+        await expect(
+          await reviewer.request.post(`${projectApi}/assignments`, {
+            headers,
+            data: {
+              personId: reviewerPersonId,
+              responsibility: 'Coordinator',
+              startsOn: previousWorkDate,
+              endsOn: null,
+            },
           }),
         ).toBeOK();
       }
@@ -325,6 +350,7 @@ test('an employee corrects returned project time and the designated reviewer app
     await review.getByRole('button', { name: 'Approve', exact: true }).click();
     await expect(review).toBeHidden();
     await expect(records.locator('tbody').getByText('Approved', { exact: true })).toBeVisible();
+    await reviewer.screenshot({ path: testInfo.outputPath('project-time-approved.png') });
 
     await reporter.reload();
     await expectScreen(reporter, timeReporting, myEntries);
@@ -360,20 +386,14 @@ test('an employee corrects returned project time and the designated reviewer app
     );
     await applyTimeRange(reporter, previousWorkDate, today);
     const filters = timeFilters(reporter);
-    await expect
-      .poll(async () => {
-        const boxes = await Promise.all([
-          filters.getByRole('combobox', { name: 'Time span', exact: true }).boundingBox(),
-          filters.getByRole('combobox', { name: 'Project', exact: true }).boundingBox(),
-          filters.getByRole('combobox', { name: 'Reporting article', exact: true }).boundingBox(),
-          filters.getByLabel('From date', { exact: true }).boundingBox(),
-          filters.getByLabel('To date', { exact: true }).boundingBox(),
-          filters.getByRole('button', { name: 'Apply dates', exact: true }).boundingBox(),
-        ]);
-        const top = boxes.map((box) => (box ? box.y + box.height / 2 : Number.NaN));
-        return Math.max(...top) - Math.min(...top);
-      })
-      .toBeLessThanOrEqual(2);
+    await expectControlsAligned(
+      filters.getByRole('combobox', { name: 'Time span', exact: true }),
+      filters.getByRole('combobox', { name: 'Project', exact: true }),
+      filters.getByRole('combobox', { name: 'Reporting article', exact: true }),
+      filters.getByLabel('From date', { exact: true }),
+      filters.getByLabel('To date', { exact: true }),
+      filters.getByRole('button', { name: 'Apply dates', exact: true }),
+    );
     await expect(mySummary.getByText('4.75 h', { exact: true })).toBeVisible();
     await chooseTimeFilter(reporter, 'Project', 'Atlas');
     await expect(mySummary.getByText('4 h', { exact: true })).toBeVisible();
@@ -408,6 +428,181 @@ test('an employee corrects returned project time and the designated reviewer app
     const mobileSummary = reporter.getByRole('region', { name: 'Hours summary', exact: true });
     await expect(mobileSummary.getByText('1.5 h', { exact: true })).toHaveCount(2);
     await reporter.screenshot({ path: testInfo.outputPath('time-reporting-mobile.png') });
+
+    await reviewer.setViewportSize({ width: 1440, height: 1000 });
+    await reviewer.goto(`${organizationOrigin}/organizations/${slug}`);
+    await reviewer.getByRole('tab', { name: 'Time reporting', exact: true }).click();
+    const weeklyDeadline = reviewer.getByRole('combobox', { name: 'Weekly deadline day' });
+    await weeklyDeadline.click();
+    await chooseOption(
+      weeklyDeadline,
+      reviewer.getByRole('option', { name: 'Friday', exact: true }),
+    );
+    const weeklyTime = reviewer.getByLabel('Weekly cutoff time', { exact: true });
+    await weeklyTime.fill('12:00');
+    await expectControlsAligned(weeklyDeadline, weeklyTime);
+    await reviewer.getByRole('checkbox', { name: 'Use a month-end deadline' }).check();
+    await reviewer.getByLabel('Days before month end', { exact: true }).fill('3');
+    await reviewer.getByLabel('Month-end cutoff time', { exact: true }).fill('16:30');
+    await reviewer.getByLabel('Default weekly hours', { exact: true }).fill('1');
+    await reviewer.getByRole('button', { name: 'Save reporting settings' }).click();
+    await expectSaved(reviewer);
+    await reviewer.screenshot({
+      path: testInfo.outputPath('reporting-deadline-settings.png'),
+      fullPage: true,
+    });
+
+    await reviewer.getByRole('tab', { name: 'Reporting coverage', exact: true }).click();
+    const periodDate = reviewer.getByLabel('Date in period', { exact: true });
+    const coordinatorCoverage = reviewer.getByRole('table', { name: 'Reporting coverage' });
+    const employeeRow = coordinatorCoverage.getByRole('row', { name: /Riley Chen/ });
+    await expect(coordinatorCoverage).toBeVisible();
+    await expectControlsAligned(
+      reviewer.getByRole('combobox', { name: 'Time span', exact: true }),
+      periodDate,
+    );
+    await periodDate.fill(previousWorkDate);
+    await expect(employeeRow.getByText('Overdue', { exact: true })).toBeVisible();
+    await periodDate.blur();
+    await reviewer.screenshot({ path: testInfo.outputPath('reporting-deadline-overdue.png') });
+
+    await prepareEntry(
+      reporter,
+      employee,
+      organizationApi,
+      previousWorkDate,
+      8,
+      extraAttributions.get('Testing')!,
+    );
+    await reporter.setViewportSize({ width: 1440, height: 1000 });
+    const lateMonth = `${timeReporting}?month=${previousWorkDate.slice(0, 7)}-01`;
+    await reporter.goto(lateMonth);
+    const ownCoverage = reporter.getByRole('region', { name: 'Reporting coverage', exact: true });
+    await expectScreen(reporter, lateMonth, ownCoverage);
+    await expect(ownCoverage.getByText('Overdue', { exact: true })).toBeVisible();
+    await myEntries.getByRole('checkbox', { name: /^Select Atlas.*8 h/ }).check();
+    await reporter.getByRole('button', { name: 'Submit selected', exact: true }).click();
+    await expect(ownCoverage.getByText('Completed late', { exact: true })).toBeVisible();
+    await expect(
+      reporter.getByRole('button', { name: 'New time entry', exact: true }),
+    ).toBeEnabled();
+    await reporter.screenshot({
+      path: testInfo.outputPath('reporting-deadline-completed-late.png'),
+    });
+
+    await reviewer.reload();
+    await reviewer.getByRole('tab', { name: 'Reporting coverage', exact: true }).click();
+    await expect(coordinatorCoverage).toBeVisible();
+    await periodDate.fill(previousWorkDate);
+    await expect(employeeRow.getByText('Completed late', { exact: true })).toBeVisible();
+
+    await prepareEntry(
+      reporter,
+      employee,
+      organizationApi,
+      previousWorkDate,
+      2,
+      extraAttributions.get('Coaching')!,
+      true,
+    );
+    const priorReviews = `${reviewsPath}?month=${previousWorkDate.slice(0, 7)}-01`;
+    await reviewer.goto(priorReviews);
+    await expectScreen(reviewer, priorReviews, records);
+    await chooseTimeFilter(reviewer, 'Status', 'Awaiting approval');
+    await records.getByRole('checkbox', { name: /^Select Riley Chen: Atlas.*8 h/ }).check();
+    await records.getByRole('checkbox', { name: /^Select Riley Chen: Mentoring.*2 h/ }).check();
+    const approveSelected = reviewer.getByRole('button', {
+      name: 'Approve selected (2)',
+      exact: true,
+    });
+    await expect(approveSelected).toBeEnabled();
+    await expect(
+      reviewer.getByRole('checkbox', { name: 'Select submitted entries in view', exact: true }),
+    ).toHaveAttribute('aria-checked', 'mixed');
+    await reviewer.screenshot({
+      path: testInfo.outputPath('project-bulk-approval.png'),
+      animations: 'disabled',
+    });
+    await approveSelected.click();
+    await expect(
+      reviewer.getByRole('status').filter({ hasText: '2 time entries approved.' }),
+    ).toBeVisible();
+    await expect(records.getByRole('row', { name: /Riley Chen.*Mentoring/ })).toHaveCount(0);
+    await timeFilters(reviewer).getByRole('button', { name: 'Clear filters', exact: true }).click();
+    await expect(records.locator('tbody').getByText('Approved', { exact: true })).toHaveCount(2);
+
+    await reviewer.getByRole('tab', { name: 'Project coverage', exact: true }).click();
+    const projectCoverage = reviewer.getByRole('table', { name: 'Project coverage', exact: true });
+    const atlasCoverage = projectCoverage.getByRole('row', { name: /Riley Chen/ });
+    const noSubmittedHours = projectCoverage.getByRole('row', { name: /Morgan Reed/ });
+    await expect(atlasCoverage.getByRole('cell', { name: '8 h', exact: true })).toBeVisible();
+    await expect(atlasCoverage.getByRole('cell', { name: '1.5 h', exact: true })).toBeVisible();
+    await expect(noSubmittedHours.getByText('No submitted hours', { exact: true })).toBeVisible();
+    const coverageProject = reviewer.getByRole('combobox', { name: 'Project', exact: true });
+    await expect(coverageProject).toBeEnabled();
+    await reviewer.screenshot({
+      path: testInfo.outputPath('project-reporting-coverage.png'),
+      animations: 'disabled',
+    });
+    await coverageProject.click();
+    await chooseOption(
+      coverageProject,
+      reviewer.getByRole('option', { name: 'Mentoring', exact: true }),
+    );
+    await expect(
+      projectCoverage
+        .getByRole('row', { name: /Riley Chen/ })
+        .getByText('Reviewed', { exact: true }),
+    ).toBeVisible();
+    await expect(noSubmittedHours).toHaveCount(0);
+
+    const oversightPath = `${organizationApi}/time-reporting/coverage/review-oversight`;
+    expect((await reporter.request.get(oversightPath)).status()).toBe(403);
+    const organizationUrl = `${organizationOrigin}/organizations/${slug}`;
+    await reviewer.goto(organizationUrl);
+    await expectScreen(
+      reviewer,
+      organizationUrl,
+      reviewer.getByRole('heading', { name: organizationName, exact: true }),
+    );
+    await reviewer.getByRole('tab', { name: 'Reporting coverage', exact: true }).click();
+    await reviewer.getByRole('tab', { name: 'Approval oversight', exact: true }).click();
+    const issues = reviewer.getByRole('table', { name: 'Projects needing attention', exact: true });
+    const pendingAtlas = issues.getByRole('row', { name: /Atlas/ });
+    const unassignedBoreal = issues.getByRole('row', { name: /Boreal/ });
+    await expect(pendingAtlas.getByText('Morgan Reed', { exact: true })).toBeVisible();
+    await expect(pendingAtlas.getByRole('cell', { name: '1', exact: true })).toBeVisible();
+    await expect(pendingAtlas.locator('time')).toHaveAttribute('datetime', /T/);
+    await expect(
+      unassignedBoreal.getByText('No available reviewer', { exact: true }),
+    ).toBeVisible();
+    await expect(issues.getByRole('row', { name: /Mentoring/ })).toHaveCount(0);
+    await reviewer.screenshot({
+      path: testInfo.outputPath('approval-oversight.png'),
+      animations: 'disabled',
+    });
+
+    const issue = reviewer.getByRole('combobox', { name: 'Show', exact: true });
+    await issue.click();
+    await chooseOption(
+      issue,
+      reviewer.getByRole('option', { name: 'No available reviewer', exact: true }),
+    );
+    await expect(unassignedBoreal).toBeVisible();
+    await expect(pendingAtlas).toHaveCount(0);
+    await issue.click();
+    await chooseOption(
+      issue,
+      reviewer.getByRole('option', { name: 'Awaiting approval', exact: true }),
+    );
+    await expect(pendingAtlas).toBeVisible();
+    await expect(unassignedBoreal).toHaveCount(0);
+    const refresh = reviewer.getByRole('button', { name: 'Refresh', exact: true });
+    await refresh.click();
+    await expect(refresh).toBeEnabled();
+    await expect(pendingAtlas).toBeVisible();
+    await reviewer.setViewportSize({ width: 390, height: 844 });
+    await expectNoHorizontalOverflow(reviewer);
   } finally {
     await reporterContext.close();
   }

@@ -226,12 +226,7 @@ internal sealed partial class TimeReportingOperations
         CancellationToken cancellationToken
     )
     {
-        if (request.Entries is not { Length: > 0 } || request.Entries.Any(entry => entry is null))
-            throw new TimeReportingValidationException("time-reporting.entry.selection-invalid");
-
-        var ids = request.Entries.Select(entry => entry.EntryId).ToArray();
-        if (ids.Distinct().Count() != ids.Length)
-            throw new TimeReportingValidationException("time-reporting.entry.selection-invalid");
+        var ids = ReadEntrySelection(request);
 
         var rows = await OwnEntries(personId, month)
             .Where(entry => ids.Contains(entry.Id))
@@ -244,6 +239,18 @@ internal sealed partial class TimeReportingOperations
             rows[reference.EntryId].EnsureVersion(reference.ExpectedVersion);
 
         return ids.Select(id => rows[id]).ToArray();
+    }
+
+    private static Guid[] ReadEntrySelection(TimeEntryBatch request)
+    {
+        if (request.Entries is not { Length: > 0 } || request.Entries.Any(entry => entry is null))
+            throw new TimeReportingValidationException("time-reporting.entry.selection-invalid");
+
+        var ids = request.Entries.Select(entry => entry.EntryId).ToArray();
+        if (ids.Distinct().Count() != ids.Length)
+            throw new TimeReportingValidationException("time-reporting.entry.selection-invalid");
+
+        return ids;
     }
 
     private async Task SaveSelectedEntriesAsync(

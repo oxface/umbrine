@@ -42,6 +42,9 @@ reporting month to their month for editing, submission, and provisional confirma
 - Entry versions protect writes, and a selected batch saves its entry changes and history together.
   Confirmation retains the original estimate and current approval, and records the actual
   confirmation separately.
+- Projects → Reviews lists all currently designated projects in a single queue, with project,
+  article, date and review-status filters. Approval uses the selected entry versions and commits
+  every approval and its history in one transaction. A stale or out-of-scope entry refuses the batch.
 - This increment stores complete, attributable manual entries. A duration is positive, at most
   24 hours per entry, and can have up to two decimal places. Month addresses use the first calendar
   date of the reporting month.
@@ -63,8 +66,34 @@ Submitted or approved work and accepted mapped absence cover expected hours. Wor
 estimate counts toward submitted coverage. Its provisional subtotal remains visible until the person
 confirms the work. Coverage excludes drafts, returned work, pending leave and rejected leave.
 Pending leave appears separately, and the remaining balance bottoms out at zero. The calculation uses all days in the selected
-week or month. Effective-dated target changes, employment proration, deadlines, overtime and
+week or month. Effective-dated target changes, employment proration, overtime and
 month-closure rules are separate increments.
+
+The Projects → Reviews coverage tab uses the same week/month boundaries and deadline schedule.
+It combines overlapping assignments with submitted or approved entries in the selected project.
+It reads only projects for which the caller is a primary or substitute reviewer. Totals include
+all participants in the result, including when the participant list is paged.
+
+In **Organization → Reporting coverage → Approval oversight**, **View reporting coverage** permits
+a read-only exception list across the organization. It joins current project reviewer designations
+to active linked Personnel profiles, and counts entries currently submitted across all months. Each
+entry's latest submission supplies its waiting time. Projects with pending work and no available
+reviewer appear first, followed by the oldest pending work. Issue filters and pagination leave the
+organization totals visible.
+
+## Reporting deadlines
+
+Under **Organization → Time reporting**, members with **Manage time reporting settings** can set
+the [weekly and month-end cutoffs](02-behavior.md#reporting-deadlines). The Time Reporting module
+stores both rules in the versioned organization reporting settings.
+
+The employee and coordinator coverage views show the cutoff for their selected period.
+Incomplete coverage is **Due** before the deadline and **Overdue** once it arrives. Complete
+coverage is **Completed late** when the currently qualifying hours did not cover expected hours by
+the cutoff. Personnel history supplies the accepted absence dates and hours as of the cutoff.
+These views use the current reporting settings each time coverage is loaded, including for past
+open periods. Submitting after the deadline leaves earlier
+approvals intact. The month stays open until a separate closure action.
 
 ## Absence entries in open months
 
@@ -85,8 +114,10 @@ The person's own report also calculates source-accepted entries from recorded si
 and sickness use the recorded hours for hour-based absences. For full days, it spreads
 the weekly target across normal working days, excluding both holiday dates and configured
 observed days. Ongoing sickness contributes eligible dates through today in the organization's time
-zone. An eligible absence without a mapping prompts the employee to contact their reporting
-administrator.
+zone. Once a cutoff passes, it also contributes eligible future dates through the end of that
+week or month. These future entries count as accepted coverage and display as provisional. As the
+dates pass or Personnel records an end date, the report recalculates the affected entries. An
+eligible absence without a mapping prompts the employee to contact their reporting administrator.
 
 The open report shows one row per absence and date with a stable identity. Opening a report is
 read-only. The report uses current calendar and reporting settings to calculate and attribute each
@@ -94,8 +125,8 @@ day. It shows pending leave hours separately from accepted absence and keeps the
 classification visible on the row. Private descriptions and decision notes stay in the Leave
 workspace. Projects review applies to manual work entries.
 
-This covers the manual part of TIM-01 to TIM-03, TIM-10, unchanged provisional confirmation in
-TIM-12, and source-accepted quantities in TIM-19. Deadline-triggered provisional sickness,
-persisted month closure and later-period adjustments remain separate increments, including
-reporting history for reconciled source changes. The [acceptance cases](02-v1-acceptance.md)
-describe the complete monthly cycle.
+This covers the manual part of TIM-01 to TIM-03, coverage and deadlines in TIM-11,
+manual provisional confirmation in TIM-12, and the open-report portions of source-accepted
+absence and provisional sickness in TIM-19 and TIM-20. Persisted month closure and later-period
+adjustments remain separate increments, including reporting history for reconciled source changes.
+The [acceptance cases](02-v1-acceptance.md) describe the complete monthly cycle.

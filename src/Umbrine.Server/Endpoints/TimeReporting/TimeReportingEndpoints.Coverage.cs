@@ -10,6 +10,24 @@ internal static partial class TimeReportingEndpoints
         var coverage = time.MapGroup("/coverage").ProducesProblem(StatusCodes.Status400BadRequest);
         coverage
             .MapGet(
+                "/review-oversight",
+                (
+                    string organizationSlug,
+                    ProjectReviewIssue? issue,
+                    [AsParameters] PageRequest page,
+                    ITimeReportingCoverage service,
+                    CancellationToken cancellationToken
+                ) =>
+                    service.ListProjectReviewExceptionsAsync(
+                        issue ?? ProjectReviewIssue.All,
+                        page,
+                        cancellationToken
+                    )
+            )
+            .WithName("ListProjectReviewExceptions")
+            .Produces(StatusCodes.Status307TemporaryRedirect);
+        coverage
+            .MapGet(
                 "/my",
                 (
                     string organizationSlug,
@@ -36,5 +54,22 @@ internal static partial class TimeReportingEndpoints
             )
             .WithName("ListPeopleReportingCoverage")
             .Produces(StatusCodes.Status307TemporaryRedirect);
+
+        coverage
+            .MapGet(
+                "/projects",
+                (
+                    string organizationSlug,
+                    Guid? projectId,
+                    ReportingCoveragePeriod period,
+                    DateOnly? date,
+                    [AsParameters] PageRequest page,
+                    ITimeReportingCoverage service,
+                    CancellationToken cancellationToken
+                ) => service.GetProjectAsync(projectId, period, date, page, cancellationToken)
+            )
+            .WithName("GetProjectReportingCoverage")
+            .Produces(StatusCodes.Status307TemporaryRedirect)
+            .ProducesProblem(StatusCodes.Status404NotFound);
     }
 }
