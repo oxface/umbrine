@@ -210,6 +210,8 @@ export function permissionLabel(key: string, locale = i18n.language) {
       return translate(($) => $['permission.personnel.people.assign-role-profile']);
     case 'personnel.people.assign-hr':
       return translate(($) => $['permission.personnel.people.assign-hr']);
+    case 'personnel.people.manage-affiliations':
+      return translate(($) => $['permission.personnel.people.manage-affiliations']);
     case 'personnel.people.view':
       return translate(($) => $['permission.personnel.people.view']);
     case 'personnel.people.link-accounts':

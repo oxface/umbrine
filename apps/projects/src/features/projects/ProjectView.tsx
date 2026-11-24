@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router';
 import { ArrowLeftIcon, PencilIcon } from 'lucide-react';
 import { useState, type ComponentProps } from 'react';
 import { useTranslation } from '@umbrine/i18n';
+import { ContextHelp } from '@umbrine/app-shell/help';
 import { Button } from '@umbrine/ui/components/button';
 import { PageLayout } from '@umbrine/ui/components/page-layout';
 import { QueryContent } from '@umbrine/ui/components/query-content';
@@ -127,7 +128,10 @@ export function ProjectView({
 
           return (
             <div className="space-y-6">
-              <h1 className="m-0 wrap-break-word">{project.name}</h1>
+              <div className="flex min-w-0 items-start gap-2">
+                <h1 className="m-0 wrap-break-word">{project.name}</h1>
+                <ContextHelp article="projects/setup" label={t(($) => $.heading)} />
+              </div>
               <div className="min-w-0 max-sm:[&_[data-slot=tabs-trigger]]:px-2.5">
                 <RecordTabs
                   label={t(($) => $.projectSections)}

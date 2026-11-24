@@ -52,7 +52,8 @@ A reusable organization-defined starting set of offboarding activities and respo
 A person's relationship to a manager over a period. It is distinct from project leadership and from authorization grants.
 
 **Organizational affiliation**:
-A person's association with an organizational unit or location over a specified period. It is distinct from team membership and participation in a particular project.
+A person's association with an organizational unit or work location over a specified period. Unit
+and location affiliations are independent of one another, team membership and project participation.
 
 **HR assignment**:
 The assignment of HR responsibility for a particular person to someone handling their HR coordination.

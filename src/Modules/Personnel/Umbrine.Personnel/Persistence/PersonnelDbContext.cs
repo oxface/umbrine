@@ -3,6 +3,7 @@ using Gloaming.Persistence.EntityFrameworkCore;
 using Gloaming.Tenancy;
 using Microsoft.EntityFrameworkCore;
 using Umbrine.Personnel.Absence;
+using Umbrine.Personnel.Affiliations;
 using Umbrine.Personnel.Contracts;
 
 namespace Umbrine.Personnel.Persistence;
@@ -17,6 +18,9 @@ public sealed class PersonnelDbContext(
     internal DbSet<PersonRow> People => Set<PersonRow>();
     internal DbSet<AbsenceRecord> Absences => Set<AbsenceRecord>();
     internal DbSet<PersonRoleAssignmentRow> RoleAssignments => Set<PersonRoleAssignmentRow>();
+    internal DbSet<PersonAffiliationTimeline> AffiliationTimelines =>
+        Set<PersonAffiliationTimeline>();
+    internal DbSet<PersonAffiliation> Affiliations => Set<PersonAffiliation>();
 
     internal DbSet<ProbationCaseRow> ProbationCases => Set<ProbationCaseRow>();
     internal DbSet<ProbationPresetRow> ProbationPresets => Set<ProbationPresetRow>();
@@ -25,6 +29,22 @@ public sealed class PersonnelDbContext(
     {
         modelBuilder.HasDefaultSchema("personnel");
         modelBuilder.ApplyConfiguration(new PersonConfiguration());
+        modelBuilder.ApplyConfiguration(new PersonAffiliationTimelineConfiguration());
+        modelBuilder.ApplyConfiguration(new PersonAffiliationConfiguration());
+        modelBuilder
+            .Entity<PersonAffiliationTimeline>()
+            .HasTenantOwnership(
+                item => item.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<PersonAffiliation>()
+            .HasTenantOwnership(
+                item => item.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
         modelBuilder.ApplyConfiguration(new AbsenceConfiguration());
         modelBuilder
             .Entity<AbsenceRecord>()

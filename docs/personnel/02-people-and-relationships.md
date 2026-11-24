@@ -101,6 +101,23 @@ After starting-baseline setup, reassessed skill-level changes come from explicit
 
 Personnel-authorized people end or reassign current affiliations before a referenced department/location is retired, following the [Organization retirement rules](../organization/02-behavior.md#retiring-departments-and-locations). Preserve the person's dated affiliation history.
 
+The **Affiliations** tab on a recorded Personnel profile shows the unit and work location
+timeline. People with Personnel viewing authority can read it. The **Manage Personnel
+affiliations** permission allows direct changes. A person can have one organizational unit and
+one work location on a given day. Either affiliation can be vacant. Choose definitions already
+maintained in Organization. A unit may be a department or a business unit.
+
+The organization calendar supplies today's date. First and last days are inclusive, and the last
+day can be left open. Record historical, current or future periods. A transfer closes a previous
+overlapping period of the same kind on the day before the new one starts. A transfer preserves
+the other kind of affiliation and must fit before any already scheduled successor. End a current
+affiliation to record its last day, or cancel a period starting today or later. Cancelling a planned
+transfer restores the previous end date when the prior definition is active and the remaining
+schedule permits it. Cancel dependent later transfers first.
+
+Keep ended and cancelled periods visible and record changes in the person's history. Archived
+definitions remain visible on historical affiliations and are excluded from new selections.
+
 Personnel supplies eligible recorded identities to [Organization's unit lead schedule](../organization/02-behavior.md#unit-leads). A unit lead is a dated responsibility for a unit. Personnel still owns an individual's reporting relationship.
 
 ## Probation
@@ -131,7 +148,7 @@ Riley has a Personnel record in Aster. Casey holds job-profile-assignment and HR
 | PER-10: coordinate current affiliations before retirement | In an alternative branch, Delivery still has current Personnel affiliations when Taylor attempts to retire it. Taylor has no Personnel authority to change those affiliations. | Retirement waits for authorized Personnel staff to end or reassign the current affiliations. Taylor's structure-management permission does not authorize those Personnel changes. Resolving affiliations alone does not resolve any separate Projects ownership prerequisite. | [Personnel affiliation changes](#organization-structure), [retirement prerequisites](../organization/02-behavior.md#retiring-departments-and-locations) |
 | PER-11: preserve references after retirement | Delivery owns no internal projects. Authorized Personnel staff have resolved all its current affiliations, and Projects-authorized people have resolved its active customer-account relationship ownership and customer-project delivery ownership. Taylor retires Delivery. | Earlier Personnel affiliations still resolve to the archived department. Exclude it from new selections rather than deleting its referenced history. Preserve the separate Personnel, Projects and structure changes with their attribution. | [Retirement](../organization/02-behavior.md#retiring-departments-and-locations), [historical definitions](../platform/02-data-and-content.md#historical-definitions-and-removal) |
 
-Person and narrower field/document restrictions apply to the cases and their history. Reading a permitted professional profile does not itself authorize restricted HR documents or private Growth/Hiring content, including through lists or exports, under the [source-access rules](#hr-information-and-peer-owned-views). Exact fields, affiliation/reporting approval policies and cardinality, date validation/corrections, HR cover/handover and active-work reassignment remain focused design below. These cases do not promote future staffing's baseline working hours or deferred PIPs into v1.
+Person and narrower field/document restrictions apply to the cases and their history. Reading a permitted professional profile does not itself authorize restricted HR documents or private Growth/Hiring content, including through lists or exports, under the [source-access rules](#hr-information-and-peer-owned-views). Reporting relationship rules, historical corrections, HR cover/handover and active-work reassignment remain focused design below. These cases do not promote future staffing's baseline working hours or deferred PIPs into v1.
 
 ## Open questions
 
@@ -141,7 +158,7 @@ Dated job-profile assignments are implemented. Broader [job history, concurrent 
 
 [Baseline working hours](#baseline-working-hours) and their dated Personnel ownership are agreed for future staffing. Their maintenance authority and detailed period handling remain open in that section.
 
-Exact person/HR fields, document types, editing permissions and approval rules require design. Dated unit/location affiliations and reporting relationships are Personnel-owned; detailed affiliation-change rules, contracts and permission scoping remain focused design. [Organization design](../organization/02-behavior.md#open-questions) tracks structure packaging and change authority; business management authority remains separate from technical organization administration.
+Exact person/HR fields, document types, editing permissions and approval rules require design. Personnel owns reporting relationships. Their detailed change rules, contracts and permission scoping remain open. [Organization design](../organization/02-behavior.md#open-questions) tracks structure packaging and change authority; business management authority remains separate from technical organization administration.
 
 [HR responsibility](#hr-responsibility) allows several concurrent assignments managed through a separate Personnel permission. Cover/handover and further HR-process uses remain open; detailed permission scoping belongs to focused design.
 

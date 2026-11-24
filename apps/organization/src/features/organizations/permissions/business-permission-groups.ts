@@ -32,6 +32,7 @@ const groupLabels = [
   ['personnel.people.assign-hr', 'permissionGroup.responsibility'],
   ['personnel.people.assign-role-profile', 'permissionGroup.jobProfiles'],
   ['personnel.people.link-accounts', 'permissionGroup.accountLinks'],
+  ['personnel.people.manage-affiliations', 'permissionGroup.affiliations'],
   ['personnel.probation', 'permissionGroup.probation'],
   ['projects.assignments', 'permissionGroup.projectAssignments'],
   ['projects.catalogue', 'permissionGroup.projectCatalogue'],

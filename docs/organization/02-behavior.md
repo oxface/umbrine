@@ -58,15 +58,14 @@ overlap any already scheduled successor. Cancel a scheduled handover to restore 
 prior end date where the remaining schedule allows it. Resolve any dependent handover first.
 Ended and cancelled assignments remain visible in the schedule and history.
 
-Personnel affiliations and Projects ownership will connect their remaining retirement
-prerequisites when those references are introduced.
+Projects ownership will connect its retirement prerequisites when ownership references are introduced.
 
 ### Retiring departments and locations
 
 To archive a unit with a lead schedule, end current assignments and cancel any future
 assignments. Earlier lead history stays visible on the archived unit.
 
-A department or location can be retired only after its current Personnel affiliations have been ended or reassigned by people with the relevant Personnel authority. Structure-management permission does not itself grant permission to change those affiliations. Coordinate the Personnel changes before completing retirement.
+A department, business unit or location can be retired after its current Personnel affiliations have ended and its scheduled affiliations have been cancelled or reassigned. An authorized Personnel maintainer resolves those references before completing retirement. The archive error identifies the blocking relationship without exposing individual Personnel records.
 
 Before retiring a department, also resolve any active customer-account relationship ownership and active customer-project delivery ownership it holds. People with the relevant Projects authority explicitly reassign those responsibilities or close the affected records through their own lifecycle rules. Account ownership and project delivery ownership remain separate: transferring one does not automatically transfer the other. Structure-management permission does not itself grant Projects authority, and retirement does not automatically transfer ownership or close accounts/projects.
 

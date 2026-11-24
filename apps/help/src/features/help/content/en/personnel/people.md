@@ -42,4 +42,8 @@ Open the person's **Job profiles** tab and choose **Assign profile**. Select a p
 
 Different profiles can be assigned concurrently. **End assignment** retains its history. A later published revision does not automatically change an existing assignment. End the earlier assignment and add the intended revision with its effective dates. These assignments describe expected work, not confirmed proficiency. A successful review does not automatically change the employee's job assignment.
 
-Personnel is the people-management application. The future Employee portal will present permitted personal data and work from Personnel, Growth and other modules; it will use the same person record.
+## Record a unit or work location {#affiliations}
+
+Use the person's **Affiliations** tab to [record a unit, work location or transfer](/personnel/affiliations).
+Once an account is linked, the employee can use the same Personnel identity to
+[request leave](/employee/leave) and [report time](/time-reporting/record).

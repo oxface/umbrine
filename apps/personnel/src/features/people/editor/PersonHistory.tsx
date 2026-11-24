@@ -8,6 +8,31 @@ import { api } from '../api';
 type Entry = components['schemas']['PersonHistoryEntry'];
 function event(entry: Entry, t: TFunction<'personnel'>): AuditEventPresentation {
   const detail = entry.details;
+  if (detail.kind === 'person.affiliation-changed.v1')
+    return {
+      title: t(
+        ($) =>
+          $[
+            detail.after.cancelledAt
+              ? 'affiliations.historyCancelled'
+              : detail.before
+                ? 'affiliations.historyEnded'
+                : detail.relatedBefore
+                  ? 'affiliations.historyTransferred'
+                  : 'affiliations.historyRecorded'
+          ],
+      ),
+      details: detail.after.endsOn
+        ? t(($) => $['affiliations.historyPeriod'], {
+            name: detail.definitionName,
+            first: detail.after.startsOn,
+            last: detail.after.endsOn,
+          })
+        : t(($) => $['affiliations.historyFrom'], {
+            name: detail.definitionName,
+            date: detail.after.startsOn,
+          }),
+    };
   if (detail.kind === 'person.role-assignment-changed.v1')
     return {
       title: t(($) => (entry.action === 'person.role-ended' ? $['roles.end'] : $['roles.assign'])),

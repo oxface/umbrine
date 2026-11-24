@@ -9,6 +9,9 @@ export default {
   'help.group.personnel': 'Personnel',
   'help.group.hiring': 'Hiring',
   'help.group.growth': 'Growth',
+  'help.group.employee': 'Employee',
+  'help.group.projects': 'Projects',
+  'help.group.time-reporting': 'Time reporting',
   'help.openUmbrine': 'Open Umbrine',
   'help.notFound': 'Page not found. Browse the guides below.',
   'help.description': 'Practical guides to get started and find your next step.',
@@ -127,6 +130,7 @@ export default {
 
   'permission.personnel.people.assign-role-profile': 'Assign employee job profiles',
   'permission.personnel.people.assign-hr': 'Assign responsible HR',
+  'permission.personnel.people.manage-affiliations': 'Manage Personnel affiliations',
   'combobox.toggleOptions': 'Show options',
   'combobox.clearSelection': 'Clear selection',
   'permission.personnel.people.link-accounts': 'Link Personnel accounts',

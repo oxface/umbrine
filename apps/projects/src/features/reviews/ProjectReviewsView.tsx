@@ -1,4 +1,5 @@
 import { useTranslation } from '@umbrine/i18n';
+import { ContextHelp } from '@umbrine/app-shell/help';
 import { useState, type ComponentProps } from 'react';
 import {
   ProjectReviewOverview,
@@ -41,7 +42,10 @@ export function ProjectReviewsView({
 
   return (
     <PageLayout>
-      <h1 className="m-0">{t(($) => $.reviews)}</h1>
+      <div className="flex items-center gap-2">
+        <h1 className="m-0">{t(($) => $.reviews)}</h1>
+        <ContextHelp article="time-reporting/review" label={t(($) => $.reviews)} />
+      </div>
       <QueryContent state={reviewAccess} loading={t(($) => $.reviewersLoading)}>
         {(period) => {
           if (!period.isReviewer && !period.isOvertimeApprover) {

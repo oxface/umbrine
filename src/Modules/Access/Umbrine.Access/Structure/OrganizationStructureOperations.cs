@@ -12,6 +12,7 @@ internal sealed class OrganizationStructureOperations(
     AccessAuthorization authorization,
     IBusinessPermissions permissions,
     IEnumerable<IUnitLeadDirectory> leadDirectories,
+    IEnumerable<IOrganizationStructureRetirementCheck> retirementChecks,
     IActorContextAccessor actors,
     TimeProvider clock
 ) : IOrganizationStructure, IOrganizationUnitLeads
@@ -70,7 +71,8 @@ internal sealed class OrganizationStructureOperations(
         ChangeAsync(
             OrganizationStructurePermissions.Manage,
             (structure, today, at) => structure.Archive(id, request.ExpectedVersion, today, at),
-            cancellationToken
+            cancellationToken,
+            definitionToRetire: id
         );
 
     public async Task<IReadOnlyList<UnitLeadCandidate>> ListCandidatesAsync(
@@ -132,12 +134,23 @@ internal sealed class OrganizationStructureOperations(
     private async Task<OrganizationStructureWorkspace> ChangeAsync(
         string permission,
         Func<OrganizationStructure, DateOnly, DateTimeOffset, AccessHistoryDetails?> change,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        Guid? definitionToRetire = null
     )
     {
         await RequirePermissionAsync(permission, cancellationToken);
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         var member = await authorization.RequireMemberAsync(db, cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        if (definitionToRetire is not null)
+        {
+            var key = OrganizationStructureChangeLock.KeyFor(member.OrganizationId);
+            await db.Database.ExecuteSqlInterpolatedAsync(
+                $"SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))",
+                cancellationToken
+            );
+        }
+
         var at = clock.GetUtcNow();
         var today = await TodayAsync(db, member.OrganizationId, at, cancellationToken);
         var structure = await Structure(db)
@@ -155,13 +168,18 @@ internal sealed class OrganizationStructureOperations(
         if (audit is null)
             return structure.ToWorkspace(today);
 
+        if (definitionToRetire is { } retiring)
+        {
+            foreach (var check in retirementChecks)
+                await check.EnsureCanRetireAsync(retiring, today, cancellationToken);
+        }
+
         var subject = audit switch
         {
             OrganizationStructureChangedV1 definition => definition.After.Id,
             OrganizationUnitLeadChangedV1 lead => lead.Unit.Id,
             _ => throw new InvalidOperationException("Unexpected organization structure change."),
         };
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         AccessAudit.Stage(db, actors.Current, clock, subject, member.OrganizationId, audit);
         try
         {

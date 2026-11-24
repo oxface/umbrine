@@ -11,6 +11,7 @@ export const Route = createFileRoute(
       'history',
       'skill-levels',
       'job-profiles',
+      'affiliations',
     ].includes(String(search.tab))
       ? String(search.tab)
       : undefined,

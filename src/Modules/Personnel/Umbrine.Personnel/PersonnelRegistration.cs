@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Umbrine.Access.Contracts;
 using Umbrine.Personnel.Absence;
+using Umbrine.Personnel.Affiliations;
 using Umbrine.Personnel.Contracts;
 using Umbrine.Personnel.Directory;
 using Umbrine.Personnel.Persistence;
@@ -20,6 +21,9 @@ public static class PersonnelRegistration
         services.AddSingleton(new BusinessPermissionDefinition(PersonnelPermissions.Manage));
         services.AddSingleton(new BusinessPermissionDefinition(PersonnelPermissions.LinkAccounts));
         services.AddSingleton(new BusinessPermissionDefinition(PersonnelPermissions.AssignHr));
+        services.AddSingleton(
+            new BusinessPermissionDefinition(PersonnelPermissions.ManageAffiliations)
+        );
         foreach (
             var permission in new[]
             {
@@ -51,6 +55,8 @@ public static class PersonnelRegistration
         services.AddScoped<IPeople>(p => p.GetRequiredService<People>());
         services.AddScoped<IConfirmedHireEmployment>(p => p.GetRequiredService<People>());
         services.AddScoped<IPersonJobProfiles>(p => p.GetRequiredService<People>());
+        services.AddScoped<IPersonAffiliations>(p => p.GetRequiredService<People>());
+        services.AddScoped<IOrganizationStructureRetirementCheck, AffiliationRetirementCheck>();
         services.AddScoped<IPersonJobProfileDirectory, PersonJobProfileDirectory>();
         services.AddScoped<IPersonnelDirectory, PersonnelDirectory>();
         services.AddScoped<IUnitLeadDirectory, UnitLeadDirectory>();

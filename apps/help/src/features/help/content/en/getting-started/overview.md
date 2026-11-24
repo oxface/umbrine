@@ -9,10 +9,15 @@ membership and business permissions determine what you can open and do there.
 
 | Workspace | Start here |
 | --- | --- |
-| Organization | [Invite colleagues and configure access](/organization/access) |
-| Personnel | [Create people profiles and link accounts](/personnel/people) |
+| Organization | [Configure access](/organization/access), [maintain structure and unit leads](/organization/structure), and [publish Handbook pages](/organization/handbook-calendar) |
+| Personnel | [Create profiles and link accounts](/personnel/people), and [record dated affiliations](/personnel/affiliations) |
+| Employee | [Read the Handbook](/organization/handbook-calendar#help-reading), [request leave](/employee/leave), and [submit time](/time-reporting/record) |
+| Projects | [Set up projects and assignments](/projects/setup), and [review time entries](/time-reporting/review) |
 | Hiring | [Prepare an interview](/hiring/preparation) |
 | Growth | [Plan development and follow progress](/growth/planning) |
+
+Reporting coordinators can [review coverage and configure deadlines](/time-reporting/review)
+and [close a person's reporting month](/time-reporting/closure).
 
 You can read this Help portal without signing in or selecting an organization. The Help button in
 each workspace and the question marks beside headings open the same global guides in a new tab.

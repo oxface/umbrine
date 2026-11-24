@@ -133,11 +133,24 @@ export function OrganizationView({
           </p>
           <div className="flex items-start gap-2">
             <h1 className="mb-2 wrap-break-word">{data.name}</h1>
-            <ContextHelp
-              article="organization/access"
-              section="permissions"
-              label={t(($) => $['organizationView.organization'])}
-            />
+            {selectedTab === 'structure' ? (
+              <ContextHelp
+                article="organization/structure"
+                label={t(($) => $['structure.title'])}
+              />
+            ) : selectedTab === 'calendar' ? (
+              <ContextHelp
+                article="organization/handbook-calendar"
+                section="calendar"
+                label={t(($) => $['workingCalendar.title'])}
+              />
+            ) : (
+              <ContextHelp
+                article="organization/access"
+                section="permissions"
+                label={t(($) => $['organizationView.organization'])}
+              />
+            )}
           </div>
           <p className="mb-0 text-sm">
             {t(($) => $['organizationView.manageYourOrganizationSSettingsAndAccess'])}

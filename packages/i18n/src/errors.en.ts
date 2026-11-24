@@ -277,6 +277,22 @@ export default {
     'Move or archive this unit’s active child units first.',
   'organization.structure.has-unit-leads':
     'End current lead assignments and cancel scheduled ones before archiving this unit.',
+  'organization.structure.has-personnel-affiliations':
+    'Ask someone with Personnel affiliation permissions to end or reassign current affiliations and resolve scheduled ones before archiving this definition.',
+  'personnel.affiliation.definition-required':
+    'Choose an active unit or work location in this organization.',
+  'personnel.affiliation.recorded-person-required':
+    'Apply the Personnel profile before recording affiliations.',
+  'personnel.affiliation.dates-invalid': 'Choose a first day and a last day on or after it.',
+  'personnel.affiliation.overlap': 'This period overlaps another affiliation of the same kind.',
+  'personnel.affiliation.same-definition':
+    'This person already has this affiliation on the first day.',
+  'personnel.affiliation.period-required': 'Choose an existing affiliation period for this person.',
+  'personnel.affiliation.end-invalid': 'Choose a new last day within the current affiliation.',
+  'personnel.affiliation.cancel-invalid':
+    'Only affiliations that start today or later can be cancelled.',
+  'personnel.affiliation.cancel-dependent':
+    'Cancel the later transfer before cancelling this period.',
   'organization.structure.lead-unit-required': 'Choose an active department or business unit.',
   'organization.structure.lead-person-required': 'Choose an eligible recorded Personnel profile.',
   'organization.structure.lead-assignment-required':

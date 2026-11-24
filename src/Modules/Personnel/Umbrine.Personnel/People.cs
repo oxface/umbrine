@@ -16,6 +16,7 @@ internal sealed partial class People(
     PersonnelDbContext db,
     IBusinessPermissions permissions,
     IOrganizationMemberDirectory members,
+    IOrganizationStructure organizationStructure,
     IActorContextAccessor actors,
     TimeProvider clock,
     Umbrine.Growth.Contracts.IConfirmedSkillLevels confirmedLevels,
@@ -168,6 +169,8 @@ internal sealed partial class People(
                         x.Details.Deserialize<PersonAccountUnlinkedV1>()!,
                     ("employment.confirmed-hire-recorded", 1) =>
                         x.Details.Deserialize<EmploymentRecordedV1>()!,
+                    ("person.affiliation-changed", 1) =>
+                        x.Details.Deserialize<PersonAffiliationChangedV1>()!,
                     _ => new UnknownPersonHistory(),
                 }
             ))

@@ -17,6 +17,7 @@ import { ResponsibleHrPanel } from './ResponsibleHrPanel';
 import { PersonHistory } from './PersonHistory';
 import { PersonJobProfiles } from './PersonJobProfiles';
 import { PersonSkillLevels } from './PersonSkillLevels';
+import { PersonAffiliations } from '../affiliations/PersonAffiliations';
 
 export function PersonView({
   sections,
@@ -35,7 +36,8 @@ export function PersonView({
     queryKey: ['person', account.user.id, organizationSlug, personSlug],
     queryFn: () => api.person(organizationSlug, personSlug),
   });
-  const { canManage, canLinkAccounts, canAssignHr } = usePersonnelPermissions(organizationSlug);
+  const { canManage, canLinkAccounts, canAssignHr, canManageAffiliations } =
+    usePersonnelPermissions(organizationSlug);
   return (
     <div className="space-y-6">
       <Link
@@ -55,6 +57,7 @@ export function PersonView({
             canManage={canManage}
             canAssignHr={canAssignHr}
             canLinkAccounts={canLinkAccounts}
+            canManageAffiliations={canManageAffiliations}
           />
         )}
       </QueryContent>
@@ -68,6 +71,7 @@ function PersonEditor({
   canManage,
   canLinkAccounts,
   canAssignHr,
+  canManageAffiliations,
 }: {
   sections?: RecordSectionControl;
   organizationSlug: string;
@@ -75,6 +79,7 @@ function PersonEditor({
   canManage: boolean;
   canLinkAccounts: boolean;
   canAssignHr: boolean;
+  canManageAffiliations: boolean;
 }) {
   const { t } = useTranslation('personnel');
 
@@ -115,11 +120,18 @@ function PersonEditor({
             <h1 className="mb-2 wrap-break-word">
               {editor.recorded?.displayName || t(($) => $['personView.personDraft'])}
             </h1>
-            <ContextHelp
-              article="personnel/people"
-              section="account-links"
-              label={t(($) => $['personView.people'])}
-            />
+            {sections?.value === 'affiliations' ? (
+              <ContextHelp
+                article="personnel/affiliations"
+                label={t(($) => $['affiliations.title'])}
+              />
+            ) : (
+              <ContextHelp
+                article="personnel/people"
+                section="account-links"
+                label={t(($) => $['personView.people'])}
+              />
+            )}
           </div>
           <p className="mb-0 text-sm">
             {t(
@@ -154,6 +166,18 @@ function PersonEditor({
             ),
           },
           { value: 'profile', label: t(($) => $['personView.profile']), content: profile },
+          {
+            value: 'affiliations',
+            label: t(($) => $['affiliations.title']),
+            content: (
+              <PersonAffiliations
+                organizationSlug={organizationSlug}
+                personSlug={person.slug}
+                recorded={Boolean(editor.recorded)}
+                canManage={canManageAffiliations}
+              />
+            ),
+          },
           {
             value: 'account',
             label: t(($) => $['accountLink.title']),

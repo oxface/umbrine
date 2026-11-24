@@ -25,6 +25,10 @@ Technical administration, permission-grant authority and business permissions ar
 example, a Growth coordinator can manage assignments without automatically reading everyone's
 development notes.
 
+Grant [structure management and unit lead assignments](/organization/structure) separately
+from [Personnel affiliation changes](/personnel/affiliations). Time-entry reviewers are
+[designated on each project](/projects/setup#help-reporting).
+
 ## Connect a Personnel record {#people}
 
 When a workflow needs employee identity, follow [People and account links](/personnel/people).

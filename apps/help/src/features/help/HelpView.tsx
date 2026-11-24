@@ -12,6 +12,9 @@ export function HelpView({ articleId }: { articleId?: string } = {}) {
     personnel: t(($) => $['help.group.personnel']),
     growth: t(($) => $['help.group.growth']),
     hiring: t(($) => $['help.group.hiring']),
+    employee: t(($) => $['help.group.employee']),
+    projects: t(($) => $['help.group.projects']),
+    'time-reporting': t(($) => $['help.group.time-reporting']),
   };
   return (
     <>

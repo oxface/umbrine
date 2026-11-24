@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router';
 import { ArrowLeftIcon, ChevronRightIcon, FileTextIcon, PlusIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from '@umbrine/i18n';
+import { ContextHelp } from '@umbrine/app-shell/help';
 import { Badge } from '@umbrine/ui/components/badge';
 import { Button } from '@umbrine/ui/components/button';
 import { Card, CardContent } from '@umbrine/ui/components/card';
@@ -28,7 +29,14 @@ export function HandbookAuthoringLibrary({ organizationSlug }: { organizationSlu
         {t(($) => $.organizationSettings)}
       </Link>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="m-0">{t(($) => $.authoring)}</h1>
+        <div className="flex items-center gap-2">
+          <h1 className="m-0">{t(($) => $.authoring)}</h1>
+          <ContextHelp
+            article="organization/handbook-calendar"
+            section="publishing"
+            label={t(($) => $.authoring)}
+          />
+        </div>
         {catalogue.data?.canManageDrafts && !catalogue.isError && (
           <Button onClick={() => setCreating(true)}>
             <PlusIcon aria-hidden="true" />
