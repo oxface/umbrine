@@ -1,5 +1,13 @@
 namespace Umbrine.Projects.Contracts;
 
+public sealed record ReviewedProject(Guid Id, string Name);
+
+public sealed record ProjectReviewDesignation(
+    Guid Id,
+    string Name,
+    ProjectTimeReportReviewer Reviewers
+);
+
 /// <summary>Provides attribution and configured reviewers within the admitted organization to Time Reporting.</summary>
 /// <remarks>The consuming application enforces actor linkage, attribution and review authority.
 /// This contract is for trusted module operations and is not exposed directly over HTTP.</remarks>
@@ -23,6 +31,27 @@ public interface IProjectTimeReportingDirectory
     /// <summary>Lists projects for which the given Personnel identity is currently designated reviewer.</summary>
     Task<IReadOnlyList<Guid>> ListReviewedProjectIdsAsync(
         Guid reviewerPersonId,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Lists identities and names of projects the given Personnel identity currently reviews.</summary>
+    Task<IReadOnlyList<ReviewedProject>> ListReviewedProjectsAsync(
+        Guid reviewerPersonId,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Lists project names and current reviewer designations in the admitted organization.</summary>
+    /// <remarks>The consuming operation must authorize organization-wide reporting oversight first.</remarks>
+    Task<IReadOnlyList<ProjectReviewDesignation>> ListReviewDesignationsAsync(
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Lists unique participants with an assignment overlapping the inclusive date range.</summary>
+    /// <remarks>The consuming module must authorize the project before calling.</remarks>
+    Task<IReadOnlyList<Guid>> ListAssignedPersonIdsAsync(
+        Guid projectId,
+        DateOnly startsOn,
+        DateOnly endsOn,
         CancellationToken cancellationToken
     );
 

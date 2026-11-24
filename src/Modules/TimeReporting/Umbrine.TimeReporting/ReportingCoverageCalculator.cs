@@ -37,4 +37,23 @@ internal static class ReportingCoverageCalculator
             hasUnmappedAbsence
         );
     }
+
+    internal static ReportingDeadlineStatus? DeadlineStatus(
+        ReportingCoverage coverage,
+        ReportingDeadline? deadline,
+        DateTimeOffset now,
+        decimal coveredByCutoff
+    )
+    {
+        if (deadline is null)
+            return null;
+
+        var passed = now >= deadline.DueAt;
+        if (coverage.UnreportedHours > 0)
+            return passed ? ReportingDeadlineStatus.Overdue : ReportingDeadlineStatus.Due;
+
+        return passed && coveredByCutoff < coverage.ExpectedHours
+            ? ReportingDeadlineStatus.CompletedLate
+            : ReportingDeadlineStatus.Complete;
+    }
 }

@@ -1,3 +1,5 @@
+using System.Text.Json;
+using Gloaming.Auditing.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Umbrine.Personnel.Contracts;
 using Umbrine.Personnel.Persistence;
@@ -31,4 +33,40 @@ internal sealed class AbsenceReportingSource(PersonnelDbContext db) : IAbsenceRe
                 row.Version
             ))
             .ToArrayAsync(cancellationToken);
+
+    public async Task<IReadOnlyDictionary<Guid, AbsencePeriod>> ListReportingPeriodsAtAsync(
+        Guid[] absenceIds,
+        DateTimeOffset at,
+        CancellationToken cancellationToken
+    )
+    {
+        if (absenceIds.Length == 0)
+            return new Dictionary<Guid, AbsencePeriod>();
+
+        var keys = absenceIds.Select(id => id.ToString("D")).ToArray();
+        var decisions = await db.Set<AuditRecord>()
+            .AsNoTracking()
+            .Where(entry =>
+                entry.SubjectType == "absence"
+                && keys.Contains(entry.SubjectKey)
+                && entry.OccurredAt <= at
+            )
+            .GroupBy(entry => entry.SubjectKey)
+            .Select(history =>
+                history
+                    .OrderByDescending(entry => entry.OccurredAt)
+                    .ThenByDescending(entry =>
+                        entry.Details.GetProperty(nameof(AbsenceDetail.Version)).GetInt64()
+                    )
+                    .Select(entry => entry.Details)
+                    .First()
+            )
+            .ToArrayAsync(cancellationToken);
+
+        return decisions
+            .Select(details => details.Deserialize<AbsenceDetail>())
+            .OfType<AbsenceDetail>()
+            .Where(absence => absence.Status is AbsenceStatus.Confirmed or AbsenceStatus.Reported)
+            .ToDictionary(absence => absence.Id, absence => absence.Period);
+    }
 }

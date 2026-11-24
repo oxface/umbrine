@@ -343,6 +343,9 @@ export default {
   'projects.assignment.date-range-invalid': 'The end date must be on or after the start date.',
   'projects.assignment.already-ended': 'An end date has already been recorded for this assignment.',
   'time-reporting.coverage.period-invalid': 'Choose a reporting week or month.',
+  'time-reporting.coverage.issue-invalid': 'Choose an approval oversight filter.',
+  'time-reporting.settings.deadlines-invalid':
+    'Enter valid reporting deadline days and cutoff times.',
   'time-reporting.settings.conflict':
     'These settings changed while you were editing. Reload to continue.',
   'time-reporting.settings.targets-invalid':

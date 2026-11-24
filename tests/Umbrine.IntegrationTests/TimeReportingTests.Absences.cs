@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Umbrine.Access.Contracts;
@@ -11,6 +12,133 @@ namespace Umbrine.IntegrationTests;
 
 public sealed partial class TimeReportingTests
 {
+    [Fact]
+    public async Task TimeReporting_OngoingSicknessAtCutoff_ProjectsWorkingDaysAndPreservesOnTimeCoverage()
+    {
+        var subject = Guid.NewGuid().ToString();
+        var owner = await fixture.Account(subject);
+        var cutoff = new DateTimeOffset(2026, 9, 30, 12, 0, 0, TimeSpan.Zero);
+        var clock = new ReportingTestClock(cutoff.AddMinutes(-1));
+        await using var global = fixture.Services(owner.Id, null);
+        var organization = await global
+            .GetRequiredService<IOrganizationAccess>()
+            .CreateAsync("Sickness reporting cutoff", Token);
+        await using var admin = fixture.Services(owner.Id, organization.Id, clock: clock);
+        var person = await LinkPersonAsync(admin, owner.Id, owner.Id, "Riley Employee");
+        var grants = admin.GetRequiredService<IBusinessPermissions>();
+        await grants.ChangeAsync(owner.Id, new(ProjectPermissions.ManageCatalogue, true, 0), Token);
+        var catalogue = admin.GetRequiredService<IProjectCatalogue>();
+        var project = await catalogue.CreateProjectAsync(new("Internal time", null), Token);
+        var article = await catalogue.AddArticleAsync(project.Id, new("Sickness"), Token);
+        var access = admin.GetRequiredService<IOrganizationAccess>();
+        var calendar = await access.GetWorkingCalendarAsync(Token);
+        var thursday = new DateOnly(2026, 10, 1);
+        var friday = thursday.AddDays(1);
+        await access.SaveWorkingCalendarAsync(
+            new(
+                "UTC",
+                calendar.WorkingDays.ToArray(),
+                [new(thursday, "Holiday", null)],
+                calendar.Version
+            ),
+            Token
+        );
+
+        await using var application = fixture.Application.WithWebHostBuilder(builder =>
+            builder.ConfigureServices(services => services.AddSingleton<TimeProvider>(clock))
+        );
+        using var employee = application.CreateClient(
+            new WebApplicationFactoryClientOptions
+            {
+                BaseAddress = new Uri("https://localhost"),
+                AllowAutoRedirect = false,
+            }
+        );
+        employee.DefaultRequestHeaders.Add("Test-Subject", subject);
+        await SetCsrfAsync(employee);
+        await ReadAsync<BusinessPermissionGrant>(
+            await employee.PutAsJsonAsync(
+                $"/api/organizations/{organization.Slug}/business-grants/{owner.Id}",
+                new ChangeBusinessGrant(TimeReportingPermissions.ManageSettings, true, 0),
+                Token
+            )
+        );
+        var root = $"/api/organizations/{organization.Slug}/time-reporting";
+        await ReadAsync<TimeReportingSettings>(
+            await employee.PutAsJsonAsync(
+                $"{root}/settings",
+                new SaveTimeReportingSettings(
+                    40,
+                    [],
+                    [new(AbsenceReportingCategory.Sickness, project.Id, article.Id)],
+                    0,
+                    new(new(DayOfWeek.Wednesday, new(12, 0)), null)
+                ),
+                Token
+            )
+        );
+
+        var absences = admin.GetRequiredService<IPersonnelAbsences>();
+        var monday = thursday.AddDays(-3);
+        var reported = await absences.ReportSicknessAsync(
+            person.Slug,
+            new(new(monday.AddDays(1), null, null), true),
+            Token
+        );
+        var absence = await absences.CorrectSicknessAsync(
+            reported.Id,
+            new(new(monday, null, null), true, reported.Version),
+            Token
+        );
+        var octoberPath = $"{root}/months/{thursday:yyyy-MM-dd}";
+        var coveragePath = $"{root}/coverage/my?period=Week&date={monday:yyyy-MM-dd}";
+        var before = (
+            await employee.GetFromJsonAsync<OwnReportingCoverage>(coveragePath, Token)
+        )!.Coverage;
+        Assert.Equal(24, before.AcceptedAbsenceHours);
+        Assert.Equal(ReportingDeadlineStatus.Due, before.DeadlineStatus);
+        Assert.Empty(
+            (await employee.GetFromJsonAsync<TimeReportingMonth>(octoberPath, Token))!.Entries
+        );
+
+        clock.Now = cutoff;
+        var projected = Assert.Single(
+            (await employee.GetFromJsonAsync<TimeReportingMonth>(octoberPath, Token))!.Entries
+        );
+        Assert.Equal(friday, projected.WorkDate);
+        Assert.Equal(8, projected.Hours);
+        Assert.True(projected.IsProvisional);
+        Assert.Equal(WorkEntryStatus.SourceAccepted, projected.Status);
+        var onTime = (
+            await employee.GetFromJsonAsync<OwnReportingCoverage>(coveragePath, Token)
+        )!.Coverage;
+        Assert.Equal(32, onTime.AcceptedAbsenceHours);
+        Assert.Equal(ReportingDeadlineStatus.Complete, onTime.DeadlineStatus);
+
+        clock.Now = cutoff.AddDays(3);
+        await absences.CorrectSicknessAsync(
+            absence.Id,
+            new(new(monday, friday, null), true, absence.Version),
+            Token
+        );
+        var reconciled = Assert.Single(
+            (await employee.GetFromJsonAsync<TimeReportingMonth>(octoberPath, Token))!.Entries
+        );
+        Assert.Equal(projected.Id, reconciled.Id);
+        Assert.False(reconciled.IsProvisional);
+        Assert.Equal(
+            onTime,
+            (await employee.GetFromJsonAsync<OwnReportingCoverage>(coveragePath, Token))!.Coverage
+        );
+    }
+
+    private sealed class ReportingTestClock(DateTimeOffset now) : TimeProvider
+    {
+        public DateTimeOffset Now { get; set; } = now;
+
+        public override DateTimeOffset GetUtcNow() => Now;
+    }
+
     [Fact]
     public async Task TimeReporting_LeaveDecisions_UpdateDurableEntriesAlongsideSickness()
     {
@@ -324,6 +452,39 @@ public sealed partial class TimeReportingTests
                 .Single(updated.Entries, entry => entry.AbsenceSource?.AbsenceId == second.Id)
                 .Status
         );
+        var priorDate = new DateOnly(2026, 9, 29);
+        var lateSettings = (
+            await employeeClient.GetFromJsonAsync<TimeReportingSettingsWorkspace>(
+                settingsPath,
+                Token
+            )
+        )!.Settings;
+        await ReadAsync<TimeReportingSettings>(
+            await employeeClient.PutAsJsonAsync(
+                settingsPath,
+                new SaveTimeReportingSettings(
+                    1,
+                    [],
+                    request.Mappings,
+                    lateSettings.Version,
+                    new(null, new(3, new(16, 30)))
+                ),
+                Token
+            )
+        );
+        await employeeAbsences.ReportSicknessAsync(
+            employee.Slug,
+            new(new(priorDate, priorDate, 8), true),
+            Token
+        );
+        var lateCoverage = (
+            await employeeClient.GetFromJsonAsync<OwnReportingCoverage>(
+                $"{root}/coverage/my?period=Month&date={priorDate:yyyy-MM-dd}",
+                Token
+            )
+        )!.Coverage;
+        Assert.Equal(8, lateCoverage.AcceptedAbsenceHours);
+        Assert.Equal(ReportingDeadlineStatus.CompletedLate, lateCoverage.DeadlineStatus);
     }
 
     private async Task AssertStoredLeaveAsync(Guid organizationId, AbsenceDetail absence)

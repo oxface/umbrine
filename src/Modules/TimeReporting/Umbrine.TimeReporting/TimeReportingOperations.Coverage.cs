@@ -15,12 +15,15 @@ internal sealed partial class TimeReportingOperations
     )
     {
         var person = await GetLinkedPersonAsync(cancellationToken);
-        var calendar = await organizations.GetWorkingCalendarAsync(cancellationToken);
-        var today = TodayIn(calendar);
-        var range = ReportingDateRange.For(period, anchorDate ?? today);
-        var rows = await MeasureCoverageAsync([person], range, today, calendar, cancellationToken);
+        var checkpoint = await ReadCoveragePeriodAsync(period, anchorDate, cancellationToken);
+        var rows = await MeasureCoverageAsync([person], checkpoint, cancellationToken);
 
-        return new(range.StartsOn, range.EndsOn, rows.Single().Coverage);
+        return new(
+            checkpoint.Range.StartsOn,
+            checkpoint.Range.EndsOn,
+            rows.Single().Coverage,
+            checkpoint.Deadline
+        );
     }
 
     public async Task<OrganizationReportingCoverage> ListPeopleAsync(
@@ -30,17 +33,9 @@ internal sealed partial class TimeReportingOperations
         CancellationToken cancellationToken
     )
     {
-        if (
-            !await permissions.IsAllowedAsync(
-                TimeReportingPermissions.ViewCoverage,
-                cancellationToken
-            )
-        )
-            throw new AccessDeniedException();
+        await RequireCoverageViewerAsync(cancellationToken);
 
-        var calendar = await organizations.GetWorkingCalendarAsync(cancellationToken);
-        var today = TodayIn(calendar);
-        var range = ReportingDateRange.For(period, anchorDate ?? today);
+        var checkpoint = await ReadCoveragePeriodAsync(period, anchorDate, cancellationToken);
         var activePeople = (await personnel.ListAsync(cancellationToken))
             .Where(person => person.UserId.HasValue && person.IsAvailable)
             .ToArray();
@@ -48,27 +43,52 @@ internal sealed partial class TimeReportingOperations
         var lastOffset = Math.Max(0, activePeople.Length - 1) / page.PageSize * page.PageSize;
         var offset = Math.Min(requestedOffset, lastOffset);
         var selectedPeople = activePeople.Skip(offset).Take(page.PageSize).ToArray();
-        var rows = await MeasureCoverageAsync(
-            selectedPeople,
-            range,
-            today,
-            calendar,
-            cancellationToken
-        );
+        var rows = await MeasureCoverageAsync(selectedPeople, checkpoint, cancellationToken);
 
         return new(
-            today,
-            range.StartsOn,
-            range.EndsOn,
-            new(rows, offset / page.PageSize, page.PageSize, activePeople.Length)
+            checkpoint.Today,
+            checkpoint.Range.StartsOn,
+            checkpoint.Range.EndsOn,
+            new(rows, offset / page.PageSize, page.PageSize, activePeople.Length),
+            checkpoint.Deadline
         );
+    }
+
+    private async Task RequireCoverageViewerAsync(CancellationToken cancellationToken)
+    {
+        if (
+            !await permissions.IsAllowedAsync(
+                TimeReportingPermissions.ViewCoverage,
+                cancellationToken
+            )
+        )
+            throw new AccessDeniedException();
+    }
+
+    private async Task<CoveragePeriod> ReadCoveragePeriodAsync(
+        ReportingCoveragePeriod period,
+        DateOnly? anchorDate,
+        CancellationToken cancellationToken
+    )
+    {
+        var calendar = await organizations.GetWorkingCalendarAsync(cancellationToken);
+        var now = clock.GetUtcNow();
+        var today = TodayIn(calendar, now);
+        var range = ReportingDateRange.For(period, anchorDate ?? today);
+        var settings = await ReadReportingSettingsAsync(cancellationToken);
+        var deadline = ReportingDeadlineSchedule.For(
+            settings.Deadlines,
+            period,
+            range,
+            calendar.TimeZoneId
+        );
+
+        return new(range, calendar, settings, today, now, deadline);
     }
 
     private async Task<IReadOnlyList<PersonReportingCoverage>> MeasureCoverageAsync(
         PersonnelDirectoryEntry[] people,
-        ReportingDateRange range,
-        DateOnly today,
-        WorkingCalendar calendar,
+        CoveragePeriod checkpoint,
         CancellationToken cancellationToken
     )
     {
@@ -76,8 +96,10 @@ internal sealed partial class TimeReportingOperations
             return [];
 
         var personIds = people.Select(person => person.Id).ToArray();
+        var range = checkpoint.Range;
         var firstMonth = ReportingMonth.Containing(range.StartsOn).FirstDate;
         var lastMonth = ReportingMonth.Containing(range.EndsOn).FirstDate;
+        var cutoff = checkpoint.ElapsedCutoff;
         var workHours = await db
             .Entries.AsNoTracking()
             .Where(entry =>
@@ -101,34 +123,120 @@ internal sealed partial class TimeReportingOperations
                         ? entry.Details.Hours
                         : 0
                 ),
+                HoursByCutoff = group.Sum(entry =>
+                    cutoff != null
+                    && entry
+                        .History.Where(item => item.Action == WorkEntryAction.Submitted)
+                        .Max(item => (DateTimeOffset?)item.ActedAt) <= cutoff
+                        ? entry.Details.Hours
+                        : 0
+                ),
             })
             .ToDictionaryAsync(row => row.PersonId, cancellationToken);
         var absence = await absenceReporting.ProjectAsync(
             people,
             range,
-            today,
-            calendar,
+            checkpoint.Today,
+            checkpoint.Now,
+            checkpoint.Calendar,
+            checkpoint.Settings,
             cancellationToken
         );
         var byPerson = absence.Entries.ToLookup(entry => entry.PersonId);
+        var acceptedAtCutoff = cutoff is { } cutoffTime
+            ? await absenceSource.ListReportingPeriodsAtAsync(
+                absence
+                    .Entries.Where(entry => entry.Status == WorkEntryStatus.SourceAccepted)
+                    .Select(entry => entry.AbsenceSource!.AbsenceId)
+                    .Distinct()
+                    .ToArray(),
+                cutoffTime,
+                cancellationToken
+            )
+            : null;
+        var absenceHorizonAtCutoff = cutoff is { } asOf
+            ? ReportingDeadlineSchedule.SicknessHorizon(
+                checkpoint.Settings.Deadlines,
+                TodayIn(checkpoint.Calendar, asOf),
+                asOf,
+                checkpoint.Calendar.TimeZoneId
+            )
+            : checkpoint.Today;
 
         return people
             .Select(person =>
             {
                 var work = workHours.GetValueOrDefault(person.Id);
+                var personAbsences = byPerson[person.Id];
+                var workingHours = new CalendarWorkingHours(
+                    checkpoint.Calendar,
+                    checkpoint.Settings.Policy.WeeklyHoursFor(person.Id)
+                );
+                var coverage = ReportingCoverageCalculator.Measure(
+                    range,
+                    workingHours,
+                    work?.Hours ?? 0,
+                    work?.ProvisionalHours ?? 0,
+                    personAbsences,
+                    absence.PeopleWithUnmappedAbsence.Contains(person.Id)
+                );
+                var absenceByCutoff = acceptedAtCutoff is null
+                    ? 0
+                    : personAbsences.Sum(entry =>
+                        AcceptedAbsenceHoursAtCutoff(
+                            entry,
+                            acceptedAtCutoff,
+                            absenceHorizonAtCutoff,
+                            workingHours
+                        )
+                    );
+                var status = ReportingCoverageCalculator.DeadlineStatus(
+                    coverage,
+                    checkpoint.Deadline,
+                    checkpoint.Now,
+                    (work?.HoursByCutoff ?? 0) + absenceByCutoff
+                );
+
                 return new PersonReportingCoverage(
                     person.Id,
                     person.DisplayName,
-                    ReportingCoverageCalculator.Measure(
-                        range,
-                        new(calendar, absence.Policy.WeeklyHoursFor(person.Id)),
-                        work?.Hours ?? 0,
-                        work?.ProvisionalHours ?? 0,
-                        byPerson[person.Id],
-                        absence.PeopleWithUnmappedAbsence.Contains(person.Id)
-                    )
+                    coverage with
+                    {
+                        DeadlineStatus = status,
+                    }
                 );
             })
             .ToArray();
+    }
+
+    private static decimal AcceptedAbsenceHoursAtCutoff(
+        TimeEntry entry,
+        IReadOnlyDictionary<Guid, AbsencePeriod> acceptedAtCutoff,
+        DateOnly ongoingSicknessEnd,
+        CalendarWorkingHours workingHours
+    )
+    {
+        if (
+            entry.Status != WorkEntryStatus.SourceAccepted
+            || !acceptedAtCutoff.TryGetValue(entry.AbsenceSource!.AbsenceId, out var period)
+            || entry.WorkDate < period.StartOn
+            || entry.WorkDate > (period.EndOn ?? ongoingSicknessEnd)
+        )
+            return 0;
+
+        return Math.Min(entry.Hours, period.Hours ?? workingHours.On(entry.WorkDate));
+    }
+
+    private sealed record CoveragePeriod(
+        ReportingDateRange Range,
+        WorkingCalendar Calendar,
+        OrganizationReportingSettings Settings,
+        DateOnly Today,
+        DateTimeOffset Now,
+        ReportingDeadline? Deadline
+    )
+    {
+        internal DateTimeOffset? ElapsedCutoff =>
+            Deadline is { } cutoff && Now >= cutoff.DueAt ? cutoff.DueAt : null;
     }
 }

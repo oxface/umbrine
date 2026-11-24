@@ -11,12 +11,12 @@ import type { TimeEntry } from './api';
 type EntrySelection = {
   ids: ReadonlySet<string>;
   busy: boolean;
-  today: string;
-  month: string;
+  isSelectable: (entry: TimeEntry) => boolean;
   toggle: (entryId: string, selected: boolean) => void;
 };
 
 export function entrySelectionAction(entry: TimeEntry, today: string, month: string) {
+  if (entry.absenceSource) return undefined;
   if (reportingMonthFor(entry.workDate) !== month) return undefined;
 
   if (entry.status === entryStatuses.draft || entry.status === entryStatuses.returned) {
@@ -33,10 +33,12 @@ export function entrySelectionAction(entry: TimeEntry, today: string, month: str
 export function TimeEntryList({
   entries,
   selection,
+  showPerson = false,
   onOpen,
 }: {
   entries: TimeEntry[];
   selection?: EntrySelection;
+  showPerson?: boolean;
   onOpen: (entry: TimeEntry) => void;
 }) {
   const { t } = useTranslation('timeReporting');
@@ -52,9 +54,10 @@ export function TimeEntryList({
             cell: ({ row }: { row: { original: TimeEntry } }) => {
               const entry = row.original;
               return (
-                entrySelectionAction(entry, selection.today, selection.month) && (
+                selection.isSelectable(entry) && (
                   <Checkbox
-                    aria-label={t(($) => $.selectEntry, {
+                    aria-label={t(($) => $[showPerson ? 'selectReviewEntry' : 'selectEntry'], {
+                      person: entry.personName,
                       project: entry.projectName,
                       article: entry.articleName,
                       date: formatWorkDate(locale, entry.workDate),
@@ -69,7 +72,9 @@ export function TimeEntryList({
             },
           } satisfies ColumnDef<typeof collectionTableFeatures, TimeEntry>,
         ]
-      : [
+      : []),
+    ...(showPerson
+      ? [
           {
             accessorKey: 'personName',
             header: t(($) => $.person),
@@ -77,7 +82,8 @@ export function TimeEntryList({
               <span className="whitespace-normal wrap-break-word">{row.original.personName}</span>
             ),
           } satisfies ColumnDef<typeof collectionTableFeatures, TimeEntry>,
-        ]),
+        ]
+      : []),
     {
       id: 'workDate',
       header: t(($) => $.workDate),
@@ -126,7 +132,7 @@ export function TimeEntryList({
   return (
     <CollectionResults
       table={table}
-      label={t(($) => $[selection ? 'entryList' : 'reviewList'])}
+      label={t(($) => $[showPerson ? 'reviewList' : 'entryList'])}
       identityColumn="projectName"
       recordLabel={(entry) => entry.projectName}
       onOpenRecord={onOpen}

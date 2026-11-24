@@ -33,20 +33,23 @@ public sealed record TimeReportingSettings(
     decimal DefaultWeeklyHours,
     IReadOnlyList<PersonalReportingTarget> PersonalTargets,
     IReadOnlyList<AbsenceReportingMapping> Mappings,
-    long Version
+    long Version,
+    ReportingDeadlines? Deadlines = null
 );
 
 public sealed record TimeReportingSettingsWorkspace(
     TimeReportingSettings Settings,
     IReadOnlyList<TimeReportingProject> InternalProjects,
-    IReadOnlyList<ReportingTargetPerson> People
+    IReadOnlyList<ReportingTargetPerson> People,
+    string TimeZoneId
 );
 
 public sealed record SaveTimeReportingSettings(
     decimal DefaultWeeklyHours,
     PersonalReportingTarget[] PersonalTargets,
     AbsenceReportingMapping[] Mappings,
-    long ExpectedVersion
+    long ExpectedVersion,
+    ReportingDeadlines? Deadlines = null
 );
 
 /// <summary>Maintains weekly targets and absence reporting destinations in the admitted organization.</summary>

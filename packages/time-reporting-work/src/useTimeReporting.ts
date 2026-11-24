@@ -11,6 +11,7 @@ import {
   timeReportingApi,
   entryVersion,
   type DraftDetails,
+  type EntryVersion,
   type ReportingCoveragePeriod,
   type ReportingPeriod,
   type TimeEntry,
@@ -159,5 +160,11 @@ export function useReviewTimeEntry(organizationSlug: string, entry: TimeEntry) {
     decision.reason === undefined
       ? timeReportingApi.approveEntry(organizationSlug, entryVersion(entry))
       : timeReportingApi.returnEntry(organizationSlug, entryVersion(entry), decision.reason),
+  );
+}
+
+export function useApproveTimeEntries(organizationSlug: string) {
+  return useReportingMutation(organizationSlug, (entries: EntryVersion[]) =>
+    timeReportingApi.approveEntries(organizationSlug, entries),
   );
 }

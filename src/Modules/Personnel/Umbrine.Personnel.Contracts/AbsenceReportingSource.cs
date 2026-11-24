@@ -10,7 +10,7 @@ public sealed record ReportableAbsence(
     long Version
 );
 
-/// <summary>Provides reported sickness to the Time Reporting module.</summary>
+/// <summary>Provides reported sickness and historical accepted periods to the Time Reporting module.</summary>
 /// <remarks>The consuming operation authorizes the specified person. It receives dates, quantities,
 /// classification and source identity only. This contract has no direct HTTP endpoint.</remarks>
 public interface IAbsenceReportingSource
@@ -20,6 +20,15 @@ public interface IAbsenceReportingSource
         Guid[] personIds,
         DateOnly startsOn,
         DateOnly endsOn,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Gets the accepted periods at the supplied instant for selected absences in the admitted organization.</summary>
+    /// <remarks>Pass absence IDs from an authorized reporting read. An ID is omitted if Personnel
+    /// had no accepted state for it at the supplied instant.</remarks>
+    Task<IReadOnlyDictionary<Guid, AbsencePeriod>> ListReportingPeriodsAtAsync(
+        Guid[] absenceIds,
+        DateTimeOffset at,
         CancellationToken cancellationToken
     );
 }

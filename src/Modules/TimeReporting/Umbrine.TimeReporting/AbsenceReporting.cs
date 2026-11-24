@@ -19,16 +19,12 @@ internal sealed class AbsenceReporting(
         IReadOnlyList<PersonnelDirectoryEntry> people,
         ReportingDateRange range,
         DateOnly today,
+        DateTimeOffset now,
         WorkingCalendar calendar,
+        OrganizationReportingSettings settings,
         CancellationToken cancellationToken
     )
     {
-        var policy =
-            await db
-                .Settings.AsNoTracking()
-                .Select(settings => settings.Policy)
-                .SingleOrDefaultAsync(cancellationToken)
-            ?? ReportingPolicy.Initial;
         var peopleById = people.ToDictionary(person => person.Id);
         var peopleIds = peopleById.Keys.ToArray();
         var sickness = await source.ListSicknessAsync(
@@ -56,8 +52,15 @@ internal sealed class AbsenceReporting(
             ))
             .ToArrayAsync(cancellationToken);
         if (sickness.Count == 0 && leaves.Length == 0)
-            return new(policy, [], new HashSet<Guid>());
+            return new([], new HashSet<Guid>());
 
+        var horizon = ReportingDeadlineSchedule.SicknessHorizon(
+            settings.Deadlines,
+            today,
+            now,
+            calendar.TimeZoneId
+        );
+        var policy = settings.Policy;
         var destinations = await ReadDestinationsAsync(policy, cancellationToken);
         var entries = new List<TimeEntry>();
         var peopleWithUnmappedAbsence = new HashSet<Guid>();
@@ -77,7 +80,7 @@ internal sealed class AbsenceReporting(
                 destinations.TryGetValue(category, out var attribution);
                 var start = Math.Max(absence.Period.StartOn.DayNumber, range.StartsOn.DayNumber);
                 var end = Math.Min(
-                    (absence.Period.EndOn ?? today).DayNumber,
+                    (absence.Period.EndOn ?? horizon).DayNumber,
                     range.EndsOn.DayNumber
                 );
                 for (var day = start; day <= end; day++)
@@ -95,12 +98,22 @@ internal sealed class AbsenceReporting(
                         continue;
                     }
 
-                    entries.Add(ToEntry(absence, person, date, hours, category, attribution));
+                    entries.Add(
+                        ToEntry(
+                            absence,
+                            person,
+                            date,
+                            hours,
+                            category,
+                            attribution,
+                            absence.Period.EndOn is null && date > today
+                        )
+                    );
                 }
             }
         }
 
-        return new(policy, entries, peopleWithUnmappedAbsence);
+        return new(entries, peopleWithUnmappedAbsence);
     }
 
     private async Task<Dictionary<AbsenceReportingCategory, WorkAttribution>> ReadDestinationsAsync(
@@ -139,7 +152,8 @@ internal sealed class AbsenceReporting(
         DateOnly date,
         decimal hours,
         AbsenceReportingCategory category,
-        WorkAttribution attribution
+        WorkAttribution attribution,
+        bool isProvisional
     ) =>
         new(
             EntryId(absence.Id, date),
@@ -151,7 +165,7 @@ internal sealed class AbsenceReporting(
             attribution.ArticleId,
             attribution.ArticleName,
             hours,
-            false,
+            isProvisional,
             null,
             absence.Status switch
             {

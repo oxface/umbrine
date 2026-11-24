@@ -1,4 +1,5 @@
 import { useTable, type ColumnDef } from '@tanstack/react-table';
+import { ReportingDeadlineBadge } from '@umbrine/time-reporting-work';
 import { formatNumber, useLocale, useTranslation } from '@umbrine/i18n';
 import { CollectionResults } from '@umbrine/ui/components/collection-results';
 import { collectionTableFeatures } from '@umbrine/ui/lib/collection-table';
@@ -12,7 +13,13 @@ const hoursColumns = [
   ['unreportedHours', 'unreportedHours'],
 ] as const;
 
-export function ReportingCoverageTable({ people }: { people: PersonReportingCoverage[] }) {
+export function ReportingCoverageTable({
+  people,
+  showDeadline,
+}: {
+  people: PersonReportingCoverage[];
+  showDeadline: boolean;
+}) {
   const { t } = useTranslation('timeReporting');
   const locale = useLocale();
   const columns: ColumnDef<typeof collectionTableFeatures, PersonReportingCoverage>[] = [
@@ -54,6 +61,16 @@ export function ReportingCoverageTable({ people }: { people: PersonReportingCove
       }),
     ),
   ];
+  if (showDeadline)
+    columns.push({
+      id: 'deadline',
+      header: t(($) => $.deadlineStatus),
+      cell: ({ row }) => {
+        const status = row.original.coverage.deadlineStatus;
+        return status && <ReportingDeadlineBadge status={status} />;
+      },
+    });
+
   const table = useTable({
     data: people,
     columns,

@@ -3,6 +3,7 @@ import { useAccount } from '@umbrine/auth';
 import {
   reportingSettingsApi,
   reportingCoverageKey,
+  reportingSettingsKey,
   type ReportingSettingsWorkspace,
   type SaveReportingSettings,
 } from './api';
@@ -10,7 +11,7 @@ import {
 export function useReportingSettings(organizationSlug: string) {
   const { user } = useAccount();
   const client = useQueryClient();
-  const queryKey = ['time-reporting-settings', user.id, organizationSlug];
+  const queryKey = reportingSettingsKey(user.id, organizationSlug);
   const workspace = useQuery({
     queryKey,
     queryFn: () => reportingSettingsApi.get(organizationSlug),

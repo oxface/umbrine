@@ -35,16 +35,55 @@ internal sealed partial class TimeReportingOperations
         Guid entryId,
         ApproveTimeEntry request,
         CancellationToken cancellationToken
+    ) =>
+        (
+            await ApproveEntriesAsync(
+                new([new(entryId, request.ExpectedVersion)]),
+                cancellationToken
+            )
+        ).Single();
+
+    public async Task<IReadOnlyList<TimeEntry>> ApproveEntriesAsync(
+        TimeEntryBatch request,
+        CancellationToken cancellationToken
     )
     {
-        var row = await GetEntryForReviewAsync(entryId, request.ExpectedVersion, cancellationToken);
-        var report = RestorePeriod(row.PersonId, ReportingMonth.Containing(row.MonthStart), row);
-        ApplyTransition(() => report.ApproveEntry(entryId, CurrentActor()));
+        var reviewer = await GetLinkedPersonAsync(cancellationToken);
+        var ids = ReadEntrySelection(request);
+        var projectsInScope = await projects.ListReviewedProjectIdsAsync(
+            reviewer.Id,
+            cancellationToken
+        );
+        var rows = await ReviewableEntries()
+            .Where(row =>
+                ids.Contains(row.Id) && projectsInScope.Contains(row.Details.Attribution.ProjectId)
+            )
+            .Include(row => row.History)
+            .ToDictionaryAsync(row => row.Id, cancellationToken);
+        if (rows.Count != ids.Length)
+            throw new TimeEntryNotFoundException();
 
-        row.Apply(report.Entries.Single());
+        foreach (var entry in request.Entries)
+            rows[entry.EntryId].EnsureVersion(entry.ExpectedVersion);
+
+        var actor = CurrentActor();
+        foreach (var month in rows.Values.GroupBy(row => (row.PersonId, row.MonthStart)))
+        {
+            var report = RestorePeriod(
+                month.Key.PersonId,
+                ReportingMonth.Containing(month.Key.MonthStart),
+                month.ToArray()
+            );
+            foreach (var row in month)
+                ApplyTransition(() => report.ApproveEntry(row.Id, actor));
+
+            foreach (var entry in report.Entries)
+                rows[entry.Id].Apply(entry);
+        }
+
         await SaveAsync(cancellationToken);
 
-        return ToReviewedEntry(row);
+        return ids.Select(id => ToReviewedEntry(rows[id])).ToArray();
     }
 
     public async Task<TimeEntry> ReturnEntryAsync(

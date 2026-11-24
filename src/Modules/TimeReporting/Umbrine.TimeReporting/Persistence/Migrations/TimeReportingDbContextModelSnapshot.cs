@@ -75,6 +75,12 @@ namespace Umbrine.TimeReporting.Persistence.Migrations
                         .IsConcurrencyToken()
                         .HasColumnType("uuid");
 
+                    b.Property<int?>("MonthEndDeadlineOffset")
+                        .HasColumnType("integer");
+
+                    b.Property<TimeOnly?>("MonthEndDeadlineTime")
+                        .HasColumnType("time without time zone");
+
                     b.Property<string>("Policy")
                         .IsRequired()
                         .HasColumnType("jsonb");
@@ -82,6 +88,12 @@ namespace Umbrine.TimeReporting.Persistence.Migrations
                     b.Property<long>("Version")
                         .IsConcurrencyToken()
                         .HasColumnType("bigint");
+
+                    b.Property<int?>("WeeklyDeadlineDay")
+                        .HasColumnType("integer");
+
+                    b.Property<TimeOnly?>("WeeklyDeadlineTime")
+                        .HasColumnType("time without time zone");
 
                     b.HasKey("OrganizationId");
 

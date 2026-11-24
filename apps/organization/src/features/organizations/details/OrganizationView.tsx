@@ -14,7 +14,7 @@ import { OrganizationGeneral } from './OrganizationGeneral';
 import { OrganizationMembers } from '../membership/OrganizationMembers';
 import { OrganizationHistory } from './OrganizationHistory';
 import { useOrganizationPermissions } from '../useOrganizationPermissions';
-import { ReportingCoveragePanel } from '../time-reporting/ReportingCoveragePanel';
+import { ReportingCoverageWorkspace } from '../time-reporting/ReportingCoverageWorkspace';
 import { ReportingSettingsPanel } from '../time-reporting/ReportingSettingsPanel';
 import { useOrganization } from './useOrganization';
 
@@ -62,7 +62,7 @@ function OrganizationDetails({ organizationSlug }: { organizationSlug: string })
     items.push({
       value: 'reporting-coverage',
       label: reporting(($) => $.coverage),
-      content: <ReportingCoveragePanel organizationSlug={organizationSlug} />,
+      content: <ReportingCoverageWorkspace organizationSlug={organizationSlug} />,
     });
   if (permissions.includes('time-reporting.settings.manage'))
     items.push({

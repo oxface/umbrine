@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { RotateCcwIcon } from 'lucide-react';
 import { useLocale, useTranslation } from '@umbrine/i18n';
 import { Button } from '@umbrine/ui/components/button';
@@ -25,15 +25,18 @@ export function TimeEntryFilters({
   filters,
   disabled = false,
   onChange,
+  additionalFilter,
 }: {
   filters: ReturnType<typeof useTimeEntryFilters>;
   disabled?: boolean;
   onChange?: () => void;
+  additionalFilter?: { active: boolean; content: ReactNode; clear: () => void };
 }) {
   const { t } = useTranslation('timeReporting');
   const locale = useLocale();
   const { span, range } = filters;
-  const filtered = span !== 'month' || Boolean(filters.projectId || filters.articleId);
+  const filtered =
+    span !== 'month' || Boolean(filters.projectId || filters.articleId || additionalFilter?.active);
   const dateOptions: { value: ReportingSpan; label: string }[] = [
     { value: 'month', label: t(($) => $.month) },
     { value: 'week', label: t(($) => $.week) },
@@ -81,6 +84,7 @@ export function TimeEntryFilters({
           }}
           disabled={disabled}
         />
+        {additionalFilter?.content}
         {span === 'week' && (
           <TextField
             label={t(($) => $.weekContaining)}
@@ -117,6 +121,7 @@ export function TimeEntryFilters({
             disabled={disabled}
             onClick={() => {
               filters.clear();
+              additionalFilter?.clear();
               onChange?.();
             }}
           >
