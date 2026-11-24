@@ -3,7 +3,13 @@ import { formatWorkDate } from './reporting-dates';
 import type { TimeEntry } from './api';
 
 type HistoryLabel =
-  'historySaved' | 'historySubmitted' | 'historyApproved' | 'historyReturned' | 'historyConfirmed';
+  | 'historySaved'
+  | 'historySubmitted'
+  | 'historyApproved'
+  | 'historyReturned'
+  | 'historyConfirmed'
+  | 'historyProjectApproval'
+  | 'reallocationApplied';
 
 const historyLabels: Partial<Record<number, HistoryLabel>> = {
   1: 'historySaved',
@@ -11,6 +17,7 @@ const historyLabels: Partial<Record<number, HistoryLabel>> = {
   3: 'historyApproved',
   4: 'historyReturned',
   5: 'historyConfirmed',
+  6: 'historyProjectApproval',
 };
 
 export function TimeEntryHistory({ entry }: { entry: TimeEntry }) {
@@ -26,7 +33,14 @@ export function TimeEntryHistory({ entry }: { entry: TimeEntry }) {
           <li key={index} className="min-w-0 space-y-0.5 py-2 first:pt-0 last:pb-0">
             <div className="flex flex-wrap items-baseline justify-between gap-1">
               <p className="m-0 text-sm font-medium">
-                {t(($) => $[historyLabels[item.action] ?? 'historyChanged'])}
+                {t(
+                  ($) =>
+                    $[
+                      entry.reallocation && item.action === 3
+                        ? 'reallocationApplied'
+                        : (historyLabels[item.action] ?? 'historyChanged')
+                    ],
+                )}
               </p>
               <time dateTime={item.actedAt} className="text-xs text-muted-foreground">
                 {formatDateTime(item.actedAt, undefined, locale)}

@@ -211,6 +211,7 @@ internal sealed partial class TimeReportingOperations
                             || entry.Id == confirmingOriginalEntryId
                             || db.Entries.Any(adjustment =>
                                 adjustment.Details.OriginalEntryId == entry.Id
+                                && adjustment.ReallocationId == null
                                 && adjustment.Status == WorkEntryStatus.Approved
                             )
                         )

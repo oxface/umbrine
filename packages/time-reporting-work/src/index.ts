@@ -46,4 +46,5 @@ export {
   useReviewTimeEntry,
   useSaveTimeEntry,
   useSaveHoursAdjustment,
+  useSaveWorkReallocation,
 } from './useTimeReporting';

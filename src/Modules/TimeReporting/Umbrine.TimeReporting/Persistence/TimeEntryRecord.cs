@@ -10,6 +10,7 @@ internal sealed class TimeEntryRecord
     public Guid Id { get; private init; }
     public Guid PersonId { get; private init; }
     public string PersonName { get; private init; } = null!;
+    public Guid? ReallocationId { get; private init; }
     public DateOnly MonthStart { get; private init; }
     public WorkEntryDetails Details { get; private set; } = null!;
     public WorkEntryStatus Status { get; private set; }
@@ -25,7 +26,8 @@ internal sealed class TimeEntryRecord
         Guid personId,
         string personName,
         ReportingMonth month,
-        WorkEntry entry
+        WorkEntry entry,
+        Guid? reallocationId = null
     )
     {
         var record = new TimeEntryRecord
@@ -35,6 +37,7 @@ internal sealed class TimeEntryRecord
             PersonId = personId,
             PersonName = personName,
             MonthStart = month.FirstDate,
+            ReallocationId = reallocationId,
             Details = entry.Details,
             Status = entry.Status,
         };

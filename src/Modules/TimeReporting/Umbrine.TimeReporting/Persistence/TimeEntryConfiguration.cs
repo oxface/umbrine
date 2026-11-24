@@ -10,6 +10,7 @@ internal sealed class TimeEntryConfiguration : IEntityTypeConfiguration<TimeEntr
         builder.ToTable(
             "entries",
             table =>
+            {
                 table.HasCheckConstraint(
                     "ck_entries_hours",
                     """
@@ -17,7 +18,14 @@ internal sealed class TimeEntryConfiguration : IEntityTypeConfiguration<TimeEntr
                     OR ("OriginalEntryId" IS NOT NULL AND "CorrectionReason" IS NOT NULL
                         AND "Hours" <> 0 AND "WorkDate" < "MonthStart" AND NOT "IsProvisional")
                     """
-                )
+                );
+                table.HasCheckConstraint(
+                    "ck_entries_reallocation_reference",
+                    """
+                    "ReallocationId" IS NULL OR "OriginalEntryId" IS NOT NULL
+                    """
+                );
+            }
         );
         builder.HasKey(entry => new { entry.OrganizationId, entry.Id });
         builder.HasIndex(entry => new
@@ -26,6 +34,9 @@ internal sealed class TimeEntryConfiguration : IEntityTypeConfiguration<TimeEntr
             entry.PersonId,
             entry.MonthStart,
         });
+        builder
+            .HasIndex(entry => new { entry.OrganizationId, entry.ReallocationId })
+            .HasFilter("\"ReallocationId\" IS NOT NULL");
         builder.Property(entry => entry.PersonName).HasMaxLength(200);
         builder.Property(entry => entry.Version).IsConcurrencyToken();
         builder.ComplexProperty(entry => entry.Details, WorkEntryDetailsConfiguration.Configure);

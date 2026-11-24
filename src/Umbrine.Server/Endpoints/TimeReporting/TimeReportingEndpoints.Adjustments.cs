@@ -37,5 +37,43 @@ internal static partial class TimeReportingEndpoints
             )
             .WithName("ReviseTimeReportingAdjustment")
             .Produces(StatusCodes.Status307TemporaryRedirect);
+
+        months
+            .MapPost(
+                "/reallocations",
+                async (
+                    string organizationSlug,
+                    DateOnly month,
+                    CreateWorkReallocation request,
+                    ITimeReporting service,
+                    CancellationToken cancellationToken
+                ) =>
+                    TypedResults.Created(
+                        (string?)null,
+                        await service.CreateReallocationAsync(month, request, cancellationToken)
+                    )
+            )
+            .WithName("CreateTimeReportingReallocation")
+            .Produces(StatusCodes.Status307TemporaryRedirect);
+        months
+            .MapPut(
+                "/reallocations/{reallocationId:guid}",
+                (
+                    string organizationSlug,
+                    DateOnly month,
+                    Guid reallocationId,
+                    ReviseWorkReallocation request,
+                    ITimeReporting service,
+                    CancellationToken cancellationToken
+                ) =>
+                    service.ReviseReallocationAsync(
+                        month,
+                        reallocationId,
+                        request,
+                        cancellationToken
+                    )
+            )
+            .WithName("ReviseTimeReportingReallocation")
+            .Produces(StatusCodes.Status307TemporaryRedirect);
     }
 }

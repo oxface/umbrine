@@ -47,7 +47,9 @@ export function ProjectReviewEntries({
   const [status, setStatus] = useState<ReviewStatusFilter>('all');
   const [openEntry, setOpenEntry] = useState<TimeEntry>();
   const [selected, setSelected] = useState(new Map<string, EntryVersion>());
-  const [outcome, setOutcome] = useState<'approvalSucceeded' | 'returnSucceeded'>();
+  const [outcome, setOutcome] = useState<
+    'approvalSucceeded' | 'returnSucceeded' | 'reallocationReviewRecorded'
+  >();
   const [approvedCount, setApprovedCount] = useState(0);
   useUnsavedChanges(approve.isPending);
 
@@ -58,7 +60,9 @@ export function ProjectReviewEntries({
   const entries = (filters.result.data?.entries ?? []).filter(
     (entry) => status === 'all' || entry.status === entryStatuses[status],
   );
-  const submitted = entries.filter((entry) => entry.status === entryStatuses.submitted);
+  const submitted = entries.filter(
+    (entry) => entry.status === entryStatuses.submitted && !entry.reallocation?.projectApproved,
+  );
   const selection = submitted.flatMap((entry) => selected.get(entry.id) ?? []);
   const disabled = approve.isPending;
 
@@ -87,7 +91,9 @@ export function ProjectReviewEntries({
     approve.mutate(selection, {
       onSuccess: (approved) => {
         setSelected(new Map());
-        setApprovedCount(approved.length);
+        const waiting = approved.filter((entry) => entry.reallocation?.projectApproved).length;
+        setApprovedCount(approved.length - waiting);
+        if (waiting) setOutcome('reallocationReviewRecorded');
       },
       onError: (error) => {
         if (error instanceof ApiError && [404, 409, 422].includes(error.status))
@@ -136,11 +142,14 @@ export function ProjectReviewEntries({
         </CollectionToolbar>
       </CardHeader>
       <CardContent className="grid gap-2">
-        {(outcome || approvedCount > 0) && (
+        {outcome && (
           <p className="m-0 text-sm text-muted-foreground" role="status">
-            {outcome
-              ? t(($) => $[outcome])
-              : t(($) => $.batchApprovalSucceeded, { count: approvedCount })}
+            {t(($) => $[outcome])}
+          </p>
+        )}
+        {approvedCount > 0 && (
+          <p className="m-0 text-sm text-muted-foreground" role="status">
+            {t(($) => $.batchApprovalSucceeded, { count: approvedCount })}
           </p>
         )}
         <ErrorMessage error={approve.error} />
@@ -180,7 +189,9 @@ export function ProjectReviewEntries({
                 selection={{
                   ids: new Set(selection.map((entry) => entry.entryId)),
                   busy: disabled,
-                  isSelectable: (entry) => entry.status === entryStatuses.submitted,
+                  isSelectable: (entry) =>
+                    entry.status === entryStatuses.submitted &&
+                    !entry.reallocation?.projectApproved,
                   toggle: toggleEntry,
                 }}
                 onOpen={(entry) => {
@@ -216,7 +227,13 @@ export function ProjectReviewEntries({
                 next.delete(openEntry.id);
                 return next;
               });
-              setOutcome(action === 'approve' ? 'approvalSucceeded' : 'returnSucceeded');
+              setOutcome(
+                action === 'approve'
+                  ? 'approvalSucceeded'
+                  : action === 'return'
+                    ? 'returnSucceeded'
+                    : 'reallocationReviewRecorded',
+              );
             }}
           />
         )}

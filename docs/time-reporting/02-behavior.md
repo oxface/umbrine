@@ -128,6 +128,11 @@ Support linked reductions and increases to correct the allocation of reported ti
 
 For example, eight hours pre-reported for Project A on the 31st may actually have been six hours for A and two for B. After the month closes, record a linked correction of minus two hours for A and plus two for B in a later open period, retaining the original work date. The closed report and current-period completeness follow the [existing adjustment rules](#closed-periods-and-later-adjustments).
 
+The employee selects an eligible destination project and reporting article for the original work
+date. Moving hours between articles within one project requires one project decision. Moving
+hours between projects requires a decision for each project. A reviewer sees the adjustment
+entries within their project scope.
+
 Every affected project's designated reviewer must approve their portion before the reallocation takes effect. Apply all linked parts together once every required approval is present; individual approvals do not apply one side on its own.
 
 If any reviewer returns a pending reallocation, send the whole correction back to the reporter for revision and resubmission. Every affected reviewer must approve the revised allocation again; earlier approvals remain in history and do not carry forward. Preserve previous decisions and return reasons.

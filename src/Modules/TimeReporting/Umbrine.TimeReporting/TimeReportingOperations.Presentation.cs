@@ -37,6 +37,9 @@ internal sealed partial class TimeReportingOperations
             history.OrderBy(item => item.Position).Select(ToHistory).ToArray(),
             Adjustment: entry.Details.OriginalEntryId is { } original
                 ? new(original, entry.MonthStart, entry.Details.CorrectionReason!)
+                : null,
+            Reallocation: entry.ReallocationId is { } reallocation
+                ? new(reallocation, entry.Restore().HasCurrentReallocationPartApproval)
                 : null
         );
 

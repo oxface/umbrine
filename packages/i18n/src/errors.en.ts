@@ -401,5 +401,8 @@ export default {
     'This entry already has an adjustment in progress. Open that adjustment to continue.',
   'time-reporting.adjustment.already-approved':
     'This adjustment has taken effect. Submit another adjustment against the original entry.',
+  'time-reporting.reallocation.same-attribution':
+    'Choose a different project or reporting article.',
+  'time-reporting.reallocation.hours-invalid': 'Enter a positive number of hours to move.',
   'request.failed': 'We could not complete this request. Please try again.',
 } as const;
