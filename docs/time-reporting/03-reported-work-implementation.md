@@ -81,6 +81,28 @@ entry's latest submission supplies its waiting time. Projects with pending work 
 reviewer appear first, followed by the oldest pending work. Issue filters and pagination leave the
 organization totals visible.
 
+## Actual overtime
+
+Project catalogue maintainers designate the overtime approver under **Projects → Project → Time
+reporting**. The designation requires an active linked Personnel profile and has its own version
+check and business history. It is independent of primary and substitute time-report reviewers.
+
+In **Employee → Time reporting → Overtime**, an employee picks a week and requests some or all
+available overtime from a submitted work entry. The weekly calculation spans all projects and
+month boundaries. It accounts for holidays and accepted absence through today, including accepted
+absence with no reporting destination. Actual work uses submitted or approved entries. A
+provisional entry counts after confirmation. Requests reserve a portion of the actual entry and
+the person's weekly excess. Pending, authorized and refused quantities all account for the same
+identified overtime. Concurrent requests cannot reserve those hours twice. Retrying a request
+with the same identity and contents returns its stored result.
+
+The current project approver handles requests under **Projects → Reviews → Overtime approvals**.
+The queue uses the month of the recorded work date. A decision records the actor, time and
+optional note. Refusal requires a reason. Overtime stores the reported work context at the time
+of request and leaves the original entry and ordinary project approval intact. This implements
+TIM-06 through TIM-08 for actual overtime. Advance requests and reconciliation after corrections
+remain separate increments.
+
 ## Reporting deadlines
 
 Under **Organization → Time reporting**, members with **Manage time reporting settings** can set

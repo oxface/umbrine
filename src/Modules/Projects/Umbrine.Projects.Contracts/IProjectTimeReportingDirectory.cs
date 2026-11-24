@@ -63,4 +63,13 @@ public interface IProjectTimeReportingDirectory
         Guid projectId,
         CancellationToken cancellationToken
     );
+
+    /// <summary>Returns the current overtime approver for the project, when designated.</summary>
+    Task<Guid?> FindOvertimeApproverAsync(Guid projectId, CancellationToken cancellationToken);
+
+    /// <summary>Lists only projects where the supplied Personnel identity is the current overtime approver.</summary>
+    Task<IReadOnlyList<Guid>> ListOvertimeProjectIdsAsync(
+        Guid personId,
+        CancellationToken cancellationToken
+    );
 }

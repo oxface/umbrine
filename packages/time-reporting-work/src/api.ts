@@ -4,6 +4,30 @@ import type { components } from '@umbrine/api-client/schema';
 export type ReportingCoveragePeriod = components['schemas']['ReportingCoveragePeriod'];
 
 export const timeReportingApi = {
+  overtimeWeek: (organizationSlug: string, date: string) =>
+    client.GET('/api/organizations/{organizationSlug}/time-reporting/overtime/weeks/{date}', {
+      params: { path: { organizationSlug, date } },
+    }),
+  requestActualOvertime: (organizationSlug: string, requestId: string, body: ActualOvertimeForm) =>
+    client.PUT(
+      '/api/organizations/{organizationSlug}/time-reporting/overtime/requests/{requestId}',
+      {
+        params: { path: { organizationSlug, requestId } },
+        body,
+      },
+    ),
+  overtimeApprovals: (organizationSlug: string, month: string) =>
+    client.GET('/api/organizations/{organizationSlug}/time-reporting/overtime/approvals/{month}', {
+      params: { path: { organizationSlug, month } },
+    }),
+  decideOvertime: (organizationSlug: string, requestId: string, body: OvertimeDecision) =>
+    client.POST(
+      '/api/organizations/{organizationSlug}/time-reporting/overtime/requests/{requestId}/decision',
+      {
+        params: { path: { organizationSlug, requestId } },
+        body,
+      },
+    ),
   ownCoverage: (organizationSlug: string, period: ReportingCoveragePeriod, date: string) =>
     client.GET('/api/organizations/{organizationSlug}/time-reporting/coverage/my', {
       params: { path: { organizationSlug }, query: { period, date } },
@@ -93,6 +117,10 @@ export type ReportingPeriodDates = Pick<ReportingPeriod, 'month' | 'today'>;
 
 export type DraftDetails = components['schemas']['CreateTimeEntry'];
 export type EntryVersion = components['schemas']['TimeEntryVersion'];
+export type ActualOvertimeForm = components['schemas']['RequestActualOvertime'];
+export type ActualOvertimeCandidate = components['schemas']['ActualOvertimeCandidate'];
+export type OvertimeRequest = components['schemas']['ReportedOvertimeRequest'];
+export type OvertimeDecision = components['schemas']['DecideOvertime'];
 
 export function entryVersion(entry: TimeEntry): EntryVersion {
   return { entryId: entry.id, expectedVersion: entry.version };

@@ -11,6 +11,7 @@ import { projectAccess } from './project-access';
 import { ProjectArticles } from './ProjectArticles';
 import { ProjectAssignments } from './ProjectAssignments';
 import { ProjectReviewer } from './ProjectReviewer';
+import { ProjectOvertimeApprover } from './ProjectOvertimeApprover';
 import { ProjectNameEditor } from './ProjectNameEditor';
 import { useProjectCatalogue } from './useProjectCatalogue';
 
@@ -107,7 +108,13 @@ export function ProjectView({
             content: (
               <div className="space-y-6">
                 {canManageCatalogue && (
-                  <ProjectReviewer organizationSlug={organizationSlug} projectId={project.id} />
+                  <>
+                    <ProjectReviewer organizationSlug={organizationSlug} projectId={project.id} />
+                    <ProjectOvertimeApprover
+                      organizationSlug={organizationSlug}
+                      projectId={project.id}
+                    />
+                  </>
                 )}
                 <ProjectArticles
                   organizationSlug={organizationSlug}

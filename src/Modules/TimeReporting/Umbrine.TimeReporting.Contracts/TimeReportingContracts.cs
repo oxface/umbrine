@@ -14,7 +14,8 @@ public sealed record TimeReportingMonth(
     Guid? PersonId,
     bool IsReviewer,
     IReadOnlyList<TimeEntry> Entries,
-    bool HasUnmappedAbsence = false
+    bool HasUnmappedAbsence = false,
+    bool IsOvertimeApprover = false
 );
 
 public sealed record TimeEntry(
@@ -147,6 +148,33 @@ public interface ITimeReporting
     Task<TimeEntry> ReturnEntryAsync(
         Guid entryId,
         ReturnTimeEntry request,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Reads actual overtime and attributed requests for the caller's week.</summary>
+    Task<OvertimeWeek> GetMyOvertimeWeekAsync(
+        DateOnly anchorDate,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Requests authorization for actual hours on the caller's submitted entry.</summary>
+    /// <remarks>Replaying the same request identity and contents returns the existing request.</remarks>
+    Task<ReportedOvertimeRequest> RequestActualOvertimeAsync(
+        Guid requestId,
+        RequestActualOvertime request,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Lists requests dated in the selected month for the caller's designated overtime projects.</summary>
+    Task<IReadOnlyList<ReportedOvertimeRequest>> ListOvertimeApprovalsAsync(
+        DateOnly month,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Decides a pending request at the expected version as its project's current overtime approver.</summary>
+    Task<ReportedOvertimeRequest> DecideOvertimeAsync(
+        Guid requestId,
+        DecideOvertime request,
         CancellationToken cancellationToken
     );
 }

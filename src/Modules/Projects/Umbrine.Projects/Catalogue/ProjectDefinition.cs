@@ -12,6 +12,7 @@ internal sealed class ProjectDefinition
     public Guid? CustomerAccountId { get; private init; }
     public Guid? TimeReportReviewerPersonId { get; private set; }
     public Guid? TimeReportSubstituteReviewerPersonId { get; private set; }
+    public Guid? OvertimeApproverPersonId { get; private set; }
     public long ArticlesRevision { get; private set; }
 
     private readonly List<ReportingArticle> articles = [];
@@ -103,6 +104,18 @@ internal sealed class ProjectDefinition
 
         TimeReportReviewerPersonId = next.PersonId;
         TimeReportSubstituteReviewerPersonId = next.SubstitutePersonId;
+        return true;
+    }
+
+    internal bool ConfigureOvertimeApprover(Guid? next, Guid? expected)
+    {
+        if (OvertimeApproverPersonId == next)
+            return false;
+
+        if (OvertimeApproverPersonId != expected)
+            throw new ProjectOvertimeApproverConflictException();
+
+        OvertimeApproverPersonId = next;
         return true;
     }
 

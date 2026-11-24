@@ -46,6 +46,10 @@ internal sealed partial class TimeReportingOperations(
             person.Id,
             cancellationToken
         );
+        var overtimeProjects = await projects.ListOvertimeProjectIdsAsync(
+            person.Id,
+            cancellationToken
+        );
         var entries = await db
             .Entries.AsNoTracking()
             .Where(entry => entry.PersonId == person.Id && entry.MonthStart == period.FirstDate)
@@ -74,7 +78,8 @@ internal sealed partial class TimeReportingOperations(
             person.Id,
             reviewProjects.Count != 0,
             combined,
-            absence.PeopleWithUnmappedAbsence.Contains(person.Id)
+            absence.PeopleWithUnmappedAbsence.Contains(person.Id),
+            overtimeProjects.Count > 0
         );
     }
 

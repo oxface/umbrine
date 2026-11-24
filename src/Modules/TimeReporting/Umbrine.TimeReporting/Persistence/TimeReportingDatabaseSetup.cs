@@ -32,6 +32,9 @@ public static class TimeReportingDatabaseSetup
             GRANT SELECT, INSERT ON time_reporting.settings TO umbrine_customer;
             GRANT UPDATE ("Policy", "Version", "WeeklyDeadlineDay", "WeeklyDeadlineTime",
                 "MonthEndDeadlineOffset", "MonthEndDeadlineTime") ON time_reporting.settings TO umbrine_customer;
+            GRANT SELECT, INSERT ON time_reporting.overtime_requests TO umbrine_customer;
+            GRANT UPDATE ("Status", "DecisionReason", "DecidedAt", "DecidedByUserId", "Version")
+                ON time_reporting.overtime_requests TO umbrine_customer;
             """,
             connection
         );

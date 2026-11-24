@@ -42,7 +42,10 @@ export function ProjectsNavigation({ organizationSlug }: { organizationSlug: str
     );
   }
 
-  if (reviewAccess.isSuccess && reviewAccess.data.isReviewer) {
+  if (
+    reviewAccess.isSuccess &&
+    (reviewAccess.data.isReviewer || reviewAccess.data.isOvertimeApprover)
+  ) {
     items.push({
       id: 'reviews',
       label: reporting(($) => $.reviews),

@@ -198,6 +198,10 @@ namespace Umbrine.Projects.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<Guid?>("OvertimeApproverPersonId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
                     b.Property<Guid?>("TimeReportReviewerPersonId")
                         .IsConcurrencyToken()
                         .HasColumnType("uuid");
@@ -209,6 +213,8 @@ namespace Umbrine.Projects.Persistence.Migrations
                     b.HasKey("OrganizationId", "Id");
 
                     b.HasIndex("OrganizationId", "CustomerAccountId");
+
+                    b.HasIndex("OrganizationId", "OvertimeApproverPersonId");
 
                     b.HasIndex("OrganizationId", "TimeReportReviewerPersonId");
 

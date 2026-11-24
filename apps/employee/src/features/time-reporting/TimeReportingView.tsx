@@ -1,8 +1,14 @@
 import { useTranslation } from '@umbrine/i18n';
-import { ReportingMonthPicker, useReportingMonth } from '@umbrine/time-reporting-work';
+import {
+  ReportingMonthPicker,
+  useReportingMonth,
+  workDateInReportingMonth,
+} from '@umbrine/time-reporting-work';
 import { PageLayout } from '@umbrine/ui/components/page-layout';
 import { QueryContent } from '@umbrine/ui/components/query-content';
+import { RecordTabs } from '@umbrine/ui/components/record-tabs';
 import { MyTimeEntries } from './MyTimeEntries';
+import { MyOvertimeWeek } from './MyOvertimeWeek';
 
 export function TimeReportingView({
   organizationSlug,
@@ -23,12 +29,43 @@ export function TimeReportingView({
         {(period) => (
           <>
             <ReportingMonthPicker month={period.month} onMonthChange={onMonthChange} />
-            <MyTimeEntries
-              key={period.month}
-              organizationSlug={organizationSlug}
-              period={period}
-              onMonthChange={onMonthChange}
-            />
+            {period.personId ? (
+              <RecordTabs
+                label={t(($) => $.title)}
+                items={[
+                  {
+                    value: 'time',
+                    label: t(($) => $.myTimeTab),
+                    content: (
+                      <MyTimeEntries
+                        key={period.month}
+                        organizationSlug={organizationSlug}
+                        period={period}
+                        onMonthChange={onMonthChange}
+                      />
+                    ),
+                  },
+                  {
+                    value: 'overtime',
+                    label: t(($) => $.overtime),
+                    content: (
+                      <MyOvertimeWeek
+                        key={period.month}
+                        organizationSlug={organizationSlug}
+                        initialDate={workDateInReportingMonth(period.month, period.today)}
+                      />
+                    ),
+                  },
+                ]}
+              />
+            ) : (
+              <MyTimeEntries
+                key={period.month}
+                organizationSlug={organizationSlug}
+                period={period}
+                onMonthChange={onMonthChange}
+              />
+            )}
           </>
         )}
       </QueryContent>

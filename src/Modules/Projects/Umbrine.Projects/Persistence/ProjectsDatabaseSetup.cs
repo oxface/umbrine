@@ -25,7 +25,8 @@ public static class ProjectsDatabaseSetup
                 projects.customer_accounts, projects.projects, projects.articles, projects.history
                 TO umbrine_customer;
             GRANT UPDATE (
-                "Name", "ArticlesRevision", "TimeReportReviewerPersonId", "TimeReportSubstituteReviewerPersonId"
+                "Name", "ArticlesRevision", "TimeReportReviewerPersonId", "TimeReportSubstituteReviewerPersonId",
+                "OvertimeApproverPersonId"
             ) ON projects.projects TO umbrine_customer;
             GRANT UPDATE ("Name") ON projects.articles TO umbrine_customer;
             GRANT SELECT, INSERT ON projects.assignments TO umbrine_customer;

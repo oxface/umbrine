@@ -31,6 +31,7 @@ internal static partial class TimeReportingEndpoints
 
         MapReads(time);
         MapCoverage(time);
+        MapOvertime(time.MapGroup("/overtime"), writes.MapGroup("/overtime"));
         MapSettings(time, writes);
         MapOwnWrites(writes.MapGroup("/months/{month}"));
         MapReviewWrites(writes.MapGroup("/reviews"));
@@ -220,6 +221,8 @@ internal static partial class TimeReportingEndpoints
             (int Status, string Code)? problem = exception switch
             {
                 TimeEntryNotFoundException => (404, "time-reporting.entry.not-found"),
+                OvertimeNotFoundException => (404, "time-reporting.overtime.not-found"),
+                OvertimeConflictException => (409, "time-reporting.overtime.conflict"),
                 TimeEntryConflictException => (409, "time-reporting.entry.conflict"),
                 TimeReportingSettingsConflictException => (409, "time-reporting.settings.conflict"),
                 TimeReportingLinkRequiredException => (

@@ -1,5 +1,7 @@
 export type {
   EntryVersion,
+  ActualOvertimeCandidate,
+  OvertimeRequest,
   ReportingCoveragePeriod,
   ReportingPeriod,
   ReportingPeriodDates,
@@ -15,6 +17,7 @@ export {
 } from './reporting-dates';
 export { ReportingMonthPicker } from './ReportingMonthPicker';
 export { ReportingDeadlineBadge, ReportingDeadlineTime } from './ReportingDeadline';
+export { OvertimeRequestTable, OvertimeRequestStatus } from './OvertimeRequestTable';
 export { TimeEntryDetails } from './TimeEntryDetails';
 export { TimeEntryFilters } from './TimeEntryFilters';
 export { TimeEntryHistory } from './TimeEntryHistory';
@@ -23,6 +26,10 @@ export { entryStatuses } from './TimeEntryStatus';
 export { useTimeEntryFilters } from './useTimeEntryFilters';
 export {
   useApproveTimeEntries,
+  useDecideOvertime,
+  useOvertimeApprovals,
+  useOvertimeWeek,
+  useRequestActualOvertime,
   useChangeEntrySelection,
   useDiscardTimeEntry,
   reportingMonthQueryOptions,

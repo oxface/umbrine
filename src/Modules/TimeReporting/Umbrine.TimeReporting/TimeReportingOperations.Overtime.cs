@@ -1,0 +1,283 @@
+using System.Data;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+using Umbrine.Personnel.Contracts;
+using Umbrine.TimeReporting.Contracts;
+
+namespace Umbrine.TimeReporting;
+
+internal sealed partial class TimeReportingOperations
+{
+    public async Task<OvertimeWeek> GetMyOvertimeWeekAsync(
+        DateOnly anchorDate,
+        CancellationToken cancellationToken
+    )
+    {
+        var person = await GetLinkedPersonAsync(cancellationToken);
+        return await ReadOvertimeWeekAsync(person, anchorDate, cancellationToken);
+    }
+
+    public async Task<ReportedOvertimeRequest> RequestActualOvertimeAsync(
+        Guid requestId,
+        RequestActualOvertime request,
+        CancellationToken cancellationToken
+    )
+    {
+        var person = await GetLinkedPersonAsync(cancellationToken);
+        if (requestId == Guid.Empty)
+            throw new TimeReportingValidationException("time-reporting.overtime.request-invalid");
+
+        // A serializable read of the person's existing requests and actual work prevents two
+        // submissions reserving the same remaining weekly hours, even across different projects.
+        await using var transaction = await db.Database.BeginTransactionAsync(
+            IsolationLevel.Serializable,
+            cancellationToken
+        );
+        try
+        {
+            var previous = await db
+                .OvertimeRequests.AsNoTracking()
+                .SingleOrDefaultAsync(
+                    item => item.Id == requestId && item.PersonId == person.Id,
+                    cancellationToken
+                );
+            if (previous is not null)
+                return previous.Matches(request)
+                    ? ToOvertimeRequest(previous)
+                    : throw new OvertimeConflictException();
+
+            var entry =
+                await ReviewableEntries()
+                    .AsNoTracking()
+                    .SingleOrDefaultAsync(
+                        item => item.Id == request.EntryId && item.PersonId == person.Id,
+                        cancellationToken
+                    )
+                ?? throw new TimeEntryNotFoundException();
+            entry.EnsureVersion(request.ExpectedEntryVersion);
+
+            var week = await ReadOvertimeWeekAsync(
+                person,
+                entry.Details.WorkDate,
+                cancellationToken
+            );
+            var candidate = week.Candidates.SingleOrDefault(item => item.EntryId == entry.Id);
+            if (candidate is null)
+                throw new TimeReportingValidationException(
+                    "time-reporting.overtime.entry-ineligible"
+                );
+
+            var attribution = entry.Details.Attribution;
+            var approver = await projects.FindOvertimeApproverAsync(
+                attribution.ProjectId,
+                cancellationToken
+            );
+            if (
+                approver is null
+                || !(await personnel.ListAsync(cancellationToken)).Any(candidate =>
+                    candidate.Id == approver && candidate.UserId.HasValue && candidate.IsAvailable
+                )
+            )
+                throw new TimeReportingValidationException(
+                    "time-reporting.overtime.approver-required"
+                );
+
+            var overtime = OvertimeRequest.Create(
+                db.OrganizationId,
+                requestId,
+                person.Id,
+                person.DisplayName,
+                entry.Id,
+                week.StartsOn,
+                new(
+                    attribution.ProjectId,
+                    attribution.ProjectName,
+                    attribution.ArticleName,
+                    entry.Details.WorkDate,
+                    entry.Details.Hours
+                ),
+                request.Hours,
+                candidate.AvailableHours,
+                request.Description,
+                CurrentActor()
+            );
+            db.OvertimeRequests.Add(overtime);
+            await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return ToOvertimeRequest(overtime);
+        }
+        catch (PostgresException exception)
+            when (exception.SqlState == PostgresErrorCodes.SerializationFailure)
+        {
+            throw new OvertimeConflictException();
+        }
+        catch (DbUpdateException exception)
+            when (exception.InnerException is PostgresException postgres
+                && (
+                    postgres.SqlState == PostgresErrorCodes.SerializationFailure
+                    || (
+                        postgres.SqlState == PostgresErrorCodes.UniqueViolation
+                        && postgres.ConstraintName == "PK_overtime_requests"
+                    )
+                )
+            )
+        {
+            throw new OvertimeConflictException();
+        }
+    }
+
+    public async Task<IReadOnlyList<ReportedOvertimeRequest>> ListOvertimeApprovalsAsync(
+        DateOnly month,
+        CancellationToken cancellationToken
+    )
+    {
+        var range = ReportingDateRange.For(
+            ReportingCoveragePeriod.Month,
+            ReadMonth(month).FirstDate
+        );
+        var person = await GetLinkedPersonAsync(cancellationToken);
+        var projectIds = await projects.ListOvertimeProjectIdsAsync(person.Id, cancellationToken);
+        if (projectIds.Count == 0)
+            return [];
+
+        var requests = await db
+            .OvertimeRequests.AsNoTracking()
+            .Where(request =>
+                projectIds.Contains(request.Work.ProjectId)
+                && request.Work.WorkDate >= range.StartsOn
+                && request.Work.WorkDate <= range.EndsOn
+            )
+            .OrderBy(request => request.Status != OvertimeStatus.Pending)
+            .ThenBy(request => request.RequestedAt)
+            .ThenBy(request => request.Id)
+            .ToArrayAsync(cancellationToken);
+
+        return requests.Select(ToOvertimeRequest).ToArray();
+    }
+
+    public async Task<ReportedOvertimeRequest> DecideOvertimeAsync(
+        Guid requestId,
+        DecideOvertime request,
+        CancellationToken cancellationToken
+    )
+    {
+        var approver = await GetLinkedPersonAsync(cancellationToken);
+        var overtime =
+            await db.OvertimeRequests.SingleOrDefaultAsync(
+                item => item.Id == requestId,
+                cancellationToken
+            ) ?? throw new OvertimeNotFoundException();
+        if (
+            await projects.FindOvertimeApproverAsync(overtime.Work.ProjectId, cancellationToken)
+            != approver.Id
+        )
+            throw new OvertimeNotFoundException();
+
+        overtime.Decide(request, CurrentActor());
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new OvertimeConflictException();
+        }
+
+        return ToOvertimeRequest(overtime);
+    }
+
+    private async Task<OvertimeWeek> ReadOvertimeWeekAsync(
+        PersonnelDirectoryEntry person,
+        DateOnly date,
+        CancellationToken cancellationToken
+    )
+    {
+        var week = await ReadCoveragePeriodAsync(
+            ReportingCoveragePeriod.Week,
+            date,
+            cancellationToken
+        );
+        var range = week.Range;
+        var workingHours = new CalendarWorkingHours(
+            week.Calendar,
+            week.Settings.Policy.WeeklyHoursFor(person.Id)
+        );
+        var expected = workingHours.In(range);
+        var absence = await absenceReporting.AcceptedActualHoursAsync(
+            person.Id,
+            range,
+            week.Today,
+            workingHours,
+            cancellationToken
+        );
+        var actual = await ReviewableEntries()
+            .AsNoTracking()
+            .Where(entry =>
+                entry.PersonId == person.Id
+                && entry.MonthStart >= ReportingMonth.Containing(range.StartsOn).FirstDate
+                && entry.MonthStart <= ReportingMonth.Containing(range.EndsOn).FirstDate
+                && entry.Details.WorkDate >= range.StartsOn
+                && entry.Details.WorkDate <= range.EndsOn
+                && entry.Details.WorkDate <= week.Today
+                && (!entry.Details.IsProvisional || entry.ConfirmedAt != null)
+            )
+            .OrderBy(entry => entry.Details.WorkDate)
+            .ThenBy(entry => entry.Id)
+            .ToArrayAsync(cancellationToken);
+        var requests = await db
+            .OvertimeRequests.AsNoTracking()
+            .Where(item => item.PersonId == person.Id && item.WeekStart == range.StartsOn)
+            .OrderBy(item => item.RequestedAt)
+            .ThenBy(item => item.Id)
+            .ToArrayAsync(cancellationToken);
+
+        var actualHours = actual.Sum(entry => entry.Details.Hours);
+        var excess = Math.Max(0, actualHours - Math.Max(0, expected - absence));
+        var unrequested = Math.Max(0, excess - requests.Sum(request => request.Hours));
+        var byEntry = requests
+            .GroupBy(request => request.EntryId)
+            .ToDictionary(group => group.Key, group => group.Sum(request => request.Hours));
+        var candidates = actual
+            .Select(entry => new ActualOvertimeCandidate(
+                entry.Id,
+                entry.Version,
+                entry.Details.WorkDate,
+                entry.Details.Attribution.ProjectName,
+                entry.Details.Attribution.ArticleName,
+                Math.Min(unrequested, entry.Details.Hours - byEntry.GetValueOrDefault(entry.Id))
+            ))
+            .Where(candidate => candidate.AvailableHours > 0)
+            .ToArray();
+
+        return new(
+            range.StartsOn,
+            range.EndsOn,
+            expected,
+            absence,
+            actualHours,
+            excess,
+            unrequested,
+            candidates,
+            requests.Select(ToOvertimeRequest).ToArray()
+        );
+    }
+
+    private static ReportedOvertimeRequest ToOvertimeRequest(OvertimeRequest request) =>
+        new(
+            request.Id,
+            request.EntryId,
+            request.PersonName,
+            request.Work.ProjectName,
+            request.Work.ArticleName,
+            request.WeekStart,
+            request.Work.WorkDate,
+            request.Work.EntryHours,
+            request.Hours,
+            request.Description,
+            request.Status,
+            request.RequestedAt,
+            request.DecidedAt,
+            request.DecisionReason,
+            request.Version
+        );
+}
