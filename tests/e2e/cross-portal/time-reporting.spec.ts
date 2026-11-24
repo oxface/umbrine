@@ -565,6 +565,14 @@ test('an employee corrects returned project time and the designated reviewer app
     });
     await expect(approveSelected).toBeEnabled();
     await expect(
+      reviewer.getByRole('status').filter({ hasText: '2 rows selected · 10 h' }),
+    ).toBeVisible();
+    const peopleCoverageLink = reviewer.getByRole('link', { name: 'Open People coverage' });
+    await expect(peopleCoverageLink).toHaveAttribute(
+      'href',
+      `${organizationOrigin}/organizations/${slug}?coverage=people&period=Month&date=${priorMonth}`,
+    );
+    await expect(
       reviewer.getByRole('checkbox', { name: 'Select submitted entries in view', exact: true }),
     ).toHaveAttribute('aria-checked', 'mixed');
     await reviewer.screenshot({
@@ -647,6 +655,21 @@ test('an employee corrects returned project time and the designated reviewer app
     ).toBeVisible();
     await reviewer.screenshot({
       path: testInfo.outputPath('project-reporting-overview-drilldown.png'),
+      animations: 'disabled',
+    });
+
+    const peopleCoverageUrl = `${organizationOrigin}/organizations/${slug}?coverage=people&period=Week&date=${previousWorkDate}`;
+    await peopleCoverageLink.click();
+    await expectScreen(reviewer, peopleCoverageUrl, coordinatorCoverage);
+    await expect(
+      reviewer.getByRole('tab', { name: 'People', exact: true, selected: true }),
+    ).toBeVisible();
+    await expect(reviewer.getByRole('combobox', { name: 'Time span', exact: true })).toHaveValue(
+      'Week',
+    );
+    await expect(periodDate).toHaveValue(previousWorkDate);
+    await reviewer.screenshot({
+      path: testInfo.outputPath('people-coverage-from-project-reviews.png'),
       animations: 'disabled',
     });
 
@@ -1116,6 +1139,138 @@ test('an employee corrects returned project time and the designated reviewer app
       path: testInfo.outputPath('reallocation-article-applied.png'),
       animations: 'disabled',
     });
+
+    await prepareEntry(
+      reporter,
+      employee,
+      organizationApi,
+      today,
+      1.25,
+      extraAttributions.get('Coaching')!,
+    );
+    await reporter.reload();
+    await expectScreen(reporter, laterMonth, myEntries);
+    await chooseTimeFilter(reporter, 'Project', 'Mentoring');
+    const selectSubmittable = reporter.getByRole('checkbox', {
+      name: 'Select submittable entries in view',
+    });
+    const coachingDraft = myEntries.getByRole('checkbox', { name: /^Select Mentoring.*0.75 h/ });
+    await coachingDraft.check();
+    await expect(selectSubmittable).toHaveAttribute('aria-checked', 'mixed');
+    await expect(
+      reporter.getByRole('status').filter({ hasText: '1 row selected · 0.75 h' }),
+    ).toBeVisible();
+    await selectSubmittable.click();
+    await expect(selectSubmittable).toBeChecked();
+    await expect(
+      reporter.getByRole('status').filter({ hasText: '2 rows selected · 2 h' }),
+    ).toBeVisible();
+    await reporter.screenshot({
+      path: testInfo.outputPath('employee-bulk-submit.png'),
+      animations: 'disabled',
+    });
+    await reporter.getByRole('button', { name: 'Submit selected', exact: true }).click();
+    await expect(myEntries.locator('tbody').getByText('Submitted', { exact: true })).toHaveCount(2);
+
+    await reviewer.goto(organizationUrl);
+    await reviewer.getByRole('tab', { name: 'Time reporting', exact: true }).click();
+    async function chooseDeadlineOption(label: string, option: string) {
+      const control = reviewer.getByRole('combobox', { name: label, exact: true });
+      await control.click();
+      await chooseOption(control, reviewer.getByRole('option', { name: option, exact: true }));
+    }
+    await chooseDeadlineOption('Cutoff relative to month end', 'After month end');
+    await reviewer.getByLabel('Days after month end', { exact: true }).fill('2');
+    await chooseDeadlineOption('Count days as', 'Working days');
+    let previewYear = new Date(stamp).getUTCFullYear() + 1;
+    while (new Date(Date.UTC(previewYear, 0, 31)).getUTCDay() !== 5) previewYear++;
+    const previewAnchor = `${previewYear}-01-31`;
+    const overrideDate = `${previewYear}-02-06`;
+    const previewDate = reviewer.getByLabel('Date in preview period', { exact: true });
+    await previewDate.fill(previewAnchor);
+    const preview = reviewer.getByRole('button', { name: 'Preview deadline', exact: true });
+    await preview.click();
+    const deadlineResult = reviewer.getByRole('status').filter({ has: reviewer.locator('time') });
+    await expect(deadlineResult.locator('time')).toHaveAttribute(
+      'datetime',
+      new RegExp(`^${previewYear}-02-04T16:30:00`),
+    );
+
+    await chooseDeadlineOption('Weekly deadline day', 'Monday');
+    await chooseDeadlineOption('Cutoff week', 'Following week');
+    await chooseDeadlineOption('Weekly non-working day', 'Next working day');
+    await chooseDeadlineOption('Preview period', 'Week');
+    await preview.click();
+    await expect(deadlineResult.locator('time')).toHaveAttribute(
+      'datetime',
+      new RegExp(`^${previewYear}-02-03T12:00:00`),
+    );
+    await chooseDeadlineOption('Weekly deadline day', 'Disabled');
+    await preview.click();
+    await expect(
+      reviewer.getByRole('status').filter({ hasText: 'No deadline for this period.' }),
+    ).toBeVisible();
+
+    await reviewer.getByRole('button', { name: 'Add one-off deadline', exact: true }).click();
+    const overrides = reviewer.getByRole('group', { name: 'One-off deadlines' });
+    await overrides.getByLabel('Date in period', { exact: true }).fill(previewAnchor);
+    await reviewer.getByLabel('Override date', { exact: true }).fill(overrideDate);
+    await reviewer.getByLabel('Override time', { exact: true }).fill('15:30');
+    await chooseDeadlineOption('Preview period', 'Reporting month');
+    await preview.click();
+    await expect(deadlineResult.locator('time')).toHaveAttribute(
+      'datetime',
+      new RegExp(`^${overrideDate}T15:30:00`),
+    );
+    await reviewer.getByRole('button', { name: 'Save reporting settings', exact: true }).click();
+    await expectSaved(reviewer);
+    await reviewer.reload();
+    await reviewer.getByRole('tab', { name: 'Time reporting', exact: true }).click();
+    await expect(weeklyDeadline).toHaveValue('Disabled');
+    await expect(reviewer.getByLabel('Override date', { exact: true })).toHaveValue(overrideDate);
+    await previewDate.fill(previewAnchor);
+    await preview.click();
+    await expect(deadlineResult.locator('time')).toHaveAttribute(
+      'datetime',
+      new RegExp(`^${overrideDate}T15:30:00`),
+    );
+    await reviewer.getByText('Reporting deadlines', { exact: true }).scrollIntoViewIfNeeded();
+    await reviewer.screenshot({
+      path: testInfo.outputPath('flexible-deadline-settings.png'),
+      animations: 'disabled',
+      fullPage: true,
+    });
+
+    const coveragePermission = 'time-reporting.coverage.view';
+    await expect(
+      await reviewer.request.put(`${organizationApi}/business-grants/${owner.user.id}`, {
+        headers,
+        data: {
+          permission: coveragePermission,
+          isGranted: false,
+          expectedVersion: grantVersions.get(coveragePermission)!,
+        },
+      }),
+    ).toBeOK();
+    await reviewer.goto(laterReviews);
+    await expectScreen(reviewer, laterReviews, records);
+    await expect(peopleCoverageLink).toHaveCount(0);
+    await reviewer.goto(peopleCoverageUrl);
+    await expectScreen(
+      reviewer,
+      peopleCoverageUrl,
+      reviewer.getByRole('heading', { name: organizationName, exact: true }),
+    );
+    await expect(
+      reviewer.getByRole('tab', { name: 'Reporting coverage', exact: true }),
+    ).toHaveCount(0);
+    expect(
+      (
+        await reviewer.request.get(`${organizationApi}/time-reporting/coverage/people`, {
+          params: { period: 'Week', date: previousWorkDate },
+        })
+      ).status(),
+    ).toBe(403);
   } finally {
     await reporterContext.close();
   }

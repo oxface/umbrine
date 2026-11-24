@@ -54,11 +54,17 @@ public sealed record SaveTimeReportingSettings(
     ReportingDeadlines? Deadlines = null
 );
 
-/// <summary>Maintains weekly targets and absence reporting destinations in the admitted organization.</summary>
+/// <summary>Maintains reporting targets, deadlines and absence mappings in the admitted organization.</summary>
 public interface ITimeReportingSettings
 {
     /// <summary>Returns the settings and eligible choices for an authorized maintainer.</summary>
     Task<TimeReportingSettingsWorkspace> GetAsync(CancellationToken cancellationToken);
+
+    /// <summary>Evaluates draft cutoff rules against the organization's working calendar without saving.</summary>
+    Task<ReportingDeadlinePreview> PreviewDeadlineAsync(
+        PreviewReportingDeadline request,
+        CancellationToken cancellationToken
+    );
 
     /// <summary>Replaces the reporting settings at the expected version as an authorized maintainer.</summary>
     Task<TimeReportingSettings> SaveAsync(

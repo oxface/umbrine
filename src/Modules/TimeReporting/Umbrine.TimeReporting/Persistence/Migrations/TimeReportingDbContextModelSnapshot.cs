@@ -141,6 +141,9 @@ namespace Umbrine.TimeReporting.Persistence.Migrations
                         .IsConcurrencyToken()
                         .HasColumnType("uuid");
 
+                    b.Property<string>("DeadlineRevisions")
+                        .HasColumnType("jsonb");
+
                     b.Property<int?>("MonthEndDeadlineOffset")
                         .HasColumnType("integer");
 

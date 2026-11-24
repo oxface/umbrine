@@ -1,6 +1,7 @@
 import {
   TimeEntryFilters,
   TimeEntryList,
+  TimeEntrySelectionSummary,
   entryStatuses,
   entryVersion,
   useApproveTimeEntries,
@@ -10,9 +11,10 @@ import {
   type TimeEntry,
 } from '@umbrine/time-reporting-work';
 import { useState } from 'react';
+import { customerApplicationHref } from '@umbrine/app-shell/customer-applications';
 import { ApiError } from '@umbrine/api-client';
 import { useTranslation } from '@umbrine/i18n';
-import { Button } from '@umbrine/ui/components/button';
+import { Button, buttonVariants } from '@umbrine/ui/components/button';
 import { Card, CardContent, CardHeader } from '@umbrine/ui/components/card';
 import { Checkbox } from '@umbrine/ui/components/checkbox';
 import { CollectionToolbar } from '@umbrine/ui/components/collection-toolbar';
@@ -20,6 +22,7 @@ import { ErrorMessage } from '@umbrine/ui/components/error-message';
 import { FieldSelect } from '@umbrine/ui/components/field-select';
 import { QueryContent } from '@umbrine/ui/components/query-content';
 import { useUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
+import { useProjectPermissions } from '../projects/useProjectPermissions';
 import { ReviewTimeEntry } from './ReviewTimeEntry';
 
 type ReviewStatusFilter = 'all' | 'submitted' | 'approved';
@@ -43,6 +46,16 @@ export function ProjectReviewEntries({
     initialProject,
     initialWeekDate,
   });
+  const permissions = useProjectPermissions(organizationSlug);
+  const coverageSearch = new URLSearchParams({
+    coverage: 'people',
+    period: filters.span === 'week' ? 'Week' : 'Month',
+    date: filters.span === 'week' ? filters.weekDate : period.month,
+  });
+  const peopleCoverageHref =
+    permissions.includes('time-reporting.coverage.view') &&
+    import.meta.env.VITE_ORGANIZATION_ORIGIN &&
+    `${customerApplicationHref('organization', import.meta.env, organizationSlug)}?${coverageSearch}`;
   const approve = useApproveTimeEntries(organizationSlug);
   const [status, setStatus] = useState<ReviewStatusFilter>('all');
   const [openEntry, setOpenEntry] = useState<TimeEntry>();
@@ -63,7 +76,8 @@ export function ProjectReviewEntries({
   const submitted = entries.filter(
     (entry) => entry.status === entryStatuses.submitted && !entry.reallocation?.projectApproved,
   );
-  const selection = submitted.flatMap((entry) => selected.get(entry.id) ?? []);
+  const selectedEntries = submitted.filter((entry) => selected.has(entry.id));
+  const selection = selectedEntries.map((entry) => selected.get(entry.id)!);
   const disabled = approve.isPending;
 
   function clearSelection() {
@@ -130,6 +144,9 @@ export function ProjectReviewEntries({
                 />
                 {t(($) => $.selectSubmittedInView)}
               </label>
+              {selectedEntries.length > 0 && (
+                <TimeEntrySelectionSummary entries={selectedEntries} />
+              )}
               <Button
                 size="sm"
                 disabled={disabled || selection.length === 0}
@@ -138,6 +155,14 @@ export function ProjectReviewEntries({
                 {t(($) => $.approveSelection, { count: selection.length })}
               </Button>
             </div>
+          )}
+          {peopleCoverageHref && (
+            <a
+              href={peopleCoverageHref}
+              className={buttonVariants({ size: 'sm', variant: 'outline' })}
+            >
+              {t(($) => $.openPeopleCoverage)}
+            </a>
           )}
         </CollectionToolbar>
       </CardHeader>

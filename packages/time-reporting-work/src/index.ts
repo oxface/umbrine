@@ -16,6 +16,7 @@ export {
   isWorkDate,
   lastWorkDateInMonth,
   reportingMonthFor,
+  weekContaining,
   workDateInReportingMonth,
 } from './reporting-dates';
 export { ReportingMonthPicker } from './ReportingMonthPicker';
@@ -27,6 +28,7 @@ export { OvertimeRequestTable, OvertimeRequestStatus } from './OvertimeRequestTa
 export { TimeEntryDetails } from './TimeEntryDetails';
 export { TimeEntryFilters } from './TimeEntryFilters';
 export { TimeEntryHistory } from './TimeEntryHistory';
+export { TimeEntrySelectionSummary } from './TimeEntrySelectionSummary';
 export { TimeEntryList, entrySelectionAction } from './TimeEntryList';
 export { absenceCategoryLabels, entryStatuses } from './TimeEntryStatus';
 export { useTimeEntryFilters } from './useTimeEntryFilters';

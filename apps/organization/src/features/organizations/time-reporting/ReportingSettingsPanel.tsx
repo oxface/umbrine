@@ -9,7 +9,14 @@ export function ReportingSettingsPanel({ organizationSlug }: { organizationSlug:
 
   return (
     <QueryContent state={workspace} loading={t(($) => $.settingsLoading)}>
-      {(data) => <ReportingSettingsForm workspace={data} save={save} reload={reload} />}
+      {(data) => (
+        <ReportingSettingsForm
+          organizationSlug={organizationSlug}
+          workspace={data}
+          save={save}
+          reload={reload}
+        />
+      )}
     </QueryContent>
   );
 }

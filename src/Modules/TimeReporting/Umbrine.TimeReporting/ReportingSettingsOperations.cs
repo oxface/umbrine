@@ -13,7 +13,8 @@ internal sealed class ReportingSettingsOperations(
     IBusinessPermissions permissions,
     IOrganizationAccess organizations,
     IPersonnelDirectory personnel,
-    IProjectTimeReportingDirectory projects
+    IProjectTimeReportingDirectory projects,
+    TimeProvider clock
 ) : ITimeReportingSettings
 {
     public async Task<TimeReportingSettingsWorkspace> GetAsync(CancellationToken cancellationToken)
@@ -47,6 +48,30 @@ internal sealed class ReportingSettingsOperations(
         );
     }
 
+    public async Task<ReportingDeadlinePreview> PreviewDeadlineAsync(
+        PreviewReportingDeadline request,
+        CancellationToken cancellationToken
+    )
+    {
+        await RequireMaintainerAsync(cancellationToken);
+        ReportingDeadlineSchedule.Validate(request.Deadlines);
+
+        var calendar = await organizations.GetWorkingCalendarAsync(cancellationToken);
+        var today = TodayIn(calendar);
+        var settings =
+            await db.Settings.AsNoTracking().SingleOrDefaultAsync(cancellationToken)
+            ?? new OrganizationReportingSettings(db.OrganizationId);
+        var range = ReportingDateRange.For(request.Period, request.Date ?? today);
+
+        var rules = settings.PreviewDeadlinesFor(request.Period, range, today, request.Deadlines);
+
+        return new(
+            range.StartsOn,
+            range.EndsOn,
+            ReportingDeadlineSchedule.For(rules, request.Period, range, calendar)
+        );
+    }
+
     public async Task<TimeReportingSettings> SaveAsync(
         SaveTimeReportingSettings request,
         CancellationToken cancellationToken
@@ -63,7 +88,8 @@ internal sealed class ReportingSettingsOperations(
         }
 
         await ValidateDirectoryReferencesAsync(policy, cancellationToken);
-        settings.Replace(policy, request.Deadlines, request.ExpectedVersion);
+        var calendar = await organizations.GetWorkingCalendarAsync(cancellationToken);
+        settings.Replace(policy, request.Deadlines, request.ExpectedVersion, TodayIn(calendar));
 
         try
         {
@@ -87,6 +113,13 @@ internal sealed class ReportingSettingsOperations(
 
         return settings.ToSettings();
     }
+
+    private DateOnly TodayIn(WorkingCalendar calendar) =>
+        DateOnly.FromDateTime(
+            TimeZoneInfo
+                .ConvertTimeBySystemTimeZoneId(clock.GetUtcNow(), calendar.TimeZoneId)
+                .DateTime
+        );
 
     private async Task ValidateDirectoryReferencesAsync(
         ReportingPolicy policy,

@@ -30,5 +30,18 @@ internal static partial class TimeReportingEndpoints
             )
             .WithName("SaveTimeReportingSettings")
             .Produces(StatusCodes.Status307TemporaryRedirect);
+
+        writes
+            .MapPost(
+                "/settings/deadline-preview",
+                (
+                    string organizationSlug,
+                    PreviewReportingDeadline request,
+                    ITimeReportingSettings settings,
+                    CancellationToken cancellationToken
+                ) => settings.PreviewDeadlineAsync(request, cancellationToken)
+            )
+            .WithName("PreviewTimeReportingDeadline")
+            .Produces(StatusCodes.Status307TemporaryRedirect);
     }
 }
