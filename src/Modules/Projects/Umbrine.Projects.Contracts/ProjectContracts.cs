@@ -124,6 +124,19 @@ public interface IProjectCatalogue
         ConfigureProjectTimeReportReviewer request,
         CancellationToken cancellationToken
     );
+
+    /// <summary>Reads the current overtime approver as a project catalogue maintainer.</summary>
+    Task<ProjectOvertimeApprover> GetOvertimeApproverAsync(
+        Guid projectId,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Replaces the overtime approver at the expected designation as a catalogue maintainer.</summary>
+    Task<ProjectOvertimeApprover> ConfigureOvertimeApproverAsync(
+        Guid projectId,
+        ConfigureProjectOvertimeApprover request,
+        CancellationToken cancellationToken
+    );
 }
 
 /// <summary>Manages and reads dated individual project participation in the selected organization.</summary>

@@ -7,12 +7,26 @@ export type Project = Schemas['Project'];
 export type ProjectArticle = Schemas['ProjectArticle'];
 export type ProjectTimeReportReviewer = Schemas['ProjectTimeReportReviewer'];
 export type ConfigureProjectTimeReportReviewer = Schemas['ConfigureProjectTimeReportReviewer'];
+export type ConfigureProjectOvertimeApprover = Schemas['ConfigureProjectOvertimeApprover'];
 export type ProjectAssignmentCandidate = Schemas['ProjectAssignmentCandidate'];
 export type ProjectAssignment = Schemas['ProjectAssignment'];
 export type CreateProject = Schemas['CreateProject'];
 export type CreateProjectAssignment = Schemas['CreateProjectAssignment'];
 
 export const projectsApi = {
+  overtimeApprover: (organizationSlug: string, projectId: string) =>
+    client.GET('/api/organizations/{organizationSlug}/projects/{projectId}/overtime-approver', {
+      params: { path: { organizationSlug, projectId } },
+    }),
+  configureOvertimeApprover: (
+    organizationSlug: string,
+    projectId: string,
+    body: ConfigureProjectOvertimeApprover,
+  ) =>
+    client.PUT('/api/organizations/{organizationSlug}/projects/{projectId}/overtime-approver', {
+      params: { path: { organizationSlug, projectId } },
+      body,
+    }),
   catalogue: (organizationSlug: string) =>
     client.GET('/api/organizations/{organizationSlug}/projects/catalogue', {
       params: parameters(organizationSlug),

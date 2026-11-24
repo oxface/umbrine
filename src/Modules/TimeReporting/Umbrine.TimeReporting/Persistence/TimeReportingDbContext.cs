@@ -15,6 +15,7 @@ public sealed class TimeReportingDbContext(
     internal DbSet<TimeEntryRecord> Entries => Set<TimeEntryRecord>();
     internal DbSet<LeaveReportingEntry> LeaveEntries => Set<LeaveReportingEntry>();
     internal DbSet<OrganizationReportingSettings> Settings => Set<OrganizationReportingSettings>();
+    internal DbSet<OvertimeRequest> OvertimeRequests => Set<OvertimeRequest>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -23,6 +24,15 @@ public sealed class TimeReportingDbContext(
         modelBuilder.ApplyConfiguration(new LeaveReportingEntryConfiguration());
         modelBuilder.ApplyConfiguration(new TimeEntryHistoryConfiguration());
         modelBuilder.ApplyConfiguration(new OrganizationReportingSettingsConfiguration());
+        modelBuilder.ApplyConfiguration(new OvertimeRequestConfiguration());
+
+        modelBuilder
+            .Entity<OvertimeRequest>()
+            .HasTenantOwnership(
+                request => request.OrganizationId,
+                () => OrganizationId,
+                "OrganizationScope"
+            );
 
         modelBuilder
             .Entity<OrganizationReportingSettings>()

@@ -166,6 +166,10 @@ internal static partial class ProjectsEndpoints
                 ProjectNameConflictException => (409, "projects.project.name-conflict"),
                 ProjectArticleConflictException => (409, "projects.article.conflict"),
                 ProjectReviewerConflictException => (409, "projects.reviewer.conflict"),
+                ProjectOvertimeApproverConflictException => (
+                    409,
+                    "projects.overtime-approver.conflict"
+                ),
                 ProjectConflictException => (409, "projects.assignment.already-ended"),
                 _ => null,
             };

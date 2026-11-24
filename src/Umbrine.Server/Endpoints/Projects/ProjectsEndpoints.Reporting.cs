@@ -29,6 +29,18 @@ internal static partial class ProjectsEndpoints
             )
             .WithName("GetProjectTimeReportReviewer")
             .Produces(StatusCodes.Status307TemporaryRedirect);
+        projects
+            .MapGet(
+                "/{projectId:guid}/overtime-approver",
+                (
+                    string organizationSlug,
+                    Guid projectId,
+                    IProjectCatalogue service,
+                    CancellationToken cancellationToken
+                ) => service.GetOvertimeApproverAsync(projectId, cancellationToken)
+            )
+            .WithName("GetProjectOvertimeApprover")
+            .Produces(StatusCodes.Status307TemporaryRedirect);
     }
 
     private static void MapReportingWrites(RouteGroupBuilder writes)
@@ -74,6 +86,20 @@ internal static partial class ProjectsEndpoints
                 ) => service.ConfigureTimeReportReviewerAsync(projectId, request, cancellationToken)
             )
             .WithName("ConfigureProjectTimeReportReviewer")
+            .ProducesProblem(409)
+            .Produces(StatusCodes.Status307TemporaryRedirect);
+        writes
+            .MapPut(
+                "/{projectId:guid}/overtime-approver",
+                (
+                    string organizationSlug,
+                    Guid projectId,
+                    ConfigureProjectOvertimeApprover request,
+                    IProjectCatalogue service,
+                    CancellationToken cancellationToken
+                ) => service.ConfigureOvertimeApproverAsync(projectId, request, cancellationToken)
+            )
+            .WithName("ConfigureProjectOvertimeApprover")
             .ProducesProblem(409)
             .Produces(StatusCodes.Status307TemporaryRedirect);
     }

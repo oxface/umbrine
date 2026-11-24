@@ -105,6 +105,107 @@ namespace Umbrine.TimeReporting.Persistence.Migrations
                         .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
                 });
 
+            modelBuilder.Entity("Umbrine.TimeReporting.OvertimeRequest", b =>
+                {
+                    b.Property<Guid>("OrganizationId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("DecidedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("DecidedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("DecisionReason")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<Guid>("EntryId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Hours")
+                        .HasPrecision(4, 2)
+                        .HasColumnType("numeric(4,2)");
+
+                    b.Property<Guid>("PersonId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("PersonName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTimeOffset>("RequestedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("RequestedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.Property<DateOnly>("WeekStart")
+                        .HasColumnType("date");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Work", "Umbrine.TimeReporting.OvertimeRequest.Work#OvertimeWork", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<string>("ArticleName")
+                                .IsRequired()
+                                .HasMaxLength(200)
+                                .HasColumnType("character varying(200)")
+                                .HasColumnName("ArticleName");
+
+                            b1.Property<decimal>("EntryHours")
+                                .HasPrecision(4, 2)
+                                .HasColumnType("numeric(4,2)")
+                                .HasColumnName("EntryHours");
+
+                            b1.Property<Guid>("ProjectId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("ProjectId");
+
+                            b1.Property<string>("ProjectName")
+                                .IsRequired()
+                                .HasMaxLength(200)
+                                .HasColumnType("character varying(200)")
+                                .HasColumnName("ProjectName");
+
+                            b1.Property<DateOnly>("WorkDate")
+                                .HasColumnType("date")
+                                .HasColumnName("WorkDate");
+                        });
+
+                    b.HasKey("OrganizationId", "Id");
+
+                    b.HasIndex("OrganizationId", "EntryId");
+
+                    b.HasIndex("OrganizationId", "PersonId", "WeekStart");
+
+                    b.ToTable("overtime_requests", "time_reporting", t =>
+                        {
+                            t.HasCheckConstraint("CK_overtime_requests_positive_hours", "\"Hours\" > 0");
+                        });
+
+                    b
+                        .HasAnnotation("Gloaming:TenantContextMember", "Umbrine.TimeReporting.Persistence.TimeReportingDbContext, Umbrine.TimeReporting, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null|Property|OrganizationId")
+                        .HasAnnotation("Gloaming:TenantOwnershipFilter", "OrganizationScope")
+                        .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
+                });
+
             modelBuilder.Entity("Umbrine.TimeReporting.Persistence.TimeEntryHistoryRecord", b =>
                 {
                     b.Property<Guid>("OrganizationId")
@@ -270,6 +371,15 @@ namespace Umbrine.TimeReporting.Persistence.Migrations
                         .HasAnnotation("Gloaming:TenantContextMember", "Umbrine.TimeReporting.Persistence.TimeReportingDbContext, Umbrine.TimeReporting, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null|Property|OrganizationId")
                         .HasAnnotation("Gloaming:TenantOwnershipFilter", "OrganizationScope")
                         .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
+                });
+
+            modelBuilder.Entity("Umbrine.TimeReporting.OvertimeRequest", b =>
+                {
+                    b.HasOne("Umbrine.TimeReporting.Persistence.TimeEntryRecord", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId", "EntryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Umbrine.TimeReporting.Persistence.TimeEntryHistoryRecord", b =>

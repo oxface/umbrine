@@ -344,6 +344,21 @@ export default {
   'projects.assignment.already-ended': 'An end date has already been recorded for this assignment.',
   'time-reporting.coverage.period-invalid': 'Choose a reporting week or month.',
   'time-reporting.coverage.issue-invalid': 'Choose an approval oversight filter.',
+  'time-reporting.overtime.not-found': 'This overtime request is no longer in your approval queue.',
+  'time-reporting.overtime.conflict':
+    'Overtime changed while you were working. Reload the latest details and try again.',
+  'time-reporting.overtime.request-invalid': 'Start a new overtime request.',
+  'time-reporting.overtime.entry-ineligible':
+    'Choose a submitted work entry with available actual overtime hours.',
+  'time-reporting.overtime.hours-invalid':
+    'Enter a valid amount within the available overtime hours.',
+  'time-reporting.overtime.approver-required':
+    'This project needs an available overtime approver before you can request overtime.',
+  'time-reporting.overtime.decision-invalid':
+    'Choose an overtime decision and give a reason for refusal.',
+  'time-reporting.overtime.note-invalid': 'Use 2,000 characters or fewer.',
+  'projects.overtime-approver.conflict':
+    'The overtime approver changed. Reload the project and try again.',
   'time-reporting.settings.deadlines-invalid':
     'Enter valid reporting deadline days and cutoff times.',
   'time-reporting.settings.conflict':

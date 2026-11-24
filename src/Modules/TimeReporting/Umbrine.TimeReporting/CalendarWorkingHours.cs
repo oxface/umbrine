@@ -28,6 +28,15 @@ internal sealed class CalendarWorkingHours
             .ToDictionary(day => day.Day, day => day.Hours);
     }
 
+    internal decimal In(ReportingDateRange range)
+    {
+        decimal total = 0;
+        for (var day = range.StartsOn.DayNumber; day <= range.EndsOn.DayNumber; day++)
+            total += On(DateOnly.FromDayNumber(day));
+
+        return total;
+    }
+
     internal decimal On(DateOnly date) =>
         holidays.Contains(date) ? 0 : dailyHours.GetValueOrDefault(date.DayOfWeek);
 }

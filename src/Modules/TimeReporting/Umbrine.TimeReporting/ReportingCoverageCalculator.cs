@@ -13,9 +13,7 @@ internal static class ReportingCoverageCalculator
         bool hasUnmappedAbsence
     )
     {
-        decimal expected = 0;
-        for (var day = range.StartsOn.DayNumber; day <= range.EndsOn.DayNumber; day++)
-            expected += calendar.On(DateOnly.FromDayNumber(day));
+        var expected = calendar.In(range);
 
         decimal acceptedAbsence = 0;
         decimal pendingLeave = 0;

@@ -96,6 +96,24 @@ internal sealed class ProjectTimeReportingDirectory(ProjectsDbContext db)
             ))
             .SingleOrDefaultAsync(cancellationToken);
 
+    public Task<Guid?> FindOvertimeApproverAsync(
+        Guid projectId,
+        CancellationToken cancellationToken
+    ) =>
+        db
+            .Projects.Where(project => project.Id == projectId)
+            .Select(project => project.OvertimeApproverPersonId)
+            .SingleOrDefaultAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<Guid>> ListOvertimeProjectIdsAsync(
+        Guid personId,
+        CancellationToken cancellationToken
+    ) =>
+        await db
+            .Projects.Where(project => project.OvertimeApproverPersonId == personId)
+            .Select(project => project.Id)
+            .ToArrayAsync(cancellationToken);
+
     private IQueryable<ProjectDefinition> ReviewedProjects(Guid reviewerPersonId) =>
         db.Projects.Where(project =>
             project.TimeReportReviewerPersonId == reviewerPersonId

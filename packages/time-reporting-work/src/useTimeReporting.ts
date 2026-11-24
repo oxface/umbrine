@@ -12,6 +12,8 @@ import {
   entryVersion,
   type DraftDetails,
   type EntryVersion,
+  type ActualOvertimeForm,
+  type OvertimeDecision,
   type ReportingCoveragePeriod,
   type ReportingPeriod,
   type TimeEntry,
@@ -166,5 +168,33 @@ export function useReviewTimeEntry(organizationSlug: string, entry: TimeEntry) {
 export function useApproveTimeEntries(organizationSlug: string) {
   return useReportingMutation(organizationSlug, (entries: EntryVersion[]) =>
     timeReportingApi.approveEntries(organizationSlug, entries),
+  );
+}
+
+export function useOvertimeWeek(organizationSlug: string, date: string) {
+  return useQuery({
+    queryKey: [...useReportingKey(organizationSlug), 'overtime-week', date],
+    queryFn: () => timeReportingApi.overtimeWeek(organizationSlug, date),
+    meta: { errorDisplay: 'inline' },
+  });
+}
+
+export function useRequestActualOvertime(organizationSlug: string, requestId: string) {
+  return useReportingMutation(organizationSlug, (body: ActualOvertimeForm) =>
+    timeReportingApi.requestActualOvertime(organizationSlug, requestId, body),
+  );
+}
+
+export function useOvertimeApprovals(organizationSlug: string, month: string) {
+  return useQuery({
+    queryKey: [...useReportingKey(organizationSlug), 'overtime-approvals', month],
+    queryFn: () => timeReportingApi.overtimeApprovals(organizationSlug, month),
+    meta: { errorDisplay: 'inline' },
+  });
+}
+
+export function useDecideOvertime(organizationSlug: string, requestId: string) {
+  return useReportingMutation(organizationSlug, (body: OvertimeDecision) =>
+    timeReportingApi.decideOvertime(organizationSlug, requestId, body),
   );
 }

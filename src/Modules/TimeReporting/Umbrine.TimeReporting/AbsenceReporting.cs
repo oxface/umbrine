@@ -27,31 +27,8 @@ internal sealed class AbsenceReporting(
     {
         var peopleById = people.ToDictionary(person => person.Id);
         var peopleIds = peopleById.Keys.ToArray();
-        var sickness = await source.ListSicknessAsync(
-            peopleIds,
-            range.StartsOn,
-            range.EndsOn,
-            cancellationToken
-        );
-        var leaves = await db
-            .LeaveEntries.AsNoTracking()
-            .Where(entry =>
-                peopleIds.Contains(entry.PersonId)
-                && entry.StartsOn <= range.EndsOn
-                && entry.EndsOn >= range.StartsOn
-                && entry.Status != AbsenceStatus.Cancelled
-            )
-            .Select(entry => new ReportableAbsence(
-                entry.Id,
-                entry.PersonId,
-                AbsenceKind.Leave,
-                entry.Status,
-                new(entry.StartsOn, entry.EndsOn, entry.RecordedHours),
-                entry.IsPaid,
-                entry.Version
-            ))
-            .ToArrayAsync(cancellationToken);
-        if (sickness.Count == 0 && leaves.Length == 0)
+        var absences = await ListAsync(peopleIds, range, cancellationToken);
+        if (absences.Length == 0)
             return new([], new HashSet<Guid>());
 
         var horizon = ReportingDeadlineSchedule.SicknessHorizon(
@@ -64,7 +41,7 @@ internal sealed class AbsenceReporting(
         var destinations = await ReadDestinationsAsync(policy, cancellationToken);
         var entries = new List<TimeEntry>();
         var peopleWithUnmappedAbsence = new HashSet<Guid>();
-        foreach (var personAbsences in sickness.Concat(leaves).GroupBy(absence => absence.PersonId))
+        foreach (var personAbsences in absences.GroupBy(absence => absence.PersonId))
         {
             var person = peopleById[personAbsences.Key];
             var workingHours = new CalendarWorkingHours(calendar, policy.WeeklyHoursFor(person.Id));
@@ -78,18 +55,8 @@ internal sealed class AbsenceReporting(
                     _ => throw new InvalidOperationException("Unsupported reporting absence kind."),
                 };
                 destinations.TryGetValue(category, out var attribution);
-                var start = Math.Max(absence.Period.StartOn.DayNumber, range.StartsOn.DayNumber);
-                var end = Math.Min(
-                    (absence.Period.EndOn ?? horizon).DayNumber,
-                    range.EndsOn.DayNumber
-                );
-                for (var day = start; day <= end; day++)
+                foreach (var (date, hours) in HoursWithin(absence, range, horizon, workingHours))
                 {
-                    var date = DateOnly.FromDayNumber(day);
-                    var hours = absence.Period.Hours ?? workingHours.On(date);
-                    if (hours == 0)
-                        continue;
-
                     if (attribution is null)
                     {
                         if (absence.Status != AbsenceStatus.Rejected)
@@ -114,6 +81,74 @@ internal sealed class AbsenceReporting(
         }
 
         return new(entries, peopleWithUnmappedAbsence);
+    }
+
+    internal async Task<decimal> AcceptedActualHoursAsync(
+        Guid personId,
+        ReportingDateRange range,
+        DateOnly today,
+        CalendarWorkingHours workingHours,
+        CancellationToken cancellationToken
+    )
+    {
+        var absences = await ListAsync([personId], range, cancellationToken);
+        return absences
+            .Where(absence => absence.Status is AbsenceStatus.Confirmed or AbsenceStatus.Reported)
+            .SelectMany(absence => HoursWithin(absence, range, today, workingHours))
+            .Where(day => day.Date <= today)
+            .Sum(day => day.Hours);
+    }
+
+    private async Task<ReportableAbsence[]> ListAsync(
+        Guid[] peopleIds,
+        ReportingDateRange range,
+        CancellationToken cancellationToken
+    )
+    {
+        var sickness = await source.ListSicknessAsync(
+            peopleIds,
+            range.StartsOn,
+            range.EndsOn,
+            cancellationToken
+        );
+        var leaves = await db
+            .LeaveEntries.AsNoTracking()
+            .Where(entry =>
+                peopleIds.Contains(entry.PersonId)
+                && entry.StartsOn <= range.EndsOn
+                && entry.EndsOn >= range.StartsOn
+                && entry.Status != AbsenceStatus.Cancelled
+            )
+            .Select(entry => new ReportableAbsence(
+                entry.Id,
+                entry.PersonId,
+                AbsenceKind.Leave,
+                entry.Status,
+                new(entry.StartsOn, entry.EndsOn, entry.RecordedHours),
+                entry.IsPaid,
+                entry.Version
+            ))
+            .ToArrayAsync(cancellationToken);
+
+        return sickness.Concat(leaves).ToArray();
+    }
+
+    private static IEnumerable<(DateOnly Date, decimal Hours)> HoursWithin(
+        ReportableAbsence absence,
+        ReportingDateRange range,
+        DateOnly ongoingEnd,
+        CalendarWorkingHours workingHours
+    )
+    {
+        var first = Math.Max(absence.Period.StartOn.DayNumber, range.StartsOn.DayNumber);
+        var last = Math.Min((absence.Period.EndOn ?? ongoingEnd).DayNumber, range.EndsOn.DayNumber);
+        for (var day = first; day <= last; day++)
+        {
+            var date = DateOnly.FromDayNumber(day);
+            var hours = absence.Period.Hours ?? workingHours.On(date);
+            if (hours > 0)
+                yield return (date, hours);
+        }
     }
 
     private async Task<Dictionary<AbsenceReportingCategory, WorkAttribution>> ReadDestinationsAsync(
