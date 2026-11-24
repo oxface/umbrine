@@ -11,6 +11,7 @@ internal sealed class OvertimeRequest
     public Guid PersonId { get; private init; }
     public string PersonName { get; private init; } = null!;
     public Guid EntryId { get; private init; }
+    public DateOnly? AdjustmentMonth { get; private init; }
     public DateOnly WeekStart { get; private init; }
     public OvertimeWork Work { get; private init; } = null!;
     public decimal Hours { get; private init; }
@@ -34,7 +35,8 @@ internal sealed class OvertimeRequest
         decimal hours,
         decimal requestableHours,
         string? description,
-        ReportingActor requester
+        ReportingActor requester,
+        DateOnly? adjustmentMonth = null
     )
     {
         if (hours <= 0 || hours > requestableHours || decimal.Round(hours, 2) != hours)
@@ -48,6 +50,7 @@ internal sealed class OvertimeRequest
             PersonName = personName,
             EntryId = entryId,
             WeekStart = weekStart,
+            AdjustmentMonth = adjustmentMonth,
             Work = work,
             Hours = hours,
             Description = ReadNote(description),

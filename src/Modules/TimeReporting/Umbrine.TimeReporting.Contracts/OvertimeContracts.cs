@@ -46,7 +46,8 @@ public sealed record ReportedOvertimeRequest(
     DateTimeOffset RequestedAt,
     DateTimeOffset? DecidedAt,
     string? DecisionReason,
-    long Version
+    long Version,
+    DateOnly? AdjustmentMonth = null
 );
 
 public sealed record RequestActualOvertime(

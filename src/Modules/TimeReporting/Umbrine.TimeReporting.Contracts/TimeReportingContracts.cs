@@ -35,7 +35,8 @@ public sealed record TimeEntry(
     long Version,
     IReadOnlyList<TimeEntryHistory> History,
     TimeEntryAbsenceSource? AbsenceSource = null,
-    bool IsInClosedMonth = false
+    bool IsInClosedMonth = false,
+    TimeEntryAdjustment? Adjustment = null
 );
 
 public sealed record TimeEntryHistory(
@@ -49,7 +50,8 @@ public sealed record TimeEntryHistory(
     bool IsProvisional,
     Guid ActorUserId,
     DateTimeOffset ActedAt,
-    string? ReturnReason
+    string? ReturnReason,
+    string? CorrectionReason = null
 );
 
 public sealed record CreateTimeEntry(
@@ -101,6 +103,21 @@ public interface ITimeReporting
         DateOnly month,
         Guid entryId,
         ReviseTimeEntry request,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Records a signed draft correction against the caller's approved work in a closed month.</summary>
+    Task<TimeEntry> CreateAdjustmentAsync(
+        DateOnly month,
+        CreateHoursAdjustment request,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Revises the signed hours and reason of a draft or returned correction.</summary>
+    Task<TimeEntry> ReviseAdjustmentAsync(
+        DateOnly month,
+        Guid entryId,
+        ReviseHoursAdjustment request,
         CancellationToken cancellationToken
     );
 

@@ -102,16 +102,18 @@ export function ReviewTimeEntry({
                 {t(($) => $.approve)}
               </Button>
             )}
-            <Button
-              variant="outline"
-              disabled={review.isPending}
-              onClick={() => {
-                review.reset();
-                setReturning(true);
-              }}
-            >
-              {t(($) => $.return)}
-            </Button>
+            {(!entry.adjustment || entry.status === entryStatuses.submitted) && (
+              <Button
+                variant="outline"
+                disabled={review.isPending}
+                onClick={() => {
+                  review.reset();
+                  setReturning(true);
+                }}
+              >
+                {t(($) => $.return)}
+              </Button>
+            )}
           </div>
         )}
       </div>

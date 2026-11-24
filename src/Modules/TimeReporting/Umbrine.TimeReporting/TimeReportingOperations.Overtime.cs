@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Umbrine.Personnel.Contracts;
 using Umbrine.TimeReporting.Contracts;
+using Umbrine.TimeReporting.Persistence;
 
 namespace Umbrine.TimeReporting;
 
@@ -64,19 +65,7 @@ internal sealed partial class TimeReportingOperations
                 );
 
             var attribution = entry.Details.Attribution;
-            var approver = await projects.FindOvertimeApproverAsync(
-                attribution.ProjectId,
-                cancellationToken
-            );
-            if (
-                approver is null
-                || !(await personnel.ListAsync(cancellationToken)).Any(candidate =>
-                    candidate.Id == approver && candidate.UserId.HasValue && candidate.IsAvailable
-                )
-            )
-                throw new TimeReportingValidationException(
-                    "time-reporting.overtime.approver-required"
-                );
+            await RequireAvailableOvertimeApproverAsync(attribution.ProjectId, cancellationToken);
 
             var overtime = OvertimeRequest.Create(
                 db.OrganizationId,
@@ -133,8 +122,14 @@ internal sealed partial class TimeReportingOperations
             .OvertimeRequests.AsNoTracking()
             .Where(request =>
                 projectIds.Contains(request.Work.ProjectId)
-                && request.Work.WorkDate >= range.StartsOn
-                && request.Work.WorkDate <= range.EndsOn
+                && (
+                    request.AdjustmentMonth == range.StartsOn
+                    || (
+                        request.AdjustmentMonth == null
+                        && request.Work.WorkDate >= range.StartsOn
+                        && request.Work.WorkDate <= range.EndsOn
+                    )
+                )
             )
             .OrderBy(request => request.Status != OvertimeStatus.Pending)
             .ThenBy(request => request.RequestedAt)
@@ -178,7 +173,8 @@ internal sealed partial class TimeReportingOperations
     private async Task<OvertimeWeek> ReadOvertimeWeekAsync(
         PersonnelDirectoryEntry person,
         DateOnly date,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        Guid? confirmingOriginalEntryId = null
     )
     {
         var week = await ReadCoveragePeriodAsync(
@@ -203,12 +199,22 @@ internal sealed partial class TimeReportingOperations
             .AsNoTracking()
             .Where(entry =>
                 entry.PersonId == person.Id
-                && entry.MonthStart >= ReportingMonth.Containing(range.StartsOn).FirstDate
-                && entry.MonthStart <= ReportingMonth.Containing(range.EndsOn).FirstDate
                 && entry.Details.WorkDate >= range.StartsOn
                 && entry.Details.WorkDate <= range.EndsOn
                 && entry.Details.WorkDate <= week.Today
-                && (!entry.Details.IsProvisional || entry.ConfirmedAt != null)
+                && (
+                    entry.Details.OriginalEntryId != null
+                        ? entry.Status == WorkEntryStatus.Approved
+                        : (
+                            !entry.Details.IsProvisional
+                            || entry.ConfirmedAt != null
+                            || entry.Id == confirmingOriginalEntryId
+                            || db.Entries.Any(adjustment =>
+                                adjustment.Details.OriginalEntryId == entry.Id
+                                && adjustment.Status == WorkEntryStatus.Approved
+                            )
+                        )
+                )
             )
             .OrderBy(entry => entry.Details.WorkDate)
             .ThenBy(entry => entry.Id)
@@ -236,7 +242,9 @@ internal sealed partial class TimeReportingOperations
             .Select(row => row.MonthStart)
             .ToArrayAsync(cancellationToken);
         var candidates = actual
-            .Where(entry => !closedMonths.Contains(entry.MonthStart))
+            .Where(entry =>
+                entry.Details.OriginalEntryId == null && !closedMonths.Contains(entry.MonthStart)
+            )
             .Select(entry => new ActualOvertimeCandidate(
                 entry.Id,
                 entry.Version,
@@ -261,6 +269,73 @@ internal sealed partial class TimeReportingOperations
         );
     }
 
+    private async Task RequestAdjustmentOvertimeAsync(
+        TimeEntryRecord adjustment,
+        ReportingActor actor,
+        CancellationToken cancellationToken
+    )
+    {
+        if (adjustment.Details.Hours <= 0)
+            return;
+
+        var person =
+            (await personnel.ListAsync(cancellationToken)).SingleOrDefault(candidate =>
+                candidate.Id == adjustment.PersonId
+            ) ?? throw new ReportingPersonNotFoundException();
+        var details = adjustment.Details;
+        var week = await ReadOvertimeWeekAsync(
+            person,
+            details.WorkDate,
+            cancellationToken,
+            details.OriginalEntryId
+        );
+        var allowance = Math.Max(0, week.ExpectedHours - week.AcceptedAbsenceHours);
+        var overtime =
+            Math.Max(0, week.ActualWorkedHours + details.Hours - allowance) - week.ExcessHours;
+        if (overtime == 0)
+            return;
+
+        var attribution = details.Attribution;
+        await RequireAvailableOvertimeApproverAsync(attribution.ProjectId, cancellationToken);
+        db.OvertimeRequests.Add(
+            OvertimeRequest.Create(
+                db.OrganizationId,
+                Guid.CreateVersion7(),
+                adjustment.PersonId,
+                adjustment.PersonName,
+                adjustment.Id,
+                week.StartsOn,
+                new(
+                    attribution.ProjectId,
+                    attribution.ProjectName,
+                    attribution.ArticleName,
+                    details.WorkDate,
+                    details.Hours
+                ),
+                overtime,
+                overtime,
+                details.CorrectionReason,
+                actor,
+                adjustment.MonthStart
+            )
+        );
+    }
+
+    private async Task RequireAvailableOvertimeApproverAsync(
+        Guid projectId,
+        CancellationToken cancellationToken
+    )
+    {
+        var approver = await projects.FindOvertimeApproverAsync(projectId, cancellationToken);
+        if (
+            approver is null
+            || !(await personnel.ListAsync(cancellationToken)).Any(candidate =>
+                candidate.Id == approver && candidate.UserId.HasValue && candidate.IsAvailable
+            )
+        )
+            throw new TimeReportingValidationException("time-reporting.overtime.approver-required");
+    }
+
     private static ReportedOvertimeRequest ToOvertimeRequest(OvertimeRequest request) =>
         new(
             request.Id,
@@ -277,6 +352,7 @@ internal sealed partial class TimeReportingOperations
             request.RequestedAt,
             request.DecidedAt,
             request.DecisionReason,
-            request.Version
+            request.Version,
+            request.AdjustmentMonth
         );
 }

@@ -131,6 +131,7 @@ internal sealed partial class TimeReportingOperations
                 personIds.Contains(entry.PersonId)
                 && entry.MonthStart >= firstMonth
                 && entry.MonthStart <= lastMonth
+                && entry.Details.OriginalEntryId == null
                 && entry.Details.WorkDate >= range.StartsOn
                 && entry.Details.WorkDate <= range.EndsOn
                 && (

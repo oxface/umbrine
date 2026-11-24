@@ -25,10 +25,12 @@ internal sealed class PersonReportingMonth
         Guid organizationId,
         Guid personId,
         ReportingMonth month,
-        IEnumerable<WorkEntry> entries
+        IEnumerable<WorkEntry> entries,
+        ReportingActor? closure = null
     )
         : this(organizationId, personId, month)
     {
+        Closure = closure;
         foreach (var entry in entries)
             _entries.Add(entry.Id, entry);
     }
@@ -42,7 +44,7 @@ internal sealed class PersonReportingMonth
     public void RecordDraft(Guid entryId, WorkEntryDetails details, ReportingActor reporter)
     {
         EnsureOpen();
-        EnsureWorkDateInMonth(details.WorkDate);
+        EnsureEntryBelongsToMonth(details);
         ArgumentOutOfRangeException.ThrowIfEqual(entryId, Guid.Empty);
         if (!_entries.TryAdd(entryId, new(entryId, details, reporter)))
             throw new InvalidOperationException("An entry with that identity already exists.");
@@ -51,9 +53,22 @@ internal sealed class PersonReportingMonth
     public void ReviseDraft(Guid entryId, WorkEntryDetails details, ReportingActor reporter)
     {
         EnsureOpen();
-        EnsureWorkDateInMonth(details.WorkDate);
+        EnsureEntryBelongsToMonth(details);
 
-        _entries[entryId] = GetEntry(entryId).Revise(details, reporter);
+        var entry = GetEntry(entryId);
+        if (
+            entry.Details.OriginalEntryId != details.OriginalEntryId
+            || (
+                details.OriginalEntryId is not null
+                && (
+                    entry.Details.WorkDate != details.WorkDate
+                    || entry.Details.Attribution != details.Attribution
+                )
+            )
+        )
+            throw new InvalidOperationException("An adjustment must retain its original work.");
+
+        _entries[entryId] = entry.Revise(details, reporter);
     }
 
     /// <summary>Discards an unused draft. The caller must authorize the reporter for this person.</summary>
@@ -83,10 +98,12 @@ internal sealed class PersonReportingMonth
             _entries[entry.Id] = entry;
     }
 
-    public void ApproveEntry(Guid entryId, ReportingActor reviewer)
+    public WorkEntry ApproveEntry(Guid entryId, ReportingActor reviewer)
     {
         EnsureOpen();
-        _entries[entryId] = GetEntry(entryId).Approve(reviewer);
+        var approved = GetEntry(entryId).Approve(reviewer);
+        _entries[entryId] = approved;
+        return approved;
     }
 
     public void ReturnEntry(Guid entryId, string reason, ReportingActor reviewer)
@@ -134,7 +151,10 @@ internal sealed class PersonReportingMonth
         new(
             facts.ExpectedHours,
             _entries
-                .Values.Where(entry => entry.Status == WorkEntryStatus.Approved)
+                .Values.Where(entry =>
+                    entry.Status == WorkEntryStatus.Approved
+                    && entry.Details.OriginalEntryId == null
+                )
                 .Sum(entry => entry.Details.Hours),
             facts.AcceptedAbsenceHours,
             facts.PendingLeaveHours,
@@ -160,7 +180,25 @@ internal sealed class PersonReportingMonth
 
         adjustmentPeriod.EnsureOpen();
 
-        return new(entryId, GetEntry(entryId).Details.WorkDate, adjustmentPeriod.Month);
+        var entry = GetEntry(entryId);
+        if (entry.Status != WorkEntryStatus.Approved || entry.Details.OriginalEntryId is not null)
+            throw new InvalidOperationException(
+                "An adjustment requires an original approved entry."
+            );
+
+        return new(entryId, entry.Details.WorkDate, adjustmentPeriod.Month);
+    }
+
+    internal static void EnsureValidCorrectedHours(
+        decimal originalHours,
+        decimal appliedHours,
+        decimal delta
+    )
+    {
+        if (originalHours + appliedHours + delta is < 0 or > 24)
+            throw new TimeReportingValidationException(
+                "time-reporting.adjustment.corrected-hours-invalid"
+            );
     }
 
     private void EnsureOpen()
@@ -169,12 +207,16 @@ internal sealed class PersonReportingMonth
             throw new InvalidOperationException("The reporting month is closed.");
     }
 
-    private void EnsureWorkDateInMonth(DateOnly workDate)
+    private void EnsureEntryBelongsToMonth(WorkEntryDetails details)
     {
-        if (!Month.Contains(workDate))
+        if (
+            details.OriginalEntryId is not null
+                ? details.WorkDate >= Month.FirstDate
+                : !Month.Contains(details.WorkDate)
+        )
             throw new ArgumentOutOfRangeException(
-                nameof(workDate),
-                "The work date must belong to the reporting month."
+                nameof(details),
+                "Reported work belongs to this month and adjustments belong to an earlier month."
             );
     }
 

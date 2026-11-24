@@ -43,6 +43,11 @@ export function TimeEntryHistory({ entry }: { entry: TimeEntry }) {
               {t(($) => $.historyWorkDate, { date: formatWorkDate(locale, item.workDate) })}
               {item.isProvisional && <> · {t(($) => $.provisional)}</>}
             </p>
+            {item.correctionReason && item.action === 2 && (
+              <p className="m-0 text-sm wrap-break-word whitespace-pre-wrap">
+                {item.correctionReason}
+              </p>
+            )}
             {item.returnReason && (
               <p className="m-0 text-sm wrap-break-word whitespace-pre-wrap">{item.returnReason}</p>
             )}

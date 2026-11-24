@@ -1,7 +1,7 @@
 import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
 import { useLocale, useTranslation } from '@umbrine/i18n';
 import { Button } from '@umbrine/ui/components/button';
-import { nextReportingMonth } from './reporting-dates';
+import { formatReportingMonth, nextReportingMonth } from './reporting-dates';
 
 export function ReportingMonthPicker({
   month,
@@ -14,11 +14,7 @@ export function ReportingMonthPicker({
   const locale = useLocale();
   const previous = nextReportingMonth(month, -1);
   const next = nextReportingMonth(month, 1);
-  const monthLabel = new Intl.DateTimeFormat(locale, {
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).format(new Date(`${month}T00:00:00Z`));
+  const monthLabel = formatReportingMonth(locale, month);
 
   return (
     <div

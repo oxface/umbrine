@@ -34,7 +34,10 @@ internal sealed partial class TimeReportingOperations
             entry.ConfirmedAt,
             entry.Status,
             entry.Version,
-            history.OrderBy(item => item.Position).Select(ToHistory).ToArray()
+            history.OrderBy(item => item.Position).Select(ToHistory).ToArray(),
+            Adjustment: entry.Details.OriginalEntryId is { } original
+                ? new(original, entry.MonthStart, entry.Details.CorrectionReason!)
+                : null
         );
 
     private static TimeEntryHistory ToHistory(TimeEntryHistoryRecord history) =>
@@ -49,6 +52,7 @@ internal sealed partial class TimeReportingOperations
             history.Details.IsProvisional,
             history.ActorUserId,
             history.ActedAt,
-            history.ReturnReason
+            history.ReturnReason,
+            history.Details.CorrectionReason
         );
 }

@@ -1,5 +1,6 @@
 import { useTable, type ColumnDef } from '@tanstack/react-table';
 import { useLocale, useTranslation, formatNumber } from '@umbrine/i18n';
+import { Badge } from '@umbrine/ui/components/badge';
 import { Checkbox } from '@umbrine/ui/components/checkbox';
 import { CollectionResults } from '@umbrine/ui/components/collection-results';
 import { collectionTableFeatures } from '@umbrine/ui/lib/collection-table';
@@ -17,7 +18,8 @@ type EntrySelection = {
 
 export function entrySelectionAction(entry: TimeEntry, today: string, month: string) {
   if (entry.absenceSource) return undefined;
-  if (reportingMonthFor(entry.workDate) !== month) return undefined;
+  if ((entry.adjustment?.reportingMonth ?? reportingMonthFor(entry.workDate)) !== month)
+    return undefined;
 
   if (
     !entry.isInClosedMonth &&
@@ -93,9 +95,14 @@ export function TimeEntryList({
       accessorFn: (entry) => entry.workDate,
       sortFn: 'text',
       cell: ({ row }) => (
-        <time dateTime={row.original.workDate} className="tabular-nums">
-          {formatWorkDate(locale, row.original.workDate)}
-        </time>
+        <div className="grid justify-items-start gap-1">
+          <time dateTime={row.original.workDate} className="tabular-nums">
+            {formatWorkDate(locale, row.original.workDate)}
+          </time>
+          {row.original.adjustment && (
+            <Badge variant="outline">{t(($) => $.hoursAdjustment)}</Badge>
+          )}
+        </div>
       ),
     },
     {
@@ -115,7 +122,13 @@ export function TimeEntryList({
       accessorKey: 'hours',
       header: t(($) => $.hours),
       cell: ({ row }) => (
-        <span className="tabular-nums">{formatNumber(Number(row.original.hours), locale)}</span>
+        <span className="tabular-nums">
+          {row.original.adjustment
+            ? new Intl.NumberFormat(locale, { signDisplay: 'exceptZero' }).format(
+                Number(row.original.hours),
+              )
+            : formatNumber(Number(row.original.hours), locale)}
+        </span>
       ),
     },
     {

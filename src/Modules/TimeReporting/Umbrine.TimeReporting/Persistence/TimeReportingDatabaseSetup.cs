@@ -24,7 +24,8 @@ public static class TimeReportingDatabaseSetup
             GRANT SELECT, INSERT, DELETE ON time_reporting.entries TO umbrine_customer;
             GRANT UPDATE (
                 "WorkDate", "Hours", "IsProvisional", "ProjectId", "ProjectName",
-                "ArticleId", "ArticleName", "Status", "ConfirmedByUserId", "ConfirmedAt", "Version"
+                "ArticleId", "ArticleName", "CorrectionReason", "Status",
+                "ConfirmedByUserId", "ConfirmedAt", "Version"
             ) ON time_reporting.entries TO umbrine_customer;
             GRANT SELECT, INSERT ON time_reporting.entry_history TO umbrine_customer;
             GRANT SELECT, INSERT ON time_reporting.leave_entries TO umbrine_customer;

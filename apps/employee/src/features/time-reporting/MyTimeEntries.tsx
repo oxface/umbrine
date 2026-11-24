@@ -10,7 +10,7 @@ import {
   type ReportingPeriod,
   type TimeEntry,
 } from '@umbrine/time-reporting-work';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { PlusIcon } from 'lucide-react';
 import { formatNumber, useLocale, useTranslation } from '@umbrine/i18n';
 import { Button } from '@umbrine/ui/components/button';
@@ -21,6 +21,7 @@ import { ErrorMessage } from '@umbrine/ui/components/error-message';
 import { RecordPanel } from '@umbrine/ui/components/record-panel';
 import { SaveStatus } from '@umbrine/ui/components/save-status';
 import { useUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
+import { HoursAdjustmentEditor } from './HoursAdjustmentEditor';
 import { TimeEntryEditor } from './TimeEntryEditor';
 import { MyReportingCoverage } from './MyReportingCoverage';
 
@@ -36,6 +37,8 @@ export function MyTimeEntries({
   const { t } = useTranslation('timeReporting');
   const locale = useLocale();
   const [panel, setPanel] = useState<'new' | TimeEntry | null>(null);
+  const [addingAdjustment, setAddingAdjustment] = useState(false);
+  const [savedAdjustmentMonth, setSavedAdjustmentMonth] = useState<string>();
   const [selected, setSelected] = useState(new Set<string>());
   const [outcome, setOutcome] = useState<
     'saved' | 'discardSucceeded' | 'submitSucceeded' | 'confirmSucceeded'
@@ -43,6 +46,10 @@ export function MyTimeEntries({
   const filters = useTimeEntryFilters({ organizationSlug, period, own: true });
   const selectionMutation = useChangeEntrySelection(organizationSlug, period.month);
   useUnsavedChanges(selectionMutation.isPending);
+  useEffect(() => {
+    if (savedAdjustmentMonth && savedAdjustmentMonth !== period.month)
+      onMonthChange(savedAdjustmentMonth);
+  }, [savedAdjustmentMonth, period.month, onMonthChange]);
 
   if (!period.personId) {
     return (
@@ -92,14 +99,25 @@ export function MyTimeEntries({
   }
 
   const entry = panel && panel !== 'new' ? panel : undefined;
-  const entryMonth = entry && reportingMonthFor(entry.workDate);
+  const entryMonth =
+    entry && (entry.adjustment?.reportingMonth ?? reportingMonthFor(entry.workDate));
   const outsideMonth = entryMonth !== undefined && entryMonth !== period.month;
   const canEdit =
     !period.closing &&
     (!entry ||
       (!outsideMonth &&
         !entry.isInClosedMonth &&
+        !entry.absenceSource &&
         (entry.status === entryStatuses.draft || entry.status === entryStatuses.returned)));
+
+  const showAdjustmentEditor =
+    entry && (addingAdjustment || (canEdit && Boolean(entry.adjustment)));
+  const canAddAdjustment =
+    entry?.isInClosedMonth &&
+    entry.status === entryStatuses.approved &&
+    !entry.adjustment &&
+    !entry.absenceSource &&
+    reportingMonthFor(entry.workDate) < reportingMonthFor(period.today);
 
   return (
     <Card size="sm" className="gap-3">
@@ -188,7 +206,9 @@ export function MyTimeEntries({
         <QueryContent state={filters.result} loading={t(($) => $.monthLoading)}>
           {({ entries, unfiltered }) => (
             <>
-              {entries.some((item) => reportingMonthFor(item.workDate) !== period.month) && (
+              {entries.some(
+                (item) => !item.adjustment && reportingMonthFor(item.workDate) !== period.month,
+              ) && (
                 <p className="m-0 text-xs text-muted-foreground">
                   {t(($) => $.otherReportingMonths)}
                 </p>
@@ -224,7 +244,7 @@ export function MyTimeEntries({
             </>
           )}
         </QueryContent>
-        {panel && canEdit && (
+        {panel && canEdit && !showAdjustmentEditor && (
           <TimeEntryEditor
             organizationSlug={organizationSlug}
             period={period}
@@ -240,9 +260,35 @@ export function MyTimeEntries({
             }}
           />
         )}
-        {entry && !canEdit && (
+        {showAdjustmentEditor && (
+          <HoursAdjustmentEditor
+            organizationSlug={organizationSlug}
+            today={period.today}
+            entry={entry}
+            onClose={() => {
+              if (addingAdjustment) setAddingAdjustment(false);
+              else setPanel(null);
+            }}
+            onSaved={(month) => {
+              setAddingAdjustment(false);
+              setPanel(null);
+              setOutcome('saved');
+              setSavedAdjustmentMonth(month);
+            }}
+            onDiscarded={() => {
+              setPanel(null);
+              setOutcome('discardSucceeded');
+            }}
+          />
+        )}
+        {entry && !canEdit && !showAdjustmentEditor && (
           <RecordPanel title={t(($) => $.viewDetails)} onClose={() => setPanel(null)}>
             <TimeEntryDetails entry={entry} />
+            {canAddAdjustment && (
+              <Button type="button" onClick={() => setAddingAdjustment(true)}>
+                {t(($) => $.addHoursAdjustment)}
+              </Button>
+            )}
             {outsideMonth && entryMonth && (
               <Button type="button" variant="outline" onClick={() => onMonthChange(entryMonth)}>
                 {t(($) => $.openReportingMonth)}

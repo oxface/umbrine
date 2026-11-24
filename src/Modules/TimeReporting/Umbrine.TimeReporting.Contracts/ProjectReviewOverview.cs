@@ -24,6 +24,7 @@ public sealed record ProjectReviewOverviewRow(
     ReportingReviewer? PrimaryReviewer,
     ReportingReviewer? SubstituteReviewer,
     decimal ApprovedHours,
+    int ApprovedAdjustments,
     int PendingEntries,
     decimal PendingHours,
     int ReturnedEntries,
@@ -31,8 +32,15 @@ public sealed record ProjectReviewOverviewRow(
 )
 {
     public bool MissingReviewer => PrimaryReviewer is null && SubstituteReviewer is null;
-    public bool NoSubmissions => ApprovedHours == 0 && PendingEntries == 0 && ReturnedEntries == 0;
-    public bool Reviewed => ApprovedHours > 0 && PendingEntries == 0 && ReturnedEntries == 0;
+    public bool NoSubmissions =>
+        ApprovedHours == 0
+        && ApprovedAdjustments == 0
+        && PendingEntries == 0
+        && ReturnedEntries == 0;
+    public bool Reviewed =>
+        (ApprovedHours > 0 || ApprovedAdjustments > 0)
+        && PendingEntries == 0
+        && ReturnedEntries == 0;
 }
 
 public sealed record AccountProjectReviewRollup(

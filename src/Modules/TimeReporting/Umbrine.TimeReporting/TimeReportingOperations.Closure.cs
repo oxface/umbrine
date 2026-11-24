@@ -158,8 +158,14 @@ internal sealed partial class TimeReportingOperations
                 .OvertimeRequests.AsNoTracking()
                 .Where(item =>
                     personIds.Contains(item.PersonId)
-                    && item.Work.WorkDate >= range.StartsOn
-                    && item.Work.WorkDate <= range.EndsOn
+                    && (
+                        item.AdjustmentMonth == range.StartsOn
+                        || (
+                            item.AdjustmentMonth == null
+                            && item.Work.WorkDate >= range.StartsOn
+                            && item.Work.WorkDate <= range.EndsOn
+                        )
+                    )
                     && item.Status == OvertimeStatus.Pending
                 )
                 .Select(item => item.PersonId)

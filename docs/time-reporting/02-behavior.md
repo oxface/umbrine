@@ -110,7 +110,17 @@ Keep prior-period adjustments separately identifiable from current-period work a
 
 Distinguish the actual work date from the later open reporting period in which its adjustment is recorded. Retain the original date even when the adjustment is included in a later month. The correction's submission date remains part of its attributable history.
 
-Detailed readiness rules, administration of closure authority and adjustment review/authorization remain open. Reassessment of the original period's completeness and effects on existing overtime approvals also require decisions. Any future exceptional reopening process needs its own authority and audit design. The [shared business audit rules](../platform/02-shared-conventions.md#business-audit) apply to adjustments; invoicing and accounting remain outside the initial scope.
+For an hours correction, the employee opens an original approved work entry in the closed month,
+enters a signed change and a reason, and saves a draft in a later open month through the current
+month. The correction retains its original project, article and work date. The current project
+reviewer can return it for revision or approve it. Once approved, it takes effect. Another correction
+references the same original entry, and the running total for that entry must stay between zero
+and 24 hours. Limit each original entry to one adjustment in progress at a time. When a positive
+correction adds excess hours to the original week, project approval creates a separate pending
+overtime request for the added excess. An overtime decision is required before the adjustment
+month can close.
+
+Detailed readiness rules and administration of closure authority remain open. Reassessment of the original period's completeness and effects on existing overtime approvals also require decisions. Any future exceptional reopening process needs its own authority and audit design. The [shared business audit rules](../platform/02-shared-conventions.md#business-audit) apply to adjustments; invoicing and accounting remain outside the initial scope.
 
 ### Reallocation corrections
 

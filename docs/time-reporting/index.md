@@ -1,6 +1,6 @@
 # Time Reporting documentation
 
-Recording work and categorized absence, reviewing time and finalizing monthly reporting. The complete monthly cycle is required for the [first deployed release](../release-scope.md#agreed-additional-workflows), with later-period adjustments for closed-month corrections. [Exceptional reopening is deferred beyond v1](../release-scope.md#deferred-from-the-first-release). The [implementation](03-reported-work-implementation.md) supports manual entry, project review, provisional confirmation, source-accepted absence, and per-person month closure. [Focused behavior questions](02-behavior.md#open-product-questions), closed-month reconciliation, and later-period adjustments remain open.
+Recording work and categorized absence, reviewing time and finalizing monthly reporting. The complete monthly cycle is required for the [first deployed release](../release-scope.md#agreed-additional-workflows), with later-period adjustments for closed-month corrections. [Exceptional reopening is deferred beyond v1](../release-scope.md#deferred-from-the-first-release). The [implementation](03-reported-work-implementation.md) supports manual entry, project review, provisional confirmation, source-accepted absence, per-person month closure, and later-period hours adjustments against closed work. [Focused behavior questions](02-behavior.md#open-product-questions), linked reallocations, and closed-month absence reconciliation remain open.
 
 ## Reading order
 

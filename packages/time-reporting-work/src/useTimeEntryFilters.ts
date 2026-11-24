@@ -45,7 +45,11 @@ export function useTimeEntryFilters({
   const months = reportingMonthsInRange(range);
   const result = useReportingEntries(organizationSlug, months, own ? period : undefined);
   const byDate = (result.data ?? [])
-    .filter((entry) => entry.workDate >= range.from && entry.workDate <= range.to)
+    .filter((entry) =>
+      entry.adjustment
+        ? span === 'month' && entry.adjustment.reportingMonth === period.month
+        : entry.workDate >= range.from && entry.workDate <= range.to,
+    )
     .sort(
       (left, right) =>
         left.workDate.localeCompare(right.workDate) || left.id.localeCompare(right.id),

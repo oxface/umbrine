@@ -11,6 +11,7 @@ import {
   timeReportingApi,
   entryVersion,
   type DraftDetails,
+  type AdjustmentDetails,
   type EntryVersion,
   type ActualOvertimeForm,
   type OvertimeDecision,
@@ -138,6 +139,19 @@ export function useSaveTimeEntry(organizationSlug: string, month: string, entry?
     entry
       ? timeReportingApi.reviseDraft(organizationSlug, month, entryVersion(entry), details)
       : timeReportingApi.createDraft(organizationSlug, month, details),
+  );
+}
+
+export function useSaveHoursAdjustment(organizationSlug: string, entry: TimeEntry) {
+  return useReportingMutation(
+    organizationSlug,
+    ({ month, ...details }: AdjustmentDetails & { month: string }) =>
+      entry.adjustment
+        ? timeReportingApi.reviseAdjustment(organizationSlug, month, entryVersion(entry), details)
+        : timeReportingApi.createAdjustment(organizationSlug, month, {
+            ...details,
+            originalEntryId: entry.id,
+          }),
   );
 }
 
