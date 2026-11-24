@@ -186,6 +186,26 @@ public sealed class PersonReportingMonthTests
     }
 
     [Fact]
+    public void Unit_ClosingWithPendingLeave_RequiresAnExplicitDecisionAndMappedAbsence()
+    {
+        var month = NewMonth();
+        var facts = new MonthlyClosureFacts(8, 4, true, true, pendingLeaveHours: 4);
+
+        Assert.Throws<InvalidOperationException>(() => month.Close(facts, Coordinator));
+        Assert.Throws<InvalidOperationException>(() =>
+            month.Close(
+                new(8, 4, true, true, pendingLeaveHours: 4, hasUnmappedAbsence: true),
+                Coordinator,
+                countPendingLeave: true
+            )
+        );
+
+        month.Close(facts, Coordinator, countPendingLeave: true);
+
+        Assert.Equal(Coordinator, month.Closure);
+    }
+
+    [Fact]
     public void Unit_ClosingOneMonth_DoesNotRequireAnothersWorkInTheSameWeek()
     {
         var september = NewMonth();

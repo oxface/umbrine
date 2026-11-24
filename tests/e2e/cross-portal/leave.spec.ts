@@ -235,6 +235,7 @@ test('an employee requests leave and their colleague handles separate Inbox appr
     await employee.setViewportSize({ width: 1280, height: 720 });
 
     await owner.getByRole('tab', { name: 'Reporting coverage', exact: true }).click();
+    await owner.getByRole('tab', { name: 'People', exact: true }).click();
     const coordinatorSpan = owner.getByRole('combobox', { name: 'Time span', exact: true });
     await coordinatorSpan.click();
     await chooseOption(coordinatorSpan, owner.getByRole('option', { name: 'Week', exact: true }));
@@ -249,6 +250,10 @@ test('an employee requests leave and their colleague handles separate Inbox appr
     await owner.getByRole('button', { name: 'Save reporting settings', exact: true }).click();
     await expectSaved(owner);
     await owner.getByRole('tab', { name: 'Reporting coverage', exact: true }).click();
+    await owner.getByRole('tab', { name: 'People', exact: true }).click();
+    await coordinatorSpan.click();
+    await chooseOption(coordinatorSpan, owner.getByRole('option', { name: 'Week', exact: true }));
+    await owner.getByLabel('Date in period', { exact: true }).fill(leaveDate);
     await expect(reporter.getByRole('cell', { name: '30 h', exact: true })).toHaveCount(2);
 
     await employee.goto(leavePath);

@@ -9,7 +9,8 @@ pending approval or coverage actions assigned to their organization account. A l
 profile is required to request leave or report sickness. Approvers and covering colleagues can
 act on requests assigned to them with their organization account. The request form lists active
 colleagues who can cover and members with effective leave-approval permission. The Employee Inbox lists a separate task for each pending approval and coverage response.
-Project-based suggestions and transfer of absence hours to Time Reporting remain open.
+Project-based approver suggestions and closed-month reconciliation remain open. Submitted leave
+and reported sickness supply [hours in Time Reporting](../time-reporting/03-reported-work-implementation.md#absence-entries-in-open-months).
 
 ## Absence requests and coverage
 

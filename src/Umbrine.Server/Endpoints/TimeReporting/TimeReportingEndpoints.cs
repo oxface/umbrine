@@ -31,10 +31,29 @@ internal static partial class TimeReportingEndpoints
 
         MapReads(time);
         MapCoverage(time);
+        MapMonthClosure(writes);
         MapOvertime(time.MapGroup("/overtime"), writes.MapGroup("/overtime"));
         MapSettings(time, writes);
         MapOwnWrites(writes.MapGroup("/months/{month}"));
         MapReviewWrites(writes.MapGroup("/reviews"));
+    }
+
+    private static void MapMonthClosure(RouteGroupBuilder writes)
+    {
+        writes
+            .MapPost(
+                "/coverage/people/{personId:guid}/months/{month}/close",
+                (
+                    string organizationSlug,
+                    Guid personId,
+                    DateOnly month,
+                    CloseReportingMonth request,
+                    IReportingMonthClosure service,
+                    CancellationToken cancellationToken
+                ) => service.CloseAsync(personId, month, request, cancellationToken)
+            )
+            .WithName("CloseReportingMonth")
+            .Produces(StatusCodes.Status307TemporaryRedirect);
     }
 
     private static void MapReads(RouteGroupBuilder time)
@@ -224,6 +243,9 @@ internal static partial class TimeReportingEndpoints
                 OvertimeNotFoundException => (404, "time-reporting.overtime.not-found"),
                 OvertimeConflictException => (409, "time-reporting.overtime.conflict"),
                 TimeEntryConflictException => (409, "time-reporting.entry.conflict"),
+                ReportingMonthClosedException => (409, "time-reporting.month.closed"),
+                ReportingMonthNotReadyException => (409, "time-reporting.month.not-ready"),
+                ReportingPersonNotFoundException => (404, "time-reporting.person.not-found"),
                 TimeReportingSettingsConflictException => (409, "time-reporting.settings.conflict"),
                 TimeReportingLinkRequiredException => (
                     403,

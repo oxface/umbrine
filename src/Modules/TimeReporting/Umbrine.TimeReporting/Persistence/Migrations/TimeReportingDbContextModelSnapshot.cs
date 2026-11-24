@@ -20,7 +20,7 @@ namespace Umbrine.TimeReporting.Persistence.Migrations
             modelBuilder
                 .HasDefaultSchema("time_reporting")
                 .HasAnnotation("Gloaming:Requires:tenant-ownership", true)
-                .HasAnnotation("ProductVersion", "10.0.14")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -366,6 +366,50 @@ namespace Umbrine.TimeReporting.Persistence.Migrations
                         {
                             t.HasCheckConstraint("ck_entries_positive_hours", "\"Hours\" > 0");
                         });
+
+                    b
+                        .HasAnnotation("Gloaming:TenantContextMember", "Umbrine.TimeReporting.Persistence.TimeReportingDbContext, Umbrine.TimeReporting, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null|Property|OrganizationId")
+                        .HasAnnotation("Gloaming:TenantOwnershipFilter", "OrganizationScope")
+                        .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
+                });
+
+            modelBuilder.Entity("Umbrine.TimeReporting.ReportingMonthClosure", b =>
+                {
+                    b.Property<Guid>("OrganizationId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PersonId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("MonthStart")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Absences")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<decimal>("AcceptedAbsenceHours")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal>("ApprovedWorkHours")
+                        .HasColumnType("numeric");
+
+                    b.Property<DateTimeOffset>("ClosedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("ClosedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("ExpectedHours")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal>("ProvisionalLeaveHours")
+                        .HasColumnType("numeric");
+
+                    b.HasKey("OrganizationId", "PersonId", "MonthStart");
+
+                    b.ToTable("month_closures", "time_reporting");
 
                     b
                         .HasAnnotation("Gloaming:TenantContextMember", "Umbrine.TimeReporting.Persistence.TimeReportingDbContext, Umbrine.TimeReporting, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null|Property|OrganizationId")

@@ -34,6 +34,7 @@ const groupLabels = [
   ['projects.assignments', 'permissionGroup.projectAssignments'],
   ['projects.catalogue', 'permissionGroup.projectCatalogue'],
   ['time-reporting.coverage', 'permissionGroup.timeReportingCoverage'],
+  ['time-reporting.months', 'permissionGroup.timeReportingCoverage'],
   ['time-reporting.settings', 'permissionGroup.timeReportingSettings'],
 ] as const;
 

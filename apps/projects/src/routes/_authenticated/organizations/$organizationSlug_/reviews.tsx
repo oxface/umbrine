@@ -1,24 +1,25 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { isReportingMonth } from '@umbrine/time-reporting-work';
 import { ProjectReviewsView } from '@/features/reviews/ProjectReviewsView';
+import { readProjectReviewLocation } from '@/features/reviews/project-review-location';
 
 export const Route = createFileRoute('/_authenticated/organizations/$organizationSlug_/reviews')({
-  validateSearch: (search: Record<string, unknown>): { month?: string } =>
-    isReportingMonth(search.month) ? { month: search.month } : {},
+  validateSearch: readProjectReviewLocation,
   component: ProjectReviewsPage,
 });
 
 function ProjectReviewsPage() {
   const { organizationSlug } = Route.useParams();
-  const { month } = Route.useSearch();
+  const location = Route.useSearch();
   const navigate = Route.useNavigate();
 
   return (
     <ProjectReviewsView
       key={organizationSlug}
       organizationSlug={organizationSlug}
-      requestedMonth={month}
-      onMonthChange={(next) => void navigate({ search: { month: next }, resetScroll: false })}
+      location={location}
+      onLocationChange={(change) =>
+        void navigate({ search: (current) => ({ ...current, ...change }), resetScroll: false })
+      }
     />
   );
 }

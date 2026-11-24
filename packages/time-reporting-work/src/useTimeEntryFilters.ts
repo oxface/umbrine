@@ -19,14 +19,20 @@ export function useTimeEntryFilters({
   organizationSlug,
   period,
   own,
-}: { organizationSlug: string } & (
-  { period: ReportingPeriod; own: true } | { period: ReportingPeriodDates; own: false }
-)) {
+  initialProject,
+  initialWeekDate,
+}: {
+  organizationSlug: string;
+  initialProject?: { id: string; name: string };
+  initialWeekDate?: string;
+} & ({ period: ReportingPeriod; own: true } | { period: ReportingPeriodDates; own: false })) {
   const locale = useLocale();
-  const [span, setSpan] = useState<ReportingSpan>('month');
-  const [weekDate, setWeekDate] = useState(workDateInReportingMonth(period.month, period.today));
+  const [span, setSpan] = useState<ReportingSpan>(initialWeekDate ? 'week' : 'month');
+  const [weekDate, setWeekDate] = useState(
+    initialWeekDate ?? workDateInReportingMonth(period.month, period.today),
+  );
   const [custom, setCustom] = useState<ReportingDateRange>();
-  const [projectId, setProjectId] = useState(all);
+  const [projectId, setProjectId] = useState(initialProject?.id ?? all);
   const [articleId, setArticleId] = useState(all);
 
   const monthRange = reportingMonthRange(period.month);
@@ -45,6 +51,18 @@ export function useTimeEntryFilters({
         left.workDate.localeCompare(right.workDate) || left.id.localeCompare(right.id),
     );
   const projectEntries = byDate.filter((entry) => !projectId || entry.projectId === projectId);
+  const projectOptions = entryOptions(
+    byDate,
+    (entry) => entry.projectId,
+    (entry) => entry.projectName,
+    locale,
+  );
+  if (
+    initialProject &&
+    projectId === initialProject.id &&
+    !projectOptions.some(({ value }) => value === projectId)
+  )
+    projectOptions.unshift({ value: projectId, label: initialProject.name });
 
   return {
     result: {
@@ -61,12 +79,7 @@ export function useTimeEntryFilters({
     weekDate,
     projectId,
     articleId,
-    projectOptions: entryOptions(
-      byDate,
-      (entry) => entry.projectId,
-      (entry) => entry.projectName,
-      locale,
-    ),
+    projectOptions,
     articleOptions: entryOptions(
       projectEntries,
       (entry) => entry.articleId,

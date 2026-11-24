@@ -1,4 +1,3 @@
-using System.Data;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Umbrine.Personnel.Contracts;
@@ -27,12 +26,8 @@ internal sealed partial class TimeReportingOperations
         if (requestId == Guid.Empty)
             throw new TimeReportingValidationException("time-reporting.overtime.request-invalid");
 
-        // A serializable read of the person's existing requests and actual work prevents two
-        // submissions reserving the same remaining weekly hours, even across different projects.
-        await using var transaction = await db.Database.BeginTransactionAsync(
-            IsolationLevel.Serializable,
-            cancellationToken
-        );
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await LockPersonReportingAsync(person.Id, cancellationToken);
         try
         {
             var previous = await db
@@ -55,6 +50,7 @@ internal sealed partial class TimeReportingOperations
                     )
                 ?? throw new TimeEntryNotFoundException();
             entry.EnsureVersion(request.ExpectedEntryVersion);
+            await RequireOpenMonthAsync(person.Id, entry.MonthStart, cancellationToken);
 
             var week = await ReadOvertimeWeekAsync(
                 person,
@@ -106,20 +102,13 @@ internal sealed partial class TimeReportingOperations
             await transaction.CommitAsync(cancellationToken);
             return ToOvertimeRequest(overtime);
         }
-        catch (PostgresException exception)
-            when (exception.SqlState == PostgresErrorCodes.SerializationFailure)
-        {
-            throw new OvertimeConflictException();
-        }
         catch (DbUpdateException exception)
-            when (exception.InnerException is PostgresException postgres
-                && (
-                    postgres.SqlState == PostgresErrorCodes.SerializationFailure
-                    || (
-                        postgres.SqlState == PostgresErrorCodes.UniqueViolation
-                        && postgres.ConstraintName == "PK_overtime_requests"
-                    )
-                )
+            when (exception.InnerException
+                    is PostgresException
+                    {
+                        SqlState: PostgresErrorCodes.UniqueViolation,
+                        ConstraintName: "PK_overtime_requests",
+                    }
             )
         {
             throw new OvertimeConflictException();
@@ -237,7 +226,17 @@ internal sealed partial class TimeReportingOperations
         var byEntry = requests
             .GroupBy(request => request.EntryId)
             .ToDictionary(group => group.Key, group => group.Sum(request => request.Hours));
+        var closedMonths = await db
+            .MonthClosures.AsNoTracking()
+            .Where(row =>
+                row.PersonId == person.Id
+                && row.MonthStart >= ReportingMonth.Containing(range.StartsOn).FirstDate
+                && row.MonthStart <= ReportingMonth.Containing(range.EndsOn).FirstDate
+            )
+            .Select(row => row.MonthStart)
+            .ToArrayAsync(cancellationToken);
         var candidates = actual
+            .Where(entry => !closedMonths.Contains(entry.MonthStart))
             .Select(entry => new ActualOvertimeCandidate(
                 entry.Id,
                 entry.Version,

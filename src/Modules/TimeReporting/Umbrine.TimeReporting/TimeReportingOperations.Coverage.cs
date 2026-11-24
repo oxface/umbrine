@@ -43,7 +43,12 @@ internal sealed partial class TimeReportingOperations
         var lastOffset = Math.Max(0, activePeople.Length - 1) / page.PageSize * page.PageSize;
         var offset = Math.Min(requestedOffset, lastOffset);
         var selectedPeople = activePeople.Skip(offset).Take(page.PageSize).ToArray();
-        var rows = await MeasureCoverageAsync(selectedPeople, checkpoint, cancellationToken);
+        var rows = await MeasureCoverageAsync(
+            selectedPeople,
+            checkpoint,
+            cancellationToken,
+            includeReadiness: period == ReportingCoveragePeriod.Month
+        );
 
         return new(
             checkpoint.Today,
@@ -83,13 +88,14 @@ internal sealed partial class TimeReportingOperations
             calendar.TimeZoneId
         );
 
-        return new(range, calendar, settings, today, now, deadline);
+        return new(period, range, calendar, settings, today, now, deadline);
     }
 
     private async Task<IReadOnlyList<PersonReportingCoverage>> MeasureCoverageAsync(
         PersonnelDirectoryEntry[] people,
         CoveragePeriod checkpoint,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        bool includeReadiness = false
     )
     {
         if (people.Length == 0)
@@ -100,6 +106,25 @@ internal sealed partial class TimeReportingOperations
         var firstMonth = ReportingMonth.Containing(range.StartsOn).FirstDate;
         var lastMonth = ReportingMonth.Containing(range.EndsOn).FirstDate;
         var cutoff = checkpoint.ElapsedCutoff;
+        var closings =
+            checkpoint.Kind == ReportingCoveragePeriod.Month
+                ? await db
+                    .MonthClosures.AsNoTracking()
+                    .Where(row => row.MonthStart == firstMonth && personIds.Contains(row.PersonId))
+                    .ToDictionaryAsync(row => row.PersonId, cancellationToken)
+                : [];
+        var openPeople = people.Where(person => !closings.ContainsKey(person.Id)).ToArray();
+        var openPersonIds = openPeople.Select(person => person.Id).ToArray();
+        var monthEntries =
+            includeReadiness && openPersonIds.Length > 0
+                ? (
+                    await ReadMonthEntriesAsync(openPersonIds, firstMonth, cancellationToken)
+                ).ToLookup(row => row.PersonId)
+                : null;
+        var pendingOvertime =
+            includeReadiness && openPersonIds.Length > 0
+                ? await ReadPeopleWithPendingOvertimeAsync(openPersonIds, range, cancellationToken)
+                : [];
         var workHours = await db
             .Entries.AsNoTracking()
             .Where(entry =>
@@ -134,7 +159,7 @@ internal sealed partial class TimeReportingOperations
             })
             .ToDictionaryAsync(row => row.PersonId, cancellationToken);
         var absence = await absenceReporting.ProjectAsync(
-            people,
+            openPeople,
             range,
             checkpoint.Today,
             checkpoint.Now,
@@ -167,6 +192,26 @@ internal sealed partial class TimeReportingOperations
             .Select(person =>
             {
                 var work = workHours.GetValueOrDefault(person.Id);
+                if (closings.TryGetValue(person.Id, out var closing))
+                    return new PersonReportingCoverage(
+                        person.Id,
+                        person.DisplayName,
+                        new ReportingCoverage(
+                            closing.ExpectedHours,
+                            closing.ApprovedWorkHours,
+                            work?.ProvisionalHours ?? 0,
+                            closing.AcceptedAbsenceHours,
+                            closing
+                                .Absences.Where(entry =>
+                                    entry.Status == WorkEntryStatus.LeavePending
+                                )
+                                .Sum(entry => entry.Hours),
+                            UnreportedHours: 0,
+                            HasUnmappedAbsence: false
+                        ),
+                        Closing: closing.ToClosing()
+                    );
+
                 var personAbsences = byPerson[person.Id];
                 var workingHours = new CalendarWorkingHours(
                     checkpoint.Calendar,
@@ -197,13 +242,22 @@ internal sealed partial class TimeReportingOperations
                     (work?.HoursByCutoff ?? 0) + absenceByCutoff
                 );
 
+                var readiness = monthEntries is null
+                    ? null
+                    : RestorePeriod(
+                            person.Id,
+                            ReportingMonth.Containing(firstMonth),
+                            monthEntries[person.Id].ToArray()
+                        )
+                        .Assess(ClosureFacts(coverage, pendingOvertime.Contains(person.Id)));
                 return new PersonReportingCoverage(
                     person.Id,
                     person.DisplayName,
                     coverage with
                     {
                         DeadlineStatus = status,
-                    }
+                    },
+                    readiness
                 );
             })
             .ToArray();
@@ -228,6 +282,7 @@ internal sealed partial class TimeReportingOperations
     }
 
     private sealed record CoveragePeriod(
+        ReportingCoveragePeriod Kind,
         ReportingDateRange Range,
         WorkingCalendar Calendar,
         OrganizationReportingSettings Settings,

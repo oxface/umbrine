@@ -1,9 +1,12 @@
 import { useTranslation } from '@umbrine/i18n';
-import type { ComponentProps } from 'react';
+import { useState, type ComponentProps } from 'react';
 import {
+  ProjectReviewOverview,
   ReportingMonthPicker,
+  reportingMonthFor,
   useReportingMonth,
   workDateInReportingMonth,
+  type ProjectReviewSelection,
 } from '@umbrine/time-reporting-work';
 import { PageLayout } from '@umbrine/ui/components/page-layout';
 import { QueryContent } from '@umbrine/ui/components/query-content';
@@ -11,18 +14,30 @@ import { RecordTabs } from '@umbrine/ui/components/record-tabs';
 import { ProjectCoveragePanel } from './ProjectCoveragePanel';
 import { ProjectReviewEntries } from './ProjectReviewEntries';
 import { ProjectOvertimeApprovals } from './ProjectOvertimeApprovals';
+import { isProjectReviewTab, type ProjectReviewLocation } from './project-review-location';
 
 export function ProjectReviewsView({
   organizationSlug,
-  requestedMonth,
-  onMonthChange,
+  location,
+  onLocationChange,
 }: {
   organizationSlug: string;
-  requestedMonth?: string;
-  onMonthChange: (month: string) => void;
+  location: ProjectReviewLocation;
+  onLocationChange: (change: ProjectReviewLocation) => void;
 }) {
   const { t } = useTranslation('timeReporting');
   const reviewAccess = useReportingMonth(organizationSlug);
+  const [openedProject, setOpenedProject] = useState<ProjectReviewSelection>();
+
+  function openProject(selection: ProjectReviewSelection) {
+    setOpenedProject(selection);
+    onLocationChange({
+      tab: 'entries',
+      month: reportingMonthFor(selection.date),
+      project: selection.projectId,
+      week: selection.period === 'Week' ? selection.date : undefined,
+    });
+  }
 
   return (
     <PageLayout>
@@ -37,21 +52,52 @@ export function ProjectReviewsView({
             );
           }
 
-          const month = requestedMonth ?? period.month;
+          const month = location.month ?? period.month;
+          const overviewDate = location.week ?? workDateInReportingMonth(month, period.today);
+          const initialProject = location.project
+            ? {
+                id: location.project,
+                name:
+                  openedProject?.projectId === location.project
+                    ? openedProject.projectName
+                    : t(($) => $.projectReviewSelectedProject),
+              }
+            : undefined;
           const sections: ComponentProps<typeof RecordTabs>['items'] = period.isReviewer
             ? [
+                {
+                  value: 'overview',
+                  label: t(($) => $.projectReviewOverview),
+                  content: (
+                    <ProjectReviewOverview
+                      key={overviewDate}
+                      organizationSlug={organizationSlug}
+                      scope="reviewer"
+                      initialDate={overviewDate}
+                      initialPeriod={location.week ? 'Week' : 'Month'}
+                      onOpenProject={openProject}
+                    />
+                  ),
+                },
                 {
                   value: 'entries',
                   label: t(($) => $.reviewEntriesTab),
                   content: (
                     <div className="grid gap-4">
                       <div>
-                        <ReportingMonthPicker month={month} onMonthChange={onMonthChange} />
+                        <ReportingMonthPicker
+                          month={month}
+                          onMonthChange={(next) =>
+                            onLocationChange({ month: next, week: undefined })
+                          }
+                        />
                       </div>
                       <ProjectReviewEntries
-                        key={month}
+                        key={`${month}:${location.project ?? ''}:${location.week ?? ''}`}
                         organizationSlug={organizationSlug}
                         period={{ month, today: period.today }}
+                        initialProject={initialProject}
+                        initialWeekDate={location.week}
                       />
                     </div>
                   ),
@@ -75,7 +121,10 @@ export function ProjectReviewsView({
               content: (
                 <div className="grid gap-4">
                   <div>
-                    <ReportingMonthPicker month={month} onMonthChange={onMonthChange} />
+                    <ReportingMonthPicker
+                      month={month}
+                      onMonthChange={(next) => onLocationChange({ month: next, week: undefined })}
+                    />
                   </div>
                   <ProjectOvertimeApprovals
                     key={month}
@@ -87,7 +136,16 @@ export function ProjectReviewsView({
             });
           }
 
-          return <RecordTabs label={t(($) => $.reviews)} items={sections} />;
+          return (
+            <RecordTabs
+              label={t(($) => $.reviews)}
+              items={sections}
+              value={location.tab ?? sections[0]?.value}
+              onValueChange={(value) => {
+                if (isProjectReviewTab(value)) onLocationChange({ tab: value });
+              }}
+            />
+          );
         }}
       </QueryContent>
     </PageLayout>

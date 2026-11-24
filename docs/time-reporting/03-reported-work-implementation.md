@@ -69,6 +69,19 @@ Pending leave appears separately, and the remaining balance bottoms out at zero.
 week or month. Effective-dated target changes, employment proration, overtime and
 month-closure rules are separate increments.
 
+**Projects → Reviews → Project overview** and **Organization → Reporting coverage → Project
+overview** group projects by customer account for the selected week or month. Account summaries
+cover all projects in the authorized reviewer scope, including projects on other pages or hidden
+by the status filter. The organization view can narrow this scope by current primary or substitute
+reviewer. Both views show approved hours, submitted hours awaiting approval, returned entry
+counts, the oldest pending submission, and projects with no submissions. Current reviewer
+availability comes from active, account-linked Personnel records. Drafts stay private.
+
+Projects reviewers can open a project row directly in the existing review queue with that
+project and period selected. Organization oversight remains read-only. The **People** tab
+provides capacity and month closure, and **Approval oversight** retains the cross-period
+backlog.
+
 The Projects → Reviews coverage tab uses the same week/month boundaries and deadline schedule.
 It combines overlapping assignments with submitted or approved entries in the selected project.
 It reads only projects for which the caller is a primary or substitute reviewer. Totals include
@@ -117,6 +130,27 @@ These views use the current reporting settings each time coverage is loaded, inc
 open periods. Submitting after the deadline leaves earlier
 approvals intact. The month stays open until a separate closure action.
 
+## Monthly closure
+
+In **Organization → Reporting coverage → People**, select a month and review one person's
+closure. **View reporting coverage** opens the workspace and **Close reporting months** grants the
+explicit closure action across the organization. The action recomputes readiness before saving.
+The coordinator resolves drafts and returns, obtains all required work approvals and overtime
+decisions, and accounts for expected capacity. Mapped pending leave can count provisionally when
+the coordinator checks that option.
+
+Time Reporting stores the coordinator and timestamp, closure totals, and the absence entries as
+they stood at closure, including their Personnel source identity and revision. Employee Time
+Reporting shows the closed month and hours of pending leave counted at closure. Ordinary entries
+become read-only in Employee and Projects. Reporters can still confirm unchanged approved
+provisional work after the work date. The coordinator can close one person's month while other
+months and reporters remain open.
+
+The closure and ordinary work writes share a person-specific transaction lock. Project review
+batches acquire locks in a stable order. The same lock serializes overtime reservations across
+month boundaries. The database grants the application read and insert access to closure records.
+Later-period adjustments and closed-month Personnel source reconciliation remain the next increment.
+
 ## Absence entries in open months
 
 Members granted **Manage time reporting settings** can configure the weekly target and absence
@@ -149,6 +183,6 @@ workspace. Projects review applies to manual work entries.
 
 This covers the manual part of TIM-01 to TIM-03, coverage and deadlines in TIM-11,
 manual provisional confirmation in TIM-12, and the open-report portions of source-accepted
-absence and provisional sickness in TIM-19 and TIM-20. Persisted month closure and later-period
-adjustments remain separate increments, including reporting history for reconciled source changes.
+absence and provisional sickness in TIM-19 and TIM-20. Monthly closure covers the explicit action
+and write boundary in TIM-12 through TIM-14. Later-period adjustments and their review remain open.
 The [acceptance cases](02-v1-acceptance.md) describe the complete monthly cycle.

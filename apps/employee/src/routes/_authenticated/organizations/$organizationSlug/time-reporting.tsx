@@ -23,6 +23,7 @@ export const Route = createFileRoute(
       projectsOrigin,
     );
     if (search.month) destination.searchParams.set('month', search.month);
+    destination.searchParams.set('tab', 'entries');
 
     throw redirect({ href: destination.href, reloadDocument: true, replace: true });
   },

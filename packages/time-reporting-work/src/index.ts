@@ -11,11 +11,15 @@ export { entryVersion } from './api';
 export {
   formatWorkDate,
   isReportingMonth,
+  isWorkDate,
   lastWorkDateInMonth,
   reportingMonthFor,
   workDateInReportingMonth,
 } from './reporting-dates';
 export { ReportingMonthPicker } from './ReportingMonthPicker';
+export { ProjectReviewOverview } from './ProjectReviewOverview';
+export { PendingSubmissionAge } from './PendingSubmissionAge';
+export type { ProjectReviewSelection } from './project-review-overview-query';
 export { ReportingDeadlineBadge, ReportingDeadlineTime } from './ReportingDeadline';
 export { OvertimeRequestTable, OvertimeRequestStatus } from './OvertimeRequestTable';
 export { TimeEntryDetails } from './TimeEntryDetails';

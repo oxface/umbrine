@@ -368,6 +368,10 @@ export default {
   'time-reporting.settings.mappings-invalid':
     'Choose an internal project and one of its reporting articles for each mapped category.',
   'time-reporting.month.invalid': 'Choose a valid reporting month.',
+  'time-reporting.month.closed': 'This reporting month is closed. Its entries are read-only.',
+  'time-reporting.month.not-ready':
+    'Reporting changed before closure. Review the latest totals and decisions.',
+  'time-reporting.person.not-found': 'This person is no longer available for reporting.',
   'time-reporting.linked-person-required':
     'Ask your organization administrator to link your account to your Personnel profile.',
   'time-reporting.entry.not-found': 'This time entry is no longer available.',

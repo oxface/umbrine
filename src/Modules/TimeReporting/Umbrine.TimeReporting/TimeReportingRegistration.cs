@@ -22,11 +22,17 @@ public static class TimeReportingRegistration
         services.AddSingleton(
             new BusinessPermissionDefinition(TimeReportingPermissions.ViewCoverage)
         );
+        services.AddSingleton(
+            new BusinessPermissionDefinition(TimeReportingPermissions.CloseMonths)
+        );
         services.AddScoped<TimeReportingOperations>();
         services.AddScoped<ITimeReporting>(provider =>
             provider.GetRequiredService<TimeReportingOperations>()
         );
         services.AddScoped<ITimeReportingCoverage>(provider =>
+            provider.GetRequiredService<TimeReportingOperations>()
+        );
+        services.AddScoped<IReportingMonthClosure>(provider =>
             provider.GetRequiredService<TimeReportingOperations>()
         );
         services.AddScoped<ITimeReportingSettings, ReportingSettingsOperations>();

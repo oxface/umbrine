@@ -3,6 +3,7 @@ import type { components } from '@umbrine/api-client/schema';
 
 export type PersonReportingCoverage = components['schemas']['PersonReportingCoverage'];
 export type ReportingCoveragePeriod = components['schemas']['ReportingCoveragePeriod'];
+export type ReportingMonthReadiness = components['schemas']['ReportingMonthReadiness'];
 
 export type ReportingSettings = components['schemas']['TimeReportingSettings'];
 export type ReportingSettingsWorkspace = components['schemas']['TimeReportingSettingsWorkspace'];
@@ -48,4 +49,19 @@ export function listPeopleReportingCoverage(
       query: { period, date, PageIndex: pageIndex, PageSize: pageSize },
     },
   });
+}
+
+export function closeReportingMonth(
+  organizationSlug: string,
+  personId: string,
+  month: string,
+  countPendingLeave: boolean,
+) {
+  return client.POST(
+    '/api/organizations/{organizationSlug}/time-reporting/coverage/people/{personId}/months/{month}/close',
+    {
+      params: { path: { organizationSlug, personId, month } },
+      body: { countPendingLeave },
+    },
+  );
 }

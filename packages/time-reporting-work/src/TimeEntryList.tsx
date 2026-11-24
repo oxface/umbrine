@@ -19,7 +19,10 @@ export function entrySelectionAction(entry: TimeEntry, today: string, month: str
   if (entry.absenceSource) return undefined;
   if (reportingMonthFor(entry.workDate) !== month) return undefined;
 
-  if (entry.status === entryStatuses.draft || entry.status === entryStatuses.returned) {
+  if (
+    !entry.isInClosedMonth &&
+    (entry.status === entryStatuses.draft || entry.status === entryStatuses.returned)
+  ) {
     return 'submit';
   }
 

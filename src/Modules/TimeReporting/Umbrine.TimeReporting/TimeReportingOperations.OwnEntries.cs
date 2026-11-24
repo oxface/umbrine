@@ -14,6 +14,8 @@ internal sealed partial class TimeReportingOperations
     {
         var period = ReadMonth(month);
         var person = await GetLinkedPersonAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await LockOpenMonthAsync(person.Id, month, cancellationToken);
         var details = await CreateDetailsAsync(person.Id, period, request, cancellationToken);
         var report = RestorePeriod(person.Id, period);
         report.RecordDraft(Guid.CreateVersion7(), details, CurrentActor());
@@ -27,6 +29,7 @@ internal sealed partial class TimeReportingOperations
         );
         db.Entries.Add(row);
         await SaveAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
 
         return ToOwnEntry(row);
     }
@@ -40,6 +43,8 @@ internal sealed partial class TimeReportingOperations
     {
         var period = ReadMonth(month);
         var person = await GetLinkedPersonAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await LockOpenMonthAsync(person.Id, month, cancellationToken);
         var row =
             await OwnEntries(person.Id, period.FirstDate)
                 .Include(entry => entry.History)
@@ -64,6 +69,7 @@ internal sealed partial class TimeReportingOperations
 
         row.Apply(report.Entries.Single());
         await SaveAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
 
         return ToOwnEntry(row);
     }
@@ -77,6 +83,8 @@ internal sealed partial class TimeReportingOperations
     {
         var period = ReadMonth(month);
         var person = await GetLinkedPersonAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await LockOpenMonthAsync(person.Id, month, cancellationToken);
         // The database cascades removal of unused history. Runtime has no direct history deletion grant.
         var row =
             await OwnEntries(person.Id, period.FirstDate)
@@ -89,6 +97,7 @@ internal sealed partial class TimeReportingOperations
 
         db.Entries.Remove(row);
         await SaveAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
     }
 
     public async Task<IReadOnlyList<TimeEntry>> SubmitEntriesAsync(
@@ -99,6 +108,8 @@ internal sealed partial class TimeReportingOperations
     {
         var period = ReadMonth(month);
         var person = await GetLinkedPersonAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await LockOpenMonthAsync(person.Id, month, cancellationToken);
         var rows = await LoadSelectedEntriesAsync(
             person.Id,
             period.FirstDate,
@@ -154,6 +165,7 @@ internal sealed partial class TimeReportingOperations
         }
 
         await SaveSelectedEntriesAsync(rows, report, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         return rows.Select(ToOwnEntry).ToArray();
     }
 

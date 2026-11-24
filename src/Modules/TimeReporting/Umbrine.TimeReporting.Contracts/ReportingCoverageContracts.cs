@@ -31,7 +31,9 @@ public sealed record OwnReportingCoverage(
 public sealed record PersonReportingCoverage(
     Guid PersonId,
     string PersonName,
-    ReportingCoverage Coverage
+    ReportingCoverage Coverage,
+    ReportingMonthReadiness? Readiness = null,
+    ReportingMonthClosing? Closing = null
 );
 
 public sealed record OrganizationReportingCoverage(
@@ -67,6 +69,25 @@ public interface ITimeReportingCoverage
         Guid? projectId,
         ReportingCoveragePeriod period,
         DateOnly? anchorDate,
+        PageRequest page,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Reads review activity for the selected period across the caller's designated projects.</summary>
+    Task<ProjectReviewOverview> ListMyProjectReviewsAsync(
+        ReportingCoveragePeriod period,
+        DateOnly? anchorDate,
+        ProjectReviewOverviewFilter status,
+        PageRequest page,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Reads review activity for the selected period across the organization with oversight authority.</summary>
+    Task<ProjectReviewOverview> ListOrganizationProjectReviewsAsync(
+        ReportingCoveragePeriod period,
+        DateOnly? anchorDate,
+        ProjectReviewOverviewFilter status,
+        Guid? reviewerPersonId,
         PageRequest page,
         CancellationToken cancellationToken
     );

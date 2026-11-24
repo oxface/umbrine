@@ -14,6 +14,16 @@ Reporting coordinators [monitor incomplete reporting and follow up with people](
 
 Organization reporting coordinators can monitor project review exceptions across reporting periods. Surface projects with pending submissions or without an active, account-linked primary or substitute reviewer. Show the number of entries awaiting approval and how long the oldest current submission has been waiting. Returned entries leave the backlog until the reporter resubmits. Oversight supports follow-up, and designated project reviewers continue to handle approval decisions.
 
+For a selected week or month, show project review status grouped by customer account, with a
+group for internal projects. Reviewers see all their designated projects together and can open
+the existing review queue for any row in the same period. Organization coordinators can see the
+same overview across the organization and filter by either designated reviewer.
+
+Include projects with no submissions alongside those with approved, pending, or returned time.
+Show work awaiting approval and work awaiting resubmission separately. Account totals aggregate
+project review status within the viewer's selected scope. Employee capacity and monthly
+finalization continue to cover the person's work and absence across projects.
+
 ## Reporting coverage and completeness
 
 To regard a week or month as fully reported, account for all applicable expected capacity through work and categorized absence. Sickness, paid vacation and unpaid vacation/days off are included in reporting coverage. Clearly distinguish unpaid absence; it still accounts for the person's time even though it is unpaid.

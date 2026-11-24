@@ -25,6 +25,9 @@ internal sealed class AbsenceReporting(
         CancellationToken cancellationToken
     )
     {
+        if (people.Count == 0)
+            return new([], new HashSet<Guid>());
+
         var peopleById = people.ToDictionary(person => person.Id);
         var peopleIds = peopleById.Keys.ToArray();
         var absences = await ListAsync(peopleIds, range, cancellationToken);

@@ -28,7 +28,22 @@ internal sealed partial class TimeReportingOperations
             .ThenBy(entry => entry.Id)
             .ToArrayAsync(cancellationToken);
 
-        return entries.Select(ToReviewedEntry).ToArray();
+        var personIds = entries.Select(entry => entry.PersonId).Distinct().ToArray();
+        var closedPeople = (
+            await db
+                .MonthClosures.AsNoTracking()
+                .Where(row => row.MonthStart == month && personIds.Contains(row.PersonId))
+                .Select(row => row.PersonId)
+                .ToArrayAsync(cancellationToken)
+        ).ToHashSet();
+        return entries
+            .Select(entry =>
+                ToReviewedEntry(entry) with
+                {
+                    IsInClosedMonth = closedPeople.Contains(entry.PersonId),
+                }
+            )
+            .ToArray();
     }
 
     public async Task<TimeEntry> ApproveEntryAsync(
@@ -63,12 +78,21 @@ internal sealed partial class TimeReportingOperations
         if (rows.Count != ids.Length)
             throw new TimeEntryNotFoundException();
 
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        foreach (var personId in rows.Values.Select(row => row.PersonId).Distinct().Order())
+            await LockPersonReportingAsync(personId, cancellationToken);
+
         foreach (var entry in request.Entries)
             rows[entry.EntryId].EnsureVersion(entry.ExpectedVersion);
 
         var actor = CurrentActor();
         foreach (var month in rows.Values.GroupBy(row => (row.PersonId, row.MonthStart)))
         {
+            await RequireOpenMonthAsync(
+                month.Key.PersonId,
+                month.Key.MonthStart,
+                cancellationToken
+            );
             var report = RestorePeriod(
                 month.Key.PersonId,
                 ReportingMonth.Containing(month.Key.MonthStart),
@@ -82,6 +106,7 @@ internal sealed partial class TimeReportingOperations
         }
 
         await SaveAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
 
         return ids.Select(id => ToReviewedEntry(rows[id])).ToArray();
     }
@@ -98,11 +123,14 @@ internal sealed partial class TimeReportingOperations
                 "time-reporting.entry.return-reason-invalid"
             );
 
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await LockOpenMonthAsync(row.PersonId, row.MonthStart, cancellationToken);
         var report = RestorePeriod(row.PersonId, ReportingMonth.Containing(row.MonthStart), row);
         ApplyTransition(() => report.ReturnEntry(entryId, request.Reason, CurrentActor()));
 
         row.Apply(report.Entries.Single());
         await SaveAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
 
         return ToReviewedEntry(row);
     }

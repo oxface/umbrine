@@ -4,6 +4,7 @@ import { formatNumber, useLocale, useTranslation } from '@umbrine/i18n';
 import { CollectionResults } from '@umbrine/ui/components/collection-results';
 import { collectionTableFeatures } from '@umbrine/ui/lib/collection-table';
 import type { PersonReportingCoverage } from './api';
+import { ReportingMonthClosureCell } from './ReportingMonthClosureCell';
 
 const hoursColumns = [
   ['expectedHours', 'expectedHours'],
@@ -16,9 +17,15 @@ const hoursColumns = [
 export function ReportingCoverageTable({
   people,
   showDeadline,
+  organizationSlug,
+  month,
+  canClose,
 }: {
   people: PersonReportingCoverage[];
   showDeadline: boolean;
+  organizationSlug: string;
+  month?: string;
+  canClose: boolean;
 }) {
   const { t } = useTranslation('timeReporting');
   const locale = useLocale();
@@ -69,6 +76,20 @@ export function ReportingCoverageTable({
         const status = row.original.coverage.deadlineStatus;
         return status && <ReportingDeadlineBadge status={status} />;
       },
+    });
+  if (month)
+    columns.push({
+      id: 'closure',
+      header: t(($) => $.monthClosure),
+      cell: ({ row }) => (
+        <ReportingMonthClosureCell
+          key={month}
+          organizationSlug={organizationSlug}
+          month={month}
+          person={row.original}
+          canClose={canClose}
+        />
+      ),
     });
 
   const table = useTable({
