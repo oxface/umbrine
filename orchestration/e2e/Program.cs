@@ -13,4 +13,5 @@ UmbrineTopology.Configure(builder, AppHostProfile.EndToEnd, server, migrator, wo
 server.WithEnvironment("Inference__DeterministicTestClient", "true");
 BrowserReview.Configure(builder);
 
+DisposableAppHost.ConfigureCleanup(builder);
 await builder.Build().RunAsync();
