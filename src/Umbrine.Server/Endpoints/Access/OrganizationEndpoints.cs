@@ -80,6 +80,7 @@ internal static class OrganizationEndpoints
             .Produces(StatusCodes.Status307TemporaryRedirect);
 
         OrganizationWorkingCalendarEndpoints.Map(organization);
+        OrganizationStructureEndpoints.Map(organization);
 
         return organization;
     }

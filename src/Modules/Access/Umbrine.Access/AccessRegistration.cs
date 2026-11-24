@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Umbrine.Access.Contracts;
 using Umbrine.Access.Persistence;
+using Umbrine.Access.Structure;
 
 namespace Umbrine.Access;
 
@@ -53,6 +54,19 @@ public static class AccessRegistration
         services.AddScoped<IAccountDirectory, AccountDirectory>();
         services.AddScoped<IOrganizationInvitations, OrganizationInvitations>();
         services.AddScoped<IOrganizationAccess, OrganizationAccess>();
+        services.AddScoped<OrganizationStructureOperations>();
+        services.AddScoped<IOrganizationStructure>(p =>
+            p.GetRequiredService<OrganizationStructureOperations>()
+        );
+        services.AddScoped<IOrganizationUnitLeads>(p =>
+            p.GetRequiredService<OrganizationStructureOperations>()
+        );
+        services.AddSingleton(
+            new BusinessPermissionDefinition(OrganizationStructurePermissions.Manage)
+        );
+        services.AddSingleton(
+            new BusinessPermissionDefinition(OrganizationStructurePermissions.AssignUnitLeads)
+        );
         services.AddScoped<IOrganizationMemberDirectory, OrganizationMemberDirectory>();
         return services;
     }

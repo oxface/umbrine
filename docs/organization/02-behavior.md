@@ -31,7 +31,40 @@ Organization provides structure management. Initially, a broad admin-like struct
 
 Departments, business units, locations, teams and reporting lines need not form one universal tree. A person may belong to a department, work at a site, report to a line manager and lead a project team. Structural containment and leadership do not automatically confer every permission over related records. Organization administrators handle users, invitations and applicable policies; that authority alone does not grant private Personnel, Growth or Hiring access.
 
+Open **Structure** in the Organization workspace to view organizational units and locations.
+Active members can read definitions. The **Manage organization structure** business permission
+allows creating, editing, and archiving them. An organizational unit is a department or a
+business unit, with an optional parent unit of either kind. Locations are separate definitions.
+Names are unique among active definitions of the same kind. Archive keeps the definition and
+its stable identity in history. Move or archive active child units before archiving their parent.
+
+The **Structure tree** shows active units, containment and the current lead. Expand a branch or
+select a unit to view its schedule. The table also provides access to archived definitions.
+
+### Unit leads
+
+An active department or business unit can have one accountable lead on a given date and can be
+vacant. The same person may lead multiple units. Organization owns the unit's schedule, using
+recorded Personnel identities for selection. A linked account, when present, must be an active
+member at assignment time. Active members can see the unit's recorded lead name, title and dates.
+The **Assign organizational unit leads** grant allows changes and access to the eligible candidate
+list. Each assignment can have a display title. Titles already used in the organization are offered
+for reuse. The assignment creates no business permissions, approval authority or reporting lines.
+
+Use the organization calendar's local date to determine the current lead. Assignments can start
+today or later and use an inclusive last day when supplied. Scheduling a handover ends the
+previous overlapping assignment the day before the successor starts. The new dates may not
+overlap any already scheduled successor. Cancel a scheduled handover to restore its predecessor's
+prior end date where the remaining schedule allows it. Resolve any dependent handover first.
+Ended and cancelled assignments remain visible in the schedule and history.
+
+Personnel affiliations and Projects ownership will connect their remaining retirement
+prerequisites when those references are introduced.
+
 ### Retiring departments and locations
+
+To archive a unit with a lead schedule, end current assignments and cancel any future
+assignments. Earlier lead history stays visible on the archived unit.
 
 A department or location can be retired only after its current Personnel affiliations have been ended or reassigned by people with the relevant Personnel authority. Structure-management permission does not itself grant permission to change those affiliations. Coordinate the Personnel changes before completing retirement.
 
@@ -92,12 +125,8 @@ These expected outcomes apply the agreed authoring/readership and shared AI rule
 
 ## Open questions
 
-When designing Organization Structure, explicitly explore both **departments** and **business
-units**: their distinct purposes, whether an organization needs both, and how their containment
-and ownership relationships work. Keep **organizational unit** as the umbrella while this is
-unresolved; do not assume either term replaces the other or impose a universal hierarchy.
-The [terminology research](01-domain.md) supplies
-evidence for that discussion.
+See [Organization vocabulary](01-domain.md) for the distinction between departments and
+business units. Ownership rules for the domains that use these units remain with those domains.
 
 Detailed dates and coordination for retirement, and the treatment of ownership on closed accounts/projects, remain focused design. Whether the same retirement prerequisite applies to active department-owned internal projects remains open; [Projects](../projects/02-behavior.md#commercial-and-organizational-context) owns their definitions and ownership rules. Further ownership-change questions remain with [Projects](../projects/02-behavior.md#open-questions).
 

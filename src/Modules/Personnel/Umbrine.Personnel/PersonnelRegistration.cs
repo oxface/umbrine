@@ -53,6 +53,7 @@ public static class PersonnelRegistration
         services.AddScoped<IPersonJobProfiles>(p => p.GetRequiredService<People>());
         services.AddScoped<IPersonJobProfileDirectory, PersonJobProfileDirectory>();
         services.AddScoped<IPersonnelDirectory, PersonnelDirectory>();
+        services.AddScoped<IUnitLeadDirectory, UnitLeadDirectory>();
         services.AddScoped<IPersonnelResponsibilities, PersonnelResponsibilities>();
         return services;
     }

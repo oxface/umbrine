@@ -101,6 +101,8 @@ After starting-baseline setup, reassessed skill-level changes come from explicit
 
 Personnel-authorized people end or reassign current affiliations before a referenced department/location is retired, following the [Organization retirement rules](../organization/02-behavior.md#retiring-departments-and-locations). Preserve the person's dated affiliation history.
 
+Personnel supplies eligible recorded identities to [Organization's unit lead schedule](../organization/02-behavior.md#unit-leads). A unit lead is a dated responsibility for a unit. Personnel still owns an individual's reporting relationship.
+
 ## Probation
 
 See [probation behavior](02-probation.md) for Personnel ownership, the founder's full-assessment example and reusable setup using ordinary Growth reviews.

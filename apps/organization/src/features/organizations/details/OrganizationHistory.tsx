@@ -91,6 +91,43 @@ function event(
           current: details.slug,
         }),
       };
+    case 'organization.structure-changed.v1':
+      return {
+        title: t(
+          ($) =>
+            $[
+              details.after.archivedAt
+                ? 'structure.historyArchived'
+                : details.before
+                  ? 'structure.historyRevised'
+                  : 'structure.historyCreated'
+            ],
+        ),
+        details:
+          details.before && details.before.name !== details.after.name
+            ? t(($) => $['structure.historyRenamed'], {
+                previous: details.before.name,
+                current: details.after.name,
+              })
+            : details.after.name,
+      };
+    case 'organization.unit-lead-changed.v1':
+      return {
+        title: t(
+          ($) =>
+            $[
+              details.after.cancelledAt
+                ? 'structure.leadHistoryCancelled'
+                : details.before
+                  ? 'structure.leadHistoryEnded'
+                  : 'structure.leadHistoryScheduled'
+            ],
+        ),
+        details: t(($) => $['structure.leadHistoryDetails'], {
+          unit: details.unit.name,
+          name: details.after.personName,
+        }),
+      };
     case 'organization.working-calendar-changed.v1':
     case 'organization.working-calendar-changed.v2':
       return { title, details: details.timeZoneId };

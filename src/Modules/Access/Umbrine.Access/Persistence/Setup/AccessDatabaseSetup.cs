@@ -29,6 +29,11 @@ public static class AccessDatabaseSetup
                 GRANT SELECT, INSERT, UPDATE ON
                     access.accounts, access.external_identities, access.organizations, access.memberships, access.invitations, access.business_grants, access.business_roles, access.business_role_memberships
                     TO umbrine_customer;
+                GRANT SELECT, INSERT ON access.organization_structures, access.organization_structure_definitions TO umbrine_customer;
+                GRANT UPDATE ("Version") ON access.organization_structures TO umbrine_customer;
+                GRANT UPDATE ("Name", "ParentId", "ArchivedAt") ON access.organization_structure_definitions TO umbrine_customer;
+                GRANT SELECT, INSERT ON access.organization_unit_leads TO umbrine_customer;
+                GRANT UPDATE ("EndsOn", "CancelledAt") ON access.organization_unit_leads TO umbrine_customer;
                 GRANT SELECT, INSERT ON access.organization_addresses, access.history, access.outbox_messages TO umbrine_customer;
                 """,
                 connection

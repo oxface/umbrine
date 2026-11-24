@@ -10,6 +10,15 @@ The customer-facing workspace for organization administration, organizational st
 **Organizational unit**:
 A subdivision such as a department or business unit within an organization. Its containment relationships are distinct from work locations, project participation and individual reporting relationships.
 
+**Department**:
+An organizational unit typically responsible for a function, such as Finance or Engineering.
+
+**Business unit**:
+An organizational unit typically responsible for an operating division or line of business.
+
+**Unit lead**:
+The person accountable for an organizational unit during a dated assignment. The displayed title can reflect the organization's terminology, such as Department Manager or Head of Consulting.
+
 **Location**:
 A named place used by the organization to describe where work or people are based.
 
@@ -17,10 +26,10 @@ Teams are defined in [Projects vocabulary](../projects/01-domain.md). People and
 
 ## Organization and people terminology
 
-Organizational unit is the neutral umbrella. Departments and business units are not universal
-synonyms: explore both classifications and their relationships in the future Structure slice.
-Organization owns unit/location definitions, Personnel owns dated affiliations and reporting
-relationships, and Projects owns customer accounts, projects, teams and assignments.
+Organizational unit is the umbrella for departments and business units. Either kind can stand
+alone or sit under another unit. Organization owns unit/location definitions and unit lead
+schedules. Personnel owns person identities, dated affiliations and reporting relationships.
+Projects owns customer accounts, projects, teams and assignments.
 
 Personnel remains the module name; HR responsibility remains an explicit employee-specific
 relationship. People Partner is an organization-defined responsibility or job title. Access roles can bundle

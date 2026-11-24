@@ -265,6 +265,32 @@ export default {
   'personnel.account.reason-required': 'Enter an unlink reason of 1–500 characters.',
   'access.denied': 'You do not have access to this organization or operation.',
   'identity.unresolved': 'Your account could not be resolved.',
+  'organization.structure.kind-invalid': 'Choose a department, business unit, or location.',
+  'organization.structure.name-invalid': 'Use a name of 1 to 120 characters.',
+  'organization.structure.name-in-use': 'An active definition of this type already uses that name.',
+  'organization.structure.parent-invalid': 'Choose an active organizational unit as the parent.',
+  'organization.structure.parent-cycle':
+    'A unit cannot be its own ancestor. Choose a different parent.',
+  'organization.structure.active-definition-required':
+    'Choose an active definition in this organization.',
+  'organization.structure.has-active-children':
+    'Move or archive this unit’s active child units first.',
+  'organization.structure.has-unit-leads':
+    'End current lead assignments and cancel scheduled ones before archiving this unit.',
+  'organization.structure.lead-unit-required': 'Choose an active department or business unit.',
+  'organization.structure.lead-person-required': 'Choose an eligible recorded Personnel profile.',
+  'organization.structure.lead-assignment-required':
+    'Choose an existing lead assignment for this unit.',
+  'organization.structure.lead-dates-invalid':
+    'Choose a first day on or after today and a last day on or after the first day.',
+  'organization.structure.lead-title-invalid': 'Use a lead title of up to 100 characters.',
+  'organization.structure.lead-overlap':
+    'These dates overlap a lead assignment. Choose a different date range.',
+  'organization.structure.lead-end-invalid': 'Choose a new last day within the current assignment.',
+  'organization.structure.lead-cancel-invalid':
+    'Only assignments that start today or later can be cancelled.',
+  'organization.structure.lead-cancel-dependent':
+    'Cancel the later handover before cancelling this assignment.',
   'organization.slug.unavailable': 'This organization address is already in use. Choose another.',
   'record.conflict': 'This record changed. Refresh before trying again.',
   'request.invalid': 'The request payload is invalid.',
