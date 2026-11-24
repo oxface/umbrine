@@ -188,6 +188,8 @@ export function permissionLabel(key: string, locale = i18n.language) {
       return translate(($) => $['permission.growth.framework.maintain']);
     case 'time-reporting.coverage.view':
       return translate(($) => $['permission.time-reporting.coverage.view']);
+    case 'time-reporting.months.close':
+      return translate(($) => $['permission.time-reporting.months.close']);
     case 'time-reporting.settings.manage':
       return translate(($) => $['permission.time-reporting.settings.manage']);
     case 'projects.catalogue.manage':

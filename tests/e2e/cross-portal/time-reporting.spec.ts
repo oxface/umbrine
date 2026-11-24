@@ -128,6 +128,7 @@ test('an employee corrects returned project time and the designated reviewer app
       'personnel.people.link-accounts',
       'time-reporting.settings.manage',
       'time-reporting.coverage.view',
+      'time-reporting.months.close',
     ]) {
       const response = await reviewer.request.put(
         `${organizationApi}/business-grants/${owner.user.id}`,
@@ -173,11 +174,18 @@ test('an employee corrects returned project time and the designated reviewer app
       employee.user.id,
     );
     const projectsApi = `${organizationApi}/projects`;
+    const accountName = 'Northwind';
+    const customerAccount = await reviewer.request.post(`${projectsApi}/customer-accounts`, {
+      headers,
+      data: { name: accountName },
+    });
+    await expect(customerAccount).toBeOK();
+    const account = (await customerAccount.json()) as Schema['CustomerAccount'];
     const extraAttributions = new Map<string, { projectId: string; articleId: string }>();
     for (const name of ['Boreal', 'Atlas', 'Mentoring']) {
       const created = await reviewer.request.post(projectsApi, {
         headers,
-        data: { name, customerAccountId: null },
+        data: { name, customerAccountId: name === 'Mentoring' ? null : account.id },
       });
       await expect(created).toBeOK();
       const project = (await created.json()) as Schema['Project'];
@@ -320,7 +328,11 @@ test('an employee corrects returned project time and the designated reviewer app
       name: 'Project time reports',
       exact: true,
     });
-    await expectScreen(reviewer, reviewsPath, reviewHeading);
+    await expectScreen(
+      reviewer,
+      reviewsPath,
+      reviewer.getByRole('tab', { name: 'Project overview', selected: true }),
+    );
     const navTrigger = reviewer.getByRole('button', {
       name: 'Open navigation',
       exact: true,
@@ -336,7 +348,7 @@ test('an employee corrects returned project time and the designated reviewer app
     await closePopup(navTrigger, nav);
 
     const month = `${today.slice(0, 7)}-01`;
-    const reviewUrl = `${reviewsPath}?month=${month}`;
+    const reviewUrl = `${reviewsPath}?month=${month}&tab=entries`;
     await reviewer.goto(`${timeReporting}?view=reviews&month=${month}`);
     await expectScreen(reviewer, reviewUrl, reviewHeading);
     await expect(reviewer.getByText(/There are no submitted or approved entries/)).toBeVisible();
@@ -486,6 +498,7 @@ test('an employee corrects returned project time and the designated reviewer app
     });
 
     await reviewer.getByRole('tab', { name: 'Reporting coverage', exact: true }).click();
+    await reviewer.getByRole('tab', { name: 'People', exact: true }).click();
     const periodDate = reviewer.getByLabel('Date in period', { exact: true });
     const coordinatorCoverage = reviewer.getByRole('table', { name: 'Reporting coverage' });
     const employeeRow = coordinatorCoverage.getByRole('row', { name: /Riley Chen/ });
@@ -525,6 +538,7 @@ test('an employee corrects returned project time and the designated reviewer app
 
     await reviewer.reload();
     await reviewer.getByRole('tab', { name: 'Reporting coverage', exact: true }).click();
+    await reviewer.getByRole('tab', { name: 'People', exact: true }).click();
     await expect(coordinatorCoverage).toBeVisible();
     await periodDate.fill(previousWorkDate);
     await expect(employeeRow.getByText('Completed late', { exact: true })).toBeVisible();
@@ -538,7 +552,8 @@ test('an employee corrects returned project time and the designated reviewer app
       extraAttributions.get('Coaching')!,
       true,
     );
-    const priorReviews = `${reviewsPath}?month=${previousWorkDate.slice(0, 7)}-01`;
+    const priorMonth = previousWorkDate.slice(0, 7) + '-01';
+    const priorReviews = `${reviewsPath}?month=${priorMonth}&tab=entries`;
     await reviewer.goto(priorReviews);
     await expectScreen(reviewer, priorReviews, records);
     await chooseTimeFilter(reviewer, 'Status', 'Awaiting approval');
@@ -589,6 +604,52 @@ test('an employee corrects returned project time and the designated reviewer app
     ).toBeVisible();
     await expect(noSubmittedHours).toHaveCount(0);
 
+    const reviewerOverviewUrl = `${reviewsPath}?month=${priorMonth}`;
+    await reviewer.goto(reviewerOverviewUrl);
+    const accountGroup = reviewer.getByRole('region', { name: accountName, exact: true });
+    await expectScreen(reviewer, reviewerOverviewUrl, accountGroup);
+    const atlasOverview = accountGroup.getByRole('row', { name: /Atlas/ });
+    await expect(atlasOverview.getByRole('cell', { name: '8 h', exact: true })).toBeVisible();
+    await expect(atlasOverview.getByText('1 awaiting approval', { exact: true })).toBeVisible();
+    await expect(accountGroup.getByText('0 of 1 reviewed')).toBeVisible();
+    await expect(accountGroup.getByText('Boreal', { exact: true })).toHaveCount(0);
+    const internalGroup = reviewer.getByRole('region', { name: 'Internal projects', exact: true });
+    await expect(
+      internalGroup
+        .getByRole('row', { name: /Mentoring/ })
+        .getByText('All submitted time reviewed', { exact: true }),
+    ).toBeVisible();
+    await reviewer.screenshot({
+      path: testInfo.outputPath('project-reporting-overview-reviewer.png'),
+      animations: 'disabled',
+    });
+    await reviewer.setViewportSize({ width: 390, height: 844 });
+    await expectNoHorizontalOverflow(reviewer);
+    await reviewer.screenshot({
+      path: testInfo.outputPath('project-reporting-overview-mobile.png'),
+      animations: 'disabled',
+    });
+    await reviewer.setViewportSize({ width: 1440, height: 1000 });
+    const overviewSpan = reviewer.getByRole('combobox', { name: 'Time span', exact: true });
+    await overviewSpan.click();
+    await chooseOption(overviewSpan, reviewer.getByRole('option', { name: 'Week', exact: true }));
+    await reviewer.getByLabel('Date in period', { exact: true }).fill(previousWorkDate);
+    await expect(atlasOverview.getByText('1 awaiting approval', { exact: true })).toBeVisible();
+    await accountGroup.getByRole('button', { name: 'Atlas', exact: true }).click();
+    await expect(records).toBeVisible();
+    await expect(timeFilters(reviewer).getByLabel('Week containing')).toHaveValue(previousWorkDate);
+    await expect(
+      timeFilters(reviewer).getByRole('combobox', { name: 'Project', exact: true }),
+    ).toHaveValue('Atlas');
+    await expect(records.getByRole('button', { name: 'Mentoring', exact: true })).toHaveCount(0);
+    await expect(
+      records.getByRole('row', { name: /Riley Chen.*Atlas.*Testing.*8.*Approved/ }),
+    ).toBeVisible();
+    await reviewer.screenshot({
+      path: testInfo.outputPath('project-reporting-overview-drilldown.png'),
+      animations: 'disabled',
+    });
+
     const oversightPath = `${organizationApi}/time-reporting/coverage/review-oversight`;
     expect((await reporter.request.get(oversightPath)).status()).toBe(403);
     const organizationUrl = `${organizationOrigin}/organizations/${slug}`;
@@ -599,6 +660,44 @@ test('an employee corrects returned project time and the designated reviewer app
       reviewer.getByRole('heading', { name: organizationName, exact: true }),
     );
     await reviewer.getByRole('tab', { name: 'Reporting coverage', exact: true }).click();
+    await reviewer.getByLabel('Date in period', { exact: true }).fill(previousWorkDate);
+    const borealOverview = accountGroup.getByRole('row', { name: /Boreal/ });
+    await expect(borealOverview.getByText('No submissions', { exact: true })).toBeVisible();
+    await expect(borealOverview.getByText('No available reviewer', { exact: true })).toBeVisible();
+    await expect(atlasOverview.getByText('1 awaiting approval', { exact: true })).toBeVisible();
+    await expect(accountGroup.getByText('0 of 2 reviewed')).toBeVisible();
+    await expect
+      .poll(async () => {
+        const offsets = await Promise.all(
+          ['Available reviewers', 'Approved', 'Awaiting resubmission', 'Status'].map(
+            async (name) => {
+              const [customer, internal] = await Promise.all(
+                [accountGroup, internalGroup].map((group) =>
+                  group.getByRole('columnheader', { name, exact: true }).boundingBox(),
+                ),
+              );
+              return customer && internal
+                ? Math.abs(customer.x - internal.x)
+                : Number.POSITIVE_INFINITY;
+            },
+          ),
+        );
+        return Math.max(...offsets);
+      })
+      .toBeLessThanOrEqual(1);
+    await reviewer.getByLabel('Date in period', { exact: true }).blur();
+    await reviewer.screenshot({
+      path: testInfo.outputPath('project-reporting-overview-organization.png'),
+      animations: 'disabled',
+    });
+    const overviewReviewer = reviewer.getByRole('combobox', { name: 'Reviewer', exact: true });
+    await overviewReviewer.click();
+    await chooseOption(
+      overviewReviewer,
+      reviewer.getByRole('option', { name: 'Morgan Reed', exact: true }),
+    );
+    await expect(accountGroup.getByText('0 of 1 reviewed')).toBeVisible();
+    await expect(borealOverview).toHaveCount(0);
     await reviewer.getByRole('tab', { name: 'Approval oversight', exact: true }).click();
     const issues = reviewer.getByRole('table', { name: 'Projects needing attention', exact: true });
     const pendingAtlas = issues.getByRole('row', { name: /Atlas/ });
@@ -696,6 +795,80 @@ test('an employee corrects returned project time and the designated reviewer app
       path: testInfo.outputPath('employee-overtime-refused.png'),
       animations: 'disabled',
     });
+
+    await reviewer.goto(organizationUrl);
+    await reviewer.getByRole('tab', { name: 'Reporting coverage', exact: true }).click();
+    await reviewer.getByRole('tab', { name: 'People', exact: true }).click();
+    await expect(coordinatorCoverage).toBeVisible();
+    await periodDate.fill(previousWorkDate);
+    const coordinatorRow = coordinatorCoverage.getByRole('row', { name: /Morgan Reed/ });
+    await expect(employeeRow.getByText('Needs attention', { exact: true })).toBeVisible();
+    await employeeRow.getByRole('button', { name: 'Review closure', exact: true }).click();
+    const closeMonth = reviewer.getByRole('alertdialog', { name: 'Close month for Riley Chen' });
+    await expect(
+      closeMonth.getByText('Finish reviewing all work entries and resolve any drafts or returns.'),
+    ).toBeVisible();
+    await expect(
+      closeMonth.getByRole('button', { name: 'Close month', exact: true }),
+    ).toBeDisabled();
+    await reviewer.screenshot({
+      path: testInfo.outputPath('reporting-month-blocked.png'),
+      animations: 'disabled',
+    });
+    await closeMonth.getByRole('button', { name: 'Cancel', exact: true }).click();
+
+    await reviewer.goto(priorReviews);
+    await expectScreen(reviewer, priorReviews, records);
+    const finalReview = records.getByRole('checkbox', {
+      name: /^Select Riley Chen: Atlas.*1\.5 h/,
+    });
+    await finalReview.check();
+    await reviewer.getByRole('button', { name: 'Approve selected (1)', exact: true }).click();
+    await expect(finalReview).toHaveCount(0);
+
+    await reviewer.goto(organizationUrl);
+    await reviewer.getByRole('tab', { name: 'Reporting coverage', exact: true }).click();
+    await reviewer.getByRole('tab', { name: 'People', exact: true }).click();
+    await expect(coordinatorCoverage).toBeVisible();
+    await periodDate.fill(previousWorkDate);
+    await expect(employeeRow.getByText('Ready to close', { exact: true })).toBeVisible();
+    await expect(coordinatorRow.getByText('Needs attention', { exact: true })).toBeVisible();
+    await employeeRow.getByRole('button', { name: 'Review closure', exact: true }).click();
+    await expect(closeMonth).toBeVisible();
+    await reviewer.screenshot({
+      path: testInfo.outputPath('reporting-month-ready.png'),
+      animations: 'disabled',
+    });
+    await closeMonth.getByRole('button', { name: 'Close month', exact: true }).click();
+    await expect(closeMonth).toBeHidden();
+    await expect(employeeRow.getByText('Closed', { exact: true })).toBeVisible();
+    await expect(coordinatorRow.getByText('Needs attention', { exact: true })).toBeVisible();
+    await reviewer.screenshot({
+      path: testInfo.outputPath('reporting-month-closed.png'),
+      animations: 'disabled',
+    });
+
+    await reporter.goto(lateMonth);
+    await expectScreen(reporter, lateMonth, myEntries);
+    await expect(reporter.getByText(/^Month closed on /)).toBeVisible();
+    await expect(reporter.getByRole('button', { name: 'New time entry', exact: true })).toHaveCount(
+      0,
+    );
+    await expect(myEntries.getByRole('row', { name: /Atlas.*Testing.*8.*Approved/ })).toBeVisible();
+    await reporter.screenshot({
+      path: testInfo.outputPath('reporting-month-employee.png'),
+      animations: 'disabled',
+    });
+
+    await reviewer.goto(priorReviews);
+    await expectScreen(reviewer, priorReviews, records);
+    await records
+      .getByRole('row', { name: /Riley Chen.*Atlas.*Testing.*8.*Approved/ })
+      .getByRole('button', { name: 'Atlas', exact: true })
+      .click();
+    const closedEntry = reviewer.getByRole('dialog', { name: 'Entry details', exact: true });
+    await expect(closedEntry.getByText('Closed', { exact: true })).toBeVisible();
+    await expect(closedEntry.getByRole('button', { name: /^Return/ })).toHaveCount(0);
   } finally {
     await reporterContext.close();
   }

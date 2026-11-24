@@ -27,12 +27,22 @@ type ReviewStatusFilter = 'all' | 'submitted' | 'approved';
 export function ProjectReviewEntries({
   organizationSlug,
   period,
+  initialProject,
+  initialWeekDate,
 }: {
   organizationSlug: string;
   period: ReportingPeriodDates;
+  initialProject?: { id: string; name: string };
+  initialWeekDate?: string;
 }) {
   const { t } = useTranslation('timeReporting');
-  const filters = useTimeEntryFilters({ organizationSlug, period, own: false });
+  const filters = useTimeEntryFilters({
+    organizationSlug,
+    period,
+    own: false,
+    initialProject,
+    initialWeekDate,
+  });
   const approve = useApproveTimeEntries(organizationSlug);
   const [status, setStatus] = useState<ReviewStatusFilter>('all');
   const [openEntry, setOpenEntry] = useState<TimeEntry>();

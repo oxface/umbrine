@@ -1,5 +1,6 @@
 import { useTable, type ColumnDef } from '@tanstack/react-table';
-import { formatDateTime, formatNumber, useLocale, useTranslation } from '@umbrine/i18n';
+import { formatNumber, useLocale, useTranslation } from '@umbrine/i18n';
+import { PendingSubmissionAge } from '@umbrine/time-reporting-work';
 import { Badge } from '@umbrine/ui/components/badge';
 import { CollectionResults } from '@umbrine/ui/components/collection-results';
 import { collectionTableFeatures } from '@umbrine/ui/lib/collection-table';
@@ -14,8 +15,6 @@ export function ReviewOversightTable({
 }) {
   const { t } = useTranslation('timeReporting');
   const locale = useLocale();
-  const relativeTime = new Intl.RelativeTimeFormat(locale);
-  const referenceTime = Date.parse(asOf);
   const columns: ColumnDef<typeof collectionTableFeatures, ProjectReviewExceptionRow>[] = [
     {
       accessorKey: 'projectName',
@@ -62,22 +61,9 @@ export function ReviewOversightTable({
     {
       id: 'oldest',
       header: t(($) => $.oldestPendingSubmission),
-      cell: ({ row }) => {
-        const submittedAt = row.original.oldestSubmittedAt;
-        if (!submittedAt) return '—';
-
-        const minutes = Math.max(0, Math.floor((referenceTime - Date.parse(submittedAt)) / 60_000));
-        let age: string = t(($) => $.submittedJustNow);
-        if (minutes >= 1440) age = relativeTime.format(-Math.floor(minutes / 1440), 'day');
-        else if (minutes >= 60) age = relativeTime.format(-Math.floor(minutes / 60), 'hour');
-        else if (minutes > 0) age = relativeTime.format(-minutes, 'minute');
-
-        return (
-          <time dateTime={submittedAt} title={formatDateTime(submittedAt, undefined, locale)}>
-            {age}
-          </time>
-        );
-      },
+      cell: ({ row }) => (
+        <PendingSubmissionAge asOf={asOf} submittedAt={row.original.oldestSubmittedAt} />
+      ),
     },
   ];
   const table = useTable({

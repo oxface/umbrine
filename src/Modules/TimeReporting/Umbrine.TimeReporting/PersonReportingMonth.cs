@@ -108,23 +108,41 @@ internal sealed class PersonReportingMonth
             _entries[entry.Id] = entry;
     }
 
-    public void Close(MonthlyClosureFacts facts, ReportingActor coordinator)
+    public void Close(
+        MonthlyClosureFacts facts,
+        ReportingActor coordinator,
+        bool countPendingLeave = false
+    )
     {
         EnsureOpen();
-        if (
-            !facts.OtherRequiredReviewsComplete
-            || _entries.Values.Any(entry => entry.Status != WorkEntryStatus.Approved)
-        )
+        var readiness = Assess(facts);
+        if (readiness.HasIncompleteReviews)
             throw new InvalidOperationException("Reporting reviews remain incomplete.");
-        if (!facts.RequiredOvertimeDecisionsComplete)
+        if (readiness.HasPendingOvertime)
             throw new InvalidOperationException("Overtime decisions remain incomplete.");
 
-        var approvedWorkHours = _entries.Values.Sum(entry => entry.Details.Hours);
-        if (approvedWorkHours + facts.AcceptedAbsenceHours < facts.ExpectedHours)
+        var provisionalLeave = countPendingLeave ? readiness.PendingLeaveHours : 0;
+        var accounted =
+            readiness.ApprovedWorkHours + readiness.AcceptedAbsenceHours + provisionalLeave;
+        if (readiness.HasUnmappedAbsence || accounted < readiness.ExpectedHours)
             throw new InvalidOperationException("Reported work and absence do not cover capacity.");
 
         Closure = coordinator;
     }
+
+    public ReportingMonthReadiness Assess(MonthlyClosureFacts facts) =>
+        new(
+            facts.ExpectedHours,
+            _entries
+                .Values.Where(entry => entry.Status == WorkEntryStatus.Approved)
+                .Sum(entry => entry.Details.Hours),
+            facts.AcceptedAbsenceHours,
+            facts.PendingLeaveHours,
+            facts.HasUnmappedAbsence,
+            !facts.OtherRequiredReviewsComplete
+                || _entries.Values.Any(entry => entry.Status != WorkEntryStatus.Approved),
+            !facts.RequiredOvertimeDecisionsComplete
+        );
 
     public PriorPeriodAdjustmentReference ReferenceClosedWork(
         Guid entryId,

@@ -15,8 +15,10 @@ public sealed partial class TimeReportingTests
     {
         var ownerSubject = Guid.NewGuid().ToString();
         var reviewerSubject = Guid.NewGuid().ToString();
+        var otherReviewerSubject = Guid.NewGuid().ToString();
         var owner = await fixture.Account(ownerSubject);
         var reviewer = await fixture.Account(reviewerSubject);
+        var otherReviewer = await fixture.Account(otherReviewerSubject);
         await using var global = fixture.Services(owner.Id, null);
         var access = global.GetRequiredService<IOrganizationAccess>();
         var organization = await access.CreateAsync("Approval oversight", Token);
@@ -24,10 +26,18 @@ public sealed partial class TimeReportingTests
         await using var admin = fixture.Services(owner.Id, organization.Id);
         await using var otherAdmin = fixture.Services(owner.Id, otherOrganization.Id);
         var reviewerEmail = await AdmitReviewerAsync(admin, reviewer.Id);
+        var otherReviewerEmail = await AdmitReviewerAsync(admin, otherReviewer.Id);
         var author = await LinkPersonAsync(admin, owner.Id, owner.Id, "Riley Reporter");
         var reviewerPerson = await LinkPersonAsync(admin, owner.Id, reviewer.Id, "Morgan Reviewer");
+        var otherReviewerPerson = await LinkPersonAsync(
+            admin,
+            owner.Id,
+            otherReviewer.Id,
+            "Casey Reviewer"
+        );
         using var ownerClient = fixture.Client(ownerSubject);
         using var reviewerClient = fixture.Client(reviewerSubject, reviewerEmail);
+        using var otherReviewerClient = fixture.Client(otherReviewerSubject, otherReviewerEmail);
         await SetCsrfAsync(ownerClient);
         await SetCsrfAsync(reviewerClient);
 
@@ -65,10 +75,18 @@ public sealed partial class TimeReportingTests
         var earlierMonth = recentMonth.AddMonths(-1);
         var catalogue = admin.GetRequiredService<IProjectCatalogue>();
         var assignments = admin.GetRequiredService<IProjectAssignments>();
-        var atlas = await SetUpProjectAsync("Atlas", reviewerPerson.Id);
-        var boreal = await SetUpProjectAsync("Boreal", reviewerPerson.Id);
+        var north = await catalogue.CreateCustomerAccountAsync(new("North Customer"), Token);
+        var south = await catalogue.CreateCustomerAccountAsync(new("South Customer"), Token);
+        var atlas = await SetUpProjectAsync("Atlas", reviewerPerson.Id, accountId: north.Id);
+        var boreal = await SetUpProjectAsync("Boreal", reviewerPerson.Id, accountId: north.Id);
         var cedar = await catalogue.CreateProjectAsync(new("Cedar", null), Token);
         var delta = await SetUpProjectAsync("Delta", author.Id, reviewerPerson.Id);
+        var echo = await SetUpProjectAsync("Echo", otherReviewerPerson.Id, accountId: south.Id);
+        var foxtrot = await SetUpProjectAsync(
+            "Foxtrot",
+            otherReviewerPerson.Id,
+            accountId: south.Id
+        );
 
         var first = await SubmitAsync(earlierMonth, await DraftAsync(atlas, earlierMonth));
         var returned = await ReadAsync<TimeEntry>(
@@ -164,13 +182,89 @@ public sealed partial class TimeReportingTests
             pendingOnly.Projects.Items.Select(row => row.ProjectId)
         );
 
+        await ReadAsync<TimeEntry>(
+            await reviewerClient.PostAsJsonAsync(
+                $"{reporting}/reviews/{second.Id}/return",
+                new ReturnTimeEntry("Please confirm the hours.", second.Version),
+                Token
+            )
+        );
+        var overviewPath = $"{reporting}/coverage/project-reviews";
+        var periodQuery = $"period=Month&date={recentMonth:yyyy-MM-dd}";
+        using var projectReviewerDenied = await reviewerClient.GetAsync(
+            $"{overviewPath}/organization?{periodQuery}",
+            Token
+        );
+        Assert.Equal(HttpStatusCode.Forbidden, projectReviewerDenied.StatusCode);
+        var mine = await ReadAsync<ProjectReviewOverview>(
+            await reviewerClient.GetAsync($"{overviewPath}/mine?{periodQuery}", Token)
+        );
+        Assert.Equal(
+            new[] { atlas.Project.Id, delta.Project.Id },
+            mine.Projects.Items.Select(row => row.ProjectId)
+        );
+        var returnedProject = mine.Projects.Items[0];
+        Assert.Equal(1, returnedProject.ReturnedEntries);
+        Assert.Equal(0, returnedProject.PendingEntries);
+        Assert.False(returnedProject.NoSubmissions);
+        Assert.Null(returnedProject.OldestSubmittedAt);
+        var reviewedProject = mine.Projects.Items[1];
+        Assert.Equal(3, reviewedProject.ApprovedHours);
+        Assert.True(reviewedProject.Reviewed);
+        Assert.Equal(reviewerPerson.Id, reviewedProject.SubstituteReviewer?.PersonId);
+        Assert.Equal("North Customer", mine.Accounts[0].CustomerAccountName);
+        Assert.Equal(1, mine.Accounts[0].Projects);
+
+        var otherProjects = await ReadAsync<ProjectReviewOverview>(
+            await otherReviewerClient.GetAsync($"{overviewPath}/mine?{periodQuery}", Token)
+        );
+        Assert.Equal(
+            new[] { echo.Project.Id, foxtrot.Project.Id },
+            otherProjects.Projects.Items.Select(row => row.ProjectId)
+        );
+        Assert.All(otherProjects.Projects.Items, row => Assert.True(row.NoSubmissions));
+        Assert.Equal("South Customer", Assert.Single(otherProjects.Accounts).CustomerAccountName);
+
+        var organizationOverview = await ReadAsync<ProjectReviewOverview>(
+            await ownerClient.GetAsync($"{overviewPath}/organization?{periodQuery}", Token)
+        );
+        Assert.Equal(6, organizationOverview.Projects.TotalCount);
+        Assert.DoesNotContain(
+            organizationOverview.Projects.Items,
+            row => row.ProjectId == foreign.Id
+        );
+        var northRollup = Assert.Single(
+            organizationOverview.Accounts,
+            row => row.CustomerAccountId == north.Id
+        );
+        Assert.Equal(2, northRollup.Projects);
+        Assert.Equal(1, northRollup.ReturnedEntries);
+        Assert.Equal(0, northRollup.PendingEntries);
+        var returnedOnly = await ReadAsync<ProjectReviewOverview>(
+            await ownerClient.GetAsync(
+                $"{overviewPath}/organization?{periodQuery}&status=AwaitingResubmission&reviewerPersonId={reviewerPerson.Id}&pageSize=1",
+                Token
+            )
+        );
+        Assert.Equal(returnedProject, Assert.Single(returnedOnly.Projects.Items));
+        Assert.Equal(1, Assert.Single(returnedOnly.Accounts).Projects);
+        var earlierOverview = await ReadAsync<ProjectReviewOverview>(
+            await ownerClient.GetAsync(
+                $"{overviewPath}/organization?period=Month&date={earlierMonth:yyyy-MM-dd}&status=AwaitingApproval",
+                Token
+            )
+        );
+        Assert.Equal(2, earlierOverview.Projects.TotalCount);
+        Assert.All(earlierOverview.Projects.Items, row => Assert.NotNull(row.OldestSubmittedAt));
+
         async Task<(Project Project, ProjectArticle Article)> SetUpProjectAsync(
             string name,
             Guid primary,
-            Guid? substitute = null
+            Guid? substitute = null,
+            Guid? accountId = null
         )
         {
-            var project = await catalogue.CreateProjectAsync(new(name, null), Token);
+            var project = await catalogue.CreateProjectAsync(new(name, accountId), Token);
             var article = await catalogue.AddArticleAsync(project.Id, new("Development"), Token);
             await catalogue.ConfigureTimeReportReviewerAsync(
                 project.Id,

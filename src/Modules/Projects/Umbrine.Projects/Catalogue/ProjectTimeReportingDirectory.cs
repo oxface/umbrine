@@ -48,17 +48,27 @@ internal sealed class ProjectTimeReportingDirectory(ProjectsDbContext db)
 
     public async Task<IReadOnlyList<ProjectReviewDesignation>> ListReviewDesignationsAsync(
         CancellationToken cancellationToken
+    ) => await ReviewDesignations(db.Projects).ToArrayAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<ProjectReviewDesignation>> ListReviewedProjectDesignationsAsync(
+        Guid reviewerPersonId,
+        CancellationToken cancellationToken
     ) =>
-        await db
-            .Projects.Select(project => new ProjectReviewDesignation(
-                project.Id,
-                project.Name,
-                new(
-                    project.TimeReportReviewerPersonId,
-                    project.TimeReportSubstituteReviewerPersonId
-                )
-            ))
+        await ReviewDesignations(ReviewedProjects(reviewerPersonId))
             .ToArrayAsync(cancellationToken);
+
+    private IQueryable<ProjectReviewDesignation> ReviewDesignations(
+        IQueryable<ProjectDefinition> scope
+    ) =>
+        scope.Select(project => new ProjectReviewDesignation(
+            project.Id,
+            project.Name,
+            new(project.TimeReportReviewerPersonId, project.TimeReportSubstituteReviewerPersonId),
+            project.CustomerAccountId,
+            db.CustomerAccounts.Where(account => account.Id == project.CustomerAccountId)
+                .Select(account => account.Name)
+                .FirstOrDefault()
+        ));
 
     public async Task<IReadOnlyList<Guid>> ListAssignedPersonIdsAsync(
         Guid projectId,

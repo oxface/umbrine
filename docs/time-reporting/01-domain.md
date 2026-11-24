@@ -11,7 +11,7 @@ Time recorded for a person against a project and a configured reporting article,
 A record attributing a person's reported time to one project and one reporting article configured for that project.
 
 **Absence-derived reporting entry**:
-A Time Reporting entry automatically generated from confirmed leave or reported sickness in Personnel, retaining its absence category and paid/unpaid status.
+A Time Reporting entry automatically generated from submitted leave or reported sickness in Personnel, retaining its source category and paid/unpaid status.
 
 **Reporting article**:
 A project-specific classification of the time being reported, such as Management, Development or Testing for worked time. It is distinct from a person's project responsibility and authorization permissions.
@@ -20,7 +20,8 @@ A project-specific classification of the time being reported, such as Management
 A person with reporting coordination authority for selected people, including monitoring incomplete reporting and following up, closing ready reporting months and approving proposed absence adjustments to closed months.
 
 **Provisional reported time**:
-Expected remaining work or sickness hours included for a reporting period before it ends, to be reconciled with what actually happened afterward.
+Expected remaining work, projected sickness hours or pending leave explicitly counted at month
+closure. The quantity remains attributable while actual work or the Personnel decision is confirmed.
 
 **Return for correction**:
 A handback of reported time to the reporter for revision and resubmission. Returning already approved time withdraws its current approval while preserving the prior approval in history.

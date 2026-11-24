@@ -5,7 +5,9 @@ public sealed record ReviewedProject(Guid Id, string Name);
 public sealed record ProjectReviewDesignation(
     Guid Id,
     string Name,
-    ProjectTimeReportReviewer Reviewers
+    ProjectTimeReportReviewer Reviewers,
+    Guid? CustomerAccountId,
+    string? CustomerAccountName
 );
 
 /// <summary>Provides attribution and configured reviewers within the admitted organization to Time Reporting.</summary>
@@ -43,6 +45,12 @@ public interface IProjectTimeReportingDirectory
     /// <summary>Lists project names and current reviewer designations in the admitted organization.</summary>
     /// <remarks>The consuming operation must authorize organization-wide reporting oversight first.</remarks>
     Task<IReadOnlyList<ProjectReviewDesignation>> ListReviewDesignationsAsync(
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Lists the current review designations and account names for a reviewer's projects.</summary>
+    Task<IReadOnlyList<ProjectReviewDesignation>> ListReviewedProjectDesignationsAsync(
+        Guid reviewerPersonId,
         CancellationToken cancellationToken
     );
 

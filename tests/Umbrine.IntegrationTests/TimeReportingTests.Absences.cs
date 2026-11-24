@@ -485,6 +485,79 @@ public sealed partial class TimeReportingTests
         )!.Coverage;
         Assert.Equal(8, lateCoverage.AcceptedAbsenceHours);
         Assert.Equal(ReportingDeadlineStatus.CompletedLate, lateCoverage.DeadlineStatus);
+
+        var openCoverage = (
+            await employeeClient.GetFromJsonAsync<OwnReportingCoverage>(coveragePath, Token)
+        )!.Coverage;
+        var provisionalDate = friday.AddDays(7);
+        var pendingAtClosure = await ReadAsync<AbsenceDetail>(
+            await employeeClient.PostAsJsonAsync(
+                requestsPath,
+                leaveRequest with
+                {
+                    Period = new(provisionalDate, provisionalDate, openCoverage.UnreportedHours),
+                },
+                Token
+            )
+        );
+        var closePath = $"{root}/coverage/people/{employee.Id:D}/months/{month:yyyy-MM-dd}/close";
+        using var closeWithoutGrant = await employeeClient.PostAsJsonAsync(
+            closePath,
+            new CloseReportingMonth(true),
+            Token
+        );
+        Assert.Equal(HttpStatusCode.Forbidden, closeWithoutGrant.StatusCode);
+        await ReadAsync<BusinessPermissionGrant>(
+            await employeeClient.PutAsJsonAsync(
+                $"/api/organizations/{organization.Slug}/business-grants/{owner.Id}",
+                new ChangeBusinessGrant(TimeReportingPermissions.CloseMonths, true, 0),
+                Token
+            )
+        );
+        using var closeWithoutProvisional = await employeeClient.PostAsJsonAsync(
+            closePath,
+            new CloseReportingMonth(false),
+            Token
+        );
+        Assert.Equal(HttpStatusCode.Conflict, closeWithoutProvisional.StatusCode);
+
+        var closing = await ReadAsync<ReportingMonthClosing>(
+            await employeeClient.PostAsJsonAsync(closePath, new CloseReportingMonth(true), Token)
+        );
+        Assert.Equal(owner.Id, closing.ClosedByUserId);
+        Assert.Equal(openCoverage.UnreportedHours, closing.ProvisionalLeaveHours);
+        var finalReport = await ReadAsync<TimeReportingMonth>(
+            await employeeClient.GetAsync(monthPath, Token)
+        );
+        Assert.Equal(closing, finalReport.Closing);
+        var frozenLeave = Assert.Single(
+            finalReport.Entries,
+            entry => entry.AbsenceSource?.AbsenceId == pendingAtClosure.Id
+        );
+        Assert.True(frozenLeave.IsProvisional);
+        Assert.True(frozenLeave.IsInClosedMonth);
+        Assert.Equal(pendingAtClosure.Version, frozenLeave.Version);
+        Assert.Equal(WorkEntryStatus.LeavePending, frozenLeave.Status);
+
+        var rejectedAfterClosure = await ReadAsync<AbsenceDetail>(
+            await colleagueClient.PostAsJsonAsync(
+                $"{personnelPath}/absences/{pendingAtClosure.Id}/leave-decision",
+                new DecideLeave(AbsenceDecision.Declined, pendingAtClosure.Version, rejectionNote),
+                Token
+            )
+        );
+        Assert.Equal(AbsenceStatus.Rejected, rejectedAfterClosure.Status);
+        await AssertStoredLeaveAsync(organization.Id, rejectedAfterClosure);
+        var afterRejection = await ReadAsync<TimeReportingMonth>(
+            await employeeClient.GetAsync(monthPath, Token)
+        );
+        var frozenAfterRejection = Assert.Single(
+            afterRejection.Entries,
+            entry => entry.Id == frozenLeave.Id
+        );
+        Assert.Equal(frozenLeave.Hours, frozenAfterRejection.Hours);
+        Assert.Equal(frozenLeave.Status, frozenAfterRejection.Status);
+        Assert.Equal(closing, afterRejection.Closing);
     }
 
     private async Task AssertStoredLeaveAsync(Guid organizationId, AbsenceDetail absence)

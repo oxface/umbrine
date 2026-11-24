@@ -11,20 +11,27 @@ internal sealed record MonthlyClosureFacts
         decimal expectedHours,
         decimal acceptedAbsenceHours,
         bool otherRequiredReviewsComplete,
-        bool requiredOvertimeDecisionsComplete
+        bool requiredOvertimeDecisionsComplete,
+        decimal pendingLeaveHours = 0,
+        bool hasUnmappedAbsence = false
     )
     {
         ArgumentOutOfRangeException.ThrowIfNegative(expectedHours);
         ArgumentOutOfRangeException.ThrowIfNegative(acceptedAbsenceHours);
+        ArgumentOutOfRangeException.ThrowIfNegative(pendingLeaveHours);
 
         ExpectedHours = expectedHours;
         AcceptedAbsenceHours = acceptedAbsenceHours;
         OtherRequiredReviewsComplete = otherRequiredReviewsComplete;
         RequiredOvertimeDecisionsComplete = requiredOvertimeDecisionsComplete;
+        PendingLeaveHours = pendingLeaveHours;
+        HasUnmappedAbsence = hasUnmappedAbsence;
     }
 
     public decimal ExpectedHours { get; }
     public decimal AcceptedAbsenceHours { get; }
     public bool OtherRequiredReviewsComplete { get; }
     public bool RequiredOvertimeDecisionsComplete { get; }
+    public decimal PendingLeaveHours { get; }
+    public bool HasUnmappedAbsence { get; }
 }

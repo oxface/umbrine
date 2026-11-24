@@ -16,7 +16,13 @@ import {
 } from './api';
 import { ReportingCoverageTable } from './ReportingCoverageTable';
 
-export function ReportingCoveragePanel({ organizationSlug }: { organizationSlug: string }) {
+export function ReportingCoveragePanel({
+  organizationSlug,
+  canClose,
+}: {
+  organizationSlug: string;
+  canClose: boolean;
+}) {
   const { t } = useTranslation('timeReporting');
   const locale = useLocale();
   const { user } = useAccount();
@@ -77,7 +83,13 @@ export function ReportingCoveragePanel({ organizationSlug }: { organizationSlug:
                 {deadline && <ReportingDeadlineTime deadline={deadline} />}
               </div>
               {people.items.length > 0 ? (
-                <ReportingCoverageTable people={people.items} showDeadline={Boolean(deadline)} />
+                <ReportingCoverageTable
+                  people={people.items}
+                  showDeadline={Boolean(deadline)}
+                  organizationSlug={organizationSlug}
+                  month={period === 'Month' ? startsOn : undefined}
+                  canClose={canClose}
+                />
               ) : (
                 <p className="m-0 text-sm text-muted-foreground">{t(($) => $.coverageNoPeople)}</p>
               )}

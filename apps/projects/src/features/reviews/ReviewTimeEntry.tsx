@@ -47,7 +47,9 @@ export function ReviewTimeEntry({
       <div className="space-y-3">
         <TimeEntryDetails entry={entry} showPerson />
         <ErrorMessage error={review.error} />
-        {returning ? (
+        {entry.isInClosedMonth ? (
+          <p className="m-0 text-sm text-muted-foreground">{t(($) => $.monthClosed)}</p>
+        ) : returning ? (
           <form
             className="space-y-3 border-t border-border pt-3"
             onSubmit={(event) => {

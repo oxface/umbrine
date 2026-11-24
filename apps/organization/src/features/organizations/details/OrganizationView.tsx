@@ -62,7 +62,12 @@ function OrganizationDetails({ organizationSlug }: { organizationSlug: string })
     items.push({
       value: 'reporting-coverage',
       label: reporting(($) => $.coverage),
-      content: <ReportingCoverageWorkspace organizationSlug={organizationSlug} />,
+      content: (
+        <ReportingCoverageWorkspace
+          organizationSlug={organizationSlug}
+          canClose={permissions.includes('time-reporting.months.close')}
+        />
+      ),
     });
   if (permissions.includes('time-reporting.settings.manage'))
     items.push({

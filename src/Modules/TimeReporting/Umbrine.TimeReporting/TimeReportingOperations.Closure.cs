@@ -1,0 +1,182 @@
+using Microsoft.EntityFrameworkCore;
+using Umbrine.Access.Contracts;
+using Umbrine.TimeReporting.Contracts;
+using Umbrine.TimeReporting.Persistence;
+
+namespace Umbrine.TimeReporting;
+
+internal sealed partial class TimeReportingOperations
+{
+    public async Task<ReportingMonthClosing> CloseAsync(
+        Guid personId,
+        DateOnly month,
+        CloseReportingMonth request,
+        CancellationToken cancellationToken
+    )
+    {
+        if (
+            !await permissions.IsAllowedAsync(
+                TimeReportingPermissions.CloseMonths,
+                cancellationToken
+            )
+        )
+            throw new AccessDeniedException();
+
+        var period = ReadMonth(month);
+        var person =
+            (await personnel.ListAsync(cancellationToken)).SingleOrDefault(person =>
+                person.Id == personId
+            ) ?? throw new ReportingPersonNotFoundException();
+
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await LockPersonReportingAsync(personId, cancellationToken);
+        var existing = await FindMonthClosureAsync(personId, month, cancellationToken);
+        if (existing is not null)
+            return existing.ToClosing();
+
+        var checkpoint = await ReadCoveragePeriodAsync(
+            ReportingCoveragePeriod.Month,
+            month,
+            cancellationToken
+        );
+        var rows = await ReadMonthEntriesAsync([personId], month, cancellationToken);
+        var pendingOvertime = await ReadPeopleWithPendingOvertimeAsync(
+            [personId],
+            checkpoint.Range,
+            cancellationToken
+        );
+        var absences = await absenceReporting.ProjectAsync(
+            [person],
+            checkpoint.Range,
+            checkpoint.Today,
+            checkpoint.Now,
+            checkpoint.Calendar,
+            checkpoint.Settings,
+            cancellationToken
+        );
+        var capacity = new CalendarWorkingHours(
+            checkpoint.Calendar,
+            checkpoint.Settings.Policy.WeeklyHoursFor(personId)
+        );
+        var coverage = ReportingCoverageCalculator.Measure(
+            checkpoint.Range,
+            capacity,
+            0,
+            0,
+            absences.Entries,
+            absences.PeopleWithUnmappedAbsence.Contains(personId)
+        );
+        var report = RestorePeriod(personId, period, rows);
+        var facts = ClosureFacts(coverage, pendingOvertime.Contains(personId));
+        ReportingMonthClosure closing;
+        try
+        {
+            closing = ReportingMonthClosure.Capture(
+                report,
+                facts,
+                absences.Entries,
+                request.CountPendingLeave,
+                CurrentActor()
+            );
+        }
+        catch (InvalidOperationException)
+        {
+            throw new ReportingMonthNotReadyException();
+        }
+
+        db.MonthClosures.Add(closing);
+        await SaveAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return closing.ToClosing();
+    }
+
+    // Hold this lock before reading closure state and until all reporting writes have committed.
+    // The person-wide boundary also serializes overtime reservations across month boundaries.
+    private Task<int> LockPersonReportingAsync(Guid personId, CancellationToken cancellationToken)
+    {
+        var key = $"time-reporting:{db.OrganizationId:D}:{personId:D}";
+        return db.Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))",
+            cancellationToken
+        );
+    }
+
+    private async Task LockOpenMonthAsync(
+        Guid personId,
+        DateOnly month,
+        CancellationToken cancellationToken
+    )
+    {
+        await LockPersonReportingAsync(personId, cancellationToken);
+        await RequireOpenMonthAsync(personId, month, cancellationToken);
+    }
+
+    private async Task RequireOpenMonthAsync(
+        Guid personId,
+        DateOnly month,
+        CancellationToken cancellationToken
+    )
+    {
+        if (
+            await db.MonthClosures.AnyAsync(
+                row => row.PersonId == personId && row.MonthStart == month,
+                cancellationToken
+            )
+        )
+            throw new ReportingMonthClosedException();
+    }
+
+    private Task<ReportingMonthClosure?> FindMonthClosureAsync(
+        Guid personId,
+        DateOnly month,
+        CancellationToken cancellationToken
+    ) =>
+        db
+            .MonthClosures.AsNoTracking()
+            .SingleOrDefaultAsync(
+                row => row.PersonId == personId && row.MonthStart == month,
+                cancellationToken
+            );
+
+    private Task<TimeEntryRecord[]> ReadMonthEntriesAsync(
+        Guid[] personIds,
+        DateOnly month,
+        CancellationToken cancellationToken
+    ) =>
+        db
+            .Entries.AsNoTracking()
+            .Where(entry => personIds.Contains(entry.PersonId) && entry.MonthStart == month)
+            .ToArrayAsync(cancellationToken);
+
+    private async Task<HashSet<Guid>> ReadPeopleWithPendingOvertimeAsync(
+        Guid[] personIds,
+        ReportingDateRange range,
+        CancellationToken cancellationToken
+    ) =>
+        (
+            await db
+                .OvertimeRequests.AsNoTracking()
+                .Where(item =>
+                    personIds.Contains(item.PersonId)
+                    && item.Work.WorkDate >= range.StartsOn
+                    && item.Work.WorkDate <= range.EndsOn
+                    && item.Status == OvertimeStatus.Pending
+                )
+                .Select(item => item.PersonId)
+                .Distinct()
+                .ToArrayAsync(cancellationToken)
+        ).ToHashSet();
+
+    private static MonthlyClosureFacts ClosureFacts(
+        ReportingCoverage coverage,
+        bool hasPendingOvertime
+    ) =>
+        new(
+            coverage.ExpectedHours,
+            coverage.AcceptedAbsenceHours,
+            otherRequiredReviewsComplete: true,
+            requiredOvertimeDecisionsComplete: !hasPendingOvertime,
+            coverage.PendingLeaveHours,
+            coverage.HasUnmappedAbsence
+        );
+}

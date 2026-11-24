@@ -19,7 +19,7 @@ internal sealed partial class TimeReportingOperations(
     IAbsenceReportingSource absenceSource,
     IActorContextAccessor actors,
     TimeProvider clock
-) : ITimeReporting, ITimeReportingCoverage
+) : ITimeReporting, ITimeReportingCoverage, IReportingMonthClosure
 {
     private Guid UserId =>
         actors.Current.RequireIdentifiedActor() is { Kind: ActorKind.Human } actor
@@ -50,23 +50,30 @@ internal sealed partial class TimeReportingOperations(
             person.Id,
             cancellationToken
         );
+        var closing = await FindMonthClosureAsync(person.Id, period.FirstDate, cancellationToken);
         var entries = await db
             .Entries.AsNoTracking()
             .Where(entry => entry.PersonId == person.Id && entry.MonthStart == period.FirstDate)
             .Include(entry => entry.History)
             .ToArrayAsync(cancellationToken);
-        var settings = await ReadReportingSettingsAsync(cancellationToken);
-        var absence = await absenceReporting.ProjectAsync(
-            [person],
-            ReportingDateRange.For(ReportingCoveragePeriod.Month, period.FirstDate),
-            today,
-            now,
-            calendar,
-            settings,
-            cancellationToken
-        );
+        var absence = closing is null
+            ? await absenceReporting.ProjectAsync(
+                [person],
+                ReportingDateRange.For(ReportingCoveragePeriod.Month, period.FirstDate),
+                today,
+                now,
+                calendar,
+                await ReadReportingSettingsAsync(cancellationToken),
+                cancellationToken
+            )
+            : new ProjectedAbsenceEntries(
+                closing
+                    .Absences.Select(entry => entry.ToEntry(person.Id, person.DisplayName))
+                    .ToArray(),
+                new HashSet<Guid>()
+            );
         var combined = entries
-            .Select(ToOwnEntry)
+            .Select(entry => ToOwnEntry(entry) with { IsInClosedMonth = closing is not null })
             .Concat(absence.Entries)
             .OrderBy(entry => entry.WorkDate)
             .ThenBy(entry => entry.Id)
@@ -79,7 +86,8 @@ internal sealed partial class TimeReportingOperations(
             reviewProjects.Count != 0,
             combined,
             absence.PeopleWithUnmappedAbsence.Contains(person.Id),
-            overtimeProjects.Count > 0
+            overtimeProjects.Count > 0,
+            closing?.ToClosing()
         );
     }
 

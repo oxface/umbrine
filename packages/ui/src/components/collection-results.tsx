@@ -32,6 +32,7 @@ export function CollectionResults<T extends RowData>({
   onOpenRecord,
   selectedRecordId,
   compact = false,
+  columnWidths,
   footer,
 }: {
   table: ReactTable<CollectionTableFeatures, T>;
@@ -42,6 +43,7 @@ export function CollectionResults<T extends RowData>({
   onOpenRecord?: (record: T) => void;
   selectedRecordId?: string;
   compact?: boolean;
+  columnWidths?: Readonly<Record<string, string>>;
   footer?: {
     renderRows: (visibleColumnCount: number) => ReactNode;
     mobile: ReactNode;
@@ -95,13 +97,19 @@ export function CollectionResults<T extends RowData>({
       {() => (
         <>
           <div className="hidden sm:block">
-            <Table aria-label={label}>
+            <Table aria-label={label} className={columnWidths && 'table-fixed'}>
               <TableHeader>
                 {table.getHeaderGroups().map((group) => (
                   <TableRow key={group.id}>
                     {group.headers.map((header) => (
                       <TableHead
                         key={header.id}
+                        style={
+                          columnWidths && {
+                            width: columnWidths[header.column.id],
+                            whiteSpace: 'normal',
+                          }
+                        }
                         className={
                           compact
                             ? 'h-9 px-3 py-1 text-xs text-muted-foreground'
@@ -148,7 +156,11 @@ export function CollectionResults<T extends RowData>({
                     onClick={interactive ? openRecord : undefined}
                   >
                     {row.getVisibleCells().map((cell) => (
-                      <TableCell className={compact ? 'px-3 py-2' : 'px-4 py-3'} key={cell.id}>
+                      <TableCell
+                        className={compact ? 'px-3 py-2' : 'px-4 py-3'}
+                        key={cell.id}
+                        style={columnWidths && { whiteSpace: 'normal' }}
+                      >
                         {interactive && cell.column.id === identityColumn ? (
                           identity(row.original, row.id === selectedRecordId)
                         ) : (

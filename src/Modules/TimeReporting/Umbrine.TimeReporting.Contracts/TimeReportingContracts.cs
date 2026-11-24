@@ -15,7 +15,8 @@ public sealed record TimeReportingMonth(
     bool IsReviewer,
     IReadOnlyList<TimeEntry> Entries,
     bool HasUnmappedAbsence = false,
-    bool IsOvertimeApprover = false
+    bool IsOvertimeApprover = false,
+    ReportingMonthClosing? Closing = null
 );
 
 public sealed record TimeEntry(
@@ -33,7 +34,8 @@ public sealed record TimeEntry(
     WorkEntryStatus Status,
     long Version,
     IReadOnlyList<TimeEntryHistory> History,
-    TimeEntryAbsenceSource? AbsenceSource = null
+    TimeEntryAbsenceSource? AbsenceSource = null,
+    bool IsInClosedMonth = false
 );
 
 public sealed record TimeEntryHistory(

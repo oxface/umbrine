@@ -12,7 +12,7 @@ import {
 } from '@umbrine/time-reporting-work';
 import { useState } from 'react';
 import { PlusIcon } from 'lucide-react';
-import { useTranslation } from '@umbrine/i18n';
+import { formatNumber, useLocale, useTranslation } from '@umbrine/i18n';
 import { Button } from '@umbrine/ui/components/button';
 import { Card, CardContent, CardHeader } from '@umbrine/ui/components/card';
 import { CollectionToolbar } from '@umbrine/ui/components/collection-toolbar';
@@ -34,6 +34,7 @@ export function MyTimeEntries({
   onMonthChange: (month: string) => void;
 }) {
   const { t } = useTranslation('timeReporting');
+  const locale = useLocale();
   const [panel, setPanel] = useState<'new' | TimeEntry | null>(null);
   const [selected, setSelected] = useState(new Set<string>());
   const [outcome, setOutcome] = useState<
@@ -94,9 +95,11 @@ export function MyTimeEntries({
   const entryMonth = entry && reportingMonthFor(entry.workDate);
   const outsideMonth = entryMonth !== undefined && entryMonth !== period.month;
   const canEdit =
-    !entry ||
-    (!outsideMonth &&
-      (entry.status === entryStatuses.draft || entry.status === entryStatuses.returned));
+    !period.closing &&
+    (!entry ||
+      (!outsideMonth &&
+        !entry.isInClosedMonth &&
+        (entry.status === entryStatuses.draft || entry.status === entryStatuses.returned)));
 
   return (
     <Card size="sm" className="gap-3">
@@ -122,20 +125,40 @@ export function MyTimeEntries({
                 {t(($) => $.confirmSelection)}
               </Button>
             )}
-            <Button
-              disabled={selectionMutation.isPending}
-              onClick={() => {
-                setOutcome(undefined);
-                setPanel('new');
-              }}
-            >
-              <PlusIcon aria-hidden="true" />
-              {t(($) => $.newEntry)}
-            </Button>
+            {!period.closing && (
+              <Button
+                disabled={selectionMutation.isPending}
+                onClick={() => {
+                  setOutcome(undefined);
+                  setPanel('new');
+                }}
+              >
+                <PlusIcon aria-hidden="true" />
+                {t(($) => $.newEntry)}
+              </Button>
+            )}
           </div>
         </CollectionToolbar>
       </CardHeader>
       <CardContent className="space-y-2">
+        {period.closing && (
+          <div role="status" className="rounded-md border bg-muted px-3 py-2 text-sm">
+            <p className="m-0 font-medium">
+              {t(($) => $.monthClosedOn, {
+                date: new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(
+                  new Date(period.closing.closedAt),
+                ),
+              })}
+            </p>
+            {Number(period.closing.provisionalLeaveHours) > 0 && (
+              <p className="m-0 text-muted-foreground">
+                {t(($) => $.closureProvisionalLeave, {
+                  hours: formatNumber(Number(period.closing.provisionalLeaveHours), locale),
+                })}
+              </p>
+            )}
+          </div>
+        )}
         {outcome === 'saved' ? (
           <SaveStatus state="saved" label={t(($) => $.saved)} />
         ) : outcome ? (
