@@ -33,10 +33,10 @@ internal sealed class AbsenceReporting(
             return new([], new HashSet<Guid>());
 
         var horizon = ReportingDeadlineSchedule.SicknessHorizon(
-            settings.Deadlines,
+            settings.DeadlinesFor,
             today,
             now,
-            calendar.TimeZoneId
+            calendar
         );
         var policy = settings.Policy;
         var destinations = await ReadDestinationsAsync(policy, cancellationToken);

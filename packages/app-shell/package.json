@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/AppShell.tsx",
+    "./customer-applications": "./src/useCustomerApplications.ts",
     "./customer": "./src/CustomerShell.tsx",
     "./portal": "./src/PortalShell.tsx",
     "./portal-startup": "./src/portal-startup.ts",

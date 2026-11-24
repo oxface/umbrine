@@ -16,18 +16,22 @@ import {
 } from './api';
 import { ReportingCoverageTable } from './ReportingCoverageTable';
 
+export type PeopleCoverageLocation = { period: ReportingCoveragePeriod; date?: string };
+
 export function ReportingCoveragePanel({
   organizationSlug,
   canClose,
+  initial,
 }: {
   organizationSlug: string;
   canClose: boolean;
+  initial?: PeopleCoverageLocation;
 }) {
   const { t } = useTranslation('timeReporting');
   const locale = useLocale();
   const { user } = useAccount();
-  const [period, setPeriod] = useState<ReportingCoveragePeriod>('Month');
-  const [date, setDate] = useState<string>();
+  const [period, setPeriod] = useState<ReportingCoveragePeriod>(initial?.period ?? 'Month');
+  const [date, setDate] = useState(initial?.date);
   const [page, setPage] = useState({ index: 0, size: 25 });
   const coverageQuery = useQuery({
     queryKey: [...reportingCoverageKey(user.id, organizationSlug), period, date, page],

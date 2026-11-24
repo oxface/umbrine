@@ -82,7 +82,7 @@ project and period selected. Organization oversight remains read-only. The **Peo
 provides capacity and month closure, and **Approval oversight** retains the cross-period
 backlog.
 
-The Projects → Reviews coverage tab uses the same week/month boundaries and deadline schedule.
+The Projects → Reviews coverage tab uses the same week/month boundaries and deadline schedule. Reviewers with organization coverage permission can open People coverage from the review list in the same week or month. People coverage shows organization-wide capacity. Projects coverage shows project review progress.
 It combines overlapping assignments with submitted or approved entries in the selected project.
 It reads only projects for which the caller is a primary or substitute reviewer. Totals include
 all participants in the result, including when the participant list is paged.

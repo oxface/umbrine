@@ -1,6 +1,6 @@
 import { PageLayout } from '@umbrine/ui/components/page-layout';
 import { ContextHelp } from '@umbrine/app-shell/help';
-import type { ComponentProps } from 'react';
+import { useState, type ComponentProps } from 'react';
 import { useTranslation } from '@umbrine/i18n';
 import { Link } from '@tanstack/react-router';
 import { useAccount } from '@umbrine/auth';
@@ -15,16 +15,21 @@ import { OrganizationMembers } from '../membership/OrganizationMembers';
 import { OrganizationHistory } from './OrganizationHistory';
 import { useOrganizationPermissions } from '../useOrganizationPermissions';
 import { ReportingCoverageWorkspace } from '../time-reporting/ReportingCoverageWorkspace';
+import type { PeopleCoverageLocation } from '../time-reporting/ReportingCoveragePanel';
 import { ReportingSettingsPanel } from '../time-reporting/ReportingSettingsPanel';
 import { useOrganization } from './useOrganization';
 
-export function OrganizationView({ organizationSlug }: { organizationSlug: string }) {
-  return <OrganizationDetails key={organizationSlug} organizationSlug={organizationSlug} />;
-}
-function OrganizationDetails({ organizationSlug }: { organizationSlug: string }) {
+export function OrganizationView({
+  organizationSlug,
+  peopleCoverage,
+}: {
+  organizationSlug: string;
+  peopleCoverage?: PeopleCoverageLocation;
+}) {
   const { t } = useTranslation('organization');
   const { t: reporting } = useTranslation('timeReporting');
   const permissions = useOrganizationPermissions(organizationSlug);
+  const [selectedTab, setSelectedTab] = useState<string>();
 
   const account = useAccount();
   const state = useOrganization(organizationSlug);
@@ -65,6 +70,7 @@ function OrganizationDetails({ organizationSlug }: { organizationSlug: string })
       content: (
         <ReportingCoverageWorkspace
           organizationSlug={organizationSlug}
+          peopleCoverage={peopleCoverage}
           canClose={permissions.includes('time-reporting.months.close')}
           canApproveAbsence={permissions.includes('time-reporting.absence-adjustments.approve')}
         />
@@ -133,6 +139,8 @@ function OrganizationDetails({ organizationSlug }: { organizationSlug: string })
       </div>
       <RecordTabs
         keepMounted
+        value={selectedTab ?? (peopleCoverage ? 'reporting-coverage' : 'general')}
+        onValueChange={setSelectedTab}
         label={t(($) => $['organizationView.organizationSections'])}
         items={items}
       />

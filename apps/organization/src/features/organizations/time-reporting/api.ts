@@ -10,6 +10,11 @@ export type ReportingSettingsWorkspace = components['schemas']['TimeReportingSet
 export type SaveReportingSettings = components['schemas']['SaveTimeReportingSettings'];
 
 export const reportingSettingsApi = {
+  preview: (organizationSlug: string, body: components['schemas']['PreviewReportingDeadline']) =>
+    client.POST('/api/organizations/{organizationSlug}/time-reporting/settings/deadline-preview', {
+      params: parameters(organizationSlug),
+      body,
+    }),
   get: (organizationSlug: string) =>
     client.GET('/api/organizations/{organizationSlug}/time-reporting/settings', {
       params: parameters(organizationSlug),

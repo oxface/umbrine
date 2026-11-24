@@ -5780,6 +5780,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/organizations/{organizationSlug}/time-reporting/settings/deadline-preview': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['PreviewTimeReportingDeadline'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/organizations/{organizationSlug}/time-reporting/overtime/requests/{requestId}': {
     parameters: {
       query?: never;
@@ -8513,6 +8529,9 @@ export interface components {
       daysBeforeEnd: number | string;
       /** Format: time */
       localTime: string;
+      /** @default false */
+      workingDays: boolean;
+      rollover?: components['schemas']['ReportingDeadlineRollover'];
     };
     MyRoadmapWorkspace: {
       personSlug: string;
@@ -9819,6 +9838,12 @@ export interface components {
       /** Format: int32 */
       plannedMinutes?: null | number | string;
     };
+    PreviewReportingDeadline: {
+      period: components['schemas']['ReportingCoveragePeriod'];
+      /** Format: date */
+      date: null | string;
+      deadlines: null | components['schemas']['ReportingDeadlines'];
+    };
     ProbationCaseDetail: {
       case: components['schemas']['ProbationCaseSummary'];
       /** Format: int64 */
@@ -10377,9 +10402,31 @@ export interface components {
       dueAt: string;
       timeZoneId: string;
     };
+    ReportingDeadlineOverride: {
+      period: components['schemas']['ReportingCoveragePeriod'];
+      /** Format: date */
+      periodStart: string;
+      /** Format: date */
+      dueOn: string;
+      /** Format: time */
+      localTime: string;
+    };
+    ReportingDeadlinePreview: {
+      /** Format: date */
+      startsOn: string;
+      /** Format: date */
+      endsOn: string;
+      deadline: null | components['schemas']['ReportingDeadline'];
+    };
+    /**
+     * @default KeepDate
+     * @enum {unknown}
+     */
+    ReportingDeadlineRollover: 'KeepDate' | 'PreviousWorkingDay' | 'NextWorkingDay';
     ReportingDeadlines: {
       weekly: null | components['schemas']['WeeklyReportingDeadline'];
       monthEnd: null | components['schemas']['MonthEndReportingDeadline'];
+      overrides?: null | components['schemas']['ReportingDeadlineOverride'][];
     };
     /** @enum {unknown} */
     ReportingDeadlineStatus: 'Due' | 'Overdue' | 'Complete' | 'CompletedLate' | null;
@@ -11474,6 +11521,9 @@ export interface components {
       day: components['schemas']['DayOfWeek'];
       /** Format: time */
       localTime: string;
+      /** @default false */
+      followingWeek: boolean;
+      rollover?: components['schemas']['ReportingDeadlineRollover'];
     };
     WorkEntryAction: number;
     WorkEntryStatus: number;
@@ -40217,6 +40267,102 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['TimeReportingSettings'];
+        };
+      };
+      /** @description Temporary Redirect */
+      307: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  PreviewTimeReportingDeadline: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PreviewReportingDeadline'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ReportingDeadlinePreview'];
         };
       };
       /** @description Temporary Redirect */

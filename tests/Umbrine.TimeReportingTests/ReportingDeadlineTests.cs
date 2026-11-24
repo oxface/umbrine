@@ -1,3 +1,4 @@
+using Umbrine.Access.Contracts;
 using Umbrine.TimeReporting;
 using Umbrine.TimeReporting.Contracts;
 
@@ -5,6 +6,19 @@ namespace Umbrine.TimeReportingTests;
 
 public sealed class ReportingDeadlineTests
 {
+    private static readonly WorkingCalendar Calendar = new(
+        "UTC",
+        [
+            DayOfWeek.Monday,
+            DayOfWeek.Tuesday,
+            DayOfWeek.Wednesday,
+            DayOfWeek.Thursday,
+            DayOfWeek.Friday,
+        ],
+        [],
+        0
+    );
+
     [Fact]
     public void ReportingDeadlines_InvalidDaysAndSubminuteCutoffs_RejectsSettings()
     {
@@ -15,7 +29,7 @@ public sealed class ReportingDeadlineTests
             ReportingDeadlineSchedule.Validate(new(new(DayOfWeek.Friday, new(12, 0, 1)), null))
         );
         Assert.Throws<TimeReportingValidationException>(() =>
-            ReportingDeadlineSchedule.Validate(new(null, new(-1, new(12, 0))))
+            ReportingDeadlineSchedule.Validate(new(null, new(-28, new(12, 0))))
         );
         Assert.Throws<TimeReportingValidationException>(() =>
             ReportingDeadlineSchedule.Validate(new(null, new(28, new(12, 0))))
@@ -34,7 +48,10 @@ public sealed class ReportingDeadlineTests
             rules,
             ReportingCoveragePeriod.Week,
             spring,
-            "America/New_York"
+            Calendar with
+            {
+                TimeZoneId = "America/New_York",
+            }
         );
         var repeated = ReportingDeadlineSchedule.For(
             rules with
@@ -43,7 +60,10 @@ public sealed class ReportingDeadlineTests
             },
             ReportingCoveragePeriod.Week,
             fall,
-            "America/New_York"
+            Calendar with
+            {
+                TimeZoneId = "America/New_York",
+            }
         );
 
         Assert.Equal(new DateTimeOffset(2026, 3, 8, 7, 0, 0, TimeSpan.Zero), skipped!.DueAt);
@@ -59,15 +79,156 @@ public sealed class ReportingDeadlineTests
 
         Assert.Equal(
             friday,
-            ReportingDeadlineSchedule.SicknessHorizon(rules, friday, noon.AddMinutes(-1), "UTC")
+            ReportingDeadlineSchedule.SicknessHorizon(
+                (_, _) => rules,
+                friday,
+                noon.AddMinutes(-1),
+                Calendar
+            )
         );
         Assert.Equal(
             new DateOnly(2026, 9, 27),
-            ReportingDeadlineSchedule.SicknessHorizon(rules, friday, noon, "UTC")
+            ReportingDeadlineSchedule.SicknessHorizon((_, _) => rules, friday, noon, Calendar)
         );
         Assert.Equal(
             new DateOnly(2026, 9, 30),
-            ReportingDeadlineSchedule.SicknessHorizon(rules, friday, noon.AddHours(3), "UTC")
+            ReportingDeadlineSchedule.SicknessHorizon(
+                (_, _) => rules,
+                friday,
+                noon.AddHours(3),
+                Calendar
+            )
+        );
+    }
+
+    [Fact]
+    public void WeeklyDeadline_FollowingWeekAndObservedHoliday_RollsForward()
+    {
+        var calendar = Calendar with
+        {
+            Holidays = [new(new(2026, 11, 1), "Holiday", new(2026, 11, 2))],
+        };
+        var period = ReportingCoveragePeriod.Week;
+        var range = ReportingDateRange.For(period, new(2026, 10, 30));
+        var rules = new ReportingDeadlines(
+            new(DayOfWeek.Monday, new(12, 0), true, ReportingDeadlineRollover.NextWorkingDay),
+            null
+        );
+
+        var cutoff = ReportingDeadlineSchedule.For(rules, period, range, calendar);
+
+        Assert.Equal(new DateTimeOffset(2026, 11, 3, 12, 0, 0, TimeSpan.Zero), cutoff!.DueAt);
+        Assert.Equal(
+            new DateOnly(2026, 10, 30),
+            ReportingDeadlineSchedule.SicknessHorizon(
+                (_, _) => rules,
+                new(2026, 10, 30),
+                new(2026, 10, 30, 23, 0, 0, TimeSpan.Zero),
+                calendar
+            )
+        );
+    }
+
+    [Theory]
+    [InlineData(-2, true, 11, 4)]
+    [InlineData(-2, false, 11, 2)]
+    [InlineData(2, true, 10, 29)]
+    [InlineData(2, false, 10, 29)]
+    public void MonthEndDeadline_OffsetsUseTheConfiguredDayBasis(
+        int daysBeforeEnd,
+        bool workingDays,
+        int month,
+        int day
+    )
+    {
+        var calendar = Calendar with { Holidays = [new(new(2026, 11, 2), "Holiday", null)] };
+        var period = ReportingCoveragePeriod.Month;
+        var range = ReportingDateRange.For(period, new(2026, 10, 12));
+        var rules = new ReportingDeadlines(null, new(daysBeforeEnd, new(16, 0), workingDays));
+
+        var cutoff = ReportingDeadlineSchedule.For(rules, period, range, calendar);
+
+        Assert.Equal(new DateTimeOffset(2026, month, day, 16, 0, 0, TimeSpan.Zero), cutoff!.DueAt);
+    }
+
+    [Fact]
+    public void ReportingDeadline_OverrideAppliesOnlyToItsPeriod()
+    {
+        var month = ReportingCoveragePeriod.Month;
+        var week = ReportingCoveragePeriod.Week;
+        var exception = new ReportingDeadlineOverride(
+            month,
+            new(2026, 10, 1),
+            new(2026, 11, 1),
+            new(9, 0)
+        );
+        var rules = new ReportingDeadlines(
+            null,
+            new(0, new(16, 0), Rollover: ReportingDeadlineRollover.PreviousWorkingDay),
+            [exception]
+        );
+        ReportingDeadlineSchedule.Validate(rules);
+
+        var october = ReportingDeadlineSchedule.For(
+            rules,
+            month,
+            ReportingDateRange.For(month, new(2026, 10, 30)),
+            Calendar
+        );
+        var january = ReportingDeadlineSchedule.For(
+            rules,
+            month,
+            ReportingDateRange.For(month, new(2027, 1, 30)),
+            Calendar
+        );
+
+        Assert.Equal(new DateTimeOffset(2026, 11, 1, 9, 0, 0, TimeSpan.Zero), october!.DueAt);
+        Assert.Equal(new DateTimeOffset(2027, 1, 29, 16, 0, 0, TimeSpan.Zero), january!.DueAt);
+        Assert.Null(
+            ReportingDeadlineSchedule.For(
+                rules,
+                week,
+                ReportingDateRange.For(week, new(2026, 10, 30)),
+                Calendar
+            )
+        );
+        Assert.Throws<TimeReportingValidationException>(() =>
+            ReportingDeadlineSchedule.Validate(rules with { Overrides = [exception, exception] })
+        );
+        Assert.Throws<TimeReportingValidationException>(() =>
+            ReportingDeadlineSchedule.Validate(
+                rules with
+                {
+                    Overrides = [exception with { PeriodStart = new(2026, 10, 2) }],
+                }
+            )
+        );
+    }
+
+    [Fact]
+    public void ReportingDeadlines_ChangesPreserveCompletedPeriods()
+    {
+        var settings = new OrganizationReportingSettings(Guid.NewGuid());
+        var initial = new ReportingDeadlines(new(DayOfWeek.Friday, new(12, 0)), new(2, new(12, 0)));
+        var next = new ReportingDeadlines(null, new(-3, new(16, 0)));
+        var current = new DateOnly(2026, 11, 3);
+        settings.Replace(ReportingPolicy.Initial, initial, 0, current.AddMonths(-1));
+        settings.Replace(ReportingPolicy.Initial, next, 1, current);
+
+        var weekly = ReportingCoveragePeriod.Week;
+        var monthly = ReportingCoveragePeriod.Month;
+        Assert.Equal(
+            initial,
+            settings.DeadlinesFor(weekly, ReportingDateRange.For(weekly, current.AddDays(-7)))
+        );
+        Assert.Equal(
+            initial,
+            settings.DeadlinesFor(monthly, ReportingDateRange.For(monthly, current.AddMonths(-1)))
+        );
+        Assert.Equal(next, settings.DeadlinesFor(weekly, ReportingDateRange.For(weekly, current)));
+        Assert.Equal(
+            next,
+            settings.DeadlinesFor(monthly, ReportingDateRange.For(monthly, current.AddMonths(1)))
         );
     }
 

@@ -2,6 +2,7 @@ import {
   TimeEntryDetails,
   TimeEntryFilters,
   TimeEntryList,
+  TimeEntrySelectionSummary,
   entrySelectionAction,
   entryStatuses,
   reportingMonthFor,
@@ -15,6 +16,7 @@ import { PlusIcon } from 'lucide-react';
 import { formatNumber, useLocale, useTranslation } from '@umbrine/i18n';
 import { Button } from '@umbrine/ui/components/button';
 import { Card, CardContent, CardHeader } from '@umbrine/ui/components/card';
+import { Checkbox } from '@umbrine/ui/components/checkbox';
 import { CollectionToolbar } from '@umbrine/ui/components/collection-toolbar';
 import { QueryContent } from '@umbrine/ui/components/query-content';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
@@ -62,13 +64,26 @@ export function MyTimeEntries({
     );
   }
 
-  const submitEntries: TimeEntry[] = [];
+  const submittable: TimeEntry[] = [];
   const confirmEntries: TimeEntry[] = [];
   for (const entry of filters.result.data?.entries ?? []) {
-    if (!selected.has(entry.id)) continue;
     const action = entrySelectionAction(entry, period.today, period.month);
-    if (action === 'submit') submitEntries.push(entry);
-    if (action === 'confirm') confirmEntries.push(entry);
+    if (action === 'submit') submittable.push(entry);
+    if (action === 'confirm' && selected.has(entry.id)) confirmEntries.push(entry);
+  }
+  const submitEntries = submittable.filter((entry) => selected.has(entry.id));
+
+  function toggleSubmittable(checked: boolean) {
+    setOutcome(undefined);
+    selectionMutation.reset();
+    setSelected((current) => {
+      const next = new Set(current);
+      for (const { id } of submittable) {
+        if (checked) next.add(id);
+        else next.delete(id);
+      }
+      return next;
+    });
   }
 
   function changeSelection(entryId: string, checked: boolean) {
@@ -153,7 +168,23 @@ export function MyTimeEntries({
       <CardHeader>
         <CollectionToolbar className="justify-between">
           <h2 className="m-0 text-base font-semibold">{t(($) => $.entryList)}</h2>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-3">
+            {submittable.length > 0 && (
+              <label className="flex items-center gap-2 text-sm">
+                <Checkbox
+                  checked={submitEntries.length === submittable.length}
+                  indeterminate={
+                    submitEntries.length > 0 && submitEntries.length < submittable.length
+                  }
+                  disabled={selectionMutation.isPending}
+                  onCheckedChange={toggleSubmittable}
+                />
+                {t(($) => $.selectSubmittableInView)}
+              </label>
+            )}
+            {submitEntries.length + confirmEntries.length > 0 && (
+              <TimeEntrySelectionSummary entries={[...submitEntries, ...confirmEntries]} />
+            )}
             {submitEntries.length > 0 && (
               <Button
                 variant="outline"

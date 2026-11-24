@@ -37,6 +37,8 @@ internal sealed class CalendarWorkingHours
         return total;
     }
 
-    internal decimal On(DateOnly date) =>
-        holidays.Contains(date) ? 0 : dailyHours.GetValueOrDefault(date.DayOfWeek);
+    internal bool IsWorkingDay(DateOnly date) =>
+        dailyHours.ContainsKey(date.DayOfWeek) && !holidays.Contains(date);
+
+    internal decimal On(DateOnly date) => IsWorkingDay(date) ? dailyHours[date.DayOfWeek] : 0;
 }

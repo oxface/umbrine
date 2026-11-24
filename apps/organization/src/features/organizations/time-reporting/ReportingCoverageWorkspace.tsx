@@ -2,16 +2,18 @@ import { useTranslation } from '@umbrine/i18n';
 import { ProjectReviewOverview } from '@umbrine/time-reporting-work';
 import { RecordTabs } from '@umbrine/ui/components/record-tabs';
 import { AbsenceReconciliationPanel } from './AbsenceReconciliationPanel';
-import { ReportingCoveragePanel } from './ReportingCoveragePanel';
+import { ReportingCoveragePanel, type PeopleCoverageLocation } from './ReportingCoveragePanel';
 import { ReviewOversightPanel } from './ReviewOversightPanel';
 
 export function ReportingCoverageWorkspace({
   organizationSlug,
   canClose,
+  peopleCoverage,
   canApproveAbsence,
 }: {
   organizationSlug: string;
   canClose: boolean;
+  peopleCoverage?: PeopleCoverageLocation;
   canApproveAbsence: boolean;
 }) {
   const { t } = useTranslation('timeReporting');
@@ -19,6 +21,7 @@ export function ReportingCoverageWorkspace({
   return (
     <RecordTabs
       label={t(($) => $.coverage)}
+      defaultValue={peopleCoverage ? 'people' : undefined}
       items={[
         {
           value: 'projects',
@@ -31,7 +34,11 @@ export function ReportingCoverageWorkspace({
           value: 'people',
           label: t(($) => $.peopleCoverageTab),
           content: (
-            <ReportingCoveragePanel organizationSlug={organizationSlug} canClose={canClose} />
+            <ReportingCoveragePanel
+              organizationSlug={organizationSlug}
+              canClose={canClose}
+              initial={peopleCoverage}
+            />
           ),
         },
         {

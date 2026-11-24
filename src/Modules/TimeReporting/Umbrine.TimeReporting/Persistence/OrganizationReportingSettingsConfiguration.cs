@@ -21,5 +21,16 @@ internal sealed class OrganizationReportingSettingsConfiguration
                     JsonSerializer.Deserialize<ReportingPolicy>(json, (JsonSerializerOptions?)null)!
             )
             .HasColumnType("jsonb");
+        builder
+            .Property(settings => settings.DeadlineRevisions)
+            .HasConversion(
+                rules => JsonSerializer.Serialize(rules, (JsonSerializerOptions?)null),
+                json =>
+                    JsonSerializer.Deserialize<ReportingDeadlineRevision[]>(
+                        json,
+                        (JsonSerializerOptions?)null
+                    )
+            )
+            .HasColumnType("jsonb");
     }
 }

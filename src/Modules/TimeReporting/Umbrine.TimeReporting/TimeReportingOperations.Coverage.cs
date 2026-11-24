@@ -82,10 +82,10 @@ internal sealed partial class TimeReportingOperations
         var range = ReportingDateRange.For(period, anchorDate ?? today);
         var settings = await ReadReportingSettingsAsync(cancellationToken);
         var deadline = ReportingDeadlineSchedule.For(
-            settings.Deadlines,
+            settings.DeadlinesFor(period, range),
             period,
             range,
-            calendar.TimeZoneId
+            calendar
         );
 
         return new(period, range, calendar, settings, today, now, deadline);
@@ -213,10 +213,10 @@ internal sealed partial class TimeReportingOperations
             : null;
         var absenceHorizonAtCutoff = cutoff is { } asOf
             ? ReportingDeadlineSchedule.SicknessHorizon(
-                checkpoint.Settings.Deadlines,
+                checkpoint.Settings.DeadlinesFor,
                 TodayIn(checkpoint.Calendar, asOf),
                 asOf,
-                checkpoint.Calendar.TimeZoneId
+                checkpoint.Calendar
             )
             : checkpoint.Today;
 
