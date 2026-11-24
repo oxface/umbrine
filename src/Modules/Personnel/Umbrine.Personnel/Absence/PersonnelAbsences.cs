@@ -16,7 +16,7 @@ internal sealed partial class PersonnelAbsences(
     IOrganizationAccess organizations,
     IActorContextAccessor actors,
     TimeProvider clock,
-    IEnumerable<ILeaveReportingSink> leaveReporting
+    IEnumerable<IAbsenceReportingSink> reporting
 ) : IPersonnelAbsences, ILeaveInbox
 {
     private Guid UserId =>
@@ -176,21 +176,19 @@ internal sealed partial class PersonnelAbsences(
             throw new PersonnelConflictException();
         }
 
-        if (row.Kind == AbsenceKind.Leave)
-        {
-            var entry = new LeaveReportingChange(
-                row.Id,
-                row.PersonId,
-                row.Status,
-                row.Period.StartOn,
-                row.Period.EndOn!.Value,
-                row.Period.Hours,
-                row.IsPaid,
-                row.Version
+        foreach (var sink in reporting)
+            await sink.RecordAsync(
+                new(
+                    row.Id,
+                    row.PersonId,
+                    row.Kind,
+                    row.Status,
+                    detail.Period,
+                    row.IsPaid,
+                    row.Version
+                ),
+                cancellationToken
             );
-            foreach (var sink in leaveReporting)
-                await sink.RecordAsync(entry, cancellationToken);
-        }
 
         return detail;
     }

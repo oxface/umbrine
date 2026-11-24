@@ -18,6 +18,17 @@ internal sealed class ReportingMonthClosureConfiguration
             closure.MonthStart,
         });
         builder
+            .Property(closure => closure.AbsenceBasis)
+            .HasConversion(
+                basis => JsonSerializer.Serialize(basis, (JsonSerializerOptions?)null),
+                json =>
+                    JsonSerializer.Deserialize<ClosedAbsenceBasis>(
+                        json,
+                        (JsonSerializerOptions?)null
+                    )
+            )
+            .HasColumnType("jsonb");
+        builder
             .Property(closure => closure.Absences)
             .HasConversion(
                 entries => JsonSerializer.Serialize(entries, (JsonSerializerOptions?)null),

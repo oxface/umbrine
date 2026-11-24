@@ -65,3 +65,29 @@ export function closeReportingMonth(
     },
   );
 }
+
+export type AbsenceProposal = components['schemas']['AbsenceReconciliationProposal'];
+export type AbsenceProposalStatus = components['schemas']['AbsenceReconciliationStatus'];
+
+export const absenceReconciliationApi = {
+  list: (
+    organizationSlug: string,
+    status: AbsenceProposalStatus | undefined,
+    index: number,
+    size: number,
+  ) =>
+    client.GET('/api/organizations/{organizationSlug}/time-reporting/absence-adjustments', {
+      params: {
+        ...parameters(organizationSlug),
+        query: { status, PageIndex: index, PageSize: size },
+      },
+    }),
+  approve: (organizationSlug: string, proposal: AbsenceProposal) =>
+    client.POST(
+      '/api/organizations/{organizationSlug}/time-reporting/absence-adjustments/{proposalId}/approve',
+      {
+        params: { path: { organizationSlug, proposalId: proposal.id } },
+        body: { expectedVersion: proposal.version },
+      },
+    ),
+};

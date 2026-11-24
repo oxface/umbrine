@@ -168,6 +168,7 @@ export default {
     'Use the arrows to change order. The identifying field stays visible.',
   'sheet.close': 'Close',
   'permission.time-reporting.coverage.view': 'View reporting coverage',
+  'permission.time-reporting.absence-adjustments.approve': 'Approve absence reporting adjustments',
   'permission.time-reporting.months.close': 'Close reporting months',
   'permission.time-reporting.settings.manage': 'Manage time reporting settings',
   'permission.projects.catalogue.manage': 'Manage customer accounts and projects',

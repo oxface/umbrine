@@ -6,17 +6,17 @@ using Umbrine.TimeReporting.Persistence;
 
 namespace Umbrine.Server.Endpoints.Personnel;
 
-internal sealed class LeaveReportingBridge(
+internal sealed class AbsenceReportingBridge(
     PersonnelDbContext personnel,
-    LeaveReportingWriter reporting
-) : ILeaveReportingSink
+    AbsenceReportingWriter reporting
+) : IAbsenceReportingSink
 {
-    public Task RecordAsync(LeaveReportingChange change, CancellationToken cancellationToken)
+    public Task RecordAsync(ReportableAbsence change, CancellationToken cancellationToken)
     {
         var transaction =
             personnel.Database.CurrentTransaction
             ?? throw new InvalidOperationException(
-                "The leave operation requires a Personnel transaction."
+                "The absence operation requires a Personnel transaction."
             );
 
         return reporting.RecordAsync(change, transaction.GetDbTransaction(), cancellationToken);

@@ -1,15 +1,18 @@
 import { useTranslation } from '@umbrine/i18n';
 import { ProjectReviewOverview } from '@umbrine/time-reporting-work';
 import { RecordTabs } from '@umbrine/ui/components/record-tabs';
+import { AbsenceReconciliationPanel } from './AbsenceReconciliationPanel';
 import { ReportingCoveragePanel } from './ReportingCoveragePanel';
 import { ReviewOversightPanel } from './ReviewOversightPanel';
 
 export function ReportingCoverageWorkspace({
   organizationSlug,
   canClose,
+  canApproveAbsence,
 }: {
   organizationSlug: string;
   canClose: boolean;
+  canApproveAbsence: boolean;
 }) {
   const { t } = useTranslation('timeReporting');
 
@@ -29,6 +32,16 @@ export function ReportingCoverageWorkspace({
           label: t(($) => $.peopleCoverageTab),
           content: (
             <ReportingCoveragePanel organizationSlug={organizationSlug} canClose={canClose} />
+          ),
+        },
+        {
+          value: 'absence-adjustments',
+          label: t(($) => $.absenceAdjustments),
+          content: (
+            <AbsenceReconciliationPanel
+              organizationSlug={organizationSlug}
+              canApprove={canApproveAbsence}
+            />
           ),
         },
         {

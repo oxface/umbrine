@@ -10,9 +10,13 @@ export const entryStatuses = {
   sourceAccepted: 5,
   leavePending: 6,
   leaveRejected: 7,
+  absenceAdjustmentPending: 8,
+  absenceAdjustmentApplied: 9,
 } as const;
 
-const absenceCategoryLabels: Partial<Record<number, 'paidLeave' | 'unpaidLeave' | 'sickness'>> = {
+export const absenceCategoryLabels: Partial<
+  Record<number, 'paidLeave' | 'unpaidLeave' | 'sickness'>
+> = {
   1: 'paidLeave',
   2: 'unpaidLeave',
   3: 'sickness',
@@ -31,6 +35,14 @@ const statuses: Partial<
   [entryStatuses.returned]: { label: 'returned', variant: 'destructive' },
   [entryStatuses.sourceAccepted]: { label: 'sourceAccepted', variant: 'secondary' },
   [entryStatuses.leavePending]: { label: 'leavePending', variant: 'outline' },
+  [entryStatuses.absenceAdjustmentPending]: {
+    label: 'absenceAdjustmentPending',
+    variant: 'outline',
+  },
+  [entryStatuses.absenceAdjustmentApplied]: {
+    label: 'absenceAdjustmentApplied',
+    variant: 'default',
+  },
   [entryStatuses.leaveRejected]: { label: 'leaveRejected', variant: 'destructive' },
 };
 

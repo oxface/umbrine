@@ -67,7 +67,24 @@ internal sealed partial class TimeReportingOperations
             absences.PeopleWithUnmappedAbsence.Contains(personId)
         );
         var report = RestorePeriod(personId, period, rows);
-        var facts = ClosureFacts(coverage, pendingOvertime.Contains(personId));
+        var pendingCorrections = await ReadPeopleWithPendingAbsenceAdjustmentsAsync(
+            [personId],
+            month,
+            cancellationToken
+        );
+        var facts = ClosureFacts(
+            coverage,
+            pendingOvertime.Contains(personId),
+            pendingCorrections.Contains(personId)
+        );
+        var basis = ClosedAbsenceBasis.Capture(
+            month,
+            capacity,
+            await absenceReporting.ReadDestinationsAsync(
+                checkpoint.Settings.Policy,
+                cancellationToken
+            )
+        );
         ReportingMonthClosure closing;
         try
         {
@@ -76,7 +93,8 @@ internal sealed partial class TimeReportingOperations
                 facts,
                 absences.Entries,
                 request.CountPendingLeave,
-                CurrentActor()
+                CurrentActor(),
+                basis
             );
         }
         catch (InvalidOperationException)
@@ -90,16 +108,10 @@ internal sealed partial class TimeReportingOperations
         return closing.ToClosing();
     }
 
-    // Hold this lock before reading closure state and until all reporting writes have committed.
-    // The person-wide boundary also serializes overtime reservations across month boundaries.
-    private Task<int> LockPersonReportingAsync(Guid personId, CancellationToken cancellationToken)
-    {
-        var key = $"time-reporting:{db.OrganizationId:D}:{personId:D}";
-        return db.Database.ExecuteSqlInterpolatedAsync(
-            $"SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))",
-            cancellationToken
-        );
-    }
+    private Task<int> LockPersonReportingAsync(
+        Guid personId,
+        CancellationToken cancellationToken
+    ) => ReportingPersonLock.AcquireAsync(db, personId, cancellationToken);
 
     private async Task LockOpenMonthAsync(
         Guid personId,
@@ -175,12 +187,13 @@ internal sealed partial class TimeReportingOperations
 
     private static MonthlyClosureFacts ClosureFacts(
         ReportingCoverage coverage,
-        bool hasPendingOvertime
+        bool hasPendingOvertime,
+        bool hasPendingAbsenceAdjustments
     ) =>
         new(
             coverage.ExpectedHours,
             coverage.AcceptedAbsenceHours,
-            otherRequiredReviewsComplete: true,
+            otherRequiredReviewsComplete: !hasPendingAbsenceAdjustments,
             requiredOvertimeDecisionsComplete: !hasPendingOvertime,
             coverage.PendingLeaveHours,
             coverage.HasUnmappedAbsence

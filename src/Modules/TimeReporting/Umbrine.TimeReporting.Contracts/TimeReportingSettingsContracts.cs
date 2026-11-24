@@ -3,6 +3,7 @@ namespace Umbrine.TimeReporting.Contracts;
 public static class TimeReportingPermissions
 {
     public const string ViewCoverage = "time-reporting.coverage.view";
+    public const string ApproveAbsenceAdjustments = "time-reporting.absence-adjustments.approve";
     public const string CloseMonths = "time-reporting.months.close";
     public const string ManageSettings = "time-reporting.settings.manage";
 }

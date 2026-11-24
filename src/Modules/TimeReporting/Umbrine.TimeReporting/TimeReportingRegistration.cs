@@ -25,7 +25,13 @@ public static class TimeReportingRegistration
         services.AddSingleton(
             new BusinessPermissionDefinition(TimeReportingPermissions.CloseMonths)
         );
+        services.AddSingleton(
+            new BusinessPermissionDefinition(TimeReportingPermissions.ApproveAbsenceAdjustments)
+        );
         services.AddScoped<TimeReportingOperations>();
+        services.AddScoped<IAbsenceReconciliation>(provider =>
+            provider.GetRequiredService<TimeReportingOperations>()
+        );
         services.AddScoped<ITimeReporting>(provider =>
             provider.GetRequiredService<TimeReportingOperations>()
         );
@@ -37,7 +43,7 @@ public static class TimeReportingRegistration
         );
         services.AddScoped<ITimeReportingSettings, ReportingSettingsOperations>();
         services.AddScoped<AbsenceReporting>();
-        services.AddScoped<LeaveReportingWriter>();
+        services.AddScoped<AbsenceReportingWriter>();
         return services;
     }
 

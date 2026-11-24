@@ -19,7 +19,7 @@ internal sealed partial class TimeReportingOperations(
     IAbsenceReportingSource absenceSource,
     IActorContextAccessor actors,
     TimeProvider clock
-) : ITimeReporting, ITimeReportingCoverage, IReportingMonthClosure
+) : ITimeReporting, ITimeReportingCoverage, IReportingMonthClosure, IAbsenceReconciliation
 {
     private Guid UserId =>
         actors.Current.RequireIdentifiedActor() is { Kind: ActorKind.Human } actor
@@ -72,9 +72,25 @@ internal sealed partial class TimeReportingOperations(
                     .ToArray(),
                 new HashSet<Guid>()
             );
+        var adjustments = await db
+            .AbsenceReconciliations.AsNoTracking()
+            .Where(proposal =>
+                proposal.PersonId == person.Id
+                && proposal.ReportingMonth == period.FirstDate
+                && (
+                    proposal.Status == AbsenceReconciliationStatus.Pending
+                    || proposal.Status == AbsenceReconciliationStatus.Applied
+                )
+            )
+            .ToArrayAsync(cancellationToken);
         var combined = entries
             .Select(entry => ToOwnEntry(entry) with { IsInClosedMonth = closing is not null })
             .Concat(absence.Entries)
+            .Concat(
+                adjustments.SelectMany(item =>
+                    item.ToEntries(person.DisplayName, closing is not null)
+                )
+            )
             .OrderBy(entry => entry.WorkDate)
             .ThenBy(entry => entry.Id)
             .ToArray();

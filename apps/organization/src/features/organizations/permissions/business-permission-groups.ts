@@ -33,6 +33,7 @@ const groupLabels = [
   ['personnel.probation', 'permissionGroup.probation'],
   ['projects.assignments', 'permissionGroup.projectAssignments'],
   ['projects.catalogue', 'permissionGroup.projectCatalogue'],
+  ['time-reporting.absence-adjustments', 'permissionGroup.timeReportingCoverage'],
   ['time-reporting.coverage', 'permissionGroup.timeReportingCoverage'],
   ['time-reporting.months', 'permissionGroup.timeReportingCoverage'],
   ['time-reporting.settings', 'permissionGroup.timeReportingSettings'],

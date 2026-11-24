@@ -109,7 +109,9 @@ export function TimeEntryList({
                       ? Number(row.original.hours) < 0
                         ? 'reallocationOut'
                         : 'reallocationIn'
-                      : 'hoursAdjustment'
+                      : row.original.absenceSource
+                        ? 'absenceAdjustment'
+                        : 'hoursAdjustment'
                   ],
               )}
             </Badge>
@@ -162,7 +164,7 @@ export function TimeEntryList({
       table={table}
       label={t(($) => $[showPerson ? 'reviewList' : 'entryList'])}
       identityColumn="projectName"
-      recordLabel={(entry) => entry.projectName}
+      recordLabel={(entry) => entry.projectName || t(($) => $.absenceAdjustmentNeedsMapping)}
       onOpenRecord={onOpen}
       compact
       footer={footer}

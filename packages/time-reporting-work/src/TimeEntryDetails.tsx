@@ -34,19 +34,27 @@ export function TimeEntryDetails({
           <>
             <dt className="text-muted-foreground">{t(($) => $.month)}</dt>
             <dd className="m-0">{formatReportingMonth(locale, entry.adjustment.reportingMonth)}</dd>
-            <dt className="text-muted-foreground">{t(($) => $.adjustmentReason)}</dt>
-            <dd className="m-0 wrap-break-word whitespace-pre-wrap">{entry.adjustment.reason}</dd>
+            {entry.adjustment.reason && (
+              <>
+                <dt className="text-muted-foreground">{t(($) => $.adjustmentReason)}</dt>
+                <dd className="m-0 wrap-break-word whitespace-pre-wrap">
+                  {entry.adjustment.reason}
+                </dd>
+              </>
+            )}
           </>
         )}
         <dt className="text-muted-foreground">{t(($) => $.project)}</dt>
-        <dd className="m-0 wrap-break-word">{entry.projectName}</dd>
+        <dd className="m-0 wrap-break-word">
+          {entry.projectName || t(($) => $.absenceAdjustmentNeedsMapping)}
+        </dd>
         <dt className="text-muted-foreground">{t(($) => $.article)}</dt>
-        <dd className="m-0 wrap-break-word">{entry.articleName}</dd>
+        <dd className="m-0 wrap-break-word">{entry.articleName || '—'}</dd>
         <dt className="text-muted-foreground">
           {t(
             ($) =>
               $[
-                entry.reallocation
+                entry.reallocation || (entry.adjustment && absence)
                   ? 'reallocationChange'
                   : entry.adjustment
                     ? 'adjustmentHours'
@@ -87,7 +95,9 @@ export function TimeEntryDetails({
       </dl>
       {absence ? (
         <p className="m-0 border-t border-border pt-3 text-sm text-muted-foreground">
-          {t(($) => $.absenceFromPersonnel)}
+          {t(
+            ($) => $[entry.adjustment ? 'absenceAdjustmentFromPersonnel' : 'absenceFromPersonnel'],
+          )}
         </p>
       ) : (
         <TimeEntryHistory entry={entry} />
