@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Diagnostics;
+using Umbrine.Inference.Allowance;
 using Umbrine.Server.Http;
 using Umbrine.TimeReporting;
 using Umbrine.TimeReporting.Contracts;
@@ -36,6 +37,7 @@ internal static partial class TimeReportingEndpoints
         MapOvertime(time.MapGroup("/overtime"), writes.MapGroup("/overtime"));
         MapSettings(time, writes);
         var months = writes.MapGroup("/months/{month}");
+        MapDrafting(time.MapGroup("/months/{month}/assistant"), months.MapGroup("/assistant"));
         MapOwnWrites(months);
         MapAdjustments(months);
         MapReviewWrites(writes.MapGroup("/reviews"));
@@ -246,6 +248,12 @@ internal static partial class TimeReportingEndpoints
                 OvertimeNotFoundException => (404, "time-reporting.overtime.not-found"),
                 OvertimeConflictException => (409, "time-reporting.overtime.conflict"),
                 TimeEntryConflictException => (409, "time-reporting.entry.conflict"),
+                TimeEntryDraftConflictException => (409, "time-reporting.assistant.conflict"),
+                TimeEntryDraftUnavailableException => (503, "inference.failed"),
+                InferenceAllowanceException failure => (
+                    failure.Code == "inference.input-too-large" ? 422 : 429,
+                    failure.Code
+                ),
                 ReportingMonthClosedException => (409, "time-reporting.month.closed"),
                 ReportingMonthNotReadyException => (409, "time-reporting.month.not-ready"),
                 ReportingPersonNotFoundException => (404, "time-reporting.person.not-found"),

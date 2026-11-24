@@ -23,6 +23,8 @@ internal sealed class DeterministicHiringClient : IHiringChatClientFactory
         )
         {
             cancellationToken.ThrowIfCancellationRequested();
+            if (TimeEntryDraftFixtureResponses.IsTimeEntryDraft(messages))
+                return Task.FromResult(TimeEntryDraftFixtureResponses.Respond(messages));
             if (PlanningDraftFixtureResponses.IsPlanning(messages))
                 return Task.FromResult(PlanningDraftFixtureResponses.Respond(messages));
             if (PerformanceReviewFixtureResponses.IsReview(messages))

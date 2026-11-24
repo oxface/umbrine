@@ -94,6 +94,21 @@ entry's latest submission supplies its waiting time. Projects with pending work 
 reviewer appear first, followed by the oldest pending work. Issue filters and pagination leave the
 organization totals visible.
 
+## AI-assisted drafting
+
+In **Employee → Time reporting → My time**, **Draft time with AI** opens the current month's
+private assistant. The Time Reporting module uses a native typed Microsoft Agent Framework
+session and the standard inference allowance. The module stores the session and the visible
+conversation under the organization, author and linked Personnel record. The PostgreSQL
+`json` column preserves metadata order for native session restoration. The assistant sends only the
+employee's instructions, the reporting dates and the project/article choices for their own
+dated assignments. Changes to that context invalidate the saved proposal and clear it from view.
+
+Generation and refinement save conversation state. **Apply proposal** rechecks attribution and
+the open month, then saves only selected suggestions as ordinary drafts in a single transaction.
+The employee can edit each draft and submit it through the usual project review. Future-dated
+suggestions are provisional when applied before their work date. This implements TIM-02.
+
 ## Actual overtime
 
 Project catalogue maintainers designate the overtime approver under **Projects → Project → Time

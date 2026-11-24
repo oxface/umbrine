@@ -91,6 +91,39 @@ namespace Umbrine.TimeReporting.Persistence.Migrations
                         .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
                 });
 
+            modelBuilder.Entity("Umbrine.TimeReporting.Drafting.TimeEntryDraftThread", b =>
+                {
+                    b.Property<Guid>("OrganizationId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PersonId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("MonthStart")
+                        .HasColumnType("date");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasColumnType("json");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.HasKey("OrganizationId", "OwnerId", "PersonId", "MonthStart");
+
+                    b.ToTable("draft_assistants", "time_reporting");
+
+                    b
+                        .HasAnnotation("Gloaming:TenantContextMember", "Umbrine.TimeReporting.Persistence.TimeReportingDbContext, Umbrine.TimeReporting, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null|Property|OrganizationId")
+                        .HasAnnotation("Gloaming:TenantOwnershipFilter", "OrganizationScope")
+                        .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
+                });
+
             modelBuilder.Entity("Umbrine.TimeReporting.LeaveReportingEntry", b =>
                 {
                     b.Property<Guid>("OrganizationId")

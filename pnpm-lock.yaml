@@ -259,6 +259,9 @@ importers:
       '@umbrine/app-shell':
         specifier: workspace:*
         version: link:../../packages/app-shell
+      '@umbrine/assistant':
+        specifier: workspace:*
+        version: link:../../packages/assistant
       '@umbrine/auth':
         specifier: workspace:*
         version: link:../../packages/auth

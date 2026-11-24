@@ -1,6 +1,7 @@
 using Gloaming.Persistence.EntityFrameworkCore;
 using Gloaming.Tenancy;
 using Microsoft.EntityFrameworkCore;
+using Umbrine.TimeReporting.Drafting;
 
 namespace Umbrine.TimeReporting.Persistence;
 
@@ -12,6 +13,7 @@ public sealed class TimeReportingDbContext(
     internal const string Schema = "time_reporting";
     internal Guid OrganizationId => Guid.Parse(tenants.Current.RequireTenant().Value);
 
+    internal DbSet<TimeEntryDraftThread> DraftAssistants => Set<TimeEntryDraftThread>();
     internal DbSet<TimeEntryRecord> Entries => Set<TimeEntryRecord>();
     internal DbSet<LeaveReportingEntry> LeaveEntries => Set<LeaveReportingEntry>();
     internal DbSet<OrganizationReportingSettings> Settings => Set<OrganizationReportingSettings>();
@@ -22,6 +24,14 @@ public sealed class TimeReportingDbContext(
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Schema);
+        modelBuilder.ApplyConfiguration(new TimeEntryDraftThreadConfiguration());
+        modelBuilder
+            .Entity<TimeEntryDraftThread>()
+            .HasTenantOwnership(
+                row => row.OrganizationId,
+                () => OrganizationId,
+                "OrganizationScope"
+            );
         modelBuilder.ApplyConfiguration(new TimeEntryConfiguration());
         modelBuilder.ApplyConfiguration(new LeaveReportingEntryConfiguration());
         modelBuilder.ApplyConfiguration(new TimeEntryHistoryConfiguration());

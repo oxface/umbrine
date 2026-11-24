@@ -53,7 +53,14 @@ Suggested default values or templates when creating a project are a possible set
 
 AI-assisted time-entry drafting from employee notes is required for the [first deployed release](../release-scope.md#required-ai-workflows). Prepare editable entries with proposed work dates, durations, projects and reporting articles. The employee verifies and edits the draft, then explicitly submits it through the [normal reporting process](#submission-and-review).
 
-Drafting follows the existing [project/article attribution and assigned-project visibility rules](#project-and-article-attribution), with each project's own articles. The [shared AI rules](../platform/02-ai-assistance.md) govern permitted context and human adoption; ordinary review, overtime and closed-period rules apply to the resulting entries.
+The employee drafts additional entries for the selected open reporting month. The assistant uses
+the employee's notes and their dated project assignments with each project's own reporting
+articles. It asks for missing or ambiguous details. The employee can reopen their private
+conversation, refine a proposal, and select which entries to save as drafts. Changes to eligible
+assignments or articles require a fresh proposal. Notes and proposal history stay private when
+the employee submits a draft for review. The [shared AI rules](../platform/02-ai-assistance.md)
+govern source access and human adoption. Manual draft entry remains available during inference
+outages, and all adopted entries use the regular review, overtime and closed-period rules.
 
 ## Submission and review
 

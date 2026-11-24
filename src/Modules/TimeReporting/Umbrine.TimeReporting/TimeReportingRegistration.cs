@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Umbrine.Access.Contracts;
 using Umbrine.TimeReporting.Contracts;
+using Umbrine.TimeReporting.Drafting;
 using Umbrine.TimeReporting.Persistence;
 
 namespace Umbrine.TimeReporting;
@@ -41,6 +42,7 @@ public static class TimeReportingRegistration
         services.AddScoped<IReportingMonthClosure>(provider =>
             provider.GetRequiredService<TimeReportingOperations>()
         );
+        services.AddScoped<ITimeEntryDrafting, TimeEntryDrafting>();
         services.AddScoped<ITimeReportingSettings, ReportingSettingsOperations>();
         services.AddScoped<AbsenceReporting>();
         services.AddScoped<AbsenceReportingWriter>();

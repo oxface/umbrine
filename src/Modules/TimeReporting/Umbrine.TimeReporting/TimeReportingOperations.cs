@@ -21,7 +21,7 @@ internal sealed partial class TimeReportingOperations(
     TimeProvider clock
 ) : ITimeReporting, ITimeReportingCoverage, IReportingMonthClosure, IAbsenceReconciliation
 {
-    private Guid UserId =>
+    internal Guid UserId =>
         actors.Current.RequireIdentifiedActor() is { Kind: ActorKind.Human } actor
         && Guid.TryParseExact(actor.Id!.Value, "D", out var id)
             ? id
@@ -130,13 +130,15 @@ internal sealed partial class TimeReportingOperations(
             .ToArray();
     }
 
-    private async Task<PersonnelDirectoryEntry> GetLinkedPersonAsync(
+    /// <summary>Requires the current actor's linked reporting identity.</summary>
+    internal async Task<PersonnelDirectoryEntry> GetLinkedPersonAsync(
         CancellationToken cancellationToken
     ) =>
         await personnel.FindByUserAsync(UserId, cancellationToken)
         ?? throw new TimeReportingLinkRequiredException();
 
-    private async Task<DateOnly> GetTodayAsync(CancellationToken cancellationToken) =>
+    /// <summary>Gets the current date in the organization's business time zone.</summary>
+    internal async Task<DateOnly> GetTodayAsync(CancellationToken cancellationToken) =>
         TodayIn(await organizations.GetWorkingCalendarAsync(cancellationToken), clock.GetUtcNow());
 
     private async Task<OrganizationReportingSettings> ReadReportingSettingsAsync(
@@ -152,7 +154,7 @@ internal sealed partial class TimeReportingOperations(
 
     private ReportingActor CurrentActor() => new(UserId, clock.GetUtcNow());
 
-    private static ReportingMonth ReadMonth(DateOnly month)
+    internal static ReportingMonth ReadMonth(DateOnly month)
     {
         if (month.Day != 1)
             throw new TimeReportingValidationException("time-reporting.month.invalid");

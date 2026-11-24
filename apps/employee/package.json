@@ -16,6 +16,7 @@
     "@tanstack/react-table": "9.3.1",
     "@umbrine/api-client": "workspace:*",
     "@umbrine/app-shell": "workspace:*",
+    "@umbrine/assistant": "workspace:*",
     "@umbrine/auth": "workspace:*",
     "@umbrine/growth-objective-work": "workspace:*",
     "@umbrine/i18n": "workspace:*",

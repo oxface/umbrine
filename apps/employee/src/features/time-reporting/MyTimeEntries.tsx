@@ -12,7 +12,7 @@ import {
   type TimeEntry,
 } from '@umbrine/time-reporting-work';
 import { useEffect, useState } from 'react';
-import { PlusIcon } from 'lucide-react';
+import { PlusIcon, SparklesIcon } from 'lucide-react';
 import { formatNumber, useLocale, useTranslation } from '@umbrine/i18n';
 import { Button } from '@umbrine/ui/components/button';
 import { Card, CardContent, CardHeader } from '@umbrine/ui/components/card';
@@ -26,6 +26,7 @@ import { useUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
 import { HoursReallocationEditor } from './HoursReallocationEditor';
 import { HoursAdjustmentEditor } from './HoursAdjustmentEditor';
 import { TimeEntryEditor } from './TimeEntryEditor';
+import { TimeEntryDraftAssistant } from './drafting/TimeEntryDraftAssistant';
 import { MyReportingCoverage } from './MyReportingCoverage';
 
 export function MyTimeEntries({
@@ -39,12 +40,12 @@ export function MyTimeEntries({
 }) {
   const { t } = useTranslation('timeReporting');
   const locale = useLocale();
-  const [panel, setPanel] = useState<'new' | TimeEntry | null>(null);
+  const [panel, setPanel] = useState<'new' | 'assistant' | TimeEntry | null>(null);
   const [addingCorrection, setAddingCorrection] = useState<'hours' | 'reallocation'>();
   const [savedAdjustmentMonth, setSavedAdjustmentMonth] = useState<string>();
   const [selected, setSelected] = useState(new Set<string>());
   const [outcome, setOutcome] = useState<
-    'saved' | 'discardSucceeded' | 'submitSucceeded' | 'confirmSucceeded'
+    'saved' | 'assistantDraftsSaved' | 'discardSucceeded' | 'submitSucceeded' | 'confirmSucceeded'
   >();
   const filters = useTimeEntryFilters({ organizationSlug, period, own: true });
   const selectionMutation = useChangeEntrySelection(organizationSlug, period.month);
@@ -114,7 +115,7 @@ export function MyTimeEntries({
     );
   }
 
-  const entry = panel && panel !== 'new' ? panel : undefined;
+  const entry = panel && typeof panel !== 'string' ? panel : undefined;
   const entryMonth =
     entry && (entry.adjustment?.reportingMonth ?? reportingMonthFor(entry.workDate));
   const outsideMonth = entryMonth !== undefined && entryMonth !== period.month;
@@ -204,16 +205,29 @@ export function MyTimeEntries({
               </Button>
             )}
             {!period.closing && (
-              <Button
-                disabled={selectionMutation.isPending}
-                onClick={() => {
-                  setOutcome(undefined);
-                  setPanel('new');
-                }}
-              >
-                <PlusIcon aria-hidden="true" />
-                {t(($) => $.newEntry)}
-              </Button>
+              <>
+                <Button
+                  variant="outline"
+                  disabled={selectionMutation.isPending}
+                  onClick={() => {
+                    setOutcome(undefined);
+                    setPanel('assistant');
+                  }}
+                >
+                  <SparklesIcon aria-hidden="true" />
+                  {t(($) => $.draftTimeWithAi)}
+                </Button>
+                <Button
+                  disabled={selectionMutation.isPending}
+                  onClick={() => {
+                    setOutcome(undefined);
+                    setPanel('new');
+                  }}
+                >
+                  <PlusIcon aria-hidden="true" />
+                  {t(($) => $.newEntry)}
+                </Button>
+              </>
             )}
           </div>
         </CollectionToolbar>
@@ -304,7 +318,18 @@ export function MyTimeEntries({
             </>
           )}
         </QueryContent>
-        {panel && canEdit && !adjustmentEntry && !reallocationSource && (
+        {panel === 'assistant' && !period.closing && (
+          <TimeEntryDraftAssistant
+            organizationSlug={organizationSlug}
+            month={period.month}
+            onClose={() => setPanel(null)}
+            onApplied={() => {
+              setPanel(null);
+              setOutcome('assistantDraftsSaved');
+            }}
+          />
+        )}
+        {panel && panel !== 'assistant' && canEdit && !adjustmentEntry && !reallocationSource && (
           <TimeEntryEditor
             organizationSlug={organizationSlug}
             period={period}

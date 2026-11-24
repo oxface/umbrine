@@ -2,6 +2,13 @@ export default {
   title: 'Time reporting',
   myTimeTab: 'My time',
   overtime: 'Overtime',
+  draftTimeWithAi: 'Draft time with AI',
+  assistantDraftInstructions:
+    'Describe the work, dates, and time spent. Select the suggestions you want to save as editable drafts.',
+  assistantDraftsSaved: 'Selected suggestions saved as drafts.',
+  assistantProposedEntries: 'Proposed time entries',
+  assistantDraftQuestions: 'Questions about your notes',
+  assistantProposalLoading: 'Opening your drafting conversation…',
   overtimeApprovals: 'Overtime approvals',
   overtimeRequests: 'Overtime requests',
   overtimeLoading: 'Loading overtime…',

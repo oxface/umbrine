@@ -344,6 +344,12 @@ export default {
   'projects.assignment.already-ended': 'An end date has already been recorded for this assignment.',
   'time-reporting.coverage.period-invalid': 'Choose a reporting week or month.',
   'time-reporting.coverage.issue-invalid': 'Choose an approval oversight filter.',
+  'time-reporting.assistant.conflict':
+    'The conversation or project assignments changed. Review the latest details and try again.',
+  'time-reporting.assistant.instruction-invalid':
+    'Enter work notes or feedback of up to 12,000 characters.',
+  'time-reporting.assistant.turn-limit': 'Start a new conversation to continue drafting.',
+  'time-reporting.assistant.selection-invalid': 'Select one or more available suggestions.',
   'time-reporting.overtime.not-found': 'This overtime request is no longer in your approval queue.',
   'time-reporting.overtime.conflict':
     'Overtime changed while you were working. Reload the latest details and try again.',
