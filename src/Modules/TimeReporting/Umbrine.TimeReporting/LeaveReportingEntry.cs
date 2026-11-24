@@ -6,14 +6,14 @@ internal sealed class LeaveReportingEntry
 {
     private LeaveReportingEntry() { }
 
-    internal LeaveReportingEntry(Guid organizationId, LeaveReportingChange source)
+    internal LeaveReportingEntry(Guid organizationId, ReportableAbsence source)
     {
         OrganizationId = organizationId;
         Id = source.Id;
         PersonId = source.PersonId;
-        StartsOn = source.StartsOn;
-        EndsOn = source.EndsOn;
-        RecordedHours = source.RecordedHours;
+        StartsOn = source.Period.StartOn;
+        EndsOn = source.Period.EndOn!.Value;
+        RecordedHours = source.Period.Hours;
         IsPaid = source.IsPaid;
         Apply(source);
     }
@@ -28,7 +28,7 @@ internal sealed class LeaveReportingEntry
     public bool IsPaid { get; private set; }
     public long Version { get; private set; }
 
-    internal void Apply(LeaveReportingChange source)
+    internal void Apply(ReportableAbsence source)
     {
         if (source.Version <= Version)
             return;

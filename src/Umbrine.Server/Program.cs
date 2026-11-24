@@ -45,7 +45,7 @@ builder.Services.AddHandbookHttp(customerConnection);
 builder.Services.AddGrowthHttp(customerConnection);
 builder.Services.AddProjectsHttp(customerConnection);
 builder.Services.AddTimeReportingHttp(customerConnection);
-builder.Services.AddScoped<ILeaveReportingSink, LeaveReportingBridge>();
+builder.Services.AddScoped<IAbsenceReportingSink, AbsenceReportingBridge>();
 builder.Services.AddExceptionHandler<RequestExceptionHandler>();
 builder.AddCustomerInference(customerConnection);
 

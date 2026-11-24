@@ -1,5 +1,3 @@
-using System.Buffers.Binary;
-using System.Security.Cryptography;
 using Microsoft.EntityFrameworkCore;
 using Umbrine.Access.Contracts;
 using Umbrine.Personnel.Contracts;
@@ -50,13 +48,7 @@ internal sealed class AbsenceReporting(
             var workingHours = new CalendarWorkingHours(calendar, policy.WeeklyHoursFor(person.Id));
             foreach (var absence in personAbsences)
             {
-                var category = absence.Kind switch
-                {
-                    AbsenceKind.Sickness => AbsenceReportingCategory.Sickness,
-                    AbsenceKind.Leave when absence.IsPaid => AbsenceReportingCategory.PaidLeave,
-                    AbsenceKind.Leave => AbsenceReportingCategory.UnpaidLeave,
-                    _ => throw new InvalidOperationException("Unsupported reporting absence kind."),
-                };
+                var category = CategoryOf(absence);
                 destinations.TryGetValue(category, out var attribution);
                 foreach (var (date, hours) in HoursWithin(absence, range, horizon, workingHours))
                 {
@@ -95,11 +87,61 @@ internal sealed class AbsenceReporting(
     )
     {
         var absences = await ListAsync([personId], range, cancellationToken);
-        return absences
+        var firstMonth = ReportingMonth.Containing(range.StartsOn).FirstDate;
+        var lastMonth = ReportingMonth.Containing(range.EndsOn).FirstDate;
+        var closures = await db
+            .MonthClosures.AsNoTracking()
+            .Where(row =>
+                row.PersonId == personId
+                && row.MonthStart >= firstMonth
+                && row.MonthStart <= lastMonth
+            )
+            .ToArrayAsync(cancellationToken);
+        var closedMonths = closures.Select(row => row.MonthStart).ToHashSet();
+        var openHours = absences
             .Where(absence => absence.Status is AbsenceStatus.Confirmed or AbsenceStatus.Reported)
             .SelectMany(absence => HoursWithin(absence, range, today, workingHours))
-            .Where(day => day.Date <= today)
+            .Where(day =>
+                day.Date <= today
+                && !closedMonths.Contains(ReportingMonth.Containing(day.Date).FirstDate)
+            )
             .Sum(day => day.Hours);
+        if (closures.Length == 0)
+            return openHours;
+
+        var decisions = (
+            await db
+                .AbsenceReconciliations.AsNoTracking()
+                .Where(row =>
+                    row.PersonId == personId
+                    && row.OriginalMonth >= firstMonth
+                    && row.OriginalMonth <= lastMonth
+                    && (
+                        row.Status == AbsenceReconciliationStatus.Applied
+                        || row.Status == AbsenceReconciliationStatus.Matched
+                    )
+                )
+                .ToArrayAsync(cancellationToken)
+        )
+            .GroupBy(row => (row.OriginalMonth, row.AbsenceId))
+            .ToDictionary(group => group.Key, group => group.MaxBy(row => row.SourceVersion)!);
+        var savedHours = closures.Sum(closure =>
+            closure
+                .Absences.Where(entry =>
+                    entry.Status == WorkEntryStatus.SourceAccepted
+                    && !decisions.ContainsKey((closure.MonthStart, entry.Source.AbsenceId))
+                    && CountsOn(entry.WorkDate)
+                )
+                .Sum(entry => entry.Hours)
+        );
+        var correctedHours = decisions
+            .Values.SelectMany(row => row.After)
+            .Where(day => CountsOn(day.WorkDate))
+            .Sum(day => day.Hours);
+        return openHours + savedHours + correctedHours;
+
+        bool CountsOn(DateOnly date) =>
+            date >= range.StartsOn && date <= range.EndsOn && date <= today;
     }
 
     private async Task<ReportableAbsence[]> ListAsync(
@@ -154,7 +196,15 @@ internal sealed class AbsenceReporting(
         }
     }
 
-    private async Task<Dictionary<AbsenceReportingCategory, WorkAttribution>> ReadDestinationsAsync(
+    internal Task<Dictionary<AbsenceReportingCategory, WorkAttribution>> ReadDestinationsAsync(
+        ReportingPolicy policy,
+        CancellationToken cancellationToken
+    ) => ReadDestinationsAsync(projects, policy, cancellationToken);
+
+    internal static async Task<
+        Dictionary<AbsenceReportingCategory, WorkAttribution>
+    > ReadDestinationsAsync(
+        IProjectTimeReportingDirectory projects,
         ReportingPolicy policy,
         CancellationToken cancellationToken
     )
@@ -194,7 +244,7 @@ internal sealed class AbsenceReporting(
         bool isProvisional
     ) =>
         new(
-            EntryId(absence.Id, date),
+            ReportingEntryIdentity.For(absence.Id, date.DayNumber),
             person.Id,
             person.DisplayName,
             date,
@@ -216,13 +266,12 @@ internal sealed class AbsenceReporting(
             new(absence.Id, category, absence.IsPaid)
         );
 
-    private static Guid EntryId(Guid absenceId, DateOnly date)
-    {
-        // Each source/day has the same identity across reads, corrections, and retries.
-        Span<byte> bytes = stackalloc byte[20];
-        absenceId.TryWriteBytes(bytes);
-        BinaryPrimitives.WriteInt32LittleEndian(bytes[16..], date.DayNumber);
-
-        return new Guid(SHA256.HashData(bytes).AsSpan(0, 16));
-    }
+    internal static AbsenceReportingCategory CategoryOf(ReportableAbsence absence) =>
+        absence.Kind switch
+        {
+            AbsenceKind.Sickness => AbsenceReportingCategory.Sickness,
+            AbsenceKind.Leave when absence.IsPaid => AbsenceReportingCategory.PaidLeave,
+            AbsenceKind.Leave => AbsenceReportingCategory.UnpaidLeave,
+            _ => throw new InvalidOperationException("Unsupported reporting absence kind."),
+        };
 }

@@ -32,6 +32,7 @@ internal static partial class TimeReportingEndpoints
         MapReads(time);
         MapCoverage(time);
         MapMonthClosure(writes);
+        MapAbsenceReconciliation(time, writes);
         MapOvertime(time.MapGroup("/overtime"), writes.MapGroup("/overtime"));
         MapSettings(time, writes);
         var months = writes.MapGroup("/months/{month}");

@@ -106,12 +106,17 @@ internal sealed partial class TimeReportingOperations
         var firstMonth = ReportingMonth.Containing(range.StartsOn).FirstDate;
         var lastMonth = ReportingMonth.Containing(range.EndsOn).FirstDate;
         var cutoff = checkpoint.ElapsedCutoff;
+        var closedPeriods = await db
+            .MonthClosures.AsNoTracking()
+            .Where(row =>
+                row.MonthStart >= firstMonth
+                && row.MonthStart <= lastMonth
+                && personIds.Contains(row.PersonId)
+            )
+            .ToArrayAsync(cancellationToken);
         var closings =
             checkpoint.Kind == ReportingCoveragePeriod.Month
-                ? await db
-                    .MonthClosures.AsNoTracking()
-                    .Where(row => row.MonthStart == firstMonth && personIds.Contains(row.PersonId))
-                    .ToDictionaryAsync(row => row.PersonId, cancellationToken)
+                ? closedPeriods.ToDictionary(row => row.PersonId)
                 : [];
         var openPeople = people.Where(person => !closings.ContainsKey(person.Id)).ToArray();
         var openPersonIds = openPeople.Select(person => person.Id).ToArray();
@@ -124,6 +129,14 @@ internal sealed partial class TimeReportingOperations
         var pendingOvertime =
             includeReadiness && openPersonIds.Length > 0
                 ? await ReadPeopleWithPendingOvertimeAsync(openPersonIds, range, cancellationToken)
+                : [];
+        var pendingCorrections =
+            includeReadiness && openPersonIds.Length > 0
+                ? await ReadPeopleWithPendingAbsenceAdjustmentsAsync(
+                    openPersonIds,
+                    firstMonth,
+                    cancellationToken
+                )
                 : [];
         var workHours = await db
             .Entries.AsNoTracking()
@@ -168,7 +181,25 @@ internal sealed partial class TimeReportingOperations
             checkpoint.Settings,
             cancellationToken
         );
-        var byPerson = absence.Entries.ToLookup(entry => entry.PersonId);
+        var closedKeys = closedPeriods.Select(row => (row.PersonId, row.MonthStart)).ToHashSet();
+        var names = people.ToDictionary(person => person.Id, person => person.DisplayName);
+        var byPerson = absence
+            .Entries.Where(entry =>
+                !closedKeys.Contains(
+                    (entry.PersonId, ReportingMonth.Containing(entry.WorkDate).FirstDate)
+                )
+            )
+            .Concat(
+                checkpoint.Kind == ReportingCoveragePeriod.Week
+                    ? closedPeriods.SelectMany(row =>
+                        row.Absences.Where(entry =>
+                                entry.WorkDate >= range.StartsOn && entry.WorkDate <= range.EndsOn
+                            )
+                            .Select(entry => entry.ToEntry(row.PersonId, names[row.PersonId]))
+                    )
+                    : []
+            )
+            .ToLookup(entry => entry.PersonId);
         var acceptedAtCutoff = cutoff is { } cutoffTime
             ? await absenceSource.ListReportingPeriodsAtAsync(
                 absence
@@ -250,7 +281,13 @@ internal sealed partial class TimeReportingOperations
                             ReportingMonth.Containing(firstMonth),
                             monthEntries[person.Id].ToArray()
                         )
-                        .Assess(ClosureFacts(coverage, pendingOvertime.Contains(person.Id)));
+                        .Assess(
+                            ClosureFacts(
+                                coverage,
+                                pendingOvertime.Contains(person.Id),
+                                pendingCorrections.Contains(person.Id)
+                            )
+                        );
                 return new PersonReportingCoverage(
                     person.Id,
                     person.DisplayName,

@@ -1,5 +1,5 @@
 import type { components } from '../../../packages/api-client/src/generated/api';
-import { employeeOrigin } from '../environment';
+import { employeeOrigin, organizationOrigin } from '../environment';
 import { expect, newAppContext, test, type Page } from '../fixtures';
 import { register } from '../identity';
 import { expectNoHorizontalOverflow } from '../layout';
@@ -125,6 +125,8 @@ test('an employee requests leave and their colleague handles separate Inbox appr
       'projects.catalogue.manage',
       'time-reporting.settings.manage',
       'time-reporting.coverage.view',
+      'time-reporting.months.close',
+      'time-reporting.absence-adjustments.approve',
     ]) {
       await expect(
         await owner.request.put(`${organizationApi}/business-grants/${ownerSession.user.id}`, {
@@ -433,6 +435,141 @@ test('an employee requests leave and their colleague handles separate Inbox appr
     await employee.screenshot({
       path: testInfo.outputPath('leave-rejection-note.png'),
       fullPage: true,
+    });
+
+    const timeApi = `${organizationApi}/time-reporting`;
+    const settingsResponse = await owner.request.get(`${timeApi}/settings`);
+    await expect(settingsResponse).toBeOK();
+    const { settings } =
+      (await settingsResponse.json()) as Schema['TimeReportingSettingsWorkspace'];
+    await expect(
+      await owner.request.put(`${timeApi}/settings`, {
+        headers,
+        data: {
+          defaultWeeklyHours: settings.defaultWeeklyHours,
+          personalTargets: settings.personalTargets.map((person) => ({
+            ...person,
+            weeklyHours: 0,
+          })),
+          mappings: settings.mappings,
+          expectedVersion: settings.version,
+          deadlines: settings.deadlines,
+        },
+      }),
+    ).toBeOK();
+
+    const original = new Date(stamp);
+    original.setUTCDate(0);
+    const originalDate = original.toISOString().slice(0, 10);
+    const historicalMonth = originalDate.slice(0, 7) + '-01';
+    const postingMonth = new Date(stamp).toISOString().slice(0, 7) + '-01';
+    const employeeHeaders = { 'X-CSRF-TOKEN': (await session(employee)).csrfToken };
+    const recorded = await employee.request.post(
+      `${organizationApi}/personnel/people/${employeeSlug}/absences/sickness`,
+      {
+        headers: employeeHeaders,
+        data: { period: { startOn: originalDate, endOn: originalDate, hours: 8 }, isPaid: true },
+      },
+    );
+    await expect(recorded).toBeOK();
+    const historicalSickness = (await recorded.json()) as Schema['AbsenceDetail'];
+
+    const organizationUrl = `${organizationOrigin}/organizations/${organizationSlug}`;
+    await owner.setViewportSize({ width: 1440, height: 1000 });
+    await owner.goto(organizationUrl);
+    await expectScreen(
+      owner,
+      organizationUrl,
+      owner.getByRole('heading', { name: organizationName, exact: true }),
+    );
+    await owner.getByRole('tab', { name: 'Reporting coverage', exact: true }).click();
+    await owner.getByRole('tab', { name: 'People', exact: true }).click();
+    await owner.getByLabel('Date in period', { exact: true }).fill(originalDate);
+    const riley = owner.getByRole('row', { name: /Riley Chen/ });
+    await expect(riley.getByText('Ready to close', { exact: true })).toBeVisible();
+    await riley.getByRole('button', { name: 'Review closure', exact: true }).click();
+    const closeMonth = owner.getByRole('alertdialog', { name: 'Close month for Riley Chen' });
+    await closeMonth.getByRole('button', { name: 'Close month', exact: true }).click();
+    await expect(closeMonth).toBeHidden();
+    await expect(riley.getByText('Closed', { exact: true })).toBeVisible();
+
+    await employee.goto(leavePath);
+    const historicalLabel = new Intl.DateTimeFormat('en-US', {
+      dateStyle: 'medium',
+      timeZone: 'UTC',
+    }).format(new Date(`${originalDate}T00:00:00Z`));
+    const historicalRow = employee
+      .getByRole('row', { name: /Sickness/ })
+      .filter({ has: employee.getByRole('button', { name: historicalLabel, exact: true }) });
+    await historicalRow.getByRole('button').click();
+    await employeePanel
+      .getByRole('button', { name: 'Correct sickness report', exact: true })
+      .click();
+    await employeePanel.getByLabel('Hours', { exact: true }).fill('4');
+    await employeePanel.getByRole('button', { name: 'Save correction', exact: true }).click();
+    await expect(
+      employee.getByRole('status').filter({ hasText: 'Sickness report updated.' }),
+    ).toBeVisible();
+
+    expect((await employee.request.get(`${timeApi}/absence-adjustments`)).status()).toBe(403);
+    await owner.getByRole('tab', { name: 'Absence adjustments', exact: true }).click();
+    const queue = owner.getByRole('table', { name: 'Absence adjustments', exact: true });
+    const proposal = queue.getByRole('row', { name: /Riley Chen.*Sickness/ });
+    await expect(
+      proposal.getByText('Awaiting coordinator approval', { exact: true }),
+    ).toBeVisible();
+    await proposal.getByRole('button', { name: 'Riley Chen', exact: true }).click();
+    const proposalPanel = owner.getByRole('dialog', { name: 'Absence adjustment', exact: true });
+    await expect(proposalPanel.getByRole('cell', { name: '-4', exact: true })).toBeVisible();
+    await expect(
+      proposalPanel.getByText(String(Number(historicalSickness.version) + 1), { exact: true }),
+    ).toBeVisible();
+    await owner.screenshot({
+      path: testInfo.outputPath('absence-reconciliation-review.png'),
+      animations: 'disabled',
+    });
+
+    await employee.setViewportSize({ width: 1440, height: 1000 });
+    const laterReport = `${reportPath}?month=${postingMonth}`;
+    await employee.goto(laterReport);
+    const adjustmentRow = employee.getByRole('row', {
+      name: /Absence adjustment.*Internal absence.*Sickness/,
+    });
+    await expectScreen(employee, laterReport, adjustmentRow);
+    await expect(
+      adjustmentRow.getByText('Awaiting coordinator approval', { exact: true }),
+    ).toBeVisible();
+
+    await proposalPanel
+      .getByRole('button', { name: 'Approve reporting adjustment', exact: true })
+      .click();
+    await expect(proposalPanel.getByText('Adjustment applied', { exact: true })).toBeVisible();
+    await proposalPanel.getByRole('button', { name: 'Close', exact: true }).click();
+    await expect(proposal.getByText('Adjustment applied', { exact: true })).toBeVisible();
+    await owner.screenshot({
+      path: testInfo.outputPath('absence-reconciliation-applied.png'),
+      animations: 'disabled',
+    });
+
+    await employee.reload();
+    await expectScreen(employee, laterReport, adjustmentRow);
+    await expect(adjustmentRow.getByText('Adjustment applied', { exact: true })).toBeVisible();
+    await expect(adjustmentRow.getByRole('cell', { name: '-4', exact: true })).toBeVisible();
+    await employee.screenshot({
+      path: testInfo.outputPath('absence-reconciliation-employee.png'),
+      animations: 'disabled',
+    });
+
+    const closedReport = `${reportPath}?month=${historicalMonth}`;
+    await employee.goto(closedReport);
+    const closedSickness = employee.getByRole('row', {
+      name: /Internal absence.*Sickness.*8.*Automatically accepted/,
+    });
+    await expectScreen(employee, closedReport, closedSickness);
+    await expect(employee.getByText(/^Month closed on/)).toBeVisible();
+    await employee.screenshot({
+      path: testInfo.outputPath('absence-reconciliation-original.png'),
+      animations: 'disabled',
     });
   } finally {
     await employeeContext.close();

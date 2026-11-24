@@ -183,7 +183,7 @@ history.
 
 Closure of the later month requires the linked entries to be approved. The move leaves the
 original week's total worked hours and the later month's capacity unchanged. This covers TIM-17
-and TIM-18. Closed-month Personnel source reconciliation remains open.
+and TIM-18.
 
 ## Absence entries in open months
 
@@ -218,5 +218,32 @@ workspace. Projects review applies to manual work entries.
 This covers the manual part of TIM-01 to TIM-03, coverage and deadlines in TIM-11,
 manual provisional confirmation in TIM-12, and the open-report portions of source-accepted
 absence and provisional sickness in TIM-19 and TIM-20. Monthly closure covers the explicit action
-and write boundary in TIM-12 through TIM-14. Closed-month absence reconciliation remains open.
+and write boundary in TIM-12 through TIM-14.
+
+## Closed-month absence reconciliation
+
+A Personnel sickness report or correction, or a planned leave decision or cancellation, records
+the source revision and any proposals in the same transaction. Closed reports retain the source
+dates, amounts, and classifications captured at closure. New closures also retain the original
+daily capacity and reporting mappings, so later configuration changes do not revalue them.
+Existing closures without the capacity snapshot use the current calendar and targets for
+full-day source calculations.
+
+Time Reporting compares the affected dates with the amounts included at closure or the latest
+applied revision. A newer source revision supersedes any proposal still awaiting approval.
+Confirmation of an already-counted provisional absence with the same dates, hours, and
+classification is recorded as a match. Otherwise, the signed differences are proposed for
+the current month or the next open month after the original month, whichever is later.
+
+Under **Organization → Reporting coverage → Absence adjustments**, a coordinator can review the
+original dates and the Personnel revision. **View reporting coverage** grants visibility.
+**Approve absence reporting adjustments** grants the decision. Approval applies the signed
+changes in the later month and retains the coordinator and decision time. Pending proposals
+block closure of that later month. If a newly used category needs a reporting article, configure
+one in **Time reporting** before applying the proposal.
+
+The employee can see pending and applied rows in the later month. The rows are read-only and
+excluded from that month's capacity totals. Original-week overtime calculations use the frozen
+absence hours until a proposal applies or a matching confirmation is recorded. Personnel notes
+and decisions stay in Personnel. This covers TIM-21.
 The [acceptance cases](02-v1-acceptance.md) describe the complete monthly cycle.

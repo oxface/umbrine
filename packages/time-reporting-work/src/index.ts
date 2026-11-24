@@ -28,7 +28,7 @@ export { TimeEntryDetails } from './TimeEntryDetails';
 export { TimeEntryFilters } from './TimeEntryFilters';
 export { TimeEntryHistory } from './TimeEntryHistory';
 export { TimeEntryList, entrySelectionAction } from './TimeEntryList';
-export { entryStatuses } from './TimeEntryStatus';
+export { absenceCategoryLabels, entryStatuses } from './TimeEntryStatus';
 export { useTimeEntryFilters } from './useTimeEntryFilters';
 export {
   useApproveTimeEntries,

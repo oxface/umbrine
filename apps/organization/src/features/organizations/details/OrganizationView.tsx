@@ -66,6 +66,7 @@ function OrganizationDetails({ organizationSlug }: { organizationSlug: string })
         <ReportingCoverageWorkspace
           organizationSlug={organizationSlug}
           canClose={permissions.includes('time-reporting.months.close')}
+          canApproveAbsence={permissions.includes('time-reporting.absence-adjustments.approve')}
         />
       ),
     });

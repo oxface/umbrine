@@ -15,6 +15,7 @@ internal sealed class ReportingMonthClosure
     public decimal ApprovedWorkHours { get; private init; }
     public decimal AcceptedAbsenceHours { get; private init; }
     public decimal ProvisionalLeaveHours { get; private init; }
+    public ClosedAbsenceBasis? AbsenceBasis { get; private init; }
     public ClosedAbsenceReport[] Absences { get; private init; } = [];
 
     public static ReportingMonthClosure Capture(
@@ -22,7 +23,8 @@ internal sealed class ReportingMonthClosure
         MonthlyClosureFacts facts,
         IReadOnlyList<TimeEntry> absences,
         bool countPendingLeave,
-        ReportingActor coordinator
+        ReportingActor coordinator,
+        ClosedAbsenceBasis absenceBasis
     )
     {
         month.Close(facts, coordinator, countPendingLeave);
@@ -40,6 +42,7 @@ internal sealed class ReportingMonthClosure
             ApprovedWorkHours = readiness.ApprovedWorkHours,
             AcceptedAbsenceHours = readiness.AcceptedAbsenceHours,
             ProvisionalLeaveHours = countPendingLeave ? readiness.PendingLeaveHours : 0,
+            AbsenceBasis = absenceBasis,
             Absences = absences
                 .Select(entry => ClosedAbsenceReport.Capture(entry, countPendingLeave))
                 .ToArray(),

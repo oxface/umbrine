@@ -16,6 +16,7 @@ public sealed class TimeReportingDbContext(
     internal DbSet<LeaveReportingEntry> LeaveEntries => Set<LeaveReportingEntry>();
     internal DbSet<OrganizationReportingSettings> Settings => Set<OrganizationReportingSettings>();
     internal DbSet<OvertimeRequest> OvertimeRequests => Set<OvertimeRequest>();
+    internal DbSet<AbsenceReconciliation> AbsenceReconciliations => Set<AbsenceReconciliation>();
     internal DbSet<ReportingMonthClosure> MonthClosures => Set<ReportingMonthClosure>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -27,6 +28,15 @@ public sealed class TimeReportingDbContext(
         modelBuilder.ApplyConfiguration(new OrganizationReportingSettingsConfiguration());
         modelBuilder.ApplyConfiguration(new OvertimeRequestConfiguration());
         modelBuilder.ApplyConfiguration(new ReportingMonthClosureConfiguration());
+
+        modelBuilder.ApplyConfiguration(new AbsenceReconciliationConfiguration());
+        modelBuilder
+            .Entity<AbsenceReconciliation>()
+            .HasTenantOwnership(
+                proposal => proposal.OrganizationId,
+                () => OrganizationId,
+                "OrganizationScope"
+            );
 
         modelBuilder
             .Entity<ReportingMonthClosure>()

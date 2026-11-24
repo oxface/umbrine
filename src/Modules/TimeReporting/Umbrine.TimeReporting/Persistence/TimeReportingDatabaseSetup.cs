@@ -35,6 +35,9 @@ public static class TimeReportingDatabaseSetup
                 "MonthEndDeadlineOffset", "MonthEndDeadlineTime") ON time_reporting.settings TO umbrine_customer;
             GRANT SELECT, INSERT ON time_reporting.overtime_requests TO umbrine_customer;
             GRANT SELECT, INSERT ON time_reporting.month_closures TO umbrine_customer;
+            GRANT SELECT, INSERT ON time_reporting.absence_reconciliations TO umbrine_customer;
+            GRANT UPDATE ("Status", "Version", "After", "ApprovedAt", "ApprovedByUserId")
+                ON time_reporting.absence_reconciliations TO umbrine_customer;
             GRANT UPDATE ("Status", "DecisionReason", "DecidedAt", "DecidedByUserId", "Version")
                 ON time_reporting.overtime_requests TO umbrine_customer;
             """,

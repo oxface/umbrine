@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Umbrine.Access.Contracts;
+using Umbrine.Contracts;
 using Umbrine.Personnel.Contracts;
 using Umbrine.Projects.Contracts;
 using Umbrine.TimeReporting.Contracts;
@@ -558,6 +559,25 @@ public sealed partial class TimeReportingTests
         Assert.Equal(frozenLeave.Hours, frozenAfterRejection.Hours);
         Assert.Equal(frozenLeave.Status, frozenAfterRejection.Status);
         Assert.Equal(closing, afterRejection.Closing);
+        await ReadAsync<BusinessPermissionGrant>(
+            await employeeClient.PutAsJsonAsync(
+                $"/api/organizations/{organization.Slug}/business-grants/{owner.Id}",
+                new ChangeBusinessGrant(TimeReportingPermissions.ViewCoverage, true, 0),
+                Token
+            )
+        );
+        var proposals = await ReadAsync<PagedResult<AbsenceReconciliationProposal>>(
+            await employeeClient.GetAsync($"{root}/absence-adjustments", Token)
+        );
+        var leaveAdjustment = Assert.Single(
+            proposals.Items,
+            item => item.AbsenceId == pendingAtClosure.Id
+        );
+        Assert.Equal(AbsenceReconciliationStatus.Pending, leaveAdjustment.Status);
+        Assert.Equal(rejectedAfterClosure.Version, leaveAdjustment.SourceVersion);
+        var removed = Assert.Single(leaveAdjustment.Changes);
+        Assert.Equal(provisionalDate, removed.WorkDate);
+        Assert.Equal(-frozenLeave.Hours, removed.Hours);
     }
 
     private async Task AssertStoredLeaveAsync(Guid organizationId, AbsenceDetail absence)

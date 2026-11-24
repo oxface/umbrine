@@ -404,5 +404,7 @@ export default {
   'time-reporting.reallocation.same-attribution':
     'Choose a different project or reporting article.',
   'time-reporting.reallocation.hours-invalid': 'Enter a positive number of hours to move.',
+  'time-reporting.absence-adjustment.mapping-required':
+    'Choose a reporting project and article for this absence in Time reporting settings, then try again.',
   'request.failed': 'We could not complete this request. Please try again.',
 } as const;

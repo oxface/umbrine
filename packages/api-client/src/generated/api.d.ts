@@ -5748,6 +5748,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/organizations/{organizationSlug}/time-reporting/absence-adjustments/{proposalId}/approve': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['ApproveAbsenceReportingAdjustment'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/organizations/{organizationSlug}/time-reporting/settings': {
     parameters: {
       query?: never;
@@ -6036,6 +6052,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/organizations/{organizationSlug}/time-reporting/absence-adjustments': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['ListAbsenceReportingAdjustments'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/organizations/{organizationSlug}/time-reporting/coverage/review-oversight': {
     parameters: {
       query?: never;
@@ -6231,7 +6263,46 @@ export interface components {
       /** Format: double */
       hours: null | number | string;
     };
+    AbsenceReconciliationProposal: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      personId: string;
+      personName: string;
+      /** Format: uuid */
+      absenceId: string;
+      /** Format: int64 */
+      sourceVersion: number | string;
+      category: components['schemas']['AbsenceReportingCategory'];
+      /** Format: date */
+      originalMonth: string;
+      /** Format: date */
+      reportingMonth: string;
+      changes: components['schemas']['AbsenceReportingDelta'][];
+      status: components['schemas']['AbsenceReconciliationStatus'];
+      needsMapping: boolean;
+      /** Format: date-time */
+      recordedAt: string;
+      /** Format: date-time */
+      approvedAt: null | string;
+      /** Format: uuid */
+      approvedByUserId: null | string;
+      /** Format: int64 */
+      version: number | string;
+    };
+    /** @enum {unknown} */
+    AbsenceReconciliationStatus: 'Pending' | 'Applied' | 'Superseded' | 'Matched';
     AbsenceReportingCategory: number;
+    AbsenceReportingDelta: {
+      /** Format: date */
+      workDate: string;
+      /** Format: double */
+      hours: number | string;
+      category: components['schemas']['AbsenceReportingCategory'];
+      isPaid: boolean;
+      projectName: null | string;
+      articleName: null | string;
+    };
     AbsenceReportingMapping: {
       category: components['schemas']['AbsenceReportingCategory'];
       /** Format: uuid */
@@ -6595,6 +6666,10 @@ export interface components {
       expectedVersion: number | string;
       sourceKey: string;
       skillSlugs: string[];
+    };
+    ApproveAbsenceReconciliation: {
+      /** Format: int64 */
+      expectedVersion: number | string;
     };
     ApproveTimeEntry: {
       /** Format: int64 */
@@ -9056,6 +9131,15 @@ export interface components {
       endsOn: string;
       coverage: components['schemas']['ReportingCoverage'];
       deadline?: null | components['schemas']['ReportingDeadline'];
+    };
+    PagedResultOfAbsenceReconciliationProposal: {
+      items: components['schemas']['AbsenceReconciliationProposal'][];
+      /** Format: int32 */
+      pageIndex: number | string;
+      /** Format: int32 */
+      pageSize: number | string;
+      /** Format: int32 */
+      totalCount: number | string;
     };
     PagedResultOfCandidateHistoryEntry: {
       items: components['schemas']['CandidateHistoryEntry'][];
@@ -39949,6 +40033,103 @@ export interface operations {
       };
     };
   };
+  ApproveAbsenceReportingAdjustment: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        proposalId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ApproveAbsenceReconciliation'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AbsenceReconciliationProposal'];
+        };
+      };
+      /** @description Temporary Redirect */
+      307: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
   GetTimeReportingSettings: {
     parameters: {
       query?: never;
@@ -41683,6 +41864,75 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['TimeEntry'][];
+        };
+      };
+      /** @description Temporary Redirect */
+      307: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ListAbsenceReportingAdjustments: {
+    parameters: {
+      query?: {
+        status?: components['schemas']['AbsenceReconciliationStatus'];
+        PageIndex?: number | string;
+        PageSize?: number | string;
+      };
+      header?: never;
+      path: {
+        organizationSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PagedResultOfAbsenceReconciliationProposal'];
         };
       };
       /** @description Temporary Redirect */

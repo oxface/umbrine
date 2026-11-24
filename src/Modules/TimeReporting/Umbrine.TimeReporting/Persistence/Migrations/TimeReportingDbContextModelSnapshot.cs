@@ -25,6 +25,72 @@ namespace Umbrine.TimeReporting.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Umbrine.TimeReporting.AbsenceReconciliation", b =>
+                {
+                    b.Property<Guid>("OrganizationId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AbsenceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("After")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<DateTimeOffset?>("ApprovedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("ApprovedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Before")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<int>("Category")
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly>("OriginalMonth")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("PersonId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("RecordedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly>("ReportingMonth")
+                        .HasColumnType("date");
+
+                    b.Property<long>("SourceVersion")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.HasKey("OrganizationId", "Id");
+
+                    b.HasIndex("OrganizationId", "ReportingMonth", "Status");
+
+                    b.HasIndex("OrganizationId", "PersonId", "AbsenceId", "OriginalMonth", "SourceVersion")
+                        .IsUnique();
+
+                    b.ToTable("absence_reconciliations", "time_reporting");
+
+                    b
+                        .HasAnnotation("Gloaming:TenantContextMember", "Umbrine.TimeReporting.Persistence.TimeReportingDbContext, Umbrine.TimeReporting, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null|Property|OrganizationId")
+                        .HasAnnotation("Gloaming:TenantOwnershipFilter", "OrganizationScope")
+                        .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
+                });
+
             modelBuilder.Entity("Umbrine.TimeReporting.LeaveReportingEntry", b =>
                 {
                     b.Property<Guid>("OrganizationId")
@@ -413,6 +479,9 @@ namespace Umbrine.TimeReporting.Persistence.Migrations
 
                     b.Property<DateOnly>("MonthStart")
                         .HasColumnType("date");
+
+                    b.Property<string>("AbsenceBasis")
+                        .HasColumnType("jsonb");
 
                     b.Property<string>("Absences")
                         .IsRequired()

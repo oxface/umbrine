@@ -9,4 +9,6 @@ public enum WorkEntryStatus
     SourceAccepted = 5,
     LeavePending = 6,
     LeaveRejected = 7,
+    AbsenceAdjustmentPending = 8,
+    AbsenceAdjustmentApplied = 9,
 }
