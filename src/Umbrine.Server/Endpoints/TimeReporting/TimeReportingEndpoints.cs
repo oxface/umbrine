@@ -5,7 +5,7 @@ using Umbrine.TimeReporting.Contracts;
 
 namespace Umbrine.Server.Endpoints.TimeReporting;
 
-internal static class TimeReportingEndpoints
+internal static partial class TimeReportingEndpoints
 {
     internal static IServiceCollection AddTimeReportingHttp(
         this IServiceCollection services,
@@ -30,6 +30,8 @@ internal static class TimeReportingEndpoints
             .ProducesProblem(StatusCodes.Status409Conflict);
 
         MapReads(time);
+        MapCoverage(time);
+        MapSettings(time, writes);
         MapOwnWrites(writes.MapGroup("/months/{month}"));
         MapReviewWrites(writes.MapGroup("/reviews/{entryId:guid}"));
     }
@@ -207,6 +209,7 @@ internal static class TimeReportingEndpoints
             {
                 TimeEntryNotFoundException => (404, "time-reporting.entry.not-found"),
                 TimeEntryConflictException => (409, "time-reporting.entry.conflict"),
+                TimeReportingSettingsConflictException => (409, "time-reporting.settings.conflict"),
                 TimeReportingLinkRequiredException => (
                     403,
                     "time-reporting.linked-person-required"

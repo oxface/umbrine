@@ -48,6 +48,19 @@ public sealed record CorrectSickness(AbsencePeriod Period, bool IsPaid, long Exp
 
 public sealed record DecideAbsence(AbsenceDecision Decision, long ExpectedVersion);
 
+public sealed record DecideLeave(
+    AbsenceDecision Decision,
+    long ExpectedVersion,
+    string? Description = null
+);
+
+public sealed record LeaveApprovalDecision(
+    Guid UserId,
+    AbsenceDecision Decision,
+    string? Description,
+    DateTimeOffset DecidedAt
+);
+
 public sealed record ChangeLeaveCoverer(Guid CoveringUserId, long ExpectedVersion);
 
 public sealed record CancelLeave(long ExpectedVersion);
@@ -65,7 +78,9 @@ public sealed record AbsenceDetail(
     AbsenceDecision? CoverageDecision,
     long Version,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        string? Description = null
+        string? Description = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        IReadOnlyList<LeaveApprovalDecision>? ApprovalDecisions = null
 );
 
 /// <summary>Records dated leave and sickness in the admitted organization. Both period dates are inclusive.</summary>
@@ -110,7 +125,7 @@ public interface IPersonnelAbsences
     /// <summary>Records a decision by a named approver with current approval permission.</summary>
     Task<AbsenceDetail> DecideLeaveAsync(
         Guid id,
-        DecideAbsence request,
+        DecideLeave request,
         CancellationToken cancellationToken
     );
 

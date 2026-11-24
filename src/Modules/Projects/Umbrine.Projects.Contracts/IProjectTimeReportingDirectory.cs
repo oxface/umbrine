@@ -26,6 +26,9 @@ public interface IProjectTimeReportingDirectory
         CancellationToken cancellationToken
     );
 
+    /// <summary>Lists internal projects and their configured articles for absence attribution.</summary>
+    Task<IReadOnlyList<Project>> ListInternalProjectsAsync(CancellationToken cancellationToken);
+
     /// <summary>Returns the current primary and substitute reviewer configuration for an existing project.</summary>
     Task<ProjectTimeReportReviewer?> FindReviewersAsync(
         Guid projectId,

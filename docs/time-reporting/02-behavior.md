@@ -84,7 +84,11 @@ Closure requires:
 
 An overtime refusal remains visible with the worked hours and does not authorize them. Meeting the required checks permits the coordinator's explicit closure action; it does not close the month automatically.
 
-A month can close with approved provisional hours when its other required checks pass. Closure does not confirm that the expected work has happened; retain that distinction and reconcile with actual work afterward. Handle later differences through the agreed adjustment flow.
+A month can close with approved provisional hours when its other required checks pass. An
+authorized reporting coordinator can explicitly count submitted, pending leave as provisional
+hours for closure. Personnel approval and coverage continue independently. After closing,
+a matching confirmation resolves the pending source in history. Rejection or a changed quantity
+uses the later-adjustment workflow. Closure does not confirm that the expected work has happened; retain that distinction and reconcile with actual work afterward. Handle later differences through the agreed adjustment flow.
 
 Keep prior-period adjustments separately identifiable from current-period work and absence. They do not change whether the current week or month is fully reported: additions do not satisfy its expected capacity, and reductions do not create a current-period reporting shortfall.
 
@@ -162,7 +166,11 @@ These describe existing company practice; management/finance participation and r
 
 ## Absence-derived reporting
 
-Automatically create corresponding Time Reporting entries from confirmed leave and reported sickness in Personnel, preserving the absence category and paid/unpaid status. This avoids asking people to enter the absence twice. Personnel remains authoritative for the absence record; Time Reporting owns its reporting entries.
+Submitting a planned leave request creates a stored, read-only Time Reporting entry with pending
+status. Personnel confirmation accepts the entry automatically. Personnel rejection marks it
+rejected and removes its hours from open reporting totals. Reported sickness generates
+automatically accepted hours when recorded. Keep the absence category and paid/unpaid status on
+the entry. Personnel owns the absence itself and Time Reporting owns its reporting entry.
 
 For a full day of absence, generate the person's [calculated daily share](#reporting-coverage-and-completeness) on organization working days excluding holidays. For example, a 40-hour weekly target across five working days gives 16 hours of sickness reporting for Thursday and Friday, leaving 24 hours of work to account for that week. This converts absence dates into reporting hours using the existing expectation convention; it does not impose daily work quotas.
 

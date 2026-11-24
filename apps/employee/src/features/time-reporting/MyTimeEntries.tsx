@@ -22,6 +22,7 @@ import { RecordPanel } from '@umbrine/ui/components/record-panel';
 import { SaveStatus } from '@umbrine/ui/components/save-status';
 import { useUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
 import { TimeEntryEditor } from './TimeEntryEditor';
+import { MyReportingCoverage } from './MyReportingCoverage';
 
 export function MyTimeEntries({
   organizationSlug,
@@ -143,6 +144,16 @@ export function MyTimeEntries({
           </p>
         ) : null}
         <ErrorMessage error={selectionMutation.error} />
+        <MyReportingCoverage
+          organizationSlug={organizationSlug}
+          period={filters.span === 'week' ? 'Week' : 'Month'}
+          date={filters.span === 'week' ? filters.weekDate : period.month}
+        />
+        {filters.span === 'custom' && filters.result.hasUnmappedAbsence && (
+          <p role="status" className="m-0 text-sm text-muted-foreground">
+            {t(($) => $.unmappedAbsence)}
+          </p>
+        )}
         <TimeEntryFilters
           filters={filters}
           disabled={selectionMutation.isPending}

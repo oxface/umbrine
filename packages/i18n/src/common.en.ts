@@ -167,6 +167,8 @@ export default {
   'collection-settings.useTheArrowsToChangeOrderTheIdentifying':
     'Use the arrows to change order. The identifying field stays visible.',
   'sheet.close': 'Close',
+  'permission.time-reporting.coverage.view': 'View reporting coverage',
+  'permission.time-reporting.settings.manage': 'Manage time reporting settings',
   'permission.projects.catalogue.manage': 'Manage customer accounts and projects',
   'permission.projects.assignments.manage': 'Manage project assignments',
   'permission.personnel.people.view': 'View people',

@@ -13,6 +13,9 @@ import { InvitationsPanel } from '../invitations/InvitationsPanel';
 import { OrganizationGeneral } from './OrganizationGeneral';
 import { OrganizationMembers } from '../membership/OrganizationMembers';
 import { OrganizationHistory } from './OrganizationHistory';
+import { useOrganizationPermissions } from '../useOrganizationPermissions';
+import { ReportingCoveragePanel } from '../time-reporting/ReportingCoveragePanel';
+import { ReportingSettingsPanel } from '../time-reporting/ReportingSettingsPanel';
 import { useOrganization } from './useOrganization';
 
 export function OrganizationView({ organizationSlug }: { organizationSlug: string }) {
@@ -20,6 +23,8 @@ export function OrganizationView({ organizationSlug }: { organizationSlug: strin
 }
 function OrganizationDetails({ organizationSlug }: { organizationSlug: string }) {
   const { t } = useTranslation('organization');
+  const { t: reporting } = useTranslation('timeReporting');
+  const permissions = useOrganizationPermissions(organizationSlug);
 
   const account = useAccount();
   const state = useOrganization(organizationSlug);
@@ -53,6 +58,18 @@ function OrganizationDetails({ organizationSlug }: { organizationSlug: string })
       ),
     },
   ];
+  if (permissions.includes('time-reporting.coverage.view'))
+    items.push({
+      value: 'reporting-coverage',
+      label: reporting(($) => $.coverage),
+      content: <ReportingCoveragePanel organizationSlug={organizationSlug} />,
+    });
+  if (permissions.includes('time-reporting.settings.manage'))
+    items.push({
+      value: 'time-reporting',
+      label: reporting(($) => $.title),
+      content: <ReportingSettingsPanel organizationSlug={organizationSlug} />,
+    });
   if (data.canAdminister)
     items.push({
       value: 'membership',

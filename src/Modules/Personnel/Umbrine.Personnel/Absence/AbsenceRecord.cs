@@ -18,12 +18,14 @@ internal sealed class AbsenceRecord
     public string? Description { get; private init; }
     private Guid[] ApproverUserIds { get; init; } = [];
     private Guid[] ApprovedUserIds { get; set; } = [];
+    private LeaveApprovalDecision[] ApprovalDecisions { get; set; } = [];
     public Guid? CoveringUserId { get; private set; }
     public AbsenceDecision? CoverageDecision { get; private set; }
     public long Version { get; private set; } = 1;
 
     internal IReadOnlyList<Guid> Approvers => Array.AsReadOnly(ApproverUserIds);
     internal IReadOnlyList<Guid> Approvals => Array.AsReadOnly(ApprovedUserIds);
+    internal IReadOnlyList<LeaveApprovalDecision> Decisions => Array.AsReadOnly(ApprovalDecisions);
 
     internal static AbsenceRecord RequestLeave(
         Guid organizationId,
@@ -89,17 +91,28 @@ internal sealed class AbsenceRecord
 
     internal bool IsApprover(Guid userId) => ApproverUserIds.Contains(userId);
 
-    internal void DecideLeave(Guid userId, AbsenceDecision decision, long expectedVersion)
+    internal void DecideLeave(Guid userId, DecideLeave request, DateTimeOffset decidedAt)
     {
         if (!IsApprover(userId))
             throw new AbsenceNotFoundException();
 
-        EnsureVersionMatches(expectedVersion);
+        EnsureVersionMatches(request.ExpectedVersion);
         EnsurePendingLeave();
         if (ApprovedUserIds.Contains(userId))
             throw new PersonnelConflictException();
 
-        switch (decision)
+        var description = request.Description?.Trim();
+        if (description is { Length: > MaxDescriptionLength })
+            throw new PersonnelValidationException(
+                "personnel.absence.decision-description-too-long"
+            );
+
+        if (request.Decision == AbsenceDecision.Declined && string.IsNullOrEmpty(description))
+            throw new PersonnelValidationException(
+                "personnel.absence.rejection-description-required"
+            );
+
+        switch (request.Decision)
         {
             case AbsenceDecision.Accepted:
                 ApprovedUserIds = [.. ApprovedUserIds, userId];
@@ -112,6 +125,16 @@ internal sealed class AbsenceRecord
                 throw new PersonnelValidationException("personnel.absence.decision-invalid");
         }
 
+        ApprovalDecisions =
+        [
+            .. ApprovalDecisions,
+            new(
+                userId,
+                request.Decision,
+                string.IsNullOrEmpty(description) ? null : description,
+                decidedAt
+            ),
+        ];
         Version++;
     }
 

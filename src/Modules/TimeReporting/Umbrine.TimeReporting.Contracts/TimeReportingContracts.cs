@@ -13,7 +13,8 @@ public sealed record TimeReportingMonth(
     DateOnly Today,
     Guid? PersonId,
     bool IsReviewer,
-    IReadOnlyList<TimeEntry> Entries
+    IReadOnlyList<TimeEntry> Entries,
+    bool HasUnmappedAbsence = false
 );
 
 public sealed record TimeEntry(
@@ -30,7 +31,8 @@ public sealed record TimeEntry(
     DateTimeOffset? ConfirmedAt,
     WorkEntryStatus Status,
     long Version,
-    IReadOnlyList<TimeEntryHistory> History
+    IReadOnlyList<TimeEntryHistory> History,
+    TimeEntryAbsenceSource? AbsenceSource = null
 );
 
 public sealed record TimeEntryHistory(

@@ -1,4 +1,5 @@
 import { useAccount } from '@umbrine/auth';
+import { reportingCoverageKey } from '../time-reporting/api';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type SaveWorkingCalendar, type WorkingCalendar } from '../api';
 
@@ -29,6 +30,7 @@ export function useWorkingCalendar(organizationSlug: string) {
       await Promise.all([
         client.invalidateQueries({ queryKey: ['organization', user.id, organizationSlug] }),
         client.invalidateQueries({ queryKey: ['history', user.id, organizationSlug] }),
+        client.invalidateQueries({ queryKey: reportingCoverageKey(user.id, organizationSlug) }),
       ]);
     },
   });

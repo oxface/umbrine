@@ -40,6 +40,14 @@ internal sealed class ProjectTimeReportingDirectory(ProjectsDbContext db)
             .OrderBy(id => id)
             .ToArrayAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<Project>> ListInternalProjectsAsync(
+        CancellationToken cancellationToken
+    ) =>
+        await ProjectQueries.LoadAsync(
+            db.Projects.Where(project => project.CustomerAccountId == null),
+            cancellationToken
+        );
+
     public Task<ProjectTimeReportReviewer?> FindReviewersAsync(
         Guid projectId,
         CancellationToken cancellationToken

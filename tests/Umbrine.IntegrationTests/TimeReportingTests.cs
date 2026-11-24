@@ -9,7 +9,7 @@ using Umbrine.TimeReporting.Contracts;
 namespace Umbrine.IntegrationTests;
 
 [Collection("Foundation")]
-public sealed class TimeReportingTests(FoundationFixture fixture)
+public sealed partial class TimeReportingTests(FoundationFixture fixture)
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 

@@ -14,9 +14,11 @@ internal sealed partial class TimeReportingOperations(
     IPersonnelDirectory personnel,
     IProjectTimeReportingDirectory projects,
     IOrganizationAccess organizations,
+    IBusinessPermissions permissions,
+    AbsenceReporting absenceReporting,
     IActorContextAccessor actors,
     TimeProvider clock
-) : ITimeReporting
+) : ITimeReporting, ITimeReportingCoverage
 {
     private Guid UserId =>
         actors.Current.RequireIdentifiedActor() is { Kind: ActorKind.Human } actor
@@ -29,7 +31,8 @@ internal sealed partial class TimeReportingOperations(
         CancellationToken cancellationToken
     )
     {
-        var today = await GetTodayAsync(cancellationToken);
+        var calendar = await organizations.GetWorkingCalendarAsync(cancellationToken);
+        var today = TodayIn(calendar);
         var period = month is { } requested
             ? ReadMonth(requested)
             : ReportingMonth.Containing(today);
@@ -45,16 +48,28 @@ internal sealed partial class TimeReportingOperations(
             .Entries.AsNoTracking()
             .Where(entry => entry.PersonId == person.Id && entry.MonthStart == period.FirstDate)
             .Include(entry => entry.History)
-            .OrderBy(entry => entry.Details.WorkDate)
-            .ThenBy(entry => entry.Id)
             .ToArrayAsync(cancellationToken);
+        var absence = await absenceReporting.ProjectAsync(
+            [person],
+            ReportingDateRange.For(ReportingCoveragePeriod.Month, period.FirstDate),
+            today,
+            calendar,
+            cancellationToken
+        );
+        var combined = entries
+            .Select(ToOwnEntry)
+            .Concat(absence.Entries)
+            .OrderBy(entry => entry.WorkDate)
+            .ThenBy(entry => entry.Id)
+            .ToArray();
 
         return new(
             period.FirstDate,
             today,
             person.Id,
             reviewProjects.Count != 0,
-            entries.Select(ToOwnEntry).ToArray()
+            combined,
+            absence.PeopleWithUnmappedAbsence.Contains(person.Id)
         );
     }
 
@@ -87,15 +102,15 @@ internal sealed partial class TimeReportingOperations(
         await personnel.FindByUserAsync(UserId, cancellationToken)
         ?? throw new TimeReportingLinkRequiredException();
 
-    private async Task<DateOnly> GetTodayAsync(CancellationToken cancellationToken)
-    {
-        var calendar = await organizations.GetWorkingCalendarAsync(cancellationToken);
-        return DateOnly.FromDateTime(
+    private async Task<DateOnly> GetTodayAsync(CancellationToken cancellationToken) =>
+        TodayIn(await organizations.GetWorkingCalendarAsync(cancellationToken));
+
+    private DateOnly TodayIn(WorkingCalendar calendar) =>
+        DateOnly.FromDateTime(
             TimeZoneInfo
                 .ConvertTimeBySystemTimeZoneId(clock.GetUtcNow(), calendar.TimeZoneId)
                 .DateTime
         );
-    }
 
     private ReportingActor CurrentActor() => new(UserId, clock.GetUtcNow());
 

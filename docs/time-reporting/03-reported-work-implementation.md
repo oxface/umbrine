@@ -46,8 +46,56 @@ reporting month to their month for editing, submission, and provisional confirma
   24 hours per entry, and can have up to two decimal places. Month addresses use the first calendar
   date of the reporting month.
 
-The current flow covers the manual part of TIM-01 to TIM-03 and the return and correction behavior
-in TIM-10. It can confirm unchanged provisional work, one step of TIM-12. AI authoring, deadlines,
-calendar-based capacity, absence source generation, overtime decisions, closing persisted months,
-and later-period adjustments remain separate increments. [Time Reporting acceptance cases](02-v1-acceptance.md)
+## Reporting coverage
+
+Employee Time Reporting shows expected hours, submitted work, accepted absence, pending leave,
+and hours remaining across all projects. The selected month or the week selected in the time
+filters determines the coverage period. Project, article and custom-date filters apply to the
+entry list. A week runs Monday through Sunday, including when it spans two reporting months.
+
+Coordinators with **View reporting coverage** can use the Organization coverage tab to see these
+totals for a paged roster of active linked Personnel profiles. The view shows aggregate hours and
+flags missing absence mappings. The employee's own view requires a linked profile.
+
+Both views use the same calculation. Current weekly targets and the organization's working
+calendar determine expected hours. Holidays and observed days reduce the expectation.
+Submitted or approved work and accepted mapped absence cover expected hours. Work submitted as an
+estimate counts toward submitted coverage. Its provisional subtotal remains visible until the person
+confirms the work. Coverage excludes drafts, returned work, pending leave and rejected leave.
+Pending leave appears separately, and the remaining balance bottoms out at zero. The calculation uses all days in the selected
+week or month. Effective-dated target changes, employment proration, deadlines, overtime and
+month-closure rules are separate increments.
+
+## Absence entries in open months
+
+Members granted **Manage time reporting settings** can configure the weekly target and absence
+mappings under **Organization → Time reporting**. The organization starts with a 40-hour weekly
+target and can override it per applied Personnel profile. A zero target produces no full-day hours.
+Paid leave, unpaid leave and sickness each map to an internal Projects record without a customer
+account and one of that project's reporting articles. A sickness entry also retains whether it is
+paid. The settings are organization-scoped and use versioned saves.
+
+Submitting leave creates a durable Time Reporting entry covering the request's date range. Personnel
+and Time Reporting write their records in one transaction. The report shows the entry's days as
+pending until Personnel confirms leave, then marks the same days automatically accepted. Rejection
+keeps the row visible and removes it from the hours totals. Cancellation removes it from the open
+report while retaining the stored record. Only the Personnel flow can change the leave state.
+
+The person's own report also calculates source-accepted entries from recorded sickness. Both leave
+and sickness use the recorded hours for hour-based absences. For full days, it spreads
+the weekly target across normal working days, excluding both holiday dates and configured
+observed days. Ongoing sickness contributes eligible dates through today in the organization's time
+zone. An eligible absence without a mapping prompts the employee to contact their reporting
+administrator.
+
+The open report shows one row per absence and date with a stable identity. Opening a report is
+read-only. The report uses current calendar and reporting settings to calculate and attribute each
+day. It shows pending leave hours separately from accepted absence and keeps the dates and payment
+classification visible on the row. Private descriptions and decision notes stay in the Leave
+workspace. Projects review applies to manual work entries.
+
+This covers the manual part of TIM-01 to TIM-03, TIM-10, unchanged provisional confirmation in
+TIM-12, and source-accepted quantities in TIM-19. Deadline-triggered provisional sickness,
+persisted month closure and later-period adjustments remain separate increments, including
+reporting history for reconciled source changes. The [acceptance cases](02-v1-acceptance.md)
 describe the complete monthly cycle.

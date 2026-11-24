@@ -112,6 +112,12 @@ namespace Umbrine.Personnel.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("ApprovalDecisions")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("jsonb")
+                        .HasDefaultValueSql("'[]'::jsonb");
+
                     b.PrimitiveCollection<Guid[]>("ApprovedUserIds")
                         .IsRequired()
                         .HasColumnType("uuid[]");

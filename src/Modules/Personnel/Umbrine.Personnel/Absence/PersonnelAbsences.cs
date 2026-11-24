@@ -15,7 +15,8 @@ internal sealed partial class PersonnelAbsences(
     IOrganizationMemberDirectory members,
     IOrganizationAccess organizations,
     IActorContextAccessor actors,
-    TimeProvider clock
+    TimeProvider clock,
+    IEnumerable<ILeaveReportingSink> leaveReporting
 ) : IPersonnelAbsences, ILeaveInbox
 {
     private Guid UserId =>
@@ -131,7 +132,8 @@ internal sealed partial class PersonnelAbsences(
             row.CoveringUserId,
             row.CoverageDecision,
             row.Version,
-            row.Description
+            row.Description,
+            row.Kind == AbsenceKind.Leave ? row.Decisions : null
         );
 
     private async Task<AbsenceDetail> SaveAsync(
@@ -155,7 +157,13 @@ internal sealed partial class PersonnelAbsences(
                 row.Id.ToString("D"),
                 "accepted",
                 1,
-                JsonSerializer.SerializeToElement(detail with { Description = null }),
+                JsonSerializer.SerializeToElement(
+                    detail with
+                    {
+                        Description = null,
+                        ApprovalDecisions = null,
+                    }
+                ),
                 tenantKey: row.OrganizationId.ToString("D")
             )
         );
@@ -166,6 +174,22 @@ internal sealed partial class PersonnelAbsences(
         catch (DbUpdateConcurrencyException)
         {
             throw new PersonnelConflictException();
+        }
+
+        if (row.Kind == AbsenceKind.Leave)
+        {
+            var entry = new LeaveReportingChange(
+                row.Id,
+                row.PersonId,
+                row.Status,
+                row.Period.StartOn,
+                row.Period.EndOn!.Value,
+                row.Period.Hours,
+                row.IsPaid,
+                row.Version
+            );
+            foreach (var sink in leaveReporting)
+                await sink.RecordAsync(entry, cancellationToken);
         }
 
         return detail;

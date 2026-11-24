@@ -8,6 +8,8 @@ const shownStatuses = [
   { key: 'submitted', status: entryStatuses.submitted },
   { key: 'approved', status: entryStatuses.approved },
   { key: 'returnedHours', status: entryStatuses.returned },
+  { key: 'absenceHours', status: entryStatuses.sourceAccepted },
+  { key: 'leavePending', status: entryStatuses.leavePending },
 ] as const;
 
 export function useTimeEntryHoursFooter(entries: TimeEntry[]) {
@@ -16,6 +18,7 @@ export function useTimeEntryHoursFooter(entries: TimeEntry[]) {
   const byStatus = new Map<number, number>();
   let total = 0;
   for (const entry of entries) {
+    if (entry.status === entryStatuses.leaveRejected) continue;
     const increments = Math.round(Number(entry.hours) * 100);
     total += increments;
     byStatus.set(entry.status, (byStatus.get(entry.status) ?? 0) + increments);

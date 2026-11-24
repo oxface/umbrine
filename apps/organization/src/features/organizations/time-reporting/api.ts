@@ -1,0 +1,47 @@
+import { client, parameters } from '@umbrine/api-client';
+import type { components } from '@umbrine/api-client/schema';
+
+export type PersonReportingCoverage = components['schemas']['PersonReportingCoverage'];
+export type ReportingCoveragePeriod = components['schemas']['ReportingCoveragePeriod'];
+
+export type ReportingSettings = components['schemas']['TimeReportingSettings'];
+export type ReportingSettingsWorkspace = components['schemas']['TimeReportingSettingsWorkspace'];
+export type SaveReportingSettings = components['schemas']['SaveTimeReportingSettings'];
+
+export const reportingSettingsApi = {
+  get: (organizationSlug: string) =>
+    client.GET('/api/organizations/{organizationSlug}/time-reporting/settings', {
+      params: parameters(organizationSlug),
+    }),
+  save: (organizationSlug: string, body: SaveReportingSettings) =>
+    client.PUT('/api/organizations/{organizationSlug}/time-reporting/settings', {
+      params: parameters(organizationSlug),
+      body,
+    }),
+};
+
+export function reportingCoverageKey(userId: string, organizationSlug: string) {
+  return ['people-reporting-coverage', userId, organizationSlug] as const;
+}
+
+export function listPeopleReportingCoverage(
+  organizationSlug: string,
+  {
+    period,
+    date,
+    pageIndex,
+    pageSize,
+  }: {
+    period: ReportingCoveragePeriod;
+    date?: string;
+    pageIndex: number;
+    pageSize: number;
+  },
+) {
+  return client.GET('/api/organizations/{organizationSlug}/time-reporting/coverage/people', {
+    params: {
+      ...parameters(organizationSlug),
+      query: { period, date, PageIndex: pageIndex, PageSize: pageSize },
+    },
+  });
+}
