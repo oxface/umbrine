@@ -24,6 +24,9 @@ public static class PersonnelRegistration
         services.AddSingleton(
             new BusinessPermissionDefinition(PersonnelPermissions.ManageAffiliations)
         );
+        services.AddSingleton(
+            new BusinessPermissionDefinition(PersonnelPermissions.ManageReportingLines)
+        );
         foreach (
             var permission in new[]
             {
@@ -55,12 +58,14 @@ public static class PersonnelRegistration
         services.AddScoped<IPeople>(p => p.GetRequiredService<People>());
         services.AddScoped<IConfirmedHireEmployment>(p => p.GetRequiredService<People>());
         services.AddScoped<IPersonJobProfiles>(p => p.GetRequiredService<People>());
+        services.AddScoped<IPersonReportingLines>(p => p.GetRequiredService<People>());
         services.AddScoped<IPersonAffiliations>(p => p.GetRequiredService<People>());
         services.AddScoped<IOrganizationStructureRetirementCheck, AffiliationRetirementCheck>();
         services.AddScoped<IPersonJobProfileDirectory, PersonJobProfileDirectory>();
         services.AddScoped<IPersonnelDirectory, PersonnelDirectory>();
         services.AddScoped<IUnitLeadDirectory, UnitLeadDirectory>();
         services.AddScoped<IPersonnelResponsibilities, PersonnelResponsibilities>();
+        services.AddScoped<IDirectManagerDirectory, DirectManagerDirectory>();
         return services;
     }
 }

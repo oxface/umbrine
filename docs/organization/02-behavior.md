@@ -58,6 +58,14 @@ overlap any already scheduled successor. Cancel a scheduled handover to restore 
 prior end date where the remaining schedule allows it. Resolve any dependent handover first.
 Ended and cancelled assignments remain visible in the schedule and history.
 
+### People and managers in a unit
+
+Open a department or business unit and choose **People** to see the records currently affiliated
+directly with it and each person's direct manager. Personnel supplies both relationships as of the
+organization's local date. The manager may work in another unit. Both names link to **Managers**
+on the person's Personnel profile. This view requires Personnel viewing authority.
+The **Unit leads** tab shows who leads the unit as a whole.
+
 ### Retiring departments and locations
 
 To archive a unit with a lead schedule, end current assignments and cancel any future

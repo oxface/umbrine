@@ -12,5 +12,14 @@ export function usePersonnelPermissions(organizationSlug: string) {
   const canAssignHr = query.data?.includes('personnel.people.assign-hr') ?? false;
   const canManageAffiliations =
     query.data?.includes('personnel.people.manage-affiliations') ?? false;
-  return { query, canManage, canLinkAccounts, canAssignHr, canManageAffiliations };
+  const canManageReportingLines =
+    query.data?.includes('personnel.people.manage-reporting-lines') ?? false;
+  return {
+    query,
+    canManage,
+    canLinkAccounts,
+    canAssignHr,
+    canManageAffiliations,
+    canManageReportingLines,
+  };
 }

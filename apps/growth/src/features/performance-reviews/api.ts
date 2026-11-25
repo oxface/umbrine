@@ -9,9 +9,17 @@ export type Finding = Schema['ReviewSkillFinding'];
 export type Scope = Schema['ReviewSkillScope'];
 export type Participant = Schema['ReviewParticipant'];
 export type ReviewPerson = Schema['ReviewPerson'];
+export type MeetingRoster = Schema['ReviewMeetingAttendees'];
 const root = '/api/organizations/{organizationSlug}/growth/performance-reviews' as const;
 const params = (organizationSlug: string, id: string) => ({ path: { organizationSlug, id } });
 export const performanceApi = {
+  meetingAttendees: (organizationSlug: string, id: string) =>
+    client.GET(`${root}/{id}/meeting-attendees`, { params: params(organizationSlug, id) }),
+  changeMeetingAttendees: (
+    organizationSlug: string,
+    id: string,
+    body: Schema['ChangeReviewMeetingAttendees'],
+  ) => client.PUT(`${root}/{id}/meeting-attendees`, { params: params(organizationSlug, id), body }),
   recordedWork: (organizationSlug: string, id: string) =>
     client.GET(`${root}/{id}/recorded-work`, { params: params(organizationSlug, id) }),
   applyExperienceProposals: (

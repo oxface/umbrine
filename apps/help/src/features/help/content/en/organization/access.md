@@ -26,7 +26,7 @@ example, a Growth coordinator can manage assignments without automatically readi
 development notes.
 
 Grant [structure management and unit lead assignments](/organization/structure) separately
-from [Personnel affiliation changes](/personnel/affiliations). Time-entry reviewers are
+from [Personnel affiliation changes](/personnel/affiliations) and [direct manager assignments](/personnel/managers). Time-entry reviewers are
 [designated on each project](/projects/setup#help-reporting).
 
 ## Connect a Personnel record {#people}

@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Umbrine.Personnel.Absence;
 using Umbrine.Personnel.Affiliations;
 using Umbrine.Personnel.Contracts;
+using Umbrine.Personnel.ReportingLines;
 
 namespace Umbrine.Personnel.Persistence;
 
@@ -21,6 +22,8 @@ public sealed class PersonnelDbContext(
     internal DbSet<PersonAffiliationTimeline> AffiliationTimelines =>
         Set<PersonAffiliationTimeline>();
     internal DbSet<PersonAffiliation> Affiliations => Set<PersonAffiliation>();
+    internal DbSet<PersonReportingTimeline> ReportingTimelines => Set<PersonReportingTimeline>();
+    internal DbSet<PersonReportingLine> ReportingLines => Set<PersonReportingLine>();
 
     internal DbSet<ProbationCaseRow> ProbationCases => Set<ProbationCaseRow>();
     internal DbSet<ProbationPresetRow> ProbationPresets => Set<ProbationPresetRow>();
@@ -40,6 +43,22 @@ public sealed class PersonnelDbContext(
             );
         modelBuilder
             .Entity<PersonAffiliation>()
+            .HasTenantOwnership(
+                item => item.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder.ApplyConfiguration(new PersonReportingTimelineConfiguration());
+        modelBuilder.ApplyConfiguration(new PersonReportingLineConfiguration());
+        modelBuilder
+            .Entity<PersonReportingTimeline>()
+            .HasTenantOwnership(
+                item => item.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<PersonReportingLine>()
             .HasTenantOwnership(
                 item => item.OrganizationId,
                 () => RequiredOrganization,

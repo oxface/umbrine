@@ -53,6 +53,8 @@ export default {
   'growth.review.point-outside-scope': 'Choose requirements from the selected published rubric.',
   'growth.review.preparation-incomplete':
     'Add a title, published skills, stage names, required participants, consolidator and final approver.',
+  'growth.review.meeting-attendees-invalid':
+    'Choose up to 100 active members as additional attendees.',
   'growth.review.preparation-invalid': 'Check the review setup for duplicate or oversized fields.',
   'growth.review.published-rubric-required': 'Select a published rubric revision.',
   'growth.review.reason-required': 'Record a reason for this change.',
@@ -281,6 +283,24 @@ export default {
     'Reassign the customer accounts and projects owned by this department before archiving it.',
   'organization.structure.has-personnel-affiliations':
     'Ask someone with Personnel affiliation permissions to end or reassign current affiliations and resolve scheduled ones before archiving this definition.',
+  'personnel.reporting-line.dates-invalid': 'Enter a valid first day and last day.',
+  'personnel.reporting-line.recorded-person-required':
+    'Apply the profile before assigning a direct manager.',
+  'personnel.reporting-line.manager-required':
+    'Choose a recorded Personnel profile in this organization.',
+  'personnel.reporting-line.self': 'A person cannot report to themselves.',
+  'personnel.reporting-line.overlap': 'Choose dates before the next manager assignment starts.',
+  'personnel.reporting-line.same-manager':
+    'This manager is already assigned for the selected start date.',
+  'personnel.reporting-line.cycle':
+    'These dates would create a circular management chain. Choose a different manager or date range.',
+  'personnel.reporting-line.period-required':
+    'This manager assignment is no longer available for changes.',
+  'personnel.reporting-line.end-invalid':
+    'Choose a different last day within the current reporting period.',
+  'personnel.reporting-line.cancel-invalid':
+    'Only a manager assignment starting today or later can be cancelled.',
+  'personnel.reporting-line.cancel-dependent': 'Cancel the later handover first.',
   'personnel.affiliation.definition-required':
     'Choose an active unit or work location in this organization.',
   'personnel.affiliation.recorded-person-required':

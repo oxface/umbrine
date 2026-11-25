@@ -80,12 +80,27 @@ public sealed record ReviewParticipantSuggestion(
     bool IsRoadmapAssessor,
     bool CanContribute,
     bool CanConsolidate,
-    bool CanApprove
+    bool CanApprove,
+    bool IsDirectManager = false
 );
+
+public sealed record ReviewDirectManager(string Name, DateOnly AsOf);
 
 public sealed record ReviewSetupSuggestions(
     IReadOnlyList<JobProfileReference> CurrentProfiles,
-    IReadOnlyList<ReviewParticipantSuggestion> People
+    IReadOnlyList<ReviewParticipantSuggestion> People,
+    ReviewDirectManager? DirectManager
+);
+
+public sealed record ReviewMeetingAttendees(
+    long Version,
+    IReadOnlyList<ReviewPerson> Attendees,
+    IReadOnlyList<ReviewPerson> Candidates
+);
+
+public sealed record ChangeReviewMeetingAttendees(
+    IReadOnlyList<Guid> UserIds,
+    long ExpectedVersion
 );
 
 public sealed record SaveReviewPreparation(ReviewPreparation Content, long ExpectedVersion);
@@ -296,7 +311,8 @@ public sealed record PerformanceReviewDetail(
     DateTimeOffset? ClosedAt,
     ExperiencePolicy? ExperiencePolicy = null,
     IReadOnlyList<ReviewExperienceCalculation>? ExperienceResults = null,
-    IReadOnlyList<AppliedReviewCoverage>? CoverageReports = null
+    IReadOnlyList<AppliedReviewCoverage>? CoverageReports = null,
+    bool CanViewMeetingAttendees = false
 );
 
 /// <summary>Owns native full/partial performance reviews, independent contribution collection and final approval.</summary>
@@ -349,6 +365,19 @@ public interface IPerformanceReviews
 
     /// <summary>Suggests existing profile and participant assignments without granting review authority.</summary>
     Task<ReviewSetupSuggestions> SuggestionsAsync(Guid id, CancellationToken cancellationToken);
+
+    /// <summary>Reads the separately authorized meeting roster for the review.</summary>
+    Task<ReviewMeetingAttendees> MeetingAttendeesAsync(
+        Guid id,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Replaces the planned meeting attendees independently of formal review roles.</summary>
+    Task<ReviewMeetingAttendees> ChangeMeetingAttendeesAsync(
+        Guid id,
+        ChangeReviewMeetingAttendees request,
+        CancellationToken cancellationToken
+    );
 
     /// <summary>Lists published, active rubric choices for authorized review preparation without private roadmap data.</summary>
     Task<PagedResult<SkillSummary>> SkillsAsync(

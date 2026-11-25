@@ -8,6 +8,31 @@ import { api } from '../api';
 type Entry = components['schemas']['PersonHistoryEntry'];
 function event(entry: Entry, t: TFunction<'personnel'>): AuditEventPresentation {
   const detail = entry.details;
+  if (detail.kind === 'person.reporting-line-changed.v1') {
+    const period = detail.after;
+    const title = period.cancelledAt
+      ? 'reportingLines.historyCancelled'
+      : detail.before
+        ? 'reportingLines.historyEnded'
+        : detail.relatedBefore
+          ? 'reportingLines.historyHandover'
+          : 'reportingLines.historyRecorded';
+    const describe = (item: typeof period) =>
+      t(($) => $['affiliations.historyPeriod'], {
+        name: item.manager.displayName,
+        first: item.startsOn,
+        last: item.endsOn ?? t(($) => $['affiliations.open']),
+      });
+    return {
+      title: t(($) => $[title]),
+      details: (
+        <div className="grid gap-1">
+          <div>{describe(period)}</div>
+          {detail.relatedAfter && <div>{describe(detail.relatedAfter)}</div>}
+        </div>
+      ),
+    };
+  }
   if (detail.kind === 'person.affiliation-changed.v1')
     return {
       title: t(

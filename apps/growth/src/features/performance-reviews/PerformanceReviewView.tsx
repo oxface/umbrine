@@ -8,6 +8,7 @@ import { Badge } from '@umbrine/ui/components/badge';
 import { QueryContent } from '@umbrine/ui/components/query-content';
 import { RecordTabs } from '@umbrine/ui/components/record-tabs';
 import { performanceApi, type Review } from './api';
+import { ReviewMeetingAttendees } from './ReviewMeetingAttendees';
 import { ReviewPreparation } from './ReviewPreparation';
 import { ReviewAssessment } from './ReviewAssessment';
 import { ReviewActions } from './ReviewActions';
@@ -176,6 +177,22 @@ function ReviewWorkspace({
               />
             ),
           },
+          ...(review.canViewMeetingAttendees
+            ? [
+                {
+                  value: 'meeting-attendees',
+                  label: t(($) => $.meetingAttendees),
+                  content:
+                    section === 'meeting-attendees' ? (
+                      <ReviewMeetingAttendees
+                        organizationSlug={organizationSlug}
+                        review={review}
+                        userId={userId}
+                      />
+                    ) : null,
+                },
+              ]
+            : []),
           {
             value: 'assessments',
             label: t(($) => $.contributions),

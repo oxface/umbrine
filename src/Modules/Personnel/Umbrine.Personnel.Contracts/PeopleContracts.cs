@@ -11,6 +11,7 @@ public static class PersonnelPermissions
     public const string AssignJobProfile = "personnel.people.assign-role-profile";
     public const string AssignHr = "personnel.people.assign-hr";
     public const string LinkAccounts = "personnel.people.link-accounts";
+    public const string ManageReportingLines = "personnel.people.manage-reporting-lines";
     public const string ManageAffiliations = "personnel.people.manage-affiliations";
 }
 
@@ -101,6 +102,7 @@ public sealed record PersonHistoryEntry(
 [JsonDerivedType(typeof(PersonResponsibleHrChangedV1), "person.responsible-hr-changed.v1")]
 [JsonDerivedType(typeof(PersonJobProfileAssignmentChangedV1), "person.role-assignment-changed.v1")]
 [JsonDerivedType(typeof(EmploymentRecordedV1), "employment.confirmed-hire-recorded.v1")]
+[JsonDerivedType(typeof(PersonReportingLineChangedV1), "person.reporting-line-changed.v1")]
 [JsonDerivedType(typeof(PersonAffiliationChangedV1), "person.affiliation-changed.v1")]
 [JsonDerivedType(typeof(UnknownPersonHistory), "unknown")]
 public abstract record PersonHistoryDetails;

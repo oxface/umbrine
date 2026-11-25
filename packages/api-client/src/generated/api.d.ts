@@ -196,6 +196,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/organizations/{organizationSlug}/personnel/units/{unitId}/management': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['GetPersonnelUnitManagement'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/organizations/{organizationSlug}/hiring/considerations/{considerationSlug}/interviews': {
     parameters: {
       query?: never;
@@ -590,6 +606,54 @@ export interface paths {
     get?: never;
     put?: never;
     post: operations['CancelPersonAffiliation'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/personnel/people/{personSlug}/reporting-lines': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['GetPersonReportingLines'];
+    put?: never;
+    post: operations['RecordPersonReportingLine'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/personnel/people/{personSlug}/reporting-lines/{periodId}/end': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['EndPersonReportingLine'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/personnel/people/{personSlug}/reporting-lines/{periodId}/cancel': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['CancelPersonReportingLine'];
     delete?: never;
     options?: never;
     head?: never;
@@ -4836,6 +4900,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/organizations/{organizationSlug}/growth/performance-reviews/{id}/meeting-attendees': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['GetPerformanceReviewMeetingAttendees'];
+    put: operations['ChangePerformanceReviewMeetingAttendees'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/organizations/{organizationSlug}/growth/performance-reviews/{id}/experience-proposals': {
     parameters: {
       query?: never;
@@ -7126,6 +7206,10 @@ export interface components {
       /** Format: int64 */
       expectedVersion: number | string;
     };
+    CancelPersonReportingLine: {
+      /** Format: int64 */
+      expectedVersion: number | string;
+    };
     CancelProbation: {
       reason: string;
       /** Format: int64 */
@@ -7278,6 +7362,11 @@ export interface components {
       /** Format: uuid */
       userId: string;
       isAssigned: boolean;
+      /** Format: int64 */
+      expectedVersion: number | string;
+    };
+    ChangeReviewMeetingAttendees: {
+      userIds: string[];
       /** Format: int64 */
       expectedVersion: number | string;
     };
@@ -7744,6 +7833,12 @@ export interface components {
       /** Format: date */
       endsOn: string;
       reason: string;
+    };
+    EndPersonReportingLine: {
+      /** Format: date */
+      endsOn: string;
+      /** Format: int64 */
+      expectedVersion: number | string;
     };
     EndProjectAssignment: {
       /** Format: date */
@@ -9998,6 +10093,8 @@ export interface components {
       experiencePolicy?: null | components['schemas']['ExperiencePolicy'];
       experienceResults?: null | components['schemas']['ReviewExperienceCalculation'][];
       coverageReports?: null | components['schemas']['AppliedReviewCoverage'][];
+      /** @default false */
+      canViewMeetingAttendees: boolean;
     };
     /** @enum {unknown} */
     PerformanceReviewState:
@@ -10094,6 +10191,7 @@ export interface components {
       | components['schemas']['PersonHistoryDetailsPersonResponsibleHrChangedV1']
       | components['schemas']['PersonHistoryDetailsPersonJobProfileAssignmentChangedV1']
       | components['schemas']['PersonHistoryDetailsEmploymentRecordedV1']
+      | components['schemas']['PersonHistoryDetailsPersonReportingLineChangedV1']
       | components['schemas']['PersonHistoryDetailsPersonAffiliationChangedV1']
       | components['schemas']['PersonHistoryDetailsUnknownPersonHistory'];
     PersonHistoryDetailsEmploymentRecordedV1: {
@@ -10163,6 +10261,14 @@ export interface components {
       version: number | string;
       profile: components['schemas']['PersonProfile'];
     };
+    PersonHistoryDetailsPersonReportingLineChangedV1: {
+      /** @enum {string} */
+      kind?: 'person.reporting-line-changed.v1';
+      before: null | components['schemas']['PersonReportingLinePeriod'];
+      after: components['schemas']['PersonReportingLinePeriod'];
+      relatedBefore: null | components['schemas']['PersonReportingLinePeriod'];
+      relatedAfter: null | components['schemas']['PersonReportingLinePeriod'];
+    };
     PersonHistoryDetailsPersonResponsibleHrChangedV1: {
       /** @enum {string} */
       kind?: 'person.responsible-hr-changed.v1';
@@ -10227,6 +10333,26 @@ export interface components {
       coverage: components['schemas']['ReportingCoverage'];
       readiness?: null | components['schemas']['ReportingMonthReadiness'];
       closing?: null | components['schemas']['ReportingMonthClosing'];
+    };
+    PersonReportingLinePeriod: {
+      /** Format: uuid */
+      id: string;
+      manager: components['schemas']['ReportingPerson'];
+      /** Format: date */
+      startsOn: string;
+      /** Format: date */
+      endsOn: null | string;
+      /** Format: date-time */
+      cancelledAt: null | string;
+    };
+    PersonReportingLineWorkspace: {
+      /** Format: int64 */
+      version: number | string;
+      /** Format: date */
+      today: string;
+      periods: components['schemas']['PersonReportingLinePeriod'][];
+      eligibleManagers: components['schemas']['ReportingPerson'][];
+      directReports: components['schemas']['ReportingPerson'][];
     };
     PersonResponsibleHr: {
       /** Format: uuid */
@@ -10669,6 +10795,16 @@ export interface components {
       /** Format: int64 */
       expectedVersion: number | string;
     };
+    RecordPersonReportingLine: {
+      /** Format: uuid */
+      managerId: string;
+      /** Format: date */
+      startsOn: string;
+      /** Format: date */
+      endsOn: null | string;
+      /** Format: int64 */
+      expectedVersion: number | string;
+    };
     RecordScreeningDecision: {
       outcome: components['schemas']['ScreeningOutcome'];
       reason: string;
@@ -10909,6 +11045,12 @@ export interface components {
       hasIncompleteReviews: boolean;
       hasPendingOvertime: boolean;
     };
+    ReportingPerson: {
+      /** Format: uuid */
+      id: string;
+      slug: string;
+      displayName: string;
+    };
     ReportingReviewer: {
       /** Format: uuid */
       personId: string;
@@ -11062,6 +11204,11 @@ export interface components {
       items: components['schemas']['RequirementCoverage'][];
       citations: components['schemas']['ReviewCoverageCitation'][];
     };
+    ReviewDirectManager: {
+      name: string;
+      /** Format: date */
+      asOf: string;
+    };
     ReviewDraftProposal: {
       preparation: null | components['schemas']['ReviewPreparation'];
       contribution: null | components['schemas']['ReviewContributionContent'];
@@ -11108,6 +11255,12 @@ export interface components {
     ReviewFindingOutcome: 'NotAssessed' | 'Demonstrated' | 'NotDemonstrated';
     /** @enum {unknown} */
     ReviewLevelDecision: 'Retain' | 'Confirm' | 'Withdraw';
+    ReviewMeetingAttendees: {
+      /** Format: int64 */
+      version: number | string;
+      attendees: components['schemas']['ReviewPerson'][];
+      candidates: components['schemas']['ReviewPerson'][];
+    };
     ReviewParticipant: {
       /** Format: uuid */
       id: string;
@@ -11138,6 +11291,8 @@ export interface components {
       canContribute: boolean;
       canConsolidate: boolean;
       canApprove: boolean;
+      /** @default false */
+      isDirectManager: boolean;
     };
     ReviewPerson: {
       /** Format: uuid */
@@ -11179,6 +11334,7 @@ export interface components {
     ReviewSetupSuggestions: {
       currentProfiles: components['schemas']['JobProfileReference'][];
       people: components['schemas']['ReviewParticipantSuggestion'][];
+      directManager: null | components['schemas']['ReviewDirectManager'];
     };
     ReviewSkillFinding: {
       skillSlug: string;
@@ -12050,6 +12206,15 @@ export interface components {
       id: string;
       displayName: string;
       slug: string;
+    };
+    UnitManagementEntry: {
+      person: components['schemas']['ReportingPerson'];
+      manager: null | components['schemas']['ReportingPerson'];
+    };
+    UnitManagementWorkspace: {
+      /** Format: date */
+      asOf: string;
+      people: components['schemas']['UnitManagementEntry'][];
     };
     UnlinkPersonAccount: {
       reason: string;
@@ -13087,6 +13252,65 @@ export interface operations {
       };
       /** @description Unprocessable Entity */
       422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  GetPersonnelUnitManagement: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        unitId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['UnitManagementWorkspace'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
         headers: {
           [name: string]: unknown;
         };
@@ -15346,6 +15570,337 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['PersonAffiliationWorkspace'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  GetPersonReportingLines: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        personSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PersonReportingLineWorkspace'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  RecordPersonReportingLine: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        personSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RecordPersonReportingLine'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PersonReportingLineWorkspace'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  EndPersonReportingLine: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        personSlug: string;
+        periodId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['EndPersonReportingLine'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PersonReportingLineWorkspace'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  CancelPersonReportingLine: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        personSlug: string;
+        periodId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CancelPersonReportingLine'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PersonReportingLineWorkspace'];
         };
       };
       /** @description Bad Request */
@@ -36530,6 +37085,155 @@ export interface operations {
       };
       /** @description Not Found */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  GetPerformanceReviewMeetingAttendees: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ReviewMeetingAttendees'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ChangePerformanceReviewMeetingAttendees: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ChangeReviewMeetingAttendees'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ReviewMeetingAttendees'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
         headers: {
           [name: string]: unknown;
         };

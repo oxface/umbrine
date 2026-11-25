@@ -2,7 +2,7 @@ import { ContextHelp } from '@umbrine/app-shell/help';
 import { useTable, type ColumnDef } from '@tanstack/react-table';
 import { CollectionResults } from '@umbrine/ui/components/collection-results';
 import { collectionTableFeatures } from '@umbrine/ui/lib/collection-table';
-import { useTranslation } from '@umbrine/i18n';
+import { useLocale, useTranslation } from '@umbrine/i18n';
 import { Badge } from '@umbrine/ui/components/badge';
 import { Checkbox } from '@umbrine/ui/components/checkbox';
 import { FieldSelect } from '@umbrine/ui/components/field-select';
@@ -14,6 +14,7 @@ export function ReviewPeople({
   content,
   candidates,
   suggestions,
+  directManager,
   employeeUserId,
   currentUserId,
   onChange,
@@ -21,11 +22,13 @@ export function ReviewPeople({
   content: Preparation;
   candidates: ReviewPerson[];
   suggestions: Suggestion[];
+  directManager?: components['schemas']['ReviewDirectManager'] | null;
   employeeUserId?: string;
   currentUserId: string;
   onChange: (value: Preparation) => void;
 }) {
   const { t } = useTranslation('performanceReviews');
+  const locale = useLocale();
   const ids = new Set([
     currentUserId,
     ...content.stages.flatMap((stage) => stage.participants.map((person) => person.userId)),
@@ -34,7 +37,14 @@ export function ReviewPeople({
     ),
     ...suggestions.map((person) => person.person.userId),
   ]);
-  const rows = candidates.filter((person) => ids.has(person.userId));
+  const suggestedManager = suggestions.find((item) => item.isDirectManager)?.person.userId;
+  const rows = candidates
+    .filter((person) => ids.has(person.userId))
+    .map((person) =>
+      directManager && person.userId === suggestedManager
+        ? { ...person, name: directManager.name }
+        : person,
+    );
   const assessmentStages = content.stages.filter(
     (stage) =>
       stage.participants.length === 0 ||
@@ -72,9 +82,17 @@ export function ReviewPeople({
           <div className="space-y-1">
             <div>{row.original.name}</div>
             {suggestion && (
-              <Badge variant="outline">
-                {t(($) => (suggestion.isMentor ? $.suggestedMentor : $.suggestedAssessor))}
-              </Badge>
+              <div className="flex flex-wrap gap-1">
+                {suggestion?.isDirectManager && (
+                  <Badge variant="outline">{t(($) => $.directManagerSuggestion)}</Badge>
+                )}
+                {suggestion?.isMentor && (
+                  <Badge variant="outline">{t(($) => $.suggestedMentor)}</Badge>
+                )}
+                {suggestion?.isRoadmapAssessor && (
+                  <Badge variant="outline">{t(($) => $.suggestedAssessor)}</Badge>
+                )}
+              </div>
             )}
           </div>
         );
@@ -153,7 +171,7 @@ export function ReviewPeople({
     manualSorting: true,
   });
   return (
-    <section className="space-y-4">
+    <section className="grid gap-4">
       <div className="flex items-start gap-2">
         <h2>{t(($) => $.people)}</h2>
         <ContextHelp
@@ -162,6 +180,16 @@ export function ReviewPeople({
           label={t(($) => $.people)}
         />
       </div>
+      {directManager && (
+        <p className="m-0 text-sm text-muted-foreground">
+          {t(($) => $.directManagerAsOf, {
+            name: directManager.name,
+            date: new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(
+              new Date(`${directManager.asOf}T00:00:00Z`),
+            ),
+          })}
+        </p>
+      )}
       <div className="overflow-hidden rounded-lg border border-border">
         <CollectionResults
           table={table}

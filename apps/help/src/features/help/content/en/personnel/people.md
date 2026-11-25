@@ -45,5 +45,6 @@ Different profiles can be assigned concurrently. **End assignment** retains its 
 ## Record a unit or work location {#affiliations}
 
 Use the person's **Affiliations** tab to [record a unit, work location or transfer](/personnel/affiliations).
+Use **Managers** to [record a direct manager or handover](/personnel/managers).
 Once an account is linked, the employee can use the same Personnel identity to
 [request leave](/employee/leave) and [report time](/time-reporting/record).

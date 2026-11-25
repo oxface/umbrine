@@ -130,6 +130,7 @@ export default {
 
   'permission.personnel.people.assign-role-profile': 'Assign employee job profiles',
   'permission.personnel.people.assign-hr': 'Assign responsible HR',
+  'permission.personnel.people.manage-reporting-lines': 'Assign direct managers',
   'permission.personnel.people.manage-affiliations': 'Manage Personnel affiliations',
   'combobox.toggleOptions': 'Show options',
   'combobox.clearSelection': 'Clear selection',

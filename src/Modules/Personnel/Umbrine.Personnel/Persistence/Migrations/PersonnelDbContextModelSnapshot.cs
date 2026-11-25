@@ -711,6 +711,71 @@ namespace Umbrine.Personnel.Persistence.Migrations
                         .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
                 });
 
+            modelBuilder.Entity("Umbrine.Personnel.ReportingLines.PersonReportingLine", b =>
+                {
+                    b.Property<Guid>("OrganizationId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PersonId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("CancelledAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly?>("EndsOn")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("ManagerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly?>("PreviousEndsOn")
+                        .HasColumnType("date");
+
+                    b.Property<Guid?>("PreviousPeriodId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("StartsOn")
+                        .HasColumnType("date");
+
+                    b.HasKey("OrganizationId", "PersonId", "Id");
+
+                    b.HasIndex("OrganizationId", "ManagerId");
+
+                    b.ToTable("reporting_lines", "personnel");
+
+                    b
+                        .HasAnnotation("Gloaming:TenantContextMember", "Umbrine.Personnel.Persistence.PersonnelDbContext, Umbrine.Personnel, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null|Property|RequiredOrganization")
+                        .HasAnnotation("Gloaming:TenantOwnershipFilter", "OrganizationScope")
+                        .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
+                });
+
+            modelBuilder.Entity("Umbrine.Personnel.ReportingLines.PersonReportingTimeline", b =>
+                {
+                    b.Property<Guid>("OrganizationId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PersonId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.HasKey("OrganizationId", "PersonId");
+
+                    b.ToTable("reporting_timelines", "personnel");
+
+                    b
+                        .HasAnnotation("Gloaming:TenantContextMember", "Umbrine.Personnel.Persistence.PersonnelDbContext, Umbrine.Personnel, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null|Property|RequiredOrganization")
+                        .HasAnnotation("Gloaming:TenantOwnershipFilter", "OrganizationScope")
+                        .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
+                });
+
             modelBuilder.Entity("Umbrine.Personnel.Absence.AbsenceRecord", b =>
                 {
                     b.HasOne("Umbrine.Personnel.Persistence.PersonRow", null)
@@ -812,6 +877,30 @@ namespace Umbrine.Personnel.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Umbrine.Personnel.ReportingLines.PersonReportingLine", b =>
+                {
+                    b.HasOne("Umbrine.Personnel.Persistence.PersonRow", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId", "ManagerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Umbrine.Personnel.ReportingLines.PersonReportingTimeline", null)
+                        .WithMany("Periods")
+                        .HasForeignKey("OrganizationId", "PersonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Umbrine.Personnel.ReportingLines.PersonReportingTimeline", b =>
+                {
+                    b.HasOne("Umbrine.Personnel.Persistence.PersonRow", null)
+                        .WithOne()
+                        .HasForeignKey("Umbrine.Personnel.ReportingLines.PersonReportingTimeline", "OrganizationId", "PersonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Umbrine.Personnel.Affiliations.PersonAffiliationTimeline", b =>
                 {
                     b.Navigation("Periods");
@@ -834,6 +923,11 @@ namespace Umbrine.Personnel.Persistence.Migrations
                     b.Navigation("CheckIns");
 
                     b.Navigation("Stages");
+                });
+
+            modelBuilder.Entity("Umbrine.Personnel.ReportingLines.PersonReportingTimeline", b =>
+                {
+                    b.Navigation("Periods");
                 });
 #pragma warning restore 612, 618
         }

@@ -23,6 +23,8 @@ internal sealed class PerformanceReview
     public Guid? ConsolidatorUserId { get; set; }
     public Guid? ApproverUserId { get; set; }
     public Guid[] CoordinatorUserIds { get; set; } = [];
+    public Guid[] MeetingAttendeeUserIds { get; private set; } = [];
+    public long MeetingAttendanceVersion { get; private set; }
     public int ActiveStage { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset? ClosedAt { get; set; }
@@ -39,6 +41,20 @@ internal sealed class PerformanceReview
     {
         if (Version != expected)
             throw new GrowthConflictException();
+    }
+
+    internal bool ChangeMeetingAttendees(Guid[] attendees, long expectedVersion)
+    {
+        RequireOpen();
+        if (expectedVersion != MeetingAttendanceVersion)
+            throw new GrowthConflictException();
+
+        if (MeetingAttendeeUserIds.SequenceEqual(attendees))
+            return false;
+
+        MeetingAttendeeUserIds = attendees;
+        MeetingAttendanceVersion++;
+        return true;
     }
 
     internal void RequireOpen()

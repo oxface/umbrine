@@ -26,6 +26,18 @@ the same person, but must be independent of the employee. Check their availabili
 timing, then choose **Start review**. Saving the draft does not start it. Finish or cancel an existing
 active review before starting another for the same employee.
 
+
+## Prepare the review meeting {#meeting}
+
+In **Setup**, look under **Participants and responsibilities** for the employee's direct manager
+and the date used to resolve that relationship. The manager can be selected for a formal role
+when eligible.
+
+Open **Meeting attendees** to plan who joins the discussion. The employee is shown automatically.
+Use **Edit meeting attendees** to add your HR facilitator, direct manager or other participants.
+Attendance is separate from assessment and approval roles. Use your usual calendar to send
+invitations.
+
 ## Use profiles and assigned people {#profiles}
 
 Choose **Current job profile** and **Target job profile** from the published catalogue. A single current Personnel profile assignment is suggested automatically. **Use full profile** fills every profile skill and target level; confirm before replacing an existing scope. **Add profile skills** only adds missing skills. Individual skill selection remains available for focused reviews.

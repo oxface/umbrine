@@ -16,6 +16,12 @@ can view the structure. Use **Manage organization structure** to make changes.
 Use **Structure tree** to expand a branch, see the current lead or vacancy, and open a unit's
 details. Use the table and its status filter to find active and archived definitions.
 
+## See who works in a unit {#unit-people}
+
+Open the unit and choose **People** to see current affiliations and direct managers. A manager
+can belong to another unit. Select either name to open **Managers** in Personnel. This tab
+requires permission to view Personnel profiles. Use **Unit leads** for the unit's lead schedule.
+
 ## Add a work location {#locations}
 
 Choose **Locations → Add location**, enter the name, and save. Locations are listed separately

@@ -1,4 +1,17 @@
 const performanceReviews = {
+  directManagerSuggestion: 'Direct manager',
+  directManagerAsOf: 'Direct manager as of {{date}}: {{name}}',
+  meetingAttendees: 'Meeting attendees',
+  loadingMeetingAttendees: 'Loading meeting attendees…',
+  meetingAttendanceHelp:
+    'Plan who should attend the discussion. Assign assessment and approval roles in Setup.',
+  meetingSubject: '{{name}} (employee)',
+  editMeetingAttendees: 'Edit meeting attendees',
+  addMeetingAttendee: 'Add attendee',
+  removeMeetingAttendee: 'Remove',
+  removeNamedMeetingAttendee: 'Remove {{name}} from meeting attendees',
+  saveMeetingAttendees: 'Save attendees',
+  meetingAttendeesSaved: 'Attendees saved.',
   prepareRecordedWork: 'Prepare from recorded work',
   prepareRecordedWorkHelp:
     'Include permitted roadmap work and experience snapshots in this review, then review the calculated XP proposals? Included material becomes available to review participants. Existing assessment text is preserved.',

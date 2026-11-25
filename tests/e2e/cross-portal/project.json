@@ -4,6 +4,7 @@
   "tags": ["type:e2e"],
   "implicitDependencies": [
     "@umbrine/employee",
+    "@umbrine/growth",
     "@umbrine/hiring",
     "@umbrine/operator",
     "@umbrine/organization",

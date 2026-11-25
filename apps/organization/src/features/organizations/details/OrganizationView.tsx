@@ -61,6 +61,10 @@ export function OrganizationView({
           organizationSlug={organizationSlug}
           canManage={permissions.includes('organization.structure.manage')}
           canAssignLeads={permissions.includes('organization.structure.assign-unit-leads')}
+          canViewPeople={
+            permissions.includes('personnel.people.view') ||
+            permissions.includes('personnel.people.manage')
+          }
         />
       ),
     },

@@ -25,6 +25,7 @@ internal sealed class PerformanceReviewConfiguration
         b.HasKey(x => new { x.OrganizationId, x.Id });
         b.Property(x => x.Id).ValueGeneratedNever();
         b.Property(x => x.Version).IsConcurrencyToken();
+        b.Property(x => x.MeetingAttendeeUserIds).HasColumnType("uuid[]");
         b.Property(x => x.State).HasConversion<string>().HasMaxLength(32);
         b.Property(x => x.Title).HasMaxLength(300);
         b.Property(x => x.Reason).HasMaxLength(8000);

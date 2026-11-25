@@ -168,6 +168,7 @@ export function ReviewPreparation({
             ).values(),
           )}
           suggestions={suggestions.data?.people ?? []}
+          directManager={suggestions.data?.directManager}
           employeeUserId={review.participants.find((p) => p.isSelfAssessment)?.person.userId}
           onChange={(value) => {
             for (const field of Object.keys(value) as (keyof typeof content)[])

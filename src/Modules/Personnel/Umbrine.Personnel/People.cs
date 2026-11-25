@@ -171,6 +171,8 @@ internal sealed partial class People(
                         x.Details.Deserialize<EmploymentRecordedV1>()!,
                     ("person.affiliation-changed", 1) =>
                         x.Details.Deserialize<PersonAffiliationChangedV1>()!,
+                    ("person.reporting-line-changed", 1) =>
+                        x.Details.Deserialize<PersonReportingLineChangedV1>()!,
                     _ => new UnknownPersonHistory(),
                 }
             ))

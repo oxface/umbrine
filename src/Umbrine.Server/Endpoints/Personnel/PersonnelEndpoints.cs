@@ -25,6 +25,7 @@ internal static class PersonnelEndpoints
         ResponsibleHrEndpoints.Map(people, writes);
         PersonJobProfileEndpoints.Map(people, writes);
         PersonAffiliationEndpoints.Map(people, writes);
+        PersonReportingLineEndpoints.Map(organization, people, writes);
         PersonReadEndpoints.Map(people);
         PersonWriteEndpoints.Map(writes);
         ProbationEndpoints.Map(organization);
