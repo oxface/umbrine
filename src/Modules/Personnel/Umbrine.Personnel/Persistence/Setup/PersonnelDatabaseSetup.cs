@@ -33,6 +33,8 @@ public static class PersonnelDatabaseSetup
             GRANT SELECT, INSERT ON personnel.reporting_timelines, personnel.reporting_lines TO umbrine_customer;
             GRANT UPDATE ("Version") ON personnel.reporting_timelines TO umbrine_customer;
             GRANT UPDATE ("EndsOn", "CancelledAt") ON personnel.reporting_lines TO umbrine_customer;
+            GRANT SELECT, INSERT, UPDATE ON personnel.onboarding_presets, personnel.onboarding_cases TO umbrine_customer;
+            GRANT SELECT, INSERT, UPDATE, DELETE ON personnel.onboarding_activities TO umbrine_customer;
             GRANT SELECT, INSERT ON personnel.history TO umbrine_customer;
             """,
             connection

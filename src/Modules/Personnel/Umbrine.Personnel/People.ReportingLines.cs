@@ -114,11 +114,7 @@ internal sealed partial class People : IPersonReportingLines
         // Opposing transfers can change different aggregates. Check the graph and commit under one
         // organization-scoped lock so neither write validates against a superseded graph.
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var key = $"personnel-reporting-lines/{db.RequiredOrganization:D}";
-        await db.Database.ExecuteSqlInterpolatedAsync(
-            $"SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))",
-            cancellationToken
-        );
+        await ReportingLineChangeLock.AcquireAsync(db, cancellationToken);
 
         var person = await GetRequiredPersonAsync(personSlug, cancellationToken);
         if (person.RecordedProfile is null)
@@ -139,6 +135,7 @@ internal sealed partial class People : IPersonReportingLines
             db.ReportingTimelines.Add(timeline);
 
         StageHistoryEntry(person, "person.reporting-line-changed", audit);
+        await onboardingManagerResults.ObserveTimelineAsync(timeline, cancellationToken);
         await SaveChangesAsync(cancellationToken);
         var result = await ReportingWorkspaceAsync(
             person.Id,

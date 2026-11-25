@@ -14,6 +14,7 @@ internal enum EmployeeInboxAction
     AssessPerformance = 4,
     ApproveLeave = 5,
     RespondToLeaveCoverage = 6,
+    CompleteOnboardingActivity = 7,
 }
 
 internal sealed record LeaveInboxSummary(DateOnly StartOn, DateOnly? EndOn);
@@ -25,7 +26,8 @@ internal sealed record EmployeeInboxItem(
     string DisplayName,
     string? ObjectiveSlug,
     AssessmentInboxSummary? Assessment,
-    LeaveInboxSummary? Leave
+    LeaveInboxSummary? Leave,
+    OnboardingInboxItem? Onboarding = null
 );
 
 internal static class EmployeeInbox
@@ -34,15 +36,23 @@ internal static class EmployeeInbox
         PageRequest page,
         IMyGrowthInbox growth,
         ILeaveInbox leave,
+        IOnboardingInbox onboarding,
         CancellationToken cancellationToken
     )
     {
         var offset = page.Offset;
         var leaves = await leave.ListAsync(cancellationToken);
-        var items = leaves.Skip(offset).Take(page.PageSize).Select(ProjectLeave).ToList();
+        var activities = await onboarding.ListAsync(cancellationToken);
+        var personnelCount = leaves.Count + activities.Count;
+        var items = leaves
+            .Select(ProjectLeave)
+            .Concat(activities.Select(ProjectOnboarding))
+            .Skip(offset)
+            .Take(page.PageSize)
+            .ToList();
 
-        // Leave tasks come first. Growth keeps its own ordering after those rows.
-        var growthOffset = Math.Max(0, offset - leaves.Count);
+        // Growth keeps its own ordering after the Personnel tasks.
+        var growthOffset = Math.Max(0, offset - personnelCount);
         var growthPageIndex = growthOffset / page.PageSize;
         var growthSkip = growthOffset % page.PageSize;
         var current = await growth.ListAsync(
@@ -67,7 +77,7 @@ internal static class EmployeeInbox
             items.AddRange(next.Items.Take(page.PageSize - items.Count).Select(ProjectGrowth));
         }
 
-        return new(items, page.PageIndex, page.PageSize, leaves.Count + current.TotalCount);
+        return new(items, page.PageIndex, page.PageSize, personnelCount + current.TotalCount);
     }
 
     private static EmployeeInboxItem ProjectLeave(LeaveInboxItem item) =>
@@ -81,6 +91,18 @@ internal static class EmployeeInbox
             null,
             null,
             new(item.StartOn, item.EndOn)
+        );
+
+    private static EmployeeInboxItem ProjectOnboarding(OnboardingInboxItem item) =>
+        new(
+            item.ActivityId,
+            EmployeeInboxAction.CompleteOnboardingActivity,
+            item.Title,
+            item.PersonName,
+            null,
+            null,
+            null,
+            item
         );
 
     private static EmployeeInboxItem ProjectGrowth(GrowthInboxItem item) =>

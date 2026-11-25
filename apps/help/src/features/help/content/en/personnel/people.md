@@ -42,6 +42,10 @@ Open the person's **Job profiles** tab and choose **Assign profile**. Select a p
 
 Different profiles can be assigned concurrently. **End assignment** retains its history. A later published revision does not automatically change an existing assignment. End the earlier assignment and add the intended revision with its effective dates. These assignments describe expected work, not confirmed proficiency. A successful review does not automatically change the employee's job assignment.
 
+## Onboard a confirmed hire
+
+Select **Onboarding** on the applied Personnel profile to [prepare and track the onboarding checklist](/personnel/onboarding).
+
 ## Record a unit or work location {#affiliations}
 
 Use the person's **Affiliations** tab to [record a unit, work location or transfer](/personnel/affiliations).

@@ -17,6 +17,7 @@ internal sealed class PersonnelExceptionHandler : IExceptionHandler
             PersonnelConflictException => (409, "record.conflict"),
             PersonnelValidationException validation => (422, validation.Code),
             AbsenceNotFoundException => (404, "personnel.absence.not-found"),
+            OnboardingNotFoundException => (404, "personnel.onboarding.not-found"),
             ProbationNotFoundException => (404, "personnel.probation.not-found"),
             PersonNotFoundException => (404, "personnel.person.not-found"),
             _ => null,

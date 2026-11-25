@@ -5,6 +5,7 @@ using Umbrine.Personnel.Absence;
 using Umbrine.Personnel.Affiliations;
 using Umbrine.Personnel.Contracts;
 using Umbrine.Personnel.Directory;
+using Umbrine.Personnel.Onboarding;
 using Umbrine.Personnel.Persistence;
 using Umbrine.Personnel.Probation;
 
@@ -54,6 +55,15 @@ public static class PersonnelRegistration
         services.AddSingleton(
             new BusinessPermissionDefinition(PersonnelPermissions.AssignJobProfile)
         );
+        services.AddSingleton(new BusinessPermissionDefinition(OnboardingPermissions.Manage));
+        services.AddSingleton(
+            new BusinessPermissionDefinition(OnboardingPermissions.MaintainPresets)
+        );
+        services.AddScoped<OnboardingAudit>();
+        services.AddScoped<OnboardingManagerResults>();
+        services.AddScoped<OnboardingCases>();
+        services.AddScoped<IOnboarding>(p => p.GetRequiredService<OnboardingCases>());
+        services.AddScoped<IOnboardingInbox>(p => p.GetRequiredService<OnboardingCases>());
         services.AddScoped<People>();
         services.AddScoped<IPeople>(p => p.GetRequiredService<People>());
         services.AddScoped<IConfirmedHireEmployment>(p => p.GetRequiredService<People>());

@@ -35,3 +35,10 @@ export function loadAssignedLeave(organizationSlug: string, id: string) {
     },
   );
 }
+
+export function confirmExternalOnboardingActivity(organizationSlug: string, activityId: string) {
+  return client.POST(
+    '/api/organizations/{organizationSlug}/personnel/onboarding/activities/{activityId}/complete',
+    { params: { path: { organizationSlug, activityId } } },
+  );
+}

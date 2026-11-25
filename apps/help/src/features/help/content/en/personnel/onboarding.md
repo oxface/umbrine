@@ -1,0 +1,22 @@
+# Onboard a confirmed hire
+
+Prepare and track one onboarding checklist for the confirmed employment. HR can start the checklist before the hire has an application account.
+
+## Set up a reusable preset
+
+In **Personnel → Onboarding presets**, choose **New onboarding preset**. Add activities and choose how each one completes. Use **External confirmation** for work done outside Umbrine, such as preparing an external account. Use **Manager on joining date** when the task is to record a direct manager.
+
+Set deadlines in working days relative to joining. For example, `-1` is the previous working day, `0` is the joining date, and `1` is the next working day. Offsets use the organization's working calendar. Saving or editing a preset leaves existing checklists as saved.
+
+## Prepare and start the checklist
+
+1. After recording confirmed employment in Hiring, choose **Prepare onboarding**. You can also open the applied Personnel profile and select **Onboarding**.
+2. If the hire needs a coordinator, someone with **Assign responsible HR** can set one on the **Responsible HR** tab. Assigned HR with **Manage assigned onboarding** chooses a preset and then **Create onboarding draft**.
+3. Choose **Edit checklist**. Tailor the activities and due dates, and choose one organization member for each activity. Save the changes.
+4. Choose **Start onboarding** when the checklist is ready. Assignees receive the pending activities in **Employee → Inbox** at this point.
+
+## Complete activities and close the case
+
+In Inbox, the named assignee opens an external task and chooses **Confirm external work complete**. For a manager task, use **Open Personnel Managers**. Umbrine checks for an assignment effective on the hire's joining date. If that result is removed before closure, the activity returns to Inbox until a qualifying assignment is recorded.
+
+Assigned HR can see the completion history on the **Onboarding** tab and choose **Close onboarding** when every activity is complete. To stop an unfinished case, choose **Cancel onboarding** and enter a reason. Pending tasks leave Inbox and the checklist retains completed work and its history.

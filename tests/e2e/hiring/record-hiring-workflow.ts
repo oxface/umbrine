@@ -79,6 +79,9 @@ export async function recordHiringToEmployment({
   personnel,
   organizationSlug,
   personSlug,
+  candidateName = 'Review Alex Mentor',
+  joiningOn = '2026-09-01',
+  onOnboardingHandoff,
   assessorId,
   approverId,
 }: {
@@ -87,7 +90,10 @@ export async function recordHiringToEmployment({
   approver: BrowserContext;
   personnel: BrowserContext;
   organizationSlug: string;
-  personSlug: string;
+  personSlug?: string;
+  candidateName?: string;
+  joiningOn?: string;
+  onOnboardingHandoff?: (page: Page, link: Locator) => Promise<void>;
   assessorId: string;
   approverId: string;
 }) {
@@ -164,7 +170,7 @@ export async function recordHiringToEmployment({
       data: {
         openingSlug: opening.slug,
         profile: {
-          name: 'Review Alex Mentor',
+          name: candidateName,
           email: 'walkthrough@example.test',
           externalReference: 'APP-42',
           externalSystem: 'Walkthrough ATS',
@@ -218,13 +224,13 @@ export async function recordHiringToEmployment({
       recruiterPage.getByText('Technical and PM', { exact: true }).first(),
     ).toBeVisible();
     await click(recruiterPage.getByRole('tab', { name: 'Candidates', exact: true }));
-    await click(recruiterPage.getByRole('link', { name: 'Review Alex Mentor', exact: true }));
+    await click(recruiterPage.getByRole('link', { name: candidateName, exact: true }));
     const location = recruiterPage.getByRole('navigation', { name: 'Location', exact: true });
     await expect(location.getByRole('link', { name: 'Openings', exact: true })).toBeVisible();
     await expect(
       location.getByRole('link', { name: 'Backend engineer', exact: true }),
     ).toBeVisible();
-    await expect(location.getByText('Review Alex Mentor', { exact: true })).toBeVisible();
+    await expect(location.getByText(candidateName, { exact: true })).toBeVisible();
     await click(recruiterPage.getByRole('tab', { name: 'Workflow', exact: true }));
     await click(
       recruiterPage.getByRole('button', { name: 'Start application review', exact: true }),
@@ -315,9 +321,6 @@ export async function recordHiringToEmployment({
       await click(
         recruiterPage.getByRole('menuitem', { name: 'Return to candidate workflow', exact: true }),
       );
-      await click(
-        recruiterPage.getByRole('button', { name: 'Assign stage participants', exact: true }),
-      );
       const assignment = recruiterPage.getByRole('dialog', {
         name: 'Assign stage participants',
         exact: true,
@@ -325,16 +328,39 @@ export async function recordHiringToEmployment({
       const approvalRole = ['Screening approver', 'Assessment approver', 'Hiring approver'][
         stagePosition
       ];
-      await click(assignment.getByRole('combobox', { name: approvalRole, exact: true }));
-      await click(recruiterPage.getByRole('option', { name: 'Browser Outsider', exact: true }));
-      if (label === 'Technical and PM') {
-        await click(assignment.getByRole('combobox', { name: 'Recruiter sign-off', exact: true }));
-        await click(recruiterPage.getByRole('option', { name: 'Browser Owner', exact: true }));
+      async function saveAssignments() {
+        await click(
+          recruiterPage.getByRole('button', { name: 'Assign stage participants', exact: true }),
+        );
+        await click(assignment.getByRole('combobox', { name: approvalRole, exact: true }));
+        await click(recruiterPage.getByRole('option', { name: 'Browser Outsider', exact: true }));
+        if (label === 'Technical and PM') {
+          await click(
+            assignment.getByRole('combobox', { name: 'Recruiter sign-off', exact: true }),
+          );
+          await click(recruiterPage.getByRole('option', { name: 'Browser Owner', exact: true }));
+        }
+        await assignment
+          .getByRole('textbox', { name: 'Reason or decision notes', exact: true })
+          .fill('Assign progression approvers.');
+        const [response] = await Promise.all([
+          recruiterPage.waitForResponse(
+            (reply) =>
+              reply.url() === candidateApi + '/pipeline/assignment' &&
+              reply.request().method() === 'PUT',
+          ),
+          click(assignment.getByRole('button', { name: 'Save assignments', exact: true })),
+        ]);
+        return response;
       }
-      await assignment
-        .getByRole('textbox', { name: 'Reason or decision notes', exact: true })
-        .fill('Assign progression approvers.');
-      await click(assignment.getByRole('button', { name: 'Save assignments', exact: true }));
+
+      // Returning from the interview can race with the hiring projection's latest version.
+      let saved = await saveAssignments();
+      if (saved.status() === 409) {
+        await recruiterPage.reload();
+        saved = await saveAssignments();
+      }
+      expect(saved.ok(), await saved.text()).toBe(true);
       await expect(assignment).toBeHidden();
       const reportUrl = `${hiringOrigin}${root}/interviews/${sessionSlug}/report`;
       const interviewerPage = await openView(assessor, `02-${stagePosition + 1}-assessor`);
@@ -454,25 +480,39 @@ export async function recordHiringToEmployment({
     );
     await action(recruiterPage, 'Record offer accepted');
     await action(recruiterPage, 'Confirm hire', (dialog) =>
-      dialog.getByLabel('Agreed employment start', { exact: true }).fill('2026-09-01'),
+      dialog.getByLabel('Agreed employment start', { exact: true }).fill(joiningOn),
     );
     await closeView(recruiterPage);
     const personnelPage = await openView(personnel, '05-personnel-handoff');
     await personnelPage.goto(candidateUrl);
     await expect(personnelPage.getByText('Personnel handoff', { exact: true })).toBeVisible();
-    await expect(personnelPage.getByText(/Agreed employment start.*2026-09-01/)).toBeVisible();
     await expect(
-      personnelPage.getByText('Built internal APIs and supported production rollback.', {
-        exact: true,
-      }),
-    ).toHaveCount(0);
-    await click(personnelPage.getByRole('combobox', { name: 'Personnel record', exact: true }));
-    await click(personnelPage.getByRole('option', { name: 'Review Alex Mentor', exact: true }));
+      personnelPage.getByText(new RegExp(`Agreed employment start.*${joiningOn}`)),
+    ).toBeVisible();
+    if (personnel !== recruiter) {
+      await expect(
+        personnelPage.getByText('Built internal APIs and supported production rollback.', {
+          exact: true,
+        }),
+      ).toHaveCount(0);
+    }
+    if (personSlug) {
+      await click(personnelPage.getByRole('combobox', { name: 'Personnel record', exact: true }));
+      await click(personnelPage.getByRole('option', { name: candidateName, exact: true }));
+    }
     await click(personnelPage.getByRole('button', { name: 'Record employment', exact: true }));
     const link = personnelPage.getByRole('link', { name: 'Prepare probation', exact: true });
     await expect(link).toBeVisible();
     const probation = new URL((await link.getAttribute('href'))!, personnelOrigin);
-    expect(probation.searchParams.get('person')).toBe(personSlug);
+    if (personSlug) expect(probation.searchParams.get('person')).toBe(personSlug);
+    if (onOnboardingHandoff) {
+      const onboarding = personnelPage.getByRole('link', {
+        name: 'Prepare onboarding',
+        exact: true,
+      });
+      await expect(onboarding).toBeVisible();
+      await onOnboardingHandoff(personnelPage, onboarding);
+    }
     return probation.toString();
   } finally {
     await Promise.all(Array.from(recordings.keys(), closeView));

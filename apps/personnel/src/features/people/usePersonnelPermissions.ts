@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
-import { useAccount } from '@umbrine/auth';
+import { useSession } from '@umbrine/auth';
 import { api } from './api';
 export function usePersonnelPermissions(organizationSlug: string) {
-  const account = useAccount();
+  const session = useSession();
   const query = useQuery({
-    queryKey: ['permissions', account.user.id, organizationSlug],
+    queryKey: ['permissions', session.data?.user.id, organizationSlug],
     queryFn: () => api.permissions(organizationSlug),
+    enabled: session.isSuccess,
   });
   const canManage = query.data?.includes('personnel.people.manage') ?? false;
   const canLinkAccounts = query.data?.includes('personnel.people.link-accounts') ?? false;
@@ -14,6 +15,9 @@ export function usePersonnelPermissions(organizationSlug: string) {
     query.data?.includes('personnel.people.manage-affiliations') ?? false;
   const canManageReportingLines =
     query.data?.includes('personnel.people.manage-reporting-lines') ?? false;
+  const canManageOnboarding = query.data?.includes('personnel.onboarding.manage') ?? false;
+  const canMaintainOnboardingPresets =
+    query.data?.includes('personnel.onboarding.maintain-presets') ?? false;
   return {
     query,
     canManage,
@@ -21,5 +25,7 @@ export function usePersonnelPermissions(organizationSlug: string) {
     canAssignHr,
     canManageAffiliations,
     canManageReportingLines,
+    canManageOnboarding,
+    canMaintainOnboardingPresets,
   };
 }

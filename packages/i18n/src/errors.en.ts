@@ -283,6 +283,21 @@ export default {
     'Reassign the customer accounts and projects owned by this department before archiving it.',
   'organization.structure.has-personnel-affiliations':
     'Ask someone with Personnel affiliation permissions to end or reassign current affiliations and resolve scheduled ones before archiving this definition.',
+  'personnel.onboarding.not-found': 'This onboarding record is unavailable.',
+  'personnel.onboarding.preset-invalid':
+    'Enter a name and valid activities with working-day offsets from −90 to 90.',
+  'personnel.onboarding.activities-invalid':
+    'Enter a title, completion type, and due date for each activity.',
+  'personnel.onboarding.assignees-required': 'Assign every activity before starting onboarding.',
+  'personnel.onboarding.assignee-unavailable':
+    'Choose active organization members for the activities.',
+  'personnel.onboarding.incomplete': 'Complete all activities before closing onboarding.',
+  'personnel.onboarding.reason-required': 'Enter a reason for cancelling onboarding.',
+  'personnel.onboarding.external-required':
+    'This activity completes from a recorded manager assignment.',
+  'personnel.onboarding.employment-required': 'Select the current confirmed employment period.',
+  'personnel.onboarding.deadline-invalid':
+    'The calculated deadline is outside the supported date range.',
   'personnel.reporting-line.dates-invalid': 'Enter a valid first day and last day.',
   'personnel.reporting-line.recorded-person-required':
     'Apply the profile before assigning a direct manager.',

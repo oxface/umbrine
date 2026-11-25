@@ -79,6 +79,7 @@ export default {
   'roles.moduleTimeReporting': 'Time reporting',
   'roles.moduleOrganization': 'Organization',
   'permissionGroup.structure': 'Organization structure',
+  'permissionGroup.onboarding': 'Onboarding',
   'permissionGroup.personnelRelationships': 'Personnel relationships',
   'structure.title': 'Structure',
   'structure.loading': 'Loading structure…',

@@ -17,12 +17,14 @@ internal static class EmployeeEndpoints
                     int? pageSize,
                     IMyGrowthInbox growth,
                     ILeaveInbox leave,
+                    IOnboardingInbox onboarding,
                     CancellationToken cancellationToken
                 ) =>
                     EmployeeInbox.ListAsync(
                         new PageRequest(pageIndex ?? 0, pageSize ?? 25),
                         growth,
                         leave,
+                        onboarding,
                         cancellationToken
                     )
             )

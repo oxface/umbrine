@@ -18,6 +18,7 @@ import { PersonHistory } from './PersonHistory';
 import { PersonJobProfiles } from './PersonJobProfiles';
 import { PersonSkillLevels } from './PersonSkillLevels';
 import { PersonReportingLines } from '../reporting-lines/PersonReportingLines';
+import { OnboardingPanel } from '../../onboarding/OnboardingPanel';
 import { PersonAffiliations } from '../affiliations/PersonAffiliations';
 
 export function PersonView({
@@ -43,6 +44,8 @@ export function PersonView({
     canAssignHr,
     canManageAffiliations,
     canManageReportingLines,
+    canManageOnboarding,
+    canMaintainOnboardingPresets,
   } = usePersonnelPermissions(organizationSlug);
   return (
     <div className="space-y-6">
@@ -65,6 +68,8 @@ export function PersonView({
             canLinkAccounts={canLinkAccounts}
             canManageAffiliations={canManageAffiliations}
             canManageReportingLines={canManageReportingLines}
+            canManageOnboarding={canManageOnboarding}
+            canMaintainOnboardingPresets={canMaintainOnboardingPresets}
           />
         )}
       </QueryContent>
@@ -80,6 +85,8 @@ function PersonEditor({
   canAssignHr,
   canManageAffiliations,
   canManageReportingLines,
+  canManageOnboarding,
+  canMaintainOnboardingPresets,
 }: {
   sections?: RecordSectionControl;
   organizationSlug: string;
@@ -89,6 +96,8 @@ function PersonEditor({
   canAssignHr: boolean;
   canManageAffiliations: boolean;
   canManageReportingLines: boolean;
+  canManageOnboarding: boolean;
+  canMaintainOnboardingPresets: boolean;
 }) {
   const { t } = useTranslation('personnel');
 
@@ -134,6 +143,8 @@ function PersonEditor({
                 article="personnel/affiliations"
                 label={t(($) => $['affiliations.title'])}
               />
+            ) : sections?.value === 'onboarding' ? (
+              <ContextHelp article="personnel/onboarding" label={t(($) => $['onboarding.title'])} />
             ) : sections?.value === 'managers' ? (
               <ContextHelp
                 article="personnel/managers"
@@ -204,6 +215,21 @@ function PersonEditor({
               />
             ),
           },
+          ...(canManageOnboarding && editor.recorded
+            ? [
+                {
+                  value: 'onboarding',
+                  label: t(($) => $['onboarding.title']),
+                  content: (
+                    <OnboardingPanel
+                      organizationSlug={organizationSlug}
+                      personSlug={person.slug}
+                      canMaintainPresets={canMaintainOnboardingPresets}
+                    />
+                  ),
+                },
+              ]
+            : []),
           {
             value: 'account',
             label: t(($) => $['accountLink.title']),

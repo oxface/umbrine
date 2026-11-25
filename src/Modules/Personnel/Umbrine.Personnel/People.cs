@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Umbrine.Access.Contracts;
 using Umbrine.Personnel.Contracts;
+using Umbrine.Personnel.Onboarding;
 using Umbrine.Personnel.Persistence;
 
 namespace Umbrine.Personnel;
@@ -17,6 +18,7 @@ internal sealed partial class People(
     IBusinessPermissions permissions,
     IOrganizationMemberDirectory members,
     IOrganizationStructure organizationStructure,
+    OnboardingManagerResults onboardingManagerResults,
     IActorContextAccessor actors,
     TimeProvider clock,
     Umbrine.Growth.Contracts.IConfirmedSkillLevels confirmedLevels,

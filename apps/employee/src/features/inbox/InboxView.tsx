@@ -17,6 +17,7 @@ import {
   type InboxPage,
   type ObjectiveInboxItem,
 } from './api';
+import { InboxOnboardingTask } from './InboxOnboardingTask';
 import { InboxLeaveTask } from './InboxLeaveTask';
 import { InboxTask, UnavailableTask } from './InboxTask';
 
@@ -30,7 +31,7 @@ function objectiveHref(organizationSlug: string, item: ObjectiveInboxItem) {
   return `${growthOrigin ?? ''}/organizations/${encodeURIComponent(organizationSlug)}/reviews/${encodeURIComponent(item.objectiveSlug)}${search}`;
 }
 
-type InboxOutcome = { kind: 'growth'; status: Review['status'] } | { kind: 'leave' };
+type InboxOutcome = { kind: 'growth'; status: Review['status'] } | { kind: 'leave' | 'onboarding' };
 
 export function InboxView({ organizationSlug }: { organizationSlug: string }) {
   const { t } = useTranslation('employee');
@@ -112,7 +113,9 @@ export function InboxView({ organizationSlug }: { organizationSlug: string }) {
         <p role="status" className="rounded-lg border border-border bg-card px-4 py-2 text-sm">
           {outcome.kind === 'growth'
             ? growthText(($) => $[outcome.status])
-            : leaveText(($) => $.decisionSaved)}
+            : outcome.kind === 'onboarding'
+              ? t(($) => $.onboardingCompleted)
+              : leaveText(($) => $.decisionSaved)}
         </p>
       )}
       <QueryContent state={query} loading={t(($) => $.loading)}>
@@ -244,6 +247,14 @@ export function InboxView({ organizationSlug }: { organizationSlug: string }) {
                       userId={user.id}
                       item={leave}
                       onResolved={() => resolve(selected, { kind: 'leave' })}
+                      refreshInbox={refreshInbox}
+                    />
+                  ) : active?.onboarding ? (
+                    <InboxOnboardingTask
+                      key={active.id}
+                      organizationSlug={organizationSlug}
+                      item={active.onboarding}
+                      onResolved={() => resolve(selected, { kind: 'onboarding' })}
                       refreshInbox={refreshInbox}
                     />
                   ) : active?.assessment ? (

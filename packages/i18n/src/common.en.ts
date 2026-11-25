@@ -130,6 +130,8 @@ export default {
 
   'permission.personnel.people.assign-role-profile': 'Assign employee job profiles',
   'permission.personnel.people.assign-hr': 'Assign responsible HR',
+  'permission.personnel.onboarding.manage': 'Manage assigned onboarding',
+  'permission.personnel.onboarding.maintain-presets': 'Maintain onboarding presets',
   'permission.personnel.people.manage-reporting-lines': 'Assign direct managers',
   'permission.personnel.people.manage-affiliations': 'Manage Personnel affiliations',
   'combobox.toggleOptions': 'Show options',

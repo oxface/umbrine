@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Umbrine.Personnel.Absence;
 using Umbrine.Personnel.Affiliations;
 using Umbrine.Personnel.Contracts;
+using Umbrine.Personnel.Onboarding;
 using Umbrine.Personnel.ReportingLines;
 
 namespace Umbrine.Personnel.Persistence;
@@ -24,6 +25,11 @@ public sealed class PersonnelDbContext(
     internal DbSet<PersonAffiliation> Affiliations => Set<PersonAffiliation>();
     internal DbSet<PersonReportingTimeline> ReportingTimelines => Set<PersonReportingTimeline>();
     internal DbSet<PersonReportingLine> ReportingLines => Set<PersonReportingLine>();
+
+    internal DbSet<OnboardingCaseRecord> OnboardingCases => Set<OnboardingCaseRecord>();
+    internal DbSet<OnboardingActivityRecord> OnboardingActivities =>
+        Set<OnboardingActivityRecord>();
+    internal DbSet<OnboardingPresetRecord> OnboardingPresets => Set<OnboardingPresetRecord>();
 
     internal DbSet<ProbationCaseRow> ProbationCases => Set<ProbationCaseRow>();
     internal DbSet<ProbationPresetRow> ProbationPresets => Set<ProbationPresetRow>();
@@ -59,6 +65,30 @@ public sealed class PersonnelDbContext(
             );
         modelBuilder
             .Entity<PersonReportingLine>()
+            .HasTenantOwnership(
+                item => item.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder.ApplyConfiguration(new OnboardingCaseConfiguration());
+        modelBuilder
+            .Entity<OnboardingCaseRecord>()
+            .HasTenantOwnership(
+                item => item.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder.ApplyConfiguration(new OnboardingActivityConfiguration());
+        modelBuilder
+            .Entity<OnboardingActivityRecord>()
+            .HasTenantOwnership(
+                item => item.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder.ApplyConfiguration(new OnboardingPresetConfiguration());
+        modelBuilder
+            .Entity<OnboardingPresetRecord>()
             .HasTenantOwnership(
                 item => item.OrganizationId,
                 () => RequiredOrganization,

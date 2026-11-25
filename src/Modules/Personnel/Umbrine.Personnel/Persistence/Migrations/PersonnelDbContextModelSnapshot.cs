@@ -250,6 +250,132 @@ namespace Umbrine.Personnel.Persistence.Migrations
                         .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
                 });
 
+            modelBuilder.Entity("Umbrine.Personnel.Onboarding.OnboardingActivityRecord", b =>
+                {
+                    b.Property<Guid>("OrganizationId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("AssigneeId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CaseId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly>("DueOn")
+                        .HasColumnType("date");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)");
+
+                    b.HasKey("OrganizationId", "Id");
+
+                    b.HasIndex("OrganizationId", "CaseId");
+
+                    b.HasIndex("OrganizationId", "AssigneeId", "DueOn")
+                        .HasFilter("\"CompletedAt\" IS NULL");
+
+                    b.ToTable("onboarding_activities", "personnel");
+
+                    b
+                        .HasAnnotation("Gloaming:TenantContextMember", "Umbrine.Personnel.Persistence.PersonnelDbContext, Umbrine.Personnel, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null|Property|RequiredOrganization")
+                        .HasAnnotation("Gloaming:TenantOwnershipFilter", "OrganizationScope")
+                        .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
+                });
+
+            modelBuilder.Entity("Umbrine.Personnel.Onboarding.OnboardingCaseRecord", b =>
+                {
+                    b.Property<Guid>("OrganizationId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("EmploymentPeriodId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("JoiningOn")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("PersonId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("PresetName")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<int>("State")
+                        .HasColumnType("integer");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.HasKey("OrganizationId", "Id");
+
+                    b.HasIndex("OrganizationId", "EmploymentPeriodId")
+                        .IsUnique();
+
+                    b.HasIndex("OrganizationId", "PersonId", "EmploymentPeriodId");
+
+                    b.HasIndex("OrganizationId", "PersonId", "State");
+
+                    b.ToTable("onboarding_cases", "personnel");
+
+                    b
+                        .HasAnnotation("Gloaming:TenantContextMember", "Umbrine.Personnel.Persistence.PersonnelDbContext, Umbrine.Personnel, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null|Property|RequiredOrganization")
+                        .HasAnnotation("Gloaming:TenantOwnershipFilter", "OrganizationScope")
+                        .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
+                });
+
+            modelBuilder.Entity("Umbrine.Personnel.Onboarding.OnboardingPresetRecord", b =>
+                {
+                    b.Property<Guid>("OrganizationId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<JsonDocument>("Activities")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.HasKey("OrganizationId", "Id");
+
+                    b.ToTable("onboarding_presets", "personnel");
+
+                    b
+                        .HasAnnotation("Gloaming:TenantContextMember", "Umbrine.Personnel.Persistence.PersonnelDbContext, Umbrine.Personnel, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null|Property|RequiredOrganization")
+                        .HasAnnotation("Gloaming:TenantOwnershipFilter", "OrganizationScope")
+                        .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
+                });
+
             modelBuilder.Entity("Umbrine.Personnel.Persistence.EmploymentPeriodRow", b =>
                 {
                     b.Property<Guid>("OrganizationId")
@@ -803,6 +929,25 @@ namespace Umbrine.Personnel.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Umbrine.Personnel.Onboarding.OnboardingActivityRecord", b =>
+                {
+                    b.HasOne("Umbrine.Personnel.Onboarding.OnboardingCaseRecord", null)
+                        .WithMany("Activities")
+                        .HasForeignKey("OrganizationId", "CaseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Umbrine.Personnel.Onboarding.OnboardingCaseRecord", b =>
+                {
+                    b.HasOne("Umbrine.Personnel.Persistence.EmploymentPeriodRow", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId", "PersonId", "EmploymentPeriodId")
+                        .HasPrincipalKey("OrganizationId", "PersonId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Umbrine.Personnel.Persistence.EmploymentPeriodRow", b =>
                 {
                     b.HasOne("Umbrine.Personnel.Persistence.PersonRow", null)
@@ -904,6 +1049,11 @@ namespace Umbrine.Personnel.Persistence.Migrations
             modelBuilder.Entity("Umbrine.Personnel.Affiliations.PersonAffiliationTimeline", b =>
                 {
                     b.Navigation("Periods");
+                });
+
+            modelBuilder.Entity("Umbrine.Personnel.Onboarding.OnboardingCaseRecord", b =>
+                {
+                    b.Navigation("Activities");
                 });
 
             modelBuilder.Entity("Umbrine.Personnel.Persistence.PersonRow", b =>
