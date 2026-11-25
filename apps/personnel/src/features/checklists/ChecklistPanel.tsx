@@ -3,7 +3,7 @@ import { Link } from '@tanstack/react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError } from '@umbrine/api-client';
 import { useAccount } from '@umbrine/auth';
-import { useLocale, useTranslation } from '@umbrine/i18n';
+import { formatDateTime, useLocale, useTranslation } from '@umbrine/i18n';
 import { AuditHistory } from '@umbrine/ui/components/audit-history';
 import { Button } from '@umbrine/ui/components/button';
 import { Badge } from '@umbrine/ui/components/badge';
@@ -16,6 +16,7 @@ import { SaveStatus } from '@umbrine/ui/components/save-status';
 import { TextField } from '@umbrine/ui/components/text-field';
 import { checklistApi, type ChecklistWorkspace } from './api';
 import { ChecklistActivities } from './ChecklistActivities';
+import { ChecklistDateControls } from './ChecklistDateControls';
 import { ChecklistDraftEditor } from './ChecklistDraftEditor';
 import { OffboardingAccess } from './OffboardingAccess';
 
@@ -28,6 +29,9 @@ const historyLabels = {
   'external-confirmed': 'onboarding.history.external',
   'manager-satisfied': 'onboarding.history.manager',
   'manager-reopened': 'onboarding.history.reopened',
+  'date-changed': 'checklistDates.changed',
+  'deadline-adjusted': 'checklistDates.adjusted',
+  'deadlines-applied': 'checklistDates.applied',
 } as const;
 
 function historyLabel(action: string, process: 'onboarding' | 'offboarding') {
@@ -163,6 +167,10 @@ export function ChecklistPanel({
                 {process === 'offboarding' && employment && (
                   <OffboardingAccess
                     access={membershipAccess}
+                    reviewCutoff={Boolean(
+                      item?.accessCutoffToReview &&
+                      item.accessCutoffToReview === membershipAccess?.suspensionAt,
+                    )}
                     cancelled={item?.state === 'Cancelled'}
                   />
                 )}
@@ -211,6 +219,25 @@ export function ChecklistPanel({
                       {t(($) => $[`${process}.createDraft`])}
                     </Button>
                   </div>
+                )}
+                {item && active && (
+                  <ChecklistDateControls
+                    address={{ ...path, periodId }}
+                    item={item}
+                    busy={action.isPending}
+                    onSaved={async (workspace) => {
+                      await accept(workspace);
+                      await Promise.all([
+                        client.invalidateQueries({
+                          queryKey: ['person-employment', user.id, organizationSlug, personSlug],
+                        }),
+                        client.invalidateQueries({
+                          queryKey: ['person-history', user.id, organizationSlug, personSlug],
+                        }),
+                      ]);
+                    }}
+                    onConflict={() => client.invalidateQueries({ queryKey })}
+                  />
                 )}
                 {item && <ChecklistActivities item={item} members={members} process={process} />}
                 {item && (editable || active) && (
@@ -264,7 +291,33 @@ export function ChecklistPanel({
                 actorName={(id) => members.find((member) => member.userId === id)?.name}
                 renderEvent={(entry) => ({
                   title: t(($) => $[historyLabel(entry.action, process)]),
-                  details: entry.activity ?? entry.note,
+                  details:
+                    entry.previousDate || entry.deadlineChanges?.length || entry.suspensionAt ? (
+                      <div className="grid gap-1">
+                        {entry.previousDate && entry.newDate && (
+                          <div>
+                            {t(($) => $['checklistDates.moved'], {
+                              before: entry.previousDate,
+                              after: entry.newDate,
+                            })}
+                          </div>
+                        )}
+                        {entry.deadlineChanges?.map((change) => (
+                          <div key={change.activityId}>
+                            {change.title} · {t(($) => $['checklistDates.moved'], change)}
+                          </div>
+                        ))}
+                        {entry.suspensionAt && (
+                          <div>
+                            {t(($) => $['checklistDates.cutoffFlagged'], {
+                              cutoff: formatDateTime(entry.suspensionAt, undefined, locale),
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      (entry.activity ?? entry.note)
+                    ),
                 })}
               />
             )}

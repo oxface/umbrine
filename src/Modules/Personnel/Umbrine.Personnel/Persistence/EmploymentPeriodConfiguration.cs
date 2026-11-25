@@ -8,6 +8,7 @@ internal sealed class EmploymentPeriodConfiguration : IEntityTypeConfiguration<E
     public void Configure(EntityTypeBuilder<EmploymentPeriodRow> builder)
     {
         builder.ToTable("employment_periods");
+        builder.Property(x => x.StartOn).IsConcurrencyToken();
         builder.Property(x => x.EndOn).IsConcurrencyToken();
         builder.HasKey(x => new { x.OrganizationId, x.Id });
         builder.HasIndex(x => new { x.OrganizationId, x.SourceId }).IsUnique();

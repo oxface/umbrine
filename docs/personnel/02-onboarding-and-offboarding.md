@@ -34,7 +34,7 @@ The organization preset supplies activity names, completion types and working-da
 
 When the planned joining date changes after onboarding has started, propose recalculated deadlines for unfinished activities that still use their preset offsets. Apply the organization's working calendar to working-day offsets. Preserve HR-adjusted deadlines, completed activities and their history. This rule was confirmed on 22 October 2026.
 
-Assigned HR with permission to manage the onboarding reviews and explicitly applies the proposed changes. Existing deadlines remain effective until that application. HR can still deliberately edit an individual unfinished deadline through the ordinary adjustment flow; a date-change proposal does not silently overwrite a manual exception.
+In the active checklist, assigned HR selects **Change joining date**, saves the new date, and reviews **Proposed deadline changes**. **Apply proposed deadlines** applies the reviewed dates. Existing deadlines remain effective until that application. HR can still deliberately edit an individual unfinished deadline through the ordinary adjustment flow; a date-change proposal does not silently overwrite a manual exception.
 
 This recalculation concerns onboarding activity deadlines. Probation, scheduled access changes and other business records retain their owning workflows and authority. Preserve the joining-date change, proposed/applied deadline changes and their attribution under the [business-audit rules](../platform/02-shared-conventions.md#business-audit).
 
@@ -82,7 +82,7 @@ For example, handover can be due before departure, assignment-ending work on the
 
 When the recorded relationship end changes during active offboarding, propose recalculated deadlines for unfinished activities that still use their preset offsets. Use the organization's working calendar for working-day offsets. Preserve HR-adjusted deadlines, completed work and history. Assigned HR with permission to manage offboarding reviews and explicitly applies the proposal; existing deadlines remain effective until then. This rule was confirmed on 22 October 2026.
 
-Flag any scheduled membership-suspension cutoff for separate review by an authorized organization administrator. The existing cutoff remains effective until a separately authorized access change is applied. HR can continue permitted offboarding work without waiting for that review. Changing the relationship end or applying activity deadlines does not itself reschedule suspension or restore access.
+In active offboarding, **Change last day of employment** creates the proposal. The access panel flags an existing scheduled cutoff for separate review by an authorized organization administrator while the flagged cutoff remains scheduled. The existing cutoff remains effective until a separately authorized access change is applied. HR can continue permitted offboarding work without waiting for that review. Changing the relationship end or applying activity deadlines does not itself reschedule suspension or restore access.
 
 Retain the relationship-end change, deadline proposal/application and access follow-up under the [business-audit rules](../platform/02-shared-conventions.md#business-audit). This rule covers scheduling during active offboarding; corrections to historical relationship periods or closed cases remain focused design.
 

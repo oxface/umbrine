@@ -20,6 +20,12 @@ export function checklistApi(address: ChecklistAddress) {
     const params = { path: { ...person, periodId } };
     return {
       read: () => client.GET(offboarding, { params }),
+      changeDate: (body: Schema['ChangeChecklistAnchor']) =>
+        client.POST(`${offboarding}/date`, { params, body }),
+      applyDeadlines: (body: Schema['ChangeChecklistState']) =>
+        client.POST(`${offboarding}/deadlines/apply`, { params, body }),
+      adjustDeadline: (body: Schema['AdjustChecklistDeadline']) =>
+        client.POST(`${offboarding}/deadlines/adjust`, { params, body }),
       draft: (body: Schema['CreateChecklistDraft']) => client.POST(offboarding, { params, body }),
       revise: (body: Schema['ReviseChecklistDraft']) => client.PUT(offboarding, { params, body }),
       start: (body: Schema['ChangeChecklistState']) =>
@@ -34,6 +40,12 @@ export function checklistApi(address: ChecklistAddress) {
   const params = { path: person };
   return {
     read: () => client.GET(onboarding, { params }),
+    changeDate: (body: Schema['ChangeChecklistAnchor']) =>
+      client.POST(`${onboarding}/date`, { params, body }),
+    applyDeadlines: (body: Schema['ChangeChecklistState']) =>
+      client.POST(`${onboarding}/deadlines/apply`, { params, body }),
+    adjustDeadline: (body: Schema['AdjustChecklistDeadline']) =>
+      client.POST(`${onboarding}/deadlines/adjust`, { params, body }),
     draft: (body: Schema['CreateChecklistDraft']) => client.POST(onboarding, { params, body }),
     revise: (body: Schema['ReviseChecklistDraft']) => client.PUT(onboarding, { params, body }),
     start: (body: Schema['ChangeChecklistState']) =>

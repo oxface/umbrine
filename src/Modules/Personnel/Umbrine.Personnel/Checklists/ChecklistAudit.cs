@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Gloaming.ActorIdentity;
 using Gloaming.Auditing.EntityFrameworkCore;
+using Umbrine.Personnel.Contracts;
 using Umbrine.Personnel.Persistence;
 
 namespace Umbrine.Personnel.Checklists;
@@ -19,7 +20,11 @@ internal sealed class ChecklistAudit(
     internal sealed record Details(
         string? Activity = null,
         string? Note = null,
-        Guid? SourcePeriodId = null
+        Guid? SourcePeriodId = null,
+        DateOnly? PreviousDate = null,
+        DateOnly? NewDate = null,
+        IReadOnlyList<ChecklistDeadlineChange>? DeadlineChanges = null,
+        DateTimeOffset? SuspensionAt = null
     );
 
     internal void Stage(string subject, Guid id, string action, object details)

@@ -63,6 +63,13 @@ public sealed record RecordEmploymentEnd(
     string? Note
 );
 
+public sealed record EmploymentDateChangedV1(
+    Guid PeriodId,
+    bool IsJoiningDate,
+    DateOnly PreviousDate,
+    DateOnly NewDate
+) : PersonHistoryDetails;
+
 public sealed record EmploymentEndRecordedV1(
     Guid PeriodId,
     DateOnly EndOn,

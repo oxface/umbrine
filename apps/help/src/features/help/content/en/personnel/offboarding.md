@@ -21,3 +21,11 @@ The offboarding case shows **Current organization access** for the linked accoun
 scheduled cutoff. An [organization administrator manages the cutoff](/organization/access#help-suspension).
 It takes effect independently of the last day of employment and any unfinished checklist work.
 Cancelling offboarding leaves a scheduled cutoff in place for the administrator to review.
+
+## Review deadlines after a date change
+
+In an active checklist, select **Change last day of employment** or **Change joining date**.
+Saving updates the employment date. Review the current and proposed deadlines before choosing
+**Apply proposed deadlines**. Completed activities and individually overridden deadlines keep
+their dates. Use **Adjust an activity deadline** to set an individual override. If offboarding
+already has an access cutoff, ask an organization administrator to review it separately.

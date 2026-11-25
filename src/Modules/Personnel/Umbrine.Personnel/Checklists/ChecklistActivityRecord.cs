@@ -21,6 +21,8 @@ internal sealed class ChecklistActivityRecord
     public ChecklistActivityKind Kind { get; private set; }
     public Guid? AssigneeId { get; private set; }
     public DateOnly DueOn { get; private set; }
+    public int? PresetWorkingDayOffset { get; private set; }
+    public DateOnly? ProposedDueOn { get; private set; }
     public int Position { get; private set; }
     public DateTimeOffset? CompletedAt { get; private set; }
 
@@ -29,12 +31,51 @@ internal sealed class ChecklistActivityRecord
         Title = input.Title.Trim();
         Kind = input.Kind;
         AssigneeId = input.AssigneeId;
-        DueOn = input.DueOn;
+        if (DueOn != input.DueOn)
+            SetManualDeadline(input.DueOn);
+    }
+
+    internal void RetainPresetOffset(int offset) => PresetWorkingDayOffset = offset;
+
+    internal void SetManualDeadline(DateOnly date)
+    {
+        DueOn = date;
+        PresetWorkingDayOffset = null;
+        ProposedDueOn = null;
+    }
+
+    internal ChecklistDeadlineChange? Propose(DateOnly anchor, ChecklistDueDates calendar)
+    {
+        ProposedDueOn = null;
+        if (CompletedAt.HasValue || PresetWorkingDayOffset is not { } offset)
+            return null;
+
+        var date = calendar.Offset(anchor, offset);
+        if (date == DueOn)
+            return null;
+
+        ProposedDueOn = date;
+        return new(Id, Title, DueOn, date);
+    }
+
+    internal ChecklistDeadlineChange ApplyProposal()
+    {
+        var date = ProposedDueOn!.Value;
+        var change = new ChecklistDeadlineChange(Id, Title, DueOn, date);
+        DueOn = date;
+        ProposedDueOn = null;
+        return change;
     }
 
     internal void OrderAt(int position) => Position = position;
 
-    internal void SetCompletion(DateTimeOffset? at) => CompletedAt = at;
+    internal void SetCompletion(DateTimeOffset? at)
+    {
+        CompletedAt = at;
+        if (at.HasValue)
+            ProposedDueOn = null;
+    }
 
-    internal ChecklistActivity Describe() => new(Id, Title, Kind, AssigneeId, DueOn, CompletedAt);
+    internal ChecklistActivity Describe() =>
+        new(Id, Title, Kind, AssigneeId, DueOn, CompletedAt, ProposedDueOn);
 }

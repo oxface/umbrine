@@ -83,7 +83,8 @@ internal sealed partial class ChecklistCases(
             purpose,
             anchorOn,
             preset.Name,
-            activities
+            activities,
+            preset.Activities
         );
         db.ChecklistCases.Add(item);
         audit.Stage(
@@ -367,10 +368,15 @@ internal sealed partial class ChecklistCases(
                         row.Action,
                         row.SchemaVersion,
                         detail.Activity,
-                        detail.Note
+                        detail.Note,
+                        detail.PreviousDate,
+                        detail.NewDate,
+                        detail.DeadlineChanges,
+                        detail.SuspensionAt
                     );
                 })
-                .ToArray()
+                .ToArray(),
+            item.AccessCutoffToReview
         );
     }
 

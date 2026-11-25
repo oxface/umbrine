@@ -59,6 +59,48 @@ internal static class OffboardingEndpoints
             .WithName("ReviseOffboardingDraft");
         cases
             .MapPost(
+                "/date",
+                (
+                    string personSlug,
+                    Guid periodId,
+                    ChangeChecklistAnchor request,
+                    IOffboarding service,
+                    CancellationToken cancellationToken
+                ) => service.ChangeAnchorAsync(personSlug, request, cancellationToken, periodId)
+            )
+            .WithName("ChangeAnchorOffboarding");
+        cases
+            .MapPost(
+                "/deadlines/apply",
+                (
+                    string personSlug,
+                    Guid periodId,
+                    ChangeChecklistState request,
+                    IOffboarding service,
+                    CancellationToken cancellationToken
+                ) =>
+                    service.ApplyProposedDeadlinesAsync(
+                        personSlug,
+                        request,
+                        cancellationToken,
+                        periodId
+                    )
+            )
+            .WithName("ApplyProposedDeadlinesOffboarding");
+        cases
+            .MapPost(
+                "/deadlines/adjust",
+                (
+                    string personSlug,
+                    Guid periodId,
+                    AdjustChecklistDeadline request,
+                    IOffboarding service,
+                    CancellationToken cancellationToken
+                ) => service.AdjustDeadlineAsync(personSlug, request, cancellationToken, periodId)
+            )
+            .WithName("AdjustDeadlineOffboarding");
+        cases
+            .MapPost(
                 "/start",
                 (
                     string organizationSlug,

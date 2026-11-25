@@ -285,10 +285,29 @@ test('Responsible HR records departure, assigns offboarding work and closes the 
     await expectScreen(page, employmentUrl, employment);
     await employment.getByRole('button', { name: 'Open offboarding', exact: true }).click();
     await expect(access.getByText('Suspension scheduled', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Change last day of employment', exact: true }).click();
+    const dateChange = page.getByRole('dialog', {
+      name: 'Change last day of employment',
+      exact: true,
+    });
+    await dateChange.getByLabel('New date', { exact: true }).fill('2025-02-21');
+    await dateChange.getByRole('button', { name: 'Save date change', exact: true }).click();
+    await expect(dateChange).toBeHidden();
+    await expect(
+      access.getByText(/Ask an organization administrator to review the scheduled cutoff/),
+    ).toBeVisible();
+    const proposals = page.getByRole('region', { name: 'Proposed deadline changes', exact: true });
+    const proposal = proposals.getByRole('row').filter({ hasText: 'Return laptop' });
+    await expect(proposal.getByRole('cell', { name: 'Feb 17, 2025', exact: true })).toBeVisible();
+    await expect(proposal.getByRole('cell', { name: 'Feb 24, 2025', exact: true })).toBeVisible();
+    await expect(activities.getByRole('cell', { name: 'Feb 17, 2025', exact: true })).toBeVisible();
     await page.screenshot({
-      path: testInfo.outputPath('scheduled-suspension-offboarding.png'),
+      path: testInfo.outputPath('offboarding-date-proposal.png'),
       animations: 'disabled',
     });
+    await proposals.getByRole('button', { name: 'Apply proposed deadlines', exact: true }).click();
+    await expect(activities.getByRole('cell', { name: 'Feb 24, 2025', exact: true })).toBeVisible();
+    await expect(proposals).toHaveCount(0);
 
     await expect
       .poll(async () => (await departing.request.get(api)).status(), {

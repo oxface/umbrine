@@ -175,6 +175,8 @@ internal sealed partial class People(
                         x.Details.Deserialize<PersonAccountUnlinkedV1>()!,
                     ("employment.confirmed-hire-recorded", 1) =>
                         x.Details.Deserialize<EmploymentRecordedV1>()!,
+                    ("employment.date-changed", 1) =>
+                        x.Details.Deserialize<EmploymentDateChangedV1>()!,
                     ("employment.end-recorded", 1) => canViewDepartureDetails
                         ? x.Details.Deserialize<EmploymentEndRecordedV1>()!
                         : x.Details.Deserialize<EmploymentEndRecordedV1>()! with

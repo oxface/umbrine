@@ -56,6 +56,39 @@ internal static class OnboardingEndpoints
             .WithName("ReviseOnboardingDraft");
         cases
             .MapPost(
+                "/date",
+                (
+                    string personSlug,
+                    ChangeChecklistAnchor request,
+                    IOnboarding service,
+                    CancellationToken cancellationToken
+                ) => service.ChangeAnchorAsync(personSlug, request, cancellationToken)
+            )
+            .WithName("ChangeAnchorOnboarding");
+        cases
+            .MapPost(
+                "/deadlines/apply",
+                (
+                    string personSlug,
+                    ChangeChecklistState request,
+                    IOnboarding service,
+                    CancellationToken cancellationToken
+                ) => service.ApplyProposedDeadlinesAsync(personSlug, request, cancellationToken)
+            )
+            .WithName("ApplyProposedDeadlinesOnboarding");
+        cases
+            .MapPost(
+                "/deadlines/adjust",
+                (
+                    string personSlug,
+                    AdjustChecklistDeadline request,
+                    IOnboarding service,
+                    CancellationToken cancellationToken
+                ) => service.AdjustDeadlineAsync(personSlug, request, cancellationToken)
+            )
+            .WithName("AdjustDeadlineOnboarding");
+        cases
+            .MapPost(
                 "/start",
                 (
                     string organizationSlug,

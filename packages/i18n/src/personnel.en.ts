@@ -1,4 +1,6 @@
 export default {
+  'personHistory.joiningDateChanged': 'Joining date changed',
+  'personHistory.endDateChanged': 'Last day of employment changed',
   'personHistory.employmentRecorded': 'Confirmed employment recorded',
   'personHistory.employmentStart': 'Employment start · {{date}}',
   'employment.title': 'Employment',
@@ -360,6 +362,25 @@ export default {
   'offboarding.coordinatorRequired':
     'The person’s assigned HR can coordinate offboarding with the Manage assigned offboarding permission.',
   'offboarding.activities': 'Offboarding activities',
+  'checklistDates.joining': 'Change joining date',
+  'checklistDates.end': 'Change last day of employment',
+  'checklistDates.newDate': 'New date',
+  'checklistDates.dateHelp':
+    'Saving updates the employment date and proposes changes to unfinished preset deadlines for review.',
+  'checklistDates.saveDate': 'Save date change',
+  'checklistDates.adjust': 'Adjust an activity deadline',
+  'checklistDates.saveDeadline': 'Save deadline override',
+  'checklistDates.proposed': 'Proposed deadline changes',
+  'checklistDates.before': 'Current deadline',
+  'checklistDates.after': 'Proposed deadline',
+  'checklistDates.apply': 'Apply proposed deadlines',
+  'checklistDates.changed': 'Employment date changed',
+  'checklistDates.adjusted': 'Activity deadline overridden',
+  'checklistDates.applied': 'Proposed deadlines applied',
+  'checklistDates.moved': '{{before}} → {{after}}',
+  'checklistDates.cutoffFlagged': 'Access cutoff flagged for review · {{cutoff}}',
+  'offboarding.access.dateChangedFollowUp':
+    'The employment end date changed. Ask an organization administrator to review the scheduled cutoff.',
   'offboarding.joiningDate': 'Last day of employment · {{date}}',
   'offboarding.noEmployment': 'Record the last day of employment to prepare offboarding.',
   'offboarding.noPresets': 'No offboarding presets are available.',

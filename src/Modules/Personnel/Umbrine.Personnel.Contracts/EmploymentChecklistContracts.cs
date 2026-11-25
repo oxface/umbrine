@@ -64,6 +64,17 @@ public sealed record ReviseChecklistDraft(
     IReadOnlyList<ChecklistActivityInput> Activities
 );
 
+public sealed record ChangeChecklistAnchor(long ExpectedVersion, DateOnly Date);
+
+public sealed record AdjustChecklistDeadline(long ExpectedVersion, Guid ActivityId, DateOnly DueOn);
+
+public sealed record ChecklistDeadlineChange(
+    Guid ActivityId,
+    string Title,
+    DateOnly Before,
+    DateOnly After
+);
+
 public sealed record ChangeChecklistState(long ExpectedVersion);
 
 public sealed record CancelChecklist(long ExpectedVersion, string Reason);
@@ -74,7 +85,8 @@ public sealed record ChecklistActivity(
     ChecklistActivityKind Kind,
     Guid? AssigneeId,
     DateOnly DueOn,
-    DateTimeOffset? CompletedAt
+    DateTimeOffset? CompletedAt,
+    DateOnly? ProposedDueOn
 );
 
 public sealed record ChecklistHistoryEntry(
@@ -84,7 +96,11 @@ public sealed record ChecklistHistoryEntry(
     string Action,
     int SchemaVersion,
     string? Activity,
-    string? Note
+    string? Note,
+    DateOnly? PreviousDate,
+    DateOnly? NewDate,
+    IReadOnlyList<ChecklistDeadlineChange>? DeadlineChanges,
+    DateTimeOffset? SuspensionAt
 );
 
 public sealed record ChecklistCase(
@@ -94,7 +110,8 @@ public sealed record ChecklistCase(
     DateOnly AnchorOn,
     string PresetName,
     IReadOnlyList<ChecklistActivity> Activities,
-    IReadOnlyList<ChecklistHistoryEntry> History
+    IReadOnlyList<ChecklistHistoryEntry> History,
+    DateTimeOffset? AccessCutoffToReview
 );
 
 public sealed record ChecklistMember(Guid UserId, string Name);
@@ -161,6 +178,30 @@ public interface IEmploymentChecklists
     Task<ChecklistWorkspace> ReviseDraftAsync(
         string personSlug,
         ReviseChecklistDraft request,
+        CancellationToken cancellationToken,
+        Guid? periodId = null
+    );
+
+    /// <summary>Changes the employment date of an active checklist and records a deadline proposal.</summary>
+    Task<ChecklistWorkspace> ChangeAnchorAsync(
+        string personSlug,
+        ChangeChecklistAnchor request,
+        CancellationToken cancellationToken,
+        Guid? periodId = null
+    );
+
+    /// <summary>Applies the reviewed proposal to eligible activities at the displayed checklist version.</summary>
+    Task<ChecklistWorkspace> ApplyProposedDeadlinesAsync(
+        string personSlug,
+        ChangeChecklistState request,
+        CancellationToken cancellationToken,
+        Guid? periodId = null
+    );
+
+    /// <summary>Sets an explicit override for an unfinished activity in an active checklist.</summary>
+    Task<ChecklistWorkspace> AdjustDeadlineAsync(
+        string personSlug,
+        AdjustChecklistDeadline request,
         CancellationToken cancellationToken,
         Guid? periodId = null
     );

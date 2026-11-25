@@ -5,9 +5,11 @@ import type { ChecklistWorkspace } from './api';
 export function OffboardingAccess({
   access,
   cancelled,
+  reviewCutoff,
 }: {
   access: ChecklistWorkspace['membershipAccess'];
   cancelled: boolean;
+  reviewCutoff: boolean;
 }) {
   const { t } = useTranslation('personnel');
   const locale = useLocale();
@@ -37,6 +39,11 @@ export function OffboardingAccess({
           </time>
         )}
       </div>
+      {reviewCutoff && !cancelled && scheduled && (
+        <p className="m-0 text-sm text-muted-foreground">
+          {t(($) => $['offboarding.access.dateChangedFollowUp'])}
+        </p>
+      )}
       {cancelled && scheduled && (
         <p className="m-0 text-sm text-muted-foreground">
           {t(($) => $['offboarding.access.cancelledFollowUp'])}

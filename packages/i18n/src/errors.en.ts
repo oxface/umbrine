@@ -16,6 +16,8 @@ export default {
   'growth.experience.threshold-unmet':
     'This level requires more confirmed practical experience. Confirm sufficient experience in this review or retain the current skill level.',
 
+  'personnel.employment.date-overlap':
+    'Choose a date within the latest employment period and after any earlier period.',
   'personnel.employment.end-before-start':
     'The last day must be on or after the first day of employment.',
   'personnel.employment.end-reason-required': 'Select a departure reason.',

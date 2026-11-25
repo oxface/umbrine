@@ -277,6 +277,12 @@ namespace Umbrine.Personnel.Persistence.Migrations
                     b.Property<int>("Position")
                         .HasColumnType("integer");
 
+                    b.Property<int?>("PresetWorkingDayOffset")
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly?>("ProposedDueOn")
+                        .HasColumnType("date");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(160)
@@ -305,6 +311,9 @@ namespace Umbrine.Personnel.Persistence.Migrations
 
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("AccessCutoffToReview")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<DateOnly>("AnchorOn")
                         .HasColumnType("date")
@@ -399,6 +408,9 @@ namespace Umbrine.Personnel.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
+                    b.Property<DateOnly?>("ConfirmedStartOn")
+                        .HasColumnType("date");
+
                     b.Property<int?>("DepartureReason")
                         .HasColumnType("integer");
 
@@ -413,6 +425,7 @@ namespace Umbrine.Personnel.Persistence.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<DateOnly>("StartOn")
+                        .IsConcurrencyToken()
                         .HasColumnType("date");
 
                     b.HasKey("OrganizationId", "Id");

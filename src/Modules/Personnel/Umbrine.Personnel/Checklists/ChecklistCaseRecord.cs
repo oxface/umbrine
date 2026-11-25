@@ -15,7 +15,8 @@ internal sealed class ChecklistCaseRecord
         ChecklistPurpose purpose,
         DateOnly anchorOn,
         string presetName,
-        IReadOnlyList<ChecklistActivityInput> initial
+        IReadOnlyList<ChecklistActivityInput> initial,
+        IReadOnlyList<ChecklistPresetActivity> presetActivities
     )
     {
         OrganizationId = organizationId;
@@ -26,6 +27,8 @@ internal sealed class ChecklistCaseRecord
         AnchorOn = anchorOn;
         PresetName = presetName;
         ReviseDraft(new(0, initial));
+        for (var index = 0; index < activities.Count; index++)
+            activities[index].RetainPresetOffset(presetActivities[index].WorkingDayOffset);
     }
 
     public Guid OrganizationId { get; private set; }
@@ -34,6 +37,7 @@ internal sealed class ChecklistCaseRecord
     public Guid EmploymentPeriodId { get; private set; }
     public ChecklistPurpose Purpose { get; private set; }
     public DateOnly AnchorOn { get; private set; }
+    public DateTimeOffset? AccessCutoffToReview { get; private set; }
     public string PresetName { get; private set; } = "";
     public long Version { get; private set; }
     public ChecklistState State { get; private set; } = ChecklistState.Draft;
@@ -80,6 +84,65 @@ internal sealed class ChecklistCaseRecord
         }
 
         Version++;
+    }
+
+    internal IReadOnlyList<ChecklistDeadlineChange> ChangeAnchor(
+        ChangeChecklistAnchor request,
+        ChecklistDueDates calendar,
+        DateTimeOffset? cutoff
+    )
+    {
+        RequireActive(request.ExpectedVersion);
+        AnchorOn = request.Date;
+        AccessCutoffToReview = cutoff;
+        Version++;
+        return activities
+            .OrderBy(activity => activity.Position)
+            .Select(activity => activity.Propose(AnchorOn, calendar))
+            .OfType<ChecklistDeadlineChange>()
+            .ToArray();
+    }
+
+    internal void RequireActive(long expectedVersion)
+    {
+        RequireVersion(expectedVersion);
+        RequireState(ChecklistState.Active);
+    }
+
+    internal IReadOnlyList<ChecklistDeadlineChange> ApplyProposedDeadlines(long expectedVersion)
+    {
+        RequireActive(expectedVersion);
+        var pending = activities
+            .Where(activity => activity.ProposedDueOn.HasValue && !activity.CompletedAt.HasValue)
+            .OrderBy(activity => activity.Position)
+            .ToArray();
+        if (pending.Length == 0)
+            throw new PersonnelConflictException();
+
+        Version++;
+        return pending.Select(activity => activity.ApplyProposal()).ToArray();
+    }
+
+    internal ChecklistDeadlineChange AdjustDeadline(AdjustChecklistDeadline request)
+    {
+        RequireActive(request.ExpectedVersion);
+        var activity =
+            activities.SingleOrDefault(activity => activity.Id == request.ActivityId)
+            ?? throw new ChecklistNotFoundException();
+        if (activity.CompletedAt.HasValue || request.DueOn == activity.DueOn)
+            throw new PersonnelConflictException();
+        if (request.DueOn == default)
+            throw new PersonnelValidationException("personnel.checklist.deadline-invalid");
+
+        var change = new ChecklistDeadlineChange(
+            activity.Id,
+            activity.Title,
+            activity.DueOn,
+            request.DueOn
+        );
+        activity.SetManualDeadline(request.DueOn);
+        Version++;
+        return change;
     }
 
     internal void Start(long expectedVersion)

@@ -195,6 +195,25 @@ test('Confirmed hire becomes a Personnel checklist with assigned Inbox work and 
     await start.click();
     await expect(tab.getByText('Active', { exact: true })).toBeVisible();
     await expectSaved(tab);
+    const revisedJoining = new Date(`${joiningOn}T00:00:00Z`);
+    revisedJoining.setUTCDate(revisedJoining.getUTCDate() + 7);
+    await tab.getByRole('button', { name: 'Change joining date', exact: true }).click();
+    const change = page.getByRole('dialog', { name: 'Change joining date', exact: true });
+    await change
+      .getByLabel('New date', { exact: true })
+      .fill(revisedJoining.toISOString().slice(0, 10));
+    await change.getByRole('button', { name: 'Save date change', exact: true }).click();
+    await expect(change).toBeHidden();
+    const dates = tab.getByRole('region', { name: 'Proposed deadline changes', exact: true });
+    await expect(
+      dates.getByRole('row').filter({ hasText: 'Prepare external account' }),
+    ).toBeVisible();
+    await page.screenshot({
+      path: testInfo.outputPath('onboarding-date-proposal.png'),
+      animations: 'disabled',
+    });
+    await dates.getByRole('button', { name: 'Apply proposed deadlines', exact: true }).click();
+    await expect(dates).toHaveCount(0);
     await expect(tab.getByRole('button', { name: 'Close onboarding', exact: true })).toBeDisabled();
     await itPage.reload();
     await expectScreen(

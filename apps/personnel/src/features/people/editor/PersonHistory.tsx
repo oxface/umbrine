@@ -105,6 +105,21 @@ function event(entry: Entry, t: TFunction<'personnel'>): AuditEventPresentation 
       title: t(($) => $['personHistory.employmentRecorded']),
       details: t(($) => $['personHistory.employmentStart'], { date: detail.startOn }),
     };
+  if (detail.kind === 'employment.date-changed.v1')
+    return {
+      title: t(
+        ($) =>
+          $[
+            detail.isJoiningDate
+              ? 'personHistory.joiningDateChanged'
+              : 'personHistory.endDateChanged'
+          ],
+      ),
+      details: t(($) => $['checklistDates.moved'], {
+        before: detail.previousDate,
+        after: detail.newDate,
+      }),
+    };
   if (detail.kind === 'employment.end-recorded.v1') {
     const departureReason = detail.departureReason;
     return {

@@ -103,6 +103,7 @@ public sealed record PersonHistoryEntry(
 [JsonDerivedType(typeof(PersonJobProfileAssignmentChangedV1), "person.role-assignment-changed.v1")]
 [JsonDerivedType(typeof(EmploymentRecordedV1), "employment.confirmed-hire-recorded.v1")]
 [JsonDerivedType(typeof(EmploymentEndRecordedV1), "employment.end-recorded.v1")]
+[JsonDerivedType(typeof(EmploymentDateChangedV1), "employment.date-changed.v1")]
 [JsonDerivedType(typeof(PersonReportingLineChangedV1), "person.reporting-line-changed.v1")]
 [JsonDerivedType(typeof(PersonAffiliationChangedV1), "person.affiliation-changed.v1")]
 [JsonDerivedType(typeof(UnknownPersonHistory), "unknown")]
