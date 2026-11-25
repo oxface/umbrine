@@ -92,6 +92,13 @@ public interface IPersonnelAbsences
     /// <summary>Lists eligible approvers and covering colleagues for the caller's linked profile.</summary>
     Task<LeaveRequestOptions> GetRequestOptionsAsync(CancellationToken cancellationToken);
 
+    /// <summary>Suggests eligible managers from the caller's assignments overlapping the requested dates.</summary>
+    Task<IReadOnlyList<LeaveApproverSuggestion>> ListApproverSuggestionsAsync(
+        DateOnly startOn,
+        DateOnly endOn,
+        CancellationToken cancellationToken
+    );
+
     /// <summary>Lists records for the linked person or their authorized coordinating HR.</summary>
     Task<IReadOnlyList<AbsenceDetail>> ListAsync(
         string personSlug,

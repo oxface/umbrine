@@ -26,6 +26,31 @@ internal static partial class ProjectsEndpoints
             .ProducesProblem(422);
 
         MapReads(projects);
+        projects
+            .MapGet(
+                "/{projectId:guid}/manager",
+                (
+                    string organizationSlug,
+                    Guid projectId,
+                    IProjectCatalogue service,
+                    CancellationToken cancellationToken
+                ) => service.GetManagerAsync(projectId, cancellationToken)
+            )
+            .WithName("GetProjectManager")
+            .Produces(StatusCodes.Status307TemporaryRedirect);
+        writes
+            .MapPut(
+                "/{projectId:guid}/manager",
+                (
+                    string organizationSlug,
+                    Guid projectId,
+                    ConfigureProjectManager request,
+                    IProjectCatalogue service,
+                    CancellationToken cancellationToken
+                ) => service.ConfigureManagerAsync(projectId, request, cancellationToken)
+            )
+            .WithName("ConfigureProjectManager")
+            .ProducesProblem(409);
         MapReportingReads(projects);
         MapWrites(writes);
         MapReportingWrites(writes);
@@ -165,6 +190,7 @@ internal static partial class ProjectsEndpoints
                 ProjectValidationException validation => (422, validation.Code),
                 ProjectNameConflictException => (409, "projects.project.name-conflict"),
                 ProjectArticleConflictException => (409, "projects.article.conflict"),
+                ProjectManagerConflictException => (409, "record.conflict"),
                 ProjectReviewerConflictException => (409, "projects.reviewer.conflict"),
                 ProjectOvertimeApproverConflictException => (
                     409,

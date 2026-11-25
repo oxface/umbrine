@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Umbrine.Access.Contracts;
+using Umbrine.Personnel.Contracts;
 using Umbrine.Projects.Assignments;
 using Umbrine.Projects.Catalogue;
 using Umbrine.Projects.Contracts;
@@ -23,6 +24,7 @@ public static class ProjectsRegistration
             options.UseProjectsDatabase(connectionString)
         );
         services.AddScoped<ProjectHistory>();
+        services.AddScoped<ILeaveProjectManagerDirectory, ProjectLeaveManagerDirectory>();
         services.AddScoped<IProjectCatalogue, ProjectCatalogueOperations>();
         services.AddScoped<IProjectTimeReportingDirectory, ProjectTimeReportingDirectory>();
         services.AddScoped<IProjectAssignments, ProjectAssignmentOperations>();

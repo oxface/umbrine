@@ -50,6 +50,10 @@ public sealed record ConfigureProjectTimeReportReviewer(
     Guid? ExpectedSubstitutePersonId = null
 );
 
+public sealed record ProjectManager(Guid? PersonId);
+
+public sealed record ConfigureProjectManager(Guid? PersonId, Guid? ExpectedPersonId);
+
 public sealed record ProjectAssignmentCandidate(Guid Id, string DisplayName, string Slug);
 
 public sealed record CreateProjectAssignment(
@@ -104,6 +108,16 @@ public interface IProjectCatalogue
         Guid projectId,
         Guid articleId,
         RenameProjectArticle request,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Reads the project's current manager for catalogue managers.</summary>
+    Task<ProjectManager> GetManagerAsync(Guid projectId, CancellationToken cancellationToken);
+
+    /// <summary>Updates the project manager without granting access or leave approval authority.</summary>
+    Task<ProjectManager> ConfigureManagerAsync(
+        Guid projectId,
+        ConfigureProjectManager request,
         CancellationToken cancellationToken
     );
 
@@ -188,6 +202,8 @@ public sealed class ProjectConflictException() : Exception("Assignment has alrea
 public sealed class ProjectNameConflictException() : Exception("Project name has changed.");
 
 public sealed class ProjectArticleConflictException() : Exception("Reporting articles changed.");
+
+public sealed class ProjectManagerConflictException() : Exception("Project manager changed.");
 
 public sealed class ProjectReviewerConflictException()
     : Exception("Time-report reviewers changed.");

@@ -1,5 +1,12 @@
 export default {
   heading: 'Projects',
+  projectManager: 'Project manager',
+  projectManagerHelp:
+    'Leave suggests this manager when an employee’s assignment overlaps the requested dates and the manager can approve leave.',
+  changeProjectManager: 'Change project manager',
+  saveProjectManager: 'Save project manager',
+  loadingProjectManager: 'Loading project manager…',
+  noProjectManager: 'No project manager assigned',
   general: 'General',
   projectSections: 'Project sections',
   customerAccountSections: 'Customer account sections',

@@ -10,7 +10,11 @@ import { RecordPanel } from '@umbrine/ui/components/record-panel';
 import { useUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
 import { leaveApi, type AbsenceDetail, type AbsencePeriod } from './api';
 import { LeavePeopleFields } from './LeavePeopleFields';
-import { useLeaveMutation, useLeaveOptions } from './useLeaveWorkspace';
+import {
+  useLeaveApproverSuggestions,
+  useLeaveMutation,
+  useLeaveOptions,
+} from './useLeaveWorkspace';
 
 const maxDescriptionLength = 1000;
 
@@ -125,6 +129,12 @@ export function AbsenceEditor({
   const values = useSelector(form.store, (state) => state.values);
   const dirty = useSelector(form.store, (state) => !state.isDefaultValue);
   const hourly = values.quantity === 'hourly';
+  const suggestions = useLeaveApproverSuggestions(
+    organizationSlug,
+    values.startOn,
+    hourly ? values.startOn : values.endOn,
+    leave,
+  );
   const blocked = save.isPending || stale;
   useUnsavedChanges(dirty || save.isPending);
 
@@ -242,6 +252,8 @@ export function AbsenceEditor({
             {(data) => (
               <LeavePeopleFields
                 options={data}
+                suggestions={suggestions.data ?? []}
+                suggestionsUnavailable={suggestions.isError}
                 approverUserIds={values.approverUserIds}
                 coveringUserId={values.coveringUserId}
                 onApproversChange={(ids) => {

@@ -2,6 +2,10 @@ export default {
   title: 'Leave',
   sections: 'Leave workspace',
   loading: 'Loading leave…',
+  suggestedApprovers: 'Suggested project managers',
+  addSuggestedApprover: 'Add {{name}}',
+  suggestionsUnavailable:
+    'Project suggestions could not be loaded. You can still choose an approver below.',
   loadingChoices: 'Loading colleagues…',
   myLeave: 'My leave',
   assignedActions: 'Assigned actions',

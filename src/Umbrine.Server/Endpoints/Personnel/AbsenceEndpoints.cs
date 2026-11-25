@@ -52,6 +52,20 @@ internal static class AbsenceEndpoints
             .Produces(StatusCodes.Status307TemporaryRedirect);
         records
             .MapGet(
+                "/approver-suggestions",
+                (
+                    string organizationSlug,
+                    DateOnly startOn,
+                    DateOnly endOn,
+                    IPersonnelAbsences service,
+                    CancellationToken cancellationToken
+                ) => service.ListApproverSuggestionsAsync(startOn, endOn, cancellationToken)
+            )
+            .WithName("ListLeaveApproverSuggestions")
+            .Produces(StatusCodes.Status307TemporaryRedirect)
+            .ProducesProblem(422);
+        records
+            .MapGet(
                 "/{id:guid}",
                 (
                     string organizationSlug,

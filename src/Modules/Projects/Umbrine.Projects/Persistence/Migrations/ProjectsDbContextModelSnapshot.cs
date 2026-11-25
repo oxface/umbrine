@@ -22,7 +22,7 @@ namespace Umbrine.Projects.Persistence.Migrations
                 .HasDefaultSchema("projects")
                 .HasAnnotation("Gloaming:Requires:audit", true)
                 .HasAnnotation("Gloaming:Requires:tenant-ownership", true)
-                .HasAnnotation("ProductVersion", "10.0.14")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -190,6 +190,10 @@ namespace Umbrine.Projects.Persistence.Migrations
                         .HasColumnType("bigint");
 
                     b.Property<Guid?>("CustomerAccountId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ManagerPersonId")
+                        .IsConcurrencyToken()
                         .HasColumnType("uuid");
 
                     b.Property<string>("Name")

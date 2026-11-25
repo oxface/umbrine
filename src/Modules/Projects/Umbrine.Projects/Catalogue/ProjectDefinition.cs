@@ -12,6 +12,7 @@ internal sealed class ProjectDefinition
     public Guid? CustomerAccountId { get; private init; }
     public Guid? TimeReportReviewerPersonId { get; private set; }
     public Guid? TimeReportSubstituteReviewerPersonId { get; private set; }
+    public Guid? ManagerPersonId { get; private set; }
     public Guid? OvertimeApproverPersonId { get; private set; }
     public long ArticlesRevision { get; private set; }
 
@@ -104,6 +105,17 @@ internal sealed class ProjectDefinition
 
         TimeReportReviewerPersonId = next.PersonId;
         TimeReportSubstituteReviewerPersonId = next.SubstitutePersonId;
+        return true;
+    }
+
+    internal bool ConfigureManager(Guid? next, Guid? expected)
+    {
+        if (ManagerPersonId == next)
+            return false;
+        if (ManagerPersonId != expected)
+            throw new ProjectManagerConflictException();
+
+        ManagerPersonId = next;
         return true;
     }
 

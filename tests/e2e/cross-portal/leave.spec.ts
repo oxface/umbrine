@@ -1,5 +1,6 @@
+import type { TestInfo } from '@playwright/test';
 import type { components } from '../../../packages/api-client/src/generated/api';
-import { employeeOrigin, organizationOrigin } from '../environment';
+import { employeeOrigin, organizationOrigin, projectsOrigin } from '../environment';
 import { expect, newAppContext, test, type Page } from '../fixtures';
 import { register } from '../identity';
 import { expectNoHorizontalOverflow } from '../layout';
@@ -8,6 +9,8 @@ import { chooseOption, expectSaved, expectScreen, openPopup } from '../readiness
 
 type Schema = components['schemas'];
 
+const projectManagerName = 'Morgan Lee';
+const deliveryProjectName = 'Atlas';
 const leaveDescription = 'Cover the on-call handover while I am out.';
 const approvalNote = 'The handover is ready.';
 const rejectionNote = 'The team needs coverage on that date.';
@@ -24,11 +27,12 @@ async function linkEmployee(
   organizationApi: string,
   headers: Record<string, string>,
   userId: string,
+  displayName = 'Riley Chen',
 ) {
   const peopleApi = `${organizationApi}/personnel/people`;
   const draft = await owner.request.post(peopleApi, {
     headers,
-    data: { displayName: 'Riley Chen', contactEmail: null },
+    data: { displayName, contactEmail: null },
   });
   await expect(draft).toBeOK();
   const person = (await draft.json()) as Schema['PersonDetail'];
@@ -45,7 +49,7 @@ async function linkEmployee(
       data: { userId, expectedVersion: profile.version },
     }),
   ).toBeOK();
-  return profile.slug;
+  return profile;
 }
 
 async function chooseLeaveOption(page: Page, field: string, option: string) {
@@ -100,7 +104,57 @@ async function configureAbsenceReporting(
   await expectSaved(owner);
 }
 
-test('an employee requests leave and their colleague handles separate Inbox approval and coverage actions', async ({
+async function configureProjectManager(
+  owner: Page,
+  organizationApi: string,
+  organizationSlug: string,
+  headers: Record<string, string>,
+  employeePersonId: string,
+  assignmentDate: string,
+  testInfo: TestInfo,
+) {
+  const response = await owner.request.post(`${organizationApi}/projects`, {
+    headers,
+    data: { name: deliveryProjectName, customerAccountId: null },
+  });
+  await expect(response).toBeOK();
+  const project = (await response.json()) as Schema['Project'];
+  await expect(
+    await owner.request.post(`${organizationApi}/projects/${project.id}/assignments`, {
+      headers,
+      data: {
+        personId: employeePersonId,
+        responsibility: 'Developer',
+        startsOn: assignmentDate,
+        endsOn: assignmentDate,
+      },
+    }),
+  ).toBeOK();
+
+  const projectPage = await owner.context().newPage();
+  try {
+    const projectPath = `${projectsOrigin}/organizations/${organizationSlug}/projects/${project.id}`;
+    await projectPage.goto(projectPath);
+    const manager = projectPage.getByRole('region', { name: 'Project manager', exact: true });
+    await expectScreen(projectPage, projectPath, manager);
+    await manager.getByRole('button', { name: 'Change project manager', exact: true }).click();
+    const editor = projectPage.getByRole('dialog', { name: 'Change project manager', exact: true });
+    const picker = editor.getByRole('combobox', { name: 'Project manager', exact: true });
+    await picker.click();
+    await chooseOption(
+      picker,
+      projectPage.getByRole('option', { name: projectManagerName, exact: true }),
+    );
+    await editor.getByRole('button', { name: 'Save project manager', exact: true }).click();
+    await expect(editor).toBeHidden();
+    await expect(manager.getByText(projectManagerName, { exact: true })).toBeVisible();
+    await projectPage.screenshot({ path: testInfo.outputPath('leave-project-manager.png') });
+  } finally {
+    await projectPage.close();
+  }
+}
+
+test('an employee selects a suggested manager and their colleague handles separate Inbox approval and coverage actions', async ({
   page: owner,
   browser,
 }, testInfo) => {
@@ -112,7 +166,7 @@ test('an employee requests leave and their colleague handles separate Inbox appr
   const employeeContext = await newAppContext(browser);
   try {
     await owner.goto('/');
-    await register(owner, `leave-owner-${stamp}`);
+    await register(owner, `leave-owner-${stamp}`, undefined, { first: 'Morgan', last: 'Lee' });
     const organizationName = 'Leave Studio';
     const organizationSlug = await createOrganization(owner, organizationName);
     const organizationApi = `/api/organizations/${organizationSlug}`;
@@ -123,6 +177,7 @@ test('an employee requests leave and their colleague handles separate Inbox appr
       'personnel.people.link-accounts',
       'personnel.absence.approve',
       'projects.catalogue.manage',
+      'projects.assignments.manage',
       'time-reporting.settings.manage',
       'time-reporting.coverage.view',
       'time-reporting.months.close',
@@ -155,11 +210,22 @@ test('an employee requests leave and their colleague handles separate Inbox appr
       employee.getByRole('link', { name: 'Open organization', exact: true }),
     ).toBeVisible();
     const employeeSession = await session(employee);
-    const employeeSlug = await linkEmployee(
+    const employeePerson = await linkEmployee(
       owner,
       organizationApi,
       headers,
       employeeSession.user.id,
+    );
+    const employeeSlug = employeePerson.slug;
+    await linkEmployee(owner, organizationApi, headers, ownerSession.user.id, projectManagerName);
+    await configureProjectManager(
+      owner,
+      organizationApi,
+      organizationSlug,
+      headers,
+      employeePerson.id,
+      leaveDate,
+      testInfo,
     );
     await configureAbsenceReporting(owner, organizationApi, headers);
     await owner.screenshot({
@@ -187,30 +253,48 @@ test('an employee requests leave and their colleague handles separate Inbox appr
     await chooseLeaveOption(employee, 'Duration', 'Hours on one day');
     await employeePanel.getByLabel('Start date', { exact: true }).fill(leaveDate);
     await employeePanel.getByLabel('Hours', { exact: true }).fill('2');
-    await employeePanel
-      .getByLabel('Description (optional)', { exact: true })
-      .fill(`  ${leaveDescription}  `);
-    const approverPicker = employeePanel.getByRole('combobox', {
-      name: 'Add an approver',
+    const description = employeePanel.getByLabel('Description (optional)', { exact: true });
+    await description.fill(leaveDescription);
+    const suggested = employeePanel.getByRole('region', {
+      name: 'Suggested project managers',
       exact: true,
     });
-    const approverChoices = employee.getByRole('listbox');
-    await openPopup(approverPicker, approverChoices);
-    await approverChoices
-      .getByRole('option', { name: ownerSession.user.displayName, exact: true })
-      .click();
+    await expect(suggested.getByText(deliveryProjectName, { exact: true })).toBeVisible();
+    await expect(
+      employeePanel.getByRole('combobox', { name: 'Add an approver', exact: true }),
+    ).toBeVisible();
+    await employee.screenshot({ path: testInfo.outputPath('leave-project-suggestions.png') });
+    await employee.setViewportSize({ width: 390, height: 844 });
+    await suggested.scrollIntoViewIfNeeded();
+    await expect(suggested).toBeInViewport();
+    await expectNoHorizontalOverflow(employee);
+    await employee.screenshot({
+      path: testInfo.outputPath('leave-project-suggestions-mobile.png'),
+    });
+    await employee.setViewportSize({ width: 1280, height: 720 });
+    await suggested.getByRole('button', { name: `Add ${projectManagerName}`, exact: true }).click();
     await expect(
       employeePanel.getByRole('button', {
         name: `Remove ${ownerSession.user.displayName}`,
         exact: true,
       }),
     ).toBeVisible();
-    await expect(approverChoices).toBeHidden();
     await chooseLeaveOption(employee, 'Covering colleague', ownerSession.user.displayName);
     const submitLeave = employeePanel.getByRole('button', { name: 'Request leave', exact: true });
     await expect(submitLeave).toBeEnabled();
     await employee.screenshot({ path: testInfo.outputPath('leave-request.png') });
-    await submitLeave.click();
+
+    // Exercise trimming on submit after capturing the form with normal input.
+    await description.fill(`  ${leaveDescription}  `);
+    const [request] = await Promise.all([
+      employee.waitForRequest(
+        (request) =>
+          request.method() === 'POST' &&
+          new URL(request.url()).pathname.endsWith('/absences/leave'),
+      ),
+      submitLeave.click(),
+    ]);
+    expect(request.postDataJSON()).toMatchObject({ description: leaveDescription });
     await expect(
       employee.getByRole('status').filter({ hasText: 'Leave requested.' }),
     ).toBeVisible();
@@ -262,7 +346,7 @@ test('an employee requests leave and their colleague handles separate Inbox appr
 
     await owner.goto(leavePath);
     await owner.getByRole('tab', { name: 'My leave', exact: true }).click();
-    await expect(owner.getByText(/link your Personnel record/)).toBeVisible();
+    await expect(owner.getByRole('button', { name: 'Request leave', exact: true })).toBeVisible();
     await owner.getByRole('tab', { name: 'Assigned actions', exact: true }).click();
     const assigned = owner.getByRole('row', { name: /Riley Chen/ });
     await assigned.getByRole('button').click();

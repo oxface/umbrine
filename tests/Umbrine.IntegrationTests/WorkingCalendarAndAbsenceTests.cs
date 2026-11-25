@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Umbrine.Access.Contracts;
 using Umbrine.Personnel.Contracts;
 using Umbrine.Personnel.Persistence;
+using Umbrine.Projects.Contracts;
 
 namespace Umbrine.IntegrationTests;
 
@@ -81,6 +82,98 @@ public sealed class WorkingCalendarAndAbsenceTests(FoundationFixture fixture)
         Assert.Contains(
             await access.GetHistoryAsync(Token),
             entry => entry.Details is OrganizationWorkingCalendarChangedV2
+        );
+    }
+
+    [Fact]
+    public async Task Leave_ProjectManagerSuggestions_RespectDatesAndCurrentApprovalEligibility()
+    {
+        var (owner, organization) = await CreateOrganizationAsync();
+        var requester = await AdmitMemberAsync(owner, organization);
+        var otherMember = await AdmitMemberAsync(owner, organization);
+        await using var admin = fixture.Services(owner, organization);
+        var grants = admin.GetRequiredService<IBusinessPermissions>();
+        foreach (
+            var permission in new[]
+            {
+                PersonnelPermissions.Manage,
+                PersonnelPermissions.LinkAccounts,
+                ProjectPermissions.ManageCatalogue,
+                ProjectPermissions.ManageAssignments,
+                AbsencePermissions.Approve,
+            }
+        )
+            await grants.ChangeAsync(owner, new(permission, true, 0), Token);
+
+        var people = admin.GetRequiredService<IPeople>();
+        var requesterPerson = await CreateLinkedPersonAsync(people, requester, "Riley");
+        var manager = await CreateLinkedPersonAsync(people, owner, "Morgan");
+        var otherManager = await CreateLinkedPersonAsync(people, otherMember, "Casey");
+
+        var catalogue = admin.GetRequiredService<IProjectCatalogue>();
+        var assignments = admin.GetRequiredService<IProjectAssignments>();
+        var start = new DateOnly(2035, 4, 6);
+        var end = start.AddDays(2);
+        foreach (
+            var (name, personId, startsOn, endsOn) in new (string, Guid, DateOnly, DateOnly?)[]
+            {
+                ("Atlas", manager.Id, start.AddDays(-7), start),
+                ("Boreal", manager.Id, end, null),
+                ("Closed", manager.Id, start.AddDays(-7), start.AddDays(-1)),
+                ("Future", manager.Id, end.AddDays(1), null),
+                ("Own project", requesterPerson.Id, start, null),
+                ("Support", otherManager.Id, start, null),
+            }
+        )
+        {
+            var project = await catalogue.CreateProjectAsync(new(name, null), Token);
+            Assert.Equal(
+                new ProjectManager(null),
+                await catalogue.GetManagerAsync(project.Id, Token)
+            );
+            await catalogue.ConfigureManagerAsync(project.Id, new(personId, null), Token);
+            await Assert.ThrowsAsync<ProjectManagerConflictException>(() =>
+                catalogue.ConfigureManagerAsync(project.Id, new(null, null), Token)
+            );
+            await assignments.CreateAssignmentAsync(
+                project.Id,
+                new(requesterPerson.Id, "Developer", startsOn, endsOn),
+                Token
+            );
+        }
+
+        // An eligible member can still be selected manually without matching project dates.
+        var manual = await AdmitMemberAsync(owner, organization);
+        await grants.ChangeAsync(manual, new(AbsencePermissions.Approve, true, 0), Token);
+        await grants.ChangeAsync(requester, new(AbsencePermissions.Approve, true, 0), Token);
+        await using (var requesterScope = fixture.Services(requester, organization))
+        {
+            var absences = requesterScope.GetRequiredService<IPersonnelAbsences>();
+            var suggestion = Assert.Single(
+                await absences.ListApproverSuggestionsAsync(start, end, Token)
+            );
+            Assert.Equal(owner, suggestion.UserId);
+            Assert.Equal("Morgan", suggestion.DisplayName);
+            Assert.Equal(["Atlas", "Boreal"], suggestion.ProjectNames);
+            Assert.Contains(
+                (await absences.GetRequestOptionsAsync(Token)).Approvers,
+                person => person.UserId == manual
+            );
+            Assert.Empty(
+                await absences.ListApproverSuggestionsAsync(
+                    start.AddDays(1),
+                    start.AddDays(1),
+                    Token
+                )
+            );
+        }
+
+        await grants.ChangeAsync(owner, new(AbsencePermissions.Approve, false, 1), Token);
+        await using var refreshedScope = fixture.Services(requester, organization);
+        Assert.Empty(
+            await refreshedScope
+                .GetRequiredService<IPersonnelAbsences>()
+                .ListApproverSuggestionsAsync(start, end, Token)
         );
     }
 
@@ -334,8 +427,20 @@ public sealed class WorkingCalendarAndAbsenceTests(FoundationFixture fixture)
         var grants = admin.GetRequiredService<IBusinessPermissions>();
         await grants.ChangeAsync(owner, new(PersonnelPermissions.Manage, true, 0), Token);
         await grants.ChangeAsync(owner, new(PersonnelPermissions.LinkAccounts, true, 0), Token);
-        var people = admin.GetRequiredService<IPeople>();
-        var draft = await people.CreateAsync(new("Employee", null), Token);
+        return await CreateLinkedPersonAsync(
+            admin.GetRequiredService<IPeople>(),
+            employee,
+            "Employee"
+        );
+    }
+
+    private static async Task<PersonDetail> CreateLinkedPersonAsync(
+        IPeople people,
+        Guid employee,
+        string displayName
+    )
+    {
+        var draft = await people.CreateAsync(new(displayName, null), Token);
         var person = await people.ApplyAsync(draft.Slug, draft.Version, Token);
 
         return await people.LinkAccountAsync(person.Slug, new(employee, person.Version), Token);

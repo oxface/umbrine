@@ -20,6 +20,16 @@ Account-link management requires its own permission. Linking does not grant busi
 or change membership. If the member is not available in the selector, check active membership and
 whether their account is already linked.
 
+## Suggest a project manager for leave approval {#leave-approvers}
+
+In **Projects**, open a project and choose **General → Change project manager**. Select a linked
+Personnel profile and save. To remove the designation, select **No project manager assigned**.
+
+When an employee enters dates for a planned leave request, **Employee → Leave** suggests managers
+from assignments that overlap those dates. Each suggestion names the relevant projects. Managers
+need leave approval permission to appear. The employee can add a suggestion or select another
+eligible person from **Add an approver**.
+
 ## Correct a link {#changes}
 
 Use **Unlink account** with a reason, then explicitly establish the intended new link. The person,
