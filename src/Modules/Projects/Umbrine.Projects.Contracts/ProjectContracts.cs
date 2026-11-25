@@ -73,6 +73,32 @@ public sealed record ProjectAssignment(
 /// <summary>Manages customer accounts and projects in the selected organization.</summary>
 public interface IProjectCatalogue
 {
+    /// <summary>Reads current customer relationship ownership and its recorded transfers.</summary>
+    Task<DepartmentOwnershipWorkspace> GetCustomerAccountOwnershipAsync(
+        Guid id,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Reads current project delivery ownership and its recorded transfers.</summary>
+    Task<DepartmentOwnershipWorkspace> GetProjectOwnershipAsync(
+        Guid id,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Transfers customer relationship ownership at the version last read.</summary>
+    Task<DepartmentOwnershipWorkspace> TransferCustomerAccountOwnershipAsync(
+        Guid id,
+        ChangeDepartmentOwnership request,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Transfers project delivery ownership at the version last read.</summary>
+    Task<DepartmentOwnershipWorkspace> TransferProjectOwnershipAsync(
+        Guid id,
+        ChangeDepartmentOwnership request,
+        CancellationToken cancellationToken
+    );
+
     /// <summary>Lists accounts and projects for callers with catalogue or assignment management permission.</summary>
     Task<ProjectCatalogue> GetCatalogueAsync(CancellationToken cancellationToken);
 

@@ -29,6 +29,7 @@ internal static partial class ProjectsEndpoints
         MapReportingReads(projects);
         MapWrites(writes);
         MapReportingWrites(writes);
+        MapOwnership(projects, writes);
     }
 
     private static void MapReads(RouteGroupBuilder projects)
@@ -163,6 +164,7 @@ internal static partial class ProjectsEndpoints
             {
                 ProjectNotFoundException => (404, "projects.resource.not-found"),
                 ProjectValidationException validation => (422, validation.Code),
+                DepartmentOwnershipConflictException => (409, "projects.ownership.conflict"),
                 ProjectNameConflictException => (409, "projects.project.name-conflict"),
                 ProjectArticleConflictException => (409, "projects.article.conflict"),
                 ProjectReviewerConflictException => (409, "projects.reviewer.conflict"),

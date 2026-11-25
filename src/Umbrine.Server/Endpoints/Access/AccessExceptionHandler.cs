@@ -16,17 +16,31 @@ internal sealed class AccessExceptionHandler : IExceptionHandler
             AccessDeniedException => (403, "access.denied"),
             OrganizationSlugUnavailableException => (409, "organization.slug.unavailable"),
             AccessConflictException => (409, "record.conflict"),
+            OrganizationStructureRetirementBlockedException => (
+                422,
+                OrganizationStructureRetirementBlockedException.Code
+            ),
             AccessValidationException validation => (422, validation.Code),
             _ => null,
         };
         if (problem is not { } error)
             return false;
 
+        var extensions =
+            exception is OrganizationStructureRetirementBlockedException blocked
+            && blocked.References.Count > 0
+                ? new Dictionary<string, object?>
+                {
+                    ["ownershipReferences"] = blocked.References,
+                    ["hasMoreOwnershipReferences"] = blocked.HasMore,
+                }
+                : null;
         await Results
             .Problem(
                 statusCode: error.Status,
                 title: error.Code,
-                type: $"urn:umbrine:problem:{error.Code}"
+                type: $"urn:umbrine:problem:{error.Code}",
+                extensions: extensions
             )
             .ExecuteAsync(context);
         return true;

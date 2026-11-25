@@ -11,5 +11,7 @@ internal sealed class CustomerAccountConfiguration : IEntityTypeConfiguration<Cu
         builder.ToTable("customer_accounts");
         builder.HasKey(account => new { account.OrganizationId, account.Id });
         builder.Property(account => account.Name).HasMaxLength(200);
+        builder.Property(account => account.OwnershipVersion).IsConcurrencyToken();
+        builder.HasIndex(account => new { account.OrganizationId, account.OwningDepartmentId });
     }
 }

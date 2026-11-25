@@ -20,6 +20,14 @@ internal sealed class ProjectHistory(
     )
     {
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        Stage(action, subject, id, detail);
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+    }
+
+    /// <summary>Stages audit history inside an existing caller-owned write transaction.</summary>
+    internal void Stage<T>(string action, string subject, Guid id, T detail)
+    {
         var now = clock.GetUtcNow();
         new EfAudit<ProjectsDbContext>(db).Stage(
             new AuditEntry(
@@ -36,7 +44,5 @@ internal sealed class ProjectHistory(
                 tenantKey: db.OrganizationId.ToString("D")
             )
         );
-        await db.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
     }
 }

@@ -5,6 +5,17 @@ accounts. An internal project needs only a name. A customer project also links t
 account. Open an account to see its name in General and its linked projects in Projects. The
 project's General tab links back to its customer account.
 
+Both General tabs show their own department owner and transfer history. Customer accounts show
+customer-relationship ownership. Customer and internal projects show delivery ownership. New
+records begin with **Organization** as owner. A catalogue manager can transfer either record to
+an active department or back to Organization. Transfers use a version check and preserve actor,
+time, and both names in audit history. The change and its history commit together.
+
+Ownership changes and department retirement use the same organization-scoped transaction lock.
+Organization refuses to archive a department while any account or project still references it as
+owner. Catalogue readers see up to five accounts and five projects in the archive error. Structure
+managers without catalogue access see the reason for the block without the record names.
+
 Projects, customer accounts, dated assignments and reporting articles use the shared sortable
 collections. Search by name, use the sort picker on mobile, and page through results. Primary
 creation commands sit beside search.
@@ -29,7 +40,7 @@ owns entry submission, review decisions, and history.
 ## Permissions and source contracts
 
 `projects.catalogue.manage` authorizes account and project creation, name and article editing,
-and reviewer designation. `projects.assignments.manage` authorizes reading participation history,
+reviewer designation, and department ownership transfers. `projects.assignments.manage` authorizes reading participation history,
 choosing applied Personnel profiles, creating assignments, and recording an inclusive end date.
 Either grant allows reading the catalogue. The Personnel pickers use profile addresses to
 distinguish people with the same display name. An applied profile can precede an application
@@ -44,6 +55,6 @@ and review and retains ownership of the work records.
 
 ## Remaining v1 work
 
-The [agreed Projects behavior](02-behavior.md) also covers department ownership, team participation
+The [agreed Projects behavior](02-behavior.md) also covers team participation
 and bulk assignment, employee assignment requests, and project completion or cancellation with
 account closure as a separate decision. Those workflows require further increments.

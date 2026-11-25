@@ -13,6 +13,7 @@ import { ProjectArticles } from './ProjectArticles';
 import { ProjectAssignments } from './ProjectAssignments';
 import { ProjectReviewer } from './ProjectReviewer';
 import { ProjectOvertimeApprover } from './ProjectOvertimeApprover';
+import { DepartmentOwnershipPanel } from './DepartmentOwnershipPanel';
 import { ProjectNameEditor } from './ProjectNameEditor';
 import { useProjectCatalogue } from './useProjectCatalogue';
 
@@ -52,11 +53,12 @@ export function ProjectView({
               value: 'general',
               label: t(($) => $.general),
               content: (
-                <div className="space-y-4">
+                <div className="grid gap-4">
                   {canManageCatalogue && (
                     <Button
                       variant="outline"
                       size="sm"
+                      className="w-fit"
                       onClick={() => setNameBeforeEdit(project.name)}
                     >
                       <PencilIcon aria-hidden="true" />
@@ -89,6 +91,12 @@ export function ProjectView({
                       </dd>
                     </div>
                   </dl>
+                  <DepartmentOwnershipPanel
+                    organizationSlug={organizationSlug}
+                    kind="project"
+                    id={project.id}
+                    canManage={canManageCatalogue}
+                  />
                 </div>
               ),
             },

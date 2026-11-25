@@ -1,4 +1,7 @@
 export default {
+  'structure.ownershipCustomerAccount': 'Customer account · {{name}}',
+  'structure.ownershipProject': 'Project · {{name}}',
+  'structure.moreOwnershipReferences': 'More records still need a new owner.',
   'workingCalendar.title': 'Working calendar',
   'workingCalendar.description':
     'Set the working week and holidays used for organization deadlines.',

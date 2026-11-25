@@ -277,6 +277,8 @@ export default {
     'Move or archive this unit’s active child units first.',
   'organization.structure.has-unit-leads':
     'End current lead assignments and cancel scheduled ones before archiving this unit.',
+  'organization.structure.has-project-ownership':
+    'Reassign the customer accounts and projects owned by this department before archiving it.',
   'organization.structure.has-personnel-affiliations':
     'Ask someone with Personnel affiliation permissions to end or reassign current affiliations and resolve scheduled ones before archiving this definition.',
   'personnel.affiliation.definition-required':
@@ -370,6 +372,9 @@ export default {
     'This project, customer account or Personnel record could not be found.',
   'projects.customer-account.name-invalid':
     'Enter a customer account name of up to 200 characters.',
+  'projects.ownership.department-unavailable': 'Choose an active department or Organization.',
+  'projects.ownership.conflict':
+    'The owner changed while you were editing. Reopen the editor to view the current owner.',
   'projects.project.name-conflict':
     'Someone changed the project name. Reopen the editor and try again.',
   'projects.project.name-invalid': 'Enter a project name of up to 200 characters.',

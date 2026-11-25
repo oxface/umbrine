@@ -22,7 +22,7 @@ namespace Umbrine.Projects.Persistence.Migrations
                 .HasDefaultSchema("projects")
                 .HasAnnotation("Gloaming:Requires:audit", true)
                 .HasAnnotation("Gloaming:Requires:tenant-ownership", true)
-                .HasAnnotation("ProductVersion", "10.0.14")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -166,7 +166,16 @@ namespace Umbrine.Projects.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<long>("OwnershipVersion")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid?>("OwningDepartmentId")
+                        .HasColumnType("uuid");
+
                     b.HasKey("OrganizationId", "Id");
+
+                    b.HasIndex("OrganizationId", "OwningDepartmentId");
 
                     b.ToTable("customer_accounts", "projects");
 
@@ -202,6 +211,13 @@ namespace Umbrine.Projects.Persistence.Migrations
                         .IsConcurrencyToken()
                         .HasColumnType("uuid");
 
+                    b.Property<long>("OwnershipVersion")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid?>("OwningDepartmentId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid?>("TimeReportReviewerPersonId")
                         .IsConcurrencyToken()
                         .HasColumnType("uuid");
@@ -215,6 +231,8 @@ namespace Umbrine.Projects.Persistence.Migrations
                     b.HasIndex("OrganizationId", "CustomerAccountId");
 
                     b.HasIndex("OrganizationId", "OvertimeApproverPersonId");
+
+                    b.HasIndex("OrganizationId", "OwningDepartmentId");
 
                     b.HasIndex("OrganizationId", "TimeReportReviewerPersonId");
 

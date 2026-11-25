@@ -23,6 +23,8 @@ internal sealed class ProjectConfiguration : IEntityTypeConfiguration<ProjectDef
         builder.HasKey(project => new { project.OrganizationId, project.Id });
         builder.Property(project => project.Name).HasMaxLength(200).IsConcurrencyToken();
         builder.Property(project => project.ArticlesRevision).IsConcurrencyToken();
+        builder.Property(project => project.OwnershipVersion).IsConcurrencyToken();
+        builder.HasIndex(project => new { project.OrganizationId, project.OwningDepartmentId });
         builder.Property(project => project.TimeReportReviewerPersonId).IsConcurrencyToken();
         builder.Property(project => project.OvertimeApproverPersonId).IsConcurrencyToken();
         builder.HasIndex(project => new

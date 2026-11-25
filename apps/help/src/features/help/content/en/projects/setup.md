@@ -1,6 +1,6 @@
 # Set up projects, assignments and reporting articles
 
-Prepare projects for time entry by setting up dated participants, articles and reviewers.
+Set account and project owners and prepare projects for time entry with dated participants, articles and reviewers.
 
 ## Create a project {#catalogue}
 
@@ -9,6 +9,18 @@ create a customer account under **Customer accounts** when needed. Under **Proje
 the project with its name and select the account for customer work. An internal project
 can be created without an account. Open a customer account's **Projects** tab to see its projects,
 or open a project's **General** tab to rename it or follow the link back to the account.
+
+## Set a department owner {#ownership}
+
+Open **General** on a customer account or project. The account's **Customer relationship owner**
+handles the customer relationship. The project's **Delivery owner** handles delivery and can
+belong to a different department. An internal project can also have a delivery owner.
+
+With **Manage customer accounts and projects**, choose **Change owner**, select an active
+department or **Organization**, and choose **Save ownership**. New accounts and projects start
+with **Organization** as owner. **Ownership history** shows who made each transfer, when it
+happened, and both owners at the time. Change each affected record before
+[archiving its department](/organization/structure#help-archive).
 
 ## Assign people for specific dates {#assignments}
 

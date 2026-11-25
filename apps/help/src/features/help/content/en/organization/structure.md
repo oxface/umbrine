@@ -44,3 +44,8 @@ current or scheduled lead assignments, and ask an authorized Personnel maintaine
 current or scheduled [affiliations](/personnel/affiliations#help-retirement). Historical
 records continue to show the archived definition. Archived definitions are unavailable for
 new selections.
+
+For a department that owns customer accounts or projects, ask a Projects catalogue manager to
+[transfer each owner](/projects/setup#help-ownership) before you archive it. With Projects
+catalogue access, the archive message names the affected records, up to five per type at a time.
+This applies to internal projects as well as customer projects.

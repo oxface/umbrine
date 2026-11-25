@@ -25,6 +25,7 @@ import {
   type StructureDefinitionKind,
   type StructureVersion,
 } from './api';
+import { OwnershipRetirementReferences } from './OwnershipRetirementReferences';
 import type { useOrganizationStructure } from './useOrganizationStructure';
 
 export function StructureEditor({
@@ -176,6 +177,7 @@ export function StructureEditor({
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <ErrorMessage error={archive.error} />
+                <OwnershipRetirementReferences error={archive.error} />
                 <AlertDialogFooter>
                   <AlertDialogCancel disabled={busy}>
                     {t(($) => $['structure.cancel'])}

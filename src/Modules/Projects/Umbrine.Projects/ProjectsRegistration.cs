@@ -23,6 +23,10 @@ public static class ProjectsRegistration
             options.UseProjectsDatabase(connectionString)
         );
         services.AddScoped<ProjectHistory>();
+        services.AddScoped<
+            IOrganizationStructureRetirementCheck,
+            DepartmentOwnershipRetirementCheck
+        >();
         services.AddScoped<IProjectCatalogue, ProjectCatalogueOperations>();
         services.AddScoped<IProjectTimeReportingDirectory, ProjectTimeReportingDirectory>();
         services.AddScoped<IProjectAssignments, ProjectAssignmentOperations>();

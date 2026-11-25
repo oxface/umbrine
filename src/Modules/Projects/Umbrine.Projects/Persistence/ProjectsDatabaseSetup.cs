@@ -26,8 +26,9 @@ public static class ProjectsDatabaseSetup
                 TO umbrine_customer;
             GRANT UPDATE (
                 "Name", "ArticlesRevision", "TimeReportReviewerPersonId", "TimeReportSubstituteReviewerPersonId",
-                "OvertimeApproverPersonId"
+                "OvertimeApproverPersonId", "OwningDepartmentId", "OwnershipVersion"
             ) ON projects.projects TO umbrine_customer;
+            GRANT UPDATE ("OwningDepartmentId", "OwnershipVersion") ON projects.customer_accounts TO umbrine_customer;
             GRANT UPDATE ("Name") ON projects.articles TO umbrine_customer;
             GRANT SELECT, INSERT ON projects.assignments TO umbrine_customer;
             GRANT UPDATE ("EndsOn") ON projects.assignments TO umbrine_customer;
