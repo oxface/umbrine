@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { api, type Membership } from '../api';
+import { api, type Membership, type ScheduleSuspension } from '../api';
 import { workingCalendarQueryKey } from '../calendar/working-calendar-query';
 import { useAccount } from '@umbrine/auth';
 
@@ -31,6 +31,8 @@ export function useOrganization(organizationSlug: string) {
     queryKey: ['members', account.user.id, organizationSlug],
     queryFn: () => api.members(organizationSlug),
     enabled: organization.data?.canAdminister === true,
+    refetchInterval: (query) =>
+      query.state.data?.some((member) => member.isActive && member.suspensionAt) ? 15_000 : false,
   });
 
   const history = useQuery({
@@ -88,5 +90,29 @@ export function useOrganization(organizationSlug: string) {
     },
   });
 
-  return { organization, members, history, rename, changeSlug, suspend };
+  const scheduleSuspension = useMutation({
+    meta: { errorDisplay: 'inline' },
+    mutationFn: ({ userId, body }: { userId: string; body: ScheduleSuspension }) =>
+      api.scheduleMembershipSuspension(organizationSlug, userId, body),
+    onSuccess: refresh,
+    onError: refresh,
+  });
+
+  const cancelSuspension = useMutation({
+    meta: { errorDisplay: 'inline' },
+    mutationFn: (member: Membership) => api.cancelMembershipSuspension(organizationSlug, member),
+    onSuccess: refresh,
+    onError: refresh,
+  });
+
+  return {
+    organization,
+    members,
+    history,
+    rename,
+    changeSlug,
+    suspend,
+    scheduleSuspension,
+    cancelSuspension,
+  };
 }

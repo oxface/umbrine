@@ -5,6 +5,7 @@ export { ApiError } from '@umbrine/api-client';
 export type Invitation = components['schemas']['InvitationSummary'];
 export type Role = components['schemas']['BusinessRole'];
 export type GrantAdministration = components['schemas']['BusinessGrantAdministration'];
+export type ScheduleSuspension = components['schemas']['ScheduleMembershipSuspension'];
 export type Membership = components['schemas']['MembershipSummary'];
 
 export type WorkingCalendar = components['schemas']['WorkingCalendar'];
@@ -108,6 +109,20 @@ export const api = {
     client.PUT('/api/organizations/{organizationSlug}/slug', {
       params: parameters(organizationSlug),
       body,
+    }),
+  scheduleMembershipSuspension: (
+    organizationSlug: string,
+    userId: string,
+    body: ScheduleSuspension,
+  ) =>
+    client.POST('/api/organizations/{organizationSlug}/members/{userId}/suspension', {
+      params: { path: { organizationSlug, userId } },
+      body,
+    }),
+  cancelMembershipSuspension: (organizationSlug: string, member: Membership) =>
+    client.POST('/api/organizations/{organizationSlug}/members/{userId}/suspension/cancel', {
+      params: { path: { organizationSlug, userId: member.userId } },
+      body: { expectedVersion: member.version },
     }),
   suspendMembership: (organizationSlug: string, member: Membership) =>
     client.POST('/api/organizations/{organizationSlug}/members/{userId}/suspend', {

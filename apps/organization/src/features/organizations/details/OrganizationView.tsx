@@ -104,7 +104,11 @@ export function OrganizationView({
       label: t(($) => $['organizationView.membership']),
       content: (
         <div className="grid items-start gap-6 lg:grid-cols-2">
-          <OrganizationMembers state={state} currentUserId={account.user.id} />
+          <OrganizationMembers
+            state={state}
+            currentUserId={account.user.id}
+            organizationSlug={organizationSlug}
+          />
           <InvitationsPanel organizationSlug={organizationSlug} />
         </div>
       ),

@@ -29,6 +29,17 @@ Grant [structure management and unit lead assignments](/organization/structure) 
 from [Personnel affiliation changes](/personnel/affiliations) and [direct manager assignments](/personnel/managers). Time-entry reviewers are
 [designated on each project](/projects/setup#help-reporting).
 
+## Suspend membership {#suspension}
+
+In **Organization → Membership**, an organization administrator can suspend a member immediately
+or select **Schedule suspension** and enter a cutoff in the organization's working calendar time
+zone. The member can use this organization until the cutoff. After it takes effect, they can still
+sign in and use other organizations where they have active membership.
+
+To withdraw a future cutoff, choose **Cancel suspension** next to the member. To pick a different
+cutoff, cancel the existing one and schedule a new one. Open **History** to see who scheduled or
+cancelled a cutoff.
+
 ## Connect a Personnel record {#people}
 
 When a workflow needs employee identity, follow [People and account links](/personnel/people).

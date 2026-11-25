@@ -61,7 +61,7 @@ test('Responsible HR records departure, assigns offboarding work and closes the 
       organizationSlug: string;
       sessions: Record<string, { path: string; userId: string }>;
     };
-    for (const role of ['owner', 'reader', 'outsider']) {
+    for (const role of ['owner', 'reader', 'outsider', 'maintainer']) {
       contexts.push(
         await newAppContext(browser, {
           storageState: ready.sessions[role].path,
@@ -69,7 +69,7 @@ test('Responsible HR records departure, assigns offboarding work and closes the 
         }),
       );
     }
-    const [hr, assessor, approver] = contexts;
+    const [hr, assessor, approver, departing] = contexts;
     const slug = ready.organizationSlug;
     const root = `/organizations/${slug}`;
     const api = `${hiringOrigin}/api${root}`;
@@ -221,6 +221,95 @@ test('Responsible HR records departure, assigns offboarding work and closes the 
     await page.getByRole('button', { name: 'Start offboarding', exact: true }).click();
     const close = page.getByRole('button', { name: 'Close offboarding', exact: true });
     await expect(close).toBeDisabled();
+
+    const organizationPage = await hr.newPage();
+    const organizationUrl = organizationOrigin + root;
+    await organizationPage.goto(organizationUrl);
+    const membership = organizationPage.getByRole('tab', { name: 'Membership', exact: true });
+    await expectScreen(organizationPage, organizationUrl, membership);
+    await membership.click();
+    const departingSession = await read<components['schemas']['SessionResponse']>(
+      await departing.request.get(hiringOrigin + '/api/session'),
+    );
+    const member = organizationPage.locator('.member').filter({
+      hasText: departingSession.user.displayName,
+    });
+    const schedule = member.getByRole('button', { name: 'Schedule suspension', exact: true });
+    const cancel = member.getByRole('button', { name: 'Cancel suspension', exact: true });
+    const suspensionEditor = organizationPage.getByRole('dialog', {
+      name: 'Schedule suspension',
+      exact: true,
+    });
+    const saveSchedule = suspensionEditor.getByRole('button', {
+      name: 'Schedule suspension',
+      exact: true,
+    });
+
+    async function setCutoff(cutoff: Date, screenshot?: string) {
+      await schedule.click();
+      await expect(suspensionEditor.getByText(/organization time zone \(UTC\)/)).toBeVisible();
+      const iso = cutoff.toISOString();
+      await suspensionEditor.getByLabel('Cutoff date', { exact: true }).fill(iso.slice(0, 10));
+      await suspensionEditor.getByLabel('Cutoff time', { exact: true }).fill(iso.slice(11, 16));
+      if (screenshot) {
+        await organizationPage.screenshot({
+          path: testInfo.outputPath(screenshot),
+          animations: 'disabled',
+        });
+      }
+      await saveSchedule.click();
+      await expect(suspensionEditor).toBeHidden();
+      await expect(cancel).toBeVisible();
+    }
+
+    await setCutoff(new Date(Date.now() + 86_400_000), 'schedule-suspension-form.png');
+    await cancel.click();
+    await organizationPage
+      .getByRole('alertdialog', { name: 'Cancel scheduled suspension?', exact: true })
+      .getByRole('button', { name: 'Cancel suspension', exact: true })
+      .click();
+    await expect(schedule).toBeVisible();
+
+    // Leave at least 30 seconds to observe the saved schedule and the existing authenticated session.
+    const cutoff = new Date(Math.ceil((Date.now() + 30_000) / 60_000) * 60_000);
+    await setCutoff(cutoff);
+    await expect(member.getByText(/Suspension scheduled for/)).toBeVisible();
+    await organizationPage.screenshot({
+      path: testInfo.outputPath('scheduled-suspension-membership.png'),
+      animations: 'disabled',
+    });
+    expect((await departing.request.get(api)).status()).toBe(200);
+
+    const access = page.getByRole('region', { name: 'Current organization access', exact: true });
+    await page.reload();
+    await expectScreen(page, employmentUrl, employment);
+    await employment.getByRole('button', { name: 'Open offboarding', exact: true }).click();
+    await expect(access.getByText('Suspension scheduled', { exact: true })).toBeVisible();
+    await page.screenshot({
+      path: testInfo.outputPath('scheduled-suspension-offboarding.png'),
+      animations: 'disabled',
+    });
+
+    await expect
+      .poll(async () => (await departing.request.get(api)).status(), {
+        timeout: 100_000,
+        intervals: [2000, 5000],
+      })
+      .toBe(403);
+    const afterCutoff = await read<components['schemas']['SessionResponse']>(
+      await departing.request.get(hiringOrigin + '/api/session'),
+    );
+    expect(afterCutoff.user.id).toBe(departingSession.user.id);
+    await page.reload();
+    await expectScreen(page, employmentUrl, employment);
+    await employment.getByRole('button', { name: 'Open offboarding', exact: true }).click();
+    await expect(access.getByText('Suspended', { exact: true })).toBeVisible();
+    await expect(close).toBeDisabled();
+    await page.screenshot({
+      path: testInfo.outputPath('suspended-with-open-offboarding.png'),
+      animations: 'disabled',
+    });
+
     await inbox.reload();
     await expectScreen(inbox, inboxUrl, pending);
     await task.click();

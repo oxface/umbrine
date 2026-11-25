@@ -116,7 +116,7 @@ internal sealed partial class BusinessRoles(
             );
         if (target is null)
             throw new AccessDeniedException();
-        if (request.IsAssigned && (!target.IsActive || !role.IsActive))
+        if (request.IsAssigned && (!target.IsActiveAt(clock.GetUtcNow()) || !role.IsActive))
             throw new AccessValidationException("role.assignment-unavailable");
         var row = await db.BusinessRoleMemberships.SingleOrDefaultAsync(
             x =>

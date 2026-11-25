@@ -8,7 +8,8 @@ internal static class BusinessRoleQueries
 {
     internal static IQueryable<ActiveBusinessRoleAssignment> ActiveAssignments(
         AccessDbContext db,
-        Guid organizationId
+        Guid organizationId,
+        DateTimeOffset now
     ) =>
         from assignment in db.BusinessRoleMemberships.AsNoTracking()
         join role in db.BusinessRoles.AsNoTracking()
@@ -17,17 +18,13 @@ internal static class BusinessRoleQueries
                 role.OrganizationId,
                 role.Id,
             }
-        join membership in db.Memberships.AsNoTracking()
+        join membership in db.Memberships.AsNoTracking().ActiveAt(now)
             on new { assignment.OrganizationId, assignment.UserId } equals new
             {
                 membership.OrganizationId,
                 membership.UserId,
             }
-        where
-            assignment.OrganizationId == organizationId
-            && assignment.IsAssigned
-            && role.IsActive
-            && membership.IsActive
+        where assignment.OrganizationId == organizationId && assignment.IsAssigned && role.IsActive
         select new ActiveBusinessRoleAssignment { UserId = assignment.UserId, Role = role };
 }
 

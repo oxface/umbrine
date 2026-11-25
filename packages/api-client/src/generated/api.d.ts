@@ -116,6 +116,38 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/organizations/{organizationSlug}/members/{userId}/suspension': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['ScheduleMembershipSuspension'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/members/{userId}/suspension/cancel': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['CancelMembershipSuspension'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/organizations/{organizationSlug}/permissions': {
     parameters: {
       query?: never;
@@ -6963,6 +6995,8 @@ export interface components {
       | components['schemas']['AccessHistoryDetailsOrganizationUnitLeadChangedV1']
       | components['schemas']['AccessHistoryDetailsMembershipCreatedV1']
       | components['schemas']['AccessHistoryDetailsMembershipSuspendedV1']
+      | components['schemas']['AccessHistoryDetailsMembershipSuspensionScheduledV1']
+      | components['schemas']['AccessHistoryDetailsMembershipSuspensionCancelledV1']
       | components['schemas']['AccessHistoryDetailsInvitationCreatedV1']
       | components['schemas']['AccessHistoryDetailsInvitationAcceptedV1']
       | components['schemas']['AccessHistoryDetailsInvitationRevokedV1']
@@ -7068,6 +7102,27 @@ export interface components {
       isActive: boolean;
       canAdminister: boolean;
       canManageBusinessGrants: boolean;
+      /** Format: int64 */
+      version: number | string;
+    };
+    AccessHistoryDetailsMembershipSuspensionCancelledV1: {
+      /** @enum {string} */
+      kind?: 'membership.suspension-cancelled.v1';
+      /** Format: uuid */
+      memberUserId: string;
+      /** Format: date-time */
+      suspensionAt: string;
+      /** Format: int64 */
+      version: number | string;
+    };
+    AccessHistoryDetailsMembershipSuspensionScheduledV1: {
+      /** @enum {string} */
+      kind?: 'membership.suspension-scheduled.v1';
+      /** Format: uuid */
+      memberUserId: string;
+      /** Format: date-time */
+      suspensionAt: string;
+      timeZoneId: string;
       /** Format: int64 */
       version: number | string;
     };
@@ -7729,6 +7784,12 @@ export interface components {
       userId: string;
       name: string;
     };
+    ChecklistMembershipAccess: {
+      isActive: boolean;
+      /** Format: date-time */
+      suspensionAt: null | string;
+      timeZoneId: string;
+    };
     ChecklistPreset: {
       /** Format: uuid */
       id: string;
@@ -7753,6 +7814,7 @@ export interface components {
       case: null | components['schemas']['ChecklistCase'];
       presets: components['schemas']['ChecklistPreset'][];
       members: components['schemas']['ChecklistMember'][];
+      membershipAccess: null | components['schemas']['ChecklistMembershipAccess'];
     };
     CloseCandidateBriefConversation: {
       /** Format: int64 */
@@ -9367,6 +9429,8 @@ export interface components {
       canManageBusinessGrants: boolean;
       /** Format: int64 */
       version: number | string;
+      /** Format: date-time */
+      suspensionAt: null | string;
     };
     MentoringCandidate: {
       /** Format: uuid */
@@ -12243,6 +12307,15 @@ export interface components {
       /** Format: int64 */
       expectedVersion: number | string;
     };
+    ScheduleMembershipSuspension: {
+      /** Format: int64 */
+      expectedVersion: number | string;
+      /** Format: date */
+      date: string;
+      /** Format: time */
+      time: string;
+      timeZoneId: string;
+    };
     ScheduleUnitLead: {
       /** Format: uuid */
       personId: string;
@@ -13183,6 +13256,169 @@ export interface operations {
     };
   };
   SuspendMembership: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        userId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SuspendMembership'];
+      };
+    };
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Temporary Redirect */
+      307: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ScheduleMembershipSuspension: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        userId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ScheduleMembershipSuspension'];
+      };
+    };
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Temporary Redirect */
+      307: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  CancelMembershipSuspension: {
     parameters: {
       query?: never;
       header?: never;

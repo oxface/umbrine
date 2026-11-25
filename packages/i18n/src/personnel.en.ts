@@ -348,6 +348,14 @@ export default {
   'offboarding.anyDeparture': 'Any departure',
   'offboarding.suggestedPreset': '{{name}} (suggested)',
   'offboarding.title': 'Offboarding',
+  'offboarding.access.title': 'Current organization access',
+  'offboarding.access.active': 'Active',
+  'offboarding.access.scheduled': 'Suspension scheduled',
+  'offboarding.access.suspended': 'Suspended',
+  'offboarding.access.unlinked': 'No linked organization membership',
+  'offboarding.access.cutoff': '{{date}} ({{zone}})',
+  'offboarding.access.cancelledFollowUp':
+    'The cutoff is still scheduled. Contact an organization administrator to review it.',
   'offboarding.loading': 'Loading offboarding…',
   'offboarding.coordinatorRequired':
     'The person’s assigned HR can coordinate offboarding with the Manage assigned offboarding permission.',

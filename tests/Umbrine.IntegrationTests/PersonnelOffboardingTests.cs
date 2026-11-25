@@ -27,6 +27,7 @@ public sealed class PersonnelOffboardingTests(FoundationFixture fixture)
             {
                 PersonnelPermissions.Manage,
                 PersonnelPermissions.AssignHr,
+                PersonnelPermissions.LinkAccounts,
                 OffboardingPermissions.Manage,
                 OffboardingPermissions.MaintainPresets,
                 OnboardingPermissions.Manage,
@@ -107,6 +108,8 @@ public sealed class PersonnelOffboardingTests(FoundationFixture fixture)
             new(period.Id, otherPreset.Id, otherPreset.Version),
             token
         );
+        var current = await people.GetAsync(person.Slug, token);
+        await people.LinkAccountAsync(person.Slug, new(owner.Id, current.Version), token);
         var access = scope.GetRequiredService<IOrganizationAccess>();
         var calendar = await access.GetWorkingCalendarAsync(token);
         await access.SaveWorkingCalendarAsync(
@@ -134,9 +137,19 @@ public sealed class PersonnelOffboardingTests(FoundationFixture fixture)
             )
         );
 
+        var member = Assert.Single(await access.ListMembersAsync(token));
+        var cutoff = new DateTimeOffset(DateTime.UtcNow.Date.AddDays(2), TimeSpan.Zero);
+        await access.ScheduleMembershipSuspensionAsync(
+            owner.Id,
+            new(member.Version, DateOnly.FromDateTime(cutoff.DateTime), TimeOnly.MinValue, "UTC"),
+            token
+        );
         var available = await offboarding.GetAsync(person.Slug, token, period.Id);
         Assert.Equal(DepartureReason.Redundancy, available.Employment?.DepartureReason);
-        Assert.Null((await onboarding.GetAsync(person.Slug, token)).Employment?.DepartureReason);
+        Assert.Equal(new(true, cutoff, "UTC"), available.MembershipAccess);
+        var onboardingWorkspace = await onboarding.GetAsync(person.Slug, token);
+        Assert.Null(onboardingWorkspace.Employment?.DepartureReason);
+        Assert.Null(onboardingWorkspace.MembershipAccess);
 
         var draft = (
             await offboarding.CreateDraftAsync(person.Slug, request, token, period.Id)
@@ -193,6 +206,8 @@ public sealed class PersonnelOffboardingTests(FoundationFixture fixture)
             : await offboarding.CloseAsync(person.Slug, new(ready.Version), token, period.Id);
         Assert.Empty(await inbox.ListAsync(token));
         Assert.Equal(cancel ? ChecklistState.Cancelled : ChecklistState.Closed, done.Case!.State);
+        Assert.Equal(available.MembershipAccess, done.MembershipAccess);
+        Assert.Equal(cutoff, Assert.Single(await access.ListMembersAsync(token)).SuspensionAt);
         Assert.Contains(done.Case.History, row => row.Action == "offboarding.external-confirmed");
         if (cancel)
             Assert.Contains(

@@ -14,3 +14,10 @@ In the Personnel menu, select **Offboarding presets**. With **Maintain offboardi
 ## Confirm activities and close the case
 
 Each assignee opens their offboarding activity in **Employee → Inbox** and confirms it after completing the assigned work. Assigned HR selects **Close offboarding** after all activities are complete. To stop unfinished work, select **Cancel offboarding** and provide a reason. Completed activities and history stay visible. Each case belongs to its employment period, and Organization administrators manage access separately.
+
+## Follow organization access
+
+The offboarding case shows **Current organization access** for the linked account, including a
+scheduled cutoff. An [organization administrator manages the cutoff](/organization/access#help-suspension).
+It takes effect independently of the last day of employment and any unfinished checklist work.
+Cancelling offboarding leaves a scheduled cutoff in place for the administrator to review.

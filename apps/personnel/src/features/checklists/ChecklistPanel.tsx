@@ -17,6 +17,7 @@ import { TextField } from '@umbrine/ui/components/text-field';
 import { checklistApi, type ChecklistWorkspace } from './api';
 import { ChecklistActivities } from './ChecklistActivities';
 import { ChecklistDraftEditor } from './ChecklistDraftEditor';
+import { OffboardingAccess } from './OffboardingAccess';
 
 const historyLabels = {
   'draft-created': 'onboarding.history.created',
@@ -67,6 +68,10 @@ export function ChecklistPanel({
     queryFn: api.read,
     meta: { errorDisplay: 'inline' },
     retry: false,
+    refetchInterval: (query) => {
+      const access = query.state.data?.membershipAccess;
+      return access?.isActive && access.suspensionAt ? 15_000 : false;
+    },
   });
   const [presetId, setPresetId] = useState('');
   const [editing, setEditing] = useState(false);
@@ -122,7 +127,7 @@ export function ChecklistPanel({
 
   return (
     <QueryContent state={query} loading={t(($) => $[`${process}.loading`])}>
-      {({ employment, anchorOn, case: item, presets, members }) => {
+      {({ employment, anchorOn, case: item, presets, members, membershipAccess }) => {
         const preset = presets.find((option) => option.id === presetId);
         const departureReason = employment?.departureReason;
         const suggested = departureReason
@@ -154,6 +159,12 @@ export function ChecklistPanel({
                   </p>
                 ) : (
                   <p className="m-0 text-sm">{t(($) => $[`${process}.noEmployment`])}</p>
+                )}
+                {process === 'offboarding' && employment && (
+                  <OffboardingAccess
+                    access={membershipAccess}
+                    cancelled={item?.state === 'Cancelled'}
+                  />
                 )}
                 {!item && employment && anchorOn && (
                   <div className="grid max-w-lg gap-3">

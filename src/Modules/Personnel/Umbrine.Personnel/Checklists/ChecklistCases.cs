@@ -296,6 +296,11 @@ internal sealed partial class ChecklistCases(
                 .Select(member => new ChecklistMember(member.UserId, member.DisplayName))
                 .ToArray();
 
+        var access =
+            purpose == ChecklistPurpose.Offboarding && employment is not null
+                ? await ReadMembershipAccessAsync(employment.PersonId, cancellationToken)
+                : null;
+
         return new(
             employment is null
                 ? null
@@ -308,8 +313,25 @@ internal sealed partial class ChecklistCases(
             item?.AnchorOn ?? draftAnchor,
             item is null ? null : await DescribeCaseAsync(item, cancellationToken),
             presets,
-            members
+            members,
+            access
         );
+    }
+
+    private async Task<ChecklistMembershipAccess?> ReadMembershipAccessAsync(
+        Guid personId,
+        CancellationToken cancellationToken
+    )
+    {
+        var userId = await db
+            .People.Where(person => person.Id == personId)
+            .Select(person => person.LinkedUserId)
+            .SingleAsync(cancellationToken);
+        if (userId is not { } linkedUser)
+            return null;
+
+        var access = await directory.FindAccessAsync(linkedUser, cancellationToken);
+        return access is null ? null : new(access.IsActive, access.SuspensionAt, access.TimeZoneId);
     }
 
     private async Task<ChecklistCase> DescribeCaseAsync(

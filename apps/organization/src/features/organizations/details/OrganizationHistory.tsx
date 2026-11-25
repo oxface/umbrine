@@ -1,4 +1,4 @@
-import { useLocale, useTranslation, type TFunction } from '@umbrine/i18n';
+import { formatDateTime, useLocale, useTranslation, type TFunction } from '@umbrine/i18n';
 import { AuditHistory, type AuditEventPresentation } from '@umbrine/ui/components/audit-history';
 import { permissionLabel } from '@umbrine/api-client';
 import type { components } from '@umbrine/api-client/schema';
@@ -28,6 +28,12 @@ function event(
     'invitation.accepted.v1': t(($) => $['organizationHistory.invitation.accepted.v1']),
     'invitation.revoked.v1': t(($) => $['organizationHistory.invitation.revoked.v1']),
     'membership.created.v1': t(($) => $['organizationHistory.membership.created.v1']),
+    'membership.suspension-scheduled.v1': t(
+      ($) => $['organizationHistory.membership.suspension-scheduled.v1'],
+    ),
+    'membership.suspension-cancelled.v1': t(
+      ($) => $['organizationHistory.membership.suspension-cancelled.v1'],
+    ),
     'membership.suspended.v1': t(($) => $['organizationHistory.membership.suspended.v1']),
   };
   const details = entry.details;
@@ -135,6 +141,23 @@ function event(
     case 'invitation.accepted.v1':
     case 'invitation.revoked.v1':
       return { title, details: details.recipientEmail };
+    case 'membership.suspension-scheduled.v1':
+    case 'membership.suspension-cancelled.v1':
+      return {
+        title,
+        details: t(($) => $['organizationHistory.membershipCutoff'], {
+          name: memberName(details.memberUserId),
+          date: formatDateTime(
+            details.suspensionAt,
+            {
+              timeZone:
+                details.kind === 'membership.suspension-scheduled.v1' ? details.timeZoneId : 'UTC',
+            },
+            locale,
+          ),
+          zone: details.kind === 'membership.suspension-scheduled.v1' ? details.timeZoneId : 'UTC',
+        }),
+      };
     case 'membership.created.v1':
     case 'membership.suspended.v1':
       return { title, details: memberName(details.memberUserId) };

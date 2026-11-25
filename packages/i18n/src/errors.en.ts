@@ -385,6 +385,11 @@ export default {
     'Enter a decision note of up to 1,000 characters.',
   'personnel.absence.rejection-description-required': 'Enter a reason for rejecting this leave.',
   'personnel.absence.decision-invalid': 'Choose a valid decision.',
+  'membership.suspension-in-future': 'Choose a cutoff in the future.',
+  'membership.suspension-local-time-invalid':
+    'This local time is unavailable or occurs twice because the clocks change. Choose a different time.',
+  'membership.suspension-time-zone-changed':
+    'The organization time zone changed. Check the time zone and review the cutoff before saving.',
   'organization.name.invalid': 'Enter an organization name of 1–200 characters.',
   'organization.working-calendar.time-zone-invalid':
     'Enter a valid time zone, such as Europe/Kyiv.',

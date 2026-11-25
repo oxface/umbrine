@@ -99,12 +99,19 @@ public sealed record ChecklistCase(
 
 public sealed record ChecklistMember(Guid UserId, string Name);
 
+public sealed record ChecklistMembershipAccess(
+    bool IsActive,
+    DateTimeOffset? SuspensionAt,
+    string TimeZoneId
+);
+
 public sealed record ChecklistWorkspace(
     PersonEmploymentPeriod? Employment,
     DateOnly? AnchorOn,
     ChecklistCase? Case,
     IReadOnlyList<ChecklistPreset> Presets,
-    IReadOnlyList<ChecklistMember> Members
+    IReadOnlyList<ChecklistMember> Members,
+    ChecklistMembershipAccess? MembershipAccess
 );
 
 public sealed record ChecklistInboxItem(

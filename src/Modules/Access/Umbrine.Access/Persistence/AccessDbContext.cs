@@ -74,16 +74,6 @@ internal sealed class ExternalIdentityRow
     public Guid UserId { get; init; }
 }
 
-internal sealed class MembershipRow
-{
-    public Guid OrganizationId { get; init; }
-    public Guid UserId { get; init; }
-    public bool IsActive { get; set; } = true;
-    public bool CanAdminister { get; set; }
-    public bool CanManageBusinessGrants { get; set; }
-    public long Version { get; set; } = 1;
-}
-
 internal sealed class OrganizationAddressRow
 {
     public required string Slug { get; init; }
