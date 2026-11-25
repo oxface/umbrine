@@ -36,6 +36,8 @@ const groupLabels = [
   ['personnel.onboarding.maintain-presets', 'permissionGroup.onboarding'],
   ['personnel.people.manage-affiliations', 'permissionGroup.personnelRelationships'],
   ['personnel.people.manage-reporting-lines', 'permissionGroup.personnelRelationships'],
+  ['personnel.offboarding.manage', 'permissionGroup.offboarding'],
+  ['personnel.offboarding.maintain-presets', 'permissionGroup.offboarding'],
   ['personnel.probation', 'permissionGroup.probation'],
   ['projects.assignments', 'permissionGroup.projectAssignments'],
   ['projects.catalogue', 'permissionGroup.projectCatalogue'],

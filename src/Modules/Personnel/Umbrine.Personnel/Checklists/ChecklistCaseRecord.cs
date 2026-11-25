@@ -1,27 +1,29 @@
 using Umbrine.Personnel.Contracts;
 
-namespace Umbrine.Personnel.Onboarding;
+namespace Umbrine.Personnel.Checklists;
 
-internal sealed class OnboardingCaseRecord
+internal sealed class ChecklistCaseRecord
 {
-    private readonly List<OnboardingActivityRecord> activities = [];
+    private readonly List<ChecklistActivityRecord> activities = [];
 
-    private OnboardingCaseRecord() { }
+    private ChecklistCaseRecord() { }
 
-    internal OnboardingCaseRecord(
+    internal ChecklistCaseRecord(
         Guid organizationId,
         Guid personId,
         Guid employmentPeriodId,
-        DateOnly joiningOn,
+        ChecklistPurpose purpose,
+        DateOnly anchorOn,
         string presetName,
-        IReadOnlyList<OnboardingActivityInput> initial
+        IReadOnlyList<ChecklistActivityInput> initial
     )
     {
         OrganizationId = organizationId;
         Id = Guid.CreateVersion7();
         PersonId = personId;
         EmploymentPeriodId = employmentPeriodId;
-        JoiningOn = joiningOn;
+        Purpose = purpose;
+        AnchorOn = anchorOn;
         PresetName = presetName;
         ReviseDraft(new(0, initial));
     }
@@ -30,26 +32,27 @@ internal sealed class OnboardingCaseRecord
     public Guid Id { get; private set; }
     public Guid PersonId { get; private set; }
     public Guid EmploymentPeriodId { get; private set; }
-    public DateOnly JoiningOn { get; private set; }
+    public ChecklistPurpose Purpose { get; private set; }
+    public DateOnly AnchorOn { get; private set; }
     public string PresetName { get; private set; } = "";
     public long Version { get; private set; }
-    public OnboardingState State { get; private set; } = OnboardingState.Draft;
-    public IReadOnlyList<OnboardingActivityRecord> Activities => activities;
+    public ChecklistState State { get; private set; } = ChecklistState.Draft;
+    public IReadOnlyList<ChecklistActivityRecord> Activities => activities;
 
-    internal void ReviseDraft(ReviseOnboardingDraft request)
+    internal void ReviseDraft(ReviseChecklistDraft request)
     {
         RequireVersion(request.ExpectedVersion);
-        RequireState(OnboardingState.Draft);
+        RequireState(ChecklistState.Draft);
         if (
             request.Activities is not { Count: > 0 and <= 30 }
             || request.Activities.Any(item =>
                 !ValidTitle(item.Title)
-                || !Enum.IsDefined(item.Kind)
+                || !Purpose.Supports(item.Kind)
                 || item.DueOn == default
                 || item.AssigneeId == Guid.Empty
             )
         )
-            throw new PersonnelValidationException("personnel.onboarding.activities-invalid");
+            throw new PersonnelValidationException("personnel.checklist.activities-invalid");
 
         var retained = request
             .Activities.Where(x => x.Id.HasValue)
@@ -59,7 +62,7 @@ internal sealed class OnboardingCaseRecord
             retained.Distinct().Count() != retained.Length
             || retained.Any(id => !activities.Any(item => item.Id == id))
         )
-            throw new PersonnelValidationException("personnel.onboarding.activities-invalid");
+            throw new PersonnelValidationException("personnel.checklist.activities-invalid");
 
         activities.RemoveAll(item => !retained.Contains(item.Id));
         for (var position = 0; position < request.Activities.Count; position++)
@@ -82,22 +85,22 @@ internal sealed class OnboardingCaseRecord
     internal void Start(long expectedVersion)
     {
         RequireVersion(expectedVersion);
-        RequireState(OnboardingState.Draft);
+        RequireState(ChecklistState.Draft);
         if (activities.Any(activity => activity.AssigneeId is null))
-            throw new PersonnelValidationException("personnel.onboarding.assignees-required");
+            throw new PersonnelValidationException("personnel.checklist.assignees-required");
 
-        State = OnboardingState.Active;
+        State = ChecklistState.Active;
         Version++;
     }
 
     internal bool ConfirmExternal(Guid activityId, Guid userId, DateTimeOffset at)
     {
-        RequireState(OnboardingState.Active);
+        RequireState(ChecklistState.Active);
         var activity =
             activities.SingleOrDefault(item => item.Id == activityId && item.AssigneeId == userId)
-            ?? throw new OnboardingNotFoundException();
-        if (activity.Kind != OnboardingActivityKind.External)
-            throw new PersonnelValidationException("personnel.onboarding.external-required");
+            ?? throw new ChecklistNotFoundException();
+        if (activity.Kind != ChecklistActivityKind.External)
+            throw new PersonnelValidationException("personnel.checklist.external-required");
 
         if (activity.CompletedAt.HasValue)
             return false;
@@ -107,17 +110,17 @@ internal sealed class OnboardingCaseRecord
         return true;
     }
 
-    internal IReadOnlyList<OnboardingActivityRecord> UpdateManagerResult(
+    internal IReadOnlyList<ChecklistActivityRecord> UpdateManagerResult(
         Guid? managerPeriodId,
         DateTimeOffset at
     )
     {
-        if (State != OnboardingState.Active)
+        if (State != ChecklistState.Active)
             return [];
 
         var changed = activities
             .Where(activity =>
-                activity.Kind == OnboardingActivityKind.DirectManager
+                activity.Kind == ChecklistActivityKind.DirectManager
                 && activity.CompletedAt.HasValue != managerPeriodId.HasValue
             )
             .ToArray();
@@ -133,24 +136,24 @@ internal sealed class OnboardingCaseRecord
     internal void Close(long expectedVersion)
     {
         RequireVersion(expectedVersion);
-        RequireState(OnboardingState.Active);
+        RequireState(ChecklistState.Active);
         if (activities.Any(activity => activity.CompletedAt is null))
-            throw new PersonnelValidationException("personnel.onboarding.incomplete");
+            throw new PersonnelValidationException("personnel.checklist.incomplete");
 
-        State = OnboardingState.Closed;
+        State = ChecklistState.Closed;
         Version++;
     }
 
-    internal string Cancel(CancelOnboarding request)
+    internal string Cancel(CancelChecklist request)
     {
         RequireVersion(request.ExpectedVersion);
-        if (State is not (OnboardingState.Active or OnboardingState.Draft))
+        if (State is not (ChecklistState.Active or ChecklistState.Draft))
             throw new PersonnelConflictException();
 
         if (request.Reason?.Trim() is not { Length: > 0 and <= 2000 } reason)
-            throw new PersonnelValidationException("personnel.onboarding.reason-required");
+            throw new PersonnelValidationException("personnel.checklist.reason-required");
 
-        State = OnboardingState.Cancelled;
+        State = ChecklistState.Cancelled;
         Version++;
         return reason;
     }
@@ -163,7 +166,7 @@ internal sealed class OnboardingCaseRecord
             throw new PersonnelConflictException();
     }
 
-    private void RequireState(OnboardingState expectedState)
+    private void RequireState(ChecklistState expectedState)
     {
         if (State != expectedState)
             throw new PersonnelConflictException();

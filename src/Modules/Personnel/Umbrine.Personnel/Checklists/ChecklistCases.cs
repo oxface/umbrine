@@ -4,50 +4,58 @@ using Gloaming.Auditing.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Umbrine.Access.Contracts;
 using Umbrine.Personnel.Contracts;
+using Umbrine.Personnel.Onboarding;
 using Umbrine.Personnel.Persistence;
 using Umbrine.Personnel.ReportingLines;
 
-namespace Umbrine.Personnel.Onboarding;
+namespace Umbrine.Personnel.Checklists;
 
-internal sealed partial class OnboardingCases(
+internal sealed partial class ChecklistCases(
     PersonnelDbContext db,
     IBusinessPermissions permissions,
     IActorContextAccessor actors,
     IOrganizationMemberDirectory directory,
     IPersonnelResponsibilities responsibilities,
     IOrganizationAccess organizations,
-    OnboardingAudit audit,
+    ChecklistAudit audit,
     OnboardingManagerResults managerResults,
-    TimeProvider clock
-) : IOnboarding, IOnboardingInbox
+    TimeProvider clock,
+    ChecklistPurpose purpose
+) : IOnboarding, IOffboarding, IOnboardingInbox, IOffboardingInbox
 {
-    public async Task<OnboardingWorkspace> GetAsync(
+    public async Task<ChecklistWorkspace> GetAsync(
         string personSlug,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        Guid? periodId = null
     )
     {
         var personId = await RequireCoordinatorAsync(personSlug, cancellationToken);
-        var employment = await LatestEmploymentAsync(personId, cancellationToken);
+        var employment = await FindEmploymentAsync(personId, periodId, cancellationToken);
         var item = employment is null ? null : await CaseAsync(employment.Id, cancellationToken);
-        return await WorkspaceAsync(personSlug, employment, item, cancellationToken);
+        return await WorkspaceAsync(employment, item, cancellationToken);
     }
 
-    public async Task<OnboardingWorkspace> CreateDraftAsync(
+    public async Task<ChecklistWorkspace> CreateDraftAsync(
         string personSlug,
-        CreateOnboardingDraft request,
-        CancellationToken cancellationToken
+        CreateChecklistDraft request,
+        CancellationToken cancellationToken,
+        Guid? periodId = null
     )
     {
         var personId = await RequireCoordinatorAsync(personSlug, cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         await ReportingLineChangeLock.AcquireAsync(db, cancellationToken);
-        var employment = await LatestEmploymentAsync(personId, cancellationToken);
+        var employment = await FindEmploymentAsync(personId, periodId, cancellationToken);
         if (
             employment is null
             || employment.Id != request.EmploymentPeriodId
-            || employment.EndOn is not null
+            || purpose.Anchor(employment.StartOn, employment.EndOn) is not { } anchorOn
         )
-            throw new PersonnelValidationException("personnel.onboarding.employment-required");
+            throw new PersonnelValidationException(
+                purpose == ChecklistPurpose.Offboarding
+                    ? "personnel.offboarding.employment-required"
+                    : "personnel.checklist.employment-required"
+            );
 
         if (await CaseAsync(employment.Id, cancellationToken) is not null)
             throw new PersonnelConflictException();
@@ -56,42 +64,44 @@ internal sealed partial class OnboardingCases(
         if (preset.Version != request.PresetVersion)
             throw new PersonnelConflictException();
 
-        var calendar = new OnboardingDueDates(
+        var calendar = new ChecklistDueDates(
             await organizations.GetWorkingCalendarAsync(cancellationToken)
         );
         var activities = preset
-            .Activities.Select(activity => new OnboardingActivityInput(
+            .Activities.Select(activity => new ChecklistActivityInput(
                 null,
                 activity.Title,
                 activity.Kind,
                 null,
-                calendar.Offset(employment.StartOn, activity.WorkingDayOffset)
+                calendar.Offset(anchorOn, activity.WorkingDayOffset)
             ))
             .ToArray();
-        var item = new OnboardingCaseRecord(
+        var item = new ChecklistCaseRecord(
             db.RequiredOrganization,
             personId,
             employment.Id,
-            employment.StartOn,
+            purpose,
+            anchorOn,
             preset.Name,
             activities
         );
-        db.OnboardingCases.Add(item);
+        db.ChecklistCases.Add(item);
         audit.Stage(
-            OnboardingAudit.CaseSubject,
+            ChecklistAudit.CaseSubject(purpose),
             item.Id,
-            "onboarding.draft-created",
-            new OnboardingAudit.Details(Note: preset.Name)
+            $"{purpose.AuditPrefix()}.draft-created",
+            new ChecklistAudit.Details(Note: preset.Name)
         );
         await SaveAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return await WorkspaceAsync(personSlug, employment, item, cancellationToken);
+        return await WorkspaceAsync(employment, item, cancellationToken);
     }
 
-    public Task<OnboardingWorkspace> ReviseDraftAsync(
+    public Task<ChecklistWorkspace> ReviseDraftAsync(
         string personSlug,
-        ReviseOnboardingDraft request,
-        CancellationToken cancellationToken
+        ReviseChecklistDraft request,
+        CancellationToken cancellationToken,
+        Guid? periodId = null
     ) =>
         ChangeAsync(
             personSlug,
@@ -99,15 +109,17 @@ internal sealed partial class OnboardingCases(
             {
                 item.ReviseDraft(request);
                 await EnsureActiveAssigneesAsync(item, token);
-                StageCase(item, "onboarding.draft-revised");
+                StageCase(item, "draft-revised");
             },
+            periodId,
             cancellationToken
         );
 
-    public Task<OnboardingWorkspace> StartAsync(
+    public Task<ChecklistWorkspace> StartAsync(
         string personSlug,
-        ChangeOnboardingState request,
-        CancellationToken cancellationToken
+        ChangeChecklistState request,
+        CancellationToken cancellationToken,
+        Guid? periodId = null
     ) =>
         ChangeAsync(
             personSlug,
@@ -115,69 +127,76 @@ internal sealed partial class OnboardingCases(
             {
                 item.Start(request.ExpectedVersion);
                 await EnsureActiveAssigneesAsync(item, token);
-                StageCase(item, "onboarding.started");
-                await managerResults.ObserveAsync(item, token);
+                StageCase(item, "started");
+                if (purpose == ChecklistPurpose.Onboarding)
+                    await managerResults.ObserveAsync(item, token);
             },
+            periodId,
             cancellationToken
         );
 
-    public Task<OnboardingWorkspace> CloseAsync(
+    public Task<ChecklistWorkspace> CloseAsync(
         string personSlug,
-        ChangeOnboardingState request,
-        CancellationToken cancellationToken
+        ChangeChecklistState request,
+        CancellationToken cancellationToken,
+        Guid? periodId = null
     ) =>
         ChangeAsync(
             personSlug,
             (item, _) =>
             {
                 item.Close(request.ExpectedVersion);
-                StageCase(item, "onboarding.closed");
+                StageCase(item, "closed");
                 return Task.CompletedTask;
             },
+            periodId,
             cancellationToken
         );
 
-    public Task<OnboardingWorkspace> CancelAsync(
+    public Task<ChecklistWorkspace> CancelAsync(
         string personSlug,
-        CancelOnboarding request,
-        CancellationToken cancellationToken
+        CancelChecklist request,
+        CancellationToken cancellationToken,
+        Guid? periodId = null
     ) =>
         ChangeAsync(
             personSlug,
             (item, _) =>
             {
-                StageCase(item, "onboarding.cancelled", item.Cancel(request));
+                StageCase(item, "cancelled", item.Cancel(request));
                 return Task.CompletedTask;
             },
+            periodId,
             cancellationToken
         );
 
-    private void StageCase(OnboardingCaseRecord item, string action, string? note = null) =>
+    private void StageCase(ChecklistCaseRecord item, string action, string? note = null) =>
         audit.Stage(
-            OnboardingAudit.CaseSubject,
+            ChecklistAudit.CaseSubject(purpose),
             item.Id,
-            action,
-            new OnboardingAudit.Details(Note: note)
+            $"{purpose.AuditPrefix()}.{action}",
+            new ChecklistAudit.Details(Note: note)
         );
 
-    private async Task<OnboardingWorkspace> ChangeAsync(
+    private async Task<ChecklistWorkspace> ChangeAsync(
         string personSlug,
-        Func<OnboardingCaseRecord, CancellationToken, Task> change,
+        Func<ChecklistCaseRecord, CancellationToken, Task> change,
+        Guid? periodId,
         CancellationToken cancellationToken
     )
     {
         var personId = await RequireCoordinatorAsync(personSlug, cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         await ReportingLineChangeLock.AcquireAsync(db, cancellationToken);
-        var employment = await LatestEmploymentAsync(personId, cancellationToken);
+        var employment = await FindEmploymentAsync(personId, periodId, cancellationToken);
         var item = employment is null ? null : await CaseAsync(employment.Id, cancellationToken);
         if (item is null)
-            throw new OnboardingNotFoundException();
+            throw new ChecklistNotFoundException();
 
         await change(item, cancellationToken);
         await SaveAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return await WorkspaceAsync(personSlug, employment, item, cancellationToken);
+        return await WorkspaceAsync(employment, item, cancellationToken);
     }
 
     private async Task<Guid> RequireCoordinatorAsync(
@@ -185,7 +204,7 @@ internal sealed partial class OnboardingCases(
         CancellationToken cancellationToken
     )
     {
-        await RequirePermissionAsync(OnboardingPermissions.Manage, cancellationToken);
+        await RequirePermissionAsync(purpose.ManagePermission(), cancellationToken);
         var userId = CurrentUserId();
         var personId =
             await db
@@ -217,30 +236,37 @@ internal sealed partial class OnboardingCases(
             throw new AccessDeniedException();
     }
 
-    private Task<EmploymentPeriodRow?> LatestEmploymentAsync(
+    private Task<EmploymentPeriodRow?> FindEmploymentAsync(
         Guid personId,
+        Guid? periodId,
         CancellationToken cancellationToken
-    ) =>
-        db.Set<EmploymentPeriodRow>()
+    )
+    {
+        var periods = db.Set<EmploymentPeriodRow>()
             .AsNoTracking()
-            .Where(period => period.PersonId == personId)
+            .Where(period => period.PersonId == personId);
+        if (purpose == ChecklistPurpose.Offboarding)
+            return periods.SingleOrDefaultAsync(period => period.Id == periodId, cancellationToken);
+
+        return periods
             .OrderByDescending(period => period.StartOn)
             .ThenByDescending(period => period.Id)
             .FirstOrDefaultAsync(cancellationToken);
+    }
 
-    private Task<OnboardingCaseRecord?> CaseAsync(
+    private Task<ChecklistCaseRecord?> CaseAsync(
         Guid employmentPeriodId,
         CancellationToken cancellationToken
     ) =>
         db
-            .OnboardingCases.Include(item => item.Activities)
+            .ChecklistCases.Include(item => item.Activities)
             .SingleOrDefaultAsync(
-                item => item.EmploymentPeriodId == employmentPeriodId,
+                item => item.EmploymentPeriodId == employmentPeriodId && item.Purpose == purpose,
                 cancellationToken
             );
 
     private async Task EnsureActiveAssigneesAsync(
-        OnboardingCaseRecord item,
+        ChecklistCaseRecord item,
         CancellationToken cancellationToken
     )
     {
@@ -248,45 +274,54 @@ internal sealed partial class OnboardingCases(
             .Select(member => member.UserId)
             .ToHashSet();
         if (item.Activities.Any(activity => activity.AssigneeId is { } id && !active.Contains(id)))
-            throw new PersonnelValidationException("personnel.onboarding.assignee-unavailable");
+            throw new PersonnelValidationException("personnel.checklist.assignee-unavailable");
     }
 
-    private async Task<OnboardingWorkspace> WorkspaceAsync(
-        string personSlug,
+    private async Task<ChecklistWorkspace> WorkspaceAsync(
         EmploymentPeriodRow? employment,
-        OnboardingCaseRecord? item,
+        ChecklistCaseRecord? item,
         CancellationToken cancellationToken
     )
     {
+        var draftAnchor = employment is null
+            ? null
+            : purpose.Anchor(employment.StartOn, employment.EndOn);
         var presets =
-            employment is { EndOn: null } && item is null
-                ? await ReadPresetsAsync(cancellationToken)
-                : [];
+            draftAnchor.HasValue && item is null ? await ReadPresetsAsync(cancellationToken) : [];
         var members = item is null
             ? []
             : (await directory.ListActiveAsync(cancellationToken))
                 .OrderBy(member => member.DisplayName)
                 .ThenBy(member => member.UserId)
-                .Select(member => new OnboardingMember(member.UserId, member.DisplayName))
+                .Select(member => new ChecklistMember(member.UserId, member.DisplayName))
                 .ToArray();
 
         return new(
-            employment is null ? null : new(employment.Id, personSlug, employment.StartOn),
+            employment is null
+                ? null
+                : new(
+                    employment.Id,
+                    employment.StartOn,
+                    employment.EndOn,
+                    purpose == ChecklistPurpose.Offboarding ? employment.DepartureReason : null
+                ),
+            item?.AnchorOn ?? draftAnchor,
             item is null ? null : await DescribeCaseAsync(item, cancellationToken),
             presets,
             members
         );
     }
 
-    private async Task<OnboardingCase> DescribeCaseAsync(
-        OnboardingCaseRecord item,
+    private async Task<ChecklistCase> DescribeCaseAsync(
+        ChecklistCaseRecord item,
         CancellationToken cancellationToken
     )
     {
         var key = item.Id.ToString("D");
+        var subject = ChecklistAudit.CaseSubject(purpose);
         var rows = await db.Set<AuditRecord>()
             .AsNoTracking()
-            .Where(row => row.SubjectType == OnboardingAudit.CaseSubject && row.SubjectKey == key)
+            .Where(row => row.SubjectType == subject && row.SubjectKey == key)
             .OrderByDescending(row => row.OccurredAt)
             .ThenByDescending(row => row.Id)
             .Take(100)
@@ -295,15 +330,15 @@ internal sealed partial class OnboardingCases(
             item.Id,
             item.Version,
             item.State,
-            item.JoiningOn,
+            item.AnchorOn,
             item.PresetName,
             item.Activities.OrderBy(activity => activity.Position)
                 .Select(activity => activity.Describe())
                 .ToArray(),
             rows.Select(row =>
                 {
-                    var detail = row.Details.Deserialize<OnboardingAudit.Details>()!;
-                    return new OnboardingHistoryEntry(
+                    var detail = row.Details.Deserialize<ChecklistAudit.Details>()!;
+                    return new ChecklistHistoryEntry(
                         row.Id,
                         row.OccurredAt,
                         row.ActorKey!,

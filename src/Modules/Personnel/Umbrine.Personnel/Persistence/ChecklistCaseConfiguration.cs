@@ -1,19 +1,28 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using Umbrine.Personnel.Onboarding;
+using Umbrine.Personnel.Checklists;
 
 namespace Umbrine.Personnel.Persistence;
 
-internal sealed class OnboardingCaseConfiguration : IEntityTypeConfiguration<OnboardingCaseRecord>
+internal sealed class ChecklistCaseConfiguration : IEntityTypeConfiguration<ChecklistCaseRecord>
 {
-    public void Configure(EntityTypeBuilder<OnboardingCaseRecord> builder)
+    public void Configure(EntityTypeBuilder<ChecklistCaseRecord> builder)
     {
         builder.ToTable("onboarding_cases");
         builder.HasKey(item => new { item.OrganizationId, item.Id });
         builder.Property(item => item.Id).ValueGeneratedNever();
         builder.Property(item => item.Version).IsConcurrencyToken();
+        builder.Property(item => item.Purpose).HasDefaultValue(ChecklistPurpose.Onboarding);
+        builder.Property(item => item.AnchorOn).HasColumnName("JoiningOn");
         builder.Property(item => item.PresetName).HasMaxLength(120);
-        builder.HasIndex(item => new { item.OrganizationId, item.EmploymentPeriodId }).IsUnique();
+        builder
+            .HasIndex(item => new
+            {
+                item.OrganizationId,
+                item.EmploymentPeriodId,
+                item.Purpose,
+            })
+            .IsUnique();
         builder.HasIndex(item => new
         {
             item.OrganizationId,

@@ -1,18 +1,18 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using Umbrine.Personnel.Onboarding;
+using Umbrine.Personnel.Checklists;
 
 namespace Umbrine.Personnel.Persistence;
 
-internal sealed class OnboardingPresetConfiguration
-    : IEntityTypeConfiguration<OnboardingPresetRecord>
+internal sealed class ChecklistPresetConfiguration : IEntityTypeConfiguration<ChecklistPresetRecord>
 {
-    public void Configure(EntityTypeBuilder<OnboardingPresetRecord> builder)
+    public void Configure(EntityTypeBuilder<ChecklistPresetRecord> builder)
     {
         builder.ToTable("onboarding_presets");
         builder.HasKey(item => new { item.OrganizationId, item.Id });
         builder.Property(item => item.Id).ValueGeneratedNever();
         builder.Property(item => item.Version).IsConcurrencyToken();
+        builder.Property(item => item.Purpose).HasDefaultValue(ChecklistPurpose.Onboarding);
         builder.Property(item => item.Name).HasMaxLength(120);
         builder.Property(item => item.Activities).HasColumnType("jsonb");
     }

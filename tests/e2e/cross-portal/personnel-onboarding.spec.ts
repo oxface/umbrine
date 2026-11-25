@@ -165,7 +165,7 @@ test('Confirmed hire becomes a Personnel checklist with assigned Inbox work and 
     await tab.getByRole('button', { name: 'Edit checklist', exact: true }).click();
     const checklist = page.getByRole('dialog', { name: 'Edit checklist', exact: true });
     const itId = ready.sessions.maintainer.userId;
-    const agenda = await read<Schema['OnboardingWorkspace']>(
+    const agenda = await read<Schema['ChecklistWorkspace']>(
       await hr.request.get(`${personPath}/onboarding`),
     );
     const itName = agenda.members.find((member) => member.userId === itId)!.name;

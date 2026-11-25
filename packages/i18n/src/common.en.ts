@@ -133,6 +133,8 @@ export default {
   'permission.personnel.onboarding.manage': 'Manage assigned onboarding',
   'permission.personnel.onboarding.maintain-presets': 'Maintain onboarding presets',
   'permission.personnel.people.manage-reporting-lines': 'Assign direct managers',
+  'permission.personnel.offboarding.manage': 'Manage assigned offboarding',
+  'permission.personnel.offboarding.maintain-presets': 'Maintain offboarding presets',
   'permission.personnel.people.manage-affiliations': 'Manage Personnel affiliations',
   'combobox.toggleOptions': 'Show options',
   'combobox.clearSelection': 'Clear selection',

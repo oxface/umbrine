@@ -4,8 +4,8 @@ using Gloaming.Tenancy;
 using Microsoft.EntityFrameworkCore;
 using Umbrine.Personnel.Absence;
 using Umbrine.Personnel.Affiliations;
+using Umbrine.Personnel.Checklists;
 using Umbrine.Personnel.Contracts;
-using Umbrine.Personnel.Onboarding;
 using Umbrine.Personnel.ReportingLines;
 
 namespace Umbrine.Personnel.Persistence;
@@ -26,10 +26,9 @@ public sealed class PersonnelDbContext(
     internal DbSet<PersonReportingTimeline> ReportingTimelines => Set<PersonReportingTimeline>();
     internal DbSet<PersonReportingLine> ReportingLines => Set<PersonReportingLine>();
 
-    internal DbSet<OnboardingCaseRecord> OnboardingCases => Set<OnboardingCaseRecord>();
-    internal DbSet<OnboardingActivityRecord> OnboardingActivities =>
-        Set<OnboardingActivityRecord>();
-    internal DbSet<OnboardingPresetRecord> OnboardingPresets => Set<OnboardingPresetRecord>();
+    internal DbSet<ChecklistCaseRecord> ChecklistCases => Set<ChecklistCaseRecord>();
+    internal DbSet<ChecklistActivityRecord> ChecklistActivities => Set<ChecklistActivityRecord>();
+    internal DbSet<ChecklistPresetRecord> ChecklistPresets => Set<ChecklistPresetRecord>();
 
     internal DbSet<ProbationCaseRow> ProbationCases => Set<ProbationCaseRow>();
     internal DbSet<ProbationPresetRow> ProbationPresets => Set<ProbationPresetRow>();
@@ -70,25 +69,25 @@ public sealed class PersonnelDbContext(
                 () => RequiredOrganization,
                 "OrganizationScope"
             );
-        modelBuilder.ApplyConfiguration(new OnboardingCaseConfiguration());
+        modelBuilder.ApplyConfiguration(new ChecklistCaseConfiguration());
         modelBuilder
-            .Entity<OnboardingCaseRecord>()
+            .Entity<ChecklistCaseRecord>()
             .HasTenantOwnership(
                 item => item.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
             );
-        modelBuilder.ApplyConfiguration(new OnboardingActivityConfiguration());
+        modelBuilder.ApplyConfiguration(new ChecklistActivityConfiguration());
         modelBuilder
-            .Entity<OnboardingActivityRecord>()
+            .Entity<ChecklistActivityRecord>()
             .HasTenantOwnership(
                 item => item.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
             );
-        modelBuilder.ApplyConfiguration(new OnboardingPresetConfiguration());
+        modelBuilder.ApplyConfiguration(new ChecklistPresetConfiguration());
         modelBuilder
-            .Entity<OnboardingPresetRecord>()
+            .Entity<ChecklistPresetRecord>()
             .HasTenantOwnership(
                 item => item.OrganizationId,
                 () => RequiredOrganization,

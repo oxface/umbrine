@@ -60,8 +60,8 @@ public sealed class PersonnelOnboardingTests(FoundationFixture fixture)
             new(
                 "New engineer",
                 [
-                    new("Prepare external access", -1, OnboardingActivityKind.External),
-                    new("Assign a direct manager", 0, OnboardingActivityKind.DirectManager),
+                    new("Prepare external access", -1, ChecklistActivityKind.External),
+                    new("Assign a direct manager", 0, ChecklistActivityKind.DirectManager),
                 ],
                 0
             ),
@@ -92,7 +92,7 @@ public sealed class PersonnelOnboardingTests(FoundationFixture fixture)
             )
         ).Case!;
         Assert.Equal(join.AddDays(-4), draft.Activities[0].DueOn);
-        Assert.Equal(OnboardingState.Draft, draft.State);
+        Assert.Equal(ChecklistState.Draft, draft.State);
         await Assert.ThrowsAsync<PersonnelConflictException>(() =>
             onboarding.CreateDraftAsync(
                 person.Slug,
@@ -109,7 +109,7 @@ public sealed class PersonnelOnboardingTests(FoundationFixture fixture)
                 new(
                     draft.Version,
                     draft
-                        .Activities.Select(item => new OnboardingActivityInput(
+                        .Activities.Select(item => new ChecklistActivityInput(
                             item.Id,
                             item.Title,
                             item.Kind,
@@ -128,14 +128,14 @@ public sealed class PersonnelOnboardingTests(FoundationFixture fixture)
         Assert.Equal(2, activities.Count);
         var external = Assert.Single(
             activities,
-            item => item.Kind == OnboardingActivityKind.External
+            item => item.Kind == ChecklistActivityKind.External
         );
         var managerTask = Assert.Single(
             activities,
-            item => item.Kind == OnboardingActivityKind.DirectManager
+            item => item.Kind == ChecklistActivityKind.DirectManager
         );
         Assert.Empty(await outsiderInbox.ListAsync(token));
-        await Assert.ThrowsAsync<OnboardingNotFoundException>(() =>
+        await Assert.ThrowsAsync<ChecklistNotFoundException>(() =>
             outsiderInbox.ConfirmExternalAsync(external.ActivityId, token)
         );
         await Assert.ThrowsAsync<PersonnelValidationException>(() =>
@@ -167,7 +167,7 @@ public sealed class PersonnelOnboardingTests(FoundationFixture fixture)
         );
         Assert.Empty(await inbox.ListAsync(token));
         var allDone = (await coordinator.GetAsync(person.Slug, token)).Case!;
-        Assert.Equal(OnboardingState.Active, allDone.State);
+        Assert.Equal(ChecklistState.Active, allDone.State);
         Assert.All(allDone.Activities, activity => Assert.NotNull(activity.CompletedAt));
 
         var reopened = await managers.CancelAsync(
@@ -193,7 +193,7 @@ public sealed class PersonnelOnboardingTests(FoundationFixture fixture)
         var closed = (
             await coordinator.CloseAsync(person.Slug, new(completed.Version), token)
         ).Case!;
-        Assert.Equal(OnboardingState.Closed, closed.State);
+        Assert.Equal(ChecklistState.Closed, closed.State);
         Assert.Single(closed.History, entry => entry.Action == "onboarding.external-confirmed");
         Assert.Contains(closed.History, entry => entry.Action == "onboarding.manager-reopened");
         Assert.Equal(
@@ -230,8 +230,8 @@ public sealed class PersonnelOnboardingTests(FoundationFixture fixture)
             new(
                 "Starter",
                 [
-                    new("Prepare laptop", 0, OnboardingActivityKind.External),
-                    new("Record manager", 0, OnboardingActivityKind.DirectManager),
+                    new("Prepare laptop", 0, ChecklistActivityKind.External),
+                    new("Record manager", 0, ChecklistActivityKind.DirectManager),
                 ],
                 0
             ),
@@ -263,7 +263,7 @@ public sealed class PersonnelOnboardingTests(FoundationFixture fixture)
                 new(
                     draft.Version,
                     draft
-                        .Activities.Select(item => new OnboardingActivityInput(
+                        .Activities.Select(item => new ChecklistActivityInput(
                             item.Id,
                             item.Title,
                             item.Kind,
@@ -279,14 +279,14 @@ public sealed class PersonnelOnboardingTests(FoundationFixture fixture)
         var inbox = hr.GetRequiredService<IOnboardingInbox>();
         var tasks = await inbox.ListAsync(token);
         await inbox.ConfirmExternalAsync(
-            Assert.Single(tasks, item => item.Kind == OnboardingActivityKind.External).ActivityId,
+            Assert.Single(tasks, item => item.Kind == ChecklistActivityKind.External).ActivityId,
             token
         );
         var active = (await onboarding.GetAsync(person.Slug, token)).Case!;
         var cancelled = (
             await onboarding.CancelAsync(person.Slug, new(active.Version, "Hire withdrew"), token)
         ).Case!;
-        Assert.Equal(OnboardingState.Cancelled, cancelled.State);
+        Assert.Equal(ChecklistState.Cancelled, cancelled.State);
         Assert.Single(cancelled.Activities, item => item.CompletedAt.HasValue);
         Assert.Equal(
             "Hire withdrew",

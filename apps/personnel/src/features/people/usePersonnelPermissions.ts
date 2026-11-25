@@ -18,6 +18,8 @@ export function usePersonnelPermissions(organizationSlug: string) {
   const canManageOnboarding = query.data?.includes('personnel.onboarding.manage') ?? false;
   const canMaintainOnboardingPresets =
     query.data?.includes('personnel.onboarding.maintain-presets') ?? false;
+  const canMaintainOffboardingPresets =
+    query.data?.includes('personnel.offboarding.maintain-presets') ?? false;
   return {
     query,
     canManage,
@@ -27,5 +29,6 @@ export function usePersonnelPermissions(organizationSlug: string) {
     canManageReportingLines,
     canManageOnboarding,
     canMaintainOnboardingPresets,
+    canMaintainOffboardingPresets,
   };
 }

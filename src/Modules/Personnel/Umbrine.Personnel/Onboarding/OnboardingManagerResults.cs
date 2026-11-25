@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Umbrine.Personnel.Checklists;
 using Umbrine.Personnel.Contracts;
 using Umbrine.Personnel.Persistence;
 using Umbrine.Personnel.ReportingLines;
@@ -7,21 +8,21 @@ namespace Umbrine.Personnel.Onboarding;
 
 internal sealed class OnboardingManagerResults(
     PersonnelDbContext db,
-    OnboardingAudit audit,
+    ChecklistAudit audit,
     TimeProvider clock
 )
 {
-    internal async Task ObserveAsync(OnboardingCaseRecord item, CancellationToken cancellationToken)
+    internal async Task ObserveAsync(ChecklistCaseRecord item, CancellationToken cancellationToken)
     {
-        if (!item.Activities.Any(activity => activity.Kind == OnboardingActivityKind.DirectManager))
+        if (!item.Activities.Any(activity => activity.Kind == ChecklistActivityKind.DirectManager))
             return;
 
         var period = await db
             .ReportingLines.Where(line =>
                 line.PersonId == item.PersonId
                 && line.CancelledAt == null
-                && line.StartsOn <= item.JoiningOn
-                && (line.EndsOn == null || line.EndsOn >= item.JoiningOn)
+                && line.StartsOn <= item.AnchorOn
+                && (line.EndsOn == null || line.EndsOn >= item.AnchorOn)
             )
             .Select(line => (Guid?)line.Id)
             .SingleOrDefaultAsync(cancellationToken);
@@ -35,28 +36,30 @@ internal sealed class OnboardingManagerResults(
     )
     {
         var cases = await db
-            .OnboardingCases.Include(item => item.Activities)
+            .ChecklistCases.Include(item => item.Activities)
             .Where(item =>
-                item.PersonId == timeline.PersonId && item.State == OnboardingState.Active
+                item.PersonId == timeline.PersonId
+                && item.Purpose == ChecklistPurpose.Onboarding
+                && item.State == ChecklistState.Active
             )
             .ToArrayAsync(cancellationToken);
         foreach (var item in cases)
         {
             var manager = timeline.Periods.SingleOrDefault(line =>
-                line.CancelledAt is null && line.Dates.Includes(item.JoiningOn)
+                line.CancelledAt is null && line.Dates.Includes(item.AnchorOn)
             );
             Apply(item, manager?.Id);
         }
     }
 
-    private void Apply(OnboardingCaseRecord item, Guid? periodId)
+    private void Apply(ChecklistCaseRecord item, Guid? periodId)
     {
         foreach (var activity in item.UpdateManagerResult(periodId, clock.GetUtcNow()))
             audit.Stage(
-                OnboardingAudit.CaseSubject,
+                ChecklistAudit.CaseSubject(ChecklistPurpose.Onboarding),
                 item.Id,
                 periodId.HasValue ? "onboarding.manager-satisfied" : "onboarding.manager-reopened",
-                new OnboardingAudit.Details(activity.Title, SourcePeriodId: periodId)
+                new ChecklistAudit.Details(activity.Title, SourcePeriodId: periodId)
             );
     }
 }

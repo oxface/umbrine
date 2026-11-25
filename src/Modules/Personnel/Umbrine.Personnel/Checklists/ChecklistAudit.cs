@@ -3,16 +3,18 @@ using Gloaming.ActorIdentity;
 using Gloaming.Auditing.EntityFrameworkCore;
 using Umbrine.Personnel.Persistence;
 
-namespace Umbrine.Personnel.Onboarding;
+namespace Umbrine.Personnel.Checklists;
 
-internal sealed class OnboardingAudit(
+internal sealed class ChecklistAudit(
     PersonnelDbContext db,
     IActorContextAccessor actors,
     TimeProvider clock
 )
 {
-    internal const string CaseSubject = "onboarding-case";
-    internal const string PresetSubject = "onboarding-preset";
+    internal static string CaseSubject(ChecklistPurpose purpose) => $"{purpose.AuditPrefix()}-case";
+
+    internal static string PresetSubject(ChecklistPurpose purpose) =>
+        $"{purpose.AuditPrefix()}-preset";
 
     internal sealed record Details(
         string? Activity = null,

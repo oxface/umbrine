@@ -250,7 +250,7 @@ namespace Umbrine.Personnel.Persistence.Migrations
                         .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
                 });
 
-            modelBuilder.Entity("Umbrine.Personnel.Onboarding.OnboardingActivityRecord", b =>
+            modelBuilder.Entity("Umbrine.Personnel.Checklists.ChecklistActivityRecord", b =>
                 {
                     b.Property<Guid>("OrganizationId")
                         .IsConcurrencyToken()
@@ -297,7 +297,7 @@ namespace Umbrine.Personnel.Persistence.Migrations
                         .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
                 });
 
-            modelBuilder.Entity("Umbrine.Personnel.Onboarding.OnboardingCaseRecord", b =>
+            modelBuilder.Entity("Umbrine.Personnel.Checklists.ChecklistCaseRecord", b =>
                 {
                     b.Property<Guid>("OrganizationId")
                         .IsConcurrencyToken()
@@ -306,11 +306,12 @@ namespace Umbrine.Personnel.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
+                    b.Property<DateOnly>("AnchorOn")
+                        .HasColumnType("date")
+                        .HasColumnName("JoiningOn");
+
                     b.Property<Guid>("EmploymentPeriodId")
                         .HasColumnType("uuid");
-
-                    b.Property<DateOnly>("JoiningOn")
-                        .HasColumnType("date");
 
                     b.Property<Guid>("PersonId")
                         .HasColumnType("uuid");
@@ -319,6 +320,11 @@ namespace Umbrine.Personnel.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(120)
                         .HasColumnType("character varying(120)");
+
+                    b.Property<int>("Purpose")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1);
 
                     b.Property<int>("State")
                         .HasColumnType("integer");
@@ -329,7 +335,7 @@ namespace Umbrine.Personnel.Persistence.Migrations
 
                     b.HasKey("OrganizationId", "Id");
 
-                    b.HasIndex("OrganizationId", "EmploymentPeriodId")
+                    b.HasIndex("OrganizationId", "EmploymentPeriodId", "Purpose")
                         .IsUnique();
 
                     b.HasIndex("OrganizationId", "PersonId", "EmploymentPeriodId");
@@ -344,7 +350,7 @@ namespace Umbrine.Personnel.Persistence.Migrations
                         .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
                 });
 
-            modelBuilder.Entity("Umbrine.Personnel.Onboarding.OnboardingPresetRecord", b =>
+            modelBuilder.Entity("Umbrine.Personnel.Checklists.ChecklistPresetRecord", b =>
                 {
                     b.Property<Guid>("OrganizationId")
                         .IsConcurrencyToken()
@@ -357,10 +363,18 @@ namespace Umbrine.Personnel.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("jsonb");
 
+                    b.Property<int?>("DepartureReason")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(120)
                         .HasColumnType("character varying(120)");
+
+                    b.Property<int>("Purpose")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1);
 
                     b.Property<long>("Version")
                         .IsConcurrencyToken()
@@ -385,7 +399,11 @@ namespace Umbrine.Personnel.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
+                    b.Property<int?>("DepartureReason")
+                        .HasColumnType("integer");
+
                     b.Property<DateOnly?>("EndOn")
+                        .IsConcurrencyToken()
                         .HasColumnType("date");
 
                     b.Property<Guid>("PersonId")
@@ -929,16 +947,16 @@ namespace Umbrine.Personnel.Persistence.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Umbrine.Personnel.Onboarding.OnboardingActivityRecord", b =>
+            modelBuilder.Entity("Umbrine.Personnel.Checklists.ChecklistActivityRecord", b =>
                 {
-                    b.HasOne("Umbrine.Personnel.Onboarding.OnboardingCaseRecord", null)
+                    b.HasOne("Umbrine.Personnel.Checklists.ChecklistCaseRecord", null)
                         .WithMany("Activities")
                         .HasForeignKey("OrganizationId", "CaseId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Umbrine.Personnel.Onboarding.OnboardingCaseRecord", b =>
+            modelBuilder.Entity("Umbrine.Personnel.Checklists.ChecklistCaseRecord", b =>
                 {
                     b.HasOne("Umbrine.Personnel.Persistence.EmploymentPeriodRow", null)
                         .WithMany()
@@ -1051,7 +1069,7 @@ namespace Umbrine.Personnel.Persistence.Migrations
                     b.Navigation("Periods");
                 });
 
-            modelBuilder.Entity("Umbrine.Personnel.Onboarding.OnboardingCaseRecord", b =>
+            modelBuilder.Entity("Umbrine.Personnel.Checklists.ChecklistCaseRecord", b =>
                 {
                     b.Navigation("Activities");
                 });

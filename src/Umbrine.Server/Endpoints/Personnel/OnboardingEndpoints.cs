@@ -36,7 +36,7 @@ internal static class OnboardingEndpoints
                 (
                     string organizationSlug,
                     string personSlug,
-                    CreateOnboardingDraft request,
+                    CreateChecklistDraft request,
                     IOnboarding service,
                     CancellationToken cancellationToken
                 ) => service.CreateDraftAsync(personSlug, request, cancellationToken)
@@ -48,7 +48,7 @@ internal static class OnboardingEndpoints
                 (
                     string organizationSlug,
                     string personSlug,
-                    ReviseOnboardingDraft request,
+                    ReviseChecklistDraft request,
                     IOnboarding service,
                     CancellationToken cancellationToken
                 ) => service.ReviseDraftAsync(personSlug, request, cancellationToken)
@@ -60,7 +60,7 @@ internal static class OnboardingEndpoints
                 (
                     string organizationSlug,
                     string personSlug,
-                    ChangeOnboardingState request,
+                    ChangeChecklistState request,
                     IOnboarding service,
                     CancellationToken cancellationToken
                 ) => service.StartAsync(personSlug, request, cancellationToken)
@@ -72,7 +72,7 @@ internal static class OnboardingEndpoints
                 (
                     string organizationSlug,
                     string personSlug,
-                    ChangeOnboardingState request,
+                    ChangeChecklistState request,
                     IOnboarding service,
                     CancellationToken cancellationToken
                 ) => service.CloseAsync(personSlug, request, cancellationToken)
@@ -84,7 +84,7 @@ internal static class OnboardingEndpoints
                 (
                     string organizationSlug,
                     string personSlug,
-                    CancelOnboarding request,
+                    CancelChecklist request,
                     IOnboarding service,
                     CancellationToken cancellationToken
                 ) => service.CancelAsync(personSlug, request, cancellationToken)
@@ -117,7 +117,7 @@ internal static class OnboardingEndpoints
                 "/presets",
                 (
                     string organizationSlug,
-                    SaveOnboardingPreset request,
+                    SaveChecklistPreset request,
                     IOnboarding service,
                     CancellationToken cancellationToken
                 ) => service.CreatePresetAsync(request, cancellationToken)
@@ -129,7 +129,7 @@ internal static class OnboardingEndpoints
                 (
                     string organizationSlug,
                     Guid id,
-                    SaveOnboardingPreset request,
+                    SaveChecklistPreset request,
                     IOnboarding service,
                     CancellationToken cancellationToken
                 ) => service.RevisePresetAsync(id, request, cancellationToken)

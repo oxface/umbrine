@@ -25,11 +25,13 @@ internal static class PersonnelEndpoints
         ResponsibleHrEndpoints.Map(people, writes);
         PersonJobProfileEndpoints.Map(people, writes);
         PersonAffiliationEndpoints.Map(people, writes);
+        PersonEmploymentEndpoints.Map(people, writes);
         PersonReportingLineEndpoints.Map(organization, people, writes);
         PersonReadEndpoints.Map(people);
         PersonWriteEndpoints.Map(writes);
         ProbationEndpoints.Map(organization);
         OnboardingEndpoints.Map(organization, people, writes);
+        OffboardingEndpoints.Map(organization, people, writes);
         AbsenceEndpoints.Map(organization, people, writes);
     }
 }

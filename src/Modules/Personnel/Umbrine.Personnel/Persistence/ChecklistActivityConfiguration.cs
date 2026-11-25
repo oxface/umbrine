@@ -1,13 +1,13 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using Umbrine.Personnel.Onboarding;
+using Umbrine.Personnel.Checklists;
 
 namespace Umbrine.Personnel.Persistence;
 
-internal sealed class OnboardingActivityConfiguration
-    : IEntityTypeConfiguration<OnboardingActivityRecord>
+internal sealed class ChecklistActivityConfiguration
+    : IEntityTypeConfiguration<ChecklistActivityRecord>
 {
-    public void Configure(EntityTypeBuilder<OnboardingActivityRecord> builder)
+    public void Configure(EntityTypeBuilder<ChecklistActivityRecord> builder)
     {
         builder.ToTable("onboarding_activities");
         builder.HasKey(item => new { item.OrganizationId, item.Id });

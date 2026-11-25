@@ -36,9 +36,15 @@ export function loadAssignedLeave(organizationSlug: string, id: string) {
   );
 }
 
-export function confirmExternalOnboardingActivity(organizationSlug: string, activityId: string) {
+export function confirmExternalChecklistActivity(
+  organizationSlug: string,
+  activityId: string,
+  process: 'onboarding' | 'offboarding',
+) {
   return client.POST(
-    '/api/organizations/{organizationSlug}/personnel/onboarding/activities/{activityId}/complete',
+    process === 'offboarding'
+      ? '/api/organizations/{organizationSlug}/personnel/offboarding/activities/{activityId}/complete'
+      : '/api/organizations/{organizationSlug}/personnel/onboarding/activities/{activityId}/complete',
     { params: { path: { organizationSlug, activityId } } },
   );
 }

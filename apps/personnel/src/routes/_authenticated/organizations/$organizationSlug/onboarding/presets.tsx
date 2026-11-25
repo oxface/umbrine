@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { OnboardingPresets } from '@/features/onboarding/OnboardingPresets';
+import { ChecklistPresets } from '@/features/checklists/ChecklistPresets';
 
 export const Route = createFileRoute(
   '/_authenticated/organizations/$organizationSlug/onboarding/presets',
@@ -7,5 +7,5 @@ export const Route = createFileRoute(
 
 function Page() {
   const { organizationSlug } = Route.useParams();
-  return <OnboardingPresets organizationSlug={organizationSlug} />;
+  return <ChecklistPresets organizationSlug={organizationSlug} />;
 }

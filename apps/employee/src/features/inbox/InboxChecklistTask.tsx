@@ -3,28 +3,30 @@ import { ApiError } from '@umbrine/api-client';
 import { useLocale, useTranslation } from '@umbrine/i18n';
 import { Button, buttonVariants } from '@umbrine/ui/components/button';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
-import { confirmExternalOnboardingActivity, type InboxItem } from './api';
+import { confirmExternalChecklistActivity, type InboxItem } from './api';
 
 const personnelOrigin = (import.meta.env.VITE_PERSONNEL_ORIGIN as string | undefined)?.replace(
   /\/+$/,
   '',
 );
 
-export function InboxOnboardingTask({
+export function InboxChecklistTask({
   organizationSlug,
   item,
+  process,
   onResolved,
   refreshInbox,
 }: {
   organizationSlug: string;
   item: NonNullable<InboxItem['onboarding']>;
+  process: 'onboarding' | 'offboarding';
   onResolved: () => Promise<void>;
   refreshInbox: () => Promise<unknown>;
 }) {
   const { t } = useTranslation('employee');
   const locale = useLocale();
   const confirm = useMutation({
-    mutationFn: () => confirmExternalOnboardingActivity(organizationSlug, item.activityId),
+    mutationFn: () => confirmExternalChecklistActivity(organizationSlug, item.activityId, process),
     onSuccess: onResolved,
     onError: (error) => {
       if (error instanceof ApiError && [403, 404, 409].includes(error.status)) void refreshInbox();
@@ -43,7 +45,12 @@ export function InboxOnboardingTask({
       </p>
       {item.kind === 'External' ? (
         <>
-          <p className="m-0 text-sm">{t(($) => $.onboardingConfirmHelp)}</p>
+          <p className="m-0 text-sm">
+            {t(
+              ($) =>
+                $[process === 'offboarding' ? 'offboardingConfirmHelp' : 'onboardingConfirmHelp'],
+            )}
+          </p>
           <ErrorMessage error={confirm.error} />
           <Button className="w-fit" disabled={confirm.isPending} onClick={() => confirm.mutate()}>
             {t(($) => $.confirmExternalOnboarding)}

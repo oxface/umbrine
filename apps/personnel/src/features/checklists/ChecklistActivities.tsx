@@ -3,16 +3,18 @@ import { useLocale, useTranslation } from '@umbrine/i18n';
 import { Badge } from '@umbrine/ui/components/badge';
 import { CollectionResults } from '@umbrine/ui/components/collection-results';
 import { collectionTableFeatures } from '@umbrine/ui/lib/collection-table';
-import type { OnboardingCase, OnboardingWorkspace } from './api';
+import type { ChecklistCase, ChecklistProcess, ChecklistWorkspace } from './api';
 
-type Row = OnboardingCase['activities'][number];
+type Row = ChecklistCase['activities'][number];
 
-export function OnboardingActivities({
+export function ChecklistActivities({
   item,
   members,
+  process,
 }: {
-  item: OnboardingCase;
-  members: OnboardingWorkspace['members'];
+  item: ChecklistCase;
+  members: ChecklistWorkspace['members'];
+  process: ChecklistProcess;
 }) {
   const { t } = useTranslation('personnel');
   const locale = useLocale();
@@ -69,7 +71,7 @@ export function OnboardingActivities({
   return (
     <CollectionResults
       table={table}
-      label={t(($) => $['onboarding.activities'])}
+      label={t(($) => $[`${process}.activities`])}
       identityColumn="title"
       recordLabel={(row) => row.title}
       compact

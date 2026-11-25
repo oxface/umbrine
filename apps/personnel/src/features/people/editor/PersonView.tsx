@@ -18,8 +18,9 @@ import { PersonHistory } from './PersonHistory';
 import { PersonJobProfiles } from './PersonJobProfiles';
 import { PersonSkillLevels } from './PersonSkillLevels';
 import { PersonReportingLines } from '../reporting-lines/PersonReportingLines';
-import { OnboardingPanel } from '../../onboarding/OnboardingPanel';
+import { ChecklistPanel } from '../../checklists/ChecklistPanel';
 import { PersonAffiliations } from '../affiliations/PersonAffiliations';
+import { PersonEmployment } from '../employment/PersonEmployment';
 
 export function PersonView({
   sections,
@@ -143,6 +144,12 @@ function PersonEditor({
                 article="personnel/affiliations"
                 label={t(($) => $['affiliations.title'])}
               />
+            ) : sections?.value === 'employment' ? (
+              <ContextHelp
+                article="personnel/people"
+                section="employment"
+                label={t(($) => $['employment.title'])}
+              />
             ) : sections?.value === 'onboarding' ? (
               <ContextHelp article="personnel/onboarding" label={t(($) => $['onboarding.title'])} />
             ) : sections?.value === 'managers' ? (
@@ -221,7 +228,7 @@ function PersonEditor({
                   value: 'onboarding',
                   label: t(($) => $['onboarding.title']),
                   content: (
-                    <OnboardingPanel
+                    <ChecklistPanel
                       organizationSlug={organizationSlug}
                       personSlug={person.slug}
                       canMaintainPresets={canMaintainOnboardingPresets}
@@ -230,6 +237,13 @@ function PersonEditor({
                 },
               ]
             : []),
+          {
+            value: 'employment',
+            label: t(($) => $['employment.title']),
+            content: (
+              <PersonEmployment organizationSlug={organizationSlug} personSlug={person.slug} />
+            ),
+          },
           {
             value: 'account',
             label: t(($) => $['accountLink.title']),

@@ -18,6 +18,7 @@ internal static class EmployeeEndpoints
                     IMyGrowthInbox growth,
                     ILeaveInbox leave,
                     IOnboardingInbox onboarding,
+                    IOffboardingInbox offboarding,
                     CancellationToken cancellationToken
                 ) =>
                     EmployeeInbox.ListAsync(
@@ -25,6 +26,7 @@ internal static class EmployeeEndpoints
                         growth,
                         leave,
                         onboarding,
+                        offboarding,
                         cancellationToken
                     )
             )

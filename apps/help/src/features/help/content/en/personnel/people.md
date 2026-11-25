@@ -46,6 +46,12 @@ Different profiles can be assigned concurrently. **End assignment** retains its 
 
 Select **Onboarding** on the applied Personnel profile to [prepare and track the onboarding checklist](/personnel/onboarding).
 
+## Record an employment end {#employment}
+
+Open **Employment** on the person's Personnel profile to see recorded periods. Assigned HR with **Manage assigned offboarding** can choose **Record employment end**, enter the person's last day of employment and choose a departure reason. A private HR note is optional. **History** records who made the change and shows the reason and note to assigned HR with the offboarding permission. Organization access is managed separately.
+
+Open [the offboarding checklist](/personnel/offboarding) from an ended employment period.
+
 ## Record a unit or work location {#affiliations}
 
 Use the person's **Affiliations** tab to [record a unit, work location or transfer](/personnel/affiliations).

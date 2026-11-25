@@ -19,6 +19,7 @@ internal sealed partial class People(
     IOrganizationMemberDirectory members,
     IOrganizationStructure organizationStructure,
     OnboardingManagerResults onboardingManagerResults,
+    IPersonnelResponsibilities responsibilities,
     IActorContextAccessor actors,
     TimeProvider clock,
     Umbrine.Growth.Contracts.IConfirmedSkillLevels confirmedLevels,
@@ -150,6 +151,9 @@ internal sealed partial class People(
             .ThenByDescending(x => x.Id)
             .Take(100)
             .ToArrayAsync(cancellationToken);
+        var canViewDepartureDetails =
+            rows.Any(x => x.Action == "employment.end-recorded")
+            && await MayManageOffboardingAsync(person, cancellationToken);
         return rows.Select(x => new PersonHistoryEntry(
                 x.Id,
                 x.OccurredAt,
@@ -171,6 +175,13 @@ internal sealed partial class People(
                         x.Details.Deserialize<PersonAccountUnlinkedV1>()!,
                     ("employment.confirmed-hire-recorded", 1) =>
                         x.Details.Deserialize<EmploymentRecordedV1>()!,
+                    ("employment.end-recorded", 1) => canViewDepartureDetails
+                        ? x.Details.Deserialize<EmploymentEndRecordedV1>()!
+                        : x.Details.Deserialize<EmploymentEndRecordedV1>()! with
+                        {
+                            Reason = null,
+                            DepartureReason = null,
+                        },
                     ("person.affiliation-changed", 1) =>
                         x.Details.Deserialize<PersonAffiliationChangedV1>()!,
                     ("person.reporting-line-changed", 1) =>

@@ -80,6 +80,7 @@ export default {
   'roles.moduleOrganization': 'Organization',
   'permissionGroup.structure': 'Organization structure',
   'permissionGroup.onboarding': 'Onboarding',
+  'permissionGroup.offboarding': 'Offboarding',
   'permissionGroup.personnelRelationships': 'Personnel relationships',
   'structure.title': 'Structure',
   'structure.loading': 'Loading structure…',

@@ -1,0 +1,16 @@
+# Offboard a person
+
+## Prepare an offboarding preset
+
+In the Personnel menu, select **Offboarding presets**. With **Maintain offboarding presets**, you can save reusable activities and set due dates in working days relative to the last day of employment. Use a negative number for work due before the last day, 0 for the last day, and a positive number for work due afterward. The working calendar determines which dates count. Choose a departure reason to suggest this preset on matching departures. **Any departure** keeps it as a general preset.
+
+## Prepare and start the checklist
+
+1. On a person's Personnel profile, open **Employment** and record the confirmed last day of employment and departure reason. You can add a private HR note.
+2. Select **Open offboarding** on that period. Assigned HR with **Manage assigned offboarding** can create a draft from a preset. Matching presets appear first as suggestions.
+3. In **Edit checklist**, choose an organization member for each activity and adjust the due dates where needed.
+4. Save the checklist and select **Start offboarding** when work is ready to assign.
+
+## Confirm activities and close the case
+
+Each assignee opens their offboarding activity in **Employee → Inbox** and confirms it after completing the assigned work. Assigned HR selects **Close offboarding** after all activities are complete. To stop unfinished work, select **Cancel offboarding** and provide a reason. Completed activities and history stay visible. Each case belongs to its employment period, and Organization administrators manage access separately.

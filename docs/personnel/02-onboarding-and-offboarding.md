@@ -64,6 +64,14 @@ Offboarding can track [scheduled organization-membership suspension](../platform
 
 Assigned HR with permission to manage offboarding can cancel an unfinished case with a recorded reason. Stop its remaining departure activities and reminders, preserving completed work and history. Scheduled or completed access changes require separate administrator review under the [owning access rules](../platform/02-organizations-and-access.md#membership-suspension). Outstanding access follow-up remains visible despite case cancellation. Other related business records retain their owning feature's rules.
 
+### Recording the employment end
+
+The Personnel profile's **Employment** tab lists the recorded periods, starting with the latest. An assigned HR member with **Manage assigned offboarding** records the inclusive last day of employment and selects the departure reason after receiving the resignation or confirming the applicable employer decision. HR can add a private note. Personnel history shows the date and attribution to authorized Personnel viewers. Only assigned HR with **Manage assigned offboarding** can see the reason or note in the employment record and its history. A later confirmed hire can record a new period on the same Personnel record after this date. Organization access continues to follow its own authorization and lifecycle.
+
+### Manual departure checklist
+
+From **Employment**, assigned HR opens offboarding for a recorded end date and drafts a checklist from an organization preset. Preset maintainers can tag an offboarding preset with a departure reason. Matching presets appear first as suggestions, and HR can choose any available preset. The draft supports named assignees and date overrides. Explicit start publishes the outstanding activities to each assignee's Employee Inbox. Assignees confirm their work there. HR can close the checklist when every activity is complete or cancel unfinished work with a recorded reason. Each employment period retains its own case and audit history across later hires. Personnel tracks the manual confirmations while the owning feature handles the underlying access or responsibility change.
+
 ### Offboarding activity deadlines
 
 Offboarding presets anchor activity deadlines to the recorded end date of the person's company relationship. Define offsets before, on or after that date, with assigned, authorized HR able to override individual deadlines. Working-day offsets use the [organization's working calendar](../platform/02-shared-conventions.md#dates-business-time-and-calendars). This rule was confirmed on 22 October 2026.

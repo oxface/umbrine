@@ -23,17 +23,28 @@ const destinations = [
     label: 'onboarding.presets',
     icon: ListChecksIcon,
   },
+  {
+    id: 'offboarding-presets',
+    to: '/organizations/$organizationSlug/offboarding/presets',
+    label: 'offboarding.presets',
+    icon: ListChecksIcon,
+  },
 ] as const;
 
 export function PersonnelNavigation({ organizationSlug }: { organizationSlug: string }) {
   const { t } = useTranslation('personnel');
   const { pathname } = useLocation();
-  const { canMaintainOnboardingPresets } = usePersonnelPermissions(organizationSlug);
+  const { canMaintainOnboardingPresets, canMaintainOffboardingPresets } =
+    usePersonnelPermissions(organizationSlug);
   return (
     <PortalNavigationMenu
       title={t(($) => $['peopleView.personnel'])}
       items={destinations
-        .filter((item) => item.id !== 'onboarding-presets' || canMaintainOnboardingPresets)
+        .filter((item) => {
+          if (item.id === 'onboarding-presets') return canMaintainOnboardingPresets;
+          if (item.id === 'offboarding-presets') return canMaintainOffboardingPresets;
+          return true;
+        })
         .map(({ id, label, to, icon: Icon }) => ({
           id,
           label: t(($) => $[label]),

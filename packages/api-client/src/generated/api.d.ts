@@ -516,6 +516,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/organizations/{organizationSlug}/personnel/people/{personSlug}/employment/{periodId}/end': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['RecordEmploymentEnd'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/organizations/{organizationSlug}/personnel/people': {
     parameters: {
       query?: never;
@@ -724,6 +740,70 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/organizations/{organizationSlug}/personnel/people/{personSlug}/employment/{periodId}/offboarding': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['GetOffboarding'];
+    put: operations['ReviseOffboardingDraft'];
+    post: operations['CreateOffboardingDraft'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/personnel/people/{personSlug}/employment/{periodId}/offboarding/start': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['StartOffboarding'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/personnel/people/{personSlug}/employment/{periodId}/offboarding/close': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['CloseOffboarding'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/personnel/people/{personSlug}/employment/{periodId}/offboarding/cancel': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['CancelOffboarding'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/organizations/{organizationSlug}/personnel/people/{personSlug}/absences/leave': {
     parameters: {
       query?: never;
@@ -796,6 +876,22 @@ export interface paths {
       cookie?: never;
     };
     get: operations['ListPersonnelJobProfileOptions'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/personnel/people/{personSlug}/employment': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['GetPersonEmployment'];
     put?: never;
     post?: never;
     delete?: never;
@@ -1118,6 +1214,54 @@ export interface paths {
     get?: never;
     put?: never;
     post: operations['ConfirmExternalOnboardingActivity'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/personnel/offboarding/presets': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['ListOffboardingPresets'];
+    put?: never;
+    post: operations['CreateOffboardingPreset'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/personnel/offboarding/presets/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations['ReviseOffboardingPreset'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/personnel/offboarding/activities/{activityId}/complete': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['ConfirmExternalOffboardingActivity'];
     delete?: never;
     options?: never;
     head?: never;
@@ -7305,14 +7449,14 @@ export interface components {
       /** Format: date */
       observedOn: null | string;
     };
-    CancelLeave: {
-      /** Format: int64 */
-      expectedVersion: number | string;
-    };
-    CancelOnboarding: {
+    CancelChecklist: {
       /** Format: int64 */
       expectedVersion: number | string;
       reason: string;
+    };
+    CancelLeave: {
+      /** Format: int64 */
+      expectedVersion: number | string;
     };
     CancelPerformanceReview: {
       /** Format: int64 */
@@ -7451,6 +7595,10 @@ export interface components {
       /** Format: int64 */
       expectedVersion: number | string;
     };
+    ChangeChecklistState: {
+      /** Format: int64 */
+      expectedVersion: number | string;
+    };
     ChangeDepartmentOwnership: {
       /** Format: uuid */
       departmentId: null | string;
@@ -7467,10 +7615,6 @@ export interface components {
     ChangeLeaveCoverer: {
       /** Format: uuid */
       coveringUserId: string;
-      /** Format: int64 */
-      expectedVersion: number | string;
-    };
-    ChangeOnboardingState: {
       /** Format: int64 */
       expectedVersion: number | string;
     };
@@ -7521,6 +7665,94 @@ export interface components {
       isAssigned: boolean;
       /** Format: int64 */
       expectedVersion: number | string;
+    };
+    ChecklistActivity: {
+      /** Format: uuid */
+      id: string;
+      title: string;
+      kind: components['schemas']['ChecklistActivityKind'];
+      /** Format: uuid */
+      assigneeId: null | string;
+      /** Format: date */
+      dueOn: string;
+      /** Format: date-time */
+      completedAt: null | string;
+    };
+    ChecklistActivityInput: {
+      /** Format: uuid */
+      id: null | string;
+      title: string;
+      kind: components['schemas']['ChecklistActivityKind'];
+      /** Format: uuid */
+      assigneeId: null | string;
+      /** Format: date */
+      dueOn: string;
+    };
+    /** @enum {unknown} */
+    ChecklistActivityKind: 'External' | 'DirectManager';
+    ChecklistCase: {
+      /** Format: uuid */
+      id: string;
+      /** Format: int64 */
+      version: number | string;
+      state: components['schemas']['ChecklistState'];
+      /** Format: date */
+      anchorOn: string;
+      presetName: string;
+      activities: components['schemas']['ChecklistActivity'][];
+      history: components['schemas']['ChecklistHistoryEntry'][];
+    };
+    ChecklistHistoryEntry: {
+      /** Format: uuid */
+      id: string;
+      /** Format: date-time */
+      occurredAt: string;
+      actorId: string;
+      action: string;
+      /** Format: int32 */
+      schemaVersion: number | string;
+      activity: null | string;
+      note: null | string;
+    };
+    ChecklistInboxItem: {
+      /** Format: uuid */
+      activityId: string;
+      personSlug: string;
+      personName: string;
+      title: string;
+      /** Format: date */
+      dueOn: string;
+      kind: components['schemas']['ChecklistActivityKind'];
+    };
+    ChecklistMember: {
+      /** Format: uuid */
+      userId: string;
+      name: string;
+    };
+    ChecklistPreset: {
+      /** Format: uuid */
+      id: string;
+      /** Format: int64 */
+      version: number | string;
+      name: string;
+      activities: components['schemas']['ChecklistPresetActivity'][];
+      departureReason?: null | components['schemas']['DepartureReason'];
+    };
+    ChecklistPresetActivity: {
+      title: string;
+      /** Format: int32 */
+      workingDayOffset: number | string;
+      kind: components['schemas']['ChecklistActivityKind'];
+    };
+    /** @enum {unknown} */
+    ChecklistState: 'Draft' | 'Active' | 'Closed' | 'Cancelled';
+    ChecklistWorkspace: {
+      employment: null | components['schemas']['PersonEmploymentPeriod'];
+      /** Format: date */
+      anchorOn: null | string;
+      case: null | components['schemas']['ChecklistCase'];
+      presets: components['schemas']['ChecklistPreset'][];
+      members: components['schemas']['ChecklistMember'][];
     };
     CloseCandidateBriefConversation: {
       /** Format: int64 */
@@ -7667,6 +7899,14 @@ export interface components {
       name: string;
       permissions: string[];
     };
+    CreateChecklistDraft: {
+      /** Format: uuid */
+      employmentPeriodId: string;
+      /** Format: uuid */
+      presetId: string;
+      /** Format: int64 */
+      presetVersion: number | string;
+    };
     CreateConsideration: {
       candidateSlug: string;
       openingSlug: string;
@@ -7696,14 +7936,6 @@ export interface components {
     };
     CreateInvitation: {
       email: string;
-    };
-    CreateOnboardingDraft: {
-      /** Format: uuid */
-      employmentPeriodId: string;
-      /** Format: uuid */
-      presetId: string;
-      /** Format: int64 */
-      presetVersion: number | string;
     };
     CreateOrganization: {
       name: string;
@@ -7922,6 +8154,17 @@ export interface components {
       eligibleDepartments: components['schemas']['OwningDepartment'][];
       history: components['schemas']['DepartmentOwnershipHistoryEntry'][];
     };
+    /** @enum {unknown} */
+    DepartureReason:
+      | 'Resignation'
+      | 'PerformanceDismissal'
+      | 'ConductDismissal'
+      | 'Redundancy'
+      | 'ContractExpiry'
+      | 'MutualAgreement'
+      | 'Retirement'
+      | 'Other'
+      | null;
     DiscardTimeEntryDraft: {
       /** Format: int64 */
       expectedVersion: number | string;
@@ -7940,7 +8183,8 @@ export interface components {
       | 'AssessPerformance'
       | 'ApproveLeave'
       | 'RespondToLeaveCoverage'
-      | 'CompleteOnboardingActivity';
+      | 'CompleteOnboardingActivity'
+      | 'CompleteOffboardingActivity';
     EmployeeInboxItem: {
       /** Format: uuid */
       id: string;
@@ -7950,14 +8194,8 @@ export interface components {
       objectiveSlug: null | string;
       assessment: null | components['schemas']['AssessmentInboxSummary'];
       leave: null | components['schemas']['LeaveInboxSummary'];
-      onboarding?: null | components['schemas']['OnboardingInboxItem'];
-    };
-    EmploymentPeriod: {
-      /** Format: uuid */
-      id: string;
-      personSlug: string;
-      /** Format: date */
-      startOn: string;
+      onboarding?: null | components['schemas']['ChecklistInboxItem'];
+      offboarding?: null | components['schemas']['ChecklistInboxItem'];
     };
     EndPersonAffiliation: {
       /** Format: date */
@@ -9365,91 +9603,6 @@ export interface components {
       objective: components['schemas']['RoadmapObjectiveDetail'];
       review: components['schemas']['ObjectiveReviewDetail'];
     };
-    OnboardingActivity: {
-      /** Format: uuid */
-      id: string;
-      title: string;
-      kind: components['schemas']['OnboardingActivityKind'];
-      /** Format: uuid */
-      assigneeId: null | string;
-      /** Format: date */
-      dueOn: string;
-      /** Format: date-time */
-      completedAt: null | string;
-    };
-    OnboardingActivityInput: {
-      /** Format: uuid */
-      id: null | string;
-      title: string;
-      kind: components['schemas']['OnboardingActivityKind'];
-      /** Format: uuid */
-      assigneeId: null | string;
-      /** Format: date */
-      dueOn: string;
-    };
-    /** @enum {unknown} */
-    OnboardingActivityKind: 'External' | 'DirectManager';
-    OnboardingCase: {
-      /** Format: uuid */
-      id: string;
-      /** Format: int64 */
-      version: number | string;
-      state: components['schemas']['OnboardingState'];
-      /** Format: date */
-      joiningOn: string;
-      presetName: string;
-      activities: components['schemas']['OnboardingActivity'][];
-      history: components['schemas']['OnboardingHistoryEntry'][];
-    };
-    OnboardingHistoryEntry: {
-      /** Format: uuid */
-      id: string;
-      /** Format: date-time */
-      occurredAt: string;
-      actorId: string;
-      action: string;
-      /** Format: int32 */
-      schemaVersion: number | string;
-      activity: null | string;
-      note: null | string;
-    };
-    OnboardingInboxItem: {
-      /** Format: uuid */
-      activityId: string;
-      personSlug: string;
-      personName: string;
-      title: string;
-      /** Format: date */
-      dueOn: string;
-      kind: components['schemas']['OnboardingActivityKind'];
-    };
-    OnboardingMember: {
-      /** Format: uuid */
-      userId: string;
-      name: string;
-    };
-    OnboardingPreset: {
-      /** Format: uuid */
-      id: string;
-      /** Format: int64 */
-      version: number | string;
-      name: string;
-      activities: components['schemas']['OnboardingPresetActivity'][];
-    };
-    OnboardingPresetActivity: {
-      title: string;
-      /** Format: int32 */
-      workingDayOffset: number | string;
-      kind: components['schemas']['OnboardingActivityKind'];
-    };
-    /** @enum {unknown} */
-    OnboardingState: 'Draft' | 'Active' | 'Closed' | 'Cancelled';
-    OnboardingWorkspace: {
-      employment: null | components['schemas']['EmploymentPeriod'];
-      case: null | components['schemas']['OnboardingCase'];
-      presets: components['schemas']['OnboardingPreset'][];
-      members: components['schemas']['OnboardingMember'][];
-    };
     OpeningAdditionalCriterionProposal: {
       criterion: components['schemas']['CriterionSuggestion'];
       targetLevelKey: null | string;
@@ -10405,6 +10558,19 @@ export interface components {
       /** Format: int64 */
       version: number | string;
     };
+    PersonEmploymentPeriod: {
+      /** Format: uuid */
+      id: string;
+      /** Format: date */
+      startOn: string;
+      /** Format: date */
+      endOn: null | string;
+      departureReason?: null | components['schemas']['DepartureReason'];
+    };
+    PersonEmploymentWorkspace: {
+      periods: components['schemas']['PersonEmploymentPeriod'][];
+      canRecordEnd: boolean;
+    };
     PersonHistoryDetails:
       | components['schemas']['PersonHistoryDetailsPersonCreatedV1']
       | components['schemas']['PersonHistoryDetailsPersonDraftSavedV1']
@@ -10414,9 +10580,20 @@ export interface components {
       | components['schemas']['PersonHistoryDetailsPersonResponsibleHrChangedV1']
       | components['schemas']['PersonHistoryDetailsPersonJobProfileAssignmentChangedV1']
       | components['schemas']['PersonHistoryDetailsEmploymentRecordedV1']
+      | components['schemas']['PersonHistoryDetailsEmploymentEndRecordedV1']
       | components['schemas']['PersonHistoryDetailsPersonReportingLineChangedV1']
       | components['schemas']['PersonHistoryDetailsPersonAffiliationChangedV1']
       | components['schemas']['PersonHistoryDetailsUnknownPersonHistory'];
+    PersonHistoryDetailsEmploymentEndRecordedV1: {
+      /** @enum {string} */
+      kind?: 'employment.end-recorded.v1';
+      /** Format: uuid */
+      periodId: string;
+      /** Format: date */
+      endOn: string;
+      reason: null | string;
+      departureReason?: null | components['schemas']['DepartureReason'];
+    };
     PersonHistoryDetailsEmploymentRecordedV1: {
       /** @enum {string} */
       kind?: 'employment.confirmed-hire-recorded.v1';
@@ -10987,6 +11164,12 @@ export interface components {
     RatingScaleLevel: {
       key: string;
       label: string;
+    };
+    RecordEmploymentEnd: {
+      /** Format: date */
+      endOn: string;
+      departureReason: components['schemas']['DepartureReason'];
+      note: null | string;
     };
     RecordHiringPipelineAction: {
       /** Format: int64 */
@@ -11629,17 +11812,17 @@ export interface components {
       personSlug: string;
       name: string;
     };
+    ReviseChecklistDraft: {
+      /** Format: int64 */
+      expectedVersion: number | string;
+      activities: components['schemas']['ChecklistActivityInput'][];
+    };
     ReviseHoursAdjustment: {
       /** Format: double */
       hours: number | string;
       reason: string;
       /** Format: int64 */
       expectedVersion: number | string;
-    };
-    ReviseOnboardingDraft: {
-      /** Format: int64 */
-      expectedVersion: number | string;
-      activities: components['schemas']['OnboardingActivityInput'][];
     };
     ReviseStructureDefinition: {
       name: string;
@@ -11851,6 +12034,13 @@ export interface components {
       /** Format: int64 */
       expectedVersion: number | string;
     };
+    SaveChecklistPreset: {
+      name: string;
+      activities: components['schemas']['ChecklistPresetActivity'][];
+      /** Format: int64 */
+      expectedVersion: number | string;
+      departureReason?: null | components['schemas']['DepartureReason'];
+    };
     SaveCriterionDraft: {
       content: components['schemas']['CriterionDraft'];
       context: string;
@@ -11938,12 +12128,6 @@ export interface components {
     SaveObjectiveClaimDraft: {
       description: string;
       progressKeys: string[];
-      /** Format: int64 */
-      expectedVersion: number | string;
-    };
-    SaveOnboardingPreset: {
-      name: string;
-      activities: components['schemas']['OnboardingPresetActivity'][];
       /** Format: int64 */
       expectedVersion: number | string;
     };
@@ -15194,6 +15378,97 @@ export interface operations {
       };
     };
   };
+  RecordEmploymentEnd: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        personSlug: string;
+        periodId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RecordEmploymentEnd'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PersonEmploymentWorkspace'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
   ListPeople: {
     parameters: {
       query?: never;
@@ -16220,7 +16495,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['OnboardingWorkspace'];
+          'application/json': components['schemas']['ChecklistWorkspace'];
         };
       };
       /** @description Unauthorized */
@@ -16273,7 +16548,7 @@ export interface operations {
     };
     requestBody: {
       content: {
-        'application/json': components['schemas']['ReviseOnboardingDraft'];
+        'application/json': components['schemas']['ReviseChecklistDraft'];
       };
     };
     responses: {
@@ -16283,7 +16558,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['OnboardingWorkspace'];
+          'application/json': components['schemas']['ChecklistWorkspace'];
         };
       };
       /** @description Bad Request */
@@ -16363,7 +16638,7 @@ export interface operations {
     };
     requestBody: {
       content: {
-        'application/json': components['schemas']['CreateOnboardingDraft'];
+        'application/json': components['schemas']['CreateChecklistDraft'];
       };
     };
     responses: {
@@ -16373,7 +16648,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['OnboardingWorkspace'];
+          'application/json': components['schemas']['ChecklistWorkspace'];
         };
       };
       /** @description Bad Request */
@@ -16453,7 +16728,7 @@ export interface operations {
     };
     requestBody: {
       content: {
-        'application/json': components['schemas']['ChangeOnboardingState'];
+        'application/json': components['schemas']['ChangeChecklistState'];
       };
     };
     responses: {
@@ -16463,7 +16738,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['OnboardingWorkspace'];
+          'application/json': components['schemas']['ChecklistWorkspace'];
         };
       };
       /** @description Bad Request */
@@ -16543,7 +16818,7 @@ export interface operations {
     };
     requestBody: {
       content: {
-        'application/json': components['schemas']['ChangeOnboardingState'];
+        'application/json': components['schemas']['ChangeChecklistState'];
       };
     };
     responses: {
@@ -16553,7 +16828,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['OnboardingWorkspace'];
+          'application/json': components['schemas']['ChecklistWorkspace'];
         };
       };
       /** @description Bad Request */
@@ -16633,7 +16908,7 @@ export interface operations {
     };
     requestBody: {
       content: {
-        'application/json': components['schemas']['CancelOnboarding'];
+        'application/json': components['schemas']['CancelChecklist'];
       };
     };
     responses: {
@@ -16643,7 +16918,522 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['OnboardingWorkspace'];
+          'application/json': components['schemas']['ChecklistWorkspace'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  GetOffboarding: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        personSlug: string;
+        periodId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ChecklistWorkspace'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ReviseOffboardingDraft: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        personSlug: string;
+        periodId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ReviseChecklistDraft'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ChecklistWorkspace'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  CreateOffboardingDraft: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        personSlug: string;
+        periodId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateChecklistDraft'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ChecklistWorkspace'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  StartOffboarding: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        personSlug: string;
+        periodId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ChangeChecklistState'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ChecklistWorkspace'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  CloseOffboarding: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        personSlug: string;
+        periodId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ChangeChecklistState'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ChecklistWorkspace'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  CancelOffboarding: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        personSlug: string;
+        periodId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CancelChecklist'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ChecklistWorkspace'];
         };
       };
       /** @description Bad Request */
@@ -17025,6 +17815,65 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['PagedResultOfPersonJobProfileReference'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  GetPersonEmployment: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        personSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PersonEmploymentWorkspace'];
         };
       };
       /** @description Unauthorized */
@@ -18417,7 +19266,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['OnboardingPreset'][];
+          'application/json': components['schemas']['ChecklistPreset'][];
         };
       };
       /** @description Unauthorized */
@@ -18469,7 +19318,7 @@ export interface operations {
     };
     requestBody: {
       content: {
-        'application/json': components['schemas']['SaveOnboardingPreset'];
+        'application/json': components['schemas']['SaveChecklistPreset'];
       };
     };
     responses: {
@@ -18479,7 +19328,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['OnboardingPreset'];
+          'application/json': components['schemas']['ChecklistPreset'];
         };
       };
       /** @description Bad Request */
@@ -18559,7 +19408,7 @@ export interface operations {
     };
     requestBody: {
       content: {
-        'application/json': components['schemas']['SaveOnboardingPreset'];
+        'application/json': components['schemas']['SaveChecklistPreset'];
       };
     };
     responses: {
@@ -18569,7 +19418,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['OnboardingPreset'];
+          'application/json': components['schemas']['ChecklistPreset'];
         };
       };
       /** @description Bad Request */
@@ -18638,6 +19487,327 @@ export interface operations {
     };
   };
   ConfirmExternalOnboardingActivity: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        activityId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ListOffboardingPresets: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ChecklistPreset'][];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  CreateOffboardingPreset: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SaveChecklistPreset'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ChecklistPreset'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ReviseOffboardingPreset: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SaveChecklistPreset'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ChecklistPreset'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ConfirmExternalOffboardingActivity: {
     parameters: {
       query?: never;
       header?: never;

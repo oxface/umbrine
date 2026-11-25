@@ -15,6 +15,7 @@ internal enum EmployeeInboxAction
     ApproveLeave = 5,
     RespondToLeaveCoverage = 6,
     CompleteOnboardingActivity = 7,
+    CompleteOffboardingActivity = 8,
 }
 
 internal sealed record LeaveInboxSummary(DateOnly StartOn, DateOnly? EndOn);
@@ -27,7 +28,8 @@ internal sealed record EmployeeInboxItem(
     string? ObjectiveSlug,
     AssessmentInboxSummary? Assessment,
     LeaveInboxSummary? Leave,
-    OnboardingInboxItem? Onboarding = null
+    ChecklistInboxItem? Onboarding = null,
+    ChecklistInboxItem? Offboarding = null
 );
 
 internal static class EmployeeInbox
@@ -37,16 +39,19 @@ internal static class EmployeeInbox
         IMyGrowthInbox growth,
         ILeaveInbox leave,
         IOnboardingInbox onboarding,
+        IOffboardingInbox offboarding,
         CancellationToken cancellationToken
     )
     {
         var offset = page.Offset;
         var leaves = await leave.ListAsync(cancellationToken);
         var activities = await onboarding.ListAsync(cancellationToken);
-        var personnelCount = leaves.Count + activities.Count;
+        var departures = await offboarding.ListAsync(cancellationToken);
+        var personnelCount = leaves.Count + activities.Count + departures.Count;
         var items = leaves
             .Select(ProjectLeave)
             .Concat(activities.Select(ProjectOnboarding))
+            .Concat(departures.Select(ProjectOffboarding))
             .Skip(offset)
             .Take(page.PageSize)
             .ToList();
@@ -93,7 +98,7 @@ internal static class EmployeeInbox
             new(item.StartOn, item.EndOn)
         );
 
-    private static EmployeeInboxItem ProjectOnboarding(OnboardingInboxItem item) =>
+    private static EmployeeInboxItem ProjectOnboarding(ChecklistInboxItem item) =>
         new(
             item.ActivityId,
             EmployeeInboxAction.CompleteOnboardingActivity,
@@ -103,6 +108,18 @@ internal static class EmployeeInbox
             null,
             null,
             item
+        );
+
+    private static EmployeeInboxItem ProjectOffboarding(ChecklistInboxItem item) =>
+        new(
+            item.ActivityId,
+            EmployeeInboxAction.CompleteOffboardingActivity,
+            item.Title,
+            item.PersonName,
+            null,
+            null,
+            null,
+            Offboarding: item
         );
 
     private static EmployeeInboxItem ProjectGrowth(GrowthInboxItem item) =>

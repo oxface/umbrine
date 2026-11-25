@@ -17,7 +17,7 @@ import {
   type InboxPage,
   type ObjectiveInboxItem,
 } from './api';
-import { InboxOnboardingTask } from './InboxOnboardingTask';
+import { InboxChecklistTask } from './InboxChecklistTask';
 import { InboxLeaveTask } from './InboxLeaveTask';
 import { InboxTask, UnavailableTask } from './InboxTask';
 
@@ -31,7 +31,8 @@ function objectiveHref(organizationSlug: string, item: ObjectiveInboxItem) {
   return `${growthOrigin ?? ''}/organizations/${encodeURIComponent(organizationSlug)}/reviews/${encodeURIComponent(item.objectiveSlug)}${search}`;
 }
 
-type InboxOutcome = { kind: 'growth'; status: Review['status'] } | { kind: 'leave' | 'onboarding' };
+type InboxOutcome =
+  { kind: 'growth'; status: Review['status'] } | { kind: 'leave' | 'onboarding' | 'offboarding' };
 
 export function InboxView({ organizationSlug }: { organizationSlug: string }) {
   const { t } = useTranslation('employee');
@@ -115,7 +116,9 @@ export function InboxView({ organizationSlug }: { organizationSlug: string }) {
             ? growthText(($) => $[outcome.status])
             : outcome.kind === 'onboarding'
               ? t(($) => $.onboardingCompleted)
-              : leaveText(($) => $.decisionSaved)}
+              : outcome.kind === 'offboarding'
+                ? t(($) => $.offboardingCompleted)
+                : leaveText(($) => $.decisionSaved)}
         </p>
       )}
       <QueryContent state={query} loading={t(($) => $.loading)}>
@@ -123,6 +126,8 @@ export function InboxView({ organizationSlug }: { organizationSlug: string }) {
           const active =
             selected &&
             data.items.find((item) => item.id === selected.id && item.action === selected.action);
+          const checklist = active?.offboarding ?? active?.onboarding;
+          const checklistProcess = active?.offboarding ? 'offboarding' : 'onboarding';
           const leave = active && isLeaveInboxItem(active) ? active : undefined;
           const objective =
             active?.objectiveSlug && !leave
@@ -249,12 +254,13 @@ export function InboxView({ organizationSlug }: { organizationSlug: string }) {
                       onResolved={() => resolve(selected, { kind: 'leave' })}
                       refreshInbox={refreshInbox}
                     />
-                  ) : active?.onboarding ? (
-                    <InboxOnboardingTask
-                      key={active.id}
+                  ) : checklist ? (
+                    <InboxChecklistTask
+                      key={checklist.activityId}
                       organizationSlug={organizationSlug}
-                      item={active.onboarding}
-                      onResolved={() => resolve(selected, { kind: 'onboarding' })}
+                      item={checklist}
+                      process={checklistProcess}
+                      onResolved={() => resolve(selected, { kind: checklistProcess })}
                       refreshInbox={refreshInbox}
                     />
                   ) : active?.assessment ? (

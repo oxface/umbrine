@@ -8,45 +8,41 @@ import { RecordPanel } from '@umbrine/ui/components/record-panel';
 import { TextField } from '@umbrine/ui/components/text-field';
 import { useUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
 import {
-  onboardingApi,
-  type OnboardingActivityInput,
-  type OnboardingCase,
-  type OnboardingWorkspace,
+  checklistApi,
+  type ChecklistAddress,
+  type ChecklistActivityInput,
+  type ChecklistCase,
+  type ChecklistWorkspace,
 } from './api';
 
-type Row = OnboardingActivityInput & { key: string };
+type Row = ChecklistActivityInput & { key: string };
 
-export function OnboardingDraftEditor({
-  organizationSlug,
-  personSlug,
+export function ChecklistDraftEditor({
+  address,
   item,
   members,
   onSaved,
   onClose,
 }: {
-  organizationSlug: string;
-  personSlug: string;
-  item: OnboardingCase;
-  members: OnboardingWorkspace['members'];
-  onSaved: (next: OnboardingWorkspace) => void;
+  address: ChecklistAddress;
+  item: ChecklistCase;
+  members: ChecklistWorkspace['members'];
+  onSaved: (next: ChecklistWorkspace) => void;
   onClose: () => void;
 }) {
   const { t } = useTranslation('personnel');
   const save = useMutation({
     mutationFn: (activities: Row[]) =>
-      onboardingApi.revise(
-        { organizationSlug, personSlug },
-        {
-          expectedVersion: item.version,
-          activities: activities.map(({ id, title, kind, dueOn, assigneeId }) => ({
-            id,
-            title,
-            kind,
-            dueOn,
-            assigneeId,
-          })),
-        },
-      ),
+      checklistApi(address).revise({
+        expectedVersion: item.version,
+        activities: activities.map(({ id, title, kind, dueOn, assigneeId }) => ({
+          id,
+          title,
+          kind,
+          dueOn,
+          assigneeId,
+        })),
+      }),
     onSuccess: onSaved,
     meta: { errorDisplay: 'inline' },
   });
@@ -74,7 +70,7 @@ export function OnboardingDraftEditor({
   const valid = activities.length > 0 && activities.every((row) => row.title.trim() && row.dueOn);
   useUnsavedChanges(dirty || save.isPending);
 
-  function change(key: string, update: Partial<OnboardingActivityInput>) {
+  function change(key: string, update: Partial<ChecklistActivityInput>) {
     form.setFieldValue('activities', (rows) =>
       rows.map((row) => (row.key === key ? { ...row, ...update } : row)),
     );
@@ -102,17 +98,19 @@ export function OnboardingDraftEditor({
                 maxLength={160}
                 onChange={(title) => change(row.key, { title })}
               />
-              <FieldSelect
-                label={t(($) => $['onboarding.completion'])}
-                value={row.kind}
-                options={[
-                  { value: 'External', label: t(($) => $['onboarding.kind.External']) },
-                  { value: 'DirectManager', label: t(($) => $['onboarding.kind.DirectManager']) },
-                ]}
-                onChange={(kind) => {
-                  if (kind === 'External' || kind === 'DirectManager') change(row.key, { kind });
-                }}
-              />
+              {!address.periodId && (
+                <FieldSelect
+                  label={t(($) => $['onboarding.completion'])}
+                  value={row.kind}
+                  options={[
+                    { value: 'External', label: t(($) => $['onboarding.kind.External']) },
+                    { value: 'DirectManager', label: t(($) => $['onboarding.kind.DirectManager']) },
+                  ]}
+                  onChange={(kind) => {
+                    if (kind === 'External' || kind === 'DirectManager') change(row.key, { kind });
+                  }}
+                />
+              )}
               <div className="grid items-end gap-3 sm:grid-cols-2">
                 <FieldSelect
                   label={t(($) => $['onboarding.assignee'])}
@@ -158,7 +156,7 @@ export function OnboardingDraftEditor({
                   id: null,
                   title: '',
                   kind: 'External',
-                  dueOn: item.joiningOn,
+                  dueOn: item.anchorOn,
                   assigneeId: null,
                 },
               ])

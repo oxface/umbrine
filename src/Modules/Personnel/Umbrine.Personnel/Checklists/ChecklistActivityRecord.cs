@@ -1,16 +1,12 @@
 using Umbrine.Personnel.Contracts;
 
-namespace Umbrine.Personnel.Onboarding;
+namespace Umbrine.Personnel.Checklists;
 
-internal sealed class OnboardingActivityRecord
+internal sealed class ChecklistActivityRecord
 {
-    private OnboardingActivityRecord() { }
+    private ChecklistActivityRecord() { }
 
-    internal OnboardingActivityRecord(
-        Guid organizationId,
-        Guid caseId,
-        OnboardingActivityInput input
-    )
+    internal ChecklistActivityRecord(Guid organizationId, Guid caseId, ChecklistActivityInput input)
     {
         OrganizationId = organizationId;
         CaseId = caseId;
@@ -22,13 +18,13 @@ internal sealed class OnboardingActivityRecord
     public Guid CaseId { get; private set; }
     public Guid Id { get; private set; }
     public string Title { get; private set; } = "";
-    public OnboardingActivityKind Kind { get; private set; }
+    public ChecklistActivityKind Kind { get; private set; }
     public Guid? AssigneeId { get; private set; }
     public DateOnly DueOn { get; private set; }
     public int Position { get; private set; }
     public DateTimeOffset? CompletedAt { get; private set; }
 
-    internal void Revise(OnboardingActivityInput input)
+    internal void Revise(ChecklistActivityInput input)
     {
         Title = input.Title.Trim();
         Kind = input.Kind;
@@ -40,5 +36,5 @@ internal sealed class OnboardingActivityRecord
 
     internal void SetCompletion(DateTimeOffset? at) => CompletedAt = at;
 
-    internal OnboardingActivity Describe() => new(Id, Title, Kind, AssigneeId, DueOn, CompletedAt);
+    internal ChecklistActivity Describe() => new(Id, Title, Kind, AssigneeId, DueOn, CompletedAt);
 }

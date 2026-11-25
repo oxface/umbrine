@@ -16,6 +16,13 @@ export default {
   'growth.experience.threshold-unmet':
     'This level requires more confirmed practical experience. Confirm sufficient experience in this review or retain the current skill level.',
 
+  'personnel.employment.end-before-start':
+    'The last day must be on or after the first day of employment.',
+  'personnel.employment.end-reason-required': 'Select a departure reason.',
+  'personnel.employment.end-note-too-long': 'Keep the private HR note within 2,000 characters.',
+  'personnel.checklist.preset-departure-reason-invalid':
+    'Select a valid departure reason for the offboarding preset.',
+
   'personnel.role.invalid': 'Provide valid assignment dates and a reason.',
   'personnel.role.applied-required': 'Apply the person’s profile before assigning a job profile.',
   'personnel.role.overlap': 'This profile already has an assignment covering those dates.',
@@ -283,20 +290,22 @@ export default {
     'Reassign the customer accounts and projects owned by this department before archiving it.',
   'organization.structure.has-personnel-affiliations':
     'Ask someone with Personnel affiliation permissions to end or reassign current affiliations and resolve scheduled ones before archiving this definition.',
-  'personnel.onboarding.not-found': 'This onboarding record is unavailable.',
-  'personnel.onboarding.preset-invalid':
+  'personnel.checklist.not-found': 'This checklist record is unavailable.',
+  'personnel.checklist.preset-invalid':
     'Enter a name and valid activities with working-day offsets from −90 to 90.',
-  'personnel.onboarding.activities-invalid':
+  'personnel.checklist.activities-invalid':
     'Enter a title, completion type, and due date for each activity.',
-  'personnel.onboarding.assignees-required': 'Assign every activity before starting onboarding.',
-  'personnel.onboarding.assignee-unavailable':
+  'personnel.checklist.assignees-required': 'Assign every activity before starting the checklist.',
+  'personnel.checklist.assignee-unavailable':
     'Choose active organization members for the activities.',
-  'personnel.onboarding.incomplete': 'Complete all activities before closing onboarding.',
-  'personnel.onboarding.reason-required': 'Enter a reason for cancelling onboarding.',
-  'personnel.onboarding.external-required':
+  'personnel.checklist.incomplete': 'Complete all activities before closing the checklist.',
+  'personnel.checklist.reason-required': 'Enter a reason for cancelling the checklist.',
+  'personnel.checklist.external-required':
     'This activity completes from a recorded manager assignment.',
-  'personnel.onboarding.employment-required': 'Select the current confirmed employment period.',
-  'personnel.onboarding.deadline-invalid':
+  'personnel.offboarding.employment-required':
+    'Record the last day of employment before preparing offboarding.',
+  'personnel.checklist.employment-required': 'Select the current confirmed employment period.',
+  'personnel.checklist.deadline-invalid':
     'The calculated deadline is outside the supported date range.',
   'personnel.reporting-line.dates-invalid': 'Enter a valid first day and last day.',
   'personnel.reporting-line.recorded-person-required':

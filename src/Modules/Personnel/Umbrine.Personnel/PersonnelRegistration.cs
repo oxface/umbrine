@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Umbrine.Access.Contracts;
 using Umbrine.Personnel.Absence;
 using Umbrine.Personnel.Affiliations;
+using Umbrine.Personnel.Checklists;
 using Umbrine.Personnel.Contracts;
 using Umbrine.Personnel.Directory;
 using Umbrine.Personnel.Onboarding;
@@ -59,13 +60,29 @@ public static class PersonnelRegistration
         services.AddSingleton(
             new BusinessPermissionDefinition(OnboardingPermissions.MaintainPresets)
         );
-        services.AddScoped<OnboardingAudit>();
+        services.AddScoped<ChecklistAudit>();
         services.AddScoped<OnboardingManagerResults>();
-        services.AddScoped<OnboardingCases>();
-        services.AddScoped<IOnboarding>(p => p.GetRequiredService<OnboardingCases>());
-        services.AddScoped<IOnboardingInbox>(p => p.GetRequiredService<OnboardingCases>());
+        services.AddKeyedScoped<ChecklistCases>(ChecklistPurpose.Onboarding, CreateChecklists);
+        services.AddKeyedScoped<ChecklistCases>(ChecklistPurpose.Offboarding, CreateChecklists);
+        services.AddScoped<IOnboarding>(p =>
+            p.GetRequiredKeyedService<ChecklistCases>(ChecklistPurpose.Onboarding)
+        );
+        services.AddScoped<IOnboardingInbox>(p =>
+            p.GetRequiredKeyedService<ChecklistCases>(ChecklistPurpose.Onboarding)
+        );
+        services.AddScoped<IOffboarding>(p =>
+            p.GetRequiredKeyedService<ChecklistCases>(ChecklistPurpose.Offboarding)
+        );
+        services.AddScoped<IOffboardingInbox>(p =>
+            p.GetRequiredKeyedService<ChecklistCases>(ChecklistPurpose.Offboarding)
+        );
         services.AddScoped<People>();
+        services.AddSingleton(new BusinessPermissionDefinition(OffboardingPermissions.Manage));
+        services.AddSingleton(
+            new BusinessPermissionDefinition(OffboardingPermissions.MaintainPresets)
+        );
         services.AddScoped<IPeople>(p => p.GetRequiredService<People>());
+        services.AddScoped<IPersonEmployment>(p => p.GetRequiredService<People>());
         services.AddScoped<IConfirmedHireEmployment>(p => p.GetRequiredService<People>());
         services.AddScoped<IPersonJobProfiles>(p => p.GetRequiredService<People>());
         services.AddScoped<IPersonReportingLines>(p => p.GetRequiredService<People>());
@@ -78,4 +95,7 @@ public static class PersonnelRegistration
         services.AddScoped<IDirectManagerDirectory, DirectManagerDirectory>();
         return services;
     }
+
+    private static ChecklistCases CreateChecklists(IServiceProvider services, object? key) =>
+        ActivatorUtilities.CreateInstance<ChecklistCases>(services, (ChecklistPurpose)key!);
 }

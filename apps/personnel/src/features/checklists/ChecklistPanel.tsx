@@ -14,34 +14,44 @@ import { QueryContent } from '@umbrine/ui/components/query-content';
 import { RecordPanel } from '@umbrine/ui/components/record-panel';
 import { SaveStatus } from '@umbrine/ui/components/save-status';
 import { TextField } from '@umbrine/ui/components/text-field';
-import { onboardingApi, type OnboardingWorkspace } from './api';
-import { OnboardingActivities } from './OnboardingActivities';
-import { OnboardingDraftEditor } from './OnboardingDraftEditor';
+import { checklistApi, type ChecklistWorkspace } from './api';
+import { ChecklistActivities } from './ChecklistActivities';
+import { ChecklistDraftEditor } from './ChecklistDraftEditor';
 
 const historyLabels = {
-  'onboarding.draft-created': 'onboarding.history.created',
-  'onboarding.draft-revised': 'onboarding.history.revised',
-  'onboarding.started': 'onboarding.history.started',
-  'onboarding.closed': 'onboarding.history.closed',
-  'onboarding.cancelled': 'onboarding.history.cancelled',
-  'onboarding.external-confirmed': 'onboarding.history.external',
-  'onboarding.manager-satisfied': 'onboarding.history.manager',
-  'onboarding.manager-reopened': 'onboarding.history.reopened',
+  'draft-created': 'onboarding.history.created',
+  'draft-revised': 'onboarding.history.revised',
+  started: 'history.started',
+  closed: 'history.closed',
+  cancelled: 'history.cancelled',
+  'external-confirmed': 'onboarding.history.external',
+  'manager-satisfied': 'onboarding.history.manager',
+  'manager-reopened': 'onboarding.history.reopened',
 } as const;
+
+function historyLabel(action: string, process: 'onboarding' | 'offboarding') {
+  const key = historyLabels[action.split('.')[1] as keyof typeof historyLabels];
+  if (key === 'history.started' || key === 'history.closed' || key === 'history.cancelled')
+    return `${process}.${key}` as const;
+
+  return key ?? (`${process}.history.unknown` as const);
+}
 
 type Intent =
   | { kind: 'draft'; presetId: string; presetVersion: number | string; employmentPeriodId: string }
   | { kind: 'start' | 'close'; expectedVersion: number | string }
   | { kind: 'cancel'; expectedVersion: number | string; reason: string };
 
-export function OnboardingPanel({
+export function ChecklistPanel({
   organizationSlug,
   personSlug,
   canMaintainPresets,
+  periodId,
 }: {
   organizationSlug: string;
   personSlug: string;
   canMaintainPresets: boolean;
+  periodId?: string;
 }) {
   const { t } = useTranslation('personnel');
   const { t: common } = useTranslation('common');
@@ -49,10 +59,12 @@ export function OnboardingPanel({
   const client = useQueryClient();
   const { user } = useAccount();
   const path = { organizationSlug, personSlug };
-  const queryKey = ['person-onboarding', user.id, organizationSlug, personSlug];
+  const process = periodId ? 'offboarding' : 'onboarding';
+  const api = checklistApi({ ...path, periodId });
+  const queryKey = ['person-checklist', user.id, organizationSlug, personSlug, periodId];
   const query = useQuery({
     queryKey,
-    queryFn: () => onboardingApi.read(path),
+    queryFn: api.read,
     meta: { errorDisplay: 'inline' },
     retry: false,
   });
@@ -61,7 +73,7 @@ export function OnboardingPanel({
   const [cancelReason, setCancelReason] = useState<string>();
   const [saved, setSaved] = useState(false);
   const dates = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' });
-  async function accept(next: OnboardingWorkspace) {
+  async function accept(next: ChecklistWorkspace) {
     await client.cancelQueries({ queryKey });
     client.setQueryData(queryKey, next);
     setSaved(true);
@@ -72,15 +84,15 @@ export function OnboardingPanel({
     mutationFn: (intent: Intent) => {
       if (intent.kind === 'draft') {
         const { presetId, presetVersion, employmentPeriodId } = intent;
-        return onboardingApi.draft(path, { presetId, presetVersion, employmentPeriodId });
+        return api.draft({ presetId, presetVersion, employmentPeriodId });
       }
       if (intent.kind === 'cancel')
-        return onboardingApi.cancel(path, {
+        return api.cancel({
           expectedVersion: intent.expectedVersion,
           reason: intent.reason,
         });
 
-      return onboardingApi[intent.kind](path, { expectedVersion: intent.expectedVersion });
+      return api[intent.kind]({ expectedVersion: intent.expectedVersion });
     },
     onSuccess: accept,
     onError: (error) => {
@@ -94,7 +106,7 @@ export function OnboardingPanel({
     return (
       <Card size="sm">
         <CardContent className="grid gap-3">
-          <p className="m-0 text-sm">{t(($) => $['onboarding.coordinatorRequired'])}</p>
+          <p className="m-0 text-sm">{t(($) => $[`${process}.coordinatorRequired`])}</p>
           <Link
             to="/organizations/$organizationSlug/people/$personSlug"
             params={path}
@@ -109,16 +121,23 @@ export function OnboardingPanel({
   }
 
   return (
-    <QueryContent state={query} loading={t(($) => $['onboarding.loading'])}>
-      {({ employment, case: item, presets, members }) => {
+    <QueryContent state={query} loading={t(($) => $[`${process}.loading`])}>
+      {({ employment, anchorOn, case: item, presets, members }) => {
         const preset = presets.find((option) => option.id === presetId);
+        const departureReason = employment?.departureReason;
+        const suggested = departureReason
+          ? presets.filter((option) => option.departureReason === departureReason)
+          : [];
+        const remaining = departureReason
+          ? presets.filter((option) => option.departureReason !== departureReason)
+          : presets;
         const editable = item?.state === 'Draft';
         const active = item?.state === 'Active';
         return (
           <div className="grid min-w-0 gap-4">
             <Card size="sm">
               <CardHeader className="flex flex-wrap items-start justify-between gap-3">
-                <h2 className="m-0 text-base font-semibold">{t(($) => $['onboarding.title'])}</h2>
+                <h2 className="m-0 text-base font-semibold">{t(($) => $[`${process}.title`])}</h2>
                 <div className="flex flex-wrap items-center gap-2">
                   {saved && <SaveStatus state="saved" label={common(($) => $['activity.saved'])} />}
                   {item && (
@@ -127,32 +146,42 @@ export function OnboardingPanel({
                 </div>
               </CardHeader>
               <CardContent className="grid min-w-0 gap-4">
-                {employment ? (
+                {anchorOn ? (
                   <p className="m-0 text-sm text-muted-foreground">
-                    {t(($) => $['onboarding.joiningDate'], {
-                      date: dates.format(new Date(`${employment.startOn}T00:00:00Z`)),
+                    {t(($) => $[`${process}.joiningDate`], {
+                      date: dates.format(new Date(`${anchorOn}T00:00:00Z`)),
                     })}
                   </p>
                 ) : (
-                  <p className="m-0 text-sm">{t(($) => $['onboarding.noEmployment'])}</p>
+                  <p className="m-0 text-sm">{t(($) => $[`${process}.noEmployment`])}</p>
                 )}
-                {!item && employment && (
+                {!item && employment && anchorOn && (
                   <div className="grid max-w-lg gap-3">
                     <FieldSelect
                       label={t(($) => $['onboarding.preset'])}
                       value={presetId}
-                      options={presets.map((option) => ({ value: option.id, label: option.name }))}
+                      options={[
+                        ...suggested.map((option) => ({
+                          value: option.id,
+                          label: t(($) => $['offboarding.suggestedPreset'], { name: option.name }),
+                        })),
+                        ...remaining.map((option) => ({ value: option.id, label: option.name })),
+                      ]}
                       onChange={setPresetId}
-                      emptyText={t(($) => $['onboarding.noPresets'])}
+                      emptyText={t(($) => $[`${process}.noPresets`])}
                       disabled={action.isPending}
                     />
                     {canMaintainPresets && (
                       <Link
-                        to="/organizations/$organizationSlug/onboarding/presets"
+                        to={
+                          process === 'offboarding'
+                            ? '/organizations/$organizationSlug/offboarding/presets'
+                            : '/organizations/$organizationSlug/onboarding/presets'
+                        }
                         params={{ organizationSlug }}
                         className="w-fit text-sm text-primary hover:underline"
                       >
-                        {t(($) => $['onboarding.presets'])}
+                        {t(($) => $[`${process}.presets`])}
                       </Link>
                     )}
                     <Button
@@ -168,11 +197,11 @@ export function OnboardingPanel({
                         })
                       }
                     >
-                      {t(($) => $['onboarding.createDraft'])}
+                      {t(($) => $[`${process}.createDraft`])}
                     </Button>
                   </div>
                 )}
-                {item && <OnboardingActivities item={item} members={members} />}
+                {item && <ChecklistActivities item={item} members={members} process={process} />}
                 {item && (editable || active) && (
                   <div className="flex flex-wrap items-center gap-2">
                     {editable && (
@@ -198,7 +227,7 @@ export function OnboardingPanel({
                         })
                       }
                     >
-                      {t(($) => $[editable ? 'onboarding.start' : 'onboarding.close'])}
+                      {t(($) => $[`${process}.${editable ? 'start' : 'close'}`])}
                     </Button>
                     <Button
                       variant="ghost"
@@ -208,7 +237,7 @@ export function OnboardingPanel({
                         setCancelReason('');
                       }}
                     >
-                      {t(($) => $['onboarding.cancel'])}
+                      {t(($) => $[`${process}.cancel`])}
                     </Button>
                   </div>
                 )}
@@ -217,27 +246,20 @@ export function OnboardingPanel({
             </Card>
             {item && (
               <AuditHistory
-                title={t(($) => $['onboarding.history'])}
+                title={t(($) => $[`${process}.history`])}
                 entries={item.history}
                 pending={false}
                 error={null}
                 actorName={(id) => members.find((member) => member.userId === id)?.name}
                 renderEvent={(entry) => ({
-                  title: t(
-                    ($) =>
-                      $[
-                        historyLabels[entry.action as keyof typeof historyLabels] ??
-                          'onboarding.history.unknown'
-                      ],
-                  ),
+                  title: t(($) => $[historyLabel(entry.action, process)]),
                   details: entry.activity ?? entry.note,
                 })}
               />
             )}
             {item && editable && editing && (
-              <OnboardingDraftEditor
-                organizationSlug={organizationSlug}
-                personSlug={personSlug}
+              <ChecklistDraftEditor
+                address={{ ...path, periodId }}
                 item={item}
                 members={members}
                 onSaved={accept}
@@ -246,7 +268,7 @@ export function OnboardingPanel({
             )}
             {item && cancelReason !== undefined && (
               <RecordPanel
-                title={t(($) => $['onboarding.cancel'])}
+                title={t(($) => $[`${process}.cancel`])}
                 busy={action.isPending}
                 onClose={() => {
                   action.reset();
@@ -279,7 +301,7 @@ export function OnboardingPanel({
                     className="w-fit"
                     disabled={!cancelReason.trim() || action.isPending}
                   >
-                    {t(($) => $['onboarding.cancel'])}
+                    {t(($) => $[`${process}.cancel`])}
                   </Button>
                 </form>
               </RecordPanel>

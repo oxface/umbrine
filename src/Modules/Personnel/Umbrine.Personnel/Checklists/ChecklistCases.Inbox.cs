@@ -3,26 +3,27 @@ using Umbrine.Access.Contracts;
 using Umbrine.Personnel.Contracts;
 using Umbrine.Personnel.ReportingLines;
 
-namespace Umbrine.Personnel.Onboarding;
+namespace Umbrine.Personnel.Checklists;
 
-internal sealed partial class OnboardingCases
+internal sealed partial class ChecklistCases
 {
-    async Task<IReadOnlyList<OnboardingInboxItem>> IOnboardingInbox.ListAsync(
+    public async Task<IReadOnlyList<ChecklistInboxItem>> ListAsync(
         CancellationToken cancellationToken
     )
     {
         var userId = await RequireActiveAssigneeAsync(cancellationToken);
         return await (
-            from activity in db.OnboardingActivities.AsNoTracking()
-            join item in db.OnboardingCases.AsNoTracking() on activity.CaseId equals item.Id
+            from activity in db.ChecklistActivities.AsNoTracking()
+            join item in db.ChecklistCases.AsNoTracking() on activity.CaseId equals item.Id
             join person in db.People.AsNoTracking() on item.PersonId equals person.Id
             where
-                item.State == OnboardingState.Active
+                item.Purpose == purpose
+                && item.State == ChecklistState.Active
                 && activity.AssigneeId == userId
                 && activity.CompletedAt == null
                 && person.RecordedProfile != null
             orderby activity.DueOn, activity.Id
-            select new OnboardingInboxItem(
+            select new ChecklistInboxItem(
                 activity.Id,
                 person.Slug,
                 person.RecordedProfile!.DisplayName,
@@ -40,23 +41,24 @@ internal sealed partial class OnboardingCases
         await ReportingLineChangeLock.AcquireAsync(db, cancellationToken);
         var item =
             await db
-                .OnboardingCases.Include(item => item.Activities)
+                .ChecklistCases.Include(item => item.Activities)
                 .SingleOrDefaultAsync(
                     item =>
-                        item.Activities.Any(activity =>
+                        item.Purpose == purpose
+                        && item.Activities.Any(activity =>
                             activity.Id == activityId && activity.AssigneeId == userId
                         ),
                     cancellationToken
                 )
-            ?? throw new OnboardingNotFoundException();
+            ?? throw new ChecklistNotFoundException();
         if (item.ConfirmExternal(activityId, userId, clock.GetUtcNow()))
         {
             var activity = item.Activities.Single(x => x.Id == activityId);
             audit.Stage(
-                OnboardingAudit.CaseSubject,
+                ChecklistAudit.CaseSubject(purpose),
                 item.Id,
-                "onboarding.external-confirmed",
-                new OnboardingAudit.Details(activity.Title)
+                $"{purpose.AuditPrefix()}.external-confirmed",
+                new ChecklistAudit.Details(activity.Title)
             );
             await SaveAsync(cancellationToken);
         }
