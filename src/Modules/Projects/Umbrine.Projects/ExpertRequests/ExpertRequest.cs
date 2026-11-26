@@ -8,6 +8,8 @@ internal sealed class ExpertRequest
 {
     private readonly List<ExpertInvitation> invitations = [];
 
+    private readonly List<ExpertInterest> responses = [];
+
     private ExpertRequest() { }
 
     internal Guid OrganizationId { get; private set; }
@@ -22,6 +24,10 @@ internal sealed class ExpertRequest
     internal string? PreferredProvider { get; private set; }
     internal decimal? ExpectedEffortHours { get; private set; }
     internal ExpertEffortCadence? ExpectedEffortCadence { get; private set; }
+    internal DateOnly? InterestDeadline { get; private set; }
+    internal bool OpportunityClosed { get; private set; }
+    internal Guid[] OpportunityAudiencePersonIds { get; private set; } = [];
+    internal IReadOnlyList<ExpertInterest> Responses => responses;
     internal bool IsCancelled { get; private set; }
     internal long Version { get; private set; }
     internal IReadOnlyList<ExpertInvitation> Invitations => invitations;
@@ -71,6 +77,86 @@ internal sealed class ExpertRequest
             );
 
         return row;
+    }
+
+    internal static ExpertRequest Publish(
+        Guid organizationId,
+        Guid requesterUserId,
+        string requesterName,
+        PublishExpertOpportunity request,
+        Guid[] audience,
+        DateOnly today
+    )
+    {
+        if (request.InterestDeadline < today || request.InterestDeadline > request.EndsOn)
+            throw new ProjectValidationException("projects.experts.interest-deadline-invalid");
+
+        var item = Send(
+            organizationId,
+            requesterUserId,
+            requesterName,
+            new(
+                request.Title,
+                request.Description,
+                request.StartsOn,
+                request.EndsOn,
+                [],
+                request.Criteria,
+                request.ExpectedEffort
+            ),
+            []
+        );
+        item.InterestDeadline = request.InterestDeadline;
+        item.OpportunityAudiencePersonIds = audience;
+        return item;
+    }
+
+    internal bool IsTakingInterest(DateOnly today) =>
+        !IsCancelled && !OpportunityClosed && InterestDeadline is { } deadline && today <= deadline;
+
+    internal void ExpressInterest(PersonnelDirectoryEntry person, string? note, DateOnly today)
+    {
+        if (!IsTakingInterest(today) || responses.Any(response => response.PersonId == person.Id))
+            throw new ExpertRequestConflictException();
+
+        responses.Add(ExpertInterest.Express(OrganizationId, Id, person, note));
+        Version++;
+    }
+
+    internal void WithdrawInterest(ExpertInterest response)
+    {
+        response.Withdraw();
+        Version++;
+    }
+
+    internal void SelectInterested(ExpertInterest response)
+    {
+        EnsureOpportunityOpen();
+        response.Select();
+        var invitation = ExpertInvitation.Send(
+            OrganizationId,
+            Id,
+            response.PersonId,
+            response.UserId,
+            response.DisplayName
+        );
+        invitation.Answer(ExpertInvitationDecision.Accept);
+        invitations.Add(invitation);
+        Version++;
+    }
+
+    internal void CloseOpportunity()
+    {
+        EnsureOpportunityOpen();
+        OpportunityClosed = true;
+        Version++;
+    }
+
+    private void EnsureOpportunityOpen()
+    {
+        EnsureOpen();
+        if (InterestDeadline is null || OpportunityClosed)
+            throw new ExpertRequestConflictException();
     }
 
     internal ExpertCriteria GetCriteria() =>

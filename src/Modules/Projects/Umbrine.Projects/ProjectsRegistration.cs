@@ -42,6 +42,9 @@ public static class ProjectsRegistration
         services.AddScoped<IExpertInvitations>(provider =>
             provider.GetRequiredService<ExpertRequestOperations>()
         );
+        services.AddScoped<IExpertOpportunities>(provider =>
+            provider.GetRequiredService<ExpertRequestOperations>()
+        );
         return services;
     }
 

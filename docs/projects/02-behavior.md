@@ -80,6 +80,19 @@ assignment. Existing assignments retain their own lifecycle.
 
 Capacity forecasts and allocations follow the separate [staffing and allocation scope](02-staffing-and-allocation.md).
 
+### Open expert opportunities
+
+A coordinator can publish a request to all linked employees or to selected linked employees.
+Employees in the chosen audience see the brief, experience criteria, dates, expected effort and
+interest deadline in **Employee → Opportunities**. An employee can express interest once, add an
+optional note about experience or availability, and withdraw before being selected.
+The deadline is inclusive in the organization's time zone.
+
+The coordinator sees responses and can confirm interested employees after checking availability.
+They can continue reviewing after the deadline and close the opportunity when selection is complete.
+Employees with a response can still see their own status after closure. Confirmed participants can
+receive an ordinary dated project assignment through the existing assignment permission.
+
 ## Customer account lifecycle
 
 Completing a customer's last active project does not end the customer relationship. Keep the customer account available for future work until a separate decision ends that relationship. For example, a project can end in June and another begin in October under the same customer account.

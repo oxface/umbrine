@@ -84,7 +84,9 @@ public sealed record ExpertRequestSummary(
     string Title,
     DateOnly StartsOn,
     DateOnly EndsOn,
-    bool IsCancelled
+    bool IsCancelled,
+    bool IsOpportunity,
+    bool IsOpportunityClosed
 );
 
 public sealed record ExpertRequestDetail(
@@ -96,7 +98,8 @@ public sealed record ExpertRequestDetail(
     bool IsCancelled,
     IReadOnlyList<ExpertInvitationSummary> Invitations,
     ExpertCriteria Criteria,
-    ExpectedExpertEffort? ExpectedEffort
+    ExpectedExpertEffort? ExpectedEffort,
+    ExpertOpportunityReview? Opportunity
 );
 
 public sealed record ExpertInvitationDetail(

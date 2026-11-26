@@ -9,6 +9,8 @@ export type ExpertRequest = Schema['ExpertRequestDetail'];
 export type ExpertRequestSummary = Schema['ExpertRequestSummary'];
 export type ExpertInvitation = Schema['ExpertInvitationSummary'];
 export type SendExpertRequest = Schema['SendExpertRequest'];
+export type PublishExpertOpportunity = Schema['PublishExpertOpportunity'];
+export type ExpertOpportunityReview = Schema['ExpertOpportunityReview'];
 
 export const expertsApi = {
   requests: (organizationSlug: string) =>
@@ -39,6 +41,25 @@ export const expertsApi = {
       params: parameters(organizationSlug),
       body,
     }),
+  publish: (organizationSlug: string, body: PublishExpertOpportunity) =>
+    client.POST('/api/organizations/{organizationSlug}/projects/expert-requests/opportunities', {
+      params: parameters(organizationSlug),
+      body,
+    }),
+  selectInterest: (organizationSlug: string, id: string, interestId: string) =>
+    client.POST(
+      '/api/organizations/{organizationSlug}/projects/expert-requests/opportunities/{id}/interest/{interestId}/select',
+      {
+        params: { path: { organizationSlug, id, interestId } },
+      },
+    ),
+  closeOpportunity: (organizationSlug: string, id: string) =>
+    client.POST(
+      '/api/organizations/{organizationSlug}/projects/expert-requests/opportunities/{id}/close',
+      {
+        params: { path: { organizationSlug, id } },
+      },
+    ),
   cancel: (organizationSlug: string, id: string) =>
     client.POST('/api/organizations/{organizationSlug}/projects/expert-requests/{id}/cancel', {
       params: { path: { organizationSlug, id } },

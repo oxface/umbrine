@@ -9,12 +9,19 @@ import { FormTextField } from '@umbrine/ui/components/form-text-field';
 import { PageLayout } from '@umbrine/ui/components/page-layout';
 import { useUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
 import { candidateOptions } from '../projects/candidate-options';
-import { expertsApi, type ExpertCandidate, type SendExpertRequest } from './api';
-import { expertCriteria, type CriteriaDraft } from './ExpertCriteriaFields';
+import {
+  expertsApi,
+  type ExpertCandidate,
+  type PublishExpertOpportunity,
+  type SendExpertRequest,
+} from './api';
+import { ExpertCriteriaFields, expertCriteria, type CriteriaDraft } from './ExpertCriteriaFields';
 import { FindExperts } from './FindExperts';
 import { useExpertRequestMutation } from './useExpertRequests';
 
 type RequestValues = {
+  delivery: 'Direct' | PublishExpertOpportunity['audience'];
+  interestDeadline: string;
   title: string;
   description: string;
   startsOn: string;
@@ -28,10 +35,16 @@ type RequestValues = {
 export function NewExpertRequest({ organizationSlug }: { organizationSlug: string }) {
   const { t } = useTranslation('projects');
   const navigate = useNavigate();
-  const save = useExpertRequestMutation(organizationSlug, (body: SendExpertRequest) =>
-    expertsApi.send(organizationSlug, body),
+  const save = useExpertRequestMutation(
+    organizationSlug,
+    (body: SendExpertRequest | PublishExpertOpportunity) =>
+      'audience' in body
+        ? expertsApi.publish(organizationSlug, body)
+        : expertsApi.send(organizationSlug, body),
   );
   const defaultValues: RequestValues = {
+    delivery: 'Direct',
+    interestDeadline: '',
     title: '',
     description: '',
     startsOn: '',
@@ -44,9 +57,9 @@ export function NewExpertRequest({ organizationSlug }: { organizationSlug: strin
   const form = useForm({
     defaultValues,
     onSubmit: async ({ value }) => {
-      if (value.people.length === 0) return;
+      if (value.delivery !== 'Organization' && value.people.length === 0) return;
       try {
-        const result = await save.mutateAsync({
+        const body = {
           title: value.title.trim(),
           description: value.description.trim(),
           startsOn: value.startsOn,
@@ -55,8 +68,18 @@ export function NewExpertRequest({ organizationSlug }: { organizationSlug: strin
           expectedEffort: value.expectedHours
             ? { hours: Number(value.expectedHours), cadence: value.effortCadence }
             : null,
-          personIds: value.people.map((person) => person.personId),
-        });
+          personIds:
+            value.delivery === 'Organization' ? [] : value.people.map((person) => person.personId),
+        } satisfies SendExpertRequest;
+        const result = await save.mutateAsync(
+          value.delivery === 'Direct'
+            ? body
+            : {
+                ...body,
+                audience: value.delivery,
+                interestDeadline: value.interestDeadline,
+              },
+        );
         form.reset();
         await navigate({
           to: '/organizations/$organizationSlug/expert-requests/$requestId',
@@ -69,6 +92,8 @@ export function NewExpertRequest({ organizationSlug }: { organizationSlug: strin
     },
   });
   const values = useSelector(form.store, (state) => state.values);
+  const isOpportunity = values.delivery !== 'Direct';
+  const needsPeople = values.delivery !== 'Organization';
   const dirty = useSelector(form.store, (state) => !state.isDefaultValue);
   useUnsavedChanges(dirty || save.isPending);
 
@@ -94,14 +119,40 @@ export function NewExpertRequest({ organizationSlug }: { organizationSlug: strin
       </Link>
       <h1 className="m-0">{t(($) => $.newExpertRequest)}</h1>
       <div className="grid w-full min-w-0 max-w-4xl gap-6">
-        <FindExperts
-          organizationSlug={organizationSlug}
-          criteria={values.criteria}
-          onCriteriaChange={(criteria) => form.setFieldValue('criteria', criteria)}
-          selected={values.people}
-          onChange={(people) => form.setFieldValue('people', people)}
+        <FieldSelect
+          label={t(($) => $.expertDelivery)}
+          labelSize="sm"
+          value={values.delivery}
+          options={[
+            { value: 'Direct', label: t(($) => $.expertDirectDelivery) },
+            { value: 'SelectedPeople', label: t(($) => $.expertSelectedDelivery) },
+            { value: 'Organization', label: t(($) => $.expertOrganizationDelivery) },
+          ]}
+          onChange={(value) =>
+            form.setFieldValue(
+              'delivery',
+              value === 'Organization' || value === 'SelectedPeople' ? value : 'Direct',
+            )
+          }
           disabled={save.isPending}
         />
+        {needsPeople && (
+          <FindExperts
+            organizationSlug={organizationSlug}
+            criteria={values.criteria}
+            onCriteriaChange={(criteria) => form.setFieldValue('criteria', criteria)}
+            selected={values.people}
+            onChange={(people) => form.setFieldValue('people', people)}
+            disabled={save.isPending}
+          />
+        )}
+        {!needsPeople && (
+          <ExpertCriteriaFields
+            criteria={values.criteria}
+            onChange={(criteria) => form.setFieldValue('criteria', criteria)}
+            disabled={save.isPending}
+          />
+        )}
         <form
           className="grid min-w-0 gap-4 rounded-xl border border-border bg-card p-4"
           aria-label={t(($) => $.expertRequestDetails)}
@@ -111,35 +162,41 @@ export function NewExpertRequest({ organizationSlug }: { organizationSlug: strin
           }}
         >
           <h2 className="m-0 text-lg font-semibold">{t(($) => $.expertRequestDetails)}</h2>
-          <div className="grid gap-2">
-            <h3 className="m-0 text-sm font-medium">{t(($) => $.expertRecipients)}</h3>
-            {recipients.length ? (
-              <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
-                {recipients.map(({ value, label }) => (
-                  <li key={value}>
-                    <Button
-                      size="sm"
-                      type="button"
-                      variant="secondary"
-                      disabled={save.isPending}
-                      aria-label={t(($) => $.removeExpert, { name: label })}
-                      onClick={() =>
-                        form.setFieldValue(
-                          'people',
-                          values.people.filter((person) => person.personId !== value),
-                        )
-                      }
-                    >
-                      <UserMinusIcon aria-hidden="true" />
-                      {label}
-                    </Button>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="m-0 text-sm text-muted-foreground">{t(($) => $.noExpertRecipients)}</p>
-            )}
-          </div>
+          {needsPeople && (
+            <div className="grid gap-2">
+              <h3 className="m-0 text-sm font-medium">
+                {t(($) => $[isOpportunity ? 'expertAudience' : 'expertRecipients'])}
+              </h3>
+              {recipients.length ? (
+                <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
+                  {recipients.map(({ value, label }) => (
+                    <li key={value}>
+                      <Button
+                        size="sm"
+                        type="button"
+                        variant="secondary"
+                        disabled={save.isPending}
+                        aria-label={t(($) => $.removeExpert, { name: label })}
+                        onClick={() =>
+                          form.setFieldValue(
+                            'people',
+                            values.people.filter((person) => person.personId !== value),
+                          )
+                        }
+                      >
+                        <UserMinusIcon aria-hidden="true" />
+                        {label}
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="m-0 text-sm text-muted-foreground">
+                  {t(($) => $[isOpportunity ? 'expertNoAudience' : 'noExpertRecipients'])}
+                </p>
+              )}
+            </div>
+          )}
           <form.Field
             name="title"
             validators={{
@@ -243,13 +300,32 @@ export function NewExpertRequest({ organizationSlug }: { organizationSlug: strin
               )}
             </form.Field>
           </div>
+          {isOpportunity && (
+            <form.Field
+              name="interestDeadline"
+              validators={{
+                onSubmit: ({ value }) =>
+                  value && value <= values.endsOn ? undefined : t(($) => $.expertDeadlineBeforeEnd),
+              }}
+            >
+              {(field) => (
+                <FormTextField
+                  field={field}
+                  type="date"
+                  max={values.endsOn}
+                  label={t(($) => $.expertInterestDeadline)}
+                  disabled={save.isPending}
+                />
+              )}
+            </form.Field>
+          )}
           <ErrorMessage error={save.error} />
           <Button
             type="submit"
             className="w-fit"
-            disabled={save.isPending || values.people.length === 0}
+            disabled={save.isPending || (needsPeople && values.people.length === 0)}
           >
-            {t(($) => $.sendExpertRequest)}
+            {t(($) => $[isOpportunity ? 'expertPublish' : 'sendExpertRequest'])}
           </Button>
         </form>
       </div>

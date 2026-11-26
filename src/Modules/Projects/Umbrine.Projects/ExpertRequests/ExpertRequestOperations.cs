@@ -17,8 +17,10 @@ internal sealed partial class ExpertRequestOperations(
     IProfessionalExpertiseDirectory expertise,
     ITechnologyExperienceDirectory technology,
     ProjectAssignmentOperations assignments,
-    ProjectHistory history
-) : IExpertRequests, IExpertInvitations
+    ProjectHistory history,
+    IOrganizationAccess organizations,
+    TimeProvider clock
+) : IExpertRequests, IExpertInvitations, IExpertOpportunities
 {
     public async Task<IReadOnlyList<ExpertCandidate>> FindCandidatesAsync(
         string search,
@@ -76,7 +78,9 @@ internal sealed partial class ExpertRequestOperations(
                 item.Title,
                 item.Window.StartsOn,
                 item.Window.EndsOn!.Value,
-                item.IsCancelled
+                item.IsCancelled,
+                item.InterestDeadline != null,
+                item.OpportunityClosed
             ))
             .ToArrayAsync(cancellationToken);
     }
@@ -193,6 +197,8 @@ internal sealed partial class ExpertRequestOperations(
         var user = UserId();
         return await db
                 .ExpertRequests.Include(item => item.Invitations)
+                .Include(item => item.Responses)
+                .AsSplitQuery()
                 .SingleOrDefaultAsync(
                     item => item.Id == id && item.RequesterUserId == user,
                     cancellationToken
@@ -271,6 +277,7 @@ internal sealed partial class ExpertRequestOperations(
                 ))
                 .ToArray(),
             item.GetCriteria(),
-            item.GetExpectedEffort()
+            item.GetExpectedEffort(),
+            OpportunityReview(item)
         );
 }

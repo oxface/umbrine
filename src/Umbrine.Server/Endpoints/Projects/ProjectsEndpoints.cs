@@ -55,6 +55,8 @@ internal static partial class ProjectsEndpoints
         MapWrites(writes);
         MapReportingWrites(writes);
         MapExpertRequests(projects, writes);
+        ExpertOpportunityEndpoints.MapCoordinator(writes);
+        ExpertOpportunityEndpoints.MapEmployee(organization);
     }
 
     private static void MapReads(RouteGroupBuilder projects)

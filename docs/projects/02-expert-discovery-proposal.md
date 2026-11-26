@@ -81,15 +81,7 @@ with a short note. The creator reviews and selects applicants, with optional man
 [Oracle gig discovery and applications](https://docs.oracle.com/en/cloud/saas/talent-management/faush/discover-search-and-apply-for-opportunities.html),
 [Oracle manager approval](https://docs.oracle.com/en/cloud/saas/talent-management/faimh/configure-manager-approval-for-gigs.html).
 
-**Proposed.** Keep direct Inbox invitations for known experts, time-sensitive requests and
-confidential work. Add an explicit option to publish a short brief to an eligible Employee Portal
-audience, with dates, expected effort, relevant experience and an interest deadline. An employee
-can express interest, include relevant experience or availability and withdraw before selection.
-The coordinator reviews responses and confirms participants, then closes the post when filled or
-expired. The coordinator explicitly chooses the audience and publishes the employee-facing brief.
-Project access and reportable work follow the existing
-[dated assignment and permissions rules](02-behavior.md#responsibilities-and-permissions).
-
-The employee Opportunities page and coordinator response flow can reuse the request criteria and
-expected effort when publishing. Add full-period capacity
-checks when staffing has planned hours to compare with the request.
+Direct Inbox invitations and published opportunities are available from the same request form.
+The [opportunity workflow](02-behavior.md#open-expert-opportunities) covers audience selection,
+the interest deadline, employee responses, and participant confirmation. Capacity checks remain
+part of future staffing and allocation.

@@ -34,6 +34,14 @@ public sealed class ProjectsDbContext(
         modelBuilder.ApplyConfiguration(new AssignmentConfiguration());
         modelBuilder.ApplyConfiguration(new ExpertRequestConfiguration());
         modelBuilder.ApplyConfiguration(new ExpertInvitationConfiguration());
+        modelBuilder.ApplyConfiguration(new ExpertInterestConfiguration());
+        modelBuilder
+            .Entity<ExpertInterest>()
+            .HasTenantOwnership(
+                response => response.OrganizationId,
+                () => OrganizationId,
+                "OrganizationScope"
+            );
         modelBuilder
             .Entity<CustomerAccountRecord>()
             .HasTenantOwnership(

@@ -19,7 +19,18 @@ export function ExpertRequestsView({ organizationSlug }: { organizationSlug: str
       id: 'status',
       header: t(($) => $.expertRequestStatus),
       accessorFn: (row) =>
-        t(($) => $[row.isCancelled ? 'expertRequestCancelled' : 'expertRequestOpen']),
+        t(
+          ($) =>
+            $[
+              row.isOpportunityClosed
+                ? 'expertOpportunityClosed'
+                : row.isCancelled
+                  ? 'expertRequestCancelled'
+                  : row.isOpportunity
+                    ? 'expertOpportunityPublished'
+                    : 'expertRequestOpen'
+            ],
+        ),
     },
   ];
 

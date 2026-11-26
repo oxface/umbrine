@@ -364,6 +364,10 @@ export default {
   'projects.experts.search-invalid': 'Enter at least two characters to search for experts.',
   'projects.experts.title-invalid': 'Enter a request title of up to 200 characters.',
   'projects.experts.description-invalid': 'Describe the work in up to 2,000 characters.',
+  'projects.experts.audience-invalid': 'Choose who can see the opportunity.',
+  'projects.experts.interest-deadline-invalid':
+    'Enter an interest deadline from today through the end date.',
+  'projects.experts.interest-note-invalid': 'The interest note can be up to 1,000 characters.',
   'projects.experts.people-required': 'Select at least one expert to invite.',
   'projects.experts.person-unavailable': 'One of the selected experts is no longer available.',
   'projects.experts.effort-invalid':

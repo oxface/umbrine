@@ -14,6 +14,13 @@ Use an expert request to find one or a few colleagues for a specific engagement,
 
 The **Find experts and manage own expert requests** permission makes this workspace available.
 
+## Publish an opportunity {#publish}
+
+In **New expert request**, choose who can see the opportunity and enter the interest deadline.
+Selected employees can find it under **Employee → Opportunities** and express or withdraw interest.
+Review the responses on the request, confirm participants, and close the opportunity when you
+finish selecting. Use **Create project assignment** when a participant needs to report work.
+
 ## Where skill matches come from {#expertise}
 
 In **Employee → Technology experience**, add an entry for work you have done. Keep the technologies,

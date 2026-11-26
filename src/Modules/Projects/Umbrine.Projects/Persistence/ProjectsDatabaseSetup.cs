@@ -32,7 +32,9 @@ public static class ProjectsDatabaseSetup
             GRANT SELECT, INSERT ON projects.assignments TO umbrine_customer;
             GRANT UPDATE ("EndsOn") ON projects.assignments TO umbrine_customer;
             GRANT SELECT, INSERT ON projects.expert_requests, projects.expert_invitations TO umbrine_customer;
-            GRANT UPDATE ("IsCancelled", "Version") ON projects.expert_requests TO umbrine_customer;
+            GRANT SELECT, INSERT ON projects.expert_interests TO umbrine_customer;
+            GRANT UPDATE ("Status") ON projects.expert_interests TO umbrine_customer;
+            GRANT UPDATE ("IsCancelled", "OpportunityClosed", "Version") ON projects.expert_requests TO umbrine_customer;
             GRANT UPDATE ("Status", "AssignmentId") ON projects.expert_invitations TO umbrine_customer;
             """,
             connection

@@ -37,6 +37,15 @@ internal sealed class ExpertRequestConfiguration : IEntityTypeConfiguration<Expe
         builder.Property(item => item.Title).HasMaxLength(200).IsRequired();
         builder.Property(item => item.Description).HasMaxLength(2000).IsRequired();
         builder.Property(item => item.IsCancelled);
+        builder.Property(item => item.InterestDeadline);
+        builder.Property(item => item.OpportunityClosed);
+        builder.Property(item => item.OpportunityAudiencePersonIds);
+        builder
+            .HasMany(item => item.Responses)
+            .WithOne()
+            .HasForeignKey(response => new { response.OrganizationId, response.RequestId })
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.Navigation(item => item.Responses).UsePropertyAccessMode(PropertyAccessMode.Field);
         builder.Property(item => item.ExpectedEffortHours);
         builder.Property(item => item.ExpectedEffortCadence);
         builder.Property(item => item.Technologies);

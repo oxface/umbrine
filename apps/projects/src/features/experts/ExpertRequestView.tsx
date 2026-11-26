@@ -1,3 +1,4 @@
+import { ExpertOpportunityPanel } from './ExpertOpportunityPanel';
 import { Link } from '@tanstack/react-router';
 import { ArrowLeftIcon } from 'lucide-react';
 import { useState } from 'react';
@@ -93,11 +94,20 @@ export function ExpertRequestView({
                   <h1 className="m-0 wrap-break-word">{record.title}</h1>
                   <p className="m-0 mt-1 text-sm text-muted-foreground">
                     {t(
-                      ($) => $[record.isCancelled ? 'expertRequestCancelled' : 'expertRequestOpen'],
+                      ($) =>
+                        $[
+                          record.opportunity?.isClosed
+                            ? 'expertOpportunityClosed'
+                            : record.isCancelled
+                              ? 'expertRequestCancelled'
+                              : record.opportunity
+                                ? 'expertOpportunityPublished'
+                                : 'expertRequestOpen'
+                        ],
                     )}
                   </p>
                 </div>
-                {!record.isCancelled && (
+                {!record.isCancelled && !record.opportunity && (
                   <Button
                     size="sm"
                     variant="outline"
@@ -172,12 +182,24 @@ export function ExpertRequestView({
                   <dd className="m-0 wrap-break-word whitespace-pre-wrap">{record.description}</dd>
                 </div>
               </dl>
+              {record.opportunity && (
+                <ExpertOpportunityPanel
+                  organizationSlug={organizationSlug}
+                  requestId={requestId}
+                  opportunity={record.opportunity}
+                />
+              )}
               <ProjectCollection
                 columns={columns}
                 rows={record.invitations}
-                label={t(($) => $.expertInvitations)}
+                label={t(
+                  ($) =>
+                    $[record.opportunity ? 'expertConfirmedParticipants' : 'expertInvitations'],
+                )}
                 searchLabel={t(($) => $.filterExpertsByName)}
-                empty={t(($) => $.noExpertInvitations)}
+                empty={t(
+                  ($) => $[record.opportunity ? 'expertNoParticipants' : 'noExpertInvitations'],
+                )}
                 recordLabel={(invite) => invite.displayName}
               />
               {!record.isCancelled && assigning && (

@@ -599,6 +599,177 @@ test('a coordinator finds a confirmed expert, receives an Inbox acceptance and a
     expect(
       afterRemoval.find((candidate) => candidate.personId === person.id)?.experience,
     ).toBeNull();
+
+    const opportunityTitle = 'Review the pre-sales migration plan';
+    await coordinator.goto(`${requestsPath}/new`);
+    const delivery = coordinator.getByRole('combobox', {
+      name: 'How will people join?',
+      exact: true,
+    });
+    await expectScreen(coordinator, `${requestsPath}/new`, delivery);
+    await delivery.click();
+    await chooseOption(
+      delivery,
+      coordinator.getByRole('option', { name: 'Publish to selected employees', exact: true }),
+    );
+    await coordinator
+      .getByRole('button', { name: 'Search by name or reviewed skill', exact: true })
+      .click();
+    await coordinator.getByLabel('Skill or person name', { exact: true }).fill('Riley Chen');
+    await coordinator.getByRole('button', { name: 'Find matches', exact: true }).click();
+    await coordinator.getByRole('checkbox', { name: 'Select Riley Chen', exact: true }).check();
+    await request.getByLabel('Request title', { exact: true }).fill(opportunityTitle);
+    await request
+      .getByLabel('What help is needed?', { exact: true })
+      .fill('Review the migration steps with the project team.');
+    await request.getByLabel('Start date', { exact: true }).fill(startsOn);
+    await request.getByLabel('End date', { exact: true }).fill(endsOn);
+    await request.getByLabel('Expected hours (optional)', { exact: true }).fill('3');
+    await request.getByLabel('Interest deadline', { exact: true }).fill(startsOn);
+    await request.getByRole('button', { name: 'Publish opportunity', exact: true }).click();
+    await expectScreen(
+      coordinator,
+      new RegExp(`^${requestsPath}/[a-f0-9-]{36}$`),
+      coordinator.getByRole('heading', { name: opportunityTitle, exact: true }),
+    );
+    const publishedUrl = coordinator.url();
+    const opportunityId = new URL(publishedUrl).pathname.split('/').at(-1)!;
+    const employeeApi = `${api}/employee/opportunities`;
+    const coordinatorApi = `${api}/projects/expert-requests`;
+    expect(
+      await body<Schema['EmployeeExpertOpportunity'][]>(await other.request.get(employeeApi)),
+    ).toEqual([]);
+    expect(
+      (
+        await other.request.post(`${employeeApi}/${opportunityId}/interest`, {
+          headers: otherHeaders,
+          data: { note: null },
+        })
+      ).status(),
+    ).toBe(404);
+
+    const opportunitiesUrl = `${employeeOrigin}/organizations/${organizationSlug}/opportunities`;
+    await expert.goto(opportunitiesUrl);
+    const opportunity = expert.getByRole('article', { name: opportunityTitle, exact: true });
+    await expectScreen(expert, opportunitiesUrl, opportunity);
+    await expect(opportunity.getByText('3 hours total per invitee', { exact: true })).toBeVisible();
+    await expectNoHorizontalOverflow(expert);
+    await expert.screenshot({
+      path: testInfo.outputPath('employee-opportunity-mobile.png'),
+      fullPage: true,
+      animations: 'disabled',
+    });
+    const note = 'I am available for a review on the first day.';
+    await opportunity
+      .getByLabel('Experience or availability (optional)', { exact: true })
+      .fill(note);
+    await opportunity.getByRole('button', { name: 'Express interest', exact: true }).click();
+    await expect(
+      opportunity.getByRole('button', { name: 'Withdraw interest', exact: true }),
+    ).toBeVisible();
+    expect(
+      (
+        await expert.request.post(`${employeeApi}/${opportunityId}/interest`, {
+          headers: expertHeaders,
+          data: { note },
+        })
+      ).status(),
+    ).toBe(409);
+    await coordinator.reload();
+    const responses = coordinator.getByRole('table', {
+      name: 'Expressions of interest',
+      exact: true,
+    });
+    const response = responses.getByRole('row', { name: /Riley Chen/ });
+    await expectScreen(coordinator, publishedUrl, responses);
+    await expect(response.getByText(note, { exact: true })).toBeVisible();
+    await coordinator.screenshot({
+      path: testInfo.outputPath('coordinator-opportunity-responses.png'),
+      fullPage: true,
+      animations: 'disabled',
+    });
+    await response.getByRole('button', { name: 'Confirm participant', exact: true }).click();
+    await expect(response.getByText('Selected', { exact: true })).toBeVisible();
+    await coordinator.getByRole('button', { name: 'Close opportunity', exact: true }).click();
+    await expect(coordinator.getByText('Opportunity closed', { exact: true })).toBeVisible();
+    const participant = coordinator.getByRole('table', {
+      name: 'Confirmed participants',
+      exact: true,
+    });
+    await expect(
+      participant.getByRole('button', { name: 'Assign Riley Chen to a project', exact: true }),
+    ).toBeVisible();
+    const confirmed = await body<Schema['ExpertRequestDetail']>(
+      await coordinator.request.get(`${coordinatorApi}/${opportunityId}`),
+    );
+    const reviewProject = await body<Schema['Project']>(
+      await coordinator.request.post(`${api}/projects`, {
+        headers,
+        data: { name: 'Migration review', customerAccountId: null },
+      }),
+    );
+    const confirmedId = confirmed.invitations[0]!.id;
+    const reviewAssignment = await body<Schema['ProjectAssignment']>(
+      await coordinator.request.post(
+        `${coordinatorApi}/${opportunityId}/invitations/${confirmedId}/assignment`,
+        {
+          headers,
+          data: { projectId: reviewProject.id },
+        },
+      ),
+    );
+    expect(reviewAssignment).toMatchObject({
+      personId: person.id,
+      startsOn,
+      endsOn,
+      responsibility: opportunityTitle,
+    });
+
+    await expert.reload();
+    await expectScreen(
+      expert,
+      opportunitiesUrl,
+      opportunity.getByText('Selected', { exact: true }),
+    );
+    await expect(
+      opportunity.getByRole('button', { name: 'Withdraw interest', exact: true }),
+    ).toHaveCount(0);
+
+    const organizationWide = await body<Schema['ExpertRequestDetail']>(
+      await coordinator.request.post(`${coordinatorApi}/opportunities`, {
+        headers,
+        data: {
+          title: 'Open documentation review',
+          description: 'Review the team notes.',
+          startsOn,
+          endsOn,
+          interestDeadline: startsOn,
+          audience: 'Organization',
+          personIds: [],
+        },
+      }),
+    );
+    await other.goto(opportunitiesUrl);
+    const publicOpportunity = other.getByRole('article', {
+      name: 'Open documentation review',
+      exact: true,
+    });
+    await expectScreen(other, opportunitiesUrl, publicOpportunity);
+    await publicOpportunity.getByRole('button', { name: 'Express interest', exact: true }).click();
+    await publicOpportunity.getByRole('button', { name: 'Withdraw interest', exact: true }).click();
+    await expect(publicOpportunity.getByText('Withdrawn', { exact: true })).toBeVisible();
+    const afterWithdrawal = await body<Schema['ExpertRequestDetail']>(
+      await coordinator.request.get(`${coordinatorApi}/${organizationWide.id}`),
+    );
+    const withdrawn = afterWithdrawal.opportunity!.responses[0]!;
+    expect(
+      (
+        await coordinator.request.post(
+          `${coordinatorApi}/opportunities/${organizationWide.id}/interest/${withdrawn.id}/select`,
+          { headers },
+        )
+      ).status(),
+    ).toBe(409);
   } finally {
     await otherContext.close();
     await expertContext.close();
