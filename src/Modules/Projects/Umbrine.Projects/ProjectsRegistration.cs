@@ -7,6 +7,7 @@ using Umbrine.Projects.Catalogue;
 using Umbrine.Projects.Contracts;
 using Umbrine.Projects.ExpertRequests;
 using Umbrine.Projects.Persistence;
+using Umbrine.Projects.Teams;
 
 namespace Umbrine.Projects;
 
@@ -55,6 +56,7 @@ public static class ProjectsRegistration
         services.AddScoped<IExpertOpportunities>(provider =>
             provider.GetRequiredService<ExpertRequestOperations>()
         );
+        services.AddScoped<IProjectTeams, ProjectTeamOperations>();
         return services;
     }
 

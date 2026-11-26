@@ -61,7 +61,7 @@ test('organization roles and separate responsible-HR assignment across both port
     'Prepare assigned employee performance reviews',
     'View Hiring openings',
     'Manage customer accounts and projects',
-    'Manage project assignments',
+    'Manage project assignments and teams',
   ]) {
     await editor.getByRole('checkbox', { name: permission, exact: true }).check();
   }
@@ -94,7 +94,9 @@ test('organization roles and separate responsible-HR assignment across both port
     growth.getByRole('heading', { name: 'Performance reviews', exact: true }),
   ).toBeVisible();
   const projects = details.getByRole('region', { name: 'Projects', exact: true });
-  await expect(projects.getByText('Manage project assignments', { exact: true })).toBeVisible();
+  await expect(
+    projects.getByText('Manage project assignments and teams', { exact: true }),
+  ).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('permission-overview.png'), fullPage: true });
   const member = details.getByRole('combobox', { name: 'Organization member', exact: true });
   const assignRole = details.getByRole('button', { name: 'Assign role', exact: true });

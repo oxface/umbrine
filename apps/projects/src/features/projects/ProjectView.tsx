@@ -7,6 +7,7 @@ import { Button } from '@umbrine/ui/components/button';
 import { PageLayout } from '@umbrine/ui/components/page-layout';
 import { QueryContent } from '@umbrine/ui/components/query-content';
 import { RecordTabs, type RecordSectionControl } from '@umbrine/ui/components/record-tabs';
+import { ProjectTeamLinks } from '../teams/ProjectTeamLinks';
 import { useProjectPermissions } from './useProjectPermissions';
 import { projectAccess } from './project-access';
 import { ProjectArticles } from './ProjectArticles';
@@ -116,6 +117,18 @@ export function ProjectView({
           }
 
           items.push({
+            value: 'teams',
+            label: t(($) => $.teams),
+            content: (
+              <ProjectTeamLinks
+                organizationSlug={organizationSlug}
+                projectId={project.id}
+                canManage={canManageAssignments}
+              />
+            ),
+          });
+
+          items.push({
             value: 'time-reporting',
             label: t(($) => $.timeReporting),
             content: (
@@ -144,7 +157,7 @@ export function ProjectView({
                 <h1 className="m-0 wrap-break-word">{project.name}</h1>
                 <ContextHelp article="projects/setup" label={t(($) => $.heading)} />
               </div>
-              <div className="min-w-0 max-sm:[&_[data-slot=tabs-trigger]]:px-2.5">
+              <div className="min-w-0 max-sm:[&_[data-slot=tabs-list]]:gap-0 max-sm:[&_[data-slot=tabs-trigger]]:px-1.5">
                 <RecordTabs
                   label={t(($) => $.projectSections)}
                   items={items}

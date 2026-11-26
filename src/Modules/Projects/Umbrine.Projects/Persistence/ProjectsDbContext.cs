@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Umbrine.Projects.Assignments;
 using Umbrine.Projects.Catalogue;
 using Umbrine.Projects.ExpertRequests;
+using Umbrine.Projects.Teams;
 
 namespace Umbrine.Projects.Persistence;
 
@@ -23,6 +24,8 @@ public sealed class ProjectsDbContext(
     internal DbSet<Assignment> Assignments => Set<Assignment>();
     internal DbSet<ExpertRequest> ExpertRequests => Set<ExpertRequest>();
     internal DbSet<ExpertInvitation> ExpertInvitations => Set<ExpertInvitation>();
+    internal DbSet<Team> Teams => Set<Team>();
+    internal DbSet<ProjectTeamLink> ProjectTeams => Set<ProjectTeamLink>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -42,6 +45,9 @@ public sealed class ProjectsDbContext(
                 () => OrganizationId,
                 "OrganizationScope"
             );
+        modelBuilder.ApplyConfiguration(new TeamConfiguration());
+        modelBuilder.ApplyConfiguration(new TeamMemberConfiguration());
+        modelBuilder.ApplyConfiguration(new ProjectTeamLinkConfiguration());
         modelBuilder
             .Entity<CustomerAccountRecord>()
             .HasTenantOwnership(
@@ -79,9 +85,30 @@ public sealed class ProjectsDbContext(
                 "OrganizationScope"
             );
         modelBuilder
+            .Entity<Team>()
+            .HasTenantOwnership(
+                team => team.OrganizationId,
+                () => OrganizationId,
+                "OrganizationScope"
+            );
+        modelBuilder
             .Entity<ExpertInvitation>()
             .HasTenantOwnership(
                 invite => invite.OrganizationId,
+                () => OrganizationId,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<TeamMember>()
+            .HasTenantOwnership(
+                member => member.OrganizationId,
+                () => OrganizationId,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<ProjectTeamLink>()
+            .HasTenantOwnership(
+                link => link.OrganizationId,
                 () => OrganizationId,
                 "OrganizationScope"
             );

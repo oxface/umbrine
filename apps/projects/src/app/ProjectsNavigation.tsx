@@ -29,6 +29,17 @@ export function ProjectsNavigation({ organizationSlug }: { organizationSlug: str
         }),
       },
       {
+        id: 'teams',
+        label: t(($) => $.teams),
+        icon: <UsersIcon aria-hidden="true" className="size-4" />,
+        link: <Link to="/organizations/$organizationSlug/teams" params={params} />,
+        current: !!matchRoute({
+          to: '/organizations/$organizationSlug/teams',
+          params,
+          fuzzy: true,
+        }),
+      },
+      {
         id: 'customer-accounts',
         label: t(($) => $.customerAccounts),
         icon: <Building2Icon aria-hidden="true" className="size-4" />,

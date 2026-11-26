@@ -10,6 +10,9 @@ const account = getRouteApi(
 
 const reviews = getRouteApi('/_authenticated/organizations/$organizationSlug_/reviews');
 
+const teams = getRouteApi('/_authenticated/organizations/$organizationSlug_/teams/');
+const team = getRouteApi('/_authenticated/organizations/$organizationSlug_/teams/$teamId');
+
 const expertRequests = getRouteApi(
   '/_authenticated/organizations/$organizationSlug_/expert-requests/',
 );
@@ -27,6 +30,8 @@ const sections = new Map<string, string>([
   [expertRequests.id, 'expert-requests'],
   [newExpertRequest.id, 'expert-requests'],
   [expertRequest.id, 'expert-requests'],
+  [teams.id, 'teams'],
+  [team.id, 'teams'],
 ]);
 
 export const ApplicationShell = createPortalShell({

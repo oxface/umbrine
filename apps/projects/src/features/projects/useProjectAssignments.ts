@@ -9,11 +9,12 @@ function assignmentsKey(userId: string, organizationSlug: string, projectId: str
   return ['project-assignments', userId, organizationSlug, projectId];
 }
 
-export function useAssignmentCandidates(organizationSlug: string) {
+export function useAssignmentCandidates(organizationSlug: string, enabled = true) {
   const { user } = useAccount();
   return useQuery({
     queryKey: ['project-assignment-candidates', user.id, organizationSlug],
     queryFn: () => projectsApi.assignmentCandidates(organizationSlug),
+    enabled,
     retry: false,
     meta: inlineErrors,
   });

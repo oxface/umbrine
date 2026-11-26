@@ -450,6 +450,7 @@ export default {
   'projects.project.name-conflict':
     'Someone changed the project name. Reopen the editor and try again.',
   'projects.project.name-invalid': 'Enter a project name of up to 200 characters.',
+  'projects.team.name-invalid': 'Enter a team name of up to 200 characters.',
   'projects.article.name-invalid': 'Enter reporting article names of up to 200 characters.',
   'projects.article.duplicate-name': 'Enter each reporting article name only once.',
   'projects.article.conflict':

@@ -184,7 +184,7 @@ export default {
   'permission.time-reporting.settings.manage': 'Manage time reporting settings',
   'permission.projects.catalogue.manage': 'Manage customer accounts and projects',
   'permission.projects.expert-requests.manage': 'Find experts and manage own expert requests',
-  'permission.projects.assignments.manage': 'Manage project assignments',
+  'permission.projects.assignments.manage': 'Manage project assignments and teams',
   'permission.personnel.people.view': 'View people',
   'permission.personnel.people.manage': 'Manage people (includes viewing)',
   'collection.open': 'Open {{name}}',

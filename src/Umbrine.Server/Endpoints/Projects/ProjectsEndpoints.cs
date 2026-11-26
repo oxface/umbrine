@@ -58,6 +58,7 @@ internal static partial class ProjectsEndpoints
         MapExpertRequests(projects, writes);
         ExpertOpportunityEndpoints.MapCoordinator(writes);
         ExpertOpportunityEndpoints.MapEmployee(organization);
+        MapTeams(projects, writes);
     }
 
     private static void MapReads(RouteGroupBuilder projects)
@@ -195,10 +196,9 @@ internal static partial class ProjectsEndpoints
                 DepartmentOwnershipConflictException => (409, "projects.ownership.conflict"),
                 ProjectNameConflictException => (409, "projects.project.name-conflict"),
                 ProjectArticleConflictException => (409, "projects.article.conflict"),
-                ProjectManagerConflictException or ExpertRequestConflictException => (
-                    409,
-                    "record.conflict"
-                ),
+                ProjectManagerConflictException
+                or ExpertRequestConflictException
+                or ProjectTeamConflictException => (409, "record.conflict"),
                 ProjectReviewerConflictException => (409, "projects.reviewer.conflict"),
                 ProjectOvertimeApproverConflictException => (
                     409,

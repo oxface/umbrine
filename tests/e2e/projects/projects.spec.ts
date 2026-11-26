@@ -412,3 +412,158 @@ test('a coordinator configures reporting and manages dated participation in Proj
   await general.getByRole('link', { name: 'Northstar', exact: true }).click();
   await expectScreen(page, northstarUrl, northstarHeading);
 });
+
+test('a coordinator reuses a team on two projects and maintains its roster independently', async ({
+  page,
+}, testInfo) => {
+  test.slow();
+  await page.goto('/');
+  await register(page, `projects-teams-${Date.now()}`);
+  const slug = await createOrganization(page, 'Aster Teams');
+  const api = `/api/organizations/${slug}`;
+  const session = (await (
+    await page.request.get('/api/session')
+  ).json()) as Schema['SessionResponse'];
+  const headers = { 'X-CSRF-TOKEN': session.csrfToken };
+  for (const permission of [
+    'projects.catalogue.manage',
+    'projects.assignments.manage',
+    'personnel.people.manage',
+    'personnel.people.link-accounts',
+  ]) {
+    await expect(
+      await page.request.put(`${api}/business-grants/${session.user.id}`, {
+        headers,
+        data: { permission, isGranted: true, expectedVersion: 0 },
+      }),
+    ).toBeOK();
+  }
+
+  await linkPerson(page, api, headers, 'Riley Chen', session.user.id);
+  const projects: Schema['Project'][] = [];
+  for (const name of ['Atlas', 'Boreal']) {
+    const response = await page.request.post(`${api}/projects`, {
+      headers,
+      data: { name, customerAccountId: null },
+    });
+    await expect(response).toBeOK();
+    projects.push((await response.json()) as Schema['Project']);
+  }
+
+  const workspace = `${projectsOrigin}/organizations/${slug}`;
+  await page.goto(`${workspace}/projects`);
+  await expectScreen(
+    page,
+    `${workspace}/projects`,
+    page.getByRole('heading', { name: 'Projects', level: 1 }),
+  );
+  const navigation = page.getByRole('dialog', { name: 'Projects', exact: true });
+  await openPopup(
+    page.getByRole('button', { name: 'Open navigation', exact: true, includeHidden: true }),
+    navigation,
+  );
+  await navigation.getByRole('link', { name: 'Teams', exact: true }).click();
+  await expectScreen(
+    page,
+    `${workspace}/teams`,
+    page.getByRole('heading', { name: 'Teams', level: 1 }),
+  );
+
+  await page.getByRole('button', { name: 'New team', exact: true }).click();
+  const create = page.getByRole('dialog', { name: 'New team', exact: true });
+  await create.getByLabel('Team name', { exact: true }).fill('Platform');
+  await create.getByRole('button', { name: 'Create team', exact: true }).click();
+  const detail = new RegExp(`^${workspace}/teams/[a-f0-9-]{36}$`);
+  await expectScreen(page, detail, page.getByRole('heading', { name: 'Platform', exact: true }));
+  const teamUrl = page.url();
+
+  await page.getByRole('button', { name: 'Rename team', exact: true }).click();
+  const rename = page.getByRole('dialog', { name: 'Rename team', exact: true });
+  await rename.getByLabel('Team name', { exact: true }).fill('Platform Engineering');
+  await rename.getByRole('button', { name: 'Save team name', exact: true }).click();
+  await expect(rename).toBeHidden();
+  await expect(
+    page.getByRole('heading', { name: 'Platform Engineering', exact: true }),
+  ).toBeVisible();
+
+  await page.getByRole('button', { name: 'Add team member', exact: true }).click();
+  const add = page.getByRole('dialog', { name: 'Add team member', exact: true });
+  const person = add.getByRole('combobox', { name: 'Person', exact: true });
+  await person.click();
+  await chooseOption(person, page.getByRole('option', { name: 'Riley Chen', exact: true }));
+  await add.getByRole('button', { name: 'Add member', exact: true }).click();
+  await expect(add).toBeHidden();
+  const roster = page.getByRole('table', { name: 'Members', exact: true });
+  await expect(roster.getByRole('cell', { name: 'Riley Chen', exact: true })).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath('team-members.png'), fullPage: true });
+
+  for (const project of projects) {
+    const path = `${workspace}/projects/${project.id}?tab=teams`;
+    await page.goto(path);
+    const linked = page.getByRole('tabpanel', { name: 'Teams', exact: true });
+    await expectScreen(page, path, linked);
+    await linked.getByRole('button', { name: 'Link team', exact: true }).click();
+    const editor = page.getByRole('dialog', { name: 'Link team', exact: true });
+    const team = editor.getByRole('combobox', { name: 'Team name', exact: true });
+    await team.click();
+    await chooseOption(
+      team,
+      page.getByRole('option', { name: 'Platform Engineering', exact: true }),
+    );
+    await editor.getByRole('button', { name: 'Link to project', exact: true }).click();
+    await expect(editor).toBeHidden();
+    await expect(
+      linked.getByRole('link', { name: 'Platform Engineering', exact: true }),
+    ).toBeVisible();
+
+    const assignments = await page.request.get(`${api}/projects/${project.id}/assignments`);
+    await expect(assignments).toBeOK();
+    expect(await assignments.json()).toEqual([]);
+    if (project.name === 'Atlas') {
+      await page.screenshot({
+        path: testInfo.outputPath('project-linked-team.png'),
+        fullPage: true,
+      });
+    }
+  }
+
+  await page.getByRole('link', { name: 'Platform Engineering', exact: true }).click();
+  await expectScreen(page, teamUrl, roster);
+  await page.getByRole('tab', { name: 'Linked projects', exact: true }).click();
+  const linkedProjects = page.getByRole('table', { name: 'Linked projects', exact: true });
+  await expectScreen(page, `${teamUrl}?tab=projects`, linkedProjects);
+  for (const { name } of projects) {
+    await expect(linkedProjects.getByRole('link', { name, exact: true })).toBeVisible();
+  }
+  await page.screenshot({ path: testInfo.outputPath('team-linked-projects.png'), fullPage: true });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expectNoHorizontalOverflow(page);
+  await page.screenshot({
+    path: testInfo.outputPath('team-linked-projects-mobile.png'),
+    fullPage: true,
+  });
+  await page.setViewportSize({ width: 1280, height: 720 });
+
+  const atlas = `${workspace}/projects/${projects[0]!.id}?tab=teams`;
+  await linkedProjects.getByRole('link', { name: 'Atlas', exact: true }).click();
+  const actions = page.getByRole('button', {
+    name: 'More actions for Platform Engineering',
+    exact: true,
+  });
+  await expectScreen(page, atlas, actions);
+  await openPopup(actions, page.getByRole('menu'));
+  await page.getByRole('menuitem', { name: 'Unlink Platform Engineering', exact: true }).click();
+  await expect(
+    page.getByText('No teams are linked to this project.', { exact: true }),
+  ).toBeVisible();
+
+  await page.goto(teamUrl);
+  const memberActions = roster.getByRole('button', {
+    name: 'More actions for Riley Chen',
+    exact: true,
+  });
+  await expectScreen(page, teamUrl, memberActions);
+  await openPopup(memberActions, page.getByRole('menu'));
+  await page.getByRole('menuitem', { name: 'Remove Riley Chen', exact: true }).click();
+  await expect(page.getByText('No members on this team.', { exact: true })).toBeVisible();
+});
