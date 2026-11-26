@@ -14,6 +14,7 @@ internal sealed partial class ExpertRequestOperations(
     IActorContextAccessor actors,
     IOrganizationMemberDirectory members,
     IPersonnelDirectory people,
+    IPersonnelAbsences absences,
     IProfessionalExpertiseDirectory expertise,
     ITechnologyExperienceDirectory technology,
     ProjectAssignmentOperations assignments,

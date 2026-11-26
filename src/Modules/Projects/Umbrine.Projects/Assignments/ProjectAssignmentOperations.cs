@@ -145,14 +145,56 @@ internal sealed class ProjectAssignmentOperations(
         return await reporting.ListProjectsForWorkDateAsync(person.Id, workDate, cancellationToken);
     }
 
+    /// <summary>Returns dated overlaps only where the caller can read project assignments.</summary>
+    internal async Task<ILookup<Guid, ExpertAssignmentOverlap>?> ListVisibleOverlapsAsync(
+        Guid[] personIds,
+        DateOnly startsOn,
+        DateOnly endsOn,
+        CancellationToken cancellationToken
+    )
+    {
+        if (!await CanManageAssignmentsAsync(cancellationToken))
+            return null;
+
+        var rows = await (
+            from assignment in db.Assignments.AsNoTracking()
+            join project in db.Projects.AsNoTracking()
+                on new { assignment.OrganizationId, assignment.ProjectId } equals new
+                {
+                    project.OrganizationId,
+                    ProjectId = project.Id,
+                }
+            where
+                personIds.Contains(assignment.PersonId)
+                && assignment.Period.StartsOn <= endsOn
+                && (assignment.Period.EndsOn == null || assignment.Period.EndsOn >= startsOn)
+            orderby assignment.Period.StartsOn, project.Name, assignment.Id
+            select new
+            {
+                assignment.PersonId,
+                assignment.Responsibility,
+                assignment.Period.StartsOn,
+                assignment.Period.EndsOn,
+                project.Name,
+            }
+        ).ToArrayAsync(cancellationToken);
+        return rows.ToLookup(
+            row => row.PersonId,
+            row => new ExpertAssignmentOverlap(
+                row.Name,
+                row.Responsibility,
+                row.StartsOn < startsOn ? startsOn : row.StartsOn,
+                row.EndsOn is { } end && end <= endsOn ? end : endsOn
+            )
+        );
+    }
+
+    private Task<bool> CanManageAssignmentsAsync(CancellationToken cancellationToken) =>
+        permissions.IsAllowedAsync(ProjectPermissions.ManageAssignments, cancellationToken);
+
     private async Task EnsureCanManageAssignmentsAsync(CancellationToken cancellationToken)
     {
-        if (
-            !await permissions.IsAllowedAsync(
-                ProjectPermissions.ManageAssignments,
-                cancellationToken
-            )
-        )
+        if (!await CanManageAssignmentsAsync(cancellationToken))
             throw new AccessDeniedException();
     }
 

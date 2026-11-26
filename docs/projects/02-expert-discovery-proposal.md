@@ -22,11 +22,10 @@ the range, while ten hours required each week leave the second week uncovered.
 [Kantata recommendations](https://knowledge.kantata.com/hc/en-us/articles/360054179614-Activating-Resource-Recommendations),
 [Runn People Planner](https://help.runn.io/en/articles/4293043-people-planner-overview).
 
-**Proposed.** For invitations, put the actual ask in the request, such as one fixed call, two
-hours flexibly within the date range, or four hours each week. If helpful, show known unavailability
-or overlapping assignments as context under existing visibility rules and let the employee confirm
-their availability. A dated assignment alone gives no evidence of remaining hours. Once staffing
-capacity exists, check required slots or each required planning period for full coverage, and show
+The request shows the expected effort and date range. Coordinators can review known unavailability
+and overlapping assignments under existing visibility rules before sending invitations or confirming
+an opportunity participant. Once staffing capacity exists, check required slots or each required
+planning period for full coverage, and show
 partial coverage, shortfalls and unknown capacity separately. Rank fully covered candidates higher
 among comparable expertise matches and offer a full-coverage filter when continuity is required.
 Where commitments actually conflict, let the authorized planner choose whom to approach, move the

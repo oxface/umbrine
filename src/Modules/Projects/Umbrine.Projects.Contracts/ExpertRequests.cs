@@ -117,6 +117,21 @@ public sealed record ExpertInvitationDetail(
     ExpectedExpertEffort? ExpectedEffort
 );
 
+public sealed record ExpertAssignmentOverlap(
+    string ProjectName,
+    string Responsibility,
+    DateOnly StartsOn,
+    DateOnly EndsOn
+);
+
+public sealed record ExpertUnavailableOverlap(DateOnly StartsOn, DateOnly EndsOn, decimal? Hours);
+
+public sealed record ExpertScheduleContext(
+    Guid PersonId,
+    IReadOnlyList<ExpertAssignmentOverlap>? Assignments,
+    IReadOnlyList<ExpertUnavailableOverlap>? Unavailability
+);
+
 public sealed record ExpertInboxItem(
     Guid Id,
     string Title,
@@ -143,6 +158,14 @@ public interface IExpertRequests
     /// <summary>Suggests close spellings from discoverable technology experience.</summary>
     Task<IReadOnlyList<ExpertTechnologySuggestion>> SuggestTechnologiesAsync(
         string[] technologies,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Returns overlapping dates for eligible candidates under existing assignment and absence permissions.</summary>
+    Task<IReadOnlyList<ExpertScheduleContext>> GetScheduleContextAsync(
+        Guid[] personIds,
+        DateOnly startsOn,
+        DateOnly endsOn,
         CancellationToken cancellationToken
     );
 

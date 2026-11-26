@@ -6084,6 +6084,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/organizations/{organizationSlug}/projects/expert-requests/schedule-context': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['GetExpertScheduleContext'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/organizations/{organizationSlug}/projects/expert-requests/{id}': {
     parameters: {
       query?: never;
@@ -8047,6 +8063,14 @@ export interface components {
       claimed: components['schemas']['ExperienceTotal'][];
       confirmed: components['schemas']['ConfirmedExperience'][];
     };
+    ExpertAssignmentOverlap: {
+      projectName: string;
+      responsibility: string;
+      /** Format: date */
+      startsOn: string;
+      /** Format: date */
+      endsOn: string;
+    };
     ExpertCandidate: {
       /** Format: uuid */
       personId: string;
@@ -8085,6 +8109,8 @@ export interface components {
     ExpertInterestSummary: {
       /** Format: uuid */
       id: string;
+      /** Format: uuid */
+      personId: string;
       displayName: string;
       note: null | string;
       status: components['schemas']['ExpertInterestStatus'];
@@ -8154,6 +8180,12 @@ export interface components {
       isOpportunity: boolean;
       isOpportunityClosed: boolean;
     };
+    ExpertScheduleContext: {
+      /** Format: uuid */
+      personId: string;
+      assignments: null | components['schemas']['ExpertAssignmentOverlap'][];
+      unavailability: null | components['schemas']['ExpertUnavailableOverlap'][];
+    };
     ExpertSkillMatch: {
       skillName: string;
       confirmedLevel: null | string;
@@ -8163,6 +8195,14 @@ export interface components {
     ExpertTechnologySuggestion: {
       enteredTerm: string;
       suggestedTerm: string;
+    };
+    ExpertUnavailableOverlap: {
+      /** Format: date */
+      startsOn: string;
+      /** Format: date */
+      endsOn: string;
+      /** Format: double */
+      hours: null | number | string;
     };
     ExpressExpertInterest: {
       note: null | string;
@@ -42903,6 +42943,77 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['ExpertTechnologySuggestion'][];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  GetExpertScheduleContext: {
+    parameters: {
+      query: {
+        personIds: string[];
+        startsOn: string;
+        endsOn: string;
+      };
+      header?: never;
+      path: {
+        organizationSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ExpertScheduleContext'][];
         };
       };
       /** @description Unauthorized */

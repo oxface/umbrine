@@ -44,6 +44,23 @@ export function useExpertCandidates(organizationSlug: string, search: CandidateS
   });
 }
 
+export function useExpertScheduleContext(
+  organizationSlug: string,
+  personIds: string[],
+  startsOn: string,
+  endsOn: string,
+) {
+  const key = useExpertRequestsKey(organizationSlug);
+  const sortedIds = [...personIds].sort();
+  return useQuery({
+    queryKey: [...key, 'schedule-context', sortedIds, startsOn, endsOn],
+    queryFn: () => expertsApi.scheduleContext(organizationSlug, sortedIds, startsOn, endsOn),
+    enabled: sortedIds.length > 0 && startsOn.length > 0 && endsOn >= startsOn,
+    retry: false,
+    meta: inlineErrors,
+  });
+}
+
 export function useExpertTechnologySuggestions(organizationSlug: string, technologies: string[]) {
   const key = useExpertRequestsKey(organizationSlug);
   return useQuery({

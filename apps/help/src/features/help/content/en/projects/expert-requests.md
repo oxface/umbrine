@@ -12,13 +12,17 @@ Use an expert request to find one or a few colleagues for a specific engagement,
    either total or per week for each invitee. Select **Send invitations** when the request is ready.
    You can send the request before creating a project.
 
+Select recipients and enter dates to see **Schedule context**. It shows overlapping assignments
+and recorded unavailability within the dates you entered, subject to your existing project and
+absence access.
+
 The **Find experts and manage own expert requests** permission makes this workspace available.
 
 ## Publish an opportunity {#publish}
 
 In **New expert request**, choose who can see the opportunity and enter the interest deadline.
 Selected employees can find it under **Employee → Opportunities** and express or withdraw interest.
-Review the responses on the request, confirm participants, and close the opportunity when you
+Review responses and available schedule context on the request, confirm participants, and close the opportunity when you
 finish selecting. Use **Create project assignment** when a participant needs to report work.
 
 ## Where skill matches come from {#expertise}

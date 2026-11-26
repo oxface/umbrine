@@ -187,6 +187,8 @@ export function ExpertRequestView({
                   organizationSlug={organizationSlug}
                   requestId={requestId}
                   opportunity={record.opportunity}
+                  startsOn={record.startsOn}
+                  endsOn={record.endsOn}
                 />
               )}
               <ProjectCollection

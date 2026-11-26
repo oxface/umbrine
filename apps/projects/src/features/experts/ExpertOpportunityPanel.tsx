@@ -3,6 +3,7 @@ import { Button } from '@umbrine/ui/components/button';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
 import { ProjectCollection, type ProjectColumn } from '../projects/ProjectCollection';
 import { expertsApi, type ExpertOpportunityReview } from './api';
+import { ExpertSchedulePanel } from './ExpertSchedulePanel';
 import { useExpertRequestMutation } from './useExpertRequests';
 
 type Response = ExpertOpportunityReview['responses'][number];
@@ -11,10 +12,14 @@ export function ExpertOpportunityPanel({
   organizationSlug,
   requestId,
   opportunity,
+  startsOn,
+  endsOn,
 }: {
   organizationSlug: string;
   requestId: string;
   opportunity: ExpertOpportunityReview;
+  startsOn: string;
+  endsOn: string;
 }) {
   const { t } = useTranslation('projects');
   const select = useExpertRequestMutation(organizationSlug, (id: string) =>
@@ -78,6 +83,14 @@ export function ExpertOpportunityPanel({
         )}
       </header>
       <ErrorMessage error={select.error || close.error} />
+      {!opportunity.isClosed && (
+        <ExpertSchedulePanel
+          organizationSlug={organizationSlug}
+          people={opportunity.responses.filter((response) => response.status === 'Interested')}
+          startsOn={startsOn}
+          endsOn={endsOn}
+        />
+      )}
       <ProjectCollection
         columns={columns}
         rows={opportunity.responses}

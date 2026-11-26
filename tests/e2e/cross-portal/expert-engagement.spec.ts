@@ -505,9 +505,74 @@ test('a coordinator finds a confirmed expert, receives an Inbox acceptance and a
     await request.getByLabel('Request title', { exact: true }).fill(title);
     await request.getByLabel('What help is needed?', { exact: true }).fill(description);
     const startsOn = new Date(stamp + 7 * 86_400_000).toISOString().slice(0, 10);
-    await request.getByLabel('Start date', { exact: true }).fill(startsOn);
     const endsOn = new Date(stamp + 20 * 86_400_000).toISOString().slice(0, 10);
+    const overlapEnd = new Date(stamp + 9 * 86_400_000).toISOString().slice(0, 10);
+    const bookedProject = await body<Schema['Project']>(
+      await coordinator.request.post(`${api}/projects`, {
+        headers,
+        data: { name: 'Atlas rollout', customerAccountId: null },
+      }),
+    );
+    await expect(
+      await coordinator.request.post(`${api}/projects/${bookedProject.id}/assignments`, {
+        headers,
+        data: {
+          personId: person.id,
+          responsibility: 'Release support',
+          startsOn: lastUsedOn,
+          endsOn: overlapEnd,
+        },
+      }),
+    ).toBeOK();
+    await expect(
+      await expert.request.post(`${personPath}/absences/sickness`, {
+        headers: expertHeaders,
+        data: { period: { startOn: startsOn, endOn: startsOn, hours: 2 }, isPaid: true },
+      }),
+    ).toBeOK();
+
+    const scheduleApi = `${api}/projects/expert-requests/schedule-context`;
+    const params = { personIds: person.id, startsOn, endsOn };
+    const overlap = {
+      projectName: 'Atlas rollout',
+      responsibility: 'Release support',
+      startsOn,
+      endsOn: overlapEnd,
+    };
+    expect(
+      await body<Schema['ExpertScheduleContext'][]>(
+        await coordinator.request.get(scheduleApi, { params }),
+      ),
+    ).toEqual([{ personId: person.id, assignments: [overlap], unavailability: null }]);
+    expect((await other.request.get(scheduleApi, { params })).status()).toBe(403);
+    await grant(otherSession.user.id, 'projects.expert-requests.manage');
+    expect(
+      await body<Schema['ExpertScheduleContext'][]>(
+        await other.request.get(scheduleApi, { params }),
+      ),
+    ).toEqual([{ personId: person.id, assignments: null, unavailability: null }]);
+    await grant(owner.user.id, 'personnel.absence.coordinate');
+    expect(
+      await body<Schema['ExpertScheduleContext'][]>(
+        await coordinator.request.get(scheduleApi, { params }),
+      ),
+    ).toEqual([
+      {
+        personId: person.id,
+        assignments: [overlap],
+        unavailability: [{ startsOn, endsOn: startsOn, hours: 2 }],
+      },
+    ]);
+
+    await request.getByLabel('Start date', { exact: true }).fill(startsOn);
     await request.getByLabel('End date', { exact: true }).fill(endsOn);
+    const draftSchedule = request.getByRole('region', { name: 'Schedule context', exact: true });
+    await expect(draftSchedule.getByText(/Atlas rollout.*Release support/)).toBeVisible();
+    await expect(draftSchedule.getByText(/2 hours/)).toBeVisible();
+    await draftSchedule.screenshot({
+      path: testInfo.outputPath('expert-invitation-schedule.png'),
+      animations: 'disabled',
+    });
     await request.getByLabel('Expected hours (optional)', { exact: true }).fill('2.5');
     const cadence = request.getByRole('combobox', { name: 'Effort period', exact: true });
     await cadence.click();
@@ -616,7 +681,7 @@ test('a coordinator finds a confirmed expert, receives an Inbox acceptance and a
     const available = await body<Schema['Project'][]>(
       await expert.request.get(`${api}/projects/mine?workDate=${startsOn}`),
     );
-    expect(available).toMatchObject([{ id: project.id, articles: [article] }]);
+    expect(available.find((item) => item.id === project.id)).toMatchObject({ articles: [article] });
 
     await expert.goto(profile);
     await expectScreen(expert, profile, expert.getByText(activity, { exact: true }));
@@ -724,6 +789,12 @@ test('a coordinator finds a confirmed expert, receives an Inbox acceptance and a
     const response = responses.getByRole('row', { name: /Riley Chen/ });
     await expectScreen(coordinator, publishedUrl, responses);
     await expect(response.getByText(note, { exact: true })).toBeVisible();
+    const responseSchedule = coordinator.getByRole('region', {
+      name: 'Schedule context',
+      exact: true,
+    });
+    await expect(responseSchedule.getByText(/Atlas rollout.*Release support/)).toBeVisible();
+    await expect(responseSchedule.getByText(/2 hours/)).toBeVisible();
     await coordinator.screenshot({
       path: testInfo.outputPath('coordinator-opportunity-responses.png'),
       fullPage: true,

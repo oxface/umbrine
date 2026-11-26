@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Mvc;
 using Umbrine.Projects.Contracts;
 
 namespace Umbrine.Server.Endpoints.Projects;
@@ -53,6 +54,21 @@ internal static partial class ProjectsEndpoints
                     )
             )
             .WithName("SuggestExpertTechnologies")
+            .ProducesProblem(422);
+
+        reads
+            .MapGet(
+                "/schedule-context",
+                (
+                    string organizationSlug,
+                    [FromQuery] Guid[] personIds,
+                    DateOnly startsOn,
+                    DateOnly endsOn,
+                    IExpertRequests service,
+                    CancellationToken cancellationToken
+                ) => service.GetScheduleContextAsync(personIds, startsOn, endsOn, cancellationToken)
+            )
+            .WithName("GetExpertScheduleContext")
             .ProducesProblem(422);
 
         reads

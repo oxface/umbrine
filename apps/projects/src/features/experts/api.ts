@@ -3,6 +3,7 @@ import type { components } from '@umbrine/api-client/schema';
 
 type Schema = components['schemas'];
 
+export type ExpertScheduleContext = Schema['ExpertScheduleContext'];
 export type ExpertCriteria = Schema['ExpertCriteria'];
 export type ExpertCandidate = Schema['ExpertCandidate'];
 export type ExpertRequest = Schema['ExpertRequestDetail'];
@@ -35,6 +36,15 @@ export const expertsApi = {
           preferredProvider: criteria.preferredProvider ?? undefined,
         },
       },
+    }),
+  scheduleContext: (
+    organizationSlug: string,
+    personIds: string[],
+    startsOn: string,
+    endsOn: string,
+  ) =>
+    client.GET('/api/organizations/{organizationSlug}/projects/expert-requests/schedule-context', {
+      params: { ...parameters(organizationSlug), query: { personIds, startsOn, endsOn } },
     }),
   technologySuggestions: (organizationSlug: string, technologies: string[]) =>
     client.GET(

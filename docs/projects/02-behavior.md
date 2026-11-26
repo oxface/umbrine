@@ -80,7 +80,10 @@ outstanding invitations. With project assignment authority, the coordinator can 
 expert to an existing project using the requested dates. One response can produce one dated
 assignment. Existing assignments retain their own lifecycle.
 
-Capacity forecasts and allocations follow the separate [staffing and allocation scope](02-staffing-and-allocation.md).
+After selecting recipients and entering dates, a coordinator can see overlapping project
+assignments through their assignment permission. For people whose absence records they already
+coordinate, they can see dates and partial-day hours from confirmed or reported unavailability.
+Schedule context stays within the requested date range. Capacity forecasts and allocations follow the separate [staffing and allocation scope](02-staffing-and-allocation.md).
 
 ### Open expert opportunities
 
@@ -90,7 +93,8 @@ interest deadline in **Employee → Opportunities**. An employee can express int
 optional note about experience or availability, and withdraw before being selected.
 The deadline is inclusive in the organization's time zone.
 
-The coordinator sees responses and can confirm interested employees after checking availability.
+The coordinator sees responses and can review the same schedule context for interested
+employees before confirming participants.
 They can continue reviewing after the deadline and close the opportunity when selection is complete.
 Employees with a response can still see their own status after closure. Confirmed participants can
 receive an ordinary dated project assignment through the existing assignment permission.

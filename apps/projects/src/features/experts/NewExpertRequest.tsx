@@ -16,6 +16,7 @@ import {
   type SendExpertRequest,
 } from './api';
 import { ExpertCriteriaFields, expertCriteria, type CriteriaDraft } from './ExpertCriteriaFields';
+import { ExpertSchedulePanel } from './ExpertSchedulePanel';
 import { FindExperts } from './FindExperts';
 import { useExpertRequestMutation } from './useExpertRequests';
 
@@ -318,6 +319,14 @@ export function NewExpertRequest({ organizationSlug }: { organizationSlug: strin
                 />
               )}
             </form.Field>
+          )}
+          {needsPeople && (
+            <ExpertSchedulePanel
+              organizationSlug={organizationSlug}
+              people={values.people}
+              startsOn={values.startsOn}
+              endsOn={values.endsOn}
+            />
           )}
           <ErrorMessage error={save.error} />
           <Button

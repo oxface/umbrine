@@ -33,6 +33,7 @@ public sealed record ExpressExpertInterest(string? Note);
 
 public sealed record ExpertInterestSummary(
     Guid Id,
+    Guid PersonId,
     string DisplayName,
     string? Note,
     ExpertInterestStatus Status

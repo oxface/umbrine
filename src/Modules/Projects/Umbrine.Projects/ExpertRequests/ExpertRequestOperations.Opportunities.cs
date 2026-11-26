@@ -269,6 +269,7 @@ internal sealed partial class ExpertRequestOperations
                     .ThenBy(response => response.Id)
                     .Select(response => new ExpertInterestSummary(
                         response.Id,
+                        response.PersonId,
                         response.DisplayName,
                         response.Note,
                         response.Status
