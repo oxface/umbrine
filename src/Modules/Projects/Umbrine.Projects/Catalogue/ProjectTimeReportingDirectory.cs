@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Umbrine.Personnel.Contracts;
 using Umbrine.Projects.Assignments;
 using Umbrine.Projects.Contracts;
 using Umbrine.Projects.Persistence;
@@ -6,7 +7,8 @@ using Umbrine.Projects.Persistence;
 namespace Umbrine.Projects.Catalogue;
 
 internal sealed class ProjectTimeReportingDirectory(ProjectsDbContext db)
-    : IProjectTimeReportingDirectory
+    : IProjectTimeReportingDirectory,
+        IOffboardingProjectHandover
 {
     public async Task<Project?> FindProjectForWorkDateAsync(
         Guid personId,
@@ -77,6 +79,22 @@ internal sealed class ProjectTimeReportingDirectory(ProjectsDbContext db)
             ))
             .ToArray();
     }
+
+    public async Task<IReadOnlyList<OffboardingProjectReview>> ListProjectReviewsAsync(
+        Guid reviewerPersonId,
+        CancellationToken cancellationToken
+    ) =>
+        await ReviewedProjects(reviewerPersonId)
+            .OrderBy(project => project.Name)
+            .ThenBy(project => project.Id)
+            .Select(project => new OffboardingProjectReview(
+                project.Id,
+                project.Name,
+                project.TimeReportReviewerPersonId == reviewerPersonId
+                    ? OffboardingReviewerRole.Primary
+                    : OffboardingReviewerRole.Substitute
+            ))
+            .ToArrayAsync(cancellationToken);
 
     public async Task<IReadOnlyList<Guid>> ListReviewedProjectIdsAsync(
         Guid reviewerPersonId,

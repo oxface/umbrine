@@ -19,6 +19,7 @@ import { ChecklistActivities } from './ChecklistActivities';
 import { ChecklistDateControls } from './ChecklistDateControls';
 import { ChecklistDraftEditor } from './ChecklistDraftEditor';
 import { OffboardingAccess } from './OffboardingAccess';
+import { OffboardingHandover } from './OffboardingHandover';
 
 const historyLabels = {
   'draft-created': 'onboarding.history.created',
@@ -131,7 +132,7 @@ export function ChecklistPanel({
 
   return (
     <QueryContent state={query} loading={t(($) => $[`${process}.loading`])}>
-      {({ employment, anchorOn, case: item, presets, members, membershipAccess }) => {
+      {({ employment, anchorOn, case: item, presets, members, membershipAccess, handover }) => {
         const preset = presets.find((option) => option.id === presetId);
         const departureReason = employment?.departureReason;
         const suggested = departureReason
@@ -172,6 +173,13 @@ export function ChecklistPanel({
                       item.accessCutoffToReview === membershipAccess?.suspensionAt,
                     )}
                     cancelled={item?.state === 'Cancelled'}
+                  />
+                )}
+                {handover && (
+                  <OffboardingHandover
+                    handover={handover}
+                    refreshing={query.isFetching}
+                    onRefresh={() => void query.refetch()}
                   />
                 )}
                 {!item && employment && anchorOn && (

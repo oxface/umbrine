@@ -12,6 +12,7 @@ using Umbrine.Growth.ObjectiveReviews;
 using Umbrine.Growth.Persistence;
 using Umbrine.Growth.PlanningAssistance;
 using Umbrine.Growth.Roadmaps;
+using Umbrine.Personnel.Contracts;
 
 namespace Umbrine.Growth;
 
@@ -108,6 +109,7 @@ public static class GrowthRegistration
         services.AddScoped<IMyGrowthInbox, GrowthInbox>();
         services.AddScoped<ParticipantDirectory>();
         services.AddScoped<IMentoringAssignments, MentoringAssignments>();
+        services.AddScoped<IOffboardingMentoringHandover, OffboardingMentoringHandover>();
         services.AddScoped<IMyRoadmapParticipants, MyRoadmapParticipants>();
         services.AddScoped<ISharedRoadmaps, SharedRoadmaps>();
         services.AddScoped<RoadmapAuthorization>();

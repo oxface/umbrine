@@ -15,6 +15,14 @@ In the Personnel menu, select **Offboarding presets**. With **Maintain offboardi
 
 Each assignee opens their offboarding activity in **Employee → Inbox** and confirms it after completing the assigned work. Assigned HR selects **Close offboarding** after all activities are complete. To stop unfinished work, select **Cancel offboarding** and provide a reason. Completed activities and history stay visible. Each case belongs to its employment period, and Organization administrators manage access separately.
 
+## Follow handovers
+
+**Responsibilities to hand over** shows current mentees and projects where the departing person is
+a primary or substitute time-report reviewer. An authorized coordinator updates mentoring in
+**Growth → Mentoring** or reviewers in the project's **Time reporting** tab. Select
+**Refresh responsibilities** to see the changes. These assignments stay visible after access
+is suspended until the responsible feature records the change.
+
 ## Follow organization access
 
 The offboarding case shows **Current organization access** for the linked account, including a

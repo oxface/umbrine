@@ -7945,6 +7945,7 @@ export interface components {
       presets: components['schemas']['ChecklistPreset'][];
       members: components['schemas']['ChecklistMember'][];
       membershipAccess: null | components['schemas']['ChecklistMembershipAccess'];
+      handover: null | components['schemas']['OffboardingHandover'];
     };
     CloseCandidateBriefConversation: {
       /** Format: int64 */
@@ -9797,6 +9798,23 @@ export interface components {
       objective: components['schemas']['RoadmapObjectiveDetail'];
       review: components['schemas']['ObjectiveReviewDetail'];
     };
+    OffboardingHandover: {
+      mentees: components['schemas']['OffboardingMentee'][];
+      projectReviews: components['schemas']['OffboardingProjectReview'][];
+    };
+    OffboardingMentee: {
+      /** Format: uuid */
+      personId: string;
+      displayName: string;
+    };
+    OffboardingProjectReview: {
+      /** Format: uuid */
+      projectId: string;
+      projectName: string;
+      role: components['schemas']['OffboardingReviewerRole'];
+    };
+    /** @enum {unknown} */
+    OffboardingReviewerRole: 'Primary' | 'Substitute';
     OpeningAdditionalCriterionProposal: {
       criterion: components['schemas']['CriterionSuggestion'];
       targetLevelKey: null | string;

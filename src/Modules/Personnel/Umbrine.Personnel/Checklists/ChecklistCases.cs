@@ -19,6 +19,7 @@ internal sealed partial class ChecklistCases(
     IOrganizationAccess organizations,
     ChecklistAudit audit,
     OnboardingManagerResults managerResults,
+    OffboardingHandoverReader handovers,
     TimeProvider clock,
     ChecklistPurpose purpose
 ) : IOnboarding, IOffboarding, IOnboardingInbox, IOffboardingInbox
@@ -301,6 +302,12 @@ internal sealed partial class ChecklistCases(
             purpose == ChecklistPurpose.Offboarding && employment is not null
                 ? await ReadMembershipAccessAsync(employment.PersonId, cancellationToken)
                 : null;
+        var handover =
+            purpose == ChecklistPurpose.Offboarding
+            && employment?.EndOn is not null
+            && item is null or { State: ChecklistState.Draft or ChecklistState.Active }
+                ? await handovers.ReadAsync(employment.PersonId, cancellationToken)
+                : null;
 
         return new(
             employment is null
@@ -315,7 +322,8 @@ internal sealed partial class ChecklistCases(
             item is null ? null : await DescribeCaseAsync(item, cancellationToken),
             presets,
             members,
-            access
+            access,
+            handover
         );
     }
 

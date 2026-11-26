@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Umbrine.Access.Contracts;
+using Umbrine.Personnel.Contracts;
 using Umbrine.Projects.Assignments;
 using Umbrine.Projects.Catalogue;
 using Umbrine.Projects.Contracts;
@@ -28,7 +29,13 @@ public static class ProjectsRegistration
             DepartmentOwnershipRetirementCheck
         >();
         services.AddScoped<IProjectCatalogue, ProjectCatalogueOperations>();
-        services.AddScoped<IProjectTimeReportingDirectory, ProjectTimeReportingDirectory>();
+        services.AddScoped<ProjectTimeReportingDirectory>();
+        services.AddScoped<IProjectTimeReportingDirectory>(provider =>
+            provider.GetRequiredService<ProjectTimeReportingDirectory>()
+        );
+        services.AddScoped<IOffboardingProjectHandover>(provider =>
+            provider.GetRequiredService<ProjectTimeReportingDirectory>()
+        );
         services.AddScoped<IProjectAssignments, ProjectAssignmentOperations>();
         return services;
     }

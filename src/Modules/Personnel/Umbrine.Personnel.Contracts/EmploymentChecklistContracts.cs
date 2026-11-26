@@ -128,7 +128,8 @@ public sealed record ChecklistWorkspace(
     ChecklistCase? Case,
     IReadOnlyList<ChecklistPreset> Presets,
     IReadOnlyList<ChecklistMember> Members,
-    ChecklistMembershipAccess? MembershipAccess
+    ChecklistMembershipAccess? MembershipAccess,
+    OffboardingHandover? Handover
 );
 
 public sealed record ChecklistInboxItem(

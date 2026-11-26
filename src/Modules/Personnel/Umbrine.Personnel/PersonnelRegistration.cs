@@ -61,6 +61,7 @@ public static class PersonnelRegistration
             new BusinessPermissionDefinition(OnboardingPermissions.MaintainPresets)
         );
         services.AddScoped<ChecklistAudit>();
+        services.AddScoped<OffboardingHandoverReader>();
         services.AddScoped<OnboardingManagerResults>();
         services.AddKeyedScoped<ChecklistCases>(ChecklistPurpose.Onboarding, CreateChecklists);
         services.AddKeyedScoped<ChecklistCases>(ChecklistPurpose.Offboarding, CreateChecklists);

@@ -37,6 +37,81 @@ async function read<T>(response: APIResponse): Promise<T> {
   return response.json() as Promise<T>;
 }
 
+async function configureHandover(
+  coordinator: BrowserContext,
+  api: string,
+  {
+    departing,
+    replacement,
+    menteeSlug,
+  }: {
+    departing: { id: string; userId: string };
+    replacement: { id: string; userId: string };
+    menteeSlug: string;
+  },
+) {
+  const session = await read<components['schemas']['SessionResponse']>(
+    await coordinator.request.get(hiringOrigin + '/api/session'),
+  );
+  const headers = { 'X-CSRF-TOKEN': session.csrfToken };
+  const mentoring = api + '/growth/mentoring/' + menteeSlug + '/participants';
+  async function changeMentor(
+    userId: string,
+    isAssigned: boolean,
+    expectedVersion: number | string,
+  ) {
+    return read<components['schemas']['RoadmapParticipantSet']>(
+      await coordinator.request.put(mentoring, {
+        headers,
+        data: { userId, kind: 'mentor', isAssigned, expectedVersion },
+      }),
+    );
+  }
+
+  async function createProject(name: string) {
+    return read<components['schemas']['Project']>(
+      await coordinator.request.post(api + '/projects', {
+        headers,
+        data: { name, customerAccountId: null },
+      }),
+    );
+  }
+
+  async function setReviewers(
+    projectId: string,
+    data: components['schemas']['ConfigureProjectTimeReportReviewer'],
+  ) {
+    return read<components['schemas']['ProjectTimeReportReviewer']>(
+      await coordinator.request.put(api + '/projects/' + projectId + '/time-report-reviewer', {
+        headers,
+        data,
+      }),
+    );
+  }
+
+  const assigned = await changeMentor(departing.userId, true, 0);
+  const atlas = await createProject('Atlas migration');
+  const beacon = await createProject('Beacon rollout');
+  await setReviewers(atlas.id, { personId: departing.id, expectedPersonId: null });
+  await setReviewers(beacon.id, {
+    personId: replacement.id,
+    substitutePersonId: departing.id,
+    expectedPersonId: null,
+  });
+
+  return async function reassign() {
+    const replaced = await changeMentor(replacement.userId, true, assigned.version);
+    await changeMentor(departing.userId, false, replaced.version);
+    await setReviewers(atlas.id, { personId: replacement.id, expectedPersonId: departing.id });
+    await setReviewers(beacon.id, {
+      personId: replacement.id,
+      substitutePersonId: null,
+      expectedPersonId: replacement.id,
+      expectedSubstitutePersonId: departing.id,
+    });
+  };
+}
+
 test('Responsible HR records departure, assigns offboarding work and closes the checklist', async ({
   browser,
 }, testInfo) => {
@@ -137,6 +212,17 @@ test('Responsible HR records departure, assigns offboarding work and closes the 
     );
     expect(updated.linkedAccount?.userId).toBe(ready.sessions.maintainer.userId);
     expect(updated.linkedAccount?.isActive).toBe(true);
+    const currentPeople = await read<components['schemas']['PersonSummary'][]>(
+      await hr.request.get(api + '/personnel/people'),
+    );
+    const menteeName = 'Review Morgan Engineer';
+    const mentee = currentPeople.find((item) => item.displayName === menteeName)!;
+    const replacement = currentPeople.find((item) => item.displayName === 'Developer interviewer')!;
+    const reassignHandover = await configureHandover(hr, api, {
+      departing: { id: updated.id, userId: ready.sessions.maintainer.userId },
+      replacement: { id: replacement.id, userId: ready.sessions.reader.userId },
+      menteeSlug: mentee.slug,
+    });
 
     await page.getByRole('tab', { name: 'History', exact: true }).click();
     await expectScreen(page, profileUrl + '?tab=history', heading);
@@ -323,11 +409,43 @@ test('Responsible HR records departure, assigns offboarding work and closes the 
     await expectScreen(page, employmentUrl, employment);
     await employment.getByRole('button', { name: 'Open offboarding', exact: true }).click();
     await expect(access.getByText('Suspended', { exact: true })).toBeVisible();
+    const handover = page.getByRole('region', {
+      name: 'Responsibilities to hand over',
+      exact: true,
+    });
+    await expect(handover.getByText(menteeName, { exact: true })).toBeVisible();
+    await expect(
+      handover
+        .getByRole('listitem')
+        .filter({ hasText: 'Atlas migration' })
+        .getByText('Primary reviewer', { exact: true }),
+    ).toBeVisible();
+    await expect(
+      handover
+        .getByRole('listitem')
+        .filter({ hasText: 'Beacon rollout' })
+        .getByText('Substitute reviewer', { exact: true }),
+    ).toBeVisible();
     await expect(close).toBeDisabled();
     await page.screenshot({
-      path: testInfo.outputPath('suspended-with-open-offboarding.png'),
+      path: testInfo.outputPath('offboarding-handover.png'),
       animations: 'disabled',
     });
+    await reassignHandover();
+    await handover.getByRole('button', { name: 'Refresh responsibilities', exact: true }).click();
+    await expect(
+      handover.getByText('No current mentoring or project time-report review assignments.', {
+        exact: true,
+      }),
+    ).toBeVisible();
+    await expect(access.getByText('Suspended', { exact: true })).toBeVisible();
+    await page.screenshot({
+      path: testInfo.outputPath('offboarding-handover-resolved.png'),
+      animations: 'disabled',
+    });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expectNoHorizontalOverflow(page);
+    await page.setViewportSize({ width: 1440, height: 960 });
 
     await inbox.reload();
     await expectScreen(inbox, inboxUrl, pending);
@@ -351,6 +469,7 @@ test('Responsible HR records departure, assigns offboarding work and closes the 
     await expect(
       page.getByRole('heading', { name: 'Offboarding closed', exact: true }),
     ).toBeVisible();
+    await expect(handover).toHaveCount(0);
     await page.screenshot({
       path: testInfo.outputPath('offboarding-closed.png'),
       animations: 'disabled',
