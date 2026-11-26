@@ -4,6 +4,7 @@ using Gloaming.Tenancy;
 using Microsoft.EntityFrameworkCore;
 using Umbrine.Projects.Assignments;
 using Umbrine.Projects.Catalogue;
+using Umbrine.Projects.ExpertRequests;
 
 namespace Umbrine.Projects.Persistence;
 
@@ -20,6 +21,8 @@ public sealed class ProjectsDbContext(
     internal DbSet<ProjectDefinition> Projects => Set<ProjectDefinition>();
     internal DbSet<ReportingArticle> Articles => Set<ReportingArticle>();
     internal DbSet<Assignment> Assignments => Set<Assignment>();
+    internal DbSet<ExpertRequest> ExpertRequests => Set<ExpertRequest>();
+    internal DbSet<ExpertInvitation> ExpertInvitations => Set<ExpertInvitation>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -29,6 +32,16 @@ public sealed class ProjectsDbContext(
         modelBuilder.ApplyConfiguration(new ProjectConfiguration());
         modelBuilder.ApplyConfiguration(new ReportingArticleConfiguration());
         modelBuilder.ApplyConfiguration(new AssignmentConfiguration());
+        modelBuilder.ApplyConfiguration(new ExpertRequestConfiguration());
+        modelBuilder.ApplyConfiguration(new ExpertInvitationConfiguration());
+        modelBuilder.ApplyConfiguration(new ExpertInterestConfiguration());
+        modelBuilder
+            .Entity<ExpertInterest>()
+            .HasTenantOwnership(
+                response => response.OrganizationId,
+                () => OrganizationId,
+                "OrganizationScope"
+            );
         modelBuilder
             .Entity<CustomerAccountRecord>()
             .HasTenantOwnership(
@@ -54,6 +67,21 @@ public sealed class ProjectsDbContext(
             .Entity<Assignment>()
             .HasTenantOwnership(
                 assignment => assignment.OrganizationId,
+                () => OrganizationId,
+                "OrganizationScope"
+            );
+
+        modelBuilder
+            .Entity<ExpertRequest>()
+            .HasTenantOwnership(
+                item => item.OrganizationId,
+                () => OrganizationId,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<ExpertInvitation>()
+            .HasTenantOwnership(
+                invite => invite.OrganizationId,
                 () => OrganizationId,
                 "OrganizationScope"
             );

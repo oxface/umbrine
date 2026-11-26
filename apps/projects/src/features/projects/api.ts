@@ -14,6 +14,19 @@ export type CreateProject = Schemas['CreateProject'];
 export type CreateProjectAssignment = Schemas['CreateProjectAssignment'];
 
 export const projectsApi = {
+  manager: (organizationSlug: string, projectId: string) =>
+    client.GET('/api/organizations/{organizationSlug}/projects/{projectId}/manager', {
+      params: { path: { organizationSlug, projectId } },
+    }),
+  configureManager: (
+    organizationSlug: string,
+    projectId: string,
+    body: Schemas['ConfigureProjectManager'],
+  ) =>
+    client.PUT('/api/organizations/{organizationSlug}/projects/{projectId}/manager', {
+      params: { path: { organizationSlug, projectId } },
+      body,
+    }),
   overtimeApprover: (organizationSlug: string, projectId: string) =>
     client.GET('/api/organizations/{organizationSlug}/projects/{projectId}/overtime-approver', {
       params: { path: { organizationSlug, projectId } },

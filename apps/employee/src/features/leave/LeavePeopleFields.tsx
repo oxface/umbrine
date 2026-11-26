@@ -2,7 +2,7 @@ import { XIcon } from 'lucide-react';
 import { useTranslation } from '@umbrine/i18n';
 import { Button } from '@umbrine/ui/components/button';
 import { FieldSelect } from '@umbrine/ui/components/field-select';
-import type { AbsenceRequestOptions } from './api';
+import type { AbsenceRequestOptions, LeaveApproverSuggestion } from './api';
 
 export function personOptions(people: AbsenceRequestOptions['coverers']) {
   return people.map(({ userId, displayName }) => ({ value: userId, label: displayName }));
@@ -10,6 +10,8 @@ export function personOptions(people: AbsenceRequestOptions['coverers']) {
 
 export function LeavePeopleFields({
   options,
+  suggestions,
+  suggestionsUnavailable,
   approverUserIds,
   coveringUserId,
   onApproversChange,
@@ -17,6 +19,8 @@ export function LeavePeopleFields({
   disabled,
 }: {
   options: AbsenceRequestOptions;
+  suggestions: LeaveApproverSuggestion[];
+  suggestionsUnavailable: boolean;
   approverUserIds: string[];
   coveringUserId: string;
   onApproversChange: (ids: string[]) => void;
@@ -25,6 +29,9 @@ export function LeavePeopleFields({
 }) {
   const { t } = useTranslation('leave');
   const available = options.approvers.filter(({ userId }) => !approverUserIds.includes(userId));
+  const suggested = suggestions.filter(({ userId }) =>
+    available.some((person) => person.userId === userId),
+  );
   const names = new Map(options.approvers.map(({ userId, displayName }) => [userId, displayName]));
 
   return (
@@ -57,6 +64,41 @@ export function LeavePeopleFields({
               );
             })}
           </ul>
+        )}
+        {suggested.length > 0 && (
+          <section
+            aria-label={t(($) => $.suggestedApprovers)}
+            className="grid gap-2 rounded-lg border border-border p-3"
+          >
+            <h3 className="m-0 text-sm font-medium">{t(($) => $.suggestedApprovers)}</h3>
+            <ul className="m-0 grid list-none gap-2 p-0">
+              {suggested.map((person) => (
+                <li
+                  key={person.userId}
+                  className="flex flex-wrap items-center justify-between gap-2"
+                >
+                  <div className="min-w-0">
+                    <p className="m-0 wrap-break-word text-sm font-medium">{person.displayName}</p>
+                    <p className="m-0 wrap-break-word text-xs text-muted-foreground">
+                      {person.projectNames.join(', ')}
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={disabled}
+                    onClick={() => onApproversChange([...approverUserIds, person.userId])}
+                  >
+                    {t(($) => $.addSuggestedApprover, { name: person.displayName })}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {suggestionsUnavailable && (
+          <p className="m-0 text-sm text-muted-foreground">{t(($) => $.suggestionsUnavailable)}</p>
         )}
         {options.approvers.length === 0 ? (
           <p className="m-0 text-sm text-muted-foreground">{t(($) => $.noApprovers)}</p>

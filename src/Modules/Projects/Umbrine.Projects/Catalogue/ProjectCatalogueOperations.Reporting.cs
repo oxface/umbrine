@@ -55,7 +55,7 @@ internal sealed partial class ProjectCatalogueOperations
     {
         await EnsureCanManageCatalogueAsync(cancellationToken);
 
-        return (await ListEligibleReviewersAsync(cancellationToken))
+        return (await ListActiveLinkedPeopleAsync(cancellationToken))
             .Select(person => new ProjectAssignmentCandidate(
                 person.Id,
                 person.DisplayName,
@@ -100,7 +100,7 @@ internal sealed partial class ProjectCatalogueOperations
         var requestedPeople = next.ConfiguredPersonIds();
         if (requestedPeople.Count != 0)
         {
-            var eligible = (await ListEligibleReviewersAsync(cancellationToken))
+            var eligible = (await ListActiveLinkedPeopleAsync(cancellationToken))
                 .Select(person => person.Id)
                 .ToHashSet();
             if (!requestedPeople.All(eligible.Contains))
@@ -135,7 +135,7 @@ internal sealed partial class ProjectCatalogueOperations
         return next;
     }
 
-    private async Task<PersonnelDirectoryEntry[]> ListEligibleReviewersAsync(
+    private async Task<PersonnelDirectoryEntry[]> ListActiveLinkedPeopleAsync(
         CancellationToken cancellationToken
     ) =>
         (await personnel.ListAsync(cancellationToken))

@@ -4,6 +4,7 @@ public static class ProjectPermissions
 {
     public const string ManageCatalogue = "projects.catalogue.manage";
     public const string ManageAssignments = "projects.assignments.manage";
+    public const string ManageExpertRequests = "projects.expert-requests.manage";
 }
 
 public sealed record CustomerAccount(Guid Id, string Name);
@@ -49,6 +50,10 @@ public sealed record ConfigureProjectTimeReportReviewer(
     Guid? SubstitutePersonId = null,
     Guid? ExpectedSubstitutePersonId = null
 );
+
+public sealed record ProjectManager(Guid? PersonId);
+
+public sealed record ConfigureProjectManager(Guid? PersonId, Guid? ExpectedPersonId);
 
 public sealed record ProjectAssignmentCandidate(Guid Id, string DisplayName, string Slug);
 
@@ -133,6 +138,16 @@ public interface IProjectCatalogue
         CancellationToken cancellationToken
     );
 
+    /// <summary>Reads the project's current manager for catalogue managers.</summary>
+    Task<ProjectManager> GetManagerAsync(Guid projectId, CancellationToken cancellationToken);
+
+    /// <summary>Updates the project manager without granting access or leave approval authority.</summary>
+    Task<ProjectManager> ConfigureManagerAsync(
+        Guid projectId,
+        ConfigureProjectManager request,
+        CancellationToken cancellationToken
+    );
+
     /// <summary>Lists applied Personnel identities linked to active organization members for catalogue managers.</summary>
     Task<IReadOnlyList<ProjectAssignmentCandidate>> ListReviewerCandidatesAsync(
         CancellationToken cancellationToken
@@ -214,6 +229,8 @@ public sealed class ProjectConflictException() : Exception("Assignment has alrea
 public sealed class ProjectNameConflictException() : Exception("Project name has changed.");
 
 public sealed class ProjectArticleConflictException() : Exception("Reporting articles changed.");
+
+public sealed class ProjectManagerConflictException() : Exception("Project manager changed.");
 
 public sealed class ProjectReviewerConflictException()
     : Exception("Time-report reviewers changed.");

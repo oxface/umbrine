@@ -28,6 +28,7 @@ export function ProjectCollection<T extends { id: string }>({
   command,
   recordLabel,
   recordLink,
+  initialSorting,
 }: {
   columns: ProjectColumn<T>[];
   rows: T[];
@@ -36,13 +37,16 @@ export function ProjectCollection<T extends { id: string }>({
   empty: string;
   command?: ReactNode;
   recordLabel: (record: T) => string;
+  initialSorting?: SortingState;
   recordLink?: (record: T) => ReactElement<AnchorHTMLAttributes<HTMLAnchorElement>>;
 }) {
   const { t } = useTranslation('projects');
   const { t: common } = useTranslation('common');
   const locale = useLocale();
   const [search, setSearch] = useState('');
-  const [sorting, setSorting] = useState<SortingState>([{ id: 'name', desc: false }]);
+  const [sorting, setSorting] = useState<SortingState>(
+    initialSorting ?? [{ id: 'name', desc: false }],
+  );
   const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 10 });
 
   const term = search.trim().toLocaleLowerCase(locale);
@@ -94,7 +98,7 @@ export function ProjectCollection<T extends { id: string }>({
           />
           {command}
         </CollectionToolbar>
-        {matching.length > 1 && (
+        {matching.length > 1 && sortOptions.length > 0 && (
           <FieldSelect
             className="sm:hidden"
             label={t(($) => $.sort)}

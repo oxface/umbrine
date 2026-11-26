@@ -10,10 +10,10 @@ export function HelpView({ articleId }: { articleId?: string } = {}) {
     'getting-started': t(($) => $['help.group.getting-started']),
     organization: t(($) => $['help.group.organization']),
     personnel: t(($) => $['help.group.personnel']),
+    projects: t(($) => $['help.group.projects']),
     growth: t(($) => $['help.group.growth']),
     hiring: t(($) => $['help.group.hiring']),
     employee: t(($) => $['help.group.employee']),
-    projects: t(($) => $['help.group.projects']),
     'time-reporting': t(($) => $['help.group.time-reporting']),
   };
   return (

@@ -43,7 +43,16 @@ Personnel is the HR/people-management application and includes restricted HR adm
 
 The Personnel application may display permitted project participation and Growth history, but the Projects and Growth modules retain authoritative ownership. Personnel presents their permitted results without becoming their authoritative writer. [Module contracts](../architecture/03-structure-and-stack.md#modules-contracts-and-hosts) define technical access boundaries. Management views must preserve both person/resource access and any narrower field/document restrictions in backend results, including lists and exports.
 
-The [technology knowledge and experience direction](../growth/02-development.md#technology-knowledge-and-experience) describes reusable professional-profile content for reviews and future employee-curated CVs. Its detailed design, including maintenance, visibility and ownership, is deferred; presentation in a people-management view does not select its authoritative writer.
+### Technology experience
+
+Personnel owns each person's technology experience. Employees with a linked profile can add,
+edit or remove their own entries from the Employee portal. Each entry describes one activity,
+its technologies, optional deployment context and provider, and the date it was last used.
+Coordinators with [expert discovery access](../projects/02-behavior.md#subject-matter-expert-engagement)
+can see matching entries as self-reported experience. Removing an entry withdraws it from
+discovery. Growth continues to own the outcomes of formal skill assessment and experience approval.
+Broader [professional-profile and CV uses](../growth/02-development.md#technology-knowledge-and-experience)
+retain their deferred scope.
 
 ## HR responsibility
 

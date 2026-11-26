@@ -64,7 +64,7 @@ All five journeys below are required for the first deployed release. This confir
 | [Organization and access](organization/index.md) | Support self-registration and self-service organization creation, invite/admit members, configure capabilities, grant scoped business responsibilities and maintain [organizational-unit/location definitions](organization/02-behavior.md#organization-structure). |
 | [People and structure](personnel/02-people-and-relationships.md) | Maintain Personnel records, trusted account links, company positions, unit affiliations/reporting lines and responsible HR. |
 | [Onboarding and offboarding](personnel/02-onboarding-and-offboarding.md) | Prepare and run tailored checklists, track activity results and handovers, coordinate access changes, and close or cancel the process with history. |
-| [Projects and customer accounts](projects/index.md) | Maintain accounts, projects, teams and dated participation; handle assignment requests and project/account endings. |
+| [Projects and customer accounts](projects/index.md) | Maintain accounts, projects, teams and dated participation. Handle assignment requests and project/account endings. [Find and engage subject-matter experts](projects/02-behavior.md#subject-matter-expert-engagement) for specific work. |
 | [Absence](personnel/02-absence.md) | Request/coordinate planned leave, record sickness and maintain permitted absence changes and availability. |
 
 ## Agreed additional workflows

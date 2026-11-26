@@ -26,6 +26,7 @@ internal sealed class ProjectConfiguration : IEntityTypeConfiguration<ProjectDef
         builder.Property(project => project.OwnershipVersion).IsConcurrencyToken();
         builder.HasIndex(project => new { project.OrganizationId, project.OwningDepartmentId });
         builder.Property(project => project.TimeReportReviewerPersonId).IsConcurrencyToken();
+        builder.Property(project => project.ManagerPersonId).IsConcurrencyToken();
         builder.Property(project => project.OvertimeApproverPersonId).IsConcurrencyToken();
         builder.HasIndex(project => new
         {

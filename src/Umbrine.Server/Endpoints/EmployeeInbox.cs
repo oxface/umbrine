@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 using Umbrine.Contracts;
 using Umbrine.Growth.Contracts;
 using Umbrine.Personnel.Contracts;
+using Umbrine.Projects.Contracts;
 
 namespace Umbrine.Server.Endpoints;
 
@@ -16,9 +17,12 @@ internal enum EmployeeInboxAction
     RespondToLeaveCoverage = 6,
     CompleteOnboardingActivity = 7,
     CompleteOffboardingActivity = 8,
+    AnswerExpertRequest = 9,
 }
 
 internal sealed record LeaveInboxSummary(DateOnly StartOn, DateOnly? EndOn);
+
+internal sealed record ExpertInboxSummary(DateOnly StartsOn, DateOnly EndsOn);
 
 internal sealed record EmployeeInboxItem(
     Guid Id,
@@ -29,7 +33,8 @@ internal sealed record EmployeeInboxItem(
     AssessmentInboxSummary? Assessment,
     LeaveInboxSummary? Leave,
     ChecklistInboxItem? Onboarding = null,
-    ChecklistInboxItem? Offboarding = null
+    ChecklistInboxItem? Offboarding = null,
+    ExpertInboxSummary? Expert = null
 );
 
 internal static class EmployeeInbox
@@ -40,6 +45,7 @@ internal static class EmployeeInbox
         ILeaveInbox leave,
         IOnboardingInbox onboarding,
         IOffboardingInbox offboarding,
+        IExpertInvitations experts,
         CancellationToken cancellationToken
     )
     {
@@ -47,17 +53,19 @@ internal static class EmployeeInbox
         var leaves = await leave.ListAsync(cancellationToken);
         var activities = await onboarding.ListAsync(cancellationToken);
         var departures = await offboarding.ListAsync(cancellationToken);
-        var personnelCount = leaves.Count + activities.Count + departures.Count;
+        var invitations = await experts.ListPendingAsync(cancellationToken);
+        var precedingCount = leaves.Count + activities.Count + departures.Count + invitations.Count;
         var items = leaves
             .Select(ProjectLeave)
             .Concat(activities.Select(ProjectOnboarding))
             .Concat(departures.Select(ProjectOffboarding))
+            .Concat(invitations.Select(ProjectExpert))
             .Skip(offset)
             .Take(page.PageSize)
             .ToList();
 
-        // Growth keeps its own ordering after the Personnel tasks.
-        var growthOffset = Math.Max(0, offset - personnelCount);
+        // Growth keeps its own ordering after the other tasks.
+        var growthOffset = Math.Max(0, offset - precedingCount);
         var growthPageIndex = growthOffset / page.PageSize;
         var growthSkip = growthOffset % page.PageSize;
         var current = await growth.ListAsync(
@@ -82,7 +90,7 @@ internal static class EmployeeInbox
             items.AddRange(next.Items.Take(page.PageSize - items.Count).Select(ProjectGrowth));
         }
 
-        return new(items, page.PageIndex, page.PageSize, personnelCount + current.TotalCount);
+        return new(items, page.PageIndex, page.PageSize, precedingCount + current.TotalCount);
     }
 
     private static EmployeeInboxItem ProjectLeave(LeaveInboxItem item) =>
@@ -95,7 +103,20 @@ internal static class EmployeeInbox
             item.PersonName,
             null,
             null,
-            new(item.StartOn, item.EndOn)
+            new(item.StartOn, item.EndOn),
+            null
+        );
+
+    private static EmployeeInboxItem ProjectExpert(ExpertInboxItem item) =>
+        new(
+            item.Id,
+            EmployeeInboxAction.AnswerExpertRequest,
+            item.Title,
+            item.RequestedBy,
+            null,
+            null,
+            null,
+            Expert: new(item.StartsOn, item.EndsOn)
         );
 
     private static EmployeeInboxItem ProjectOnboarding(ChecklistInboxItem item) =>
@@ -137,6 +158,7 @@ internal static class EmployeeInbox
             item.DisplayName,
             item.ObjectiveSlug,
             item.Assessment,
+            null,
             null
         );
 }

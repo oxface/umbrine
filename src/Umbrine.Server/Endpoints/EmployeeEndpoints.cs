@@ -1,6 +1,7 @@
 using Umbrine.Contracts;
 using Umbrine.Growth.Contracts;
 using Umbrine.Personnel.Contracts;
+using Umbrine.Projects.Contracts;
 
 namespace Umbrine.Server.Endpoints;
 
@@ -8,6 +9,7 @@ internal static class EmployeeEndpoints
 {
     internal static void Map(RouteGroupBuilder organization)
     {
+        EmployeeTechnologyEndpoints.Map(organization);
         organization
             .MapGet(
                 "/employee/inbox",
@@ -19,6 +21,7 @@ internal static class EmployeeEndpoints
                     ILeaveInbox leave,
                     IOnboardingInbox onboarding,
                     IOffboardingInbox offboarding,
+                    IExpertInvitations experts,
                     CancellationToken cancellationToken
                 ) =>
                     EmployeeInbox.ListAsync(
@@ -27,6 +30,7 @@ internal static class EmployeeEndpoints
                         leave,
                         onboarding,
                         offboarding,
+                        experts,
                         cancellationToken
                     )
             )

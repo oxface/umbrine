@@ -20,7 +20,13 @@ Projects, customer accounts, dated assignments and reporting articles use the sh
 collections. Search by name, use the sort picker on mobile, and page through results. Primary
 creation commands sit beside search.
 
-A catalogue manager can rename the project from General. The Time reporting tab contains
+A catalogue manager can rename the project and designate or clear its optional **Project manager**
+from General. The manager needs an applied Personnel profile linked to an active member.
+[Employee Leave](../personnel/02-absence.md) uses this designation to suggest eligible approvers
+to people whose project assignment overlaps the leave dates. The designation is separate from
+the time-report reviewer and grants no access or approval permissions.
+
+The Time reporting tab contains
 reviewer designation and the project's reporting articles. A catalogue manager can choose a
 primary reviewer and an optional substitute. Both need distinct applied Personnel profiles linked
 to active organization members. Changes apply to existing and future submissions. Catalogue
@@ -40,7 +46,7 @@ owns entry submission, review decisions, and history.
 ## Permissions and source contracts
 
 `projects.catalogue.manage` authorizes account and project creation, name and article editing,
-reviewer designation, and department ownership transfers. `projects.assignments.manage` authorizes reading participation history,
+manager and reviewer designation, and department ownership transfers. `projects.assignments.manage` authorizes reading participation history,
 choosing applied Personnel profiles, creating assignments, and recording an inclusive end date.
 Either grant allows reading the catalogue. The Personnel pickers use profile addresses to
 distinguish people with the same display name. An applied profile can precede an application

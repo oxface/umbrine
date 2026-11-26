@@ -14,6 +14,7 @@ import { ProjectAssignments } from './ProjectAssignments';
 import { ProjectReviewer } from './ProjectReviewer';
 import { ProjectOvertimeApprover } from './ProjectOvertimeApprover';
 import { DepartmentOwnershipPanel } from './DepartmentOwnershipPanel';
+import { ProjectManager } from './ProjectManager';
 import { ProjectNameEditor } from './ProjectNameEditor';
 import { useProjectCatalogue } from './useProjectCatalogue';
 
@@ -97,6 +98,9 @@ export function ProjectView({
                     id={project.id}
                     canManage={canManageCatalogue}
                   />
+                  {canManageCatalogue && (
+                    <ProjectManager organizationSlug={organizationSlug} projectId={project.id} />
+                  )}
                 </div>
               ),
             },

@@ -3,7 +3,8 @@ import { ApiError } from '@umbrine/api-client';
 import { useLocale, useTranslation } from '@umbrine/i18n';
 import { Button, buttonVariants } from '@umbrine/ui/components/button';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
-import { confirmExternalChecklistActivity, type InboxItem } from './api';
+import { confirmExternalChecklistActivity } from './api';
+import type { ChecklistInboxItem } from './inbox-item';
 
 const personnelOrigin = (import.meta.env.VITE_PERSONNEL_ORIGIN as string | undefined)?.replace(
   /\/+$/,
@@ -18,8 +19,8 @@ export function InboxChecklistTask({
   refreshInbox,
 }: {
   organizationSlug: string;
-  item: NonNullable<InboxItem['onboarding']>;
-  process: 'onboarding' | 'offboarding';
+  item: ChecklistInboxItem['checklist'];
+  process: ChecklistInboxItem['process'];
   onResolved: () => Promise<void>;
   refreshInbox: () => Promise<unknown>;
 }) {

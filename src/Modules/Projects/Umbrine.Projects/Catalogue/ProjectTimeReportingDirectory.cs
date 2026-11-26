@@ -37,7 +37,8 @@ internal sealed class ProjectTimeReportingDirectory(ProjectsDbContext db)
         CancellationToken cancellationToken
     )
     {
-        var assignments = await EligibleAssignments(personId, startsOn, endsOn)
+        var assignments = await ProjectQueries
+            .AssignmentsOverlapping(db, personId, startsOn, endsOn)
             .Select(assignment => new
             {
                 assignment.ProjectId,
@@ -201,20 +202,10 @@ internal sealed class ProjectTimeReportingDirectory(ProjectsDbContext db)
 
     private IQueryable<ProjectDefinition> EligibleProjects(Guid personId, DateOnly workDate)
     {
-        var eligibleIds = EligibleAssignments(personId, workDate, workDate)
+        var eligibleIds = ProjectQueries
+            .AssignmentsOverlapping(db, personId, workDate, workDate)
             .Select(assignment => assignment.ProjectId);
 
         return db.Projects.Where(project => eligibleIds.Contains(project.Id));
     }
-
-    private IQueryable<Assignment> EligibleAssignments(
-        Guid personId,
-        DateOnly startsOn,
-        DateOnly endsOn
-    ) =>
-        db.Assignments.Where(assignment =>
-            assignment.PersonId == personId
-            && assignment.Period.StartsOn <= endsOn
-            && (assignment.Period.EndsOn == null || assignment.Period.EndsOn >= startsOn)
-        );
 }

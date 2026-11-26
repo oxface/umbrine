@@ -37,6 +37,7 @@ public static class PersonnelDatabaseSetup
             GRANT SELECT, INSERT, UPDATE ON personnel.onboarding_presets, personnel.onboarding_cases TO umbrine_customer;
             GRANT SELECT, INSERT, UPDATE, DELETE ON personnel.onboarding_activities TO umbrine_customer;
             GRANT SELECT, INSERT, UPDATE ON personnel.checklist_draft_conversations TO umbrine_customer;
+            GRANT SELECT, INSERT, UPDATE ON personnel.technology_experience TO umbrine_customer;
             GRANT SELECT, INSERT ON personnel.history TO umbrine_customer;
             """,
             connection

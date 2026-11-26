@@ -5,6 +5,7 @@ using Umbrine.Growth.AssessmentHistory;
 using Umbrine.Growth.Auditing;
 using Umbrine.Growth.Contracts;
 using Umbrine.Growth.Experience;
+using Umbrine.Growth.Expertise;
 using Umbrine.Growth.Framework;
 using Umbrine.Growth.Mentoring;
 using Umbrine.Growth.ObjectiveAssistance;
@@ -71,6 +72,7 @@ public static class GrowthRegistration
         services.AddScoped<ISupportingPerformanceReviews>(provider =>
             provider.GetRequiredService<PerformanceReviews.PerformanceReviews>()
         );
+        services.AddScoped<IProfessionalExpertiseDirectory, ProfessionalExpertiseDirectory>();
         services.AddScoped<IConfirmedSkillLevels>(provider =>
             provider.GetRequiredService<PerformanceReviews.PerformanceReviews>()
         );

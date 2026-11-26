@@ -83,14 +83,33 @@ public sealed record AbsenceDetail(
         IReadOnlyList<LeaveApprovalDecision>? ApprovalDecisions = null
 );
 
+public sealed record UnavailablePeriod(DateOnly StartsOn, DateOnly EndsOn, decimal? Hours);
+
+public sealed record PersonUnavailability(Guid PersonId, IReadOnlyList<UnavailablePeriod> Periods);
+
 /// <summary>Records dated leave and sickness in the admitted organization. Both period dates are inclusive.</summary>
 public interface IPersonnelAbsences
 {
+    /// <summary>Lists visible confirmed or reported unavailability without reasons or record details.</summary>
+    Task<IReadOnlyList<PersonUnavailability>> ListUnavailabilityAsync(
+        Guid[] personIds,
+        DateOnly startsOn,
+        DateOnly endsOn,
+        CancellationToken cancellationToken
+    );
+
     /// <summary>Lists the caller's absences and their pending approval and coverage actions.</summary>
     Task<LeaveWorkspace> GetWorkspaceAsync(CancellationToken cancellationToken);
 
     /// <summary>Lists eligible approvers and covering colleagues for the caller's linked profile.</summary>
     Task<LeaveRequestOptions> GetRequestOptionsAsync(CancellationToken cancellationToken);
+
+    /// <summary>Suggests eligible managers from the caller's assignments overlapping the requested dates.</summary>
+    Task<IReadOnlyList<LeaveApproverSuggestion>> ListApproverSuggestionsAsync(
+        DateOnly startOn,
+        DateOnly endOn,
+        CancellationToken cancellationToken
+    );
 
     /// <summary>Lists records for the linked person or their authorized coordinating HR.</summary>
     Task<IReadOnlyList<AbsenceDetail>> ListAsync(

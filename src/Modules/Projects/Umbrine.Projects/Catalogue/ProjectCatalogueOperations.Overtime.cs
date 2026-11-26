@@ -29,7 +29,7 @@ internal sealed partial class ProjectCatalogueOperations
         var prior = project.OvertimeApproverPersonId;
         if (
             request.PersonId is { } personId
-            && !(await ListEligibleReviewersAsync(cancellationToken)).Any(person =>
+            && !(await ListActiveLinkedPeopleAsync(cancellationToken)).Any(person =>
                 person.Id == personId
             )
         )

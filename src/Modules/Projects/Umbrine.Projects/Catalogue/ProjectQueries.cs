@@ -1,10 +1,24 @@
 using Microsoft.EntityFrameworkCore;
+using Umbrine.Projects.Assignments;
 using Umbrine.Projects.Contracts;
+using Umbrine.Projects.Persistence;
 
 namespace Umbrine.Projects.Catalogue;
 
 internal static class ProjectQueries
 {
+    internal static IQueryable<Assignment> AssignmentsOverlapping(
+        ProjectsDbContext db,
+        Guid personId,
+        DateOnly startsOn,
+        DateOnly endsOn
+    ) =>
+        db.Assignments.Where(assignment =>
+            assignment.PersonId == personId
+            && assignment.Period.StartsOn <= endsOn
+            && (assignment.Period.EndsOn == null || assignment.Period.EndsOn >= startsOn)
+        );
+
     internal static async Task<Project[]> LoadAsync(
         IQueryable<ProjectDefinition> projects,
         CancellationToken cancellationToken
