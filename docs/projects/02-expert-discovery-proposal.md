@@ -51,8 +51,9 @@ The [Personnel professional profile](../personnel/02-people-and-relationships.md
 owns person-specific technology entries. Employees maintain their own entries through the Employee
 portal. Projects shows a person's recorded activity, recency and source when the technology
 matches. Growth continues to supply approved experience and confirmed proficiency. Use one
-technology entry for Kubernetes and the `k8s` alias. Suggestions for missing terms and typo
-tolerance remain follow-up work.
+technology entry for Kubernetes and the `k8s` alias. Expert search suggests close spellings from
+discoverable employee technology records. The coordinator chooses a suggestion to update the
+request criteria and rerun matching.
 
 ### Candidate search from a request
 

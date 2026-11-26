@@ -14,6 +14,8 @@ public sealed record ExpertCriteria(
     string? PreferredProvider
 );
 
+public sealed record ExpertTechnologySuggestion(string EnteredTerm, string SuggestedTerm);
+
 public sealed record ExpertExperienceMatch(
     string[] Technologies,
     string? DeploymentContext,
@@ -135,6 +137,12 @@ public interface IExpertRequests
     /// <summary>Ranks relevant profiles by experience covering the requested combination.</summary>
     Task<IReadOnlyList<ExpertCandidate>> MatchCandidatesAsync(
         ExpertCriteria request,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Suggests close spellings from discoverable technology experience.</summary>
+    Task<IReadOnlyList<ExpertTechnologySuggestion>> SuggestTechnologiesAsync(
+        string[] technologies,
         CancellationToken cancellationToken
     );
 

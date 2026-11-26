@@ -1,5 +1,7 @@
 export default {
   heading: 'Projects',
+  expertTechnologySuggestions: 'Technology spelling suggestions',
+  expertUseSuggestedTechnology: 'Use {{suggestedTerm}} for {{enteredTerm}}',
   expertDelivery: 'How will people join?',
   expertDirectDelivery: 'Direct invitations',
   expertSelectedDelivery: 'Publish to selected employees',

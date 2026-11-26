@@ -427,16 +427,57 @@ test('a coordinator finds a confirmed expert, receives an Inbox acceptance and a
     await expect(candidate.getByText(skillName, { exact: true })).toBeVisible();
     await expect(candidate.getByText(/Approved review.*Advanced/)).toBeVisible();
     await lookup.click();
-    await coordinator
-      .getByLabel('Technologies (comma-separated)', { exact: true })
-      .fill('k8s, Kubernetes');
-    await coordinator
-      .getByLabel('Required deployment context (optional)', { exact: true })
-      .fill('bare metal');
-    await coordinator.getByLabel('Preferred provider (optional)', { exact: true }).fill('Hetzner');
-    await coordinator.getByRole('button', { name: 'Match profiles', exact: true }).click();
+    const technologyTerms = coordinator.getByLabel('Technologies (comma-separated)', {
+      exact: true,
+    });
+    const deployment = coordinator.getByLabel('Required deployment context (optional)', {
+      exact: true,
+    });
+    const provider = coordinator.getByLabel('Preferred provider (optional)', { exact: true });
+    const matchProfiles = coordinator.getByRole('button', { name: 'Match profiles', exact: true });
+    const suggestions = coordinator.getByRole('group', {
+      name: 'Technology spelling suggestions',
+      exact: true,
+    });
+    await technologyTerms.fill('Kubernets');
+    await deployment.fill('bare metal');
+    await provider.fill('Hetzner');
+    await matchProfiles.click();
+    const correction = suggestions.getByRole('button', {
+      name: 'Use Kubernetes for Kubernets',
+      exact: true,
+    });
+    await expect(correction).toBeVisible();
+    await expect(
+      coordinator.getByText('No experts match this search.', { exact: true }),
+    ).toBeVisible();
+    await coordinator.screenshot({
+      path: testInfo.outputPath('expert-technology-suggestion.png'),
+      fullPage: true,
+      animations: 'disabled',
+    });
+    await correction.click();
+    await expect(technologyTerms).toHaveValue('Kubernetes');
+    await expect(deployment).toHaveValue('bare metal');
+    await expect(provider).toHaveValue('Hetzner');
+    await expect(candidate.getByText('Meets requirements', { exact: true })).toBeVisible();
+
+    const suggestionApi = `${api}/projects/expert-requests/technology-suggestions`;
+    const spelling = await body<Schema['ExpertTechnologySuggestion'][]>(
+      await coordinator.request.get(suggestionApi, {
+        params: { technologies: 'Kuberentes,Confluence' },
+      }),
+    );
+    expect(spelling).toEqual([{ enteredTerm: 'Kuberentes', suggestedTerm: 'Kubernetes' }]);
+    expect(
+      (await other.request.get(suggestionApi, { params: { technologies: 'Kubernets' } })).status(),
+    ).toBe(403);
+
+    await technologyTerms.fill('k8s, Kubernetes');
+    await matchProfiles.click();
     const rankedRows = matches.locator('tbody').getByRole('row');
     await expect(rankedRows).toHaveCount(2);
+    await expect(suggestions).toHaveCount(0);
     await expect(rankedRows.nth(0)).toContainText('Riley Chen');
     await expect(rankedRows.nth(1)).toContainText('Alex Morgan');
     await expect(candidate.getByText(activity, { exact: true })).toBeVisible();

@@ -44,6 +44,17 @@ export function useExpertCandidates(organizationSlug: string, search: CandidateS
   });
 }
 
+export function useExpertTechnologySuggestions(organizationSlug: string, technologies: string[]) {
+  const key = useExpertRequestsKey(organizationSlug);
+  return useQuery({
+    queryKey: ['expert-technology-suggestions', ...key.slice(1), technologies],
+    queryFn: () => expertsApi.technologySuggestions(organizationSlug, technologies),
+    enabled: technologies.length > 0,
+    retry: false,
+    meta: inlineErrors,
+  });
+}
+
 export function useExpertRequestMutation<TInput, TResult>(
   organizationSlug: string,
   mutationFn: (input: TInput) => Promise<TResult>,

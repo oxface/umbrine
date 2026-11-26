@@ -90,6 +90,19 @@ internal sealed class TechnologyExperienceService(
             .ToArray();
     }
 
+    public async Task<IReadOnlyList<string>> ListLabelsAsync(
+        Guid[] personIds,
+        CancellationToken cancellationToken
+    )
+    {
+        var labels = await Active
+            .AsNoTracking()
+            .Where(entry => personIds.Contains(entry.PersonId))
+            .Select(entry => entry.Technologies)
+            .ToArrayAsync(cancellationToken);
+        return labels.SelectMany(group => group).Distinct(StringComparer.Ordinal).ToArray();
+    }
+
     private async Task<TechnologyExperienceEntry> GetOwnedAsync(
         Guid id,
         CancellationToken cancellationToken

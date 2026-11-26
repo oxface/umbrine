@@ -55,6 +55,12 @@ public interface ITechnologyExperienceDirectory
         string[] technologyKeys,
         CancellationToken cancellationToken
     );
+
+    /// <summary>Lists technology labels on active experience for the admitted people.</summary>
+    Task<IReadOnlyList<string>> ListLabelsAsync(
+        Guid[] personIds,
+        CancellationToken cancellationToken
+    );
 }
 
 /// <summary>Canonicalizes technology vocabulary shared by profile entries and project requests.</summary>

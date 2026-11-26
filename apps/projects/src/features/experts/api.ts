@@ -36,6 +36,16 @@ export const expertsApi = {
         },
       },
     }),
+  technologySuggestions: (organizationSlug: string, technologies: string[]) =>
+    client.GET(
+      '/api/organizations/{organizationSlug}/projects/expert-requests/technology-suggestions',
+      {
+        params: {
+          ...parameters(organizationSlug),
+          query: { technologies: technologies.join(',') },
+        },
+      },
+    ),
   send: (organizationSlug: string, body: SendExpertRequest) =>
     client.POST('/api/organizations/{organizationSlug}/projects/expert-requests', {
       params: parameters(organizationSlug),

@@ -32,20 +32,29 @@ internal static partial class ProjectsEndpoints
                     CancellationToken cancellationToken
                 ) =>
                     service.MatchCandidatesAsync(
-                        new(
-                            technologies.Split(
-                                ',',
-                                StringSplitOptions.TrimEntries
-                                    | StringSplitOptions.RemoveEmptyEntries
-                            ),
-                            deploymentContext,
-                            preferredProvider
-                        ),
+                        new(ParseTechnologies(technologies), deploymentContext, preferredProvider),
                         cancellationToken
                     )
             )
             .WithName("MatchExpertCandidates")
             .ProducesProblem(422);
+        reads
+            .MapGet(
+                "/technology-suggestions",
+                (
+                    string organizationSlug,
+                    string technologies,
+                    IExpertRequests service,
+                    CancellationToken cancellationToken
+                ) =>
+                    service.SuggestTechnologiesAsync(
+                        ParseTechnologies(technologies),
+                        cancellationToken
+                    )
+            )
+            .WithName("SuggestExpertTechnologies")
+            .ProducesProblem(422);
+
         reads
             .MapGet(
                 "",
@@ -131,4 +140,10 @@ internal static partial class ProjectsEndpoints
             )
             .WithName("AnswerExpertInvitation");
     }
+
+    private static string[] ParseTechnologies(string technologies) =>
+        technologies.Split(
+            ',',
+            StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries
+        );
 }

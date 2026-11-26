@@ -26,7 +26,8 @@ finish selecting. Use **Create project assignment** when a participant needs to 
 In **Employee → Technology experience**, add an entry for work you have done. Keep the technologies,
 deployment context and provider together on the same entry when they describe the same work.
 Add what you did and when you last used the technology. Coordinators see the entry as
-self-reported when it matches their search. Kubernetes and k8s match the same technology.
+self-reported when it matches their search. Kubernetes and k8s match the same technology. If a
+search offers a spelling suggestion, selecting it updates the criteria and searches again.
 
 Skill matches show current levels confirmed in an approved Growth performance review and any
 approved months of experience. To confirm a level, choose **Confirm assessed level** for the skill

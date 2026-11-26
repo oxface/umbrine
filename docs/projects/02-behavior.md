@@ -66,7 +66,9 @@ grant. Growth retains the underlying review, comments, evidence and unconfirmed 
 A request can record technologies, a required deployment context and a preferred provider.
 **Match profiles** ranks [Personnel technology experience](../personnel/02-people-and-relationships.md#technology-experience)
 that covers the criteria together above partial matches. A preference helps order comparable
-matches. Kubernetes and `k8s` resolve to one technology. Results show the matching activity,
+matches. Kubernetes and `k8s` resolve to one technology. When a technology's spelling closely
+matches a discoverable employee entry, the coordinator can choose the suggested spelling and run
+the search again. Results show the matching activity,
 last-used date and whether evidence is self-reported or from an approved Growth review.
 
 The coordinator sends a title, requested dates and description to the selected experts. They can

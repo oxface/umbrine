@@ -15,7 +15,11 @@ import { ProjectCollection, type ProjectColumn } from '../projects/ProjectCollec
 import type { ExpertCandidate } from './api';
 import { ExpertCriteriaFields, expertCriteria, type CriteriaDraft } from './ExpertCriteriaFields';
 import { ExpertMatchEvidence } from './ExpertMatchEvidence';
-import { useExpertCandidates, type CandidateSearch } from './useExpertRequests';
+import {
+  useExpertCandidates,
+  useExpertTechnologySuggestions,
+  type CandidateSearch,
+} from './useExpertRequests';
 
 type CandidateRow = ExpertCandidate & { id: string };
 
@@ -38,6 +42,11 @@ export function FindExperts({
   const [input, setInput] = useState('');
   const [search, setSearch] = useState<CandidateSearch | null>(null);
   const candidates = useExpertCandidates(organizationSlug, search);
+  const suggestions =
+    useExpertTechnologySuggestions(
+      organizationSlug,
+      search && 'criteria' in search ? search.criteria.technologies : [],
+    ).data ?? [];
   const selectedIds = new Set(selected.map((person) => person.personId));
   const peopleById = new Map(
     [...selected, ...(candidates.data ?? [])].map((person) => [
@@ -109,6 +118,39 @@ export function FindExperts({
           <SearchIcon aria-hidden="true" />
           {t(($) => $.searchExpertProfiles)}
         </Button>
+        {suggestions.length > 0 && (
+          <div
+            className="grid gap-2"
+            role="group"
+            aria-label={t(($) => $.expertTechnologySuggestions)}
+          >
+            <h4 className="m-0 text-sm font-medium">{t(($) => $.expertTechnologySuggestions)}</h4>
+            <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
+              {suggestions.map(({ enteredTerm, suggestedTerm }) => (
+                <li key={JSON.stringify([enteredTerm, suggestedTerm])}>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    disabled={disabled}
+                    onClick={() => {
+                      const corrected = {
+                        ...criteria,
+                        technologies: request.technologies
+                          .map((term) => (term === enteredTerm ? suggestedTerm : term))
+                          .join(', '),
+                      };
+                      onCriteriaChange(corrected);
+                      setSearch({ criteria: expertCriteria(corrected) });
+                    }}
+                  >
+                    {t(($) => $.expertUseSuggestedTechnology, { enteredTerm, suggestedTerm })}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </section>
       <Collapsible>
         <CollapsibleTrigger render={<Button variant="ghost" size="sm" />}>
