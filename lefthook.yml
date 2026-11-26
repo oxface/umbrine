@@ -7,3 +7,9 @@ commit-msg:
   commands:
     conventional-commit:
       run: pnpm exec commitlint --edit "{1}"
+pre-push:
+  # A script job runs even when the branch update has no file changes.
+  scripts:
+    commit-history.mjs:
+      runner: node
+      use_stdin: true
