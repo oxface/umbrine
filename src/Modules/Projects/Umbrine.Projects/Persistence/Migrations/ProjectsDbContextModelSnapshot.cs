@@ -327,6 +327,12 @@ namespace Umbrine.Projects.Persistence.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)");
 
+                    b.Property<int?>("ExpectedEffortCadence")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal?>("ExpectedEffortHours")
+                        .HasColumnType("numeric");
+
                     b.Property<bool>("IsCancelled")
                         .HasColumnType("boolean");
 
@@ -374,6 +380,8 @@ namespace Umbrine.Projects.Persistence.Migrations
                     b.ToTable("expert_requests", "projects", t =>
                         {
                             t.HasCheckConstraint("ck_expert_request_dates", "\"EndsOn\" IS NOT NULL AND \"EndsOn\" >= \"StartsOn\"");
+
+                            t.HasCheckConstraint("ck_expert_request_effort", "(\"ExpectedEffortHours\" IS NULL AND \"ExpectedEffortCadence\" IS NULL)\nOR (\"ExpectedEffortHours\" IS NOT NULL AND \"ExpectedEffortHours\" > 0\n    AND \"ExpectedEffortCadence\" IS NOT NULL AND \"ExpectedEffortCadence\" IN (1, 2))");
                         });
 
                     b

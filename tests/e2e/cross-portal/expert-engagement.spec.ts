@@ -465,7 +465,12 @@ test('a coordinator finds a confirmed expert, receives an Inbox acceptance and a
     await request.getByLabel('What help is needed?', { exact: true }).fill(description);
     const startsOn = new Date(stamp + 7 * 86_400_000).toISOString().slice(0, 10);
     await request.getByLabel('Start date', { exact: true }).fill(startsOn);
-    await request.getByLabel('End date', { exact: true }).fill(startsOn);
+    const endsOn = new Date(stamp + 20 * 86_400_000).toISOString().slice(0, 10);
+    await request.getByLabel('End date', { exact: true }).fill(endsOn);
+    await request.getByLabel('Expected hours (optional)', { exact: true }).fill('2.5');
+    const cadence = request.getByRole('combobox', { name: 'Effort period', exact: true });
+    await cadence.click();
+    await chooseOption(cadence, coordinator.getByRole('option', { name: 'Per week', exact: true }));
     await coordinator.screenshot({
       path: testInfo.outputPath('expert-discovery.png'),
       fullPage: true,
@@ -489,6 +494,9 @@ test('a coordinator finds a confirmed expert, receives an Inbox acceptance and a
     await expect(
       coordinator.getByText('Kubernetes · bare metal · Hetzner preferred', { exact: true }),
     ).toBeVisible();
+    await expect(
+      coordinator.getByText('2.5 hours per week per invitee', { exact: true }),
+    ).toBeVisible();
     const detail = coordinator.url();
     const invitations = coordinator.getByRole('table', { name: 'Invitations', exact: true });
     await expect(invitations.getByText('Awaiting response', { exact: true })).toBeVisible();
@@ -506,6 +514,9 @@ test('a coordinator finds a confirmed expert, receives an Inbox acceptance and a
     await expect(workspace.getByText(description, { exact: true })).toBeVisible();
     await expect(
       workspace.getByText('Kubernetes · bare metal · Hetzner preferred', { exact: true }),
+    ).toBeVisible();
+    await expect(
+      workspace.getByText('2.5 hours per week per invitee', { exact: true }),
     ).toBeVisible();
     await expectNoHorizontalOverflow(expert);
     await expert.screenshot({
@@ -559,7 +570,7 @@ test('a coordinator finds a confirmed expert, receives an Inbox acceptance and a
       await coordinator.request.get(`${api}/projects/${project.id}/assignments`),
     );
     expect(assignments).toMatchObject([
-      { personId: person.id, startsOn, endsOn: startsOn, responsibility: title },
+      { personId: person.id, startsOn, endsOn, responsibility: title },
     ]);
     const available = await body<Schema['Project'][]>(
       await expert.request.get(`${api}/projects/mine?workDate=${startsOn}`),

@@ -39,6 +39,31 @@ export function InboxExpertTask({
                 {formatAbsenceDates(locale, { startOn: item.startsOn, endOn: item.endsOn })}
               </dd>
             </div>
+            {item.expectedEffort && (
+              <div>
+                <dt className="text-sm text-muted-foreground">
+                  {t(($) => $.expertExpectedEffort)}
+                </dt>
+                <dd className="m-0">
+                  {t(
+                    ($) =>
+                      $[
+                        item.expectedEffort?.cadence === 'Weekly'
+                          ? 'expertEffortWeekly'
+                          : 'expertEffortTotal'
+                      ],
+                    {
+                      duration: new Intl.NumberFormat(locale, {
+                        style: 'unit',
+                        unit: 'hour',
+                        unitDisplay: 'long',
+                        maximumFractionDigits: 20,
+                      }).format(Number(item.expectedEffort.hours)),
+                    },
+                  )}
+                </dd>
+              </div>
+            )}
             {item.criteria.technologies.length > 0 && (
               <div>
                 <dt className="text-sm text-muted-foreground">{t(($) => $.expertCriteria)}</dt>

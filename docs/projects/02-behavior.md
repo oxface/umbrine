@@ -69,8 +69,10 @@ that covers the criteria together above partial matches. A preference helps orde
 matches. Kubernetes and `k8s` resolve to one technology. Results show the matching activity,
 last-used date and whether evidence is self-reported or from an approved Growth review.
 
-The coordinator sends a title, requested dates and description to the selected experts. A request
-can start before a project exists. Each expert receives an independent Employee Inbox action and
+The coordinator sends a title, requested dates and description to the selected experts. They can
+include expected hours per invitee, either as a total for the request or for each week. Both the
+coordinator and invitees can see the estimate alongside the dates. The estimate describes the ask.
+A request can start before a project exists. Each expert receives an independent Employee Inbox action and
 can accept or decline. The coordinator sees responses on their own request. Cancelling it closes
 outstanding invitations. With project assignment authority, the coordinator can assign an accepted
 expert to an existing project using the requested dates. One response can produce one dated

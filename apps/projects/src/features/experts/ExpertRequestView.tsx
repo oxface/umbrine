@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import { ArrowLeftIcon } from 'lucide-react';
 import { useState } from 'react';
-import { useTranslation } from '@umbrine/i18n';
+import { useLocale, useTranslation } from '@umbrine/i18n';
 import { Button } from '@umbrine/ui/components/button';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
 import { PageLayout } from '@umbrine/ui/components/page-layout';
@@ -28,6 +28,7 @@ export function ExpertRequestView({
   requestId: string;
 }) {
   const { t } = useTranslation('projects');
+  const locale = useLocale();
   const request = useExpertRequest(organizationSlug, requestId);
   const { canManageAssignments } = projectAccess(useProjectPermissions(organizationSlug));
   const [assigning, setAssigning] = useState<ExpertInvitation>();
@@ -122,6 +123,31 @@ export function ExpertRequestView({
                     <time dateTime={record.endsOn}>{record.endsOn}</time>
                   </dd>
                 </div>
+                {record.expectedEffort && (
+                  <div className="sm:col-span-2">
+                    <dt className="text-sm text-muted-foreground">
+                      {t(($) => $.expertExpectedEffort)}
+                    </dt>
+                    <dd className="m-0">
+                      {t(
+                        ($) =>
+                          $[
+                            record.expectedEffort?.cadence === 'Weekly'
+                              ? 'expertEffortWeekly'
+                              : 'expertEffortTotal'
+                          ],
+                        {
+                          duration: new Intl.NumberFormat(locale, {
+                            style: 'unit',
+                            unit: 'hour',
+                            unitDisplay: 'long',
+                            maximumFractionDigits: 20,
+                          }).format(Number(record.expectedEffort.hours)),
+                        },
+                      )}
+                    </dd>
+                  </div>
+                )}
                 {record.criteria.technologies.length > 0 && (
                   <div className="sm:col-span-2">
                     <dt className="text-sm text-muted-foreground">{t(($) => $.expertCriteria)}</dt>

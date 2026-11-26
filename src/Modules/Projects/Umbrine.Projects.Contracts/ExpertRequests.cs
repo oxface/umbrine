@@ -34,13 +34,23 @@ public sealed record ExpertCandidate(
     ExpertExperienceMatch? Experience = null
 );
 
+[JsonConverter(typeof(JsonStringEnumConverter<ExpertEffortCadence>))]
+public enum ExpertEffortCadence
+{
+    Total = 1,
+    Weekly = 2,
+}
+
+public sealed record ExpectedExpertEffort(decimal Hours, ExpertEffortCadence Cadence);
+
 public sealed record SendExpertRequest(
     string Title,
     string Description,
     DateOnly StartsOn,
     DateOnly EndsOn,
     IReadOnlyList<Guid> PersonIds,
-    ExpertCriteria? Criteria = null
+    ExpertCriteria? Criteria = null,
+    ExpectedExpertEffort? ExpectedEffort = null
 );
 
 [JsonConverter(typeof(JsonStringEnumConverter<ExpertInvitationStatus>))]
@@ -85,7 +95,8 @@ public sealed record ExpertRequestDetail(
     DateOnly EndsOn,
     bool IsCancelled,
     IReadOnlyList<ExpertInvitationSummary> Invitations,
-    ExpertCriteria Criteria
+    ExpertCriteria Criteria,
+    ExpectedExpertEffort? ExpectedEffort
 );
 
 public sealed record ExpertInvitationDetail(
@@ -97,7 +108,8 @@ public sealed record ExpertInvitationDetail(
     DateOnly EndsOn,
     bool IsCancelled,
     ExpertInvitationStatus Status,
-    ExpertCriteria Criteria
+    ExpertCriteria Criteria,
+    ExpectedExpertEffort? ExpectedEffort
 );
 
 public sealed record ExpertInboxItem(

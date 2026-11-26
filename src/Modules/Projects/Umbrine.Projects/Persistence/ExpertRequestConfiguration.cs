@@ -11,10 +11,20 @@ internal sealed class ExpertRequestConfiguration : IEntityTypeConfiguration<Expe
         builder.ToTable(
             "expert_requests",
             table =>
+            {
                 table.HasCheckConstraint(
                     "ck_expert_request_dates",
                     "\"EndsOn\" IS NOT NULL AND \"EndsOn\" >= \"StartsOn\""
-                )
+                );
+                table.HasCheckConstraint(
+                    "ck_expert_request_effort",
+                    """
+                    ("ExpectedEffortHours" IS NULL AND "ExpectedEffortCadence" IS NULL)
+                    OR ("ExpectedEffortHours" IS NOT NULL AND "ExpectedEffortHours" > 0
+                        AND "ExpectedEffortCadence" IS NOT NULL AND "ExpectedEffortCadence" IN (1, 2))
+                    """
+                );
+            }
         );
         builder.HasKey(item => new { item.OrganizationId, item.Id });
         builder.HasIndex(item => new
@@ -27,6 +37,8 @@ internal sealed class ExpertRequestConfiguration : IEntityTypeConfiguration<Expe
         builder.Property(item => item.Title).HasMaxLength(200).IsRequired();
         builder.Property(item => item.Description).HasMaxLength(2000).IsRequired();
         builder.Property(item => item.IsCancelled);
+        builder.Property(item => item.ExpectedEffortHours);
+        builder.Property(item => item.ExpectedEffortCadence);
         builder.Property(item => item.Technologies);
         builder.Property(item => item.DeploymentContext).HasMaxLength(80);
         builder.Property(item => item.PreferredProvider).HasMaxLength(80);

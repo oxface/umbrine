@@ -8,7 +8,8 @@ Use an expert request to find one or a few colleagues for a specific engagement,
 2. Under **Experience needed**, enter one or more technologies, an optional required deployment
    context and an optional preferred provider. Choose **Match profiles**, then select the colleagues
    you want to invite. You can also look up a colleague by name or search by published skill name.
-3. Check **Recipients**, enter a title, description and dates, then select **Send invitations**.
+3. Check **Recipients** and enter a title, description and dates. You can add expected hours,
+   either total or per week for each invitee. Select **Send invitations** when the request is ready.
    You can send the request before creating a project.
 
 The **Find experts and manage own expert requests** permission makes this workspace available.

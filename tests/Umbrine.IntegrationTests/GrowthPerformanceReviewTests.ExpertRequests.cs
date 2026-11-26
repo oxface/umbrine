@@ -68,16 +68,23 @@ public sealed partial class GrowthPerformanceReviewTests
         );
 
         var day = new DateOnly(2030, 6, 7);
-        var request = await availability.SendAsync(
-            new(
-                "Bare-metal Kubernetes discovery",
-                "Assess the customer's current installation.",
-                day,
-                day,
-                [expert.PersonId]
-            ),
-            Token
+        var effort = new ExpectedExpertEffort(2.5m, ExpertEffortCadence.Total);
+        var draft = new SendExpertRequest(
+            "Bare-metal Kubernetes discovery",
+            "Assess the customer's current installation.",
+            day,
+            day,
+            [expert.PersonId],
+            ExpectedEffort: effort
         );
+        var invalid = await Assert.ThrowsAsync<ProjectValidationException>(() =>
+            availability.SendAsync(draft with { ExpectedEffort = effort with { Hours = 0 } }, Token)
+        );
+        Assert.Equal("projects.experts.effort-invalid", invalid.Code);
+        Assert.Empty(await availability.ListAsync(Token));
+
+        var request = await availability.SendAsync(draft, Token);
+        Assert.Equal(effort, request.ExpectedEffort);
         var invite = Assert.Single(request.Invitations);
         Assert.Equal(ExpertInvitationStatus.Pending, invite.Status);
         Assert.Empty(
@@ -99,6 +106,10 @@ public sealed partial class GrowthPerformanceReviewTests
         {
             var invitations = employee.GetRequiredService<IExpertInvitations>();
             Assert.Equal(invite.Id, Assert.Single(await invitations.ListPendingAsync(Token)).Id);
+            Assert.Equal(
+                effort,
+                (await invitations.GetInvitationAsync(invite.Id, Token)).ExpectedEffort
+            );
             Assert.Equal(
                 ExpertInvitationStatus.Accepted,
                 (

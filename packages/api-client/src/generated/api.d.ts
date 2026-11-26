@@ -7852,6 +7852,11 @@ export interface components {
       expectedVersion: number | string;
       reason: string;
     };
+    ExpectedExpertEffort: {
+      /** Format: double */
+      hours: number | string;
+      cadence: components['schemas']['ExpertEffortCadence'];
+    };
     ExperienceDetail: {
       /** Format: uuid */
       id: string;
@@ -7925,6 +7930,8 @@ export interface components {
       deploymentContext: null | string;
       preferredProvider: null | string;
     };
+    /** @enum {unknown} */
+    ExpertEffortCadence: 'Total' | 'Weekly';
     ExpertExperienceMatch: {
       technologies: string[];
       deploymentContext: null | string;
@@ -7958,6 +7965,7 @@ export interface components {
       isCancelled: boolean;
       status: components['schemas']['ExpertInvitationStatus'];
       criteria: components['schemas']['ExpertCriteria'];
+      expectedEffort: null | components['schemas']['ExpectedExpertEffort'];
     };
     /** @enum {unknown} */
     ExpertInvitationStatus: 'Pending' | 'Accepted' | 'Declined';
@@ -7981,6 +7989,7 @@ export interface components {
       isCancelled: boolean;
       invitations: components['schemas']['ExpertInvitationSummary'][];
       criteria: components['schemas']['ExpertCriteria'];
+      expectedEffort: null | components['schemas']['ExpectedExpertEffort'];
     };
     ExpertRequestSummary: {
       /** Format: uuid */
@@ -11864,6 +11873,7 @@ export interface components {
       endsOn: string;
       personIds: string[];
       criteria?: null | components['schemas']['ExpertCriteria'];
+      expectedEffort?: null | components['schemas']['ExpectedExpertEffort'];
     };
     SessionResponse: {
       user: components['schemas']['ApplicationUser'];

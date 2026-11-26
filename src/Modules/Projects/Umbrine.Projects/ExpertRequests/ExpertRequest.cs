@@ -20,6 +20,8 @@ internal sealed class ExpertRequest
     internal string[] Technologies { get; private set; } = [];
     internal string? DeploymentContext { get; private set; }
     internal string? PreferredProvider { get; private set; }
+    internal decimal? ExpectedEffortHours { get; private set; }
+    internal ExpertEffortCadence? ExpectedEffortCadence { get; private set; }
     internal bool IsCancelled { get; private set; }
     internal long Version { get; private set; }
     internal IReadOnlyList<ExpertInvitation> Invitations => invitations;
@@ -36,6 +38,10 @@ internal sealed class ExpertRequest
         if (description is null or { Length: 0 or > 2000 })
             throw new ProjectValidationException("projects.experts.description-invalid");
 
+        var effort = request.ExpectedEffort;
+        if (effort is not null && (effort.Hours <= 0 || !Enum.IsDefined(effort.Cadence)))
+            throw new ProjectValidationException("projects.experts.effort-invalid");
+
         var criteria = ExpertMatchCriteria.Parse(request.Criteria);
         var row = new ExpertRequest
         {
@@ -49,6 +55,8 @@ internal sealed class ExpertRequest
             DeploymentContext = criteria.DeploymentContext,
             PreferredProvider = criteria.PreferredProvider,
             Window = AssignmentPeriod.Create(request.StartsOn, request.EndsOn),
+            ExpectedEffortHours = effort?.Hours,
+            ExpectedEffortCadence = effort?.Cadence,
         };
 
         foreach (var person in people)
@@ -67,6 +75,11 @@ internal sealed class ExpertRequest
 
     internal ExpertCriteria GetCriteria() =>
         new(Technologies, DeploymentContext, PreferredProvider);
+
+    internal ExpectedExpertEffort? GetExpectedEffort() =>
+        ExpectedEffortHours is { } hours && ExpectedEffortCadence is { } cadence
+            ? new(hours, cadence)
+            : null;
 
     internal bool Cancel()
     {

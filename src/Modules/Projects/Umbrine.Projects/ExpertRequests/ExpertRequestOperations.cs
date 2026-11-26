@@ -123,6 +123,7 @@ internal sealed partial class ExpertRequestOperations(
                 item.Window.StartsOn,
                 item.Window.EndsOn,
                 Criteria = item.GetCriteria(),
+                ExpectedEffort = item.GetExpectedEffort(),
                 People = selected.Select(person => person.Id).ToArray(),
             },
             cancellationToken
@@ -269,6 +270,7 @@ internal sealed partial class ExpertRequestOperations(
                     invitation.AssignmentId
                 ))
                 .ToArray(),
-            item.GetCriteria()
+            item.GetCriteria(),
+            item.GetExpectedEffort()
         );
 }

@@ -4,6 +4,7 @@ import { ArrowLeftIcon, UserMinusIcon } from 'lucide-react';
 import { useTranslation } from '@umbrine/i18n';
 import { Button } from '@umbrine/ui/components/button';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
+import { FieldSelect } from '@umbrine/ui/components/field-select';
 import { FormTextField } from '@umbrine/ui/components/form-text-field';
 import { PageLayout } from '@umbrine/ui/components/page-layout';
 import { useUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
@@ -18,6 +19,8 @@ type RequestValues = {
   description: string;
   startsOn: string;
   endsOn: string;
+  expectedHours: string;
+  effortCadence: NonNullable<SendExpertRequest['expectedEffort']>['cadence'];
   people: ExpertCandidate[];
   criteria: CriteriaDraft;
 };
@@ -33,6 +36,8 @@ export function NewExpertRequest({ organizationSlug }: { organizationSlug: strin
     description: '',
     startsOn: '',
     endsOn: '',
+    expectedHours: '',
+    effortCadence: 'Total',
     people: [],
     criteria: { technologies: '', deploymentContext: '', preferredProvider: '' },
   };
@@ -47,6 +52,9 @@ export function NewExpertRequest({ organizationSlug }: { organizationSlug: strin
           startsOn: value.startsOn,
           endsOn: value.endsOn,
           criteria: expertCriteria(value.criteria),
+          expectedEffort: value.expectedHours
+            ? { hours: Number(value.expectedHours), cadence: value.effortCadence }
+            : null,
           personIds: value.people.map((person) => person.personId),
         });
         form.reset();
@@ -194,6 +202,43 @@ export function NewExpertRequest({ organizationSlug }: { organizationSlug: strin
                   type="date"
                   min={values.startsOn}
                   disabled={save.isPending}
+                />
+              )}
+            </form.Field>
+          </div>
+          <div className="grid items-start gap-3 sm:grid-cols-2">
+            <form.Field
+              name="expectedHours"
+              validators={{
+                onSubmit: ({ value }) =>
+                  !value || (Number.isFinite(Number(value)) && Number(value) > 0)
+                    ? undefined
+                    : t(($) => $.expertEffortInvalid),
+              }}
+            >
+              {(field) => (
+                <FormTextField
+                  field={field}
+                  label={t(($) => $.expertEffortHours)}
+                  description={t(($) => $.expertEffortPerPerson)}
+                  type="number"
+                  step="any"
+                  disabled={save.isPending}
+                />
+              )}
+            </form.Field>
+            <form.Field name="effortCadence">
+              {(field) => (
+                <FieldSelect
+                  label={t(($) => $.expertEffortPeriod)}
+                  labelSize="sm"
+                  value={field.state.value}
+                  options={[
+                    { value: 'Total', label: t(($) => $.expertEffortTotalOption) },
+                    { value: 'Weekly', label: t(($) => $.expertEffortWeeklyOption) },
+                  ]}
+                  onChange={(value) => field.handleChange(value === 'Weekly' ? 'Weekly' : 'Total')}
+                  disabled={save.isPending || !values.expectedHours}
                 />
               )}
             </form.Field>

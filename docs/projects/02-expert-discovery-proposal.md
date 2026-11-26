@@ -5,8 +5,8 @@
 Coordinators find other applied Personnel profiles linked to active organization members.
 Discovery supports request criteria and searches by published Growth skill name or known
 colleague. Eligibility is based on organization membership and profile status.
-Invitations carry requested dates, while project assignments record dates and responsibility
-without hours. Employees respond to direct invitations in their Inbox.
+Invitations carry requested dates and optional total or weekly expected effort per invitee.
+Project assignments record dates and responsibility. Employees respond to direct invitations in their Inbox.
 [Current Projects behavior](02-behavior.md#subject-matter-expert-engagement).
 
 ## Availability and competing initiatives
@@ -90,6 +90,6 @@ expired. The coordinator explicitly chooses the audience and publishes the emplo
 Project access and reportable work follow the existing
 [dated assignment and permissions rules](02-behavior.md#responsibilities-and-permissions).
 
-Add expected effort on a request before the employee Opportunities page and coordinator response
-flow. Opportunities can reuse the request criteria when publishing. Add full-period capacity
+The employee Opportunities page and coordinator response flow can reuse the request criteria and
+expected effort when publishing. Add full-period capacity
 checks when staffing has planned hours to compare with the request.

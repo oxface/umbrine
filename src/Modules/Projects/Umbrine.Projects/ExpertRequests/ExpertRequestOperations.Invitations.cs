@@ -107,6 +107,7 @@ internal sealed partial class ExpertRequestOperations
             item.Window.EndsOn!.Value,
             item.IsCancelled,
             invite.Status,
-            item.GetCriteria()
+            item.GetCriteria(),
+            item.GetExpectedEffort()
         );
 }

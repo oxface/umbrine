@@ -366,6 +366,8 @@ export default {
   'projects.experts.description-invalid': 'Describe the work in up to 2,000 characters.',
   'projects.experts.people-required': 'Select at least one expert to invite.',
   'projects.experts.person-unavailable': 'One of the selected experts is no longer available.',
+  'projects.experts.effort-invalid':
+    'Enter a positive number of hours and choose total or per week.',
   'projects.experts.decision-invalid': 'Choose whether to accept or decline this invitation.',
   'projects.project.name-conflict':
     'Someone changed the project name. Reopen the editor and try again.',
