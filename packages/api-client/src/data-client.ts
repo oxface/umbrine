@@ -9,16 +9,13 @@ import createClient, {
 export class ApiError extends Error {
   readonly status: number;
   readonly code?: string;
+  readonly problem?: unknown;
 
-  constructor(
-    status: number,
-    message: string,
-    code?: string,
-    readonly problem?: unknown,
-  ) {
+  constructor(status: number, message: string, code?: string, problem?: unknown) {
     super(message);
     this.status = status;
     this.code = code;
+    this.problem = problem;
   }
 }
 
