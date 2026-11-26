@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useForm, useSelector } from '@tanstack/react-form';
 import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from '@umbrine/i18n';
@@ -15,6 +16,8 @@ import {
   type ChecklistWorkspace,
 } from './api';
 
+import { ChecklistDraftAssistant } from './ChecklistDraftAssistant';
+
 type Row = ChecklistActivityInput & { key: string };
 
 export function ChecklistDraftEditor({
@@ -31,6 +34,7 @@ export function ChecklistDraftEditor({
   onClose: () => void;
 }) {
   const { t } = useTranslation('personnel');
+  const [assistantOpen, setAssistantOpen] = useState(false);
   const save = useMutation({
     mutationFn: (activities: Row[]) =>
       checklistApi(address).revise({
@@ -89,6 +93,35 @@ export function ChecklistDraftEditor({
           if (valid && dirty && !save.isPending) void form.handleSubmit();
         }}
       >
+        <Button
+          type="button"
+          variant="outline"
+          className="w-fit"
+          aria-expanded={assistantOpen}
+          onClick={() => setAssistantOpen((open) => !open)}
+        >
+          {t(($) => $['checklistAssistant.title'])}
+        </Button>
+        {assistantOpen && (
+          <ChecklistDraftAssistant
+            address={address}
+            item={item}
+            titles={activities.map((row) => row.title)}
+            onApply={(titles) => {
+              form.setFieldValue('activities', (rows) => [
+                ...rows,
+                ...titles.map((title): Row => ({
+                  key: crypto.randomUUID(),
+                  id: null,
+                  title,
+                  kind: 'External',
+                  dueOn: item.anchorOn,
+                  assigneeId: null,
+                })),
+              ]);
+            }}
+          />
+        )}
         <fieldset disabled={save.isPending} className="grid gap-4">
           {activities.map((row) => (
             <div key={row.key} className="grid gap-3 rounded-lg border border-border p-4">

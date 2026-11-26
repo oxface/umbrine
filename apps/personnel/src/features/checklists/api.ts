@@ -26,6 +26,9 @@ export function checklistApi(address: ChecklistAddress) {
         client.POST(`${offboarding}/deadlines/apply`, { params, body }),
       adjustDeadline: (body: Schema['AdjustChecklistDeadline']) =>
         client.POST(`${offboarding}/deadlines/adjust`, { params, body }),
+      readAssistant: () => client.GET(`${offboarding}/draft-assistant`, { params }),
+      sendInstruction: (body: Schema['DraftChecklistActivities']) =>
+        client.POST(`${offboarding}/draft-assistant`, { params, body }),
       draft: (body: Schema['CreateChecklistDraft']) => client.POST(offboarding, { params, body }),
       revise: (body: Schema['ReviseChecklistDraft']) => client.PUT(offboarding, { params, body }),
       start: (body: Schema['ChangeChecklistState']) =>
@@ -46,6 +49,9 @@ export function checklistApi(address: ChecklistAddress) {
       client.POST(`${onboarding}/deadlines/apply`, { params, body }),
     adjustDeadline: (body: Schema['AdjustChecklistDeadline']) =>
       client.POST(`${onboarding}/deadlines/adjust`, { params, body }),
+    readAssistant: () => client.GET(`${onboarding}/draft-assistant`, { params }),
+    sendInstruction: (body: Schema['DraftChecklistActivities']) =>
+      client.POST(`${onboarding}/draft-assistant`, { params, body }),
     draft: (body: Schema['CreateChecklistDraft']) => client.POST(onboarding, { params, body }),
     revise: (body: Schema['ReviseChecklistDraft']) => client.PUT(onboarding, { params, body }),
     start: (body: Schema['ChangeChecklistState']) =>

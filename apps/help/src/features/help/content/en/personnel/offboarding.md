@@ -23,6 +23,13 @@ a primary or substitute time-report reviewer. An authorized coordinator updates 
 **Refresh responsibilities** to see the changes. These assignments stay visible after access
 is suspended until the responsible feature records the change.
 
+## Draft additional activities with AI
+
+In **Edit checklist**, choose **Draft with AI** and describe the additional work you want to
+cover. Review the suggestions, refine them if needed, and choose **Add suggestions to draft**.
+Edit the activities, choose assignees and save the checklist. **Start offboarding** publishes the
+assigned work. The same assistant is available in onboarding checklists.
+
 ## Follow organization access
 
 The offboarding case shows **Current organization access** for the linked account, including a

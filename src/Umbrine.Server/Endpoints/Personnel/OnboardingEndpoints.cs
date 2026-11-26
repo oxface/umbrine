@@ -30,6 +30,7 @@ internal static class OnboardingEndpoints
             .ProducesProblem(403)
             .ProducesProblem(409)
             .ProducesProblem(422);
+        ChecklistDraftAssistantEndpoints.MapOnboarding(people.MapGroup(path), cases);
         cases
             .MapPost(
                 "",

@@ -22,6 +22,7 @@ import {
 import { recordHiringToEmployment } from '../hiring/record-hiring-workflow';
 import { expectNoHorizontalOverflow } from '../layout';
 import { chooseOption, expectSaved, expectScreen } from '../readiness';
+import { fundOrganization } from '../workforce';
 
 type Schema = components['schemas'];
 const execute = promisify(execFile);
@@ -164,6 +165,37 @@ test('Confirmed hire becomes a Personnel checklist with assigned Inbox work and 
     await expect(start).toBeDisabled();
     await tab.getByRole('button', { name: 'Edit checklist', exact: true }).click();
     const checklist = page.getByRole('dialog', { name: 'Edit checklist', exact: true });
+    await fundOrganization(browser, slug);
+    const openAssistant = checklist.getByRole('button', { name: 'Draft with AI', exact: true });
+    const assistant = checklist.getByRole('region', { name: 'Draft with AI', exact: true });
+    const instructions = assistant.getByLabel('Drafting instructions', { exact: true });
+    await openAssistant.click();
+    await instructions.fill('Suggest a first-week planning task');
+    await assistant.getByRole('button', { name: 'Generate suggestions', exact: true }).click();
+    await expect(assistant.getByText('Prepare first-week agenda', { exact: true })).toBeVisible();
+    await expect(
+      checklist.getByRole('button', { name: 'Save checklist', exact: true }),
+    ).toBeDisabled();
+    await checklist.getByRole('button', { name: 'Close', exact: true }).click();
+    await expect(checklist).toBeHidden();
+    await tab.getByRole('button', { name: 'Edit checklist', exact: true }).click();
+    await openAssistant.click();
+    await expect(assistant.getByText('Prepare first-week agenda', { exact: true })).toBeVisible();
+    await instructions.fill('Make it a shared agenda');
+    await assistant.getByRole('button', { name: 'Refine suggestions', exact: true }).click();
+    await expect(
+      assistant.getByText('Prepare shared first-week agenda', { exact: true }),
+    ).toBeVisible();
+    await page.screenshot({
+      path: testInfo.outputPath('checklist-ai-suggestions.png'),
+      animations: 'disabled',
+    });
+    await assistant.getByRole('button', { name: 'Add suggestions to draft', exact: true }).click();
+    await openAssistant.click();
+    const adopted = 'Share a first-week agenda with IT';
+    const title = checklist.getByLabel('Activity', { exact: true }).nth(2);
+    await expect(title).toHaveValue('Prepare shared first-week agenda');
+    await title.fill(adopted);
     const itId = ready.sessions.maintainer.userId;
     const agenda = await read<Schema['ChecklistWorkspace']>(
       await hr.request.get(`${personPath}/onboarding`),
@@ -172,6 +204,14 @@ test('Confirmed hire becomes a Personnel checklist with assigned Inbox work and 
     const hrName = agenda.members.find((member) => member.userId === session.user.id)!.name;
     await pick(checklist.getByRole('combobox', { name: 'Assignee', exact: true }).nth(0), itName);
     await pick(checklist.getByRole('combobox', { name: 'Assignee', exact: true }).nth(1), hrName);
+    await pick(checklist.getByRole('combobox', { name: 'Assignee', exact: true }).nth(2), itName);
+    await checklist
+      .getByRole('button', { name: 'Save checklist', exact: true })
+      .scrollIntoViewIfNeeded();
+    await page.screenshot({
+      path: testInfo.outputPath('checklist-ai-edited-activity.png'),
+      animations: 'disabled',
+    });
     await checklist.getByRole('button', { name: 'Save checklist', exact: true }).click();
     await expect(checklist).toBeHidden();
     await expectSaved(tab);
@@ -192,6 +232,8 @@ test('Confirmed hire becomes a Personnel checklist with assigned Inbox work and 
     );
     await expect(itPage.getByRole('region', { name: 'Pending work', exact: true })).toBeVisible();
     await expect(task).toHaveCount(0);
+    const adoptedTask = itPage.getByRole('button', { name: new RegExp(adopted) });
+    await expect(adoptedTask).toHaveCount(0);
     await start.click();
     await expect(tab.getByText('Active', { exact: true })).toBeVisible();
     await expectSaved(tab);
@@ -233,6 +275,10 @@ test('Confirmed hire becomes a Personnel checklist with assigned Inbox work and 
     });
     await confirm.click();
     await expect(task).toHaveCount(0);
+    await adoptedTask.click();
+    await expect(confirm).toBeVisible();
+    await confirm.click();
+    await expect(adoptedTask).toHaveCount(0);
 
     const hrInbox = await hr.newPage();
     await hrInbox.goto(inboxUrl);
@@ -279,7 +325,7 @@ test('Confirmed hire becomes a Personnel checklist with assigned Inbox work and 
     await tab.getByRole('button', { name: 'Close onboarding', exact: true }).click();
     await expect(tab.getByText('Closed', { exact: true })).toBeVisible();
     await expect(tab.getByText('Manager assignment satisfied', { exact: true })).toBeVisible();
-    await expect(tab.getByText('External work confirmed', { exact: true })).toBeVisible();
+    await expect(tab.getByText('External work confirmed', { exact: true })).toHaveCount(2);
     await page.screenshot({
       path: testInfo.outputPath('onboarding-closed.png'),
       animations: 'disabled',

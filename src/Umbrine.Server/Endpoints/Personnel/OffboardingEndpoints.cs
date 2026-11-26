@@ -31,6 +31,7 @@ internal static class OffboardingEndpoints
             .ProducesProblem(403)
             .ProducesProblem(409)
             .ProducesProblem(422);
+        ChecklistDraftAssistantEndpoints.MapOffboarding(people.MapGroup(path), cases);
         cases
             .MapPost(
                 "",

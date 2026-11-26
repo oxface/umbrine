@@ -7,6 +7,7 @@
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+    <ProjectReference Include="../../../Umbrine.Inference/Umbrine.Inference.csproj" />
     <ProjectReference Include="../Umbrine.Personnel.Contracts/Umbrine.Personnel.Contracts.csproj" />
     <ProjectReference Include="../../Access/Umbrine.Access.Contracts/Umbrine.Access.Contracts.csproj" />
     <ProjectReference Include="../../Growth/Umbrine.Growth.Contracts/Umbrine.Growth.Contracts.csproj" />

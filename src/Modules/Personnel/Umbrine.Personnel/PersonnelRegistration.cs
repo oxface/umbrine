@@ -4,6 +4,7 @@ using Umbrine.Access.Contracts;
 using Umbrine.Personnel.Absence;
 using Umbrine.Personnel.Affiliations;
 using Umbrine.Personnel.Checklists;
+using Umbrine.Personnel.Checklists.Drafting;
 using Umbrine.Personnel.Contracts;
 using Umbrine.Personnel.Directory;
 using Umbrine.Personnel.Onboarding;
@@ -62,6 +63,7 @@ public static class PersonnelRegistration
         );
         services.AddScoped<ChecklistAudit>();
         services.AddScoped<OffboardingHandoverReader>();
+        services.AddScoped<IChecklistDraftAssistant, ChecklistDraftAssistant>();
         services.AddScoped<OnboardingManagerResults>();
         services.AddKeyedScoped<ChecklistCases>(ChecklistPurpose.Onboarding, CreateChecklists);
         services.AddKeyedScoped<ChecklistCases>(ChecklistPurpose.Offboarding, CreateChecklists);

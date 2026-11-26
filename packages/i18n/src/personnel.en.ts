@@ -349,6 +349,23 @@ export default {
   'offboarding.open': 'Open offboarding',
   'offboarding.anyDeparture': 'Any departure',
   'offboarding.suggestedPreset': '{{name}} (suggested)',
+  'checklistAssistant.title': 'Draft with AI',
+  'checklistAssistant.help':
+    'The assistant uses the saved activity titles and your instructions. You can add suggestions to the editor and review them before saving.',
+  'checklistAssistant.loading': 'Loading drafting conversation…',
+  'checklistAssistant.unavailable':
+    'AI drafting is unavailable. You can continue editing the checklist.',
+  'checklistAssistant.instructions': 'Drafting instructions',
+  'checklistAssistant.generate': 'Generate suggestions',
+  'checklistAssistant.refine': 'Refine suggestions',
+  'checklistAssistant.startFresh': 'Start fresh',
+  'checklistAssistant.generating': 'Drafting suggestions…',
+  'checklistAssistant.suggestions': 'Suggested activities',
+  'checklistAssistant.noSuggestions': 'No additional activities to add.',
+  'checklistAssistant.stale':
+    'The saved checklist changed. Generate a new proposal for this draft.',
+  'checklistAssistant.useSuggestions': 'Add suggestions to draft',
+  'checklistAssistant.earlierTurns': 'Earlier feedback and suggestions',
   'offboarding.title': 'Offboarding',
   'offboarding.handover.title': 'Responsibilities to hand over',
   'offboarding.handover.refresh': 'Refresh responsibilities',

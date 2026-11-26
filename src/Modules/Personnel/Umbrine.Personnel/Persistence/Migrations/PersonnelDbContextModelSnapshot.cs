@@ -399,6 +399,36 @@ namespace Umbrine.Personnel.Persistence.Migrations
                         .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
                 });
 
+            modelBuilder.Entity("Umbrine.Personnel.Checklists.Drafting.ChecklistDraftConversationRow", b =>
+                {
+                    b.Property<Guid>("OrganizationId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CaseId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasColumnType("json");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.HasKey("OrganizationId", "CaseId", "OwnerId");
+
+                    b.ToTable("checklist_draft_conversations", "personnel");
+
+                    b
+                        .HasAnnotation("Gloaming:TenantContextMember", "Umbrine.Personnel.Persistence.PersonnelDbContext, Umbrine.Personnel, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null|Property|RequiredOrganization")
+                        .HasAnnotation("Gloaming:TenantOwnershipFilter", "OrganizationScope")
+                        .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
+                });
+
             modelBuilder.Entity("Umbrine.Personnel.Persistence.EmploymentPeriodRow", b =>
                 {
                     b.Property<Guid>("OrganizationId")
@@ -975,6 +1005,15 @@ namespace Umbrine.Personnel.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("OrganizationId", "PersonId", "EmploymentPeriodId")
                         .HasPrincipalKey("OrganizationId", "PersonId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Umbrine.Personnel.Checklists.Drafting.ChecklistDraftConversationRow", b =>
+                {
+                    b.HasOne("Umbrine.Personnel.Checklists.ChecklistCaseRecord", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId", "CaseId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

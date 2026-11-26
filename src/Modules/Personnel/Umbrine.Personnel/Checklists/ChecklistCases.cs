@@ -36,6 +36,28 @@ internal sealed partial class ChecklistCases(
         return await WorkspaceAsync(employment, item, cancellationToken);
     }
 
+    internal async Task<ChecklistCaseRecord> GetDraftForAssistanceAsync(
+        string personSlug,
+        Guid? periodId,
+        CancellationToken cancellationToken
+    )
+    {
+        var personId = await RequireCoordinatorAsync(personSlug, cancellationToken);
+        var employment =
+            await FindEmploymentAsync(personId, periodId, cancellationToken)
+            ?? throw new ChecklistNotFoundException();
+        var item =
+            await db
+                .ChecklistCases.AsNoTracking()
+                .Include(row => row.Activities)
+                .SingleOrDefaultAsync(
+                    row => row.EmploymentPeriodId == employment.Id && row.Purpose == purpose,
+                    cancellationToken
+                )
+            ?? throw new ChecklistNotFoundException();
+        return item.State == ChecklistState.Draft ? item : throw new PersonnelConflictException();
+    }
+
     public async Task<ChecklistWorkspace> CreateDraftAsync(
         string personSlug,
         CreateChecklistDraft request,

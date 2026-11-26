@@ -98,6 +98,8 @@ Assigned HR prepares new onboarding where needed under the ordinary [onboarding 
 
 AI-assisted preparation of onboarding and offboarding checklists is required for the [first deployed release](../release-scope.md#required-ai-workflows). Tailor an organization preset into a person's editable draft checklist using permitted context. Authorized assigned HR reviews and adjusts the draft, then explicitly starts the process under the [onboarding](#onboarding) or [offboarding](#offboarding) rules. The [shared AI rules](../platform/02-ai-assistance.md) govern context, source permissions and human adoption.
 
+After creating a checklist from a preset, assigned HR can open **Draft with AI** in **Edit checklist**. The assistant uses the saved activity titles and HR's drafting instructions. It suggests additional titles and keeps the conversation private to its author. HR can return to the conversation, refine a proposal or start fresh when the saved draft changes. Adding suggestions places unassigned activities in the editor, where HR can edit their dates, titles and assignees. Saving the checklist and explicitly starting it remain separate actions.
+
 ## Onboarding acceptance cases
 
 These working cases apply the owning rules above and complement the [foundation admission/linking criteria](../platform/02-foundation-acceptance.md#business-authority-and-personnel-preparation). They describe expected outcomes for later human, agent or automated checks, rather than executed tests or an exhaustive exception specification.

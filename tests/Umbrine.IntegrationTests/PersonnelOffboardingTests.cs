@@ -41,6 +41,7 @@ public sealed class PersonnelOffboardingTests(FoundationFixture fixture)
         var onboarding = scope.GetRequiredService<IOnboarding>();
         var offboarding = scope.GetRequiredService<IOffboarding>();
         var inbox = scope.GetRequiredService<IOffboardingInbox>();
+        var drafting = scope.GetRequiredService<IChecklistDraftAssistant>();
         var onboardingInbox = scope.GetRequiredService<IOnboardingInbox>();
         var start = new DateOnly(2025, 1, 13);
         var end = new DateOnly(2025, 7, 11);
@@ -49,6 +50,9 @@ public sealed class PersonnelOffboardingTests(FoundationFixture fixture)
         var person = await people.GetAsync(period.PersonSlug, token);
         await Assert.ThrowsAsync<AccessDeniedException>(() =>
             offboarding.GetAsync(person.Slug, token, period.Id)
+        );
+        await Assert.ThrowsAsync<AccessDeniedException>(() =>
+            drafting.GetAsync(person.Slug, period.Id, token)
         );
         await people.ChangeResponsibleHrAsync(
             person.Slug,
@@ -157,6 +161,52 @@ public sealed class PersonnelOffboardingTests(FoundationFixture fixture)
         Assert.Equal(end, draft.AnchorOn);
         Assert.Equal(end.AddDays(-1), draft.Activities[0].DueOn);
         Assert.Equal(end.AddDays(4), draft.Activities[1].DueOn);
+
+        if (!cancel)
+        {
+            await fixture.SetInferenceLimit(organization.Id.ToString("D"), 1000, 100000000);
+            var first = await drafting.SendAsync(
+                person.Slug,
+                period.Id,
+                new("Suggest a handover activity", draft.Version, 0, false),
+                token
+            );
+            Assert.Equal(
+                "Prepare handover summary",
+                Assert.Single(Assert.Single(first.Conversation!.Turns).Suggestions)
+            );
+            await using var reopened = fixture.Services(owner.Id, organization.Id);
+            var reopenedDrafting = reopened.GetRequiredService<IChecklistDraftAssistant>();
+            var resumed = (
+                await reopenedDrafting.GetAsync(person.Slug, period.Id, token)
+            ).Conversation!;
+            Assert.Equal(first.Conversation.Version, resumed.Version);
+            var refined = await reopenedDrafting.SendAsync(
+                person.Slug,
+                period.Id,
+                new("Make it shared", draft.Version, resumed.Version, false),
+                token
+            );
+            Assert.Equal(2, refined.Conversation!.Turns.Count);
+            Assert.Equal(
+                "Prepare shared handover summary",
+                Assert.Single(refined.Conversation.Turns[1].Suggestions)
+            );
+            await Assert.ThrowsAsync<PersonnelConflictException>(() =>
+                reopenedDrafting.SendAsync(
+                    person.Slug,
+                    period.Id,
+                    new("Stale conversation", draft.Version, resumed.Version, false),
+                    token
+                )
+            );
+            Assert.Equal(
+                2,
+                (await offboarding.GetAsync(person.Slug, token, period.Id)).Case!.Activities.Count
+            );
+            Assert.Empty(await inbox.ListAsync(token));
+        }
+
         var revised = (
             await offboarding.ReviseDraftAsync(
                 person.Slug,
@@ -182,6 +232,9 @@ public sealed class PersonnelOffboardingTests(FoundationFixture fixture)
             await offboarding.StartAsync(person.Slug, new(revised.Version), token, period.Id)
         ).Case!;
         Assert.Equal(2, (await inbox.ListAsync(token)).Count);
+        await Assert.ThrowsAsync<PersonnelConflictException>(() =>
+            drafting.GetAsync(person.Slug, period.Id, token)
+        );
         Assert.Empty(await onboardingInbox.ListAsync(token));
         await Assert.ThrowsAsync<ChecklistNotFoundException>(() =>
             onboardingInbox.ConfirmExternalAsync(active.Activities[0].Id, token)

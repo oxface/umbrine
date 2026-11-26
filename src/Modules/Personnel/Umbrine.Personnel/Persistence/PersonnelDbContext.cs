@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Umbrine.Personnel.Absence;
 using Umbrine.Personnel.Affiliations;
 using Umbrine.Personnel.Checklists;
+using Umbrine.Personnel.Checklists.Drafting;
 using Umbrine.Personnel.Contracts;
 using Umbrine.Personnel.ReportingLines;
 
@@ -66,6 +67,14 @@ public sealed class PersonnelDbContext(
             .Entity<PersonReportingLine>()
             .HasTenantOwnership(
                 item => item.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder.ApplyConfiguration(new ChecklistDraftConversationConfiguration());
+        modelBuilder
+            .Entity<ChecklistDraftConversationRow>()
+            .HasTenantOwnership(
+                row => row.OrganizationId,
                 () => RequiredOrganization,
                 "OrganizationScope"
             );

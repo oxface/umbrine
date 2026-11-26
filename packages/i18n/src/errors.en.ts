@@ -295,6 +295,8 @@ export default {
   'personnel.checklist.not-found': 'This checklist record is unavailable.',
   'personnel.checklist.preset-invalid':
     'Enter a name and valid activities with working-day offsets from −90 to 90.',
+  'personnel.checklist-assistant.instruction-invalid': 'Enter between 1 and 4,000 characters.',
+  'personnel.checklist-assistant.turn-limit': 'Start fresh to continue drafting.',
   'personnel.checklist.activities-invalid':
     'Enter a title, completion type, and due date for each activity.',
   'personnel.checklist.assignees-required': 'Assign every activity before starting the checklist.',

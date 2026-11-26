@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Diagnostics;
+using Umbrine.Inference.Allowance;
 using Umbrine.Personnel.Contracts;
 
 namespace Umbrine.Server.Endpoints.Personnel;
@@ -17,6 +18,11 @@ internal sealed class PersonnelExceptionHandler : IExceptionHandler
             PersonnelConflictException => (409, "record.conflict"),
             PersonnelValidationException validation => (422, validation.Code),
             AbsenceNotFoundException => (404, "personnel.absence.not-found"),
+            ChecklistDraftUnavailableException => (503, "inference.failed"),
+            InferenceAllowanceException failure => (
+                failure.Code == "inference.input-too-large" ? 422 : 429,
+                failure.Code
+            ),
             ChecklistNotFoundException => (404, "personnel.checklist.not-found"),
             ProbationNotFoundException => (404, "personnel.probation.not-found"),
             PersonNotFoundException => (404, "personnel.person.not-found"),
