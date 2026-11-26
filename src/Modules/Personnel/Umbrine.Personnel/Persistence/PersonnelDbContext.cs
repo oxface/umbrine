@@ -4,6 +4,7 @@ using Gloaming.Tenancy;
 using Microsoft.EntityFrameworkCore;
 using Umbrine.Personnel.Absence;
 using Umbrine.Personnel.Contracts;
+using Umbrine.Personnel.Technology;
 
 namespace Umbrine.Personnel.Persistence;
 
@@ -14,6 +15,8 @@ public sealed class PersonnelDbContext(
 {
     internal Guid RequiredOrganization => Guid.Parse(RequiredOrganizationKey);
     private string RequiredOrganizationKey => tenants.Current.RequireTenant().Value;
+    internal DbSet<TechnologyExperienceEntry> TechnologyExperience =>
+        Set<TechnologyExperienceEntry>();
     internal DbSet<PersonRow> People => Set<PersonRow>();
     internal DbSet<AbsenceRecord> Absences => Set<AbsenceRecord>();
     internal DbSet<PersonRoleAssignmentRow> RoleAssignments => Set<PersonRoleAssignmentRow>();
@@ -25,6 +28,14 @@ public sealed class PersonnelDbContext(
     {
         modelBuilder.HasDefaultSchema("personnel");
         modelBuilder.ApplyConfiguration(new PersonConfiguration());
+        modelBuilder.ApplyConfiguration(new TechnologyExperienceConfiguration());
+        modelBuilder
+            .Entity<TechnologyExperienceEntry>()
+            .HasTenantOwnership(
+                entry => entry.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
         modelBuilder.ApplyConfiguration(new AbsenceConfiguration());
         modelBuilder
             .Entity<AbsenceRecord>()

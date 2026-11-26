@@ -1,10 +1,15 @@
 import { Link, useLocation } from '@tanstack/react-router';
-import { BookOpenIcon, CalendarOffIcon, ClockIcon, InboxIcon } from 'lucide-react';
+import { BookOpenIcon, CalendarOffIcon, ClockIcon, InboxIcon, WrenchIcon } from 'lucide-react';
 import { isPortalNavigationPath, PortalNavigationMenu } from '@umbrine/app-shell/portal-menu';
 import { useTranslation } from '@umbrine/i18n';
 
 const destinations = [
   { id: 'inbox', icon: InboxIcon, to: '/organizations/$organizationSlug/inbox' },
+  {
+    id: 'technology-experience',
+    icon: WrenchIcon,
+    to: '/organizations/$organizationSlug/technology-experience',
+  },
   {
     id: 'handbook',
     icon: BookOpenIcon,
@@ -29,6 +34,7 @@ export function EmployeeNavigation({ organizationSlug }: { organizationSlug: str
   const { pathname } = useLocation();
   const labels = {
     inbox: t(($) => $.inbox),
+    'technology-experience': t(($) => $['technology.title']),
     handbook: t(($) => $['handbook.title']),
     leave: leave(($) => $.title),
     'time-reporting': reporting(($) => $.title),

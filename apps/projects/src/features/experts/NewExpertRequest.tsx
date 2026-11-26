@@ -1,0 +1,213 @@
+import { Link, useNavigate } from '@tanstack/react-router';
+import { useForm, useSelector } from '@tanstack/react-form';
+import { ArrowLeftIcon, UserMinusIcon } from 'lucide-react';
+import { useTranslation } from '@umbrine/i18n';
+import { Button } from '@umbrine/ui/components/button';
+import { ErrorMessage } from '@umbrine/ui/components/error-message';
+import { FormTextField } from '@umbrine/ui/components/form-text-field';
+import { PageLayout } from '@umbrine/ui/components/page-layout';
+import { useUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
+import { candidateOptions } from '../projects/candidate-options';
+import { expertsApi, type ExpertCandidate, type SendExpertRequest } from './api';
+import { expertCriteria, type CriteriaDraft } from './ExpertCriteriaFields';
+import { FindExperts } from './FindExperts';
+import { useExpertRequestMutation } from './useExpertRequests';
+
+type RequestValues = {
+  title: string;
+  description: string;
+  startsOn: string;
+  endsOn: string;
+  people: ExpertCandidate[];
+  criteria: CriteriaDraft;
+};
+
+export function NewExpertRequest({ organizationSlug }: { organizationSlug: string }) {
+  const { t } = useTranslation('projects');
+  const navigate = useNavigate();
+  const save = useExpertRequestMutation(organizationSlug, (body: SendExpertRequest) =>
+    expertsApi.send(organizationSlug, body),
+  );
+  const defaultValues: RequestValues = {
+    title: '',
+    description: '',
+    startsOn: '',
+    endsOn: '',
+    people: [],
+    criteria: { technologies: '', deploymentContext: '', preferredProvider: '' },
+  };
+  const form = useForm({
+    defaultValues,
+    onSubmit: async ({ value }) => {
+      if (value.people.length === 0) return;
+      try {
+        const result = await save.mutateAsync({
+          title: value.title.trim(),
+          description: value.description.trim(),
+          startsOn: value.startsOn,
+          endsOn: value.endsOn,
+          criteria: expertCriteria(value.criteria),
+          personIds: value.people.map((person) => person.personId),
+        });
+        form.reset();
+        await navigate({
+          to: '/organizations/$organizationSlug/expert-requests/$requestId',
+          params: { organizationSlug, requestId: result.id },
+          ignoreBlocker: true,
+        });
+      } catch {
+        // The inline error stays with the proposed request and recipients.
+      }
+    },
+  });
+  const values = useSelector(form.store, (state) => state.values);
+  const dirty = useSelector(form.store, (state) => !state.isDefaultValue);
+  useUnsavedChanges(dirty || save.isPending);
+
+  const recipients = candidateOptions(
+    values.people.map(({ personId, displayName, personSlug }) => ({
+      id: personId,
+      displayName,
+      slug: personSlug,
+    })),
+    ({ displayName, slug }) =>
+      t(($) => $.personWithAddress, { person: displayName, address: slug }),
+  );
+
+  return (
+    <PageLayout>
+      <Link
+        to="/organizations/$organizationSlug/expert-requests"
+        params={{ organizationSlug }}
+        className="inline-flex min-h-9 w-fit items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+      >
+        <ArrowLeftIcon aria-hidden="true" className="size-4" />
+        {t(($) => $.expertRequests)}
+      </Link>
+      <h1 className="m-0">{t(($) => $.newExpertRequest)}</h1>
+      <div className="grid w-full min-w-0 max-w-4xl gap-6">
+        <FindExperts
+          organizationSlug={organizationSlug}
+          criteria={values.criteria}
+          onCriteriaChange={(criteria) => form.setFieldValue('criteria', criteria)}
+          selected={values.people}
+          onChange={(people) => form.setFieldValue('people', people)}
+          disabled={save.isPending}
+        />
+        <form
+          className="grid min-w-0 gap-4 rounded-xl border border-border bg-card p-4"
+          aria-label={t(($) => $.expertRequestDetails)}
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!save.isPending) void form.handleSubmit();
+          }}
+        >
+          <h2 className="m-0 text-lg font-semibold">{t(($) => $.expertRequestDetails)}</h2>
+          <div className="grid gap-2">
+            <h3 className="m-0 text-sm font-medium">{t(($) => $.expertRecipients)}</h3>
+            {recipients.length ? (
+              <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
+                {recipients.map(({ value, label }) => (
+                  <li key={value}>
+                    <Button
+                      size="sm"
+                      type="button"
+                      variant="secondary"
+                      disabled={save.isPending}
+                      aria-label={t(($) => $.removeExpert, { name: label })}
+                      onClick={() =>
+                        form.setFieldValue(
+                          'people',
+                          values.people.filter((person) => person.personId !== value),
+                        )
+                      }
+                    >
+                      <UserMinusIcon aria-hidden="true" />
+                      {label}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="m-0 text-sm text-muted-foreground">{t(($) => $.noExpertRecipients)}</p>
+            )}
+          </div>
+          <form.Field
+            name="title"
+            validators={{
+              onSubmit: ({ value }) => (value.trim() ? undefined : t(($) => $.expertTitleRequired)),
+            }}
+          >
+            {(field) => (
+              <FormTextField
+                field={field}
+                label={t(($) => $.expertRequestTitle)}
+                maxLength={200}
+                disabled={save.isPending}
+              />
+            )}
+          </form.Field>
+          <form.Field
+            name="description"
+            validators={{
+              onSubmit: ({ value }) =>
+                value.trim() ? undefined : t(($) => $.expertDescriptionRequired),
+            }}
+          >
+            {(field) => (
+              <FormTextField
+                field={field}
+                label={t(($) => $.expertRequestDescription)}
+                rows={4}
+                maxLength={2000}
+                disabled={save.isPending}
+              />
+            )}
+          </form.Field>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <form.Field
+              name="startsOn"
+              validators={{
+                onSubmit: ({ value }) => (value ? undefined : t(($) => $.expertDateRequired)),
+              }}
+            >
+              {(field) => (
+                <FormTextField
+                  field={field}
+                  label={t(($) => $.startDate)}
+                  type="date"
+                  disabled={save.isPending}
+                />
+              )}
+            </form.Field>
+            <form.Field
+              name="endsOn"
+              validators={{
+                onSubmit: ({ value }) =>
+                  value && value >= values.startsOn ? undefined : t(($) => $.expertEndInvalid),
+              }}
+            >
+              {(field) => (
+                <FormTextField
+                  field={field}
+                  label={t(($) => $.endDate)}
+                  type="date"
+                  min={values.startsOn}
+                  disabled={save.isPending}
+                />
+              )}
+            </form.Field>
+          </div>
+          <ErrorMessage error={save.error} />
+          <Button
+            type="submit"
+            className="w-fit"
+            disabled={save.isPending || values.people.length === 0}
+          >
+            {t(($) => $.sendExpertRequest)}
+          </Button>
+        </form>
+      </div>
+    </PageLayout>
+  );
+}

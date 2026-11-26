@@ -4,6 +4,7 @@ public static class ProjectPermissions
 {
     public const string ManageCatalogue = "projects.catalogue.manage";
     public const string ManageAssignments = "projects.assignments.manage";
+    public const string ManageExpertRequests = "projects.expert-requests.manage";
 }
 
 public sealed record CustomerAccount(Guid Id, string Name);

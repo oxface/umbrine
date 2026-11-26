@@ -22,16 +22,26 @@ export type AssessmentInboxItem = ItemSummary & {
   assessment: NonNullable<InboxRecord['assessment']>;
 };
 
+export type ExpertInboxItem = ItemSummary & {
+  kind: 'expert';
+  action: 'AnswerExpertRequest';
+  expert: NonNullable<InboxRecord['expert']>;
+};
+
 export type InboxItem =
+  | ExpertInboxItem
   | LeaveInboxItem
   | ObjectiveInboxItem
   | AssessmentInboxItem
   | (ItemSummary & { kind: 'unavailable'; action: InboxAction });
 
 export function toInboxItem(record: InboxRecord): InboxItem {
-  const { id, title, displayName, action, leave, assessment, objectiveSlug } = record;
+  const { id, title, displayName, action, leave, assessment, objectiveSlug, expert } = record;
   const summary = { id, title, displayName };
   switch (action) {
+    case 'AnswerExpertRequest':
+      if (expert) return { ...summary, kind: 'expert', action, expert };
+      break;
     case 'ApproveLeave':
     case 'RespondToLeaveCoverage':
       if (leave) return { ...summary, kind: 'leave', action, leave };

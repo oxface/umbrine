@@ -4,6 +4,7 @@ import { Button } from '@umbrine/ui/components/button';
 import type { InboxItem } from './inbox-item';
 import { growthOrganizationPath, useInboxTaskLabels } from './inbox-presentation';
 import { InboxAssessmentTask } from './InboxAssessmentTask';
+import { InboxExpertTask } from './InboxExpertTask';
 import { InboxLeaveTask } from './InboxLeaveTask';
 import { InboxObjectiveTask } from './InboxObjectiveTask';
 import { UnavailableTask } from './UnavailableTask';
@@ -66,6 +67,15 @@ export function InboxTaskWorkspace({
 
 function InboxTaskContent({ organizationSlug, item, refreshInbox, onResolved }: TaskProps) {
   switch (item?.kind) {
+    case 'expert':
+      return (
+        <InboxExpertTask
+          organizationSlug={organizationSlug}
+          id={item.id}
+          refreshInbox={refreshInbox}
+          onResolved={(status) => onResolved(item, { kind: 'expert', status })}
+        />
+      );
     case 'leave':
       return (
         <InboxLeaveTask

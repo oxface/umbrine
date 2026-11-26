@@ -6,6 +6,7 @@ using Umbrine.Personnel.Contracts;
 using Umbrine.Personnel.Directory;
 using Umbrine.Personnel.Persistence;
 using Umbrine.Personnel.Probation;
+using Umbrine.Personnel.Technology;
 
 namespace Umbrine.Personnel;
 
@@ -53,6 +54,13 @@ public static class PersonnelRegistration
         services.AddScoped<IPersonJobProfiles>(p => p.GetRequiredService<People>());
         services.AddScoped<IPersonJobProfileDirectory, PersonJobProfileDirectory>();
         services.AddScoped<IPersonnelDirectory, PersonnelDirectory>();
+        services.AddScoped<TechnologyExperienceService>();
+        services.AddScoped<IMyTechnologyExperience>(provider =>
+            provider.GetRequiredService<TechnologyExperienceService>()
+        );
+        services.AddScoped<ITechnologyExperienceDirectory>(provider =>
+            provider.GetRequiredService<TechnologyExperienceService>()
+        );
         services.AddScoped<IUnitLeadDirectory, UnitLeadDirectory>();
         services.AddScoped<IPersonnelResponsibilities, PersonnelResponsibilities>();
         return services;

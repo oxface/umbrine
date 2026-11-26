@@ -9,6 +9,7 @@ import { useInbox } from './useInbox';
 export function InboxView({ organizationSlug }: { organizationSlug: string }) {
   const { t } = useTranslation('employee');
   const { t: growthText } = useTranslation('objectiveReviews');
+  const { t: projectText } = useTranslation('projects');
   const { t: leaveText } = useTranslation('leave');
   const {
     query,
@@ -42,7 +43,16 @@ export function InboxView({ organizationSlug }: { organizationSlug: string }) {
         <p role="status" className="rounded-lg border border-border bg-card px-4 py-2 text-sm">
           {outcome.kind === 'growth'
             ? growthText(($) => $[outcome.status])
-            : leaveText(($) => $.decisionSaved)}
+            : outcome.kind === 'expert'
+              ? projectText(
+                  ($) =>
+                    $[
+                      outcome.status === 'Accepted'
+                        ? 'expertInvitationAccepted'
+                        : 'expertInvitationDeclined'
+                    ],
+                )
+              : leaveText(($) => $.decisionSaved)}
         </p>
       )}
       <QueryContent state={query} loading={t(($) => $.loading)}>

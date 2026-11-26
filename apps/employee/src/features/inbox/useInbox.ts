@@ -5,8 +5,12 @@ import type { Review } from '@umbrine/growth-objective-work';
 import { useUnsavedChangesController } from '@umbrine/ui/components/unsaved-changes';
 import { employeeInboxKey, loadInbox, type InboxPage } from './api';
 import { inboxTaskKey, type InboxItem } from './inbox-item';
+import type { ExpertResponse } from './useExpertInboxTask';
 
-export type InboxOutcome = { kind: 'growth'; status: Review['status'] } | { kind: 'leave' };
+export type InboxOutcome =
+  | { kind: 'growth'; status: Review['status'] }
+  | { kind: 'leave' }
+  | { kind: 'expert'; status: ExpertResponse };
 
 export function useInbox(organizationSlug: string) {
   const { user } = useAccount();

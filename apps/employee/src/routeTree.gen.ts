@@ -14,6 +14,7 @@ import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as AuthenticatedOrganizationsOrganizationSlugHandbookRouteImport } from './routes/_authenticated/organizations/$organizationSlug/handbook'
 import { Route as AuthenticatedOrganizationsOrganizationSlugInboxRouteImport } from './routes/_authenticated/organizations/$organizationSlug/inbox'
 import { Route as AuthenticatedOrganizationsOrganizationSlugLeaveRouteImport } from './routes/_authenticated/organizations/$organizationSlug/leave'
+import { Route as AuthenticatedOrganizationsOrganizationSlugTechnologyExperienceRouteImport } from './routes/_authenticated/organizations/$organizationSlug/technology-experience'
 import { Route as AuthenticatedOrganizationsOrganizationSlugTimeReportingRouteImport } from './routes/_authenticated/organizations/$organizationSlug/time-reporting'
 import { Route as AuthenticatedOrganizationsOrganizationSlugHandbookIndexRouteImport } from './routes/_authenticated/organizations/$organizationSlug/handbook/index'
 import { Route as AuthenticatedOrganizationsOrganizationSlugHandbookCalendarRouteImport } from './routes/_authenticated/organizations/$organizationSlug/handbook/calendar'
@@ -47,6 +48,14 @@ const AuthenticatedOrganizationsOrganizationSlugLeaveRoute =
     path: '/organizations/$organizationSlug/leave',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedOrganizationsOrganizationSlugTechnologyExperienceRoute =
+  AuthenticatedOrganizationsOrganizationSlugTechnologyExperienceRouteImport.update(
+    {
+      id: '/organizations/$organizationSlug/technology-experience',
+      path: '/organizations/$organizationSlug/technology-experience',
+      getParentRoute: () => AuthenticatedRoute,
+    } as any,
+  )
 const AuthenticatedOrganizationsOrganizationSlugTimeReportingRoute =
   AuthenticatedOrganizationsOrganizationSlugTimeReportingRouteImport.update({
     id: '/organizations/$organizationSlug/time-reporting',
@@ -91,6 +100,7 @@ export interface FileRoutesByFullPath {
   '/organizations/$organizationSlug/handbook': typeof AuthenticatedOrganizationsOrganizationSlugHandbookRouteWithChildren
   '/organizations/$organizationSlug/inbox': typeof AuthenticatedOrganizationsOrganizationSlugInboxRoute
   '/organizations/$organizationSlug/leave': typeof AuthenticatedOrganizationsOrganizationSlugLeaveRoute
+  '/organizations/$organizationSlug/technology-experience': typeof AuthenticatedOrganizationsOrganizationSlugTechnologyExperienceRoute
   '/organizations/$organizationSlug/time-reporting': typeof AuthenticatedOrganizationsOrganizationSlugTimeReportingRoute
   '/organizations/$organizationSlug/handbook/calendar': typeof AuthenticatedOrganizationsOrganizationSlugHandbookCalendarRoute
   '/organizations/$organizationSlug/handbook/': typeof AuthenticatedOrganizationsOrganizationSlugHandbookIndexRoute
@@ -101,6 +111,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/organizations/$organizationSlug/inbox': typeof AuthenticatedOrganizationsOrganizationSlugInboxRoute
   '/organizations/$organizationSlug/leave': typeof AuthenticatedOrganizationsOrganizationSlugLeaveRoute
+  '/organizations/$organizationSlug/technology-experience': typeof AuthenticatedOrganizationsOrganizationSlugTechnologyExperienceRoute
   '/organizations/$organizationSlug/time-reporting': typeof AuthenticatedOrganizationsOrganizationSlugTimeReportingRoute
   '/organizations/$organizationSlug/handbook/calendar': typeof AuthenticatedOrganizationsOrganizationSlugHandbookCalendarRoute
   '/organizations/$organizationSlug/handbook': typeof AuthenticatedOrganizationsOrganizationSlugHandbookIndexRoute
@@ -114,6 +125,7 @@ export interface FileRoutesById {
   '/_authenticated/organizations/$organizationSlug/handbook': typeof AuthenticatedOrganizationsOrganizationSlugHandbookRouteWithChildren
   '/_authenticated/organizations/$organizationSlug/inbox': typeof AuthenticatedOrganizationsOrganizationSlugInboxRoute
   '/_authenticated/organizations/$organizationSlug/leave': typeof AuthenticatedOrganizationsOrganizationSlugLeaveRoute
+  '/_authenticated/organizations/$organizationSlug/technology-experience': typeof AuthenticatedOrganizationsOrganizationSlugTechnologyExperienceRoute
   '/_authenticated/organizations/$organizationSlug/time-reporting': typeof AuthenticatedOrganizationsOrganizationSlugTimeReportingRoute
   '/_authenticated/organizations/$organizationSlug/handbook/calendar': typeof AuthenticatedOrganizationsOrganizationSlugHandbookCalendarRoute
   '/_authenticated/organizations/$organizationSlug/handbook/': typeof AuthenticatedOrganizationsOrganizationSlugHandbookIndexRoute
@@ -127,6 +139,7 @@ export interface FileRouteTypes {
     | '/organizations/$organizationSlug/handbook'
     | '/organizations/$organizationSlug/inbox'
     | '/organizations/$organizationSlug/leave'
+    | '/organizations/$organizationSlug/technology-experience'
     | '/organizations/$organizationSlug/time-reporting'
     | '/organizations/$organizationSlug/handbook/calendar'
     | '/organizations/$organizationSlug/handbook/'
@@ -137,6 +150,7 @@ export interface FileRouteTypes {
     | '/'
     | '/organizations/$organizationSlug/inbox'
     | '/organizations/$organizationSlug/leave'
+    | '/organizations/$organizationSlug/technology-experience'
     | '/organizations/$organizationSlug/time-reporting'
     | '/organizations/$organizationSlug/handbook/calendar'
     | '/organizations/$organizationSlug/handbook'
@@ -149,6 +163,7 @@ export interface FileRouteTypes {
     | '/_authenticated/organizations/$organizationSlug/handbook'
     | '/_authenticated/organizations/$organizationSlug/inbox'
     | '/_authenticated/organizations/$organizationSlug/leave'
+    | '/_authenticated/organizations/$organizationSlug/technology-experience'
     | '/_authenticated/organizations/$organizationSlug/time-reporting'
     | '/_authenticated/organizations/$organizationSlug/handbook/calendar'
     | '/_authenticated/organizations/$organizationSlug/handbook/'
@@ -196,6 +211,13 @@ declare module '@tanstack/react-router' {
       path: '/organizations/$organizationSlug/leave'
       fullPath: '/organizations/$organizationSlug/leave'
       preLoaderRoute: typeof AuthenticatedOrganizationsOrganizationSlugLeaveRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/organizations/$organizationSlug/technology-experience': {
+      id: '/_authenticated/organizations/$organizationSlug/technology-experience'
+      path: '/organizations/$organizationSlug/technology-experience'
+      fullPath: '/organizations/$organizationSlug/technology-experience'
+      preLoaderRoute: typeof AuthenticatedOrganizationsOrganizationSlugTechnologyExperienceRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/organizations/$organizationSlug/time-reporting': {
@@ -264,6 +286,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedOrganizationsOrganizationSlugHandbookRoute: typeof AuthenticatedOrganizationsOrganizationSlugHandbookRouteWithChildren
   AuthenticatedOrganizationsOrganizationSlugInboxRoute: typeof AuthenticatedOrganizationsOrganizationSlugInboxRoute
   AuthenticatedOrganizationsOrganizationSlugLeaveRoute: typeof AuthenticatedOrganizationsOrganizationSlugLeaveRoute
+  AuthenticatedOrganizationsOrganizationSlugTechnologyExperienceRoute: typeof AuthenticatedOrganizationsOrganizationSlugTechnologyExperienceRoute
   AuthenticatedOrganizationsOrganizationSlugTimeReportingRoute: typeof AuthenticatedOrganizationsOrganizationSlugTimeReportingRoute
 }
 
@@ -274,6 +297,8 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
     AuthenticatedOrganizationsOrganizationSlugInboxRoute,
   AuthenticatedOrganizationsOrganizationSlugLeaveRoute:
     AuthenticatedOrganizationsOrganizationSlugLeaveRoute,
+  AuthenticatedOrganizationsOrganizationSlugTechnologyExperienceRoute:
+    AuthenticatedOrganizationsOrganizationSlugTechnologyExperienceRoute,
   AuthenticatedOrganizationsOrganizationSlugTimeReportingRoute:
     AuthenticatedOrganizationsOrganizationSlugTimeReportingRoute,
 }

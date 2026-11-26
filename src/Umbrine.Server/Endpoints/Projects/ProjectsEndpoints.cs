@@ -54,6 +54,7 @@ internal static partial class ProjectsEndpoints
         MapReportingReads(projects);
         MapWrites(writes);
         MapReportingWrites(writes);
+        MapExpertRequests(projects, writes);
     }
 
     private static void MapReads(RouteGroupBuilder projects)
@@ -190,7 +191,10 @@ internal static partial class ProjectsEndpoints
                 ProjectValidationException validation => (422, validation.Code),
                 ProjectNameConflictException => (409, "projects.project.name-conflict"),
                 ProjectArticleConflictException => (409, "projects.article.conflict"),
-                ProjectManagerConflictException => (409, "record.conflict"),
+                ProjectManagerConflictException or ExpertRequestConflictException => (
+                    409,
+                    "record.conflict"
+                ),
                 ProjectReviewerConflictException => (409, "projects.reviewer.conflict"),
                 ProjectOvertimeApproverConflictException => (
                     409,

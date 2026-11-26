@@ -1,4 +1,11 @@
 export default {
+  'personnel.technology.invalid':
+    'Enter one to eight technologies, an activity and a last-used date up to today.',
+  'personnel.technology.profile-required':
+    'Link an employee record to your account to manage technology experience.',
+  'projects.experts.criteria-invalid':
+    'Enter up to eight technologies and keep each search term under 81 characters.',
+
   'handbook.page.not-found': 'This Handbook page is unavailable.',
   'handbook.page.slug-unavailable': 'This page address is already in use.',
   'handbook.page.slug-invalid': 'Enter a valid page address, such as vacation-policy.',
@@ -354,6 +361,12 @@ export default {
     'This project, customer account or Personnel record could not be found.',
   'projects.customer-account.name-invalid':
     'Enter a customer account name of up to 200 characters.',
+  'projects.experts.search-invalid': 'Enter at least two characters to search for experts.',
+  'projects.experts.title-invalid': 'Enter a request title of up to 200 characters.',
+  'projects.experts.description-invalid': 'Describe the work in up to 2,000 characters.',
+  'projects.experts.people-required': 'Select at least one expert to invite.',
+  'projects.experts.person-unavailable': 'One of the selected experts is no longer available.',
+  'projects.experts.decision-invalid': 'Choose whether to accept or decline this invitation.',
   'projects.project.name-conflict':
     'Someone changed the project name. Reopen the editor and try again.',
   'projects.project.name-invalid': 'Enter a project name of up to 200 characters.',

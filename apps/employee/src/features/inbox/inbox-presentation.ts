@@ -19,6 +19,11 @@ export function useInboxTaskLabels() {
     title: item.kind === 'leave' ? item.displayName : item.title || t(($) => $.untitledObjective),
     stage: item.kind === 'assessment' ? item.assessment.stageName : undefined,
     person: item.kind !== 'leave' && item.action !== 'ReviseClaim' ? item.displayName : undefined,
-    dates: item.kind === 'leave' ? formatAbsenceDates(locale, item.leave) : undefined,
+    dates:
+      item.kind === 'leave'
+        ? formatAbsenceDates(locale, item.leave)
+        : item.kind === 'expert'
+          ? formatAbsenceDates(locale, { startOn: item.expert.startsOn, endOn: item.expert.endsOn })
+          : undefined,
   });
 }

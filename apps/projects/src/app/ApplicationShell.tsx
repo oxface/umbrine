@@ -10,18 +10,32 @@ const account = getRouteApi(
 
 const reviews = getRouteApi('/_authenticated/organizations/$organizationSlug_/reviews');
 
+const expertRequests = getRouteApi(
+  '/_authenticated/organizations/$organizationSlug_/expert-requests/',
+);
+const newExpertRequest = getRouteApi(
+  '/_authenticated/organizations/$organizationSlug_/expert-requests/new',
+);
+const expertRequest = getRouteApi(
+  '/_authenticated/organizations/$organizationSlug_/expert-requests/$requestId',
+);
+
+const sections = new Map<string, string>([
+  [accounts.id, 'customer-accounts'],
+  [account.id, 'customer-accounts'],
+  [reviews.id, 'reviews'],
+  [expertRequests.id, 'expert-requests'],
+  [newExpertRequest.id, 'expert-requests'],
+  [expertRequest.id, 'expert-requests'],
+]);
+
 export const ApplicationShell = createPortalShell({
   application: 'projects',
   environment: import.meta.env,
   loadOrganizations,
   navigation: ProjectsNavigation,
   organizationDestination: ({ organizationSlug, routeId }) => {
-    const section =
-      routeId === reviews.id
-        ? 'reviews'
-        : routeId === accounts.id || routeId === account.id
-          ? 'customer-accounts'
-          : 'projects';
+    const section = (routeId && sections.get(routeId)) || 'projects';
     return `/organizations/${encodeURIComponent(organizationSlug)}/${section}`;
   },
 });

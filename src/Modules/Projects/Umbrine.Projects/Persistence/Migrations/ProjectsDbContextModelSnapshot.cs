@@ -264,6 +264,124 @@ namespace Umbrine.Projects.Persistence.Migrations
                         .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
                 });
 
+            modelBuilder.Entity("Umbrine.Projects.ExpertRequests.ExpertInvitation", b =>
+                {
+                    b.Property<Guid>("OrganizationId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("AssignmentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("PersonId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("RequestId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("OrganizationId", "Id");
+
+                    b.HasIndex("OrganizationId", "AssignmentId");
+
+                    b.HasIndex("OrganizationId", "RequestId", "PersonId")
+                        .IsUnique();
+
+                    b.HasIndex("OrganizationId", "UserId", "Status");
+
+                    b.ToTable("expert_invitations", "projects");
+
+                    b
+                        .HasAnnotation("Gloaming:TenantContextMember", "Umbrine.Projects.Persistence.ProjectsDbContext, Umbrine.Projects, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null|Property|OrganizationId")
+                        .HasAnnotation("Gloaming:TenantOwnershipFilter", "OrganizationScope")
+                        .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
+                });
+
+            modelBuilder.Entity("Umbrine.Projects.ExpertRequests.ExpertRequest", b =>
+                {
+                    b.Property<Guid>("OrganizationId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("DeploymentContext")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<bool>("IsCancelled")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("PreferredProvider")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<string>("RequesterName")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("RequesterUserId")
+                        .HasColumnType("uuid");
+
+                    b.PrimitiveCollection<string[]>("Technologies")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Window", "Umbrine.Projects.ExpertRequests.ExpertRequest.Window#AssignmentPeriod", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<DateOnly?>("EndsOn")
+                                .HasColumnType("date")
+                                .HasColumnName("EndsOn");
+
+                            b1.Property<DateOnly>("StartsOn")
+                                .HasColumnType("date")
+                                .HasColumnName("StartsOn");
+                        });
+
+                    b.HasKey("OrganizationId", "Id");
+
+                    b.HasIndex("OrganizationId", "RequesterUserId", "Id");
+
+                    b.ToTable("expert_requests", "projects", t =>
+                        {
+                            t.HasCheckConstraint("ck_expert_request_dates", "\"EndsOn\" IS NOT NULL AND \"EndsOn\" >= \"StartsOn\"");
+                        });
+
+                    b
+                        .HasAnnotation("Gloaming:TenantContextMember", "Umbrine.Projects.Persistence.ProjectsDbContext, Umbrine.Projects, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null|Property|OrganizationId")
+                        .HasAnnotation("Gloaming:TenantOwnershipFilter", "OrganizationScope")
+                        .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
+                });
+
             modelBuilder.Entity("Umbrine.Projects.Assignments.Assignment", b =>
                 {
                     b.HasOne("Umbrine.Projects.Catalogue.ProjectDefinition", null)
@@ -290,9 +408,28 @@ namespace Umbrine.Projects.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Umbrine.Projects.ExpertRequests.ExpertInvitation", b =>
+                {
+                    b.HasOne("Umbrine.Projects.Assignments.Assignment", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId", "AssignmentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Umbrine.Projects.ExpertRequests.ExpertRequest", null)
+                        .WithMany("Invitations")
+                        .HasForeignKey("OrganizationId", "RequestId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Umbrine.Projects.Catalogue.ProjectDefinition", b =>
                 {
                     b.Navigation("Articles");
+                });
+
+            modelBuilder.Entity("Umbrine.Projects.ExpertRequests.ExpertRequest", b =>
+                {
+                    b.Navigation("Invitations");
                 });
 #pragma warning restore 612, 618
         }

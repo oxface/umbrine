@@ -12,6 +12,13 @@ export const Route = createFileRoute('/_authenticated/organizations/$organizatio
       .query(projectPermissionsQueryOptions(userId, organizationSlug))
       .catch(() => undefined);
     if (!permissions || projectAccess(permissions).canViewCatalogue) return;
+    if (projectAccess(permissions).canManageExpertRequests) {
+      throw redirect({
+        to: '/organizations/$organizationSlug/expert-requests',
+        params,
+        replace: true,
+      });
+    }
 
     const period = await queryClient
       .query(reportingMonthQueryOptions(userId, organizationSlug))

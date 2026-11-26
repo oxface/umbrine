@@ -145,11 +145,11 @@ skill level. Human assessment still considers the required scope, practical dept
 
 ### Technology knowledge and experience
 
-**Agreed direction; detailed design deferred:** Maintain reusable technology knowledge and experience information visible in the person's professional profile, independently of performance reviews and individual CVs. An entry can describe the technology and activity, such as "Kubernetes cluster maintenance: about four years", with periods of use, frequency, responsibilities, recency and supporting context. Knowledge can also be recorded where hands-on experience is absent. Link to assessed skills where applicable without requiring a rubric for every technology; experience duration remains distinct from confirmed proficiency.
+The [Personnel technology entries](../personnel/02-people-and-relationships.md#technology-experience) support reusable professional experience for expert discovery independently of performance reviews. Broader technology knowledge, review integration and employee-curated CVs remain design work. An entry can describe the technology and activity, such as "Kubernetes cluster maintenance: about four years", with periods of use, frequency, responsibilities, recency and supporting context. Knowledge can also be recorded where hands-on experience is absent. Link to assessed skills where applicable without requiring a rubric for every technology; experience duration remains distinct from confirmed proficiency.
 
 Use existing experience and project sources rather than maintaining a second copy of the same history for each output. Project participation supplies context; the person's actual activities establish the experience described. CVs are employee-curated outputs built from these sources, alongside their use in professional-profile views and review preparation.
 
-Technology profiles and [CV workflows](../product.md#expansion-opportunities) are non-core directions with no selected release scope. Duration calculation, overlapping/approximate periods, familiarity descriptions, maintenance/validation, visibility, technology naming, backend ownership and CV authoring details are deferred. They are not prerequisites for the core Growth design work.
+Broader technology profiles and [CV workflows](../product.md#expansion-opportunities) are non-core directions. Duration calculation, overlapping or approximate periods, differentiated familiarity levels, broader visibility and CV authoring are deferred.
 
 ## Completion claims
 

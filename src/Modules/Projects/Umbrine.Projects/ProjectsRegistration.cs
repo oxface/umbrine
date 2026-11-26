@@ -5,6 +5,7 @@ using Umbrine.Personnel.Contracts;
 using Umbrine.Projects.Assignments;
 using Umbrine.Projects.Catalogue;
 using Umbrine.Projects.Contracts;
+using Umbrine.Projects.ExpertRequests;
 using Umbrine.Projects.Persistence;
 
 namespace Umbrine.Projects;
@@ -20,6 +21,9 @@ public static class ProjectsRegistration
         services.AddSingleton(
             new BusinessPermissionDefinition(ProjectPermissions.ManageAssignments)
         );
+        services.AddSingleton(
+            new BusinessPermissionDefinition(ProjectPermissions.ManageExpertRequests)
+        );
         services.AddDbContext<ProjectsDbContext>(options =>
             options.UseProjectsDatabase(connectionString)
         );
@@ -27,7 +31,17 @@ public static class ProjectsRegistration
         services.AddScoped<ILeaveProjectManagerDirectory, ProjectLeaveManagerDirectory>();
         services.AddScoped<IProjectCatalogue, ProjectCatalogueOperations>();
         services.AddScoped<IProjectTimeReportingDirectory, ProjectTimeReportingDirectory>();
-        services.AddScoped<IProjectAssignments, ProjectAssignmentOperations>();
+        services.AddScoped<ProjectAssignmentOperations>();
+        services.AddScoped<IProjectAssignments>(provider =>
+            provider.GetRequiredService<ProjectAssignmentOperations>()
+        );
+        services.AddScoped<ExpertRequestOperations>();
+        services.AddScoped<IExpertRequests>(provider =>
+            provider.GetRequiredService<ExpertRequestOperations>()
+        );
+        services.AddScoped<IExpertInvitations>(provider =>
+            provider.GetRequiredService<ExpertRequestOperations>()
+        );
         return services;
     }
 

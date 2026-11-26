@@ -48,6 +48,36 @@ Approval of the assignment does not approve reported hours or overtime. The proj
 
 Request routing and detailed request lifecycle rules remain focused design. Product-defined request actions follow the [shared personal-work conventions](../platform/02-personal-work.md).
 
+### Subject-matter expert engagement
+
+V1 includes finding and engaging one or a few people with relevant expertise for a specific piece
+of work. For example, a people manager looks for hands-on bare-metal Kubernetes experience to
+invite a colleague to a pre-sales discovery call. [Growth proficiency and professional
+experience](../growth/02-development.md#practical-experience) can inform selection under their
+source visibility rules. When the engagement needs Time Reporting, use an ordinary dated project
+assignment for each confirmed participant.
+
+**Projects → Expert requests** is available with **Find experts and manage own expert requests**.
+Search published skill names for the latest confirmed proficiency and approved active experience
+months, or find a known colleague by name. Results are limited to other applied Personnel profiles
+linked to active organization members. The result exposes professional summaries under the SME
+grant. Growth retains the underlying review, comments, evidence and unconfirmed claims.
+
+A request can record technologies, a required deployment context and a preferred provider.
+**Match profiles** ranks [Personnel technology experience](../personnel/02-people-and-relationships.md#technology-experience)
+that covers the criteria together above partial matches. A preference helps order comparable
+matches. Kubernetes and `k8s` resolve to one technology. Results show the matching activity,
+last-used date and whether evidence is self-reported or from an approved Growth review.
+
+The coordinator sends a title, requested dates and description to the selected experts. A request
+can start before a project exists. Each expert receives an independent Employee Inbox action and
+can accept or decline. The coordinator sees responses on their own request. Cancelling it closes
+outstanding invitations. With project assignment authority, the coordinator can assign an accepted
+expert to an existing project using the requested dates. One response can produce one dated
+assignment. Existing assignments retain their own lifecycle.
+
+Capacity forecasts and allocations follow the separate [staffing and allocation scope](02-staffing-and-allocation.md).
+
 ## Customer account lifecycle
 
 Completing a customer's last active project does not end the customer relationship. Keep the customer account available for future work until a separate decision ends that relationship. For example, a project can end in June and another begin in October under the same customer account.

@@ -55,6 +55,25 @@ internal sealed class ProjectAssignmentOperations(
         CancellationToken cancellationToken
     )
     {
+        var result = await StageAssignmentAsync(projectId, request, cancellationToken);
+        await history.SaveAsync(
+            "projects.assignment.created",
+            "assignment",
+            result.Id,
+            result,
+            cancellationToken
+        );
+
+        return result;
+    }
+
+    /// <summary>Stages an authorized ordinary assignment. The caller audits and commits it.</summary>
+    internal async Task<ProjectAssignment> StageAssignmentAsync(
+        Guid projectId,
+        CreateProjectAssignment request,
+        CancellationToken cancellationToken
+    )
+    {
         await EnsureCanManageAssignmentsAsync(cancellationToken);
         var assignment = Assignment.Create(
             db.OrganizationId,
@@ -75,16 +94,7 @@ internal sealed class ProjectAssignmentOperations(
 
         db.Assignments.Add(assignment);
 
-        var result = ToAssignment(assignment);
-        await history.SaveAsync(
-            "projects.assignment.created",
-            "assignment",
-            assignment.Id,
-            result,
-            cancellationToken
-        );
-
-        return result;
+        return ToAssignment(assignment);
     }
 
     public async Task<ProjectAssignment> EndAssignmentAsync(
