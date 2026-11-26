@@ -25,6 +25,7 @@ import {
   type StructureDefinitionKind,
   type StructureVersion,
 } from './api';
+import { OwnershipRetirementReferences } from './OwnershipRetirementReferences';
 import type { useOrganizationStructure } from './useOrganizationStructure';
 
 export function StructureEditor({
@@ -38,6 +39,7 @@ export function StructureEditor({
   canManage,
   initialTab,
   leadDetails,
+  unitPeople,
   onClose,
   onSaved,
 }: {
@@ -51,11 +53,13 @@ export function StructureEditor({
   canManage: boolean;
   initialTab: 'general' | 'leads';
   leadDetails?: ReactNode;
+  unitPeople?: ReactNode;
   onClose: () => void;
   onSaved: () => void;
 }) {
   const { t } = useTranslation('organization');
   const [confirm, setConfirm] = useState(false);
+  const [section, setSection] = useState<string>(initialTab);
   const archived = Boolean(definition?.archivedAt);
   const editable = canManage && !archived;
   const busy = save.isPending || archive.isPending;
@@ -176,6 +180,7 @@ export function StructureEditor({
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <ErrorMessage error={archive.error} />
+                <OwnershipRetirementReferences error={archive.error} />
                 <AlertDialogFooter>
                   <AlertDialogCancel disabled={busy}>
                     {t(($) => $['structure.cancel'])}
@@ -218,11 +223,21 @@ export function StructureEditor({
       {leadDetails ? (
         <RecordTabs
           label={definition?.name ?? t(($) => $['structure.title'])}
-          defaultValue={initialTab}
+          value={section}
+          onValueChange={setSection}
           keepMounted
           items={[
             { value: 'general', label: t(($) => $['organizationView.general']), content: general },
             { value: 'leads', label: t(($) => $['structure.unitLeads']), content: leadDetails },
+            ...(unitPeople
+              ? [
+                  {
+                    value: 'people',
+                    label: t(($) => $['structure.unitPeople']),
+                    content: section === 'people' ? unitPeople : null,
+                  },
+                ]
+              : []),
           ]}
         />
       ) : (

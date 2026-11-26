@@ -5,6 +5,7 @@ export type StructureDefinition = components['schemas']['StructureDefinition'];
 export type StructureDefinitionKind = components['schemas']['StructureDefinitionKind'];
 export type StructureWorkspace = components['schemas']['OrganizationStructureWorkspace'];
 export type StructureVersion = StructureWorkspace['version'];
+export type UnitManagementEntry = components['schemas']['UnitManagementEntry'];
 export type UnitLeadAssignment = components['schemas']['UnitLeadAssignment'];
 export type ScheduleUnitLead = components['schemas']['ScheduleUnitLead'];
 
@@ -13,6 +14,10 @@ export function currentUnitLead(lead: UnitLeadAssignment, today: string) {
 }
 
 export const structureApi = {
+  unitManagement: (organizationSlug: string, unitId: string) =>
+    client.GET('/api/organizations/{organizationSlug}/personnel/units/{unitId}/management', {
+      params: { path: { organizationSlug, unitId } },
+    }),
   read: (organizationSlug: string) =>
     client.GET('/api/organizations/{organizationSlug}/structure', {
       params: parameters(organizationSlug),

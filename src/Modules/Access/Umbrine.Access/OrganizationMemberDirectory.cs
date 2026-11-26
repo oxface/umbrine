@@ -6,7 +6,8 @@ namespace Umbrine.Access;
 
 internal sealed class OrganizationMemberDirectory(
     IDbContextFactory<AccessDbContext> contexts,
-    AccessAuthorization authorization
+    AccessAuthorization authorization,
+    TimeProvider clock
 ) : IOrganizationMemberDirectory
 {
     public async Task<IReadOnlyList<OrganizationMember>> ListActiveAsync(
@@ -15,15 +16,11 @@ internal sealed class OrganizationMemberDirectory(
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         var caller = await authorization.RequireMemberAsync(db, cancellationToken);
+        var now = clock.GetUtcNow();
         return await (
-            from member in MembershipQueries.InOrganization(db, caller.OrganizationId)
-            where member.Membership.IsActive
+            from member in MembershipQueries.InOrganization(db, caller.OrganizationId, now)
             orderby member.DisplayName, member.Membership.UserId
-            select new OrganizationMember(
-                member.Membership.UserId,
-                member.DisplayName,
-                member.Membership.IsActive
-            )
+            select new OrganizationMember(member.Membership.UserId, member.DisplayName, true)
         ).ToArrayAsync(cancellationToken);
     }
 
@@ -33,14 +30,14 @@ internal sealed class OrganizationMemberDirectory(
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         var caller = await authorization.RequireMemberAsync(db, cancellationToken);
+        var now = clock.GetUtcNow();
         var active = await (
-            from member in MembershipQueries.InOrganization(db, caller.OrganizationId)
-            where member.Membership.IsActive
+            from member in MembershipQueries.InOrganization(db, caller.OrganizationId, now)
             orderby member.DisplayName, member.Membership.UserId
             select new { member.Membership.UserId, member.DisplayName }
         ).ToArrayAsync(cancellationToken);
         var roles = await BusinessRoleQueries
-            .ActiveAssignments(db, caller.OrganizationId)
+            .ActiveAssignments(db, caller.OrganizationId, now)
             .OrderBy(x => x.Role.Name)
             .ThenBy(x => x.Role.Id)
             .Select(x => new
@@ -67,13 +64,35 @@ internal sealed class OrganizationMemberDirectory(
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         var caller = await authorization.RequireMemberAsync(db, cancellationToken);
+        var now = clock.GetUtcNow();
         return await (
             from member in MembershipQueries.InOrganization(db, caller.OrganizationId)
             where member.Membership.UserId == userId
             select new OrganizationMember(
                 member.Membership.UserId,
                 member.DisplayName,
-                member.Membership.IsActive
+                member.Membership.IsActiveAt(now)
+            )
+        ).SingleOrDefaultAsync(cancellationToken);
+    }
+
+    public async Task<OrganizationMembershipAccess?> FindAccessAsync(
+        Guid userId,
+        CancellationToken cancellationToken
+    )
+    {
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        var caller = await authorization.RequireMemberAsync(db, cancellationToken);
+        var now = clock.GetUtcNow();
+        return await (
+            from membership in db.Memberships.AsNoTracking()
+            join organization in db.Organizations.AsNoTracking()
+                on membership.OrganizationId equals organization.Id
+            where membership.OrganizationId == caller.OrganizationId && membership.UserId == userId
+            select new OrganizationMembershipAccess(
+                membership.IsActiveAt(now),
+                membership.SuspensionAt,
+                organization.TimeZoneId
             )
         ).SingleOrDefaultAsync(cancellationToken);
     }

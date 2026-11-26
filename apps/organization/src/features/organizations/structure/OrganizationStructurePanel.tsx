@@ -17,6 +17,7 @@ import {
 import { StructureDefinitionsTable } from './StructureDefinitionsTable';
 import { StructureEditor } from './StructureEditor';
 import { StructureTree } from './StructureTree';
+import { UnitManagementPanel } from './UnitManagementPanel';
 import { UnitLeadPanel } from './UnitLeadPanel';
 import { useOrganizationStructure } from './useOrganizationStructure';
 
@@ -30,10 +31,12 @@ export function OrganizationStructurePanel({
   organizationSlug,
   canManage,
   canAssignLeads,
+  canViewPeople,
 }: {
   organizationSlug: string;
   canManage: boolean;
   canAssignLeads: boolean;
+  canViewPeople: boolean;
 }) {
   const { t } = useTranslation('organization');
   const state = useOrganizationStructure(organizationSlug);
@@ -55,6 +58,7 @@ export function OrganizationStructurePanel({
                 state={state}
                 canManage={canManage}
                 canAssignLeads={canAssignLeads}
+                canViewPeople={canViewPeople}
               />
             ),
           }))}
@@ -70,6 +74,7 @@ function StructureCollection({
   organizationSlug,
   canManage,
   canAssignLeads,
+  canViewPeople,
   mode,
 }: {
   workspace: NonNullable<ReturnType<typeof useOrganizationStructure>['query']['data']>;
@@ -77,6 +82,7 @@ function StructureCollection({
   organizationSlug: string;
   canManage: boolean;
   canAssignLeads: boolean;
+  canViewPeople: boolean;
   mode: 'units' | 'tree' | 'locations';
 }) {
   const { t } = useTranslation('organization');
@@ -160,6 +166,13 @@ function StructureCollection({
             archive={state.archive}
             canManage={canManage}
             initialTab={tree ? 'leads' : 'general'}
+            unitPeople={
+              definition &&
+              !locations &&
+              canViewPeople && (
+                <UnitManagementPanel organizationSlug={organizationSlug} unitId={definition.id} />
+              )
+            }
             leadDetails={
               definition &&
               !locations && (

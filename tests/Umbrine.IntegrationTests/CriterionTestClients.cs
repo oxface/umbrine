@@ -42,6 +42,8 @@ public sealed class CriterionTestClients : IHiringChatClientFactory
             owner.Requests.Enqueue(messages.ToArray());
             if (owner.BeforeResponse is { } before)
                 await before(cancellationToken);
+            if (ChecklistDraftFixtureResponses.IsChecklistDraft(messages))
+                return ChecklistDraftFixtureResponses.Respond(messages);
             if (TimeEntryDraftFixtureResponses.IsTimeEntryDraft(messages))
                 return TimeEntryDraftFixtureResponses.Respond(messages);
             if (PlanningDraftFixtureResponses.IsPlanning(messages))

@@ -4,6 +4,7 @@ public static class ProjectPermissions
 {
     public const string ManageCatalogue = "projects.catalogue.manage";
     public const string ManageAssignments = "projects.assignments.manage";
+    public const string ManageExpertRequests = "projects.expert-requests.manage";
 }
 
 public sealed record CustomerAccount(Guid Id, string Name);
@@ -50,6 +51,10 @@ public sealed record ConfigureProjectTimeReportReviewer(
     Guid? ExpectedSubstitutePersonId = null
 );
 
+public sealed record ProjectManager(Guid? PersonId);
+
+public sealed record ConfigureProjectManager(Guid? PersonId, Guid? ExpectedPersonId);
+
 public sealed record ProjectAssignmentCandidate(Guid Id, string DisplayName, string Slug);
 
 public sealed record CreateProjectAssignment(
@@ -73,6 +78,32 @@ public sealed record ProjectAssignment(
 /// <summary>Manages customer accounts and projects in the selected organization.</summary>
 public interface IProjectCatalogue
 {
+    /// <summary>Reads current customer relationship ownership and its recorded transfers.</summary>
+    Task<DepartmentOwnershipWorkspace> GetCustomerAccountOwnershipAsync(
+        Guid id,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Reads current project delivery ownership and its recorded transfers.</summary>
+    Task<DepartmentOwnershipWorkspace> GetProjectOwnershipAsync(
+        Guid id,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Transfers customer relationship ownership at the version last read.</summary>
+    Task<DepartmentOwnershipWorkspace> TransferCustomerAccountOwnershipAsync(
+        Guid id,
+        ChangeDepartmentOwnership request,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Transfers project delivery ownership at the version last read.</summary>
+    Task<DepartmentOwnershipWorkspace> TransferProjectOwnershipAsync(
+        Guid id,
+        ChangeDepartmentOwnership request,
+        CancellationToken cancellationToken
+    );
+
     /// <summary>Lists accounts and projects for callers with catalogue or assignment management permission.</summary>
     Task<ProjectCatalogue> GetCatalogueAsync(CancellationToken cancellationToken);
 
@@ -104,6 +135,16 @@ public interface IProjectCatalogue
         Guid projectId,
         Guid articleId,
         RenameProjectArticle request,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Reads the project's current manager for catalogue managers.</summary>
+    Task<ProjectManager> GetManagerAsync(Guid projectId, CancellationToken cancellationToken);
+
+    /// <summary>Updates the project manager without granting access or leave approval authority.</summary>
+    Task<ProjectManager> ConfigureManagerAsync(
+        Guid projectId,
+        ConfigureProjectManager request,
         CancellationToken cancellationToken
     );
 
@@ -188,6 +229,8 @@ public sealed class ProjectConflictException() : Exception("Assignment has alrea
 public sealed class ProjectNameConflictException() : Exception("Project name has changed.");
 
 public sealed class ProjectArticleConflictException() : Exception("Reporting articles changed.");
+
+public sealed class ProjectManagerConflictException() : Exception("Project manager changed.");
 
 public sealed class ProjectReviewerConflictException()
     : Exception("Time-report reviewers changed.");

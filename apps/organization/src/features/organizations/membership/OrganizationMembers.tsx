@@ -11,23 +11,33 @@ import {
   AlertDialogCancel,
   AlertDialogAction,
 } from '@umbrine/ui/components/alert-dialog';
-import { useTranslation } from '@umbrine/i18n';
+import { formatDateTime, useLocale, useTranslation } from '@umbrine/i18n';
 import { Button } from '@umbrine/ui/components/button';
 import { Badge } from '@umbrine/ui/components/badge';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
 import { Card, CardHeader, CardDescription, CardContent } from '@umbrine/ui/components/card';
+import { useWorkingCalendar } from '../calendar/working-calendar-query';
 import type { useOrganization } from '../details/useOrganization';
+import { ScheduleSuspensionPanel } from './ScheduleSuspensionPanel';
 
 export function OrganizationMembers({
   state,
   currentUserId,
+  organizationSlug,
 }: {
   state: ReturnType<typeof useOrganization>;
   currentUserId: string;
+  organizationSlug: string;
 }) {
   const { t } = useTranslation('organization');
 
-  const { members, suspend } = state;
+  const locale = useLocale();
+  const { calendar } = useWorkingCalendar(organizationSlug);
+  const zone = calendar.data?.timeZoneId;
+  const { members, suspend, scheduleSuspension, cancelSuspension } = state;
+  const [scheduleFor, setScheduleFor] = useState<string>();
+  const selectedMember = members.data?.find((member) => member.userId === scheduleFor);
+  const busy = suspend.isPending || scheduleSuspension.isPending || cancelSuspension.isPending;
   return (
     <Card>
       <CardHeader>
@@ -39,7 +49,9 @@ export function OrganizationMembers({
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <ErrorMessage error={members.error ?? suspend.error} />
+        <ErrorMessage
+          error={members.error ?? suspend.error ?? cancelSuspension.error ?? calendar.error}
+        />
         {members.isPending && (
           <p role="status">{t(($) => $['organizationMembers.loadingMembers'])}</p>
         )}
@@ -73,23 +85,68 @@ export function OrganizationMembers({
                         : t(($) => $['organizationMembers.member'])
                       : t(($) => $['organizationMembers.suspended'])}
                   </Badge>
-                  {member.canManageBusinessGrants && (
+                  {member.isActive && member.canManageBusinessGrants && (
                     <span className="text-xs text-muted-foreground">
                       {t(($) => $['organizationMembers.businessGrantAuthority'])}
                     </span>
                   )}
                 </div>
+                {member.suspensionAt && zone && (
+                  <p className="m-0 text-sm text-muted-foreground">
+                    {t(
+                      ($) =>
+                        $[
+                          member.isActive
+                            ? 'organizationMembers.cutoffScheduled'
+                            : 'organizationMembers.cutoffPassed'
+                        ],
+                      {
+                        date: formatDateTime(member.suspensionAt, { timeZone: zone }, locale),
+                        zone,
+                      },
+                    )}
+                  </p>
+                )}
               </div>
               {member.isActive && (
-                <SuspendMembershipButton
-                  name={member.displayName}
-                  disabled={suspend.isPending}
-                  onConfirm={() => suspend.mutate(member)}
-                />
+                <div className="flex flex-wrap items-center gap-2">
+                  {member.suspensionAt ? (
+                    <CancelSuspensionButton
+                      disabled={busy}
+                      name={member.displayName}
+                      onConfirm={() => cancelSuspension.mutate(member)}
+                    />
+                  ) : (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={busy || !zone}
+                      onClick={() => {
+                        scheduleSuspension.reset();
+                        setScheduleFor(member.userId);
+                      }}
+                    >
+                      {t(($) => $['organizationMembers.scheduleSuspension'])}
+                    </Button>
+                  )}
+                  <SuspendMembershipButton
+                    name={member.displayName}
+                    disabled={busy}
+                    onConfirm={() => suspend.mutate(member)}
+                  />
+                </div>
               )}
             </div>
           ))}
         </div>
+        {selectedMember && zone && (
+          <ScheduleSuspensionPanel
+            member={selectedMember}
+            timeZoneId={zone}
+            save={scheduleSuspension}
+            onClose={() => setScheduleFor(undefined)}
+          />
+        )}
       </CardContent>
     </Card>
   );
@@ -138,6 +195,43 @@ function SuspendMembershipButton({
           >
             <PauseIcon aria-hidden="true" />
             {t(($) => $['organizationMembers.suspend'])}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
+
+function CancelSuspensionButton({
+  disabled,
+  name,
+  onConfirm,
+}: {
+  disabled: boolean;
+  name: string;
+  onConfirm: () => void;
+}) {
+  const { t } = useTranslation('organization');
+  const { t: common } = useTranslation('common');
+
+  return (
+    <AlertDialog>
+      <AlertDialogTrigger render={<Button variant="outline" size="sm" />} disabled={disabled}>
+        {t(($) => $['organizationMembers.cancelSuspension'])}
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>
+            {t(($) => $['organizationMembers.cancelSuspensionTitle'])}
+          </AlertDialogTitle>
+          <AlertDialogDescription>
+            {t(($) => $['organizationMembers.cancelSuspensionConfirm'], { name })}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>{common(($) => $['actions.cancel'])}</AlertDialogCancel>
+          <AlertDialogAction disabled={disabled} onClick={onConfirm}>
+            {t(($) => $['organizationMembers.cancelSuspension'])}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

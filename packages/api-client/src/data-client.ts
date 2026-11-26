@@ -9,11 +9,13 @@ import createClient, {
 export class ApiError extends Error {
   readonly status: number;
   readonly code?: string;
+  readonly problem?: unknown;
 
-  constructor(status: number, message: string, code?: string) {
+  constructor(status: number, message: string, code?: string, problem?: unknown) {
     super(message);
     this.status = status;
     this.code = code;
+    this.problem = problem;
   }
 }
 
@@ -44,7 +46,7 @@ export function createDataClient<Paths extends object>(
   const raw = createClient<Paths>(options);
   const httpError = (status: number, problem: unknown) => {
     const code = problemCode(problem);
-    return new ApiError(status, messageForProblem(code), code);
+    return new ApiError(status, messageForProblem(code), code, problem);
   };
   raw.use({
     async onResponse({ response }) {

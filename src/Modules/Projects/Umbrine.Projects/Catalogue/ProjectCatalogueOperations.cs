@@ -10,17 +10,13 @@ internal sealed partial class ProjectCatalogueOperations(
     ProjectsDbContext db,
     IBusinessPermissions permissions,
     IPersonnelDirectory personnel,
+    IOrganizationStructure organizationStructure,
     ProjectHistory history
 ) : IProjectCatalogue
 {
     public async Task<ProjectCatalogue> GetCatalogueAsync(CancellationToken cancellationToken)
     {
-        var effective = await permissions.ListMineAsync(cancellationToken);
-        if (
-            !effective.Contains(ProjectPermissions.ManageCatalogue)
-            && !effective.Contains(ProjectPermissions.ManageAssignments)
-        )
-            throw new AccessDeniedException();
+        await EnsureCanReadCatalogueAsync(cancellationToken);
 
         var accounts = await db
             .CustomerAccounts.AsNoTracking()
@@ -137,6 +133,16 @@ internal sealed partial class ProjectCatalogueOperations(
     {
         if (
             !await permissions.IsAllowedAsync(ProjectPermissions.ManageCatalogue, cancellationToken)
+        )
+            throw new AccessDeniedException();
+    }
+
+    private async Task EnsureCanReadCatalogueAsync(CancellationToken cancellationToken)
+    {
+        var effective = await permissions.ListMineAsync(cancellationToken);
+        if (
+            !effective.Contains(ProjectPermissions.ManageCatalogue)
+            && !effective.Contains(ProjectPermissions.ManageAssignments)
         )
             throw new AccessDeniedException();
     }

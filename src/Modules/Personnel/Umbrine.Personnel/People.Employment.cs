@@ -9,12 +9,14 @@ namespace Umbrine.Personnel;
 
 internal sealed partial class People : IConfirmedHireEmployment
 {
-    Task<EmploymentPeriod?> IConfirmedHireEmployment.FindAsync(
+    async Task<EmploymentPeriod?> IConfirmedHireEmployment.FindAsync(
         Guid sourceId,
         CancellationToken cancellationToken
-    ) => FindEmploymentAsync(sourceId, cancellationToken);
+    ) => (await FindEmploymentAsync(sourceId, cancellationToken))?.Period;
 
-    private async Task<EmploymentPeriod?> FindEmploymentAsync(
+    private sealed record RecordedHire(EmploymentPeriod Period, DateOnly OriginalStartOn);
+
+    private async Task<RecordedHire?> FindEmploymentAsync(
         Guid sourceId,
         CancellationToken cancellationToken
     )
@@ -24,7 +26,10 @@ internal sealed partial class People : IConfirmedHireEmployment
             from period in db.Set<EmploymentPeriodRow>().AsNoTracking()
             join person in db.People.AsNoTracking() on period.PersonId equals person.Id
             where period.SourceId == sourceId
-            select new EmploymentPeriod(period.Id, person.Slug, period.StartOn)
+            select new RecordedHire(
+                new EmploymentPeriod(period.Id, person.Slug, period.StartOn),
+                period.ConfirmedStartOn ?? period.StartOn
+            )
         ).SingleOrDefaultAsync(cancellationToken);
     }
 
@@ -45,12 +50,13 @@ internal sealed partial class People : IConfirmedHireEmployment
             if (existing is not null)
             {
                 if (
-                    source.StartOn != existing.StartOn
-                    || existingPersonSlug is not null && existingPersonSlug != existing.PersonSlug
+                    source.StartOn != existing.OriginalStartOn
+                    || existingPersonSlug is not null
+                        && existingPersonSlug != existing.Period.PersonSlug
                 )
                     throw new PersonnelConflictException();
 
-                return existing;
+                return existing.Period;
             }
 
             var person = existingPersonSlug is null
@@ -69,14 +75,13 @@ internal sealed partial class People : IConfirmedHireEmployment
             )
                 throw new PersonnelConflictException();
 
-            var period = new EmploymentPeriodRow
-            {
-                OrganizationId = db.RequiredOrganization,
-                PersonId = person.Id,
-                Id = Guid.CreateVersion7(clock.GetUtcNow()),
-                SourceId = source.SourceId,
-                StartOn = source.StartOn,
-            };
+            var period = new EmploymentPeriodRow(
+                db.RequiredOrganization,
+                person.Id,
+                Guid.CreateVersion7(clock.GetUtcNow()),
+                source.SourceId,
+                source.StartOn
+            );
             db.Add(period);
             StageHistoryEntry(
                 person,
@@ -100,10 +105,10 @@ internal sealed partial class People : IConfirmedHireEmployment
             var retained = await FindEmploymentAsync(source.SourceId, cancellationToken);
             if (
                 retained is not null
-                && retained.StartOn == source.StartOn
-                && (existingPersonSlug is null || retained.PersonSlug == existingPersonSlug)
+                && retained.OriginalStartOn == source.StartOn
+                && (existingPersonSlug is null || retained.Period.PersonSlug == existingPersonSlug)
             )
-                return retained;
+                return retained.Period;
 
             throw new PersonnelConflictException();
         }

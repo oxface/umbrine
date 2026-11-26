@@ -210,6 +210,18 @@ export function permissionLabel(key: string, locale = i18n.language) {
       return translate(($) => $['permission.personnel.people.assign-role-profile']);
     case 'personnel.people.assign-hr':
       return translate(($) => $['permission.personnel.people.assign-hr']);
+    case 'personnel.onboarding.manage':
+      return translate(($) => $['permission.personnel.onboarding.manage']);
+    case 'personnel.onboarding.maintain-presets':
+      return translate(($) => $['permission.personnel.onboarding.maintain-presets']);
+    case 'personnel.offboarding.manage':
+      return translate(($) => $['permission.personnel.offboarding.manage']);
+    case 'personnel.offboarding.maintain-presets':
+      return translate(($) => $['permission.personnel.offboarding.maintain-presets']);
+    case 'personnel.people.manage-reporting-lines':
+      return translate(($) => $['permission.personnel.people.manage-reporting-lines']);
+    case 'personnel.people.manage-affiliations':
+      return translate(($) => $['permission.personnel.people.manage-affiliations']);
     case 'personnel.people.view':
       return translate(($) => $['permission.personnel.people.view']);
     case 'personnel.people.link-accounts':

@@ -22,7 +22,7 @@ namespace Umbrine.Growth.Persistence.Migrations
                 .HasDefaultSchema("growth")
                 .HasAnnotation("Gloaming:Requires:audit", true)
                 .HasAnnotation("Gloaming:Requires:tenant-ownership", true)
-                .HasAnnotation("ProductVersion", "10.0.14")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -1733,6 +1733,13 @@ namespace Umbrine.Growth.Persistence.Migrations
 
                     b.Property<bool>("IsPartial")
                         .HasColumnType("boolean");
+
+                    b.Property<long>("MeetingAttendanceVersion")
+                        .HasColumnType("bigint");
+
+                    b.PrimitiveCollection<Guid[]>("MeetingAttendeeUserIds")
+                        .IsRequired()
+                        .HasColumnType("uuid[]");
 
                     b.Property<string>("OverallConclusion")
                         .IsRequired()

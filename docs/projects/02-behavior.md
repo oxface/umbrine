@@ -16,9 +16,16 @@ A customer project's owning department can differ from its customer account's ow
 
 Each internal project has either one owning department or organization-level ownership. For example, company-wide Mentoring can be organization-owned while Engineering Training belongs to Engineering. People from other departments can participate; business ownership remains separate from management permissions and individual assignments.
 
-For active customer accounts and customer projects, resolve the affected ownership responsibilities before retiring their owning department under the [Organization retirement rules](../organization/02-behavior.md#retiring-departments-and-locations). Projects retains authority over those ownership changes and each record's lifecycle.
+Each new account or project starts with organization-level ownership. A catalogue manager can
+transfer each owner independently from **General** to an active department or back to
+**Organization**. The record preserves who transferred ownership, when, and the department
+names at the time of the transfer. Ownership does not grant permissions or approve reported work.
 
-Creation defaults, changes to a project's customer-account link and further ownership-change rules remain focused discussion.
+Before retiring a department, reassign any customer accounts and any customer or internal projects
+it owns under the [Organization retirement rules](../organization/02-behavior.md#retiring-departments-and-locations).
+Projects retains authority over ownership changes and each record's lifecycle.
+
+Changes to a project's customer-account link and ownership on closed records remain focused design.
 
 ### Team and individual participation
 
@@ -47,6 +54,57 @@ Use the same assignment model for occasional and ongoing participation. During s
 Approval of the assignment does not approve reported hours or overtime. The project's designated time-report reviewer still reviews the submitted time under [Time Reporting's rules](../time-reporting/02-behavior.md#submission-and-review). An assignment to an internal Hiring project does not itself grant access to confidential candidate records; access to other business records remains governed by their owning modules.
 
 Request routing and detailed request lifecycle rules remain focused design. Product-defined request actions follow the [shared personal-work conventions](../platform/02-personal-work.md).
+
+### Subject-matter expert engagement
+
+V1 includes finding and engaging one or a few people with relevant expertise for a specific piece
+of work. For example, a people manager looks for hands-on bare-metal Kubernetes experience to
+invite a colleague to a pre-sales discovery call. [Growth proficiency and professional
+experience](../growth/02-development.md#practical-experience) can inform selection under their
+source visibility rules. When the engagement needs Time Reporting, use an ordinary dated project
+assignment for each confirmed participant.
+
+**Projects → Expert requests** is available with **Find experts and manage own expert requests**.
+Search published skill names for the latest confirmed proficiency and approved active experience
+months, or find a known colleague by name. Results are limited to other applied Personnel profiles
+linked to active organization members. The result exposes professional summaries under the SME
+grant. Growth retains the underlying review, comments, evidence and unconfirmed claims.
+
+A request can record technologies, a required deployment context and a preferred provider.
+**Match profiles** ranks [Personnel technology experience](../personnel/02-people-and-relationships.md#technology-experience)
+that covers the criteria together above partial matches. A preference helps order comparable
+matches. Kubernetes and `k8s` resolve to one technology. When a technology's spelling closely
+matches a discoverable employee entry, the coordinator can choose the suggested spelling and run
+the search again. Results show the matching activity,
+last-used date and whether evidence is self-reported or from an approved Growth review.
+
+The coordinator sends a title, requested dates and description to the selected experts. They can
+include expected hours per invitee, either as a total for the request or for each week. Both the
+coordinator and invitees can see the estimate alongside the dates. The estimate describes the ask.
+A request can start before a project exists. Each expert receives an independent Employee Inbox action and
+can accept or decline. The coordinator sees responses on their own request. Cancelling it closes
+outstanding invitations. With project assignment authority, the coordinator can assign an accepted
+expert to an existing project using the requested dates. One response can produce one dated
+assignment. Existing assignments retain their own lifecycle.
+
+After selecting recipients and entering dates, a coordinator can see overlapping project
+assignments through their assignment permission. For people whose absence records they already
+coordinate, they can see dates and partial-day hours from confirmed or reported unavailability.
+Schedule context stays within the requested date range. Capacity forecasts and allocations follow the separate [staffing and allocation scope](02-staffing-and-allocation.md).
+
+### Open expert opportunities
+
+A coordinator can publish a request to all linked employees or to selected linked employees.
+Employees in the chosen audience see the brief, experience criteria, dates, expected effort and
+interest deadline in **Employee → Opportunities**. An employee can express interest once, add an
+optional note about experience or availability, and withdraw before being selected.
+The deadline is inclusive in the organization's time zone.
+
+The coordinator sees responses and can review the same schedule context for interested
+employees before confirming participants.
+They can continue reviewing after the deadline and close the opportunity when selection is complete.
+Employees with a response can still see their own status after closure. Confirmed participants can
+receive an ordinary dated project assignment through the existing assignment permission.
 
 ## Customer account lifecycle
 
@@ -105,8 +163,8 @@ Aster has Sales and Engineering departments. Casey has the relevant Projects man
 | PRJ-11: retain the customer between projects | All Northstar projects have finished, but no separate decision has closed the account. Later, Casey prepares another project for that customer. | The account remains available for future work. Ending its last active project does not automatically close the customer relationship. | [Customer account lifecycle](#customer-account-lifecycle) |
 | PRJ-12: close an account separately | An authorized person attempts to close Northstar while one project is active. Project-authorized people later resolve the remaining projects through their own lifecycle rules, and the account-authorized person closes Northstar. | The first closure attempt waits for the active projects to be resolved. Account closure neither closes them automatically nor grants project-management authority. Closing afterward is a separate authorized decision. | [Account closure](#customer-account-lifecycle), [completion](#project-completion), [cancellation](#project-cancellation) |
 
-[Coordinated department-retirement cases](../personnel/02-people-and-relationships.md#business-acceptance-cases) exercise the separate Personnel, Projects and structure authorities; [Organization](../organization/02-behavior.md#retiring-departments-and-locations) owns the retirement prerequisites. Source permissions and [attributable business history](../platform/02-shared-conventions.md#business-audit) apply throughout. Request routing/rejection, date exceptions, reporting after assignments/projects end, account relinking, reopening and active internal-project ownership at department retirement remain focused design below.
+[Coordinated department-retirement cases](../personnel/02-people-and-relationships.md#business-acceptance-cases) exercise the separate Personnel, Projects and structure authorities; [Organization](../organization/02-behavior.md#retiring-departments-and-locations) owns the retirement prerequisites. Source permissions and [attributable business history](../platform/02-shared-conventions.md#business-audit) apply throughout. Request routing/rejection, date exceptions, reporting after assignments/projects end, account relinking, reopening and treatment of closed records at department retirement remain focused design below.
 
 ## Open questions
 
-Team definitions and team-membership records belong to Projects. Customer/internal project ownership and project completion/cancellation with confirmed assignment endings are agreed. Department retirement requires resolving its active customer-account/customer-project ownership under the [Organization rules](../organization/02-behavior.md#retiring-departments-and-locations); those rules retain the question about active internal projects. Detailed account-closure authority/historical-reference handling, cancellation permissions/date validation, later reporting eligibility and project reopening, team-membership handling, assignment-request routing/lifecycle, exact project/customer fields, operational views, changes to a project's customer-account link, creation defaults, further ownership-change rules and module contracts remain focused design. Allocation fractions, capacity planning and extended processes are later capabilities. Practical-experience assessment belongs to Growth and cannot be inferred from allocation or elapsed assignment time alone.
+Team definitions and team-membership records belong to Projects. Customer/internal project ownership and project completion/cancellation with confirmed assignment endings are agreed. Department retirement requires resolving its account and project ownership under the [Organization rules](../organization/02-behavior.md#retiring-departments-and-locations). Detailed account-closure authority/historical-reference handling, cancellation permissions/date validation, later reporting eligibility and project reopening, team-membership handling, assignment-request routing/lifecycle, exact project/customer fields, operational views, changes to a project's customer-account link and ownership on closed records remain focused design. Allocation fractions, capacity planning and extended processes are later capabilities. Practical-experience assessment belongs to Growth and cannot be inferred from allocation or elapsed assignment time alone.

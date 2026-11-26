@@ -26,6 +26,21 @@ export function useLeaveOptions(organizationSlug: string, enabled = true) {
   });
 }
 
+export function useLeaveApproverSuggestions(
+  organizationSlug: string,
+  startOn: string,
+  endOn: string,
+  enabled: boolean,
+) {
+  return useQuery({
+    queryKey: [...useLeaveKey(organizationSlug), 'approver-suggestions', startOn, endOn],
+    queryFn: () => leaveApi.approverSuggestions(organizationSlug, startOn, endOn),
+    enabled: enabled && Boolean(startOn && endOn && startOn <= endOn),
+    retry: false,
+    meta: { errorDisplay: 'inline' },
+  });
+}
+
 export function useLeaveMutation<Variables>(
   organizationSlug: string,
   submit: (variables: Variables) => Promise<AbsenceDetail>,

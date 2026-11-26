@@ -99,6 +99,7 @@ export default {
   'workflow.externalReference': 'External offer reference',
   'workflow.handoff': 'Personnel handoff',
   'workflow.openPerson': 'Open Personnel record',
+  'workflow.openOnboarding': 'Prepare onboarding',
   'workflow.openProbation': 'Prepare probation',
   'workflow.personChoice': 'Personnel record',
   'workflow.createPerson': 'Create a new person',

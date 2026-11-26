@@ -9,7 +9,7 @@ pending approval or coverage actions assigned to their organization account. A l
 profile is required to request leave or report sickness. Approvers and covering colleagues can
 act on requests assigned to them with their organization account. The request form lists active
 colleagues who can cover and members with effective leave-approval permission. The Employee Inbox lists a separate task for each pending approval and coverage response.
-Project-based approver suggestions remain open. [Time Reporting reconciles changes to closed months](../time-reporting/03-reported-work-implementation.md#closed-month-absence-reconciliation). Submitted leave
+For planned leave, entering the dates reveals eligible project managers and the matching projects. Select a suggestion or use the full approver picker. [Time Reporting reconciles changes to closed months](../time-reporting/03-reported-work-implementation.md#closed-month-absence-reconciliation). Submitted leave
 and reported sickness supply [hours in Time Reporting](../time-reporting/03-reported-work-implementation.md#absence-entries-in-open-months).
 
 ## Absence requests and coverage
@@ -18,11 +18,13 @@ The initial scope is recording absence dates and hour quantities and coordinatin
 
 Support full-day and hour-based sickness and leave where the organization allows them. Retain the date and explicit hour quantity for an hour-based absence. A two-hour dentist visit can use the organization's applicable absence category without a dedicated appointment process or special rules. The ordinary planned-leave or sickness lifecycle still applies; specifying hours does not introduce another approval flow. These source quantities supply the corresponding [Time Reporting entries](../time-reporting/02-behavior.md#absence-derived-reporting).
 
-The requester selects eligible approvers and one covering colleague; authorized coordinators can adjust those selections. Planned time off may require several named approvers, and every selected approver must approve. In the founder's company these are commonly project managers from active assignments, but selection is not necessarily restricted to them. Suggest responsible project managers from the requester's assignments relevant to the absence
-dates, deduplicating people and showing the relevant project names. Where policy permits other
-approvers, keep those eligible alternatives searchable. Suggestions do not automatically select
-all managers or make them required approvers. Configured role filters can narrow the eligible
-set, but editable role names do not determine who is a project manager or authorize approval.
+The requester selects eligible approvers and one covering colleague; authorized coordinators can adjust those selections. Planned time off may require several named approvers, and every selected approver must approve. When the requester enters the dates, Leave finds
+[designated project managers](../projects/03-catalogue-and-assignments-implementation.md)
+from assignments that overlap those dates, including either boundary. A manager must be linked
+to an active member with effective leave approval permission. Each eligible manager appears once
+alongside the matching project names. The requester can select any combination of eligible
+approvers using the suggestions and the full picker. Project responsibilities do not determine
+who is a project manager or authorize approval.
 The owning module validates current eligibility when accepting the selection or submission.
 This follows the [shared people-selection convention](../platform/02-shared-conventions.md#contextual-people-selection).
 

@@ -8,6 +8,56 @@ import { api } from '../api';
 type Entry = components['schemas']['PersonHistoryEntry'];
 function event(entry: Entry, t: TFunction<'personnel'>): AuditEventPresentation {
   const detail = entry.details;
+  if (detail.kind === 'person.reporting-line-changed.v1') {
+    const period = detail.after;
+    const title = period.cancelledAt
+      ? 'reportingLines.historyCancelled'
+      : detail.before
+        ? 'reportingLines.historyEnded'
+        : detail.relatedBefore
+          ? 'reportingLines.historyHandover'
+          : 'reportingLines.historyRecorded';
+    const describe = (item: typeof period) =>
+      t(($) => $['affiliations.historyPeriod'], {
+        name: item.manager.displayName,
+        first: item.startsOn,
+        last: item.endsOn ?? t(($) => $['affiliations.open']),
+      });
+    return {
+      title: t(($) => $[title]),
+      details: (
+        <div className="grid gap-1">
+          <div>{describe(period)}</div>
+          {detail.relatedAfter && <div>{describe(detail.relatedAfter)}</div>}
+        </div>
+      ),
+    };
+  }
+  if (detail.kind === 'person.affiliation-changed.v1')
+    return {
+      title: t(
+        ($) =>
+          $[
+            detail.after.cancelledAt
+              ? 'affiliations.historyCancelled'
+              : detail.before
+                ? 'affiliations.historyEnded'
+                : detail.relatedBefore
+                  ? 'affiliations.historyTransferred'
+                  : 'affiliations.historyRecorded'
+          ],
+      ),
+      details: detail.after.endsOn
+        ? t(($) => $['affiliations.historyPeriod'], {
+            name: detail.definitionName,
+            first: detail.after.startsOn,
+            last: detail.after.endsOn,
+          })
+        : t(($) => $['affiliations.historyFrom'], {
+            name: detail.definitionName,
+            date: detail.after.startsOn,
+          }),
+    };
   if (detail.kind === 'person.role-assignment-changed.v1')
     return {
       title: t(($) => (entry.action === 'person.role-ended' ? $['roles.end'] : $['roles.assign'])),
@@ -55,6 +105,34 @@ function event(entry: Entry, t: TFunction<'personnel'>): AuditEventPresentation 
       title: t(($) => $['personHistory.employmentRecorded']),
       details: t(($) => $['personHistory.employmentStart'], { date: detail.startOn }),
     };
+  if (detail.kind === 'employment.date-changed.v1')
+    return {
+      title: t(
+        ($) =>
+          $[
+            detail.isJoiningDate
+              ? 'personHistory.joiningDateChanged'
+              : 'personHistory.endDateChanged'
+          ],
+      ),
+      details: t(($) => $['checklistDates.moved'], {
+        before: detail.previousDate,
+        after: detail.newDate,
+      }),
+    };
+  if (detail.kind === 'employment.end-recorded.v1') {
+    const departureReason = detail.departureReason;
+    return {
+      title: t(($) => $['employment.endRecorded']),
+      details: (
+        <div className="grid gap-1">
+          <div>{t(($) => $['employment.historyEnd'], { date: detail.endOn })}</div>
+          {departureReason && <div>{t(($) => $[`employment.departure.${departureReason}`])}</div>}
+          {detail.reason && <div>{detail.reason}</div>}
+        </div>
+      ),
+    };
+  }
   const titles: Record<string, string> = {
     'person.created.v1': t(($) => $['personHistory.person.created.v1']),
     'person.draft-saved.v1': t(($) => $['personHistory.person.draft-saved.v1']),

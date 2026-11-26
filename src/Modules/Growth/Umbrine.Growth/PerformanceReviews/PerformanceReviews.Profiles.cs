@@ -51,8 +51,10 @@ internal sealed partial class PerformanceReviews
             where roadmap.PersonId == row.PersonId && roadmap.State == RoadmapState.Active
             select assessor.UserId
         ).ToArrayAsync(cancellationToken);
+        var directManager = await directManagers.CurrentAsync(row.PersonId, cancellationToken);
+        var managerIds = directManager.LinkedUserId is { } managerId ? new[] { managerId } : [];
         var candidates = new List<ReviewParticipantSuggestion>();
-        foreach (var user in mentorIds.Concat(assessorIds).Distinct())
+        foreach (var user in mentorIds.Concat(assessorIds).Concat(managerIds).Distinct())
         {
             var member = await members.FindAsync(user, cancellationToken);
             if (
@@ -79,7 +81,8 @@ internal sealed partial class PerformanceReviews
                         user,
                         PerformanceReviewPermissions.Approve,
                         cancellationToken
-                    )
+                    ),
+                    directManager.LinkedUserId == user
                 )
             );
         }
@@ -92,7 +95,10 @@ internal sealed partial class PerformanceReviews
                     x.Profile.Name
                 ))
                 .ToArray(),
-            candidates
+            candidates,
+            directManager.Person is { } manager
+                ? new(manager.DisplayName, directManager.AsOf)
+                : null
         );
     }
 

@@ -1,6 +1,7 @@
 import { CalendarPlusIcon, ThermometerIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from '@umbrine/i18n';
+import { ContextHelp } from '@umbrine/app-shell/help';
 import { Button } from '@umbrine/ui/components/button';
 import { CollectionToolbar } from '@umbrine/ui/components/collection-toolbar';
 import { PageLayout } from '@umbrine/ui/components/page-layout';
@@ -33,7 +34,10 @@ export function LeaveView({ organizationSlug }: { organizationSlug: string }) {
 
   return (
     <PageLayout>
-      <h1 className="m-0">{t(($) => $.title)}</h1>
+      <div className="flex items-center gap-2">
+        <h1 className="m-0">{t(($) => $.title)}</h1>
+        <ContextHelp article="employee/leave" label={t(($) => $.title)} />
+      </div>
       <QueryContent state={query} loading={t(($) => $.loading)}>
         {(workspace) => (
           <LeaveWorkspace organizationSlug={organizationSlug} workspace={workspace} />

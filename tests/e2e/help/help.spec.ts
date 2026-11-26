@@ -1,4 +1,4 @@
-import { expectAddress, expectScreen } from '../readiness';
+import { chooseOption, expectAddress, expectScreen } from '../readiness';
 import { newAppContext, expect, test } from '../fixtures';
 import {
   helpOrigin,
@@ -74,4 +74,46 @@ test('global Help is public, searchable and reachable from every portal @smoke',
   } finally {
     await context.close();
   }
+});
+
+test('reporting guides are grouped and link to the related Leave workflow', async ({ page }) => {
+  await page.goto(helpOrigin);
+  await expectScreen(
+    page,
+    helpOrigin + '/',
+    page.getByRole('heading', { name: 'Help', exact: true }),
+  );
+  const topic = page.getByRole('combobox', { name: 'Topic', exact: true });
+  await topic.fill('Time reporting');
+  await chooseOption(topic, page.getByRole('option', { name: 'Time reporting', exact: true }));
+  await expect(page.getByRole('link', { name: /^Record and submit your time/ })).toBeVisible();
+  await expect(
+    page.getByRole('link', { name: /^Review time entries and monitor reporting coverage/ }),
+  ).toBeVisible();
+  await expect(page.getByRole('link', { name: /^Request leave, arrange coverage/ })).toHaveCount(0);
+
+  const closureTitle = 'Close a reporting month and handle later corrections';
+  await page.getByRole('link', { name: /^Close a reporting month/ }).click();
+  await expectScreen(
+    page,
+    helpOrigin + '/time-reporting/closure',
+    page.getByRole('heading', { name: closureTitle, exact: true }),
+  );
+  await page
+    .getByRole('link', { name: 'Reconcile a later leave or sickness change', exact: true })
+    .click();
+  await expectAddress(page, helpOrigin + '/time-reporting/closure#help-absence');
+  await expect(page.locator('#help-absence')).toBeInViewport();
+
+  await page.getByRole('link', { name: 'Employee Leave', exact: true }).click();
+  await expectScreen(
+    page,
+    helpOrigin + '/employee/leave',
+    page.getByRole('heading', {
+      name: 'Request leave, arrange coverage and report sickness',
+      exact: true,
+    }),
+  );
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expectNoHorizontalOverflow(page);
 });

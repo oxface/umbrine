@@ -3,7 +3,8 @@
 ## Global Help delivery
 
 The Help frontend supplies one public reader and searchable catalogue, reachable from every customer portal.
-People can browse workflows across Organization, Personnel, Hiring and Growth in that same place;
+People can browse workflows across Organization, Personnel, Employee, Projects, Time Reporting,
+Hiring and Growth in that same place;
 module groupings and filters organize the guides. Help does not depend on selecting an organization.
 Contextual question-mark controls link to that common destination and the relevant article/section.
 
@@ -11,8 +12,9 @@ This is a separate frontend from Growth objective assistance and the delivered
 [Growth assignment model](../growth/02-development.md#roadmap-assessor-simplification).
 `apps/help` owns public routes and the common Markdown corpus. It reuses the shared reader,
 heading transform, controls and theme. Canonical article addresses are `/{module}/{article}`
-with stable section anchors, such as `/growth/planning#help-baseline`. The corpus includes Growth,
-Organization, Personnel, Hiring and getting-started guides.
+with stable section anchors, such as `/growth/planning#help-baseline`. The corpus includes
+getting-started guides, organization structure and Handbook maintenance, Personnel affiliations,
+employee leave, project setup, and the reporting cycle from submission to closure and corrections.
 The shell exposes the same Help destination on customer and workforce sign-in/selection screens.
 The public portal has no session, organization lookup, API proxy or backend readiness dependency.
 Hosted browser acceptance remains pending; extend the experience from user feedback.

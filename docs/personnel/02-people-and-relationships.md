@@ -43,7 +43,16 @@ Personnel is the HR/people-management application and includes restricted HR adm
 
 The Personnel application may display permitted project participation and Growth history, but the Projects and Growth modules retain authoritative ownership. Personnel presents their permitted results without becoming their authoritative writer. [Module contracts](../architecture/03-structure-and-stack.md#modules-contracts-and-hosts) define technical access boundaries. Management views must preserve both person/resource access and any narrower field/document restrictions in backend results, including lists and exports.
 
-The [technology knowledge and experience direction](../growth/02-development.md#technology-knowledge-and-experience) describes reusable professional-profile content for reviews and future employee-curated CVs. Its detailed design, including maintenance, visibility and ownership, is deferred; presentation in a people-management view does not select its authoritative writer.
+### Technology experience
+
+Personnel owns each person's technology experience. Employees with a linked profile can add,
+edit or remove their own entries from the Employee portal. Each entry describes one activity,
+its technologies, optional deployment context and provider, and the date it was last used.
+Coordinators with [expert discovery access](../projects/02-behavior.md#subject-matter-expert-engagement)
+can see matching entries as self-reported experience. Removing an entry withdraws it from
+discovery. Growth continues to own the outcomes of formal skill assessment and experience approval.
+Broader [professional-profile and CV uses](../growth/02-development.md#technology-knowledge-and-experience)
+retain their deferred scope.
 
 ## HR responsibility
 
@@ -101,7 +110,50 @@ After starting-baseline setup, reassessed skill-level changes come from explicit
 
 Personnel-authorized people end or reassign current affiliations before a referenced department/location is retired, following the [Organization retirement rules](../organization/02-behavior.md#retiring-departments-and-locations). Preserve the person's dated affiliation history.
 
-Personnel supplies eligible recorded identities to [Organization's unit lead schedule](../organization/02-behavior.md#unit-leads). A unit lead is a dated responsibility for a unit. Personnel still owns an individual's reporting relationship.
+The **Affiliations** tab on a recorded Personnel profile shows the unit and work location
+timeline. People with Personnel viewing authority can read it. The **Manage Personnel
+affiliations** permission allows direct changes. A person can have one organizational unit and
+one work location on a given day. Either affiliation can be vacant. Choose definitions already
+maintained in Organization. A unit may be a department or a business unit.
+
+The organization calendar supplies today's date. First and last days are inclusive, and the last
+day can be left open. Record historical, current or future periods. A transfer closes a previous
+overlapping period of the same kind on the day before the new one starts. A transfer preserves
+the other kind of affiliation and must fit before any already scheduled successor. End a current
+affiliation to record its last day, or cancel a period starting today or later. Cancelling a planned
+transfer restores the previous end date when the prior definition is active and the remaining
+schedule permits it. Cancel dependent later transfers first.
+
+Keep ended and cancelled periods visible and record changes in the person's history. Archived
+definitions remain visible on historical affiliations and are excluded from new selections.
+
+Personnel supplies eligible recorded identities to [Organization's unit lead schedule](../organization/02-behavior.md#unit-leads). A unit lead is a dated responsibility for a unit. Personnel owns each individual's [reporting line](#dated-reporting-lines).
+
+### Dated reporting lines
+
+On an applied Personnel profile, **Managers** shows one direct manager on any given day,
+including past and scheduled periods. A person can have gaps or no manager. The same tab shows the
+person's current direct reports, based on the organization's local date. Manager and direct-report
+names link to their Personnel profiles.
+
+People with Personnel viewing authority can read these relationships. Editing also requires
+**Assign direct managers**. Managers must be recorded people in the same organization.
+A linked application account is optional. Unit leadership, affiliations, HR responsibility,
+mentoring, job assignments and business authority are maintained separately.
+
+Dates are inclusive. Starting a new line during the previous manager's period ends the previous
+period on the preceding day. The new period must finish before any scheduled successor starts.
+A person cannot report to themself or be part of a circular chain on any day in the proposed period.
+The system checks shared effective dates across all links in the chain, including future lines.
+
+End a current line to record its last day, or cancel a line starting today or later. When cancelling,
+resolve any dependent later handover first. The earlier manager's period resumes until its prior
+end or the next recorded manager, whichever comes first, when that extension is safe. An extension
+that would create a cycle leaves the earlier end date in place. The timeline retains ended and
+cancelled lines. Person History records the actor, affected managers and dates.
+
+Changes to a person's timeline and their audit event commit together. Personnel serializes graph
+changes within an organization so concurrent updates to separate profiles cannot create a cycle.
 
 ## Probation
 
@@ -127,11 +179,11 @@ Riley has a Personnel record in Aster. Casey holds job-profile-assignment and HR
 | PER-06: assign several responsible HR people | Casey uses the HR-assignment-management permission to assign both Casey and Jordan responsibility for Riley. | Both HR assignments can coexist without a mandatory primary coordinator. Each person still needs the relevant business permission for an HR process; the assignments do not change Riley's manager or mentoring relationships. | [HR responsibility](#hr-responsibility), [workflow authority criteria](../platform/02-foundation-acceptance.md#business-authority-and-personnel-preparation) |
 | PER-07: distinguish HR coordination from assignment management | Jordan is assigned HR responsibility for Riley but lacks HR-assignment-management permission. Jordan attempts to change Riley's responsible HR assignments. | The change is denied. Casey can make an authorized change within the granted scope, retaining the actor and history. Being responsible HR does not itself grant authority to maintain those assignments. | [Separate assignment permission](#hr-responsibility), [audit](../platform/02-shared-conventions.md#business-audit) |
 | PER-08: retain dated unit and location affiliations | Riley belongs to Delivery and the North office through October. Through the permitted Personnel change process, Casey records Platform and the South office from 1 November. | Current and historical affiliations retain their effective periods and reference the existing Organization definitions. This changes Personnel relationships rather than moving the definitions or changing Projects team membership. It does not prescribe an approval policy for affiliation changes. | [Affiliation ownership](#organization-structure), [affiliation meaning](01-domain.md#language), [audit](../platform/02-shared-conventions.md#business-audit) |
-| PER-09: retain reporting history | Through the permitted Personnel change process, Casey records Taylor as Riley's manager from 1 November, following Jordan's earlier reporting period. | Preserve the earlier manager and dates. The reporting change does not itself replace Riley's company job assignments, assigned HR, mentor or project leadership relationships, or grant private business access. | [Dated reporting relationships](#organization-structure), [reporting meaning](01-domain.md#language), [structure boundaries](../organization/02-behavior.md#organization-structure) |
+| PER-09: retain reporting history | Through the permitted Personnel change process, Casey records Taylor as Riley's manager from 1 November, following Jordan's earlier reporting period. | Preserve the earlier manager and dates. The reporting change does not itself replace Riley's company job assignments, assigned HR, mentor or project leadership relationships, or grant private business access. | [Dated reporting relationships](#dated-reporting-lines), [reporting meaning](01-domain.md#language), [structure boundaries](../organization/02-behavior.md#organization-structure) |
 | PER-10: coordinate current affiliations before retirement | In an alternative branch, Delivery still has current Personnel affiliations when Taylor attempts to retire it. Taylor has no Personnel authority to change those affiliations. | Retirement waits for authorized Personnel staff to end or reassign the current affiliations. Taylor's structure-management permission does not authorize those Personnel changes. Resolving affiliations alone does not resolve any separate Projects ownership prerequisite. | [Personnel affiliation changes](#organization-structure), [retirement prerequisites](../organization/02-behavior.md#retiring-departments-and-locations) |
 | PER-11: preserve references after retirement | Delivery owns no internal projects. Authorized Personnel staff have resolved all its current affiliations, and Projects-authorized people have resolved its active customer-account relationship ownership and customer-project delivery ownership. Taylor retires Delivery. | Earlier Personnel affiliations still resolve to the archived department. Exclude it from new selections rather than deleting its referenced history. Preserve the separate Personnel, Projects and structure changes with their attribution. | [Retirement](../organization/02-behavior.md#retiring-departments-and-locations), [historical definitions](../platform/02-data-and-content.md#historical-definitions-and-removal) |
 
-Person and narrower field/document restrictions apply to the cases and their history. Reading a permitted professional profile does not itself authorize restricted HR documents or private Growth/Hiring content, including through lists or exports, under the [source-access rules](#hr-information-and-peer-owned-views). Exact fields, affiliation/reporting approval policies and cardinality, date validation/corrections, HR cover/handover and active-work reassignment remain focused design below. These cases do not promote future staffing's baseline working hours or deferred PIPs into v1.
+Person and narrower field/document restrictions apply to the cases and their history. Reading a permitted professional profile does not itself authorize restricted HR documents or private Growth/Hiring content, including through lists or exports, under the [source-access rules](#hr-information-and-peer-owned-views). Historical corrections, HR cover/handover and active-work reassignment remain focused design below. These cases do not promote future staffing's baseline working hours or deferred PIPs into v1.
 
 ## Open questions
 
@@ -141,7 +193,7 @@ Dated job-profile assignments are implemented. Broader [job history, concurrent 
 
 [Baseline working hours](#baseline-working-hours) and their dated Personnel ownership are agreed for future staffing. Their maintenance authority and detailed period handling remain open in that section.
 
-Exact person/HR fields, document types, editing permissions and approval rules require design. Dated unit/location affiliations and reporting relationships are Personnel-owned; detailed affiliation-change rules, contracts and permission scoping remain focused design. [Organization design](../organization/02-behavior.md#open-questions) tracks structure packaging and change authority; business management authority remains separate from technical organization administration.
+Exact person/HR fields, document types, editing permissions and approval rules require design. [Organization design](../organization/02-behavior.md#open-questions) tracks structure packaging and change authority; business management authority remains separate from technical organization administration.
 
 [HR responsibility](#hr-responsibility) allows several concurrent assignments managed through a separate Personnel permission. Cover/handover and further HR-process uses remain open; detailed permission scoping belongs to focused design.
 

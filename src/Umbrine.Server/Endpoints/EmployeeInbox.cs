@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 using Umbrine.Contracts;
 using Umbrine.Growth.Contracts;
 using Umbrine.Personnel.Contracts;
+using Umbrine.Projects.Contracts;
 
 namespace Umbrine.Server.Endpoints;
 
@@ -14,9 +15,14 @@ internal enum EmployeeInboxAction
     AssessPerformance = 4,
     ApproveLeave = 5,
     RespondToLeaveCoverage = 6,
+    CompleteOnboardingActivity = 7,
+    CompleteOffboardingActivity = 8,
+    AnswerExpertRequest = 9,
 }
 
 internal sealed record LeaveInboxSummary(DateOnly StartOn, DateOnly? EndOn);
+
+internal sealed record ExpertInboxSummary(DateOnly StartsOn, DateOnly EndsOn);
 
 internal sealed record EmployeeInboxItem(
     Guid Id,
@@ -25,7 +31,10 @@ internal sealed record EmployeeInboxItem(
     string DisplayName,
     string? ObjectiveSlug,
     AssessmentInboxSummary? Assessment,
-    LeaveInboxSummary? Leave
+    LeaveInboxSummary? Leave,
+    ChecklistInboxItem? Onboarding = null,
+    ChecklistInboxItem? Offboarding = null,
+    ExpertInboxSummary? Expert = null
 );
 
 internal static class EmployeeInbox
@@ -34,15 +43,29 @@ internal static class EmployeeInbox
         PageRequest page,
         IMyGrowthInbox growth,
         ILeaveInbox leave,
+        IOnboardingInbox onboarding,
+        IOffboardingInbox offboarding,
+        IExpertInvitations experts,
         CancellationToken cancellationToken
     )
     {
         var offset = page.Offset;
         var leaves = await leave.ListAsync(cancellationToken);
-        var items = leaves.Skip(offset).Take(page.PageSize).Select(ProjectLeave).ToList();
+        var activities = await onboarding.ListAsync(cancellationToken);
+        var departures = await offboarding.ListAsync(cancellationToken);
+        var invitations = await experts.ListPendingAsync(cancellationToken);
+        var precedingCount = leaves.Count + activities.Count + departures.Count + invitations.Count;
+        var items = leaves
+            .Select(ProjectLeave)
+            .Concat(activities.Select(ProjectOnboarding))
+            .Concat(departures.Select(ProjectOffboarding))
+            .Concat(invitations.Select(ProjectExpert))
+            .Skip(offset)
+            .Take(page.PageSize)
+            .ToList();
 
-        // Leave tasks come first. Growth keeps its own ordering after those rows.
-        var growthOffset = Math.Max(0, offset - leaves.Count);
+        // Growth keeps its own ordering after the other tasks.
+        var growthOffset = Math.Max(0, offset - precedingCount);
         var growthPageIndex = growthOffset / page.PageSize;
         var growthSkip = growthOffset % page.PageSize;
         var current = await growth.ListAsync(
@@ -67,7 +90,7 @@ internal static class EmployeeInbox
             items.AddRange(next.Items.Take(page.PageSize - items.Count).Select(ProjectGrowth));
         }
 
-        return new(items, page.PageIndex, page.PageSize, leaves.Count + current.TotalCount);
+        return new(items, page.PageIndex, page.PageSize, precedingCount + current.TotalCount);
     }
 
     private static EmployeeInboxItem ProjectLeave(LeaveInboxItem item) =>
@@ -80,7 +103,44 @@ internal static class EmployeeInbox
             item.PersonName,
             null,
             null,
-            new(item.StartOn, item.EndOn)
+            new(item.StartOn, item.EndOn),
+            null
+        );
+
+    private static EmployeeInboxItem ProjectExpert(ExpertInboxItem item) =>
+        new(
+            item.Id,
+            EmployeeInboxAction.AnswerExpertRequest,
+            item.Title,
+            item.RequestedBy,
+            null,
+            null,
+            null,
+            Expert: new(item.StartsOn, item.EndsOn)
+        );
+
+    private static EmployeeInboxItem ProjectOnboarding(ChecklistInboxItem item) =>
+        new(
+            item.ActivityId,
+            EmployeeInboxAction.CompleteOnboardingActivity,
+            item.Title,
+            item.PersonName,
+            null,
+            null,
+            null,
+            item
+        );
+
+    private static EmployeeInboxItem ProjectOffboarding(ChecklistInboxItem item) =>
+        new(
+            item.ActivityId,
+            EmployeeInboxAction.CompleteOffboardingActivity,
+            item.Title,
+            item.PersonName,
+            null,
+            null,
+            null,
+            Offboarding: item
         );
 
     private static EmployeeInboxItem ProjectGrowth(GrowthInboxItem item) =>
@@ -98,6 +158,7 @@ internal static class EmployeeInbox
             item.DisplayName,
             item.ObjectiveSlug,
             item.Assessment,
+            null,
             null
         );
 }

@@ -114,6 +114,14 @@ function HandoffRecord({
             </a>
             {!record.sourceWithdrawn && (
               <a
+                className={buttonVariants({ variant: 'outline' })}
+                href={`${base}/people/${encodeURIComponent(record.personSlug)}?tab=onboarding`}
+              >
+                {t(($) => $['workflow.openOnboarding'])}
+              </a>
+            )}
+            {!record.sourceWithdrawn && (
+              <a
                 className={buttonVariants()}
                 href={`${base}/probation?${probationSearch.toString()}`}
               >

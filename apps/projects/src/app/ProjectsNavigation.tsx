@@ -1,5 +1,5 @@
 import { Link, useMatchRoute } from '@tanstack/react-router';
-import { Building2Icon, ClipboardCheckIcon, FolderOpenIcon } from 'lucide-react';
+import { Building2Icon, ClipboardCheckIcon, FolderOpenIcon, UsersIcon } from 'lucide-react';
 import { PortalNavigationMenu, type PortalNavigationItem } from '@umbrine/app-shell/portal-menu';
 import { useTranslation } from '@umbrine/i18n';
 import { useReportingMonth } from '@umbrine/time-reporting-work';
@@ -29,6 +29,17 @@ export function ProjectsNavigation({ organizationSlug }: { organizationSlug: str
         }),
       },
       {
+        id: 'teams',
+        label: t(($) => $.teams),
+        icon: <UsersIcon aria-hidden="true" className="size-4" />,
+        link: <Link to="/organizations/$organizationSlug/teams" params={params} />,
+        current: !!matchRoute({
+          to: '/organizations/$organizationSlug/teams',
+          params,
+          fuzzy: true,
+        }),
+      },
+      {
         id: 'customer-accounts',
         label: t(($) => $.customerAccounts),
         icon: <Building2Icon aria-hidden="true" className="size-4" />,
@@ -40,6 +51,20 @@ export function ProjectsNavigation({ organizationSlug }: { organizationSlug: str
         }),
       },
     );
+  }
+
+  if (projectAccess(permissions).canManageExpertRequests) {
+    items.push({
+      id: 'expert-requests',
+      label: t(($) => $.expertRequests),
+      icon: <UsersIcon aria-hidden="true" className="size-4" />,
+      link: <Link to="/organizations/$organizationSlug/expert-requests" params={params} />,
+      current: !!matchRoute({
+        to: '/organizations/$organizationSlug/expert-requests',
+        params,
+        fuzzy: true,
+      }),
+    });
   }
 
   if (

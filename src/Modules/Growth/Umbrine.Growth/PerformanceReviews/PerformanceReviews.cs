@@ -19,6 +19,7 @@ internal sealed partial class PerformanceReviews(
     IBusinessResponsibilityReadiness readiness,
     IPersonnelDirectory people,
     IPersonnelResponsibilities responsibilities,
+    IDirectManagerDirectory directManagers,
     IPersonJobProfileDirectory personProfiles,
     IJobProfileDirectory jobProfiles,
     IActorContextAccessor actors,
@@ -618,6 +619,7 @@ internal sealed partial class PerformanceReviews(
         );
         return detail with
         {
+            CanViewMeetingAttendees = access.Prepare,
             CoverageReports = await CoverageReportsAsync(
                 detail,
                 access.UserId,

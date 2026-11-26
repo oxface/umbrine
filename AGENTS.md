@@ -74,3 +74,17 @@ use Playwright Test with the isolated E2E AppHost. For interactive verification,
 accounts or requested local review with manual sign-in, read the
 [browser skill](.agents/skills/umbrine-browser/SKILL.md). Use the pinned npm Aspire CLI and
 target the intended AppHost explicitly when more than one exists.
+
+## Agent skills
+
+### Issue tracker
+
+For issue and spec workflows, use GitHub Issues in `oxface/umbrine`. See [issue tracker](docs/agents/issue-tracker.md).
+
+### Triage labels
+
+For triage and ticket publishing, use the [default triage labels](docs/agents/triage-labels.md).
+
+### Domain docs
+
+For domain and architecture questions, use the [multi-context documentation layout](docs/agents/domain.md).

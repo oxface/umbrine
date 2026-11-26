@@ -1,4 +1,5 @@
 import { useTranslation } from '@umbrine/i18n';
+import { ContextHelp } from '@umbrine/app-shell/help';
 import {
   ReportingMonthPicker,
   useReportingMonth,
@@ -24,7 +25,10 @@ export function TimeReportingView({
 
   return (
     <PageLayout>
-      <h1 className="m-0">{t(($) => $.title)}</h1>
+      <div className="flex items-center gap-2">
+        <h1 className="m-0">{t(($) => $.title)}</h1>
+        <ContextHelp article="time-reporting/record" label={t(($) => $.title)} />
+      </div>
       <QueryContent state={reportingMonth} loading={t(($) => $.monthLoading)}>
         {(period) => (
           <>

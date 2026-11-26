@@ -58,17 +58,26 @@ overlap any already scheduled successor. Cancel a scheduled handover to restore 
 prior end date where the remaining schedule allows it. Resolve any dependent handover first.
 Ended and cancelled assignments remain visible in the schedule and history.
 
-Personnel affiliations and Projects ownership will connect their remaining retirement
-prerequisites when those references are introduced.
+### People and managers in a unit
+
+Open a department or business unit and choose **People** to see the records currently affiliated
+directly with it and each person's direct manager. Personnel supplies both relationships as of the
+organization's local date. The manager may work in another unit. Both names link to **Managers**
+on the person's Personnel profile. This view requires Personnel viewing authority.
+The **Unit leads** tab shows who leads the unit as a whole.
 
 ### Retiring departments and locations
 
 To archive a unit with a lead schedule, end current assignments and cancel any future
 assignments. Earlier lead history stays visible on the archived unit.
 
-A department or location can be retired only after its current Personnel affiliations have been ended or reassigned by people with the relevant Personnel authority. Structure-management permission does not itself grant permission to change those affiliations. Coordinate the Personnel changes before completing retirement.
+A department, business unit or location can be retired after its current Personnel affiliations have ended and its scheduled affiliations have been cancelled or reassigned. An authorized Personnel maintainer resolves those references before completing retirement. The archive error identifies the blocking relationship without exposing individual Personnel records.
 
-Before retiring a department, also resolve any active customer-account relationship ownership and active customer-project delivery ownership it holds. People with the relevant Projects authority explicitly reassign those responsibilities or close the affected records through their own lifecycle rules. Account ownership and project delivery ownership remain separate: transferring one does not automatically transfer the other. Structure-management permission does not itself grant Projects authority, and retirement does not automatically transfer ownership or close accounts/projects.
+Before archiving a department, a Projects catalogue manager must reassign its customer accounts
+and any customer or internal projects it owns. Account relationship ownership and project delivery
+ownership are changed separately. Organization displays examples of the blocking records to
+members who also have Projects catalogue access. Structure managers without that access see
+which kind of change is required and can ask a Projects catalogue manager to make it.
 
 Preserve affiliation and ownership history and keep its department/location references resolvable under the [shared history/removal rules](../platform/02-data-and-content.md#historical-definitions-and-removal). Referenced definitions are archived rather than deleted and are excluded from new selections.
 
@@ -128,6 +137,6 @@ These expected outcomes apply the agreed authoring/readership and shared AI rule
 See [Organization vocabulary](01-domain.md) for the distinction between departments and
 business units. Ownership rules for the domains that use these units remain with those domains.
 
-Detailed dates and coordination for retirement, and the treatment of ownership on closed accounts/projects, remain focused design. Whether the same retirement prerequisite applies to active department-owned internal projects remains open; [Projects](../projects/02-behavior.md#commercial-and-organizational-context) owns their definitions and ownership rules. Further ownership-change questions remain with [Projects](../projects/02-behavior.md#open-questions).
+Detailed dates and coordination for retirement and the treatment of ownership on closed accounts/projects remain focused design. [Projects](../projects/02-behavior.md#commercial-and-organizational-context) owns account and project ownership rules.
 
 Exact settings, feature-specific configuration boundaries, backend module packaging, contracts and detailed affiliation/structure-change rules remain open. The initial structure-change flow is direct administration through a separate broad business permission; finer-grained permissions and any later change-specific approval flows require focused design. Membership workflows and reactivation policy also require focused design. Handbook authoring/publication permissions and underlying content-module ownership remain open; its simple direct-publication flow is agreed. The confirmed business ownership split does not settle these remaining behavior or implementation decisions.

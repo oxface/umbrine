@@ -139,6 +139,36 @@ internal static class PerformanceReviewEndpoints
             )
             .WithName("GetPerformanceReviewRecordedWork");
         var writes = group.MapGroup("").AddEndpointFilter<ValidateAntiforgery>();
+        group
+            .MapGet(
+                "/{id:guid}/meeting-attendees",
+                (
+                    string organizationSlug,
+                    Guid id,
+                    IPerformanceReviews service,
+                    CancellationToken cancellationToken
+                ) => service.MeetingAttendeesAsync(id, cancellationToken)
+            )
+            .WithName("GetPerformanceReviewMeetingAttendees")
+            .ProducesProblem(403)
+            .ProducesProblem(404);
+        writes
+            .MapPut(
+                "/{id:guid}/meeting-attendees",
+                (
+                    string organizationSlug,
+                    Guid id,
+                    ChangeReviewMeetingAttendees request,
+                    IPerformanceReviews service,
+                    CancellationToken cancellationToken
+                ) => service.ChangeMeetingAttendeesAsync(id, request, cancellationToken)
+            )
+            .WithName("ChangePerformanceReviewMeetingAttendees")
+            .ProducesProblem(400)
+            .ProducesProblem(403)
+            .ProducesProblem(404)
+            .ProducesProblem(409)
+            .ProducesProblem(422);
         writes
             .MapPost(
                 "/{id:guid}/experience-proposals",

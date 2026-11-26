@@ -61,6 +61,10 @@ export function OrganizationView({
           organizationSlug={organizationSlug}
           canManage={permissions.includes('organization.structure.manage')}
           canAssignLeads={permissions.includes('organization.structure.assign-unit-leads')}
+          canViewPeople={
+            permissions.includes('personnel.people.view') ||
+            permissions.includes('personnel.people.manage')
+          }
         />
       ),
     },
@@ -100,7 +104,11 @@ export function OrganizationView({
       label: t(($) => $['organizationView.membership']),
       content: (
         <div className="grid items-start gap-6 lg:grid-cols-2">
-          <OrganizationMembers state={state} currentUserId={account.user.id} />
+          <OrganizationMembers
+            state={state}
+            currentUserId={account.user.id}
+            organizationSlug={organizationSlug}
+          />
           <InvitationsPanel organizationSlug={organizationSlug} />
         </div>
       ),
@@ -133,11 +141,24 @@ export function OrganizationView({
           </p>
           <div className="flex items-start gap-2">
             <h1 className="mb-2 wrap-break-word">{data.name}</h1>
-            <ContextHelp
-              article="organization/access"
-              section="permissions"
-              label={t(($) => $['organizationView.organization'])}
-            />
+            {selectedTab === 'structure' ? (
+              <ContextHelp
+                article="organization/structure"
+                label={t(($) => $['structure.title'])}
+              />
+            ) : selectedTab === 'calendar' ? (
+              <ContextHelp
+                article="organization/handbook-calendar"
+                section="calendar"
+                label={t(($) => $['workingCalendar.title'])}
+              />
+            ) : (
+              <ContextHelp
+                article="organization/access"
+                section="permissions"
+                label={t(($) => $['organizationView.organization'])}
+              />
+            )}
           </div>
           <p className="mb-0 text-sm">
             {t(($) => $['organizationView.manageYourOrganizationSSettingsAndAccess'])}

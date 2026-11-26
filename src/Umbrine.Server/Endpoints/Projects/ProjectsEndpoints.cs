@@ -26,9 +26,39 @@ internal static partial class ProjectsEndpoints
             .ProducesProblem(422);
 
         MapReads(projects);
+        projects
+            .MapGet(
+                "/{projectId:guid}/manager",
+                (
+                    string organizationSlug,
+                    Guid projectId,
+                    IProjectCatalogue service,
+                    CancellationToken cancellationToken
+                ) => service.GetManagerAsync(projectId, cancellationToken)
+            )
+            .WithName("GetProjectManager")
+            .Produces(StatusCodes.Status307TemporaryRedirect);
+        writes
+            .MapPut(
+                "/{projectId:guid}/manager",
+                (
+                    string organizationSlug,
+                    Guid projectId,
+                    ConfigureProjectManager request,
+                    IProjectCatalogue service,
+                    CancellationToken cancellationToken
+                ) => service.ConfigureManagerAsync(projectId, request, cancellationToken)
+            )
+            .WithName("ConfigureProjectManager")
+            .ProducesProblem(409);
         MapReportingReads(projects);
         MapWrites(writes);
         MapReportingWrites(writes);
+        MapOwnership(projects, writes);
+        MapExpertRequests(projects, writes);
+        ExpertOpportunityEndpoints.MapCoordinator(writes);
+        ExpertOpportunityEndpoints.MapEmployee(organization);
+        MapTeams(projects, writes);
     }
 
     private static void MapReads(RouteGroupBuilder projects)
@@ -163,8 +193,12 @@ internal static partial class ProjectsEndpoints
             {
                 ProjectNotFoundException => (404, "projects.resource.not-found"),
                 ProjectValidationException validation => (422, validation.Code),
+                DepartmentOwnershipConflictException => (409, "projects.ownership.conflict"),
                 ProjectNameConflictException => (409, "projects.project.name-conflict"),
                 ProjectArticleConflictException => (409, "projects.article.conflict"),
+                ProjectManagerConflictException
+                or ExpertRequestConflictException
+                or ProjectTeamConflictException => (409, "record.conflict"),
                 ProjectReviewerConflictException => (409, "projects.reviewer.conflict"),
                 ProjectOvertimeApproverConflictException => (
                     409,

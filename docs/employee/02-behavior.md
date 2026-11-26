@@ -10,6 +10,8 @@ The [platform inbox](../platform/02-personal-work.md) owns the shared action and
 
 Personal Growth views link to [review progress and results](../growth/02-reviews.md#employee-visibility-and-progress) and [objective/claim inbox handoffs](../growth/02-development.md#inbox-handoffs). Growth owns the underlying work, progress information and feedback-release rules wherever Employee Portal presents them.
 
+**Technology experience** lets linked employees maintain the [Personnel entries](../personnel/02-people-and-relationships.md#technology-experience) used for expert discovery.
+
 Personnel owns [PIP employee participation and visibility](../personnel/02-performance-improvement.md#employee-participation-and-visibility), including the boundary between the shared plan and restricted HR preparation. Those rules apply wherever Employee Portal presents PIP information.
 
 Personnel also owns [probation participation and visibility](../personnel/02-probation.md#employee-participation-and-visibility), including employee comments/evidence, restricted HR preparation and the separate release boundaries for linked Growth assessments.
@@ -42,6 +44,11 @@ Leave tasks appear before Growth work, with earlier leave dates first. Opening a
 the current assignment and opens the appropriate decision. Completing one response clears
 its task. Confirmed, rejected or cancelled leave clears the remaining tasks, and replacing a
 covering colleague assigns a task to the replacement.
+
+A [subject-matter expert invitation](../projects/02-behavior.md#subject-matter-expert-engagement)
+appears for each invited employee. Open it to see the requester, dates and description, then accept
+or decline. Responding clears the action. A coordinator uses Projects to record any associated
+dated assignment after acceptance.
 
 ## Leave
 

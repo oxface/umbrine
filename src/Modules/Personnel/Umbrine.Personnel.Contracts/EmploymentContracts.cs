@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Umbrine.Personnel.Contracts;
 
 public sealed record ConfirmedHireSource(
@@ -20,6 +22,75 @@ public interface IConfirmedHireEmployment
     Task<EmploymentPeriod> RecordAsync(
         ConfirmedHireSource source,
         string? existingPersonSlug,
+        CancellationToken cancellationToken
+    );
+}
+
+public static class OffboardingPermissions
+{
+    public const string Manage = "personnel.offboarding.manage";
+    public const string MaintainPresets = "personnel.offboarding.maintain-presets";
+}
+
+[JsonConverter(typeof(JsonStringEnumConverter<DepartureReason>))]
+public enum DepartureReason
+{
+    Resignation = 1,
+    PerformanceDismissal = 2,
+    ConductDismissal = 3,
+    Redundancy = 4,
+    ContractExpiry = 5,
+    MutualAgreement = 6,
+    Retirement = 7,
+    Other = 8,
+}
+
+public sealed record PersonEmploymentPeriod(
+    Guid Id,
+    DateOnly StartOn,
+    DateOnly? EndOn,
+    DepartureReason? DepartureReason = null
+);
+
+public sealed record PersonEmploymentWorkspace(
+    IReadOnlyList<PersonEmploymentPeriod> Periods,
+    bool CanRecordEnd
+);
+
+public sealed record RecordEmploymentEnd(
+    DateOnly EndOn,
+    DepartureReason DepartureReason,
+    string? Note
+);
+
+public sealed record EmploymentDateChangedV1(
+    Guid PeriodId,
+    bool IsJoiningDate,
+    DateOnly PreviousDate,
+    DateOnly NewDate
+) : PersonHistoryDetails;
+
+public sealed record EmploymentEndRecordedV1(
+    Guid PeriodId,
+    DateOnly EndOn,
+    string? Reason,
+    DepartureReason? DepartureReason = null
+) : PersonHistoryDetails;
+
+/// <summary>Reads employment periods and records the effective last day of employment.</summary>
+public interface IPersonEmployment
+{
+    /// <summary>Lists the person's recorded employment periods and whether the caller can record departure.</summary>
+    Task<PersonEmploymentWorkspace> GetAsync(
+        string personSlug,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Records an inclusive employment end date with attribution, a structured reason and an optional restricted note.</summary>
+    Task<PersonEmploymentWorkspace> RecordEndAsync(
+        string personSlug,
+        Guid periodId,
+        RecordEmploymentEnd request,
         CancellationToken cancellationToken
     );
 }

@@ -21,12 +21,23 @@ public static class PersonnelDatabaseSetup
             """
             GRANT USAGE ON SCHEMA personnel TO umbrine_customer;
             GRANT SELECT, INSERT ON personnel.employment_periods TO umbrine_customer;
+            GRANT UPDATE ("StartOn", "ConfirmedStartOn", "EndOn", "DepartureReason") ON personnel.employment_periods TO umbrine_customer;
             GRANT SELECT, INSERT, UPDATE ON personnel.people, personnel.role_assignments TO umbrine_customer;
             GRANT SELECT, INSERT, UPDATE ON personnel.probation_presets, personnel.probation_cases TO umbrine_customer;
             GRANT SELECT, INSERT, UPDATE, DELETE ON
                 personnel.probation_preset_check_ins, personnel.probation_preset_stages,
                 personnel.probation_case_check_ins, personnel.probation_case_stages TO umbrine_customer;
             GRANT SELECT, INSERT, UPDATE ON personnel.absences TO umbrine_customer;
+            GRANT SELECT, INSERT ON personnel.affiliation_timelines, personnel.affiliations TO umbrine_customer;
+            GRANT UPDATE ("Version") ON personnel.affiliation_timelines TO umbrine_customer;
+            GRANT UPDATE ("EndsOn", "CancelledAt") ON personnel.affiliations TO umbrine_customer;
+            GRANT SELECT, INSERT ON personnel.reporting_timelines, personnel.reporting_lines TO umbrine_customer;
+            GRANT UPDATE ("Version") ON personnel.reporting_timelines TO umbrine_customer;
+            GRANT UPDATE ("EndsOn", "CancelledAt") ON personnel.reporting_lines TO umbrine_customer;
+            GRANT SELECT, INSERT, UPDATE ON personnel.onboarding_presets, personnel.onboarding_cases TO umbrine_customer;
+            GRANT SELECT, INSERT, UPDATE, DELETE ON personnel.onboarding_activities, personnel.checklist_preset_activities TO umbrine_customer;
+            GRANT SELECT, INSERT, UPDATE ON personnel.checklist_draft_conversations TO umbrine_customer;
+            GRANT SELECT, INSERT, UPDATE ON personnel.technology_experience TO umbrine_customer;
             GRANT SELECT, INSERT ON personnel.history TO umbrine_customer;
             """,
             connection

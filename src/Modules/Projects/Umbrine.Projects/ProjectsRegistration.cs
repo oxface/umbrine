@@ -1,10 +1,13 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Umbrine.Access.Contracts;
+using Umbrine.Personnel.Contracts;
 using Umbrine.Projects.Assignments;
 using Umbrine.Projects.Catalogue;
 using Umbrine.Projects.Contracts;
+using Umbrine.Projects.ExpertRequests;
 using Umbrine.Projects.Persistence;
+using Umbrine.Projects.Teams;
 
 namespace Umbrine.Projects;
 
@@ -19,13 +22,41 @@ public static class ProjectsRegistration
         services.AddSingleton(
             new BusinessPermissionDefinition(ProjectPermissions.ManageAssignments)
         );
+        services.AddSingleton(
+            new BusinessPermissionDefinition(ProjectPermissions.ManageExpertRequests)
+        );
         services.AddDbContext<ProjectsDbContext>(options =>
             options.UseProjectsDatabase(connectionString)
         );
         services.AddScoped<ProjectHistory>();
+        services.AddScoped<
+            IOrganizationStructureRetirementCheck,
+            DepartmentOwnershipRetirementCheck
+        >();
         services.AddScoped<IProjectCatalogue, ProjectCatalogueOperations>();
-        services.AddScoped<IProjectTimeReportingDirectory, ProjectTimeReportingDirectory>();
-        services.AddScoped<IProjectAssignments, ProjectAssignmentOperations>();
+        services.AddScoped<ProjectTimeReportingDirectory>();
+        services.AddScoped<IProjectTimeReportingDirectory>(provider =>
+            provider.GetRequiredService<ProjectTimeReportingDirectory>()
+        );
+        services.AddScoped<IOffboardingProjectHandover>(provider =>
+            provider.GetRequiredService<ProjectTimeReportingDirectory>()
+        );
+        services.AddScoped<ILeaveProjectManagerDirectory, ProjectLeaveManagerDirectory>();
+        services.AddScoped<ProjectAssignmentOperations>();
+        services.AddScoped<IProjectAssignments>(provider =>
+            provider.GetRequiredService<ProjectAssignmentOperations>()
+        );
+        services.AddScoped<ExpertRequestOperations>();
+        services.AddScoped<IExpertRequests>(provider =>
+            provider.GetRequiredService<ExpertRequestOperations>()
+        );
+        services.AddScoped<IExpertInvitations>(provider =>
+            provider.GetRequiredService<ExpertRequestOperations>()
+        );
+        services.AddScoped<IExpertOpportunities>(provider =>
+            provider.GetRequiredService<ExpertRequestOperations>()
+        );
+        services.AddScoped<IProjectTeams, ProjectTeamOperations>();
         return services;
     }
 

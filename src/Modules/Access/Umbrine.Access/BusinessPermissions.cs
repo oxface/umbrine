@@ -72,7 +72,7 @@ internal sealed class BusinessPermissions(
             : [];
     }
 
-    private static IQueryable<Guid> EligibleMembers(
+    private IQueryable<Guid> EligibleMembers(
         AccessDbContext db,
         Guid organizationId,
         string permission
@@ -86,16 +86,17 @@ internal sealed class BusinessPermissions(
                 && grant.IsGranted
             )
             .Select(grant => grant.UserId);
+        var now = clock.GetUtcNow();
         var assigned = BusinessRoleQueries
-            .ActiveAssignments(db, organizationId)
+            .ActiveAssignments(db, organizationId, now)
             .Where(assignment => assignment.Role.Permissions.Contains(permission))
             .Select(assignment => assignment.UserId);
 
         return db
             .Memberships.AsNoTracking()
+            .ActiveAt(now)
             .Where(member =>
                 member.OrganizationId == organizationId
-                && member.IsActive
                 && (direct.Contains(member.UserId) || assigned.Contains(member.UserId))
             )
             .Select(member => member.UserId);
@@ -111,12 +112,9 @@ internal sealed class BusinessPermissions(
             )
             .Select(x => x.Permission);
 
-    private static IQueryable<BusinessRoleRow> AssignedRoles(
-        AccessDbContext db,
-        MembershipRow member
-    ) =>
+    private IQueryable<BusinessRoleRow> AssignedRoles(AccessDbContext db, MembershipRow member) =>
         BusinessRoleQueries
-            .ActiveAssignments(db, member.OrganizationId)
+            .ActiveAssignments(db, member.OrganizationId, clock.GetUtcNow())
             .Where(x => x.UserId == member.UserId)
             .Select(x => x.Role);
 
@@ -129,13 +127,14 @@ internal sealed class BusinessPermissions(
             db,
             cancellationToken
         );
+        var now = clock.GetUtcNow();
         var members = await (
             from member in MembershipQueries.InOrganization(db, administrator.OrganizationId)
             orderby member.DisplayName, member.Membership.UserId
             select new GrantMember(
                 member.Membership.UserId,
                 member.DisplayName,
-                member.Membership.IsActive
+                member.Membership.IsActiveAt(now)
             )
         ).ToArrayAsync(cancellationToken);
         var grants = await db
@@ -195,7 +194,7 @@ internal sealed class BusinessPermissions(
                     cancellationToken
                 )
             ?? throw new AccessDeniedException();
-        if (change.IsGranted && !target.IsActive)
+        if (change.IsGranted && !target.IsActiveAt(clock.GetUtcNow()))
             throw new AccessValidationException("permission.member-inactive");
 
         var grant = await db.BusinessGrants.SingleOrDefaultAsync(

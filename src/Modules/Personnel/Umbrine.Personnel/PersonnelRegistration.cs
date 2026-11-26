@@ -2,10 +2,15 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Umbrine.Access.Contracts;
 using Umbrine.Personnel.Absence;
+using Umbrine.Personnel.Affiliations;
+using Umbrine.Personnel.Checklists;
+using Umbrine.Personnel.Checklists.Drafting;
 using Umbrine.Personnel.Contracts;
 using Umbrine.Personnel.Directory;
+using Umbrine.Personnel.Onboarding;
 using Umbrine.Personnel.Persistence;
 using Umbrine.Personnel.Probation;
+using Umbrine.Personnel.Technology;
 
 namespace Umbrine.Personnel;
 
@@ -20,6 +25,12 @@ public static class PersonnelRegistration
         services.AddSingleton(new BusinessPermissionDefinition(PersonnelPermissions.Manage));
         services.AddSingleton(new BusinessPermissionDefinition(PersonnelPermissions.LinkAccounts));
         services.AddSingleton(new BusinessPermissionDefinition(PersonnelPermissions.AssignHr));
+        services.AddSingleton(
+            new BusinessPermissionDefinition(PersonnelPermissions.ManageAffiliations)
+        );
+        services.AddSingleton(
+            new BusinessPermissionDefinition(PersonnelPermissions.ManageReportingLines)
+        );
         foreach (
             var permission in new[]
             {
@@ -47,14 +58,55 @@ public static class PersonnelRegistration
         services.AddSingleton(
             new BusinessPermissionDefinition(PersonnelPermissions.AssignJobProfile)
         );
+        services.AddSingleton(new BusinessPermissionDefinition(OnboardingPermissions.Manage));
+        services.AddSingleton(
+            new BusinessPermissionDefinition(OnboardingPermissions.MaintainPresets)
+        );
+        services.AddScoped<ChecklistAudit>();
+        services.AddScoped<OffboardingHandoverReader>();
+        services.AddScoped<IChecklistDraftAssistant, ChecklistDraftAssistant>();
+        services.AddScoped<OnboardingManagerResults>();
+        services.AddKeyedScoped<ChecklistCases>(ChecklistPurpose.Onboarding, CreateChecklists);
+        services.AddKeyedScoped<ChecklistCases>(ChecklistPurpose.Offboarding, CreateChecklists);
+        services.AddScoped<IOnboarding>(p =>
+            p.GetRequiredKeyedService<ChecklistCases>(ChecklistPurpose.Onboarding)
+        );
+        services.AddScoped<IOnboardingInbox>(p =>
+            p.GetRequiredKeyedService<ChecklistCases>(ChecklistPurpose.Onboarding)
+        );
+        services.AddScoped<IOffboarding>(p =>
+            p.GetRequiredKeyedService<ChecklistCases>(ChecklistPurpose.Offboarding)
+        );
+        services.AddScoped<IOffboardingInbox>(p =>
+            p.GetRequiredKeyedService<ChecklistCases>(ChecklistPurpose.Offboarding)
+        );
         services.AddScoped<People>();
+        services.AddSingleton(new BusinessPermissionDefinition(OffboardingPermissions.Manage));
+        services.AddSingleton(
+            new BusinessPermissionDefinition(OffboardingPermissions.MaintainPresets)
+        );
         services.AddScoped<IPeople>(p => p.GetRequiredService<People>());
+        services.AddScoped<IPersonEmployment>(p => p.GetRequiredService<People>());
         services.AddScoped<IConfirmedHireEmployment>(p => p.GetRequiredService<People>());
         services.AddScoped<IPersonJobProfiles>(p => p.GetRequiredService<People>());
+        services.AddScoped<IPersonReportingLines>(p => p.GetRequiredService<People>());
+        services.AddScoped<IPersonAffiliations>(p => p.GetRequiredService<People>());
+        services.AddScoped<IOrganizationStructureRetirementCheck, AffiliationRetirementCheck>();
         services.AddScoped<IPersonJobProfileDirectory, PersonJobProfileDirectory>();
         services.AddScoped<IPersonnelDirectory, PersonnelDirectory>();
+        services.AddScoped<TechnologyExperienceService>();
+        services.AddScoped<IMyTechnologyExperience>(provider =>
+            provider.GetRequiredService<TechnologyExperienceService>()
+        );
+        services.AddScoped<ITechnologyExperienceDirectory>(provider =>
+            provider.GetRequiredService<TechnologyExperienceService>()
+        );
         services.AddScoped<IUnitLeadDirectory, UnitLeadDirectory>();
         services.AddScoped<IPersonnelResponsibilities, PersonnelResponsibilities>();
+        services.AddScoped<IDirectManagerDirectory, DirectManagerDirectory>();
         return services;
     }
+
+    private static ChecklistCases CreateChecklists(IServiceProvider services, object? key) =>
+        ActivatorUtilities.CreateInstance<ChecklistCases>(services, (ChecklistPurpose)key!);
 }

@@ -296,10 +296,16 @@ pnpm lint
 pnpm build:web
 ```
 
-Lefthook validates conventional commit messages using `@commitlint/config-conventional` with
-`subject-case` disabled, including Dependabot's capitalized subjects. Its pre-commit check
-exports staged blobs to temporary storage, reuses installed external dependencies and redirects
-workspace package links to staged sources before running checks there.
+Run `pnpm hooks:install` after installing dependencies and when the repository adds a hook.
+Lefthook checks each proposed message in `commit-msg` using `@commitlint/config-conventional`
+with `subject-case` disabled, including Dependabot's capitalized subjects. Its pre-push hook
+checks branch history against the remote's locally tracked default branch. When that ref is
+unavailable, it uses the current destination tip for an existing branch and checks full history
+for a first push of a branch. Pull request CI checks the entire PR range independently of local
+hooks.
+
+The pre-commit check exports staged blobs to temporary storage, reuses installed external
+dependencies and redirects workspace package links to staged sources before running checks there.
 It neither formats/re-stages files nor validates unfinished working-tree edits in place of the
 reviewed snapshot. `eng/` contains enduring repository engineering/test/codegen helpers alongside
 the immutable Gloaming archive verifier; see its [inventory](../../../eng/README.md).

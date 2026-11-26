@@ -3,7 +3,12 @@ using Gloaming.Persistence.EntityFrameworkCore;
 using Gloaming.Tenancy;
 using Microsoft.EntityFrameworkCore;
 using Umbrine.Personnel.Absence;
+using Umbrine.Personnel.Affiliations;
+using Umbrine.Personnel.Checklists;
+using Umbrine.Personnel.Checklists.Drafting;
 using Umbrine.Personnel.Contracts;
+using Umbrine.Personnel.ReportingLines;
+using Umbrine.Personnel.Technology;
 
 namespace Umbrine.Personnel.Persistence;
 
@@ -14,9 +19,20 @@ public sealed class PersonnelDbContext(
 {
     internal Guid RequiredOrganization => Guid.Parse(RequiredOrganizationKey);
     private string RequiredOrganizationKey => tenants.Current.RequireTenant().Value;
+    internal DbSet<TechnologyExperienceEntry> TechnologyExperience =>
+        Set<TechnologyExperienceEntry>();
     internal DbSet<PersonRow> People => Set<PersonRow>();
     internal DbSet<AbsenceRecord> Absences => Set<AbsenceRecord>();
     internal DbSet<PersonRoleAssignmentRow> RoleAssignments => Set<PersonRoleAssignmentRow>();
+    internal DbSet<PersonAffiliationTimeline> AffiliationTimelines =>
+        Set<PersonAffiliationTimeline>();
+    internal DbSet<PersonAffiliation> Affiliations => Set<PersonAffiliation>();
+    internal DbSet<PersonReportingTimeline> ReportingTimelines => Set<PersonReportingTimeline>();
+    internal DbSet<PersonReportingLine> ReportingLines => Set<PersonReportingLine>();
+
+    internal DbSet<ChecklistCaseRecord> ChecklistCases => Set<ChecklistCaseRecord>();
+    internal DbSet<ChecklistActivityRecord> ChecklistActivities => Set<ChecklistActivityRecord>();
+    internal DbSet<ChecklistPresetRecord> ChecklistPresets => Set<ChecklistPresetRecord>();
 
     internal DbSet<ProbationCaseRow> ProbationCases => Set<ProbationCaseRow>();
     internal DbSet<ProbationPresetRow> ProbationPresets => Set<ProbationPresetRow>();
@@ -25,6 +41,86 @@ public sealed class PersonnelDbContext(
     {
         modelBuilder.HasDefaultSchema("personnel");
         modelBuilder.ApplyConfiguration(new PersonConfiguration());
+        modelBuilder.ApplyConfiguration(new PersonAffiliationTimelineConfiguration());
+        modelBuilder.ApplyConfiguration(new PersonAffiliationConfiguration());
+        modelBuilder
+            .Entity<PersonAffiliationTimeline>()
+            .HasTenantOwnership(
+                item => item.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<PersonAffiliation>()
+            .HasTenantOwnership(
+                item => item.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder.ApplyConfiguration(new PersonReportingTimelineConfiguration());
+        modelBuilder.ApplyConfiguration(new PersonReportingLineConfiguration());
+        modelBuilder
+            .Entity<PersonReportingTimeline>()
+            .HasTenantOwnership(
+                item => item.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<PersonReportingLine>()
+            .HasTenantOwnership(
+                item => item.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder.ApplyConfiguration(new ChecklistDraftConversationConfiguration());
+        modelBuilder
+            .Entity<ChecklistDraftConversationRow>()
+            .HasTenantOwnership(
+                row => row.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder.ApplyConfiguration(new ChecklistCaseConfiguration());
+        modelBuilder
+            .Entity<ChecklistCaseRecord>()
+            .HasTenantOwnership(
+                item => item.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder.ApplyConfiguration(new ChecklistActivityConfiguration());
+        modelBuilder
+            .Entity<ChecklistActivityRecord>()
+            .HasTenantOwnership(
+                item => item.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder.ApplyConfiguration(new ChecklistPresetActivityConfiguration());
+        modelBuilder
+            .Entity<ChecklistPresetActivityRecord>()
+            .HasTenantOwnership(
+                item => item.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder.ApplyConfiguration(new ChecklistPresetConfiguration());
+        modelBuilder
+            .Entity<ChecklistPresetRecord>()
+            .HasTenantOwnership(
+                item => item.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder.ApplyConfiguration(new TechnologyExperienceConfiguration());
+        modelBuilder
+            .Entity<TechnologyExperienceEntry>()
+            .HasTenantOwnership(
+                entry => entry.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
         modelBuilder.ApplyConfiguration(new AbsenceConfiguration());
         modelBuilder
             .Entity<AbsenceRecord>()

@@ -14,11 +14,23 @@ Normally, end the employee's previous performance review through approved closur
 
 Personnel owns dated current job-profile assignments; Growth owns the definitions. Preparation selects current and target published profiles with their exact revisions. A single current Personnel assignment is suggested automatically; concurrent assignments require HR's choice. **Use full profile** replaces the draft scope with every profile skill and expected level after explicit confirmation. **Add profile skills** adds missing entries without overwriting existing selections. HR can still prepare a custom or partial scope. Profile selection never proves achievement or changes the person's company assignment.
 
-Existing mentors and assessors on the active roadmap are suggested with current responsibility readiness. HR confirms formal review assignments; suggestions confer no authority. One participant table allows the same independent person to hold compatible assessment, consolidation and approval responsibilities. Ordered stages remain configurable.
+Existing mentors and assessors on the active roadmap are suggested with current responsibility
+readiness. Preparation also shows the employee's direct manager as of the organization's local
+date. An active, linked manager appears in the same table with eligibility for each review role.
+HR confirms formal review assignments. The recorded selection is independent of later handovers. One participant table allows the same independent person to hold compatible assessment, consolidation and approval responsibilities. Ordered stages remain configurable.
 
 The agreed navigation direction gives HR a **Performance reviews** entry in Personnel that opens
 the same Growth-owned workspace. The Personnel entry is planned. Current assessment authority
 and participation follow the review's existing rules.
+
+### Meeting attendees
+
+Assigned HR with review preparation authority can plan the review meeting from **Meeting attendees**.
+The employee is shown as the subject, and HR selects any additional active organization members.
+The roster can include an HR facilitator or manager without an assessment assignment. Meeting
+attendance is planning information. Formal assessments, approval, and access to review material
+require their own authorized assignments. Record attendees while the review is open and read
+the saved roster after closure. Schedule the meeting using the organization's usual calendar.
 
 ## Review scope and occasions
 

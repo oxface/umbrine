@@ -8,7 +8,8 @@ namespace Umbrine.Access;
 
 internal sealed class AccessAuthorization(
     IActorContextAccessor actors,
-    ITenantContextAccessor tenants
+    ITenantContextAccessor tenants,
+    TimeProvider clock
 )
 {
     internal Guid UserId =>
@@ -46,8 +47,9 @@ internal sealed class AccessAuthorization(
         var user = UserId;
         var member = await db
             .Memberships.AsNoTracking()
+            .ActiveAt(clock.GetUtcNow())
             .SingleOrDefaultAsync(
-                x => x.OrganizationId == tenant && x.UserId == user && x.IsActive,
+                x => x.OrganizationId == tenant && x.UserId == user,
                 cancellationToken
             );
         return member ?? throw new AccessDeniedException();

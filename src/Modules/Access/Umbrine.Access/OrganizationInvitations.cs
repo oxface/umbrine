@@ -173,7 +173,7 @@ internal sealed class OrganizationInvitations(
             x => x.OrganizationId == invitation.OrganizationId && x.UserId == user,
             cancellationToken
         );
-        if (member is { IsActive: false })
+        if (member is not null && !member.IsActiveAt(clock.GetUtcNow()))
             throw new AccessValidationException("invitation.member-suspended");
         if (member is null)
         {
@@ -256,8 +256,9 @@ internal sealed class OrganizationInvitations(
             .SingleAsync(x => x.Id == invitation.OrganizationId, cancellationToken);
         var active = await db
             .Memberships.AsNoTracking()
+            .ActiveAt(clock.GetUtcNow())
             .AnyAsync(
-                x => x.OrganizationId == organization.Id && x.UserId == user && x.IsActive,
+                x => x.OrganizationId == organization.Id && x.UserId == user,
                 cancellationToken
             );
         return new InvitationPreview(

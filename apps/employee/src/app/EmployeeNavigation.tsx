@@ -1,10 +1,23 @@
 import { Link, useLocation } from '@tanstack/react-router';
-import { BookOpenIcon, CalendarOffIcon, ClockIcon, InboxIcon } from 'lucide-react';
+import {
+  BookOpenIcon,
+  CalendarOffIcon,
+  ClockIcon,
+  InboxIcon,
+  SparklesIcon,
+  WrenchIcon,
+} from 'lucide-react';
 import { isPortalNavigationPath, PortalNavigationMenu } from '@umbrine/app-shell/portal-menu';
 import { useTranslation } from '@umbrine/i18n';
 
 const destinations = [
   { id: 'inbox', icon: InboxIcon, to: '/organizations/$organizationSlug/inbox' },
+  { id: 'opportunities', icon: SparklesIcon, to: '/organizations/$organizationSlug/opportunities' },
+  {
+    id: 'technology-experience',
+    icon: WrenchIcon,
+    to: '/organizations/$organizationSlug/technology-experience',
+  },
   {
     id: 'handbook',
     icon: BookOpenIcon,
@@ -24,11 +37,14 @@ const destinations = [
 
 export function EmployeeNavigation({ organizationSlug }: { organizationSlug: string }) {
   const { t } = useTranslation('employee');
+  const { t: projects } = useTranslation('projects');
   const { t: leave } = useTranslation('leave');
   const { t: reporting } = useTranslation('timeReporting');
   const { pathname } = useLocation();
   const labels = {
     inbox: t(($) => $.inbox),
+    opportunities: projects(($) => $.employeeOpportunities),
+    'technology-experience': t(($) => $['technology.title']),
     handbook: t(($) => $['handbook.title']),
     leave: leave(($) => $.title),
     'time-reporting': reporting(($) => $.title),

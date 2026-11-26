@@ -21,10 +21,10 @@ internal sealed partial class OrganizationAccess(
         var user = authorization.UserId;
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         return await (
-            from membership in db.Memberships.AsNoTracking()
+            from membership in db.Memberships.AsNoTracking().ActiveAt(clock.GetUtcNow())
             join organization in db.Organizations.AsNoTracking()
                 on membership.OrganizationId equals organization.Id
-            where membership.UserId == user && membership.IsActive
+            where membership.UserId == user
             orderby organization.Name, organization.Id
             select new OrganizationSummary(
                 organization.Id,
@@ -129,9 +129,9 @@ internal sealed partial class OrganizationAccess(
 
         return await (
             from organization in organizations
-            join membership in db.Memberships.AsNoTracking()
+            join membership in db.Memberships.AsNoTracking().ActiveAt(clock.GetUtcNow())
                 on organization.Id equals membership.OrganizationId
-            where membership.UserId == user && membership.IsActive
+            where membership.UserId == user
             select new OrganizationAdmission(organization.Id, organization.Slug)
         ).SingleOrDefaultAsync(cancellationToken);
     }
@@ -223,64 +223,6 @@ internal sealed partial class OrganizationAccess(
         await SaveAsync(db, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return Summary(organization, member);
-    }
-
-    public async Task<IReadOnlyList<MembershipSummary>> ListMembersAsync(
-        CancellationToken cancellationToken
-    )
-    {
-        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        var member = await authorization.RequireAdministratorAsync(db, cancellationToken);
-        return await (
-            from entry in MembershipQueries.InOrganization(db, member.OrganizationId)
-            orderby entry.DisplayName, entry.Membership.UserId
-            select new MembershipSummary(
-                entry.Membership.UserId,
-                entry.DisplayName,
-                entry.Membership.IsActive,
-                entry.Membership.CanAdminister,
-                entry.Membership.CanManageBusinessGrants,
-                entry.Membership.Version
-            )
-        ).ToArrayAsync(cancellationToken);
-    }
-
-    public async Task SuspendMembershipAsync(
-        Guid userId,
-        long expectedVersion,
-        CancellationToken cancellationToken
-    )
-    {
-        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var administrator = await authorization.RequireAdministratorAsync(db, cancellationToken);
-        var member =
-            await db.Memberships.SingleOrDefaultAsync(
-                x => x.OrganizationId == administrator.OrganizationId && x.UserId == userId,
-                cancellationToken
-            ) ?? throw new AccessDeniedException();
-        if (member.Version != expectedVersion)
-            throw new AccessConflictException();
-        if (!member.IsActive)
-            return;
-        member.IsActive = false;
-        member.Version++;
-        AccessAudit.Stage(
-            db,
-            actors.Current,
-            clock,
-            userId,
-            administrator.OrganizationId,
-            new MembershipSuspendedV1(
-                member.Version,
-                userId,
-                member.IsActive,
-                member.CanAdminister,
-                member.CanManageBusinessGrants
-            )
-        );
-        await SaveAsync(db, cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
     }
 
     public async Task<IReadOnlyList<OrganizationHistoryEntry>> GetHistoryAsync(

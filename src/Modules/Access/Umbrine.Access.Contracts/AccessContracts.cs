@@ -21,7 +21,15 @@ public sealed record MembershipSummary(
     bool IsActive,
     bool CanAdminister,
     bool CanManageBusinessGrants,
-    long Version
+    long Version,
+    DateTimeOffset? SuspensionAt
+);
+
+public sealed record ScheduleMembershipSuspension(
+    long ExpectedVersion,
+    DateOnly Date,
+    TimeOnly Time,
+    string TimeZoneId
 );
 
 public sealed record OrganizationHistoryEntry(
@@ -78,6 +86,21 @@ public interface IOrganizationAccess
         long expectedVersion,
         CancellationToken cancellationToken
     );
+
+    /// <summary>Schedules an active membership's cutoff using the organization's working calendar time zone.</summary>
+    Task ScheduleMembershipSuspensionAsync(
+        Guid userId,
+        ScheduleMembershipSuspension request,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Cancels a future cutoff with the matching membership version.</summary>
+    Task CancelMembershipSuspensionAsync(
+        Guid userId,
+        long expectedVersion,
+        CancellationToken cancellationToken
+    );
+
     Task<IReadOnlyList<OrganizationHistoryEntry>> GetHistoryAsync(
         CancellationToken cancellationToken
     );

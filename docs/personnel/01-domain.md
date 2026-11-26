@@ -48,11 +48,14 @@ The coordinated work of ending a person's relationship with the company, includi
 **Offboarding preset**:
 A reusable organization-defined starting set of offboarding activities and responsibilities, tailored for the person leaving the company.
 
-**Reporting relationship**:
-A person's relationship to a manager over a period. It is distinct from project leadership and from authorization grants.
+**Direct manager**:
+The person someone reports to for a specified period in Personnel. The manager's direct reports are
+the people who report to them during that period. Project responsibilities and organizational unit
+leadership use their own assignments.
 
 **Organizational affiliation**:
-A person's association with an organizational unit or location over a specified period. It is distinct from team membership and participation in a particular project.
+A person's association with an organizational unit or work location over a specified period. Unit
+and location affiliations are independent of one another, team membership and project participation.
 
 **HR assignment**:
 The assignment of HR responsibility for a particular person to someone handling their HR coordination.

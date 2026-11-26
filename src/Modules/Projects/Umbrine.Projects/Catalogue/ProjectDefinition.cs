@@ -2,7 +2,7 @@ using Umbrine.Projects.Contracts;
 
 namespace Umbrine.Projects.Catalogue;
 
-internal sealed class ProjectDefinition
+internal sealed class ProjectDefinition : IDepartmentOwnedRecord
 {
     private ProjectDefinition() { }
 
@@ -12,8 +12,21 @@ internal sealed class ProjectDefinition
     public Guid? CustomerAccountId { get; private init; }
     public Guid? TimeReportReviewerPersonId { get; private set; }
     public Guid? TimeReportSubstituteReviewerPersonId { get; private set; }
+    public Guid? ManagerPersonId { get; private set; }
     public Guid? OvertimeApproverPersonId { get; private set; }
     public long ArticlesRevision { get; private set; }
+    public Guid? OwningDepartmentId { get; private set; }
+    public long OwnershipVersion { get; private set; }
+
+    DepartmentOwnership IDepartmentOwnedRecord.Ownership =>
+        new(OwningDepartmentId, OwnershipVersion);
+
+    void IDepartmentOwnedRecord.TransferDepartment(ChangeDepartmentOwnership request)
+    {
+        var next = new DepartmentOwnership(OwningDepartmentId, OwnershipVersion).Transfer(request);
+        OwningDepartmentId = next.DepartmentId;
+        OwnershipVersion = next.Version;
+    }
 
     private readonly List<ReportingArticle> articles = [];
     public IReadOnlyList<ReportingArticle> Articles => articles.AsReadOnly();
@@ -104,6 +117,17 @@ internal sealed class ProjectDefinition
 
         TimeReportReviewerPersonId = next.PersonId;
         TimeReportSubstituteReviewerPersonId = next.SubstitutePersonId;
+        return true;
+    }
+
+    internal bool ConfigureManager(Guid? next, Guid? expected)
+    {
+        if (ManagerPersonId == next)
+            return false;
+        if (ManagerPersonId != expected)
+            throw new ProjectManagerConflictException();
+
+        ManagerPersonId = next;
         return true;
     }
 

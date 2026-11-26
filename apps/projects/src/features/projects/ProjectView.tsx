@@ -2,16 +2,20 @@ import { Link } from '@tanstack/react-router';
 import { ArrowLeftIcon, PencilIcon } from 'lucide-react';
 import { useState, type ComponentProps } from 'react';
 import { useTranslation } from '@umbrine/i18n';
+import { ContextHelp } from '@umbrine/app-shell/help';
 import { Button } from '@umbrine/ui/components/button';
 import { PageLayout } from '@umbrine/ui/components/page-layout';
 import { QueryContent } from '@umbrine/ui/components/query-content';
 import { RecordTabs, type RecordSectionControl } from '@umbrine/ui/components/record-tabs';
+import { ProjectTeamLinks } from '../teams/ProjectTeamLinks';
 import { useProjectPermissions } from './useProjectPermissions';
 import { projectAccess } from './project-access';
 import { ProjectArticles } from './ProjectArticles';
 import { ProjectAssignments } from './ProjectAssignments';
 import { ProjectReviewer } from './ProjectReviewer';
 import { ProjectOvertimeApprover } from './ProjectOvertimeApprover';
+import { DepartmentOwnershipPanel } from './DepartmentOwnershipPanel';
+import { ProjectManager } from './ProjectManager';
 import { ProjectNameEditor } from './ProjectNameEditor';
 import { useProjectCatalogue } from './useProjectCatalogue';
 
@@ -51,11 +55,12 @@ export function ProjectView({
               value: 'general',
               label: t(($) => $.general),
               content: (
-                <div className="space-y-4">
+                <div className="grid gap-4">
                   {canManageCatalogue && (
                     <Button
                       variant="outline"
                       size="sm"
+                      className="w-fit"
                       onClick={() => setNameBeforeEdit(project.name)}
                     >
                       <PencilIcon aria-hidden="true" />
@@ -88,6 +93,15 @@ export function ProjectView({
                       </dd>
                     </div>
                   </dl>
+                  <DepartmentOwnershipPanel
+                    organizationSlug={organizationSlug}
+                    kind="project"
+                    id={project.id}
+                    canManage={canManageCatalogue}
+                  />
+                  {canManageCatalogue && (
+                    <ProjectManager organizationSlug={organizationSlug} projectId={project.id} />
+                  )}
                 </div>
               ),
             },
@@ -101,6 +115,18 @@ export function ProjectView({
               ),
             });
           }
+
+          items.push({
+            value: 'teams',
+            label: t(($) => $.teams),
+            content: (
+              <ProjectTeamLinks
+                organizationSlug={organizationSlug}
+                projectId={project.id}
+                canManage={canManageAssignments}
+              />
+            ),
+          });
 
           items.push({
             value: 'time-reporting',
@@ -127,8 +153,11 @@ export function ProjectView({
 
           return (
             <div className="space-y-6">
-              <h1 className="m-0 wrap-break-word">{project.name}</h1>
-              <div className="min-w-0 max-sm:[&_[data-slot=tabs-trigger]]:px-2.5">
+              <div className="flex min-w-0 items-start gap-2">
+                <h1 className="m-0 wrap-break-word">{project.name}</h1>
+                <ContextHelp article="projects/setup" label={t(($) => $.heading)} />
+              </div>
+              <div className="min-w-0 max-sm:[&_[data-slot=tabs-list]]:gap-0 max-sm:[&_[data-slot=tabs-trigger]]:px-1.5">
                 <RecordTabs
                   label={t(($) => $.projectSections)}
                   items={items}

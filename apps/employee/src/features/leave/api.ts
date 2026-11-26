@@ -16,7 +16,17 @@ export type AbsencePeriod = Schema['AbsencePeriod'];
 export type AbsenceDecision = NonNullable<Schema['AbsenceDecision']>;
 export type AssignedAbsence = AbsenceWorkspace['assigned'][number];
 
+export type LeaveApproverSuggestion = Schema['LeaveApproverSuggestion'];
+
 export const leaveApi = {
+  assignedAction: (organizationSlug: string, id: string) =>
+    client.GET('/api/organizations/{organizationSlug}/personnel/absences/{id}/assigned-action', {
+      params: { path: { organizationSlug, id } },
+    }),
+  approverSuggestions: (organizationSlug: string, startOn: string, endOn: string) =>
+    client.GET('/api/organizations/{organizationSlug}/personnel/absences/approver-suggestions', {
+      params: { path: { organizationSlug }, query: { startOn, endOn } },
+    }),
   workspace: (organizationSlug: string) =>
     client.GET('/api/organizations/{organizationSlug}/personnel/absences/workspace', {
       params: parameters(organizationSlug),

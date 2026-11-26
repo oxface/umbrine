@@ -1,4 +1,11 @@
 export default {
+  'personnel.technology.invalid':
+    'Enter one to eight technologies, an activity and a last-used date up to today.',
+  'personnel.technology.profile-required':
+    'Link an employee record to your account to manage technology experience.',
+  'projects.experts.criteria-invalid':
+    'Enter up to eight technologies and keep each search term under 81 characters.',
+
   'handbook.page.not-found': 'This Handbook page is unavailable.',
   'handbook.page.slug-unavailable': 'This page address is already in use.',
   'handbook.page.slug-invalid': 'Enter a valid page address, such as vacation-policy.',
@@ -15,6 +22,15 @@ export default {
     'Select included experience sources for this skill under the review’s XP policy. Only consolidation can propose confirmed XP.',
   'growth.experience.threshold-unmet':
     'This level requires more confirmed practical experience. Confirm sufficient experience in this review or retain the current skill level.',
+
+  'personnel.employment.date-overlap':
+    'Choose a date within the latest employment period and after any earlier period.',
+  'personnel.employment.end-before-start':
+    'The last day must be on or after the first day of employment.',
+  'personnel.employment.end-reason-required': 'Select a departure reason.',
+  'personnel.employment.end-note-too-long': 'Keep the private HR note within 2,000 characters.',
+  'personnel.checklist.preset-departure-reason-invalid':
+    'Select a valid departure reason for the offboarding preset.',
 
   'personnel.role.invalid': 'Provide valid assignment dates and a reason.',
   'personnel.role.applied-required': 'Apply the person’s profile before assigning a job profile.',
@@ -53,6 +69,8 @@ export default {
   'growth.review.point-outside-scope': 'Choose requirements from the selected published rubric.',
   'growth.review.preparation-incomplete':
     'Add a title, published skills, stage names, required participants, consolidator and final approver.',
+  'growth.review.meeting-attendees-invalid':
+    'Choose up to 100 active members as additional attendees.',
   'growth.review.preparation-invalid': 'Check the review setup for duplicate or oversized fields.',
   'growth.review.published-rubric-required': 'Select a published rubric revision.',
   'growth.review.reason-required': 'Record a reason for this change.',
@@ -277,6 +295,61 @@ export default {
     'Move or archive this unit’s active child units first.',
   'organization.structure.has-unit-leads':
     'End current lead assignments and cancel scheduled ones before archiving this unit.',
+  'organization.structure.has-project-ownership':
+    'Reassign the customer accounts and projects owned by this department before archiving it.',
+  'organization.structure.has-personnel-affiliations':
+    'Ask someone with Personnel affiliation permissions to end or reassign current affiliations and resolve scheduled ones before archiving this definition.',
+  'personnel.checklist.not-found': 'This checklist record is unavailable.',
+  'personnel.checklist.preset-invalid':
+    'Enter a name and valid activities with working-day offsets from −90 to 90.',
+  'personnel.checklist-assistant.instruction-invalid': 'Enter between 1 and 4,000 characters.',
+  'personnel.checklist-assistant.turn-limit': 'Start fresh to continue drafting.',
+  'personnel.checklist.activities-invalid':
+    'Enter a title, completion type, and due date for each activity.',
+  'personnel.checklist.assignees-required': 'Assign every activity before starting the checklist.',
+  'personnel.checklist.assignee-unavailable':
+    'Choose active organization members for the activities.',
+  'personnel.checklist.incomplete': 'Complete all activities before closing the checklist.',
+  'personnel.checklist.reason-required': 'Enter a reason for cancelling the checklist.',
+  'personnel.checklist.external-required':
+    'This activity completes from a recorded manager assignment.',
+  'personnel.offboarding.employment-required':
+    'Record the last day of employment before preparing offboarding.',
+  'personnel.checklist.employment-required': 'Select the current confirmed employment period.',
+  'personnel.checklist.deadline-invalid':
+    'The calculated deadline is outside the supported date range.',
+  'personnel.reporting-line.dates-invalid': 'Enter a valid first day and last day.',
+  'personnel.reporting-line.recorded-person-required':
+    'Apply the profile before assigning a direct manager.',
+  'personnel.reporting-line.manager-required':
+    'Choose a recorded Personnel profile in this organization.',
+  'personnel.reporting-line.self': 'A person cannot report to themselves.',
+  'personnel.reporting-line.overlap': 'Choose dates before the next manager assignment starts.',
+  'personnel.reporting-line.same-manager':
+    'This manager is already assigned for the selected start date.',
+  'personnel.reporting-line.cycle':
+    'These dates would create a circular management chain. Choose a different manager or date range.',
+  'personnel.reporting-line.period-required':
+    'This manager assignment is no longer available for changes.',
+  'personnel.reporting-line.end-invalid':
+    'Choose a different last day within the current reporting period.',
+  'personnel.reporting-line.cancel-invalid':
+    'Only a manager assignment starting today or later can be cancelled.',
+  'personnel.reporting-line.cancel-dependent': 'Cancel the later handover first.',
+  'personnel.affiliation.definition-required':
+    'Choose an active unit or work location in this organization.',
+  'personnel.affiliation.recorded-person-required':
+    'Apply the Personnel profile before recording affiliations.',
+  'personnel.affiliation.dates-invalid': 'Choose a first day and a last day on or after it.',
+  'personnel.affiliation.overlap': 'This period overlaps another affiliation of the same kind.',
+  'personnel.affiliation.same-definition':
+    'This person already has this affiliation on the first day.',
+  'personnel.affiliation.period-required': 'Choose an existing affiliation period for this person.',
+  'personnel.affiliation.end-invalid': 'Choose a new last day within the current affiliation.',
+  'personnel.affiliation.cancel-invalid':
+    'Only affiliations that start today or later can be cancelled.',
+  'personnel.affiliation.cancel-dependent':
+    'Cancel the later transfer before cancelling this period.',
   'organization.structure.lead-unit-required': 'Choose an active department or business unit.',
   'organization.structure.lead-person-required': 'Choose an eligible recorded Personnel profile.',
   'organization.structure.lead-assignment-required':
@@ -323,6 +396,11 @@ export default {
     'Enter a decision note of up to 1,000 characters.',
   'personnel.absence.rejection-description-required': 'Enter a reason for rejecting this leave.',
   'personnel.absence.decision-invalid': 'Choose a valid decision.',
+  'membership.suspension-in-future': 'Choose a cutoff in the future.',
+  'membership.suspension-local-time-invalid':
+    'This local time is unavailable or occurs twice because the clocks change. Choose a different time.',
+  'membership.suspension-time-zone-changed':
+    'The organization time zone changed. Check the time zone and review the cutoff before saving.',
   'organization.name.invalid': 'Enter an organization name of 1–200 characters.',
   'organization.working-calendar.time-zone-invalid':
     'Enter a valid time zone, such as Europe/Kyiv.',
@@ -354,9 +432,25 @@ export default {
     'This project, customer account or Personnel record could not be found.',
   'projects.customer-account.name-invalid':
     'Enter a customer account name of up to 200 characters.',
+  'projects.ownership.department-unavailable': 'Choose an active department or Organization.',
+  'projects.ownership.conflict':
+    'The owner changed while you were editing. Reopen the editor to view the current owner.',
+  'projects.experts.search-invalid': 'Enter at least two characters to search for experts.',
+  'projects.experts.title-invalid': 'Enter a request title of up to 200 characters.',
+  'projects.experts.description-invalid': 'Describe the work in up to 2,000 characters.',
+  'projects.experts.audience-invalid': 'Choose who can see the opportunity.',
+  'projects.experts.interest-deadline-invalid':
+    'Enter an interest deadline from today through the end date.',
+  'projects.experts.interest-note-invalid': 'The interest note can be up to 1,000 characters.',
+  'projects.experts.people-required': 'Select at least one expert to invite.',
+  'projects.experts.person-unavailable': 'One of the selected experts is no longer available.',
+  'projects.experts.effort-invalid':
+    'Enter a positive number of hours and choose total or per week.',
+  'projects.experts.decision-invalid': 'Choose whether to accept or decline this invitation.',
   'projects.project.name-conflict':
     'Someone changed the project name. Reopen the editor and try again.',
   'projects.project.name-invalid': 'Enter a project name of up to 200 characters.',
+  'projects.team.name-invalid': 'Enter a team name of up to 200 characters.',
   'projects.article.name-invalid': 'Enter reporting article names of up to 200 characters.',
   'projects.article.duplicate-name': 'Enter each reporting article name only once.',
   'projects.article.conflict':
