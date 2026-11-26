@@ -13,6 +13,11 @@ A documentation folder does not imply a matching backend or deployment boundary.
 5. Follow an owning slice below. Use the [foundation guide](architecture/implementation/03-foundation-implementation.md)
    for setup and the [testing guide](architecture/03-testing-and-performance.md) for verification.
 
+## Agent workflows
+
+The Matt Pocock engineering skills use the [GitHub issue tracker](agents/issue-tracker.md),
+[triage labels](agents/triage-labels.md) and [domain docs guide](agents/domain.md).
+
 ## Levels and ownership
 
 | Prefix | Purpose |
