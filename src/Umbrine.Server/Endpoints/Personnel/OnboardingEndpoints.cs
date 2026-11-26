@@ -18,9 +18,10 @@ internal static class OnboardingEndpoints
                 (
                     string organizationSlug,
                     string personSlug,
+                    Guid? periodId,
                     IOnboarding service,
                     CancellationToken cancellationToken
-                ) => service.GetAsync(personSlug, cancellationToken)
+                ) => service.GetAsync(personSlug, cancellationToken, periodId)
             )
             .WithName("GetOnboarding")
             .ProducesProblem(403);
@@ -37,10 +38,11 @@ internal static class OnboardingEndpoints
                 (
                     string organizationSlug,
                     string personSlug,
+                    Guid? periodId,
                     CreateChecklistDraft request,
                     IOnboarding service,
                     CancellationToken cancellationToken
-                ) => service.CreateDraftAsync(personSlug, request, cancellationToken)
+                ) => service.CreateDraftAsync(personSlug, request, cancellationToken, periodId)
             )
             .WithName("CreateOnboardingDraft");
         cases
@@ -49,10 +51,11 @@ internal static class OnboardingEndpoints
                 (
                     string organizationSlug,
                     string personSlug,
+                    Guid? periodId,
                     ReviseChecklistDraft request,
                     IOnboarding service,
                     CancellationToken cancellationToken
-                ) => service.ReviseDraftAsync(personSlug, request, cancellationToken)
+                ) => service.ReviseDraftAsync(personSlug, request, cancellationToken, periodId)
             )
             .WithName("ReviseOnboardingDraft");
         cases
@@ -60,10 +63,11 @@ internal static class OnboardingEndpoints
                 "/date",
                 (
                     string personSlug,
+                    Guid? periodId,
                     ChangeChecklistAnchor request,
                     IOnboarding service,
                     CancellationToken cancellationToken
-                ) => service.ChangeAnchorAsync(personSlug, request, cancellationToken)
+                ) => service.ChangeAnchorAsync(personSlug, request, cancellationToken, periodId)
             )
             .WithName("ChangeAnchorOnboarding");
         cases
@@ -71,10 +75,17 @@ internal static class OnboardingEndpoints
                 "/deadlines/apply",
                 (
                     string personSlug,
+                    Guid? periodId,
                     ChangeChecklistState request,
                     IOnboarding service,
                     CancellationToken cancellationToken
-                ) => service.ApplyProposedDeadlinesAsync(personSlug, request, cancellationToken)
+                ) =>
+                    service.ApplyProposedDeadlinesAsync(
+                        personSlug,
+                        request,
+                        cancellationToken,
+                        periodId
+                    )
             )
             .WithName("ApplyProposedDeadlinesOnboarding");
         cases
@@ -82,10 +93,11 @@ internal static class OnboardingEndpoints
                 "/deadlines/adjust",
                 (
                     string personSlug,
+                    Guid? periodId,
                     AdjustChecklistDeadline request,
                     IOnboarding service,
                     CancellationToken cancellationToken
-                ) => service.AdjustDeadlineAsync(personSlug, request, cancellationToken)
+                ) => service.AdjustDeadlineAsync(personSlug, request, cancellationToken, periodId)
             )
             .WithName("AdjustDeadlineOnboarding");
         cases
@@ -94,10 +106,11 @@ internal static class OnboardingEndpoints
                 (
                     string organizationSlug,
                     string personSlug,
+                    Guid? periodId,
                     ChangeChecklistState request,
                     IOnboarding service,
                     CancellationToken cancellationToken
-                ) => service.StartAsync(personSlug, request, cancellationToken)
+                ) => service.StartAsync(personSlug, request, cancellationToken, periodId)
             )
             .WithName("StartOnboarding");
         cases
@@ -106,10 +119,11 @@ internal static class OnboardingEndpoints
                 (
                     string organizationSlug,
                     string personSlug,
+                    Guid? periodId,
                     ChangeChecklistState request,
                     IOnboarding service,
                     CancellationToken cancellationToken
-                ) => service.CloseAsync(personSlug, request, cancellationToken)
+                ) => service.CloseAsync(personSlug, request, cancellationToken, periodId)
             )
             .WithName("CloseOnboarding");
         cases
@@ -118,10 +132,11 @@ internal static class OnboardingEndpoints
                 (
                     string organizationSlug,
                     string personSlug,
+                    Guid? periodId,
                     CancelChecklist request,
                     IOnboarding service,
                     CancellationToken cancellationToken
-                ) => service.CancelAsync(personSlug, request, cancellationToken)
+                ) => service.CancelAsync(personSlug, request, cancellationToken, periodId)
             )
             .WithName("CancelOnboarding");
 

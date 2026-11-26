@@ -14,8 +14,9 @@ import { QueryContent } from '@umbrine/ui/components/query-content';
 import { RecordPanel } from '@umbrine/ui/components/record-panel';
 import { SaveStatus } from '@umbrine/ui/components/save-status';
 import { TextField } from '@umbrine/ui/components/text-field';
-import { checklistApi, type ChecklistWorkspace } from './api';
+import { checklistApi, type ChecklistWorkspace, type ChecklistProcess } from './api';
 import { ChecklistActivities } from './ChecklistActivities';
+import { ChecklistActivityHistory } from './ChecklistActivityHistory';
 import { ChecklistDateControls } from './ChecklistDateControls';
 import { ChecklistDraftEditor } from './ChecklistDraftEditor';
 import { OffboardingAccess } from './OffboardingAccess';
@@ -53,11 +54,13 @@ export function ChecklistPanel({
   personSlug,
   canMaintainPresets,
   periodId,
+  process = 'onboarding',
 }: {
   organizationSlug: string;
   personSlug: string;
   canMaintainPresets: boolean;
   periodId?: string;
+  process?: ChecklistProcess;
 }) {
   const { t } = useTranslation('personnel');
   const { t: common } = useTranslation('common');
@@ -65,9 +68,9 @@ export function ChecklistPanel({
   const client = useQueryClient();
   const { user } = useAccount();
   const path = { organizationSlug, personSlug };
-  const process = periodId ? 'offboarding' : 'onboarding';
-  const api = checklistApi({ ...path, periodId });
-  const queryKey = ['person-checklist', user.id, organizationSlug, personSlug, periodId];
+  const address = { ...path, periodId, process };
+  const api = checklistApi(address);
+  const queryKey = ['person-checklist', user.id, organizationSlug, personSlug, process, periodId];
   const query = useQuery({
     queryKey,
     queryFn: api.read,
@@ -230,7 +233,7 @@ export function ChecklistPanel({
                 )}
                 {item && active && (
                   <ChecklistDateControls
-                    address={{ ...path, periodId }}
+                    address={address}
                     item={item}
                     busy={action.isPending}
                     onSaved={async (workspace) => {
@@ -300,7 +303,11 @@ export function ChecklistPanel({
                 renderEvent={(entry) => ({
                   title: t(($) => $[historyLabel(entry.action, process)]),
                   details:
-                    entry.previousDate || entry.deadlineChanges?.length || entry.suspensionAt ? (
+                    entry.activitiesBefore || entry.activitiesAfter ? (
+                      <ChecklistActivityHistory entry={entry} members={members} />
+                    ) : entry.previousDate ||
+                      entry.deadlineChanges?.length ||
+                      entry.suspensionAt ? (
                       <div className="grid gap-1">
                         {entry.previousDate && entry.newDate && (
                           <div>
@@ -331,7 +338,7 @@ export function ChecklistPanel({
             )}
             {item && editable && editing && (
               <ChecklistDraftEditor
-                address={{ ...path, periodId }}
+                address={address}
                 item={item}
                 members={members}
                 onSaved={accept}

@@ -24,7 +24,9 @@ internal sealed class ChecklistAudit(
         DateOnly? PreviousDate = null,
         DateOnly? NewDate = null,
         IReadOnlyList<ChecklistDeadlineChange>? DeadlineChanges = null,
-        DateTimeOffset? SuspensionAt = null
+        DateTimeOffset? SuspensionAt = null,
+        IReadOnlyList<ChecklistActivity>? ActivitiesBefore = null,
+        IReadOnlyList<ChecklistActivity>? ActivitiesAfter = null
     );
 
     internal void Stage(string subject, Guid id, string action, object details)

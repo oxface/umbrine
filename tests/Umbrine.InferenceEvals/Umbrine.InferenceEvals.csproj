@@ -3,6 +3,7 @@
     <OutputType>Exe</OutputType>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../../src/Modules/Personnel/Umbrine.Personnel/Umbrine.Personnel.csproj" />
     <Compile Include="../Support/EvaluationProfiles.cs" Link="EvaluationProfiles.cs" />
     <InternalsVisibleTo Include="Umbrine.InferenceTests" />
     <ProjectReference Include="../../src/Modules/Growth/Umbrine.Growth/Umbrine.Growth.csproj" />

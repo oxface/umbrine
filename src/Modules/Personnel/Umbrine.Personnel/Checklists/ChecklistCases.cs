@@ -114,7 +114,7 @@ internal sealed partial class ChecklistCases(
             ChecklistAudit.CaseSubject(purpose),
             item.Id,
             $"{purpose.AuditPrefix()}.draft-created",
-            new ChecklistAudit.Details(Note: preset.Name)
+            new ChecklistAudit.Details(Note: preset.Name, ActivitiesAfter: SnapshotActivities(item))
         );
         await SaveAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
@@ -131,9 +131,18 @@ internal sealed partial class ChecklistCases(
             personSlug,
             async (item, token) =>
             {
+                var before = SnapshotActivities(item);
                 item.ReviseDraft(request);
                 await EnsureActiveAssigneesAsync(item, token);
-                StageCase(item, "draft-revised");
+                audit.Stage(
+                    ChecklistAudit.CaseSubject(purpose),
+                    item.Id,
+                    $"{purpose.AuditPrefix()}.draft-revised",
+                    new ChecklistAudit.Details(
+                        ActivitiesBefore: before,
+                        ActivitiesAfter: SnapshotActivities(item)
+                    )
+                );
             },
             periodId,
             cancellationToken
@@ -193,6 +202,12 @@ internal sealed partial class ChecklistCases(
             periodId,
             cancellationToken
         );
+
+    private static ChecklistActivity[] SnapshotActivities(ChecklistCaseRecord item) =>
+        item
+            .Activities.OrderBy(activity => activity.Position)
+            .Select(activity => activity.Describe())
+            .ToArray();
 
     private void StageCase(ChecklistCaseRecord item, string action, string? note = null) =>
         audit.Stage(
@@ -269,7 +284,7 @@ internal sealed partial class ChecklistCases(
         var periods = db.Set<EmploymentPeriodRow>()
             .AsNoTracking()
             .Where(period => period.PersonId == personId);
-        if (purpose == ChecklistPurpose.Offboarding)
+        if (periodId.HasValue || purpose == ChecklistPurpose.Offboarding)
             return periods.SingleOrDefaultAsync(period => period.Id == periodId, cancellationToken);
 
         return periods
@@ -402,7 +417,9 @@ internal sealed partial class ChecklistCases(
                         detail.PreviousDate,
                         detail.NewDate,
                         detail.DeadlineChanges,
-                        detail.SuspensionAt
+                        detail.SuspensionAt,
+                        detail.ActivitiesBefore,
+                        detail.ActivitiesAfter
                     );
                 })
                 .ToArray(),

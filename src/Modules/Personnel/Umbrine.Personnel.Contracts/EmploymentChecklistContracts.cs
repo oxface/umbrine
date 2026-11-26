@@ -2,6 +2,13 @@ using System.Text.Json.Serialization;
 
 namespace Umbrine.Personnel.Contracts;
 
+[JsonConverter(typeof(JsonStringEnumConverter<ChecklistPurpose>))]
+public enum ChecklistPurpose
+{
+    Onboarding = 1,
+    Offboarding = 2,
+}
+
 public static class OnboardingPermissions
 {
     public const string Manage = "personnel.onboarding.manage";
@@ -100,7 +107,9 @@ public sealed record ChecklistHistoryEntry(
     DateOnly? PreviousDate,
     DateOnly? NewDate,
     IReadOnlyList<ChecklistDeadlineChange>? DeadlineChanges,
-    DateTimeOffset? SuspensionAt
+    DateTimeOffset? SuspensionAt,
+    IReadOnlyList<ChecklistActivity>? ActivitiesBefore,
+    IReadOnlyList<ChecklistActivity>? ActivitiesAfter
 );
 
 public sealed record ChecklistCase(

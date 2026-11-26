@@ -50,7 +50,7 @@ internal sealed class TechnologyExperienceEntry
     }
 
     internal TechnologyExperience Detail() =>
-        new(Id, Technologies, DeploymentContext, Provider, Activity, LastUsedOn, Version);
+        new(Id, [.. Technologies], DeploymentContext, Provider, Activity, LastUsedOn, Version);
 
     private void Apply(SaveTechnologyExperience request, DateOnly today)
     {

@@ -1,10 +1,11 @@
-using System.Text.Json;
 using Umbrine.Personnel.Contracts;
 
 namespace Umbrine.Personnel.Checklists;
 
 internal sealed class ChecklistPresetRecord
 {
+    private List<ChecklistPresetActivityRecord> activities = [];
+
     private ChecklistPresetRecord() { }
 
     internal ChecklistPresetRecord(
@@ -25,7 +26,7 @@ internal sealed class ChecklistPresetRecord
     public string Name { get; private set; } = "";
     public long Version { get; private set; }
     public DepartureReason? DepartureReason { get; private set; }
-    public JsonDocument Activities { get; private set; } = null!;
+    public IReadOnlyList<ChecklistPresetActivityRecord> Activities => activities.AsReadOnly();
 
     internal void Revise(SaveChecklistPreset request)
     {
@@ -53,9 +54,12 @@ internal sealed class ChecklistPresetRecord
 
         Name = name;
         DepartureReason = request.DepartureReason;
-        Activities = JsonSerializer.SerializeToDocument(
-            request.Activities.Select(item => item with { Title = item.Title.Trim() }).ToArray()
-        );
+        activities = request
+            .Activities.Select(
+                (item, position) =>
+                    new ChecklistPresetActivityRecord(OrganizationId, Id, position, item)
+            )
+            .ToList();
         Version++;
     }
 
@@ -64,7 +68,14 @@ internal sealed class ChecklistPresetRecord
             Id,
             Version,
             Name,
-            Activities.Deserialize<ChecklistPresetActivity[]>()!,
+            activities
+                .OrderBy(item => item.Position)
+                .Select(item => new ChecklistPresetActivity(
+                    item.Title,
+                    item.WorkingDayOffset,
+                    item.Kind
+                ))
+                .ToArray(),
             DepartureReason
         );
 }

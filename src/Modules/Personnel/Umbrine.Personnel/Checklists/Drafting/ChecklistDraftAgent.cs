@@ -3,15 +3,23 @@ using System.Text.Json.Serialization.Metadata;
 using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
 using Umbrine.Inference.Authoring;
+using Umbrine.Personnel.Contracts;
 
 namespace Umbrine.Personnel.Checklists.Drafting;
 
 internal sealed record ChecklistActivitySuggestions(IReadOnlyList<string> Titles);
 
+internal sealed record ChecklistDraftInput(
+    ChecklistPurpose Process,
+    IReadOnlyList<string> ExistingTitles,
+    string Instruction,
+    int MaximumSuggestions
+);
+
 internal static class ChecklistDraftAgent
 {
     internal const string Model = "gpt-6.1-sol";
-    private const string Version = "personnel-checklist-drafting-v1";
+    internal const string Version = "personnel-checklist-drafting-v1";
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {
@@ -33,19 +41,27 @@ internal static class ChecklistDraftAgent
 
     internal static async Task<(
         ChecklistActivitySuggestions Proposal,
-        JsonElement Session
+        JsonElement Session,
+        ChatResponse Response
     )> RunAsync(
         IChatClient client,
-        ChecklistCaseRecord item,
-        string instruction,
-        int maximumSuggestions,
+        ChecklistDraftInput input,
         JsonElement? priorSession,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        ChatOptions? options = null
     )
     {
-        var model =
+        var settings = options?.Clone() ?? CreateDefaultOptions();
+        settings.ModelId ??=
             (client.GetService(typeof(ChatClientMetadata)) as ChatClientMetadata)?.DefaultModelId
             ?? Model;
+        settings.Instructions = Instructions;
+        settings.ResponseFormat = ChatResponseFormat.ForJsonSchema<ChecklistActivitySuggestions>(
+            Json,
+            "personnel_checklist_activity_suggestions"
+        );
+        settings.AdditionalProperties ??= new();
+        settings.AdditionalProperties["strict"] = true;
         var agent = new ChatClientAgent(
             client,
             new ChatClientAgentOptions
@@ -53,45 +69,63 @@ internal static class ChecklistDraftAgent
                 Id = Version,
                 Name = "PersonnelChecklistDrafter",
                 ChatHistoryProvider = AgentHistoryPolicy.CreateInMemoryProvider(),
-                ChatOptions = new()
-                {
-                    ModelId = model,
-                    Instructions = Instructions,
-                    ResponseFormat = ChatResponseFormat.ForJsonSchema<ChecklistActivitySuggestions>(
-                        Json,
-                        "personnel_checklist_activity_suggestions"
-                    ),
-                    MaxOutputTokens = 2048,
-                    AdditionalProperties = new() { ["strict"] = true },
-                    Reasoning = new() { Effort = ReasoningEffort.Low },
-                },
+                ChatOptions = settings,
             }
-        );
-        var input = AgentHistoryPolicy.CreateInputMessage(
-            JsonSerializer.Serialize(
-                new
-                {
-                    Assistant = Version,
-                    Instruction = instruction,
-                    Process = item.Purpose.ToString(),
-                    ExistingTitles = item.Activities.Select(activity => activity.Title),
-                    MaximumSuggestions = maximumSuggestions,
-                },
-                Json
-            )
         );
         var session = priorSession is { } saved
             ? await agent.DeserializeSessionAsync(saved, cancellationToken: cancellationToken)
             : await agent.CreateSessionAsync(cancellationToken);
         var response = await agent.RunAsync<ChecklistActivitySuggestions>(
-            input,
+            CreateMessage(input),
             session,
             serializerOptions: Json,
             cancellationToken: cancellationToken
         );
+        ValidateProposal(input, response.Result);
         return (
             response.Result,
-            await agent.SerializeSessionAsync(session, cancellationToken: cancellationToken)
+            await agent.SerializeSessionAsync(session, cancellationToken: cancellationToken),
+            response.AsChatResponse()
         );
+    }
+
+    internal static ChatOptions CreateDefaultOptions() =>
+        new()
+        {
+            MaxOutputTokens = 2048,
+            Reasoning = new() { Effort = ReasoningEffort.Low },
+        };
+
+    internal static ChatMessage CreateMessage(ChecklistDraftInput input) =>
+        AgentHistoryPolicy.CreateInputMessage(
+            JsonSerializer.Serialize(
+                new
+                {
+                    Assistant = Version,
+                    input.Instruction,
+                    Process = input.Process.ToString(),
+                    input.ExistingTitles,
+                    input.MaximumSuggestions,
+                },
+                Json
+            )
+        );
+
+    internal static void ValidateProposal(
+        ChecklistDraftInput input,
+        ChecklistActivitySuggestions proposal
+    )
+    {
+        var titles = input.ExistingTitles.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (
+            proposal.Titles is not { } proposed
+            || proposed.Count > input.MaximumSuggestions
+            || proposed.Any(title =>
+                !ChecklistCaseRecord.ValidTitle(title) || !titles.Add(title.Trim())
+            )
+        )
+            throw new InvalidOperationException(
+                "The checklist suggestion was outside its authoring bounds."
+            );
     }
 }

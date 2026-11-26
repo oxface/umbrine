@@ -9,8 +9,12 @@ internal static class ChecklistDraftAssistantEndpoints
         reads
             .MapGet(
                 "/draft-assistant",
-                (string personSlug, IChecklistDraftAssistant assistant, CancellationToken token) =>
-                    assistant.GetAsync(personSlug, null, token)
+                (
+                    string personSlug,
+                    Guid? periodId,
+                    IChecklistDraftAssistant assistant,
+                    CancellationToken token
+                ) => assistant.GetAsync(personSlug, ChecklistPurpose.Onboarding, periodId, token)
             )
             .WithName("GetOnboardingDraftAssistant");
         writes
@@ -18,10 +22,18 @@ internal static class ChecklistDraftAssistantEndpoints
                 "/draft-assistant",
                 (
                     string personSlug,
+                    Guid? periodId,
                     DraftChecklistActivities request,
                     IChecklistDraftAssistant assistant,
                     CancellationToken token
-                ) => assistant.SendAsync(personSlug, null, request, token)
+                ) =>
+                    assistant.SendAsync(
+                        personSlug,
+                        ChecklistPurpose.Onboarding,
+                        periodId,
+                        request,
+                        token
+                    )
             )
             .WithName("SendOnboardingDraftInstruction")
             .ProducesProblem(429)
@@ -38,7 +50,7 @@ internal static class ChecklistDraftAssistantEndpoints
                     Guid periodId,
                     IChecklistDraftAssistant assistant,
                     CancellationToken token
-                ) => assistant.GetAsync(personSlug, periodId, token)
+                ) => assistant.GetAsync(personSlug, ChecklistPurpose.Offboarding, periodId, token)
             )
             .WithName("GetOffboardingDraftAssistant");
         writes
@@ -50,7 +62,14 @@ internal static class ChecklistDraftAssistantEndpoints
                     DraftChecklistActivities request,
                     IChecklistDraftAssistant assistant,
                     CancellationToken token
-                ) => assistant.SendAsync(personSlug, periodId, request, token)
+                ) =>
+                    assistant.SendAsync(
+                        personSlug,
+                        ChecklistPurpose.Offboarding,
+                        periodId,
+                        request,
+                        token
+                    )
             )
             .WithName("SendOffboardingDraftInstruction")
             .ProducesProblem(429)

@@ -15,6 +15,9 @@ public static partial class EvaluationRunner
 
         var suite = settings.Agent switch
         {
+            "personnel-checklist-drafting" => Personnel.ChecklistDraftEvaluationSuite.Load(
+                settings.Calibration
+            ),
             "growth-planning" => Growth.PlanningEvaluationSuite.Load(settings.Calibration),
             "growth-performance-review" => Growth.PerformanceReviewEvaluationSuite.Load(
                 settings.Calibration

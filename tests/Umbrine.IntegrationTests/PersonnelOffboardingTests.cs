@@ -52,7 +52,7 @@ public sealed class PersonnelOffboardingTests(FoundationFixture fixture)
             offboarding.GetAsync(person.Slug, token, period.Id)
         );
         await Assert.ThrowsAsync<AccessDeniedException>(() =>
-            drafting.GetAsync(person.Slug, period.Id, token)
+            drafting.GetAsync(person.Slug, ChecklistPurpose.Offboarding, period.Id, token)
         );
         await people.ChangeResponsibleHrAsync(
             person.Slug,
@@ -167,6 +167,7 @@ public sealed class PersonnelOffboardingTests(FoundationFixture fixture)
             await fixture.SetInferenceLimit(organization.Id.ToString("D"), 1000, 100000000);
             var first = await drafting.SendAsync(
                 person.Slug,
+                ChecklistPurpose.Offboarding,
                 period.Id,
                 new("Suggest a handover activity", draft.Version, 0, false),
                 token
@@ -178,11 +179,17 @@ public sealed class PersonnelOffboardingTests(FoundationFixture fixture)
             await using var reopened = fixture.Services(owner.Id, organization.Id);
             var reopenedDrafting = reopened.GetRequiredService<IChecklistDraftAssistant>();
             var resumed = (
-                await reopenedDrafting.GetAsync(person.Slug, period.Id, token)
+                await reopenedDrafting.GetAsync(
+                    person.Slug,
+                    ChecklistPurpose.Offboarding,
+                    period.Id,
+                    token
+                )
             ).Conversation!;
             Assert.Equal(first.Conversation.Version, resumed.Version);
             var refined = await reopenedDrafting.SendAsync(
                 person.Slug,
+                ChecklistPurpose.Offboarding,
                 period.Id,
                 new("Make it shared", draft.Version, resumed.Version, false),
                 token
@@ -195,6 +202,7 @@ public sealed class PersonnelOffboardingTests(FoundationFixture fixture)
             await Assert.ThrowsAsync<PersonnelConflictException>(() =>
                 reopenedDrafting.SendAsync(
                     person.Slug,
+                    ChecklistPurpose.Offboarding,
                     period.Id,
                     new("Stale conversation", draft.Version, resumed.Version, false),
                     token
@@ -233,7 +241,7 @@ public sealed class PersonnelOffboardingTests(FoundationFixture fixture)
         ).Case!;
         Assert.Equal(2, (await inbox.ListAsync(token)).Count);
         await Assert.ThrowsAsync<PersonnelConflictException>(() =>
-            drafting.GetAsync(person.Slug, period.Id, token)
+            drafting.GetAsync(person.Slug, ChecklistPurpose.Offboarding, period.Id, token)
         );
         Assert.Empty(await onboardingInbox.ListAsync(token));
         await Assert.ThrowsAsync<ChecklistNotFoundException>(() =>

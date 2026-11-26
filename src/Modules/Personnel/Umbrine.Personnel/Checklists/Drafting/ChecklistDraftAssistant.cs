@@ -24,22 +24,24 @@ internal sealed partial class ChecklistDraftAssistant(
 {
     public async Task<ChecklistDraftAssistantWorkspace> GetAsync(
         string personSlug,
+        ChecklistPurpose purpose,
         Guid? periodId,
         CancellationToken cancellationToken
     )
     {
-        var item = await RequireDraftAsync(personSlug, periodId, cancellationToken);
+        var item = await RequireDraftAsync(personSlug, purpose, periodId, cancellationToken);
         return Workspace(await FindAsync(item.Id, OwnerId, cancellationToken));
     }
 
     public async Task<ChecklistDraftAssistantWorkspace> SendAsync(
         string personSlug,
+        ChecklistPurpose purpose,
         Guid? periodId,
         DraftChecklistActivities request,
         CancellationToken cancellationToken
     )
     {
-        var item = await RequireDraftAsync(personSlug, periodId, cancellationToken);
+        var item = await RequireDraftAsync(personSlug, purpose, periodId, cancellationToken);
         var ownerId = OwnerId;
         if (request.Instruction?.Trim() is not { Length: > 0 and <= 4000 } instruction)
             throw new PersonnelValidationException(
@@ -79,27 +81,18 @@ internal sealed partial class ChecklistDraftAssistant(
             );
             var result = await ChecklistDraftAgent.RunAsync(
                 client,
-                item,
-                instruction,
-                maximum,
+                new(
+                    item.Purpose,
+                    item.Activities.OrderBy(activity => activity.Position)
+                        .Select(activity => activity.Title)
+                        .ToArray(),
+                    instruction,
+                    maximum
+                ),
                 fresh ? null : conversation?.State.Session,
                 cancellationToken
             );
-            var existing = item
-                .Activities.Select(activity => activity.Title)
-                .ToHashSet(StringComparer.OrdinalIgnoreCase);
-            if (
-                result.Proposal.Titles is not { } proposed
-                || proposed.Count > maximum
-                || proposed.Any(title =>
-                    !ChecklistCaseRecord.ValidTitle(title) || !existing.Add(title.Trim())
-                )
-            )
-                throw new InvalidOperationException(
-                    "The checklist suggestion was outside its authoring bounds."
-                );
-
-            titles = proposed.Select(title => title.Trim()).ToArray();
+            titles = result.Proposal.Titles.Select(title => title.Trim()).ToArray();
             session = result.Session;
         }
         catch (InferenceAllowanceException)
@@ -116,7 +109,7 @@ internal sealed partial class ChecklistDraftAssistant(
             throw new ChecklistDraftUnavailableException();
         }
 
-        var current = await RequireDraftAsync(personSlug, periodId, cancellationToken);
+        var current = await RequireDraftAsync(personSlug, purpose, periodId, cancellationToken);
         if (current.Id != item.Id || current.Version != item.Version)
             throw new PersonnelConflictException();
         if (conversation is null)
@@ -158,14 +151,18 @@ internal sealed partial class ChecklistDraftAssistant(
 
     private Task<ChecklistCaseRecord> RequireDraftAsync(
         string slug,
+        ChecklistPurpose purpose,
         Guid? periodId,
         CancellationToken token
     ) =>
-        (periodId.HasValue ? offboarding : onboarding).GetDraftForAssistanceAsync(
-            slug,
-            periodId,
-            token
-        );
+        (
+            purpose switch
+            {
+                ChecklistPurpose.Onboarding => onboarding,
+                ChecklistPurpose.Offboarding => offboarding,
+                _ => throw new ArgumentOutOfRangeException(nameof(purpose)),
+            }
+        ).GetDraftForAssistanceAsync(slug, periodId, token);
 
     private Task<ChecklistDraftConversationRow?> FindAsync(
         Guid caseId,

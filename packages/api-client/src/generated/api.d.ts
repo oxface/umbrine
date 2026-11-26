@@ -8368,6 +8368,8 @@ export interface components {
       deadlineChanges: null | components['schemas']['ChecklistDeadlineChange'][];
       /** Format: date-time */
       suspensionAt: null | string;
+      activitiesBefore: null | components['schemas']['ChecklistActivity'][];
+      activitiesAfter: null | components['schemas']['ChecklistActivity'][];
     };
     ChecklistInboxItem: {
       /** Format: uuid */
@@ -17615,7 +17617,9 @@ export interface operations {
   };
   GetOnboardingDraftAssistant: {
     parameters: {
-      query?: never;
+      query?: {
+        periodId?: string;
+      };
       header?: never;
       path: {
         personSlug: string;
@@ -17673,7 +17677,9 @@ export interface operations {
   };
   SendOnboardingDraftInstruction: {
     parameters: {
-      query?: never;
+      query?: {
+        periodId?: string;
+      };
       header?: never;
       path: {
         personSlug: string;
@@ -17780,7 +17786,9 @@ export interface operations {
   };
   GetOnboarding: {
     parameters: {
-      query?: never;
+      query?: {
+        periodId?: string;
+      };
       header?: never;
       path: {
         organizationSlug: string;
@@ -17839,7 +17847,9 @@ export interface operations {
   };
   ReviseOnboardingDraft: {
     parameters: {
-      query?: never;
+      query?: {
+        periodId?: string;
+      };
       header?: never;
       path: {
         organizationSlug: string;
@@ -17929,7 +17939,9 @@ export interface operations {
   };
   CreateOnboardingDraft: {
     parameters: {
-      query?: never;
+      query?: {
+        periodId?: string;
+      };
       header?: never;
       path: {
         organizationSlug: string;
@@ -18019,7 +18031,9 @@ export interface operations {
   };
   ChangeAnchorOnboarding: {
     parameters: {
-      query?: never;
+      query?: {
+        periodId?: string;
+      };
       header?: never;
       path: {
         personSlug: string;
@@ -18108,7 +18122,9 @@ export interface operations {
   };
   ApplyProposedDeadlinesOnboarding: {
     parameters: {
-      query?: never;
+      query?: {
+        periodId?: string;
+      };
       header?: never;
       path: {
         personSlug: string;
@@ -18197,7 +18213,9 @@ export interface operations {
   };
   AdjustDeadlineOnboarding: {
     parameters: {
-      query?: never;
+      query?: {
+        periodId?: string;
+      };
       header?: never;
       path: {
         personSlug: string;
@@ -18286,7 +18304,9 @@ export interface operations {
   };
   StartOnboarding: {
     parameters: {
-      query?: never;
+      query?: {
+        periodId?: string;
+      };
       header?: never;
       path: {
         organizationSlug: string;
@@ -18376,7 +18396,9 @@ export interface operations {
   };
   CloseOnboarding: {
     parameters: {
-      query?: never;
+      query?: {
+        periodId?: string;
+      };
       header?: never;
       path: {
         organizationSlug: string;
@@ -18466,7 +18488,9 @@ export interface operations {
   };
   CancelOnboarding: {
     parameters: {
-      query?: never;
+      query?: {
+        periodId?: string;
+      };
       header?: never;
       path: {
         organizationSlug: string;

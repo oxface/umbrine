@@ -26,6 +26,7 @@ public interface IChecklistDraftAssistant
     /// <summary>Reads the caller's proposal for an editable onboarding or offboarding checklist.</summary>
     Task<ChecklistDraftAssistantWorkspace> GetAsync(
         string personSlug,
+        ChecklistPurpose purpose,
         Guid? periodId,
         CancellationToken cancellationToken
     );
@@ -33,6 +34,7 @@ public interface IChecklistDraftAssistant
     /// <summary>Generates or refines suggestions while leaving the saved checklist intact.</summary>
     Task<ChecklistDraftAssistantWorkspace> SendAsync(
         string personSlug,
+        ChecklistPurpose purpose,
         Guid? periodId,
         DraftChecklistActivities request,
         CancellationToken cancellationToken

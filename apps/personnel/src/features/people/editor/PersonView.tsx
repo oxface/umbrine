@@ -18,7 +18,7 @@ import { PersonHistory } from './PersonHistory';
 import { PersonJobProfiles } from './PersonJobProfiles';
 import { PersonSkillLevels } from './PersonSkillLevels';
 import { PersonReportingLines } from '../reporting-lines/PersonReportingLines';
-import { ChecklistPanel } from '../../checklists/ChecklistPanel';
+import { OnboardingPanel } from '../../checklists/OnboardingPanel';
 import { PersonAffiliations } from '../affiliations/PersonAffiliations';
 import { PersonEmployment } from '../employment/PersonEmployment';
 
@@ -228,7 +228,7 @@ function PersonEditor({
                   value: 'onboarding',
                   label: t(($) => $['onboarding.title']),
                   content: (
-                    <ChecklistPanel
+                    <OnboardingPanel
                       organizationSlug={organizationSlug}
                       personSlug={person.slug}
                       canMaintainPresets={canMaintainOnboardingPresets}

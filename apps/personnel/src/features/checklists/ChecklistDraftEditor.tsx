@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useForm, useSelector } from '@tanstack/react-form';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { ApiError } from '@umbrine/api-client';
+import { useAccount } from '@umbrine/auth';
 import { useTranslation } from '@umbrine/i18n';
 import { Button } from '@umbrine/ui/components/button';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
@@ -34,11 +36,14 @@ export function ChecklistDraftEditor({
   onClose: () => void;
 }) {
   const { t } = useTranslation('personnel');
+  const { user } = useAccount();
+  const client = useQueryClient();
+  const [initial] = useState(item);
   const [assistantOpen, setAssistantOpen] = useState(false);
   const save = useMutation({
     mutationFn: (activities: Row[]) =>
       checklistApi(address).revise({
-        expectedVersion: item.version,
+        expectedVersion: initial.version,
         activities: activities.map(({ id, title, kind, dueOn, assigneeId }) => ({
           id,
           title,
@@ -48,11 +53,24 @@ export function ChecklistDraftEditor({
         })),
       }),
     onSuccess: onSaved,
+    onError: (error) => {
+      if (error instanceof ApiError && error.status === 409)
+        return client.invalidateQueries({
+          queryKey: [
+            'person-checklist',
+            user.id,
+            address.organizationSlug,
+            address.personSlug,
+            address.process,
+            address.periodId,
+          ],
+        });
+    },
     meta: { errorDisplay: 'inline' },
   });
   const form = useForm({
     defaultValues: {
-      activities: item.activities.map(({ id, title, kind, dueOn, assigneeId }): Row => ({
+      activities: initial.activities.map(({ id, title, kind, dueOn, assigneeId }): Row => ({
         key: id,
         id,
         title,
@@ -102,10 +120,10 @@ export function ChecklistDraftEditor({
         >
           {t(($) => $['checklistAssistant.title'])}
         </Button>
-        {assistantOpen && (
+        <div hidden={!assistantOpen}>
           <ChecklistDraftAssistant
             address={address}
-            item={item}
+            item={initial}
             titles={activities.map((row) => row.title)}
             onApply={(titles) => {
               form.setFieldValue('activities', (rows) => [
@@ -115,13 +133,13 @@ export function ChecklistDraftEditor({
                   id: null,
                   title,
                   kind: 'External',
-                  dueOn: item.anchorOn,
+                  dueOn: initial.anchorOn,
                   assigneeId: null,
                 })),
               ]);
             }}
           />
-        )}
+        </div>
         <fieldset disabled={save.isPending} className="grid gap-4">
           {activities.map((row) => (
             <div key={row.key} className="grid gap-3 rounded-lg border border-border p-4">
@@ -131,7 +149,7 @@ export function ChecklistDraftEditor({
                 maxLength={160}
                 onChange={(title) => change(row.key, { title })}
               />
-              {!address.periodId && (
+              {address.process === 'onboarding' && (
                 <FieldSelect
                   label={t(($) => $['onboarding.completion'])}
                   value={row.kind}
@@ -189,7 +207,7 @@ export function ChecklistDraftEditor({
                   id: null,
                   title: '',
                   kind: 'External',
-                  dueOn: item.anchorOn,
+                  dueOn: initial.anchorOn,
                   assigneeId: null,
                 },
               ])

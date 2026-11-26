@@ -359,7 +359,7 @@ namespace Umbrine.Personnel.Persistence.Migrations
                         .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
                 });
 
-            modelBuilder.Entity("Umbrine.Personnel.Checklists.ChecklistPresetRecord", b =>
+            modelBuilder.Entity("Umbrine.Personnel.Checklists.ChecklistPresetActivityRecord", b =>
                 {
                     b.Property<Guid>("OrganizationId")
                         .IsConcurrencyToken()
@@ -368,9 +368,43 @@ namespace Umbrine.Personnel.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
-                    b.Property<JsonDocument>("Activities")
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("PresetId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Title")
                         .IsRequired()
-                        .HasColumnType("jsonb");
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)");
+
+                    b.Property<int>("WorkingDayOffset")
+                        .HasColumnType("integer");
+
+                    b.HasKey("OrganizationId", "Id");
+
+                    b.HasIndex("OrganizationId", "PresetId", "Position");
+
+                    b.ToTable("checklist_preset_activities", "personnel");
+
+                    b
+                        .HasAnnotation("Gloaming:TenantContextMember", "Umbrine.Personnel.Persistence.PersonnelDbContext, Umbrine.Personnel, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null|Property|RequiredOrganization")
+                        .HasAnnotation("Gloaming:TenantOwnershipFilter", "OrganizationScope")
+                        .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
+                });
+
+            modelBuilder.Entity("Umbrine.Personnel.Checklists.ChecklistPresetRecord", b =>
+                {
+                    b.Property<Guid>("OrganizationId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
 
                     b.Property<int?>("DepartureReason")
                         .HasColumnType("integer");
@@ -1064,6 +1098,15 @@ namespace Umbrine.Personnel.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Umbrine.Personnel.Checklists.ChecklistPresetActivityRecord", b =>
+                {
+                    b.HasOne("Umbrine.Personnel.Checklists.ChecklistPresetRecord", null)
+                        .WithMany("Activities")
+                        .HasForeignKey("OrganizationId", "PresetId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Umbrine.Personnel.Checklists.Drafting.ChecklistDraftConversationRow", b =>
                 {
                     b.HasOne("Umbrine.Personnel.Checklists.ChecklistCaseRecord", null)
@@ -1186,6 +1229,11 @@ namespace Umbrine.Personnel.Persistence.Migrations
                 });
 
             modelBuilder.Entity("Umbrine.Personnel.Checklists.ChecklistCaseRecord", b =>
+                {
+                    b.Navigation("Activities");
+                });
+
+            modelBuilder.Entity("Umbrine.Personnel.Checklists.ChecklistPresetRecord", b =>
                 {
                     b.Navigation("Activities");
                 });

@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Umbrine.Personnel.Checklists;
+using Umbrine.Personnel.Contracts;
 
 namespace Umbrine.Personnel.Persistence;
 

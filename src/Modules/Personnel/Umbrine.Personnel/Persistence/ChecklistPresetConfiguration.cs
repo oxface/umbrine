@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Umbrine.Personnel.Checklists;
+using Umbrine.Personnel.Contracts;
 
 namespace Umbrine.Personnel.Persistence;
 
@@ -14,6 +15,11 @@ internal sealed class ChecklistPresetConfiguration : IEntityTypeConfiguration<Ch
         builder.Property(item => item.Version).IsConcurrencyToken();
         builder.Property(item => item.Purpose).HasDefaultValue(ChecklistPurpose.Onboarding);
         builder.Property(item => item.Name).HasMaxLength(120);
-        builder.Property(item => item.Activities).HasColumnType("jsonb");
+        builder
+            .HasMany(item => item.Activities)
+            .WithOne()
+            .HasForeignKey(item => new { item.OrganizationId, item.PresetId })
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(item => item.Activities).UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 }

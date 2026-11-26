@@ -97,6 +97,14 @@ public sealed class PersonnelDbContext(
                 () => RequiredOrganization,
                 "OrganizationScope"
             );
+        modelBuilder.ApplyConfiguration(new ChecklistPresetActivityConfiguration());
+        modelBuilder
+            .Entity<ChecklistPresetActivityRecord>()
+            .HasTenantOwnership(
+                item => item.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
         modelBuilder.ApplyConfiguration(new ChecklistPresetConfiguration());
         modelBuilder
             .Entity<ChecklistPresetRecord>()

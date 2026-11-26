@@ -9,6 +9,40 @@ namespace Umbrine.IntegrationTests;
 public sealed partial class GrowthPerformanceReviewTests
 {
     [Fact]
+    public async Task ExpertRequest_ReturnedTechnologyArray_DoesNotMutateSavedCriteria()
+    {
+        var s = await SetupAsync();
+        await using var scope = fixture.Services(s.Hr, s.Organization);
+        await scope
+            .GetRequiredService<IBusinessPermissions>()
+            .ChangeAsync(s.Hr, new(ProjectPermissions.ManageExpertRequests, true, 0), Token);
+        var opportunities = scope.GetRequiredService<IExpertOpportunities>();
+        var day = new DateOnly(2030, 6, 7);
+        var created = await opportunities.PublishAsync(
+            new(
+                "Cluster discovery",
+                "Prepare a discovery conversation",
+                day,
+                day,
+                day,
+                ExpertOpportunityAudience.Organization,
+                [],
+                new(["Kubernetes"], null, null)
+            ),
+            Token
+        );
+        created.Criteria.Technologies[0] = "Unvalidated replacement";
+        var requests = scope.GetRequiredService<IExpertRequests>();
+        await requests.CancelAsync(created.Id, Token);
+
+        await using var reopened = fixture.Services(s.Hr, s.Organization);
+        var saved = await reopened
+            .GetRequiredService<IExpertRequests>()
+            .GetRequestAsync(created.Id, Token);
+        Assert.Equal("Kubernetes", Assert.Single(saved.Criteria.Technologies));
+    }
+
+    [Fact]
     public async Task ExpertRequest_ApprovedMatchAndAcceptedInvitation_EnablesOneDatedProjectAssignment()
     {
         var s = await SetupAsync();

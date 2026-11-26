@@ -133,6 +133,7 @@ export function PersonEmployment({
           key={selectedPeriod}
           {...path}
           periodId={selectedPeriod}
+          process="offboarding"
           canMaintainPresets={canMaintainOffboardingPresets}
         />
       )}

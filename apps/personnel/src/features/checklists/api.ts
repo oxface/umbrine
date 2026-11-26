@@ -9,14 +9,20 @@ export type ChecklistPreset = Schema['ChecklistPreset'];
 export type SaveChecklistPreset = Schema['SaveChecklistPreset'];
 
 export type ChecklistProcess = 'onboarding' | 'offboarding';
-export type ChecklistAddress = { organizationSlug: string; personSlug: string; periodId?: string };
+export type ChecklistAddress = {
+  organizationSlug: string;
+  personSlug: string;
+  process: ChecklistProcess;
+  periodId?: string;
+};
 const onboarding = '/api/organizations/{organizationSlug}/personnel/people/{personSlug}/onboarding';
 const offboarding =
   '/api/organizations/{organizationSlug}/personnel/people/{personSlug}/employment/{periodId}/offboarding';
 
 export function checklistApi(address: ChecklistAddress) {
-  const { periodId, ...person } = address;
-  if (periodId) {
+  const { periodId, process, ...person } = address;
+  if (process === 'offboarding') {
+    if (!periodId) throw new Error('An offboarding employment period is required.');
     const params = { path: { ...person, periodId } };
     return {
       read: () => client.GET(offboarding, { params }),
@@ -40,7 +46,7 @@ export function checklistApi(address: ChecklistAddress) {
     };
   }
 
-  const params = { path: person };
+  const params = { path: person, query: { periodId } };
   return {
     read: () => client.GET(onboarding, { params }),
     changeDate: (body: Schema['ChangeChecklistAnchor']) =>

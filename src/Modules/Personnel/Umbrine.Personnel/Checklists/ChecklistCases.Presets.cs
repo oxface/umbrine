@@ -60,15 +60,19 @@ internal sealed partial class ChecklistCases
         Guid id,
         CancellationToken cancellationToken
     ) =>
-        await db.ChecklistPresets.SingleOrDefaultAsync(
-            item => item.Id == id && item.Purpose == purpose,
-            cancellationToken
-        ) ?? throw new ChecklistNotFoundException();
+        await db
+            .ChecklistPresets.Include(item => item.Activities)
+            .SingleOrDefaultAsync(
+                item => item.Id == id && item.Purpose == purpose,
+                cancellationToken
+            )
+        ?? throw new ChecklistNotFoundException();
 
     private async Task<ChecklistPreset[]> ReadPresetsAsync(CancellationToken cancellationToken) =>
         (
             await db
                 .ChecklistPresets.AsNoTracking()
+                .Include(item => item.Activities)
                 .Where(item => item.Purpose == purpose)
                 .OrderBy(item => item.Name)
                 .ThenBy(item => item.Id)

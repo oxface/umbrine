@@ -481,6 +481,23 @@ remain in ledger artifacts and native reports.
 A contract failure or judge diagnostic error cannot be rescued by that expectation metric.
 The local generic budget/gate/matrix implementation has been removed.
 
+## Personnel checklist drafting evaluations
+
+`repository:evals-{offline,smoke,regression,calibrate}:checklists` selects
+`personnel-checklist-drafting`. The five regression cases execute the production MAF agent for
+onboarding, offboarding, restored-session refinement, existing-work duplication and untrusted titles.
+The agent retains its configured Sol model and native session serializer. Deterministic checks
+share production title/count/duplication validation; native Relevance and Coherence judges accompany
+a task-specific quality judge for useful suggestions, refinement and invented HR policy or decisions.
+Four fixed positive/negative controls calibrate the task judge separately.
+
+The smoke profile admits at most five provider calls. Full regression admits at most 25
+(two generation calls and three judge calls per case); calibration admits four judge calls.
+These are conservative preflight caps, with zero retries and the existing physical-call ledger,
+strict gates and native reports. Offline fixtures require no provider calls and establish wiring
+and contract behavior; they do not establish fresh model quality. Live execution retains the
+explicit-allowance requirement below.
+
 ## Evidence and limits
 
 ### Aspire testing framework implementation

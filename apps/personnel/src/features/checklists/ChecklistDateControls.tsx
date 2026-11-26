@@ -80,7 +80,7 @@ export function ChecklistDateControls({
   useUnsavedChanges(changed || mutation.isPending);
   const disabled = busy || mutation.isPending;
   const anchorLabel = t(
-    ($) => $[address.periodId ? 'checklistDates.end' : 'checklistDates.joining'],
+    ($) => $[address.process === 'offboarding' ? 'checklistDates.end' : 'checklistDates.joining'],
   );
 
   return (

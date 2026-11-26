@@ -171,6 +171,10 @@ test('Confirmed hire becomes a Personnel checklist with assigned Inbox work and 
     const instructions = assistant.getByLabel('Drafting instructions', { exact: true });
     await openAssistant.click();
     await instructions.fill('Suggest a first-week planning task');
+    await openAssistant.click();
+    await expect(assistant).toBeHidden();
+    await openAssistant.click();
+    await expect(instructions).toHaveValue('Suggest a first-week planning task');
     await assistant.getByRole('button', { name: 'Generate suggestions', exact: true }).click();
     await expect(assistant.getByText('Prepare first-week agenda', { exact: true })).toBeVisible();
     await expect(
@@ -220,6 +224,56 @@ test('Confirmed hire becomes a Personnel checklist with assigned Inbox work and 
       path: testInfo.outputPath('onboarding-draft-checklist.png'),
       animations: 'disabled',
     });
+
+    // A background refresh must not let an older editor overwrite another coordinator's save.
+    const beforeConcurrentEdit = await read<Schema['ChecklistWorkspace']>(
+      await hr.request.get(`${personPath}/onboarding`),
+    );
+    await tab.getByRole('button', { name: 'Edit checklist', exact: true }).click();
+    const localTitle = checklist.getByLabel('Activity', { exact: true }).nth(0);
+    await localTitle.fill('Unsaved local account preparation');
+    const concurrentActivities = beforeConcurrentEdit.case!.activities.map((activity, index) => ({
+      id: activity.id,
+      title: index === 1 ? 'Assign direct manager (reviewed)' : activity.title,
+      kind: activity.kind,
+      dueOn: activity.dueOn,
+      assigneeId: activity.assigneeId,
+    }));
+    await read<Schema['ChecklistWorkspace']>(
+      await hr.request.put(`${personPath}/onboarding`, {
+        headers: { 'X-CSRF-TOKEN': session.csrfToken },
+        data: {
+          expectedVersion: beforeConcurrentEdit.case!.version,
+          activities: concurrentActivities,
+        },
+      }),
+    );
+    await Promise.all([
+      page.waitForResponse(
+        (response) =>
+          response.request().method() === 'GET' &&
+          response.url().includes(`/people/${personSlug}/onboarding?periodId=`),
+      ),
+      page.evaluate(() => window.dispatchEvent(new Event('visibilitychange'))),
+    ]);
+    const rejectedSave = page.waitForResponse(
+      (response) => response.request().method() === 'PUT' && response.url().includes('/onboarding'),
+    );
+    await checklist.getByRole('button', { name: 'Save checklist', exact: true }).click();
+    expect((await rejectedSave).status()).toBe(409);
+    await expect(localTitle).toHaveValue('Unsaved local account preparation');
+    const retained = await read<Schema['ChecklistWorkspace']>(
+      await hr.request.get(`${personPath}/onboarding`),
+    );
+    expect(retained.case!.activities.map((activity) => activity.title)).toEqual(
+      concurrentActivities.map((activity) => activity.title),
+    );
+    await checklist.getByRole('button', { name: 'Close', exact: true }).click();
+    await page
+      .getByRole('alertdialog')
+      .getByRole('button', { name: 'Leave page', exact: true })
+      .click();
+    await expect(checklist).toBeHidden();
 
     const itPage = await it.newPage();
     const inboxUrl = employeeOrigin + root + '/inbox';

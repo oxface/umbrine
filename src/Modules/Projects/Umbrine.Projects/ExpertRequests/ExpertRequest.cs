@@ -160,7 +160,7 @@ internal sealed class ExpertRequest
     }
 
     internal ExpertCriteria GetCriteria() =>
-        new(Technologies, DeploymentContext, PreferredProvider);
+        new([.. Technologies], DeploymentContext, PreferredProvider);
 
     internal ExpectedExpertEffort? GetExpectedEffort() =>
         ExpectedEffortHours is { } hours && ExpectedEffortCadence is { } cadence

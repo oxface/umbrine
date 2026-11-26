@@ -2,12 +2,6 @@ using Umbrine.Personnel.Contracts;
 
 namespace Umbrine.Personnel.Checklists;
 
-internal enum ChecklistPurpose
-{
-    Onboarding = 1,
-    Offboarding = 2,
-}
-
 internal static class ChecklistPurposeRules
 {
     internal static bool Supports(this ChecklistPurpose purpose, ChecklistActivityKind kind) =>
