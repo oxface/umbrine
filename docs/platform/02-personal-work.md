@@ -47,6 +47,9 @@ Planned leave uses **Employee → Notifications** and managed email for approval
 coverage assignments, requester decisions, coverage declines and participant cancellation notices.
 [Personnel owns the recipients and relevance rules](../personnel/02-absence.md#planned-leave-notifications).
 
+Probation sends assigned HR follow-up and decision-ready notices, and tells the employee when
+an extension, cancellation or outcome is recorded. [Probation rules](../personnel/02-probation.md#notifications)
+
 ### V1 rollout
 
 | Wave | Notification coverage |

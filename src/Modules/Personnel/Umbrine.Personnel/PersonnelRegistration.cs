@@ -7,6 +7,7 @@ using Umbrine.Personnel.Checklists;
 using Umbrine.Personnel.Checklists.Drafting;
 using Umbrine.Personnel.Contracts;
 using Umbrine.Personnel.Directory;
+using Umbrine.Personnel.Notifications;
 using Umbrine.Personnel.Onboarding;
 using Umbrine.Personnel.Persistence;
 using Umbrine.Personnel.Probation;
@@ -52,6 +53,7 @@ public static class PersonnelRegistration
         services.AddScoped<ILeaveInbox>(provider =>
             provider.GetRequiredService<PersonnelAbsences>()
         );
+        services.AddScoped<WorkflowNotificationReceipts>();
         services.AddScoped<LeaveNotifications>();
         services.AddScoped<IMyLeaveNotifications>(provider =>
             provider.GetRequiredService<LeaveNotifications>()
@@ -60,7 +62,15 @@ public static class PersonnelRegistration
             provider.GetRequiredService<LeaveNotifications>()
         );
         services.AddScoped<IAbsenceReportingSource, AbsenceReportingSource>();
-        services.AddScoped<IProbations, Probations>();
+        services.AddScoped<Probations>();
+        services.AddScoped<IProbations>(provider => provider.GetRequiredService<Probations>());
+        services.AddScoped<ProbationNotifications>();
+        services.AddScoped<IMyProbationNotifications>(provider =>
+            provider.GetRequiredService<ProbationNotifications>()
+        );
+        services.AddScoped<IProbationNotificationEmailDelivery>(provider =>
+            provider.GetRequiredService<ProbationNotifications>()
+        );
         services.AddDbContext<PersonnelDbContext>(options =>
             options.UseNpgsql(
                 connectionString,

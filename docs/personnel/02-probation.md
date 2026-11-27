@@ -76,6 +76,18 @@ Assigned HR authorized to cancel probation can end an unfinished case with a rec
 
 Any linked Growth review receives a separate authorized decision under the [Growth lifecycle rules](../growth/02-reviews.md#review-cancellation). Cancelling probation does not cancel that review or change an approved assessment result. The related company relationship, access and onboarding/offboarding records retain their own business rules.
 
+## Notifications
+
+Assigned HR with probation preparation or decision permission receives a notice when the case
+reaches its preparation lead time, calculated from the current target end date in the
+organization's time zone. Moving the target end date reschedules that reminder. Once the
+supporting Growth review is approved, assigned HR with probation decision permission receives a
+decision-ready notice. Recording a decision or cancelling the case clears pending HR notices.
+
+The linked employee receives a notice for each new extension, cancellation or recorded outcome.
+Notices appear in **Employee → Notifications** and by managed email. Each links to the authorized
+Personnel case. Reasons, notes and the outcome itself stay in that case.
+
 ## Business completion walkthrough
 
 This business acceptance example uses [Alex, Morgan and Casey](../growth/02-first-use-scope.md#business-acceptance-examples). The illustrative organization preset gives Alex a probation from 1 September to 30 November 2026 and prepares the ordinary Growth review described in the [review example](../growth/02-reviews.md#business-completion-walkthrough). Duration and assessment scope follow organization policy; these example dates and the selected sample skill are not fixed requirements. Extension and cancellation below are alternative branches of the active case.
@@ -99,7 +111,7 @@ permissions. Use real permitted rollback evidence, review the suggestions produc
 organization's provider, and confirm that the shared dates, outcome and extension or cancellation
 reasons are appropriate for the mentee. Use disposable parallel cases for destructive walkthrough
 branches. Probation is a [required first-release journey](../release-scope.md#agreed-core-workflows).
-Reminder delivery remains separate. The Hiring handoff has its own
+The Hiring handoff has its own
 [acceptance cases](../hiring/02-recruiting-workflow-proposal.md#acceptance-for-this-slice).
 
 ## External references

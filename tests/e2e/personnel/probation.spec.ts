@@ -5,6 +5,8 @@ import { promisify } from 'node:util';
 import type { components } from '../../../packages/api-client/src/generated/api';
 import {
   browserFixtureDirectory,
+  employeeOrigin,
+  mailOrigin,
   growthOrigin,
   hiringOrigin,
   organizationOrigin,
@@ -17,8 +19,10 @@ import {
   type APIResponse,
   type BrowserContext,
   type Locator,
+  type Page,
 } from '../fixtures';
 import { expectNoHorizontalOverflow } from '../layout';
+import { readMail } from '../mail';
 import { expectScreen, openPopup } from '../readiness';
 import { register } from '../identity';
 import { fundOrganization } from '../workforce';
@@ -51,7 +55,7 @@ async function choose(panel: Locator, label: string, value: string, search = val
 const throughHiring = process.env.UMBRINE_E2E_HIRE_THROUGH_PROBATION === '1';
 test('Probation uses a Growth assessment and keeps the Personnel decision separate @smoke', async ({
   browser,
-}) => {
+}, info) => {
   test.setTimeout(throughHiring ? 480_000 : 240_000);
   const directory = browserFixtureDirectory('probation');
   const contexts: BrowserContext[] = [];
@@ -94,6 +98,25 @@ test('Probation uses a Growth assessment and keeps the Personnel decision separa
     for (const context of contexts) await markRecordedClicks(context);
     const auth = await headers(hr);
     const root = `/organizations/${ready.organizationSlug}`;
+    const noticesUrl = employeeOrigin + root + '/notifications';
+    const hrNotices = await hr.newPage();
+    const employeeNotices = await employee.newPage();
+
+    async function openNotices(page: Page) {
+      await page.goto(noticesUrl);
+      const list = page.getByRole('region', { name: 'Notification list', exact: true });
+      await expectScreen(page, noticesUrl, list);
+      return list;
+    }
+
+    async function expectProbationNotice(page: Page, title: string, caseUrl: string) {
+      const list = await openNotices(page);
+      const card = list.getByRole('listitem').filter({ hasText: title });
+      const link = card.getByRole('link', { name: 'Open probation case', exact: true });
+      await expect(link).toHaveAttribute('href', caseUrl);
+      return { card, link };
+    }
+
     const api = personnelOrigin + '/api' + root;
     const probationApi = api + '/personnel/probation';
     const employeeName = 'Review Alex Mentor';
@@ -291,6 +314,25 @@ test('Probation uses a Growth assessment and keeps the Personnel decision separa
     const caseUrl = hrPage.url();
     const id = new URL(caseUrl).pathname.split('/').at(-1)!;
     const caseApi = `${probationApi}/cases/${id}`;
+    const reminder = await expectProbationNotice(hrNotices, 'Probation follow-up due', caseUrl);
+    await expect(reminder.card.getByText(/Target end date/)).toBeVisible();
+    const reminderMail = await readMail(
+      hrNotices,
+      'review-owner@example.test',
+      /^Probation follow-up due$/,
+    );
+    expect(reminderMail.Text).toContain(caseUrl);
+    await hrNotices.screenshot({
+      path: info.outputPath('probation-hr-follow-up.png'),
+      animations: 'disabled',
+    });
+    await reminder.link.click();
+    await expectScreen(
+      hrNotices,
+      caseUrl,
+      hrNotices.getByRole('button', { name: 'Edit case setup', exact: true }),
+    );
+
     await hrPage.getByRole('button', { name: 'Edit case setup', exact: true }).click();
     await choose(hrPanel, 'Consolidator', 'Browser Owner');
     await choose(hrPanel, 'Final Growth approver', 'Browser Owner');
@@ -484,6 +526,27 @@ test('Probation uses a Growth assessment and keeps the Personnel decision separa
     );
     expect(standing).toEqual([expect.objectContaining({ reviewId, levelKey: 'basic' })]);
 
+    const decision = await expectProbationNotice(hrNotices, 'Probation decision ready', caseUrl);
+    await expect(hrNotices.getByText('Probation follow-up due', { exact: true })).toHaveCount(0);
+    const decisionMail = await readMail(
+      hrNotices,
+      'review-owner@example.test',
+      /^Probation decision ready$/,
+    );
+    expect(decisionMail.Text).toContain(caseUrl);
+    expect(decisionMail.Text).not.toContain(privateNotes);
+    expect(decisionMail.Text).not.toContain(mentorFeedback);
+    await hrNotices.screenshot({
+      path: info.outputPath('probation-hr-decision-ready.png'),
+      animations: 'disabled',
+    });
+    await decision.link.click();
+    await expectScreen(
+      hrNotices,
+      caseUrl,
+      hrNotices.getByRole('button', { name: 'Record probation outcome', exact: true }),
+    );
+
     await hrPage.goto(caseUrl);
     await expect(hrPage.getByText('Awaiting Personnel decision', { exact: true })).toBeVisible();
     await hrPage.getByRole('button', { name: 'Extend probation', exact: true }).click();
@@ -496,6 +559,15 @@ test('Probation uses a Growth assessment and keeps the Personnel decision separa
     expect((await getReview(hr)).state).toBe('Closed');
     await employeePage.reload();
     await expect(employeePage.getByText('2026-11-30 → 2026-12-31', { exact: true })).toBeVisible();
+    const extension = await expectProbationNotice(employeeNotices, 'Probation extended', caseUrl);
+    await expect(extension.card.getByText(/Target end date/)).toBeVisible();
+    const extensionMail = await readMail(
+      employeeNotices,
+      'review-maintainer@example.test',
+      /^Probation extended$/,
+    );
+    expect(extensionMail.Text).toContain(caseUrl);
+    expect(extensionMail.Text).not.toContain('Allow additional mentored practice.');
 
     await hrPage.getByRole('button', { name: 'Record probation outcome', exact: true }).click();
     await choose(hrPanel, 'Probation outcome', 'Successful');
@@ -510,6 +582,49 @@ test('Probation uses a Growth assessment and keeps the Personnel decision separa
         exact: true,
       }),
     ).toBeVisible();
+
+    const outcome = await expectProbationNotice(
+      employeeNotices,
+      'Probation decision recorded',
+      caseUrl,
+    );
+    await expectNoHorizontalOverflow(employeeNotices);
+    await employeeNotices.screenshot({
+      path: info.outputPath('probation-employee-decision-mobile.png'),
+      animations: 'disabled',
+    });
+    const outcomeMail = await readMail(
+      employeeNotices,
+      'review-maintainer@example.test',
+      /^Probation decision recorded$/,
+    );
+    expect(outcomeMail.Text).toContain(caseUrl);
+    expect(outcomeMail.Text).not.toContain('Successful probation based on the mentor assessment.');
+
+    await outcome.card.getByRole('button', { name: 'Mark as read', exact: true }).click();
+    await expect(outcome.card.getByText('Read', { exact: true })).toBeVisible();
+    await outcome.link.click();
+    await expectScreen(
+      employeeNotices,
+      caseUrl,
+      employeeNotices.getByRole('heading', { name: 'My probation', exact: true }),
+    );
+    await expect(employeeNotices.getByText(privateNotes, { exact: false })).toHaveCount(0);
+    await expect(
+      (await openNotices(hrNotices)).getByText('Probation decision ready', { exact: true }),
+    ).toHaveCount(0);
+
+    const mailbox = await employee.newPage();
+    await mailbox.goto(mailOrigin);
+    await mailbox.getByText('Probation decision recorded', { exact: true }).click();
+    await expect(
+      mailbox.getByText('Open the probation case in Umbrine:', { exact: false }).first(),
+    ).toBeVisible();
+    await mailbox.screenshot({
+      path: info.outputPath('probation-employee-email.png'),
+      animations: 'disabled',
+    });
+    await mailbox.close();
 
     const [preset] = await body<Schema['ProbationPreset'][]>(
       await hr.request.get(probationApi + '/presets'),
@@ -564,6 +679,28 @@ test('Probation uses a Growth assessment and keeps the Personnel decision separa
       .fill('Employee withdrew.');
     await hrPanel.getByRole('button', { name: 'Cancel probation', exact: true }).click();
     await expect(hrPage.getByText('Employee withdrew.', { exact: true })).toBeVisible();
+    if (!throughHiring) {
+      const cancelledUrl = personnelOrigin + root + '/probation/' + alternative.case.id;
+      const cancellation = await expectProbationNotice(
+        employeeNotices,
+        'Probation cancelled',
+        cancelledUrl,
+      );
+      const cancellationMail = await readMail(
+        employeeNotices,
+        'review-maintainer@example.test',
+        /^Probation cancelled$/,
+      );
+      expect(cancellationMail.Text).toContain(cancelledUrl);
+      expect(cancellationMail.Text).not.toContain('Employee withdrew.');
+      await cancellation.link.click();
+      await expectScreen(
+        employeeNotices,
+        cancelledUrl,
+        employeeNotices.getByText('Employee withdrew.', { exact: true }),
+      );
+    }
+
     expect(
       (
         await body<Schema['PerformanceReviewDetail']>(

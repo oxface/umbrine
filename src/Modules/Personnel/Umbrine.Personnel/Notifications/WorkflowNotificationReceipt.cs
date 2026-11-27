@@ -1,26 +1,24 @@
-using Umbrine.Personnel.Contracts;
+namespace Umbrine.Personnel.Notifications;
 
-namespace Umbrine.Personnel.Absence;
-
-internal sealed class LeaveNotificationReceipt(
+internal sealed class WorkflowNotificationReceipt(
     Guid organizationId,
     Guid recipientId,
-    Guid absenceId,
-    LeaveNotificationKind kind,
+    Guid subjectId,
+    string kind,
     long occurrence
 )
 {
     public Guid OrganizationId { get; } = organizationId;
     public Guid RecipientId { get; } = recipientId;
-    public Guid AbsenceId { get; } = absenceId;
-    public LeaveNotificationKind Kind { get; } = kind;
+    public Guid SubjectId { get; } = subjectId;
+    public string Kind { get; } = kind;
     public long Occurrence { get; } = occurrence;
     public DateTimeOffset? ReadAt { get; private set; }
     public DateTimeOffset? EmailedAt { get; private set; }
     public Guid? EmailLeaseId { get; private set; }
     public DateTimeOffset? EmailLeaseUntil { get; private set; }
 
-    internal LeaveNotificationKey Key => new(Kind, AbsenceId, Occurrence);
+    internal WorkflowNotificationKey Key => new(SubjectId, Kind, Occurrence);
 
     public void MarkRead(DateTimeOffset now) => ReadAt ??= now;
 

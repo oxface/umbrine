@@ -3,6 +3,7 @@ import type { components } from '@umbrine/api-client/schema';
 
 export type EmployeeNotification = components['schemas']['EmployeeNotification'];
 export type GrowthNotification = components['schemas']['GrowthNotification'];
+export type ProbationNotification = components['schemas']['ProbationNotification'];
 export type LeaveNotification = components['schemas']['LeaveNotification'];
 
 const notifications = '/api/organizations/{organizationSlug}/employee/notifications';
@@ -28,6 +29,13 @@ export function markNotificationRead(organizationSlug: string, item: EmployeeNot
     return client.PUT(`${notifications}/leave/read`, {
       params: parameters(organizationSlug),
       body: item.leave.key,
+    });
+  }
+
+  if (item.probation) {
+    return client.PUT(`${notifications}/probation/read`, {
+      params: parameters(organizationSlug),
+      body: item.probation.key,
     });
   }
 

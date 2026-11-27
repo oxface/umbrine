@@ -71,7 +71,7 @@ internal sealed partial class PerformanceReviews
         return row.Id;
     }
 
-    public async Task<PerformanceReviewState?> FindStateAsync(
+    public async Task<SupportingReviewStatus?> FindStatusAsync(
         Guid id,
         Guid personId,
         CancellationToken cancellationToken
@@ -80,7 +80,7 @@ internal sealed partial class PerformanceReviews
         await ActorAsync(cancellationToken);
         return await db
             .PerformanceReviews.Where(x => x.Id == id && x.PersonId == personId)
-            .Select(x => (PerformanceReviewState?)x.State)
+            .Select(x => new SupportingReviewStatus(x.State, x.ClosedAt))
             .SingleOrDefaultAsync(cancellationToken);
     }
 }

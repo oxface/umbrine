@@ -12,6 +12,7 @@ internal static class Mail
         IResourceBuilder<ProjectResource> server,
         IResourceBuilder<ViteAppResource> organizationPortal,
         IResourceBuilder<ViteAppResource> growthPortal,
+        IResourceBuilder<ViteAppResource> personnelPortal,
         IResourceBuilder<ViteAppResource> employeePortal,
         AppHostProfile profile
     )
@@ -32,6 +33,10 @@ internal static class Mail
             .WithEnvironment(
                 "ReviewReminderEmail__GrowthOrigin",
                 growthPortal.GetEndpoint("http", KnownNetworkIdentifiers.LocalhostNetwork)
+            )
+            .WithEnvironment(
+                "ReviewReminderEmail__PersonnelOrigin",
+                personnelPortal.GetEndpoint("http", KnownNetworkIdentifiers.LocalhostNetwork)
             )
             .WithEnvironment(
                 "ReviewReminderEmail__EmployeeOrigin",

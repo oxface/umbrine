@@ -5,6 +5,7 @@
   "implicitDependencies": [
     "@umbrine/organization",
     "@umbrine/personnel",
+    "@umbrine/employee",
     "@umbrine/growth",
     "@umbrine/hiring",
     "@umbrine/operator"
@@ -14,7 +15,7 @@
       "options": {
         "env": {
           "Playwright__Test": "personnel/",
-          "Playwright__Portals": "organization,personnel,growth,hiring,operator"
+          "Playwright__Portals": "organization,personnel,employee,growth,hiring,operator"
         }
       }
     }

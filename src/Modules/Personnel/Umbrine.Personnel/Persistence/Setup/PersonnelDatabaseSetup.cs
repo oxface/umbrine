@@ -28,8 +28,8 @@ public static class PersonnelDatabaseSetup
                 personnel.probation_preset_check_ins, personnel.probation_preset_stages,
                 personnel.probation_case_check_ins, personnel.probation_case_stages TO umbrine_customer;
             GRANT SELECT, INSERT, UPDATE ON personnel.absences TO umbrine_customer;
-            GRANT SELECT, INSERT ON personnel.leave_notification_receipts TO umbrine_customer;
-            GRANT UPDATE ("ReadAt", "EmailedAt", "EmailLeaseId", "EmailLeaseUntil") ON personnel.leave_notification_receipts TO umbrine_customer;
+            GRANT SELECT, INSERT ON personnel.workflow_notification_receipts TO umbrine_customer;
+            GRANT UPDATE ("ReadAt", "EmailedAt", "EmailLeaseId", "EmailLeaseUntil") ON personnel.workflow_notification_receipts TO umbrine_customer;
             GRANT SELECT, INSERT ON personnel.affiliation_timelines, personnel.affiliations TO umbrine_customer;
             GRANT UPDATE ("Version") ON personnel.affiliation_timelines TO umbrine_customer;
             GRANT UPDATE ("DefinitionId", "EndsOn", "CancelledAt") ON personnel.affiliations TO umbrine_customer;
