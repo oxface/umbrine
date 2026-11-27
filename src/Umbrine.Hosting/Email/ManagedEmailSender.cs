@@ -58,6 +58,7 @@ public sealed partial class ManagedEmailSender
 
             await smtp.SendAsync(message, timeout.Token);
             accepted = true;
+            DeliveryAccepted(logger, deliveryId);
             await smtp.DisconnectAsync(true, timeout.Token);
         }
         catch (Exception error)
@@ -66,15 +67,25 @@ public sealed partial class ManagedEmailSender
             )
         {
             if (!accepted)
-                DeliveryFailed(logger, error.GetType().Name);
+                DeliveryFailed(logger, deliveryId, error.GetType().Name);
         }
 
         return accepted;
     }
 
     [LoggerMessage(
-        Level = LogLevel.Warning,
-        Message = "Application email was not accepted by SMTP ({FailureType})."
+        Level = LogLevel.Information,
+        Message = "SMTP accepted application email {DeliveryId}."
     )]
-    private static partial void DeliveryFailed(ILogger logger, string failureType);
+    private static partial void DeliveryAccepted(ILogger logger, string deliveryId);
+
+    [LoggerMessage(
+        Level = LogLevel.Warning,
+        Message = "SMTP did not accept application email {DeliveryId} ({FailureType})."
+    )]
+    private static partial void DeliveryFailed(
+        ILogger logger,
+        string deliveryId,
+        string failureType
+    );
 }

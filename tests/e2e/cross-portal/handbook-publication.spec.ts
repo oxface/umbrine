@@ -136,5 +136,21 @@ test('Handbook draft import and explicit publication control what employees read
     path: testInfo.outputPath('handbook-reader-mobile.png'),
     fullPage: true,
   });
+  await reader.goto(notificationsUrl);
+  const preference = reader.getByRole('checkbox', {
+    name: 'Email me workflow notifications',
+    exact: true,
+  });
+  await expectScreen(reader, notificationsUrl, preference);
+  await expect(preference).toBeChecked();
+  await preference.click();
+  await expectSaved(reader);
+  await reader.reload();
+  await expectScreen(reader, notificationsUrl, preference);
+  await expect(preference).not.toBeChecked();
+  await expect(publication).toBeVisible();
+  await reader.screenshot({
+    path: testInfo.outputPath('notification-email-preference-mobile.png'),
+  });
   await reader.close();
 });

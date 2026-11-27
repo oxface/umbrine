@@ -22,7 +22,11 @@ public interface INotificationAudience
         CancellationToken cancellationToken
     );
 
-    Task<string?> FindVerifiedEmailAsync(Guid userId, CancellationToken cancellationToken);
+    Task<string?> FindVerifiedEmailAsync(
+        Guid organizationId,
+        Guid userId,
+        CancellationToken cancellationToken
+    );
 }
 
 public sealed record NotificationOrganization(Guid Id, string Slug, string Name);

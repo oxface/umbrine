@@ -66,6 +66,7 @@ public static class AccessRegistration
         services.AddScoped<IAccountDirectory, AccountDirectory>();
         services.AddScoped<INotificationAudience, NotificationAudience>();
         services.AddScoped<IWorkflowNoticeReceipts, WorkflowNoticeReceipts>();
+        services.AddScoped<IWorkflowEmailPreferences, WorkflowEmailPreferences>();
         services.AddScoped<IOrganizationInvitations, OrganizationInvitations>();
         services.AddScoped<IOrganizationAccess, OrganizationAccess>();
         AddOperationsPersistence(services, connectionString);
