@@ -1,7 +1,9 @@
+using Umbrine.Access.Contracts;
 using Umbrine.Contracts;
 using Umbrine.Growth.Contracts;
 using Umbrine.Personnel.Contracts;
 using Umbrine.Server.Http;
+using Umbrine.Server.Notifications;
 
 namespace Umbrine.Server.Endpoints;
 
@@ -21,6 +23,7 @@ internal static class EmployeeNotificationEndpoints
                     IMyLeaveNotifications leave,
                     IMyProbationNotifications probation,
                     IMyChecklistNotifications checklists,
+                    WorkflowNotices workflow,
                     CancellationToken cancellationToken
                 ) =>
                     EmployeeNotifications.ListAsync(
@@ -29,6 +32,7 @@ internal static class EmployeeNotificationEndpoints
                         leave,
                         probation,
                         checklists,
+                        workflow,
                         cancellationToken
                     )
             )
@@ -37,6 +41,23 @@ internal static class EmployeeNotificationEndpoints
         MapGrowth(notifications.MapGroup("/growth"));
         MapLeave(notifications.MapGroup("/leave"));
         MapChecklist(notifications.MapGroup("/checklists"));
+        notifications
+            .MapPut(
+                "/workflow/read",
+                async (
+                    string organizationSlug,
+                    WorkflowNoticeKey key,
+                    WorkflowNotices service,
+                    CancellationToken cancellationToken
+                ) =>
+                    await service.MarkReadAsync(key, cancellationToken)
+                        ? Results.NoContent()
+                        : Results.NotFound()
+            )
+            .AddEndpointFilter<ValidateAntiforgery>()
+            .Produces(204)
+            .Produces(404)
+            .WithName("ReadMyWorkflowNotice");
         notifications
             .MapPut(
                 "/probation/read",

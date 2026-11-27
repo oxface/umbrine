@@ -6932,6 +6932,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/organizations/{organizationSlug}/employee/notifications/workflow/read': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations['ReadMyWorkflowNotice'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/organizations/{organizationSlug}/employee/notifications/probation/read': {
     parameters: {
       query?: never;
@@ -10061,6 +10077,11 @@ export interface components {
       leave?: null | components['schemas']['LeaveNotification'];
       probation?: null | components['schemas']['ProbationNotification'];
       checklist?: null | components['schemas']['ChecklistNotification'];
+      workflow?: null | components['schemas']['EmployeeWorkflowNotice'];
+    };
+    EmployeeWorkflowNotice: {
+      notice: components['schemas']['WorkflowNotice'];
+      isRead: boolean;
     };
     EndPersonAffiliation: {
       /** Format: date */
@@ -15456,6 +15477,26 @@ export interface components {
     };
     WorkEntryAction: number;
     WorkEntryStatus: number;
+    WorkflowNotice: {
+      key: components['schemas']['WorkflowNoticeKey'];
+      /** Format: date-time */
+      activityAt: string;
+      portal: components['schemas']['WorkflowNoticePortal'];
+      path: string;
+      title: null | string;
+    };
+    WorkflowNoticeKey: {
+      kind: string;
+      /** Format: uuid */
+      subjectId: string;
+      /**
+       * Format: int64
+       * @default 0
+       */
+      occurrence: number | string;
+    };
+    /** @enum {unknown} */
+    WorkflowNoticePortal: 'Employee' | 'Projects' | 'Hiring';
     WorkingCalendar: {
       timeZoneId: string;
       workingDays: components['schemas']['DayOfWeek'][];
@@ -50878,6 +50919,64 @@ export interface operations {
         content: {
           'application/problem+json': components['schemas']['ProblemDetails'];
         };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ReadMyWorkflowNotice: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['WorkflowNoticeKey'];
+      };
+    };
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Internal Server Error */
       500: {

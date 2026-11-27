@@ -48,6 +48,7 @@ builder.Services.AddProjectsHttp(customerConnection);
 builder.Services.AddTimeReportingHttp(customerConnection);
 builder.Services.AddScoped<IAbsenceReportingSink, AbsenceReportingBridge>();
 builder.Services.AddExceptionHandler<RequestExceptionHandler>();
+builder.Services.AddScoped<WorkflowNotices>();
 builder.AddCustomerInference(customerConnection);
 
 if (!generatingOpenApi)

@@ -9,6 +9,7 @@ import { ChecklistNotificationRow } from './ChecklistNotificationRow';
 import { GrowthNotificationRow } from './GrowthNotificationRow';
 import { LeaveNotificationRow } from './LeaveNotificationRow';
 import { ProbationNotificationRow } from './ProbationNotificationRow';
+import { WorkflowNotificationRow } from './WorkflowNotificationRow';
 import {
   employeeNotificationsKey,
   listNotifications,
@@ -85,6 +86,16 @@ export function NotificationList({ organizationSlug }: { organizationSlug: strin
                     <ChecklistNotificationRow
                       key={`checklist:${purpose}:${activityId}:${occurrence}`}
                       item={item.checklist}
+                      {...props}
+                    />
+                  );
+                }
+                if (item.workflow) {
+                  const { kind, subjectId, occurrence } = item.workflow.notice.key;
+                  return (
+                    <WorkflowNotificationRow
+                      key={`workflow:${kind}:${subjectId}:${occurrence}`}
+                      item={item.workflow}
                       {...props}
                     />
                   );

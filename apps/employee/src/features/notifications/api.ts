@@ -2,6 +2,7 @@ import { client, parameters } from '@umbrine/api-client';
 import type { components } from '@umbrine/api-client/schema';
 
 export type EmployeeNotification = components['schemas']['EmployeeNotification'];
+export type EmployeeWorkflowNotice = components['schemas']['EmployeeWorkflowNotice'];
 export type GrowthNotification = components['schemas']['GrowthNotification'];
 export type ProbationNotification = components['schemas']['ProbationNotification'];
 export type ChecklistNotification = components['schemas']['ChecklistNotification'];
@@ -44,6 +45,13 @@ export function markNotificationRead(organizationSlug: string, item: EmployeeNot
     return client.PUT(`${notifications}/checklists/read`, {
       params: parameters(organizationSlug),
       body: item.checklist.key,
+    });
+  }
+
+  if (item.workflow) {
+    return client.PUT(`${notifications}/workflow/read`, {
+      params: parameters(organizationSlug),
+      body: item.workflow.notice.key,
     });
   }
 

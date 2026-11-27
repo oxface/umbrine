@@ -53,6 +53,10 @@ an extension, cancellation or outcome is recorded. [Probation rules](../personne
 Starting onboarding or offboarding notifies the assignee of each pending checklist activity.
 [Checklist notification rules](../personnel/02-onboarding-and-offboarding.md#assigned-activity-notifications)
 
+Expert invitations notify the selected employee. Accepting or declining notifies the coordinator.
+The employee opens the invitation in **Inbox** and the coordinator opens their request in **Projects**.
+[Expert engagement rules](../projects/02-behavior.md#subject-matter-expert-engagement)
+
 ### V1 rollout
 
 | Wave | Notification coverage |

@@ -1,0 +1,161 @@
+using System.Security.Cryptography;
+using System.Text;
+using Umbrine.Access.Contracts;
+using Umbrine.Hosting.Email;
+
+namespace Umbrine.Server.Notifications;
+
+internal sealed record EmployeeWorkflowNotice(WorkflowNotice Notice, bool IsRead);
+
+internal sealed class WorkflowNotices(
+    IEnumerable<IWorkflowNoticeSource> sources,
+    IWorkflowNoticeReceipts receipts
+)
+{
+    internal async Task<IReadOnlyList<EmployeeWorkflowNotice>> ListAsync(
+        CancellationToken cancellationToken
+    )
+    {
+        var notices = await ListCurrentAsync(cancellationToken);
+        var stored = await LoadReceiptsAsync(notices, cancellationToken);
+        return notices
+            .Select(item => new EmployeeWorkflowNotice(
+                item,
+                stored.TryGetValue(item.Key, out var receipt) && receipt.IsRead
+            ))
+            .ToArray();
+    }
+
+    internal async Task<bool> MarkReadAsync(
+        WorkflowNoticeKey key,
+        CancellationToken cancellationToken
+    )
+    {
+        foreach (var source in sources)
+        {
+            if (!(await source.ListCurrentAsync(cancellationToken)).Any(item => item.Key == key))
+                continue;
+
+            await receipts.MarkReadAsync(key, cancellationToken);
+            return true;
+        }
+
+        return false;
+    }
+
+    internal async Task DeliverAsync(
+        ManagedEmailSender sender,
+        ReviewReminderEmailOptions options,
+        NotificationOrganization organization,
+        Guid recipientId,
+        INotificationAudience audience,
+        CancellationToken cancellationToken
+    )
+    {
+        foreach (var source in sources)
+        {
+            var notices = await source.ListCurrentAsync(cancellationToken);
+            var stored = await LoadReceiptsAsync(notices, cancellationToken);
+            foreach (var item in notices)
+            {
+                if (stored.TryGetValue(item.Key, out var receipt) && receipt.WasEmailed)
+                    continue;
+
+                var lease = await receipts.ClaimEmailAsync(item.Key, cancellationToken);
+                if (lease is null)
+                    continue;
+
+                var current = (await source.ListCurrentAsync(cancellationToken)).SingleOrDefault(
+                    notice => notice.Key == item.Key
+                );
+                if (current is null)
+                    continue;
+
+                var address = await audience.FindVerifiedEmailAsync(recipientId, cancellationToken);
+                if (address is null)
+                    return;
+
+                var sent = await SendAsync(
+                    sender,
+                    options,
+                    organization,
+                    recipientId,
+                    address,
+                    current,
+                    cancellationToken
+                );
+                if (sent)
+                    await receipts.CompleteEmailAsync(item.Key, lease.Value, cancellationToken);
+            }
+        }
+    }
+
+    private async Task<IReadOnlyList<WorkflowNotice>> ListCurrentAsync(
+        CancellationToken cancellationToken
+    )
+    {
+        var notices = new List<WorkflowNotice>();
+        foreach (var source in sources)
+            notices.AddRange(await source.ListCurrentAsync(cancellationToken));
+
+        return notices;
+    }
+
+    private async Task<Dictionary<WorkflowNoticeKey, WorkflowNoticeReceipt>> LoadReceiptsAsync(
+        IReadOnlyList<WorkflowNotice> notices,
+        CancellationToken cancellationToken
+    )
+    {
+        var stored = await receipts.ListCurrentAsync(
+            notices.Select(item => item.Key.SubjectId).Distinct().ToArray(),
+            cancellationToken
+        );
+        return stored.ToDictionary(item => item.Key);
+    }
+
+    private static Task<bool> SendAsync(
+        ManagedEmailSender sender,
+        ReviewReminderEmailOptions options,
+        NotificationOrganization organization,
+        Guid recipientId,
+        string address,
+        WorkflowNotice notice,
+        CancellationToken cancellationToken
+    )
+    {
+        var origin = notice.Portal switch
+        {
+            WorkflowNoticePortal.Employee => options.EmployeeOrigin,
+            WorkflowNoticePortal.Projects => options.ProjectsOrigin,
+            WorkflowNoticePortal.Hiring => options.HiringOrigin,
+            _ => throw new ArgumentOutOfRangeException(nameof(notice)),
+        };
+        var subject = notice.Key.Kind switch
+        {
+            "expert.invited" => "Expert invitation received",
+            "expert.accepted" => "Expert invitation accepted",
+            "expert.declined" => "Expert invitation declined",
+            _ => throw new ArgumentOutOfRangeException(nameof(notice)),
+        };
+        var link = new Uri(
+            new Uri(origin),
+            $"/organizations/{Uri.EscapeDataString(organization.Slug)}{notice.Path}"
+        );
+        var key = FormattableString.Invariant(
+            $"workflow.{organization.Id:N}.{recipientId:N}.{notice.Key.Kind}.{notice.Key.SubjectId:N}.{notice.Key.Occurrence}"
+        );
+        var messageId = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(key)));
+        return sender.SendAsync(
+            messageId,
+            address,
+            subject,
+            $"""
+            {subject} in {organization.Name}.
+
+            Open the details in Umbrine:
+            {link}
+            """,
+            cancellationToken
+        );
+    }
+}

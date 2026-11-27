@@ -26,6 +26,7 @@ internal sealed class ExpertInvitationConfiguration : IEntityTypeConfiguration<E
             })
             .IsUnique();
         builder.Property(invite => invite.DisplayName).IsRequired();
+        builder.Property(invite => invite.RespondedAt);
         builder
             .HasOne<Assignment>()
             .WithMany()

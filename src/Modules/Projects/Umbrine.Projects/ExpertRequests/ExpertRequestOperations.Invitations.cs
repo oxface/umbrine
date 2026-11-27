@@ -54,7 +54,7 @@ internal sealed partial class ExpertRequestOperations
     )
     {
         var (item, invite) = await LoadInvitationAsync(id, cancellationToken);
-        item.Answer(invite, request.Decision);
+        item.Answer(invite, request.Decision, clock.GetUtcNow());
         await RecordChangeAsync(
             "projects.expert-request.answered",
             item.Id,

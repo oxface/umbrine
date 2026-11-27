@@ -546,6 +546,41 @@ namespace Umbrine.Access.Persistence.Migrations
                     b.ToTable("organizations", "access");
                 });
 
+            modelBuilder.Entity("Umbrine.Access.Persistence.WorkflowNoticeReceiptRow", b =>
+                {
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("SubjectId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Kind")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<long>("Occurrence")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset?>("EmailedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("LeaseId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("LeaseUntil")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("ReadAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("OrganizationId", "UserId", "SubjectId", "Kind", "Occurrence");
+
+                    b.ToTable("workflow_notice_receipts", "access");
+                });
+
             modelBuilder.Entity("Umbrine.Access.Structure.OrganizationStructure", b =>
                 {
                     b.Property<Guid>("OrganizationId")
