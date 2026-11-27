@@ -62,7 +62,11 @@ export function ObjectiveWorkspace({
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2">
-        <Badge variant="secondary">{t(($) => $[objective.state])}</Badge>
+        <Badge variant="secondary">
+          {objective.pendingCancellationId
+            ? reviewText(($) => $.CancellationPending)
+            : t(($) => $[objective.state])}
+        </Badge>
         <ContextHelp
           label={reviewText(($) => $.assessment)}
           article="growth/objective-review"

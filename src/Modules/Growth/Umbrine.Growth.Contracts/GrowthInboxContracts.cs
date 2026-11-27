@@ -10,6 +10,7 @@ public enum GrowthInboxAction
     ReviewClaim = 2,
     ReviseClaim = 3,
     AssessPerformance = 4,
+    ReviewObjectiveCancellation = 5,
 }
 
 public sealed record GrowthInboxItem(

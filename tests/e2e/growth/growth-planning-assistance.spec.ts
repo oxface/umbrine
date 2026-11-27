@@ -12,6 +12,7 @@ import {
   hiringOrigin,
 } from '../environment';
 import { expectNoHorizontalOverflow } from '../layout';
+import { expectSaved, expectScreen } from '../readiness';
 import { fundOrganization } from '../workforce';
 import type { components } from '../../../packages/api-client/src/generated/api';
 const execute = promisify(execFile);
@@ -210,6 +211,213 @@ test('Planning assistants keep baseline suggestions provisional, selectively add
       expect(revised.published?.number).toBe(1);
       expect(revised.draft?.number).toBe(2);
       expect(revised.draft?.content.levels[0].points).toHaveLength(2);
+      await panel.getByRole('button', { name: 'Close', exact: true }).click();
+      const createTag = async (name: string, group: string) =>
+        body<Schema['SkillTag']>(
+          await context.request.post(api + '/tags', { headers, data: { name, group } }),
+        );
+      const existingTag = await createTag('Infrastructure', 'Discipline');
+      const rollback = await createTag('Rollback', 'Practice');
+      const production = await createTag('Production', 'Environment');
+      await body<Schema['SkillDetail']>(
+        await context.request.put(`${api}/skills/${skill.slug}/tags`, {
+          headers,
+          data: { expectedVersion: revised.version, tagIds: [existingTag.id] },
+        }),
+      );
+      const skillUrl = growthOrigin + root + '/skills/' + skill.slug;
+      await page.setViewportSize({ width: 1440, height: 1000 });
+      await page.reload();
+      await expectScreen(
+        page,
+        skillUrl,
+        page.getByRole('heading', { name: 'Rollback practice', exact: true }),
+      );
+      await page.getByRole('button', { name: 'Suggest tags', exact: true }).click();
+      const suggestions = page.getByRole('dialog', { name: 'Suggest tags', exact: true });
+      const proposal = suggestions.getByLabel('Proposed changes', { exact: true });
+      await suggestions.getByRole('button', { name: 'Draft with AI', exact: true }).click();
+      await expect(
+        proposal.getByRole('checkbox', { name: 'Rollback · Practice', exact: true }),
+      ).not.toBeChecked();
+      await expect(
+        suggestions.getByRole('button', { name: 'Apply proposal', exact: true }),
+      ).toBeDisabled();
+      const beforeApplying = await body<Schema['SkillDetail']>(
+        await context.request.get(`${api}/skills/${skill.slug}`),
+      );
+      expect(beforeApplying.tagIds).toEqual([existingTag.id]);
+
+      await suggestions.getByRole('button', { name: 'Close', exact: true }).click();
+      await page.reload();
+      await expectScreen(
+        page,
+        skillUrl,
+        page.getByRole('heading', { name: 'Rollback practice', exact: true }),
+      );
+      await page.getByRole('button', { name: 'Suggest tags', exact: true }).click();
+      await expect(
+        proposal.getByRole('checkbox', { name: 'Rollback · Practice', exact: true }),
+      ).toBeVisible();
+      await suggestions
+        .getByRole('textbox', { name: 'Instructions', exact: true })
+        .fill('Consider Production as well.');
+      await suggestions.getByRole('button', { name: 'Refine proposal', exact: true }).click();
+      await expect(
+        proposal.getByRole('checkbox', { name: 'Production · Environment', exact: true }),
+      ).toBeVisible();
+      await proposal.getByRole('checkbox', { name: 'Rollback · Practice', exact: true }).check();
+      await expectNoHorizontalOverflow(page);
+      await proposal.scrollIntoViewIfNeeded();
+      await page.screenshot({
+        path: info.outputPath('01-skill-tag-proposal.png'),
+        animations: 'disabled',
+      });
+
+      await suggestions.getByRole('button', { name: 'Apply proposal', exact: true }).click();
+      await expect(
+        suggestions.getByRole('button', { name: 'Apply proposal', exact: true }),
+      ).toHaveCount(0);
+      await suggestions.getByRole('button', { name: 'Close', exact: true }).click();
+      const classification = page.getByRole('region', { name: 'Classification', exact: true });
+      await expect(
+        classification.getByRole('checkbox', { name: 'Rollback', exact: true }),
+      ).toBeChecked();
+      await expect(
+        classification.getByRole('checkbox', { name: 'Infrastructure', exact: true }),
+      ).toBeChecked();
+      await expect(
+        classification.getByRole('checkbox', { name: 'Production', exact: true }),
+      ).not.toBeChecked();
+      const classified = await body<Schema['SkillDetail']>(
+        await context.request.get(`${api}/skills/${skill.slug}`),
+      );
+      expect(classified.tagIds).toEqual(expect.arrayContaining([existingTag.id, rollback.id]));
+      expect(classified.tagIds).not.toContain(production.id);
+      expect(classified.draft?.content).toEqual(revised.draft?.content);
+      expect(classified.published?.number).toBe(1);
+      await classification.screenshot({
+        path: info.outputPath('02-skill-tag-classification.png'),
+        animations: 'disabled',
+      });
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.reload();
+      await expectScreen(
+        page,
+        skillUrl,
+        page.getByRole('heading', { name: 'Rollback practice', exact: true }),
+      );
+      await expect(
+        classification.getByRole('checkbox', { name: 'Rollback', exact: true }),
+      ).toBeChecked();
+      await expectNoHorizontalOverflow(page);
+      await classification.screenshot({
+        path: info.outputPath('03-skill-tag-classification-mobile.png'),
+        animations: 'disabled',
+      });
+
+      let jobProfile = await body<Schema['TargetProfileDetail']>(
+        await context.request.post(api + '/target-profiles', { headers }),
+      );
+      const profileApi = api + '/target-profiles/' + jobProfile.slug;
+      jobProfile = await body<Schema['TargetProfileDetail']>(
+        await context.request.put(profileApi + '/draft', {
+          headers,
+          data: {
+            expectedVersion: jobProfile.version,
+            content: {
+              name: 'Release engineer',
+              description: '',
+              sourceText: '',
+              requirements: [],
+            },
+          },
+        }),
+      );
+      const profileUrl = growthOrigin + root + '/target-profiles/' + jobProfile.slug;
+      await page.setViewportSize({ width: 1440, height: 1000 });
+      await page.goto(profileUrl);
+      await expectScreen(
+        page,
+        profileUrl,
+        page.getByRole('heading', { name: 'Release engineer', exact: true }),
+      );
+      await page.getByRole('button', { name: 'Draft with assistant', exact: true }).click();
+      await generate(panel, 'Require Basic Rollback practice for production releases.');
+      const proposedChanges = panel.getByLabel('Proposed changes', { exact: true });
+      await expect(
+        proposedChanges.getByRole('cell', { name: 'Rollback practice', exact: true }),
+      ).toBeVisible();
+      await expect(proposedChanges.getByRole('cell', { name: 'Basic', exact: true })).toBeVisible();
+      const beforeApply = await body<Schema['TargetProfileDetail']>(
+        await context.request.get(profileApi),
+      );
+      expect(beforeApply.draft?.content.requirements).toHaveLength(0);
+
+      await panel.getByRole('button', { name: 'Close', exact: true }).click();
+      await page.reload();
+      await expectScreen(
+        page,
+        profileUrl,
+        page.getByRole('heading', { name: 'Release engineer', exact: true }),
+      );
+      await page.getByRole('button', { name: 'Draft with assistant', exact: true }).click();
+      await expect(
+        panel.getByRole('button', { name: 'Apply proposal', exact: true }),
+      ).toBeEnabled();
+      const refined =
+        'Require Basic Rollback practice for production releases and incident recovery.';
+      await panel.getByRole('textbox', { name: 'Instructions', exact: true }).fill(refined);
+      await panel.getByRole('button', { name: 'Refine proposal', exact: true }).click();
+      await expect(proposedChanges.getByText(refined, { exact: true })).toBeVisible();
+      await expect(
+        panel.getByRole('button', { name: 'Apply proposal', exact: true }),
+      ).toBeEnabled();
+      await expectNoHorizontalOverflow(page);
+      await proposedChanges.scrollIntoViewIfNeeded();
+      await page.screenshot({
+        path: info.outputPath('01-job-profile-proposal.png'),
+        animations: 'disabled',
+      });
+
+      await panel.getByRole('button', { name: 'Apply proposal', exact: true }).click();
+      await expect(panel.getByText('Draft changes saved.', { exact: true })).toBeVisible();
+      await panel.getByRole('button', { name: 'Close', exact: true }).click();
+      const description = page.getByRole('textbox', { name: 'Description', exact: true });
+      await expect(description).toHaveValue(refined);
+      const manual = 'Practice safe rollback during production releases and incident recovery.';
+      await description.fill(manual);
+      await expectSaved(page);
+      const draft = await body<Schema['TargetProfileDetail']>(
+        await context.request.get(profileApi),
+      );
+      expect(draft.published).toBeNull();
+      expect(draft.draft?.content.description).toBe(manual);
+      expect(draft.draft?.content.requirements).toEqual([
+        { skillSlug: skill.slug, revision: 1, levelKey: 'basic' },
+      ]);
+      await page.screenshot({
+        path: info.outputPath('02-job-profile-applied-draft.png'),
+        animations: 'disabled',
+        fullPage: true,
+      });
+
+      await page.getByRole('button', { name: 'Publish', exact: true }).click();
+      await expect(
+        page.getByRole('button', { name: 'Draft with assistant', exact: true }),
+      ).toHaveCount(0);
+      const published = await body<Schema['TargetProfileDetail']>(
+        await context.request.get(profileApi),
+      );
+      expect(published.draft).toBeNull();
+      expect(published.published?.content.description).toBe(manual);
+      await page.setViewportSize({ width: 390, height: 844 });
+      await expectNoHorizontalOverflow(page);
+      await page.screenshot({
+        path: info.outputPath('03-job-profile-published-mobile.png'),
+        animations: 'disabled',
+        fullPage: true,
+      });
     } finally {
       await context.close();
     }

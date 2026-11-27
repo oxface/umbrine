@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useTranslation } from '@umbrine/i18n';
 import { Card, CardContent, CardHeader } from '@umbrine/ui/components/card';
 import { FormTextField } from '@umbrine/ui/components/form-text-field';
@@ -8,9 +9,11 @@ import { TagChoices } from './TagChoices';
 export function SkillDefinition({
   editor,
   maintain,
+  tagAssistance,
 }: {
   editor: SkillEditorState;
   maintain: boolean;
+  tagAssistance?: ReactNode;
 }) {
   const { t } = useTranslation('growth');
   return (
@@ -42,7 +45,10 @@ export function SkillDefinition({
           )}
         </editor.form.Field>
         <section className="grid gap-3" aria-label={t(($) => $.tagsForSkill)}>
-          <h3 className="m-0 text-sm font-semibold">{t(($) => $.tagsForSkill)}</h3>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="m-0 text-sm font-semibold">{t(($) => $.tagsForSkill)}</h3>
+            {tagAssistance}
+          </div>
           <TagChoices
             tags={editor.tags.data ?? []}
             selected={editor.selectedTags}

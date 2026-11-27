@@ -18,6 +18,7 @@ internal sealed class PlanningAssistance(
     PlanningDraftRunner runner,
     MyRoadmap roadmaps,
     Skills skills,
+    TargetProfiles profiles,
     IActorContextAccessor actors,
     IInferenceChatClients clients,
     IInferenceAllowance allowance,
@@ -50,6 +51,7 @@ internal sealed class PlanningAssistance(
                 && x.Kind == target.Kind
                 && x.RoadmapId == target.RoadmapId
                 && x.SkillSlug == target.SkillSlug
+                && x.ProfileSlug == target.ProfileSlug
             )
             .OrderByDescending(x => x.UpdatedAt)
             .ThenByDescending(x => x.Id)
@@ -77,7 +79,15 @@ internal sealed class PlanningAssistance(
         PlanningDraftSources.RequireEditable(input);
         if (input.TargetVersion != request.ExpectedTargetVersion)
             throw new GrowthConflictException();
-        RequireInstruction(request.Instruction);
+        var hasInstruction = !string.IsNullOrWhiteSpace(request.Instruction);
+        if (
+            request.Instruction is null
+            || request.Target.Kind != GrowthDraftKind.SkillTags && !hasInstruction
+        )
+            throw new GrowthValidationException("growth.planning.instruction-required");
+
+        if (input.AvailableTags is { Count: 0 })
+            throw new GrowthValidationException("growth.skill-tags.no-options");
         Umbrine.Growth.Assistance.GrowthDraftRuntime.ValidateInput(
             input,
             PlanningDraftAgent.Message
@@ -90,6 +100,13 @@ internal sealed class PlanningAssistance(
             Kind = request.Target.Kind,
             RoadmapId = request.Target.RoadmapId,
             SkillSlug = request.Target.SkillSlug,
+            ProfileSlug = request.Target.ProfileSlug,
+            WorkflowVersion = request.Target.Kind switch
+            {
+                GrowthDraftKind.JobProfile => PlanningDraftWorkflow.JobProfileVersion,
+                GrowthDraftKind.SkillTags => PlanningDraftWorkflow.SkillTagsVersion,
+                _ => PlanningDraftWorkflow.Version,
+            },
             SourceKey = input.SourceKey(),
             SelectedRequirements = JsonSerializer.SerializeToDocument(request.SelectedRequirements),
             UpdatedAt = clock.GetUtcNow(),
@@ -100,8 +117,8 @@ internal sealed class PlanningAssistance(
             db.PlanningDraftConversations.Add(row);
             await db.SaveChangesAsync(cancellationToken);
             await new PlanningDraftTranscript(db, row).AppendAsync(
-                "instruction",
-                request.Instruction,
+                hasInstruction ? "instruction" : "activity",
+                hasInstruction ? request.Instruction : "drafting",
                 null,
                 clock.GetUtcNow(),
                 cancellationToken
@@ -181,17 +198,26 @@ internal sealed class PlanningAssistance(
         )
             throw new GrowthConflictException();
         var proposal = row.Proposal.Deserialize<GrowthPlanningProposal>()!;
-        PlanningDraftAgent.Validate(proposal, input);
-        var count =
-            row.Kind == GrowthDraftKind.Baseline
-                ? proposal.Baselines.Count
-                : proposal.Objectives.Count;
+        var frameworkDraft = row.Kind is GrowthDraftKind.Skill or GrowthDraftKind.JobProfile;
+        if (row.Kind == GrowthDraftKind.JobProfile)
+            JobProfileDraftAgent.Validate(proposal.Profile!, proposal.Questions, input);
+        else if (row.Kind == GrowthDraftKind.SkillTags)
+            SkillTagDraftAgent.ValidateTags(proposal.Tags, input);
+        else
+            PlanningDraftAgent.Validate(proposal, input);
+
+        var count = row.Kind switch
+        {
+            GrowthDraftKind.Baseline => proposal.Baselines.Count,
+            GrowthDraftKind.SkillTags => proposal.Tags!.Count,
+            _ => proposal.Objectives.Count,
+        };
         if (
             request.SelectedItems == null
             || request.SelectedItems.Distinct().Count() != request.SelectedItems.Count
             || request.SelectedItems.Any(x => x < 0 || x >= count)
-            || row.Kind != GrowthDraftKind.Skill && request.SelectedItems.Count == 0
-            || row.Kind == GrowthDraftKind.Skill && request.SelectedItems.Count != 0
+            || !frameworkDraft && request.SelectedItems.Count == 0
+            || frameworkDraft && request.SelectedItems.Count != 0
         )
             throw new GrowthValidationException("growth.planning.selection-invalid");
         GrowthDraftApplication result;
@@ -205,6 +231,34 @@ internal sealed class PlanningAssistance(
                 ),
                 []
             );
+        else if (row.Kind == GrowthDraftKind.JobProfile)
+            result = new(
+                null,
+                null,
+                [],
+                await profiles.SaveDraftCoreAsync(
+                    row.ProfileSlug!,
+                    new(proposal.Profile!, input.TargetVersion),
+                    cancellationToken
+                )
+            );
+        else if (row.Kind == GrowthDraftKind.SkillTags)
+        {
+            var tagIds = input
+                .Skill!.TagIds.Concat(
+                    request.SelectedItems.Select(index => proposal.Tags![index].Id)
+                )
+                .ToArray();
+            result = new(
+                null,
+                await skills.SetTagsCoreAsync(
+                    row.SkillSlug!,
+                    new(tagIds, input.TargetVersion),
+                    cancellationToken
+                ),
+                []
+            );
+        }
         else if (row.Kind == GrowthDraftKind.Baseline)
         {
             var selected = request.SelectedItems.Select(x => proposal.Baselines[x]).ToArray();
@@ -270,7 +324,7 @@ internal sealed class PlanningAssistance(
         CancellationToken cancellationToken
     ) =>
         sources.CaptureAsync(
-            new(row.Kind, row.RoadmapId, row.SkillSlug),
+            new(row.Kind, row.RoadmapId, row.SkillSlug, row.ProfileSlug),
             instruction,
             row.SelectedRequirements.Deserialize<ObjectiveRequirement[]>()!,
             cancellationToken
@@ -360,7 +414,7 @@ internal sealed class PlanningAssistance(
         new(
             row.Id,
             row.Version,
-            new(row.Kind, row.RoadmapId, row.SkillSlug),
+            new(row.Kind, row.RoadmapId, row.SkillSlug, row.ProfileSlug),
             row.SelectedRequirements.Deserialize<ObjectiveRequirement[]>()!,
             row.Status,
             row.Status == "review" && row.SourceKey != input.SourceKey(),
@@ -376,7 +430,7 @@ internal sealed class PlanningAssistance(
         return user;
     }
 
-    private static void RequireInstruction(string instruction)
+    private static void RequireInstruction(string? instruction)
     {
         if (string.IsNullOrWhiteSpace(instruction))
             throw new GrowthValidationException("growth.planning.instruction-required");

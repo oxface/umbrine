@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { useTable, type ColumnDef } from '@tanstack/react-table';
 import { useAccount } from '@umbrine/auth';
-import { useTranslation, formatDateTime } from '@umbrine/i18n';
+import { useLocale, useTranslation, formatDateTime } from '@umbrine/i18n';
+import { Badge } from '@umbrine/ui/components/badge';
 import { ContextHelp } from '@umbrine/app-shell/help';
 import { QueryContent } from '@umbrine/ui/components/query-content';
 import { CollectionResults } from '@umbrine/ui/components/collection-results';
@@ -17,6 +18,8 @@ export function PersonSkillLevels({
 }) {
   const { t } = useTranslation('personnel');
   const { user } = useAccount();
+  const locale = useLocale();
+  const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' });
   const query = useQuery({
     queryKey: ['person-skill-levels', user.id, organizationSlug, personSlug],
     queryFn: () => api.skillLevels(organizationSlug, personSlug),
@@ -35,6 +38,32 @@ export function PersonSkillLevels({
       accessorFn: (row) =>
         row.isWithdrawn ? t(($) => $['skillLevels.withdrawn']) : (row.levelLabel ?? ''),
       enableSorting: false,
+    },
+    {
+      id: 'source',
+      header: t(($) => $['skillLevels.source']),
+      enableSorting: false,
+      cell: ({ row }) => {
+        const baseline = row.original.historicalBaseline;
+        return baseline ? (
+          <div className="grid gap-1">
+            <Badge variant="secondary">{t(($) => $['skillLevels.baselineSource'])}</Badge>
+            <span>{baseline.sourceName}</span>
+            <span className="text-sm text-muted-foreground">
+              {t(($) => $['skillLevels.baselineDate'], {
+                date: date.format(new Date(baseline.assessedOn)),
+              })}
+              {' · '}
+              {t(($) => $['skillLevels.originalRating'], { rating: baseline.originalRating })}
+            </span>
+            <span className="text-sm text-muted-foreground">
+              {t(($) => $['skillLevels.baselineReviewer'], { name: baseline.confirmedBy })}
+            </span>
+          </div>
+        ) : (
+          t(($) => $['skillLevels.nativeSource'])
+        );
+      },
     },
     {
       id: 'date',
@@ -70,6 +99,7 @@ export function PersonSkillLevels({
               label={t(($) => $['skillLevels.title'])}
               identityColumn="skill"
               recordLabel={(row) => row.skillName}
+              columnWidths={{ skill: '24%', level: '16%', source: '42%', date: '18%' }}
             />
           ) : (
             <p>{t(($) => $['skillLevels.empty'])}</p>

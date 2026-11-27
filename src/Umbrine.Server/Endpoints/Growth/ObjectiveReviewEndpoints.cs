@@ -92,6 +92,30 @@ internal static class ObjectiveReviewEndpoints
             )
             .WithName("RequestGrowthObjectiveAgreement");
         writes
+            .MapPost(
+                "/cancellation",
+                (
+                    string organizationSlug,
+                    string objectiveSlug,
+                    RequestObjectiveCancellation request,
+                    IMyObjectiveReviews service,
+                    CancellationToken cancellationToken
+                ) => service.RequestCancellationAsync(objectiveSlug, request, cancellationToken)
+            )
+            .WithName("RequestGrowthObjectiveCancellation");
+        writes
+            .MapPost(
+                "/cancellation/withdraw",
+                (
+                    string organizationSlug,
+                    string objectiveSlug,
+                    WithdrawObjectiveCancellation request,
+                    IMyObjectiveReviews service,
+                    CancellationToken cancellationToken
+                ) => service.WithdrawCancellationAsync(objectiveSlug, request, cancellationToken)
+            )
+            .WithName("WithdrawGrowthObjectiveCancellation");
+        writes
             .MapPut(
                 "/claim-draft",
                 (
@@ -192,6 +216,18 @@ internal static class ObjectiveReviewEndpoints
                 ) => service.DecideAgreementAsync(objectiveSlug, request, cancellationToken)
             )
             .WithName("DecideGrowthObjectiveAgreement");
+        writes
+            .MapPost(
+                "/{objectiveSlug}/cancellation-decision",
+                (
+                    string organizationSlug,
+                    string objectiveSlug,
+                    DecideObjectiveCancellation request,
+                    IAssignedObjectiveReviews service,
+                    CancellationToken cancellationToken
+                ) => service.DecideCancellationAsync(objectiveSlug, request, cancellationToken)
+            )
+            .WithName("DecideGrowthObjectiveCancellation");
         writes
             .MapPost(
                 "/{objectiveSlug}/claim-decision",

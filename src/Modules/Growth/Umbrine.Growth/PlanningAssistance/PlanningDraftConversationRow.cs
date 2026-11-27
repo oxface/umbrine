@@ -9,6 +9,7 @@ internal sealed class PlanningDraftConversationRow : Umbrine.Growth.Assistance.I
     public Guid Id { get; set; }
     public Guid? RoadmapId { get; set; }
     public string? SkillSlug { get; set; }
+    public string? ProfileSlug { get; set; }
     public Guid OwnerId { get; set; }
     public System.Text.Json.JsonDocument SelectedRequirements { get; set; } = null!;
     public GrowthDraftKind Kind { get; set; }

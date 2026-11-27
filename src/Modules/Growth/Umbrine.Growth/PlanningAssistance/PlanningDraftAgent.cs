@@ -12,11 +12,33 @@ namespace Umbrine.Growth.PlanningAssistance;
 
 public static class PlanningDraftAgent
 {
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
+    internal static JsonSerializerOptions StrictJson { get; } =
+        new(JsonSerializerDefaults.Web)
+        {
+            TypeInfoResolver = new DefaultJsonTypeInfoResolver(),
+            RespectNullableAnnotations = true,
+            RespectRequiredConstructorParameters = true,
+        };
+    private static readonly JsonSerializerOptions Json = new(StrictJson)
     {
-        TypeInfoResolver = new DefaultJsonTypeInfoResolver(),
-        RespectNullableAnnotations = true,
-        RespectRequiredConstructorParameters = true,
+        TypeInfoResolver = new DefaultJsonTypeInfoResolver
+        {
+            Modifiers =
+            {
+                info =>
+                {
+                    if (info.Type != typeof(GrowthPlanningProposal))
+                        return;
+
+                    foreach (
+                        var property in info
+                            .Properties.Where(property => property.Name is "profile" or "tags")
+                            .ToArray()
+                    )
+                        info.Properties.Remove(property);
+                },
+            },
+        },
     };
     public const string Model = "gpt-6.1-terra";
     public const string PromptVersion = "growth-planning-v2";
@@ -66,6 +88,27 @@ public static class PlanningDraftAgent
         string model,
         ChatHistoryProvider history,
         ChatOptions? options = null
+    ) =>
+        CreateConfigured(
+            client,
+            model,
+            history,
+            "growth-planning-assistant-v1",
+            "GrowthPlanningAssistant",
+            Instructions,
+            ChatResponseFormat.ForJsonSchema<GrowthPlanningProposal>(Json, "growth_planning_draft"),
+            options
+        );
+
+    internal static ChatClientAgent CreateConfigured(
+        IChatClient client,
+        string model,
+        ChatHistoryProvider history,
+        string id,
+        string name,
+        string instructions,
+        ChatResponseFormat responseFormat,
+        ChatOptions? options = null
     )
     {
         var request =
@@ -76,19 +119,16 @@ public static class PlanningDraftAgent
                 Reasoning = new() { Effort = ReasoningEffort.Low },
             };
         request.ModelId = model;
-        request.Instructions = Instructions;
-        request.ResponseFormat = ChatResponseFormat.ForJsonSchema<GrowthPlanningProposal>(
-            Json,
-            "growth_planning_draft"
-        );
+        request.Instructions = instructions;
+        request.ResponseFormat = responseFormat;
         request.AdditionalProperties ??= new();
         request.AdditionalProperties["strict"] = true;
         return new(
             client,
             new ChatClientAgentOptions
             {
-                Id = "growth-planning-assistant-v1",
-                Name = "GrowthPlanningAssistant",
+                Id = id,
+                Name = name,
                 ChatHistoryProvider = history,
                 ChatOptions = request,
             }

@@ -143,9 +143,21 @@ internal sealed class TargetProfiles(
         CancellationToken cancellationToken
     )
     {
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var result = await SaveDraftCoreAsync(slug, request, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return result;
+    }
+
+    /// <summary>Saves and flushes an authorized draft in the caller's transaction without publishing or committing.</summary>
+    internal async Task<TargetProfileDetail> SaveDraftCoreAsync(
+        string slug,
+        SaveTargetProfileDraft request,
+        CancellationToken cancellationToken
+    )
+    {
         await authorization.EnsureCanMaintainFrameworkAsync(cancellationToken);
         FrameworkRules.ValidateProfile(request.Content, complete: false);
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var profile = await GetRequiredProfileAsync(slug, cancellationToken);
         profile.EnsureVersionMatches(request.ExpectedVersion);
         var revision = await GetCurrentDraftAsync(profile, cancellationToken);
@@ -162,7 +174,6 @@ internal sealed class TargetProfiles(
             revision.ToDetail()
         );
         await SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
         return await GetProfileDetailAsync(profile, cancellationToken);
     }
 

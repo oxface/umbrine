@@ -30,7 +30,8 @@ internal sealed partial class ObjectiveReviews
                     (
                         canApprove
                         && (
-                            review.Status == ObjectiveReviewStatus.AgreementPending
+                            objective.PendingCancellationId != null
+                            || review.Status == ObjectiveReviewStatus.AgreementPending
                             || review.Status == ObjectiveReviewStatus.ClaimPending
                         )
                         && assigned.Any(x => x.Id == roadmap.Id)
@@ -38,6 +39,7 @@ internal sealed partial class ObjectiveReviews
                     || (
                         canOwn
                         && roadmap.PersonId == personId
+                        && objective.PendingCancellationId == null
                         && review.Status == ObjectiveReviewStatus.ClaimReturned
                     )
                 )
@@ -45,7 +47,9 @@ internal sealed partial class ObjectiveReviews
             {
                 Id = objective.Id,
                 Action =
-                    review.Status == ObjectiveReviewStatus.AgreementPending
+                    objective.PendingCancellationId != null
+                        ? GrowthInboxAction.ReviewObjectiveCancellation
+                    : review.Status == ObjectiveReviewStatus.AgreementPending
                         ? GrowthInboxAction.ReviewAgreement
                     : review.Status == ObjectiveReviewStatus.ClaimPending
                         ? GrowthInboxAction.ReviewClaim

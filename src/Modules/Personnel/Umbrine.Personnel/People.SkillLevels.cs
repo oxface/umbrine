@@ -20,7 +20,15 @@ internal sealed partial class People
                 x.LevelLabel,
                 x.IsWithdrawn,
                 x.ConfirmedAt,
-                x.ReviewId
+                x.ReviewId,
+                x.HistoricalBaseline is { } source
+                    ? new(
+                        source.SourceName,
+                        source.AssessedOn,
+                        source.OriginalRating,
+                        source.ConfirmedBy
+                    )
+                    : null
             ))
             .ToArray();
     }

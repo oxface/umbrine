@@ -722,9 +722,8 @@ internal sealed partial class PerformanceReviews(
             .OrderByDescending(x => x.ConfirmedAt)
             .ThenByDescending(x => x.ReviewId)
             .ToArrayAsync(cancellationToken);
-        return outcomes
+        var native = outcomes
             .DistinctBy(x => x.SkillSlug)
-            .OrderBy(x => x.SkillName)
             .Select(x => new ConfirmedSkillLevel(
                 x.SkillSlug,
                 x.SkillName,
@@ -735,6 +734,34 @@ internal sealed partial class PerformanceReviews(
                 x.ConfirmedAt,
                 x.ReviewId
             ))
+            .ToArray();
+        var nativeSkills = native.Select(x => x.SkillSlug).ToArray();
+        var historical = await db
+            .HistoricalBaselines.AsNoTracking()
+            .Where(x =>
+                x.PersonId == personId
+                && x.ConfirmedAt != null
+                && !nativeSkills.Contains(x.SkillSlug!)
+            )
+            .OrderByDescending(x => x.AssessedOn)
+            .ThenByDescending(x => x.ConfirmedAt)
+            .ThenByDescending(x => x.Id)
+            .Select(x => new ConfirmedSkillLevel(
+                x.SkillSlug!,
+                x.SkillName!,
+                x.Revision!.Value,
+                x.LevelKey,
+                x.LevelLabel,
+                false,
+                x.ConfirmedAt!.Value,
+                null,
+                new(x.SourceName, x.AssessedOn, x.SourceRating, x.ConfirmedByName!)
+            ))
+            .ToArrayAsync(cancellationToken);
+
+        return native
+            .Concat(historical.DistinctBy(x => x.SkillSlug))
+            .OrderBy(x => x.SkillName)
             .ToArray();
     }
 }

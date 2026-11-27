@@ -31,6 +31,7 @@ export function ObjectiveActions({
     !review.isPending &&
     !review.error &&
     !review.data?.agreementDecisions.some((decision) => decision.isAgreed);
+  const jointlyCancelled = review.data?.status === 'Cancelled';
   const completed = record.state === 'self-completed' || record.state === 'cancelled';
   if (record.state === 'accepted') return null;
   return (
@@ -43,10 +44,15 @@ export function ObjectiveActions({
         <p className="whitespace-pre-wrap wrap-break-word">{record.cancellationReason}</p>
       )}
       {completed ? (
-        <Button disabled={disabled} onClick={() => onAction({ kind: 'reopen' })}>
-          <RotateCcwIcon aria-hidden="true" />
-          {t(($) => $.reopen)}
-        </Button>
+        !jointlyCancelled && (
+          <Button
+            disabled={disabled || review.isPending || !!review.error}
+            onClick={() => onAction({ kind: 'reopen' })}
+          >
+            <RotateCcwIcon aria-hidden="true" />
+            {t(($) => $.reopen)}
+          </Button>
+        )
       ) : (
         <>
           {record.state === 'planned' && (

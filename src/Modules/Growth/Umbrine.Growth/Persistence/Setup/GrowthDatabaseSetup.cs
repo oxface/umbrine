@@ -22,6 +22,8 @@ public static class GrowthDatabaseSetup
             """
             GRANT USAGE ON SCHEMA growth TO umbrine_customer;
             GRANT SELECT, INSERT, UPDATE ON growth.assessor_capability_profiles TO umbrine_customer;
+            GRANT SELECT, INSERT, UPDATE, DELETE ON growth.assessor_capability_skills,
+                growth.assessor_capability_tags, growth.assessor_capability_evidence TO umbrine_customer;
             GRANT SELECT, INSERT, UPDATE ON growth.skills, growth.target_profiles, growth.tags TO umbrine_customer;
             GRANT DELETE ON growth.skills, growth.tags TO umbrine_customer;
             GRANT SELECT, INSERT, UPDATE, DELETE ON growth.skill_revisions, growth.skill_levels, growth.skill_points,
@@ -33,7 +35,7 @@ public static class GrowthDatabaseSetup
             GRANT SELECT, INSERT, UPDATE, DELETE ON growth.roadmap_assessors TO umbrine_customer;
             GRANT SELECT, INSERT, UPDATE ON growth.roadmap_participant_sets TO umbrine_customer;
             GRANT SELECT, INSERT, UPDATE, DELETE ON growth.roadmap_participants TO umbrine_customer;
-            GRANT SELECT, INSERT, UPDATE ON growth.historical_assessments TO umbrine_customer;
+            GRANT SELECT, INSERT, UPDATE ON growth.historical_assessments, growth.historical_baselines TO umbrine_customer;
             GRANT SELECT, INSERT, UPDATE, DELETE ON growth.assessment_participants, growth.assessment_skills,
                 growth.assessment_skill_contributions, growth.assessment_experience_claims,
                 growth.assessment_conclusions, growth.assessment_reported_summaries TO umbrine_customer;

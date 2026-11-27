@@ -41,12 +41,14 @@ internal sealed class RoadmapAssessorAssignments(
                 x.ClosedAt,
                 db.RoadmapAssessors.Count(a => a.RoadmapId == x.Id),
                 db.ObjectiveReviews.Count(review =>
-                    (
-                        review.Status == ObjectiveReviewStatus.AgreementPending
-                        || review.Status == ObjectiveReviewStatus.ClaimPending
-                    )
-                    && db.RoadmapObjectives.Any(objective =>
-                        objective.Id == review.ObjectiveId && objective.RoadmapId == x.Id
+                    db.RoadmapObjectives.Any(objective =>
+                        objective.Id == review.ObjectiveId
+                        && objective.RoadmapId == x.Id
+                        && (
+                            objective.PendingCancellationId != null
+                            || review.Status == ObjectiveReviewStatus.AgreementPending
+                            || review.Status == ObjectiveReviewStatus.ClaimPending
+                        )
                     )
                 )
             ))

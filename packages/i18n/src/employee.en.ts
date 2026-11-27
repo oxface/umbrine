@@ -54,6 +54,7 @@ export default {
   firstPage: 'Back to first page',
   loadingOrganizations: 'Loading organizations…',
   untitledObjective: 'Untitled objective',
+  ReviewObjectiveCancellation: 'Review objective cancellation',
   ReviewAgreement: 'Review objective agreement',
   ReviewClaim: 'Review completion claim',
   ReviseClaim: 'Revise returned claim',

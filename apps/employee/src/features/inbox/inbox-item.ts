@@ -12,7 +12,10 @@ export type LeaveInboxItem = ItemSummary & {
 
 export type ObjectiveInboxItem = ItemSummary & {
   kind: 'objective';
-  action: Extract<InboxAction, 'ReviewAgreement' | 'ReviewClaim' | 'ReviseClaim'>;
+  action: Extract<
+    InboxAction,
+    'ReviewAgreement' | 'ReviewClaim' | 'ReviseClaim' | 'ReviewObjectiveCancellation'
+  >;
   objectiveSlug: string;
 };
 
@@ -89,6 +92,7 @@ export function toInboxItem(record: InboxRecord): InboxItem {
     case 'RespondToLeaveCoverage':
       if (leave) return { ...summary, kind: 'leave', action, leave };
       break;
+    case 'ReviewObjectiveCancellation':
     case 'ReviewAgreement':
     case 'ReviewClaim':
     case 'ReviseClaim':

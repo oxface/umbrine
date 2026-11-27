@@ -24,12 +24,18 @@ export function ObjectiveEditor({
 }) {
   const { t } = useTranslation('roadmap');
   const [applying, setApplying] = useState(false);
-  const editor = useObjectiveEditor(organizationSlug, userId, initial, readOnly || applying);
+  const workPaused = !!initial.pendingCancellationId;
+  const editor = useObjectiveEditor(
+    organizationSlug,
+    userId,
+    initial,
+    readOnly || workPaused || applying,
+  );
   const editable = editor.editable && !editor.reloading;
   const retainedDraft = editor.dirty || editor.pending || !!editor.error;
   return (
     <>
-      {(!readOnly || retainedDraft) && (
+      {((!readOnly && !workPaused && initial.state !== 'cancelled') || retainedDraft) && (
         <EditorStatus
           dirty={editor.dirty}
           pending={editor.pending}
@@ -49,7 +55,8 @@ export function ObjectiveEditor({
         }
         editing={editable ? { baselines, onChange: editor.update } : undefined}
         progressActions={
-          !readOnly && (
+          !readOnly &&
+          !workPaused && (
             <ObjectiveActions
               organizationSlug={organizationSlug}
               userId={userId}
@@ -60,9 +67,9 @@ export function ObjectiveEditor({
           )
         }
         details={
-          readOnly && !retainedDraft ? undefined : (
+          (readOnly || workPaused) && !retainedDraft ? undefined : (
             <div className="grid gap-5">
-              {!readOnly && (
+              {!readOnly && !workPaused && (
                 <ObjectiveAssistant
                   organizationSlug={organizationSlug}
                   userId={userId}

@@ -25,6 +25,8 @@ internal sealed record PlanningDraftOutcome(bool Adopted);
 internal static class PlanningDraftWorkflow
 {
     internal const string Version = "growth-planning-v1";
+    internal const string JobProfileVersion = "growth-job-profile-v1";
+    internal const string SkillTagsVersion = "growth-skill-tags-v1";
 
     internal static Workflow Build(IChatClient client, string model, ChatHistoryProvider history) =>
         ReviewedAgentWorkflow.Build<
@@ -37,6 +39,44 @@ internal static class PlanningDraftWorkflow
             PlanningDraftAgent.Create(client, model, history),
             PlanningDraftAgent.Message,
             PlanningDraftAgent.Read,
+            proposal => new(proposal),
+            new Decision()
+        );
+
+    internal static Workflow BuildJobProfile(
+        IChatClient client,
+        string model,
+        ChatHistoryProvider history
+    ) =>
+        ReviewedAgentWorkflow.Build<
+            PlanningDraftInput,
+            GrowthPlanningProposal,
+            PlanningDraftRequest,
+            PlanningDraftResponse
+        >(
+            JobProfileVersion,
+            JobProfileDraftAgent.Create(client, model, history),
+            PlanningDraftAgent.Message,
+            JobProfileDraftAgent.Read,
+            proposal => new(proposal),
+            new Decision()
+        );
+
+    internal static Workflow BuildSkillTags(
+        IChatClient client,
+        string model,
+        ChatHistoryProvider history
+    ) =>
+        ReviewedAgentWorkflow.Build<
+            PlanningDraftInput,
+            GrowthPlanningProposal,
+            PlanningDraftRequest,
+            PlanningDraftResponse
+        >(
+            SkillTagsVersion,
+            SkillTagDraftAgent.Create(client, model, history),
+            PlanningDraftAgent.Message,
+            SkillTagDraftAgent.Read,
             proposal => new(proposal),
             new Decision()
         );

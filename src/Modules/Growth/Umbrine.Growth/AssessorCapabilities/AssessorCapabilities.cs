@@ -123,8 +123,8 @@ internal sealed class AssessorCapabilities(
         current.Update(request, linked);
         var details = await DetailsAsync(current, cancellationToken);
         if (
-            details.Skills.Count != current.SkillIds.Length
-            || details.TaggedAreas.Count != current.TagIds.Length
+            details.Skills.Count != current.Skills.Count
+            || details.TaggedAreas.Count != current.TaggedAreas.Count
         )
             throw new GrowthValidationException("growth.assessor-capability.invalid");
 
@@ -148,7 +148,11 @@ internal sealed class AssessorCapabilities(
         }
         catch (DbUpdateException e)
             when (e.InnerException
-                    is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation }
+                    is PostgresException
+                    {
+                        SqlState: PostgresErrorCodes.UniqueViolation
+                            or PostgresErrorCodes.ForeignKeyViolation
+                    }
             )
         {
             throw new GrowthConflictException();
@@ -180,7 +184,9 @@ internal sealed class AssessorCapabilities(
         )
             throw new GrowthValidationException("growth.assessor-evidence.invalid");
 
-        var retained = current.Evidence.ToDictionary(choice => choice.Reference);
+        var retained = current
+            .Evidence.Select(evidence => evidence.ToChoice())
+            .ToDictionary(choice => choice.Reference);
         var additions = requested.Where(reference => !retained.ContainsKey(reference)).ToArray();
         if (additions.Length > 0)
         {
@@ -204,19 +210,29 @@ internal sealed class AssessorCapabilities(
         CancellationToken cancellationToken
     )
     {
+        var skillIds = profile.Skills.Select(selection => selection.SkillId).ToArray();
+        var tagIds = profile.TaggedAreas.Select(selection => selection.TagId).ToArray();
         var skills = await Catalogue(AssessorCapabilityKind.Skill)
-            .Where(choice => profile.SkillIds.Contains(choice.Id))
+            .Where(choice => skillIds.Contains(choice.Id))
             .OrderBy(choice => choice.Name)
             .ThenBy(choice => choice.Id)
             .Select(choice => new AssessorCapability(choice.Id, choice.Name, choice.Group))
             .ToArrayAsync(cancellationToken);
         var tags = await Catalogue(AssessorCapabilityKind.Tag)
-            .Where(choice => profile.TagIds.Contains(choice.Id))
+            .Where(choice => tagIds.Contains(choice.Id))
             .OrderBy(choice => choice.Name)
             .ThenBy(choice => choice.Id)
             .Select(choice => new AssessorCapability(choice.Id, choice.Name, choice.Group))
             .ToArrayAsync(cancellationToken);
-        return new(profile.Version, skills, tags, profile.Evidence);
+        return new(
+            profile.Version,
+            skills,
+            tags,
+            profile
+                .Evidence.OrderBy(evidence => evidence.Position)
+                .Select(evidence => evidence.ToChoice())
+                .ToArray()
+        );
     }
 
     private IQueryable<CapabilityChoice> Catalogue(AssessorCapabilityKind kind) =>

@@ -248,10 +248,23 @@ internal sealed class Skills(
         CancellationToken cancellationToken
     )
     {
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var result = await SetTagsCoreAsync(slug, request, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return result;
+    }
+
+    /// <summary>Validates, records and flushes a classification change in the caller's transaction.</summary>
+    internal async Task<SkillDetail> SetTagsCoreAsync(
+        string slug,
+        SetSkillTags request,
+        CancellationToken cancellationToken
+    )
+    {
         await authorization.EnsureCanMaintainFrameworkAsync(cancellationToken);
         if (request.TagIds.Count > 100 || request.TagIds.Distinct().Count() != request.TagIds.Count)
             throw new GrowthValidationException("growth.tags.invalid");
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+
         var skill = await GetRequiredSkillAsync(slug, cancellationToken);
         skill.EnsureVersionMatches(request.ExpectedVersion);
         skill.RequireActive();
@@ -287,7 +300,6 @@ internal sealed class Skills(
             new { Tags = selectedTags.Select(x => x.ToDetail()).ToArray() }
         );
         await SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
         return await GetSkillDetailAsync(skill, cancellationToken);
     }
 

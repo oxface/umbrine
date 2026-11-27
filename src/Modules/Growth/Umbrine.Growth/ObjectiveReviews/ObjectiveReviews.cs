@@ -164,7 +164,9 @@ internal sealed partial class ObjectiveReviews(
             review?.Version ?? 0,
             assignment.Version,
             assignment.Assessors,
-            review?.Status ?? ObjectiveReviewStatus.Draft,
+            objective.PendingCancellationId is not null
+                ? ObjectiveReviewStatus.CancellationPending
+                : review?.Status ?? ObjectiveReviewStatus.Draft,
             review?.AgreedRequestId,
             review?.CurrentSubmissionId,
             draft?.ToDetail() ?? new(0, "", []),
@@ -190,7 +192,20 @@ internal sealed partial class ObjectiveReviews(
                     x => x.Id == objective.RoadmapId && x.State == RoadmapState.Closed,
                     cancellationToken
                 ),
-            canDecide
+            canDecide,
+            assignment.State == RoadmapState.Active
+                && review?.HasAgreedWork == true
+                && objective.PendingCancellationId is null
+                && objective.State
+                    is not (RoadmapObjectiveState.Accepted or RoadmapObjectiveState.Cancelled),
+            records
+                .Where(x => x.Kind == "cancellation-request")
+                .Select(x => x.Read<ObjectiveCancellationRequest>())
+                .ToArray(),
+            records
+                .Where(x => x.Kind == "cancellation-decision")
+                .Select(x => x.Read<ObjectiveCancellationDecision>())
+                .ToArray()
         );
     }
 

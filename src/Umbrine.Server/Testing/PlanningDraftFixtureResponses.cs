@@ -25,6 +25,12 @@ public static class PlanningDraftFixtureResponses
             messages.Last(x => x.Role == ChatRole.User).Text,
             JsonSerializerOptions.Web
         )!;
+        if (input.Target.Kind == GrowthDraftKind.JobProfile)
+            return ProfileResponse(input, transform);
+
+        if (input.Target.Kind == GrowthDraftKind.SkillTags)
+            return SkillTagsResponse(input, transform);
+
         GrowthPlanningProposal proposal;
         if (input.Target.Kind == GrowthDraftKind.Skill)
             proposal = new(
@@ -110,18 +116,86 @@ public static class PlanningDraftFixtureResponses
                 null,
                 ["What level and date did the previous assessment actually record?"]
             );
-        return new(
+        return Response(transform?.Invoke(proposal) ?? proposal);
+    }
+
+    private static ChatResponse ProfileResponse(
+        PlanningDraftInput input,
+        Func<GrowthPlanningProposal, GrowthPlanningProposal>? transform
+    )
+    {
+        var context = input.Profile!;
+        var content = context.Draft!;
+        var selected = context.AvailableLevels.FirstOrDefault(option =>
+            input.Instruction.Contains(option.SkillName, StringComparison.OrdinalIgnoreCase)
+            && input.Instruction.Contains(option.LevelLabel, StringComparison.OrdinalIgnoreCase)
+        );
+        if (
+            selected is not null
+            && !content.Requirements.Any(item => item.SkillSlug == selected.SkillSlug)
+        )
+            content = content with
+            {
+                Requirements =
+                [
+                    .. content.Requirements,
+                    new(selected.SkillSlug, selected.Revision, selected.LevelKey),
+                ],
+            };
+
+        var proposed = new GrowthPlanningProposal(
+            [],
+            [],
+            null,
+            selected is null ? ["Which published skill and level should be required?"] : []
+        )
+        {
+            Profile = content with { Description = input.Instruction },
+        };
+        var result = transform?.Invoke(proposed) ?? proposed;
+        return Response(new { Content = result.Profile, result.Questions });
+    }
+
+    private static ChatResponse SkillTagsResponse(
+        PlanningDraftInput input,
+        Func<GrowthPlanningProposal, GrowthPlanningProposal>? transform
+    )
+    {
+        var skill = (input.Skill!.Draft ?? input.Skill.Published)!.Content;
+        var proposal = new GrowthPlanningProposal([], [], null, [])
+        {
+            Tags = input
+                .AvailableTags!.Where(tag =>
+                    skill.Description.Contains(tag.Name, StringComparison.OrdinalIgnoreCase)
+                    || input.Instruction.Contains(tag.Name, StringComparison.OrdinalIgnoreCase)
+                )
+                .Select(tag => new SuggestedSkillTag(
+                    tag.Id,
+                    tag.Name,
+                    tag.Group,
+                    $"The material covers {tag.Name}."
+                ))
+                .ToArray(),
+        };
+        var result = transform?.Invoke(proposal) ?? proposal;
+        return Response(
+            new
+            {
+                Suggestions = result.Tags?.Select(tag => new { TagId = tag.Id, tag.Reason }),
+                result.Questions,
+            }
+        );
+    }
+
+    private static ChatResponse Response<T>(T proposal) =>
+        new(
             new ChatMessage(
                 ChatRole.Assistant,
-                JsonSerializer.Serialize(
-                    transform?.Invoke(proposal) ?? proposal,
-                    JsonSerializerOptions.Web
-                )
+                JsonSerializer.Serialize(proposal, JsonSerializerOptions.Web)
             )
         )
         {
             FinishReason = ChatFinishReason.Stop,
             ModelId = "e2e-fixture",
         };
-    }
 }

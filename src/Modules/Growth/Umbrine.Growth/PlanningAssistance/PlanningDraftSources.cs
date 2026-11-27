@@ -12,6 +12,8 @@ internal sealed class PlanningDraftSources(
     GrowthDbContext db,
     MyRoadmap roadmaps,
     Skills skills,
+    TargetProfiles profiles,
+    ISkillTags tags,
     RoadmapAuthorization owners,
     FrameworkAuthorization maintainers,
     RoadmapFramework framework,
@@ -24,16 +26,31 @@ internal sealed class PlanningDraftSources(
     {
         if (target == null || !Enum.IsDefined(target.Kind))
             throw new GrowthValidationException("growth.planning.target-invalid");
-        if (target.Kind == GrowthDraftKind.Skill)
+        if (target.Kind is GrowthDraftKind.Skill or GrowthDraftKind.SkillTags)
         {
-            if (target.RoadmapId != null || string.IsNullOrWhiteSpace(target.SkillSlug))
+            if (
+                target.RoadmapId != null
+                || target.ProfileSlug != null
+                || string.IsNullOrWhiteSpace(target.SkillSlug)
+            )
                 throw new GrowthValidationException("growth.planning.target-invalid");
             await maintainers.EnsureCanMaintainFrameworkAsync(cancellationToken);
             await skills.GetAsync(target.SkillSlug, cancellationToken);
         }
+        else if (target.Kind == GrowthDraftKind.JobProfile)
+        {
+            if (
+                target.RoadmapId != null
+                || target.SkillSlug != null
+                || string.IsNullOrWhiteSpace(target.ProfileSlug)
+            )
+                throw new GrowthValidationException("growth.planning.target-invalid");
+            await maintainers.EnsureCanMaintainFrameworkAsync(cancellationToken);
+            await profiles.GetAsync(target.ProfileSlug, cancellationToken);
+        }
         else
         {
-            if (target.RoadmapId == null || target.SkillSlug != null)
+            if (target.RoadmapId == null || target.SkillSlug != null || target.ProfileSlug != null)
                 throw new GrowthValidationException("growth.planning.target-invalid");
             await roadmaps.GetRoadmapAsync(target.RoadmapId.Value, cancellationToken);
         }
@@ -54,27 +71,44 @@ internal sealed class PlanningDraftSources(
             || selected.Distinct().Count() != selected.Count
         )
             throw new GrowthValidationException("growth.planning.selection-invalid");
-        if (target.Kind == GrowthDraftKind.Skill)
+        if (
+            target.Kind
+            is GrowthDraftKind.Skill
+                or GrowthDraftKind.SkillTags
+                or GrowthDraftKind.JobProfile
+        )
         {
-            if (
-                target.RoadmapId != null
-                || string.IsNullOrWhiteSpace(target.SkillSlug)
-                || selected.Count != 0
-            )
+            if (selected.Count != 0)
                 throw new GrowthValidationException("growth.planning.target-invalid");
-            await maintainers.EnsureCanMaintainFrameworkAsync(cancellationToken);
+            var classification = target.Kind == GrowthDraftKind.SkillTags;
+            var jobProfile =
+                target.Kind == GrowthDraftKind.JobProfile
+                    ? await CaptureProfileAsync(target.ProfileSlug!, cancellationToken)
+                    : null;
+            var skill = jobProfile is null
+                ? await skills.GetAsync(target.SkillSlug!, cancellationToken)
+                : null;
+            var available =
+                classification && skill is not null
+                    ? (await tags.ListAsync(cancellationToken))
+                        .Where(tag => !skill.TagIds.Contains(tag.Id))
+                        .OrderBy(tag => tag.Id)
+                        .ToArray()
+                    : null;
             return new(
                 target,
                 instruction,
                 Today(),
                 null,
-                await skills.GetAsync(target.SkillSlug, cancellationToken),
+                classification && skill is not null ? HideSkillSources(skill) : skill,
                 null,
                 [],
                 [],
                 [],
                 [],
-                []
+                [],
+                jobProfile,
+                available
             );
         }
 
@@ -200,11 +234,64 @@ internal sealed class PlanningDraftSources(
     internal static void RequireEditable(PlanningDraftInput input)
     {
         if (
-            input.Skill is { } skill && (skill.IsArchived || skill.Draft == null)
+            input.Skill is { } skill
+                && (
+                    skill.IsArchived
+                    || input.Target.Kind == GrowthDraftKind.Skill && skill.Draft == null
+                )
             || input.Roadmap is { State: not RoadmapState.Active }
+            || input.Profile is { Draft: null }
         )
             throw new GrowthConflictException();
     }
+
+    private async Task<JobProfileDraftContext> CaptureProfileAsync(
+        string slug,
+        CancellationToken cancellationToken
+    )
+    {
+        var profile = await profiles.GetAsync(slug, cancellationToken);
+        var options = await (
+            from skill in db.Skills.AsNoTracking()
+            join revision in db.SkillRevisions.AsNoTracking().IgnoreAutoIncludes()
+                on new { SkillId = skill.Id, Number = skill.PublishedNumber } equals new
+                {
+                    revision.SkillId,
+                    Number = (int?)revision.Number,
+                }
+            join level in db.SkillLevels.AsNoTracking()
+                on new { revision.SkillId, revision.Number } equals new
+                {
+                    level.SkillId,
+                    Number = level.Revision,
+                }
+            where !skill.IsArchived && revision.IsPublished
+            orderby skill.Slug, level.Key
+            select new JobProfileSkillLevel(
+                skill.Slug,
+                revision.Number,
+                revision.Name,
+                level.Key,
+                level.Label
+            )
+        ).ToArrayAsync(cancellationToken);
+        return new(profile.Version, profile.Draft?.Content, options);
+    }
+
+    private static SkillDetail HideSkillSources(SkillDetail skill) =>
+        skill with
+        {
+            Draft = WithoutSourceText(skill.Draft),
+            Published = WithoutSourceText(skill.Published),
+        };
+
+    private static SkillRevision? WithoutSourceText(SkillRevision? revision) =>
+        revision is null
+            ? null
+            : revision with
+            {
+                Content = revision.Content with { SourceText = "" },
+            };
 
     private DateOnly Today() => DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
 }

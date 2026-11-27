@@ -35,7 +35,10 @@ internal sealed partial class ObjectiveReviews
                 roadmap.PersonId,
                 roadmap.State,
                 Objective = objective,
-                Status = review == null ? ObjectiveReviewStatus.Draft : review.Status,
+                Status = objective.PendingCancellationId != null
+                    ? ObjectiveReviewStatus.CancellationPending
+                : review == null ? ObjectiveReviewStatus.Draft
+                : review.Status,
             }
         ).ToArrayAsync(cancellationToken);
         var matches = rows.Select(x => new
@@ -61,6 +64,7 @@ internal sealed partial class ObjectiveReviews
                         x.Row.Status
                         is ObjectiveReviewStatus.AgreementPending
                             or ObjectiveReviewStatus.ClaimPending
+                            or ObjectiveReviewStatus.CancellationPending
                     ),
                 false,
                 x.Row.Objective.RoadmapId
@@ -184,6 +188,7 @@ internal sealed partial class ObjectiveReviews
                     cancellationToken
                 );
                 review.EnsureVersion(request.ExpectedVersion);
+                objective.RequireNoCancellation();
                 ValidateExplanation(request.Explanation);
                 if (
                     review.Status != ObjectiveReviewStatus.AgreementPending
@@ -244,6 +249,7 @@ internal sealed partial class ObjectiveReviews
                     cancellationToken
                 );
                 review.EnsureVersion(request.ExpectedVersion);
+                objective.RequireNoCancellation();
                 ValidateExplanation(request.Explanation);
                 if (
                     review.Status != ObjectiveReviewStatus.ClaimPending

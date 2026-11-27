@@ -18,6 +18,7 @@ internal enum EmployeeInboxAction
     CompleteOnboardingActivity = 7,
     CompleteOffboardingActivity = 8,
     AnswerExpertRequest = 9,
+    ReviewObjectiveCancellation = 10,
 }
 
 internal sealed record LeaveInboxSummary(DateOnly StartOn, DateOnly? EndOn);
@@ -151,6 +152,8 @@ internal static class EmployeeInbox
                 GrowthInboxAction.ReviewAgreement => EmployeeInboxAction.ReviewAgreement,
                 GrowthInboxAction.ReviewClaim => EmployeeInboxAction.ReviewClaim,
                 GrowthInboxAction.ReviseClaim => EmployeeInboxAction.ReviseClaim,
+                GrowthInboxAction.ReviewObjectiveCancellation =>
+                    EmployeeInboxAction.ReviewObjectiveCancellation,
                 GrowthInboxAction.AssessPerformance => EmployeeInboxAction.AssessPerformance,
                 _ => throw new ArgumentOutOfRangeException(nameof(item)),
             },

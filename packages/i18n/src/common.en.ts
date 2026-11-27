@@ -30,6 +30,8 @@ export default {
   'permission.personnel.probation.decide': 'Decide assigned employee probation outcomes',
   'permission.personnel.probation.extend': 'Extend assigned employee probation cases',
   'permission.personnel.probation.cancel': 'Cancel assigned employee probation cases',
+  'permission.growth.review.confirm-historical-baseline':
+    'Confirm assigned historical skill baselines',
   'permission.growth.review.prepare': 'Prepare assigned employee performance reviews',
   'permission.growth.review.contribute': 'Contribute to assigned performance reviews',
   'permission.growth.review.consolidate': 'Consolidate assigned performance reviews',

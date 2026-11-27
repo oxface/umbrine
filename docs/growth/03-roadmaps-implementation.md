@@ -198,8 +198,16 @@ Earlier findings remain historical after scope changes.
 Acceptance gives the objective an explicit Accepted state and freezes its content. It does
 not change provisional starting levels, create a formal review or update Personnel levels.
 Self-completion remains separately labeled and creates no human finding. Agreed work cannot
-be unilaterally cancelled through the self-tracking endpoint; joint cancellation awaits
-its separate initiation/confirmation policy and implementation.
+be unilaterally cancelled through the self-tracking endpoint.
+
+An employee can request cancellation of previously agreed work while its roadmap is active.
+The objective keeps the current request ID. Request and decision records keep the reason,
+actor and timestamp in the append-only review history. The current agreement and claim remain
+intact while cancellation is pending and other decisions pause. The assigned assessor acts on
+the observed request and assessment and assignment versions. Reassignment gives an eligible
+replacement the same request. Confirmation closes the objective and removes its pending Inbox work.
+Decline or withdrawal removes the cancellation task and resumes the same prior review. A jointly
+cancelled objective cannot be reopened through self-tracking.
 
 Evidence uses the existing supplied text and optional HTTP/HTTPS references. Umbrine never
 fetches those URLs or claims their content has been inspected. A finding identifies evidence

@@ -1,5 +1,6 @@
 import { useAccount } from '@umbrine/auth';
 import {
+  ObjectiveCancellation,
   ObjectiveReturnNotice,
   OwnAssessment,
   ReviewDecision,
@@ -39,18 +40,28 @@ function ReviewTask({ organizationSlug, item, onResolved, refreshInbox }: Props)
 
   return (
     <QueryContent state={workspaceQuery} loading={t(($) => $.loadingTask)}>
-      {({ objective, review }) => (
-        <ReviewDecision
-          focused
-          organizationSlug={organizationSlug}
-          userId={user.id}
-          objectiveSlug={item.objectiveSlug}
-          objective={objective}
-          review={review}
-          onDecided={onResolved}
-          reload={reload}
-        />
-      )}
+      {({ objective, review }) =>
+        item.action === 'ReviewObjectiveCancellation' ? (
+          <ObjectiveCancellation
+            organizationSlug={organizationSlug}
+            objective={objective}
+            review={review}
+            scope="reviewer"
+            onSaved={onResolved}
+          />
+        ) : (
+          <ReviewDecision
+            focused
+            organizationSlug={organizationSlug}
+            userId={user.id}
+            objectiveSlug={item.objectiveSlug}
+            objective={objective}
+            review={review}
+            onDecided={onResolved}
+            reload={reload}
+          />
+        )
+      }
     </QueryContent>
   );
 }

@@ -39,7 +39,11 @@ export default {
     'The previous result cannot be reused for this assessment. Check the rubric revision and source.',
 
   'growth.planning.selection-invalid': 'Select valid proposal items or published requirements.',
-  'growth.planning.target-invalid': 'Choose an editable roadmap or skill draft.',
+  'growth.planning.target-invalid': 'Choose an eligible roadmap, skill or job profile draft.',
+  'growth.profile.proposal-invalid': 'The proposal needs valid published skills and levels.',
+  'growth.skill-tags.no-options': 'There are no unused tags to suggest for this skill.',
+  'growth.skill-tags.proposal-invalid':
+    'Review the current tag catalogue and request fresh suggestions.',
   'growth.planning.instruction-required': 'Describe what you want the assistant to prepare.',
 
   'growth.assistance.turn-limit': 'Start a fresh conversation to continue.',
@@ -94,7 +98,7 @@ export default {
 
   'growth.roadmap.title-invalid': 'Use a roadmap title of at most 200 characters.',
   'growth.roadmap.pending-reviews':
-    'Resolve pending objective agreement and completion reviews before closing this roadmap.',
+    'Resolve pending objective agreement, completion and cancellation reviews before closing this roadmap.',
 
   'growth.review.assessor-not-ready':
     'Assign at least one independent assessor with an active linked account and objective approval permission.',
@@ -105,11 +109,13 @@ export default {
   'growth.review.claim-invalid': 'Check the completion description and selected progress entries.',
   'growth.review.claim-incomplete':
     'Describe the completed work and check the selected saved progress before submitting.',
+  'growth.review.cancellation-pending':
+    'Resolve the cancellation request before continuing this objective.',
   'growth.review.explanation-required': 'Enter an assessment explanation.',
   'growth.review.findings-invalid':
     'Check the findings, their exact requirements and supporting evidence.',
   'growth.review.joint-cancellation-required':
-    'Agreed objectives require joint cancellation. That operation is not available yet.',
+    'Request cancellation from the objective’s Assessment tab so an assigned assessor can confirm it.',
   'growth.mentoring.kind-invalid': 'Choose Mentor or Reader.',
   'growth.mentoring.participant-unavailable': 'Choose another active, linked organization member.',
   'growth.mentoring.reassign-required':
@@ -120,6 +126,9 @@ export default {
     'Add a title, source document name and original source text before recording the transcription.',
   'growth.assessment.correction-reason-required':
     'Enter a reason for correcting the historical transcription.',
+  'growth.baseline.dated-rating-required':
+    'Share a rated skill from a recorded assessment with an assessment date.',
+  'growth.baseline.published-rubric-required': 'Choose a valid published skill and level.',
   'growth.assessment.source-duplicate':
     'This source document is already retained for this person. Open the existing record to make a correction.',
 

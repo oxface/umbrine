@@ -7,7 +7,7 @@ export const Route = createFileRoute(
   '/_authenticated/organizations/$organizationSlug/assessment-history/$assessmentSlug',
 )({
   validateSearch: (search: Record<string, unknown>): { tab?: AssessmentTab; skill?: string } => ({
-    tab: ['overview', 'skills', 'conclusions', 'history'].includes(String(search.tab))
+    tab: ['overview', 'skills', 'conclusions', 'baseline', 'history'].includes(String(search.tab))
       ? (search.tab as AssessmentTab)
       : undefined,
     skill: typeof search.skill === 'string' ? search.skill : undefined,

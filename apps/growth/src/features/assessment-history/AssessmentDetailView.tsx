@@ -13,8 +13,9 @@ import { assessmentApi, type Assessment } from './api';
 import { AssessmentContent } from './AssessmentContent';
 import { AssessmentActions } from './AssessmentActions';
 import { AssessmentChanges } from './AssessmentChanges';
+import { HistoricalBaselineRequests } from './HistoricalBaselineRequests';
 import { useAssessmentEditor } from './useAssessmentEditor';
-export type AssessmentTab = 'overview' | 'skills' | 'conclusions' | 'history';
+export type AssessmentTab = 'overview' | 'skills' | 'conclusions' | 'baseline' | 'history';
 export function AssessmentDetailView({
   organizationSlug,
   assessmentSlug,
@@ -96,17 +97,19 @@ function AssessmentEditor({
         />
       </div>
       <p className="text-sm">{t(($) => $.sourceBoundary)}</p>
-      <EditorStatus
-        dirty={editor.dirty}
-        pending={editor.pending}
-        saveError={editor.save.error}
-        error={editor.error}
-        retry={editor.retry}
-        reload={() => {
-          editor.action.reset();
-          editor.reload.mutate();
-        }}
-      />
+      {(editor.editable || editor.pending || editor.error) && (
+        <EditorStatus
+          dirty={editor.dirty}
+          pending={editor.pending}
+          saveError={editor.save.error}
+          error={editor.error}
+          retry={editor.retry}
+          reload={() => {
+            editor.action.reset();
+            editor.reload.mutate();
+          }}
+        />
+      )}
       <div className="flex flex-wrap gap-2">
         <Badge variant="outline">{t(($) => $[editor.record.state])}</Badge>
         <Badge variant="secondary">
@@ -167,6 +170,19 @@ function AssessmentEditor({
                 comparisons={editor.record.comparisons}
                 editable={editor.editable && !editor.reload.isPending && !editor.action.isPending}
                 onChange={(content) => editor.form.setFieldValue('content', content)}
+              />
+            ),
+          },
+          {
+            value: 'baseline',
+            label: t(($) => $.baselineTab),
+            content: (
+              <HistoricalBaselineRequests
+                organizationSlug={organizationSlug}
+                assessment={editor.record}
+                disabled={
+                  editor.pending || editor.dirty || editor.action.isPending || !!editor.error
+                }
               />
             ),
           },

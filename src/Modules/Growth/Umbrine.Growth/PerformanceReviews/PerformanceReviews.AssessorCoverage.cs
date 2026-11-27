@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Umbrine.Access.Contracts;
+using Umbrine.Growth.AssessorCapabilities;
 using Umbrine.Growth.Contracts;
 
 namespace Umbrine.Growth.PerformanceReviews;
@@ -42,8 +43,8 @@ internal sealed partial class PerformanceReviews
             .Where(x =>
                 x.PersonId != row.PersonId
                 && (
-                    x.SkillIds.Any(skillId => scopeIds.Contains(skillId))
-                    || x.TagIds.Any(tagId => tagIds.Contains(tagId))
+                    x.Skills.Any(selection => scopeIds.Contains(selection.SkillId))
+                    || x.TaggedAreas.Any(selection => tagIds.Contains(selection.TagId))
                 )
             )
             .ToArrayAsync(cancellationToken);
@@ -80,8 +81,10 @@ internal sealed partial class PerformanceReviews
                 .Where(skill =>
                     activeSkillIds.Contains(skill.SkillId)
                     && (
-                        declaration.SkillIds.Contains(skill.SkillId)
-                        || tags[skill.SkillId].Intersect(declaration.TagIds).Any()
+                        declaration.Skills.Any(selection => selection.SkillId == skill.SkillId)
+                        || tags[skill.SkillId]
+                            .Intersect(declaration.TaggedAreas.Select(selection => selection.TagId))
+                            .Any()
                     )
                 )
                 .Select(skill => skill.SkillSlug)
@@ -92,8 +95,9 @@ internal sealed partial class PerformanceReviews
                         new(member.UserId, member.DisplayName),
                         covered,
                         declaration
-                            .Evidence.Select(choice => choice.Summary)
-                            .Where(summary => covered.Contains(summary.SkillSlug))
+                            .Evidence.Where(evidence => covered.Contains(evidence.SkillSlug))
+                            .OrderBy(evidence => evidence.Position)
+                            .Select(evidence => evidence.ToSummary())
                             .ToArray()
                     )
                 );

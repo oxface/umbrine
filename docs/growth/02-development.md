@@ -16,6 +16,11 @@ Each tag has a stable identity, a name and at most one optional group. Groups ar
 
 Maintainers can rename, regroup or delete tags. Deletion removes the current tag assignments from skills, while retaining earlier classification history and published skill/profile requirements. It does not remove skills, alter proficiency or change a review's retained scope. Affected skills receive new versions so existing editors must reconsider stale classification changes.
 
+In the skill editor, framework maintainers can request suggestions from the organization’s existing
+tag catalogue. They review the explanation for each match and select the tags to add. Applying adds
+those classifications immediately and retains current tags and the skill’s rubric. Maintainers can
+also edit tags directly.
+
 Tag filters help prepare target profiles and review scope. Publication or review initiation retains explicit skill selections and rubric revisions; later tag changes do not silently alter those requirements.
 
 A linked person with **Manage own Growth roadmap** can maintain their own declarations in
@@ -61,9 +66,9 @@ Shared roadmap records include saved notes, adopted assistant output and submitt
 
 ### Starting from previous assessments
 
-People can manually record previous skill ratings, assessment dates, sources and explicit mappings to the relevant skill/rubric revisions. Self-reported values support planning immediately but remain provisional. An authorized person can confirm an externally sourced starting baseline without replaying a historical PPR. By default, people cannot formally confirm their own skill levels or their own starting baseline; other responsibilities may be combined when the actor has each required assignment and permission.
+Employees can record earlier skill ratings, dates and sources in **Previous assessments** and use them as provisional inputs for planning. From a dated, recorded assessment the employee can share one rated skill and its evidence for independent confirmation. The rest of the assessment stays private. In **Baseline confirmations**, the employee’s currently assigned HR reviewer needs the **Confirm assigned historical skill baselines** permission and selects the specific published skill revision and level supported by the source. An employee cannot confirm their own baseline.
 
-A previous full-level rating establishes only what its source confirms. Do not fabricate individual rubric-point findings or evidence that the prior assessment never recorded. Preserve unknown detail and external provenance separately from native Umbrine review actions. Growth owns the confirmed source assessment; Personnel presents the resulting recognized levels under its [confirmation rules](../personnel/02-people-and-relationships.md#confirmed-skill-levels). Exact baseline-confirmation permissions and contracts remain focused design.
+A previous full-level rating establishes only what its source confirms. Do not fabricate individual rubric-point findings or evidence that the prior assessment never recorded. Preserve unknown detail and external provenance separately from native Umbrine review actions. Growth retains the decision, original source rating and supporting skill evidence. Personnel presents the resulting level under its [confirmation rules](../personnel/02-people-and-relationships.md#confirmed-skill-levels). An unconfirmed share expires when its source is opened for correction. A confirmation already made retains the shared snapshot and its attribution.
 
 ## Mentoring and approver assignments
 
@@ -178,9 +183,14 @@ Retain the exact submitted descriptions, supplied evidence versions and requirem
 
 ## Objective cancellation
 
-The employee and an assigned assessor can agree to cancel an agreed, unfinished objective that is no longer relevant. Record the reason and preserve its prior work, evidence, partial assessments and history.
+The employee requests cancellation of an unfinished objective that was previously agreed and
+gives a reason. Any currently assigned assessor with objective approval permission can confirm it
+or keep the objective open with a decision note. The employee can withdraw the request. While it
+is pending, changes to the objective and other review decisions pause. Declining or withdrawing
+restores the same prior agreement or completion work.
 
-End the objective's pending inbox actions and reminders under the [shared personal-work rules](../platform/02-personal-work.md#notifications-and-reminders). Cancellation ends the objective without recording completion; returning a claim instead keeps it open for further work. Retained judgments keep their original assessed scope and attribution under the [assessment reuse rules](#assessment-reuse).
+Confirmation records both actors and the original request reason. It preserves prior work,
+evidence, partial assessments and history. End the objective's pending inbox actions and reminders under the [shared personal-work rules](../platform/02-personal-work.md#notifications-and-reminders). Cancellation ends the objective without recording completion; returning a claim instead keeps it open for further work. Retained judgments keep their original assessed scope and attribution under the [assessment reuse rules](#assessment-reuse).
 
 ## Inbox handoffs
 
@@ -190,6 +200,7 @@ Use the [shared personal-work conventions](../platform/02-personal-work.md) for 
 | --- | --- |
 | Employee requests agreement on an objective | An assigned eligible assessor reviews the planned work and evidence expectations. |
 | Employee submits a completion claim | An assigned eligible assessor reviews the submitted claim. |
+| Employee requests cancellation | An assigned eligible assessor reviews the cancellation request. |
 | Objective approver returns a claim | The employee follows up on the returned work and prepares resubmission. |
 
 Notify the recipient through the agreed in-app and email channels. Saving or autosaving a draft does not trigger these handoffs. Growth owns the underlying work and current-state checks; inbox presentation does not grant authorization or complete the action. Detailed presentation, delivery preferences and reminder timing remain focused design under the shared conventions.
@@ -216,12 +227,10 @@ Checks remain author-private unless their report and analyzed saved material are
 
 ## Open questions
 
-Independent historical-baseline confirmation authority,
-joint cancellation initiation/confirmation, reopening accepted work and deliberate carry-forward
-against changed requirements remain design work. Detailed notification/reminder timing, preferences
-and the cross-module Employee inbox remain with [personal work](../platform/02-personal-work.md).
-Target-profile/tag authoring assistance, technology profiles and project/time integration retain their
-[scope boundaries](02-first-use-scope.md).
+Reopening accepted work and deliberate carry-forward against changed requirements remain design
+work. Detailed notification and reminder timing and preferences remain with
+[personal work](../platform/02-personal-work.md). Technology profiles and project/time integration
+retain their [scope boundaries](02-first-use-scope.md).
 
 Current framework, mentor/reader, coordinator and roadmap-assessor permissions and source/version
 checks are recorded in the implementation guides. Formal review eligibility, returns and source

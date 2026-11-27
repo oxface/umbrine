@@ -17,7 +17,11 @@ export function useObjectiveReviewTask(
     enabled: !lost,
     meta: { errorDisplay: 'inline' },
   });
-  const expectedStatus = item.action === 'ReviewAgreement' ? 'AgreementPending' : 'ClaimPending';
+  const expectedStatus = {
+    ReviewAgreement: 'AgreementPending',
+    ReviewClaim: 'ClaimPending',
+    ReviewObjectiveCancellation: 'CancellationPending',
+  } as const;
   const workspace = query.isFetchedAfterMount ? query.data : undefined;
   const unavailable =
     lost ||
@@ -25,7 +29,8 @@ export function useObjectiveReviewTask(
       workspace &&
       (!workspace.review.canDecide ||
         workspace.review.isRoadmapClosed ||
-        workspace.review.status !== expectedStatus)
+        item.action === 'ReviseClaim' ||
+        workspace.review.status !== expectedStatus[item.action])
     );
 
   useEffect(() => {

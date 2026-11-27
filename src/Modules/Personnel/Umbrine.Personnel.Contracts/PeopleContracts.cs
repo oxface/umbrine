@@ -15,6 +15,13 @@ public static class PersonnelPermissions
     public const string ManageAffiliations = "personnel.people.manage-affiliations";
 }
 
+public sealed record PersonHistoricalSkillBaseline(
+    string SourceName,
+    DateOnly AssessedOn,
+    string OriginalRating,
+    string ConfirmedBy
+);
+
 public sealed record PersonSkillLevel(
     string SkillSlug,
     string SkillName,
@@ -23,7 +30,8 @@ public sealed record PersonSkillLevel(
     string? LevelLabel,
     bool IsWithdrawn,
     DateTimeOffset ConfirmedAt,
-    Guid ReviewId
+    Guid? ReviewId,
+    PersonHistoricalSkillBaseline? HistoricalBaseline = null
 );
 
 public sealed record PersonProfile(string DisplayName, string? ContactEmail);

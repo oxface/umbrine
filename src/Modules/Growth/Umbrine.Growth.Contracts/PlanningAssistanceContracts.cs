@@ -8,21 +8,38 @@ public enum GrowthDraftKind
     Baseline = 1,
     Objectives = 2,
     Skill = 3,
+    JobProfile = 4,
+    SkillTags = 5,
 }
 
-public sealed record GrowthDraftTarget(GrowthDraftKind Kind, Guid? RoadmapId, string? SkillSlug);
+public sealed record GrowthDraftTarget(
+    GrowthDraftKind Kind,
+    Guid? RoadmapId,
+    string? SkillSlug,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        string? ProfileSlug = null
+);
 
 public sealed record GrowthBaselineProposal(
     RoadmapBaseline Content,
     IReadOnlyList<string> SourceKeys
 );
 
+public sealed record SuggestedSkillTag(Guid Id, string Name, string Group, string Reason);
+
 public sealed record GrowthPlanningProposal(
     IReadOnlyList<GrowthBaselineProposal> Baselines,
     IReadOnlyList<RoadmapObjectiveDraft> Objectives,
     SkillDraft? Skill,
     IReadOnlyList<string> Questions
-);
+)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public TargetProfileDraft? Profile { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<SuggestedSkillTag>? Tags { get; init; }
+}
 
 public sealed record GrowthDraftMessage(
     Guid Id,
@@ -61,13 +78,14 @@ public sealed record ApplyGrowthDraft(
 public sealed record GrowthDraftApplication(
     RoadmapDetail? Roadmap,
     SkillDetail? Skill,
-    IReadOnlyList<RoadmapObjectiveDetail> Objectives
+    IReadOnlyList<RoadmapObjectiveDetail> Objectives,
+    TargetProfileDetail? Profile = null
 );
 
-/// <summary>Author-private planning and skill authoring through the shared native reviewed-draft graph.</summary>
+/// <summary>Author-private planning and framework assistance through the shared native reviewed-draft graph.</summary>
 /// <remarks>Every operation rechecks own-person or framework-maintenance authority. Published sources are pinned;
 /// explicit selective adoption uses the ordinary business write cores atomically with the native decision.
-/// Proposals cannot confirm proficiency, publish skills, request agreement or submit work.</remarks>
+/// Proposals cannot confirm proficiency, publish framework definitions, request agreement or submit work.</remarks>
 public interface IGrowthPlanningAssistance
 {
     /// <summary>Checks target admission and inference/organization allowance configuration.</summary>
@@ -95,7 +113,7 @@ public interface IGrowthPlanningAssistance
         CancellationToken cancellationToken
     );
 
-    /// <summary>Applies selected proposal rows, or the skill draft, after source/version validation. Makes no provider call.</summary>
+    /// <summary>Applies selected proposal rows or an entire framework draft after source/version validation. Makes no provider call.</summary>
     Task<GrowthDraftApplication> ApplyAsync(
         Guid id,
         ApplyGrowthDraft request,

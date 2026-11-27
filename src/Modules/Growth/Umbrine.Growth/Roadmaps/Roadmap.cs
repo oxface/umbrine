@@ -92,6 +92,7 @@ internal sealed class RoadmapObjective
     public DateTimeOffset? CompletedAt { get; private set; }
     public string CompletionDescription { get; private set; } = "";
     public string CancellationReason { get; private set; } = "";
+    public Guid? PendingCancellationId { get; private set; }
 
     internal static RoadmapObjective Create(Roadmap roadmap, DateTimeOffset now) =>
         new()
@@ -119,6 +120,7 @@ internal sealed class RoadmapObjective
     internal void Start(long expectedVersion)
     {
         EnsureVersion(expectedVersion);
+        RequireNoCancellation();
         if (State != RoadmapObjectiveState.Planned)
             throw new GrowthConflictException();
         State = RoadmapObjectiveState.InProgress;
@@ -145,6 +147,7 @@ internal sealed class RoadmapObjective
     internal void Reopen(long expectedVersion)
     {
         EnsureVersion(expectedVersion);
+        RequireNoCancellation();
         if (State is not (RoadmapObjectiveState.SelfCompleted or RoadmapObjectiveState.Cancelled))
             throw new GrowthConflictException();
         State = RoadmapObjectiveState.InProgress;
@@ -158,15 +161,59 @@ internal sealed class RoadmapObjective
     {
         EnsureVersion(request.ExpectedVersion);
         RequireUnfinished();
-        if (string.IsNullOrWhiteSpace(request.Reason) || request.Reason.Length > 16000)
-            throw new GrowthValidationException("growth.objective.reason-required");
-        State = RoadmapObjectiveState.Cancelled;
-        CancellationReason = request.Reason;
+        ValidateCancellationReason(request.Reason);
+        MarkCancelled(request.Reason);
         Version++;
+    }
+
+    internal void RequestCancellation(Guid id, string reason, long expectedVersion)
+    {
+        EnsureVersion(expectedVersion);
+        RequireNoCancellation();
+        if (State is RoadmapObjectiveState.Accepted or RoadmapObjectiveState.Cancelled)
+            throw new GrowthConflictException();
+
+        ValidateCancellationReason(reason);
+        PendingCancellationId = id;
+        Version++;
+    }
+
+    internal void ResolveCancellation(Guid id)
+    {
+        if (PendingCancellationId != id)
+            throw new GrowthConflictException();
+
+        PendingCancellationId = null;
+        Version++;
+    }
+
+    internal void ConfirmCancellation(Guid id, string reason)
+    {
+        ResolveCancellation(id);
+        MarkCancelled(reason);
+    }
+
+    internal void RequireNoCancellation()
+    {
+        if (PendingCancellationId is not null)
+            throw new GrowthValidationException("growth.review.cancellation-pending");
+    }
+
+    private static void ValidateCancellationReason(string reason)
+    {
+        if (string.IsNullOrWhiteSpace(reason) || reason.Length > 16000)
+            throw new GrowthValidationException("growth.objective.reason-required");
+    }
+
+    private void MarkCancelled(string reason)
+    {
+        State = RoadmapObjectiveState.Cancelled;
+        CancellationReason = reason;
     }
 
     internal void Accept(string description, DateTimeOffset now)
     {
+        RequireNoCancellation();
         if (State is RoadmapObjectiveState.Accepted or RoadmapObjectiveState.Cancelled)
             throw new GrowthConflictException();
         State = RoadmapObjectiveState.Accepted;
@@ -177,6 +224,7 @@ internal sealed class RoadmapObjective
 
     private void RequireUnfinished()
     {
+        RequireNoCancellation();
         if (State is not (RoadmapObjectiveState.Planned or RoadmapObjectiveState.InProgress))
             throw new GrowthConflictException();
     }

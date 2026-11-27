@@ -13,6 +13,8 @@ public enum ObjectiveReviewStatus
     ClaimPending = 5,
     ClaimReturned = 6,
     Accepted = 7,
+    Cancelled = 8,
+    CancellationPending = 9,
 }
 
 [JsonConverter(typeof(JsonStringEnumConverter<ObjectiveFindingOutcome>))]
@@ -99,7 +101,10 @@ public sealed record ObjectiveReviewDetail(
     IReadOnlyList<ObjectiveClaimSubmission> Submissions,
     IReadOnlyList<ObjectiveClaimDecision> Decisions,
     bool IsRoadmapClosed,
-    bool CanDecide
+    bool CanDecide,
+    bool CanRequestCancellation,
+    IReadOnlyList<ObjectiveCancellationRequest> CancellationRequests,
+    IReadOnlyList<ObjectiveCancellationDecision> CancellationDecisions
 );
 
 public sealed record ObjectiveReviewWorkspace(
@@ -163,6 +168,20 @@ public interface IMyObjectiveReviews
         RequestObjectiveAgreement request,
         CancellationToken cancellationToken
     );
+
+    /// <summary>Requests cancellation of previously agreed work and pauses its current review.</summary>
+    Task<ObjectiveReviewDetail> RequestCancellationAsync(
+        string objectiveSlug,
+        RequestObjectiveCancellation request,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Withdraws the employee's pending cancellation and resumes the prior review.</summary>
+    Task<ObjectiveReviewDetail> WithdrawCancellationAsync(
+        string objectiveSlug,
+        WithdrawObjectiveCancellation request,
+        CancellationToken cancellationToken
+    );
     Task<ObjectiveReviewDetail> SaveClaimDraftAsync(
         string objectiveSlug,
         SaveObjectiveClaimDraft request,
@@ -197,6 +216,13 @@ public interface IAssignedObjectiveReviews
     Task<ObjectiveReviewDetail> DecideClaimAsync(
         string objectiveSlug,
         DecideObjectiveClaim request,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Records an assigned assessor's decision on the exact pending cancellation.</summary>
+    Task<ObjectiveReviewDetail> DecideCancellationAsync(
+        string objectiveSlug,
+        DecideObjectiveCancellation request,
         CancellationToken cancellationToken
     );
     Task<SkillRevision> SkillAsync(

@@ -1,5 +1,6 @@
 export * from './api';
 export { EditorStatus } from './EditorStatus';
+export { ObjectiveCancellation } from './ObjectiveCancellation';
 export { ObjectiveReturnNotice } from './ObjectiveReturnNotice';
 export { OwnAssessment } from './OwnAssessment';
 export { ProgressEvidence } from './ProgressEvidence';

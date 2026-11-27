@@ -67,6 +67,12 @@ const destinations = [
     icon: ListChecksIcon,
     to: '/organizations/$organizationSlug/assessor-capabilities',
   },
+  {
+    id: 'baseline-confirmations',
+    label: 'baselineConfirmations',
+    icon: ListChecksIcon,
+    to: '/organizations/$organizationSlug/baseline-confirmations',
+  },
   { id: 'tags', label: 'tags', icon: TagsIcon, to: '/organizations/$organizationSlug/tags' },
 ] as const;
 
@@ -81,9 +87,10 @@ export function GrowthNavigation({ organizationSlug }: { organizationSlug: strin
     meta: { errorDisplay: 'inline' },
   });
   const available = destinations.filter(
-    (destination) =>
-      destination.id !== 'assessor-capabilities' ||
-      permissions.data?.includes('growth.roadmap.manage-own'),
+    ({ id }) =>
+      (id !== 'assessor-capabilities' || permissions.data?.includes('growth.roadmap.manage-own')) &&
+      (id !== 'baseline-confirmations' ||
+        permissions.data?.includes('growth.review.confirm-historical-baseline')),
   );
   return (
     <PortalNavigationMenu

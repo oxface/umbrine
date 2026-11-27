@@ -142,13 +142,19 @@ export default {
 
   'skillLevels.title': 'Confirmed skills',
   'skillLevels.description':
-    'Explicit full-skill outcomes from approved performance reviews. Historical starting ratings and roadmap completion do not establish current standing.',
+    'Recognized levels from approved performance reviews and independently confirmed historical baselines.',
   'skillLevels.loading': 'Loading confirmed skills…',
-  'skillLevels.empty': 'No approved skill-level decisions yet.',
+  'skillLevels.empty': 'No confirmed skill levels yet.',
   'skillLevels.skill': 'Skill',
   'skillLevels.level': 'Current level',
   'skillLevels.withdrawn': 'No current confirmed level',
-  'skillLevels.date': 'Approved on',
+  'skillLevels.date': 'Confirmed on',
+  'skillLevels.source': 'Source',
+  'skillLevels.nativeSource': 'Approved performance review',
+  'skillLevels.baselineSource': 'Historical baseline',
+  'skillLevels.baselineDate': 'Assessed {{date}}',
+  'skillLevels.originalRating': 'Original rating {{rating}}',
+  'skillLevels.baselineReviewer': 'Confirmed by {{name}}',
 
   'applicationShell.hiring': 'Hiring',
   'personView.profileApplied': 'Profile applied',

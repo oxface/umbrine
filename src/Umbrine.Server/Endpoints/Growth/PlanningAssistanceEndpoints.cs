@@ -15,9 +15,14 @@ internal static class PlanningAssistanceEndpoints
                     GrowthDraftKind kind,
                     Guid? roadmapId,
                     string? skillSlug,
+                    string? profileSlug,
                     IGrowthPlanningAssistance service,
                     CancellationToken cancellationToken
-                ) => service.StatusAsync(new(kind, roadmapId, skillSlug), cancellationToken)
+                ) =>
+                    service.StatusAsync(
+                        new(kind, roadmapId, skillSlug, profileSlug),
+                        cancellationToken
+                    )
             )
             .WithName("GetGrowthPlanningAssistanceStatus");
         group
@@ -28,9 +33,14 @@ internal static class PlanningAssistanceEndpoints
                     GrowthDraftKind kind,
                     Guid? roadmapId,
                     string? skillSlug,
+                    string? profileSlug,
                     IGrowthPlanningAssistance service,
                     CancellationToken cancellationToken
-                ) => service.LatestAsync(new(kind, roadmapId, skillSlug), cancellationToken)
+                ) =>
+                    service.LatestAsync(
+                        new(kind, roadmapId, skillSlug, profileSlug),
+                        cancellationToken
+                    )
             )
             .WithName("GetLatestGrowthPlanningAssistance");
         var writes = group.MapGroup("").AddEndpointFilter<ValidateAntiforgery>();

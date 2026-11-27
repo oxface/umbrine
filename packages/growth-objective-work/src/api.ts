@@ -42,6 +42,33 @@ export const reviewApi = {
     objectiveSlug: string,
     body: Schema['RequestObjectiveAgreement'],
   ) => client.POST(`${own}/agreement`, { params: subject(organizationSlug, objectiveSlug), body }),
+  requestCancellation: (
+    organizationSlug: string,
+    objectiveSlug: string,
+    body: Schema['RequestObjectiveCancellation'],
+  ) =>
+    client.POST(`${own}/cancellation`, {
+      params: subject(organizationSlug, objectiveSlug),
+      body,
+    }),
+  withdrawCancellation: (
+    organizationSlug: string,
+    objectiveSlug: string,
+    body: Schema['WithdrawObjectiveCancellation'],
+  ) =>
+    client.POST(`${own}/cancellation/withdraw`, {
+      params: subject(organizationSlug, objectiveSlug),
+      body,
+    }),
+  decideCancellation: (
+    organizationSlug: string,
+    objectiveSlug: string,
+    body: Schema['DecideObjectiveCancellation'],
+  ) =>
+    client.POST(`${assigned}/{objectiveSlug}/cancellation-decision`, {
+      params: subject(organizationSlug, objectiveSlug),
+      body,
+    }),
   saveDraft: (
     organizationSlug: string,
     objectiveSlug: string,

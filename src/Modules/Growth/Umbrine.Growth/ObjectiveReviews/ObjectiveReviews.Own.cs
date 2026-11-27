@@ -18,6 +18,7 @@ internal sealed partial class ObjectiveReviews
             async (objective, existing) =>
             {
                 await RequireOwnerAsync(objective, cancellationToken);
+                objective.RequireNoCancellation();
                 var review =
                     existing
                     ?? new ObjectiveReview
@@ -140,6 +141,7 @@ internal sealed partial class ObjectiveReviews
             async (objective, existing) =>
             {
                 await RequireOwnerAsync(objective, cancellationToken);
+                objective.RequireNoCancellation();
                 var review = RequireReview(existing);
                 review.EnsureVersion(request.ExpectedVersion);
                 objective.EnsureVersion(request.ExpectedObjectiveVersion);

@@ -39,6 +39,16 @@ public static class GrowthRegistration
         );
         services.AddSingleton(new BusinessPermissionDefinition(GrowthPermissions.ManageOwnRoadmap));
         services.AddSingleton(
+            new BusinessPermissionDefinition(HistoricalBaselinePermissions.Confirm)
+        );
+        services.AddScoped<HistoricalBaselines>();
+        services.AddScoped<IMyHistoricalBaselines>(sp =>
+            sp.GetRequiredService<HistoricalBaselines>()
+        );
+        services.AddScoped<IHistoricalBaselineReviews>(sp =>
+            sp.GetRequiredService<HistoricalBaselines>()
+        );
+        services.AddSingleton(
             new BusinessPermissionDefinition(GrowthPermissions.CoordinateMentoring)
         );
         services.AddSingleton(
@@ -134,7 +144,10 @@ public static class GrowthRegistration
         services.AddScoped<Skills>();
         services.AddScoped<ISkills>(provider => provider.GetRequiredService<Skills>());
         services.AddScoped<ISkillTags, SkillTags>();
-        services.AddScoped<ITargetProfiles, TargetProfiles>();
+        services.AddScoped<TargetProfiles>();
+        services.AddScoped<ITargetProfiles>(provider =>
+            provider.GetRequiredService<TargetProfiles>()
+        );
         return services;
     }
 }

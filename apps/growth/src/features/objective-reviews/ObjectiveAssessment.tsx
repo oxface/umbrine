@@ -6,7 +6,11 @@ import { Button } from '@umbrine/ui/components/button';
 import { QueryContent } from '@umbrine/ui/components/query-content';
 import type { Objective } from '../roadmap/api';
 import { reviewApi, reviewKey, type ReviewScope } from './api';
-import { OwnAssessment, ReviewDecision } from '@umbrine/growth-objective-work';
+import {
+  ObjectiveCancellation,
+  OwnAssessment,
+  ReviewDecision,
+} from '@umbrine/growth-objective-work';
 import { ObjectiveAssistant } from '../objective-assistance/ObjectiveAssistant';
 import { SkillReference } from '../roadmap/SkillMapping';
 import { ReviewHistory, AgreementSnapshot } from './ReviewHistory';
@@ -77,24 +81,29 @@ export function ObjectiveAssessment({
           (item) => item.id === review.currentAgreementId,
         );
         const pending = review.status === 'AgreementPending' || review.status === 'ClaimPending';
+        const showReviewStatus =
+          review.status !== 'CancellationPending' && review.status !== 'Cancelled';
         return (
           <div className="space-y-5">
             {review.isRoadmapClosed && (
               <p className="text-sm text-muted-foreground">{roadmapText(($) => $.closedHelp)}</p>
             )}
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <Badge
-                variant={
-                  review.status === 'ClaimReturned' || review.status === 'AgreementReturned'
-                    ? 'destructive'
-                    : 'secondary'
-                }
-              >
-                {t(($) => $[review.status])}
-              </Badge>
+              {showReviewStatus && (
+                <Badge
+                  variant={
+                    review.status === 'ClaimReturned' || review.status === 'AgreementReturned'
+                      ? 'destructive'
+                      : 'secondary'
+                  }
+                >
+                  {t(($) => $[review.status])}
+                </Badge>
+              )}
               <Button
                 variant="outline"
                 size="sm"
+                className="ml-auto"
                 disabled={query.isFetching}
                 onClick={() => void refresh()}
               >
@@ -112,6 +121,14 @@ export function ObjectiveAssessment({
                 <p className="text-destructive">{t(($) => $.notReady)}</p>
               )}
             </div>
+            <ObjectiveCancellation
+              organizationSlug={organizationSlug}
+              objective={objective}
+              review={review}
+              scope={scope.kind === 'own' ? 'own' : review.canDecide ? 'reviewer' : 'read'}
+              disabled={disabled || query.isFetching}
+              onSaved={refresh}
+            />
             {agreement && !(review.canDecide && pending) && (
               <details className="rounded-lg border border-border p-4">
                 <summary className="cursor-pointer font-medium">{t(($) => $.agreement)}</summary>
@@ -125,7 +142,7 @@ export function ObjectiveAssessment({
                 </div>
               </details>
             )}
-            {scope.kind === 'own' && (
+            {scope.kind === 'own' && review.status !== 'CancellationPending' && (
               <OwnAssessment
                 organizationSlug={organizationSlug}
                 userId={userId}

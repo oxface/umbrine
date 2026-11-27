@@ -178,7 +178,33 @@ function SkillRecord({
           {
             value: 'definition',
             label: t(($) => $.editor),
-            content: <SkillDefinition editor={editor} maintain={maintain} />,
+            content: (
+              <SkillDefinition
+                editor={editor}
+                maintain={maintain}
+                tagAssistance={
+                  maintain &&
+                  !record.isArchived && (
+                    <PlanningAssistant
+                      organizationSlug={organizationSlug}
+                      userId={userId}
+                      target={{ kind: 'SkillTags', roadmapId: null, skillSlug: record.slug }}
+                      version={record.version}
+                      selectedRequirements={[]}
+                      disabled={
+                        editor.dirty ||
+                        editor.pending ||
+                        !!editor.error ||
+                        !editor.tags.data?.some((tag) => !editor.selectedTags.includes(tag.id))
+                      }
+                      onApplied={async (result) => {
+                        if (result.skill) await editor.acknowledgeSavedRecord(result.skill);
+                      }}
+                    />
+                  )
+                }
+              />
+            ),
           },
           {
             value: 'history',

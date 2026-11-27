@@ -47,3 +47,13 @@ See [Coverage](/growth/coverage) for the difference between written evidence and
 Linked rubric requirements appear as assessment rows. Choose an outcome, enter an observation and use **Evidence** to select supporting material. Add a custom finding only for work outside the linked rubric. Existing retained findings remain attributable and can be reused. Returning work requires an explanation; the employee sees that explanation beside the returned status without opening history.
 
 **My reviews** opens a full objective review page. Inside a roadmap, objectives and their child evidence can still open as contextual panels.
+
+## Cancel agreed work {#cancellation}
+
+On the objective's **Assessment** tab, choose **Request cancellation** and enter a reason.
+An assigned assessor can open **Review objective cancellation** in the Employee Inbox or use
+**My reviews** in Growth. The assessor can **Confirm cancellation** or **Keep objective open**
+with a decision note. While the request is pending, objective changes and other review decisions
+pause. Declining or withdrawing the request returns the objective to its previous workflow.
+
+A confirmed cancellation retains the earlier agreement, submitted evidence and assessment history.
