@@ -197,7 +197,9 @@ test('team and requested assignments remain reportable through independent proje
     await page.screenshot({ path: testInfo.outputPath('coordinator-assignment-request.png') });
     await decision.getByRole('button', { name: 'Add assignment', exact: true }).click();
     await expect(decision).toBeHidden();
-    await page.getByRole('tab', { name: 'Request history', exact: true }).click();
+    const requestHistory = page.getByRole('tab', { name: 'Request history', exact: true });
+    await expectScreen(page, `${projectsArea}/assignment-requests`, requestHistory);
+    await requestHistory.click();
     await expect(
       page
         .getByRole('table', { name: 'Request history', exact: true })

@@ -46,7 +46,17 @@ function TimeReportingPage() {
       key={organizationSlug}
       organizationSlug={organizationSlug}
       requestedMonth={month}
-      initialSection={section}
+      section={section}
+      onSectionChange={(next) =>
+        void navigate({
+          search: {
+            month,
+            section: next === 'assignment-requests' || next === 'overtime' ? next : undefined,
+            day: next === 'overtime' ? day : undefined,
+          },
+          resetScroll: false,
+        })
+      }
       requestedDay={day}
       onMonthChange={(next) =>
         void navigate({ search: { month: next, section }, resetScroll: false })
