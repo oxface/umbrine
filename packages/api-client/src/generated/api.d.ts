@@ -14013,6 +14013,8 @@ export interface components {
       weekly: null | components['schemas']['WeeklyReportingDeadline'];
       monthEnd: null | components['schemas']['MonthEndReportingDeadline'];
       overrides?: null | components['schemas']['ReportingDeadlineOverride'][];
+      /** Format: int32 */
+      reminderLeadHours?: null | number | string;
     };
     /** @enum {unknown} */
     ReportingDeadlineStatus: 'Due' | 'Overdue' | 'Complete' | 'CompletedLate' | null;
@@ -15484,6 +15486,8 @@ export interface components {
       portal: components['schemas']['WorkflowNoticePortal'];
       path: string;
       title: null | string;
+      /** Format: date-time */
+      dueAt?: null | string;
     };
     WorkflowNoticeKey: {
       kind: string;

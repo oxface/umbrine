@@ -73,7 +73,7 @@ public sealed partial class TimeReportingTests
                     [],
                     [new(AbsenceReportingCategory.Sickness, project.Id, article.Id)],
                     0,
-                    new(new(DayOfWeek.Wednesday, new(12, 0)), null)
+                    new(new(DayOfWeek.Wednesday, new(12, 0)), null, ReminderLeadHours: 1)
                 ),
                 Token
             )
@@ -102,6 +102,19 @@ public sealed partial class TimeReportingTests
             (await employee.GetFromJsonAsync<TimeReportingMonth>(octoberPath, Token))!.Entries
         );
 
+        var reminder = Assert.Single(
+            await ReportingNoticesAsync(employee, organization.Slug),
+            item => item.DueAt == cutoff
+        );
+        Assert.Equal("time.weekly-deadline", reminder.Key.Kind);
+        Assert.Equal(cutoff.AddHours(-1), reminder.ActivityAt);
+        Assert.Equal("/time-reporting?month=2026-10-01", reminder.Path);
+        clock.Now = cutoff.AddHours(-2);
+        Assert.DoesNotContain(
+            await ReportingNoticesAsync(employee, organization.Slug),
+            item => item.DueAt == cutoff
+        );
+
         clock.Now = cutoff;
         var projected = Assert.Single(
             (await employee.GetFromJsonAsync<TimeReportingMonth>(octoberPath, Token))!.Entries
@@ -115,6 +128,11 @@ public sealed partial class TimeReportingTests
         )!.Coverage;
         Assert.Equal(32, onTime.AcceptedAbsenceHours);
         Assert.Equal(ReportingDeadlineStatus.Complete, onTime.DeadlineStatus);
+
+        Assert.DoesNotContain(
+            await ReportingNoticesAsync(employee, organization.Slug),
+            item => item.DueAt == cutoff
+        );
 
         clock.Now = cutoff.AddDays(3);
         await absences.CorrectSicknessAsync(
@@ -525,6 +543,12 @@ public sealed partial class TimeReportingTests
         var closing = await ReadAsync<ReportingMonthClosing>(
             await employeeClient.PostAsJsonAsync(closePath, new CloseReportingMonth(true), Token)
         );
+        var closureNotice = Assert.Single(
+            await ReportingNoticesAsync(employeeClient, organization.Slug),
+            item => item.Key.Kind == "time.month-closed"
+        );
+        Assert.Equal($"/time-reporting?month={month:yyyy-MM-dd}", closureNotice.Path);
+
         Assert.Equal(owner.Id, closing.ClosedByUserId);
         Assert.Equal(openCoverage.UnreportedHours, closing.ProvisionalLeaveHours);
         var finalReport = await ReadAsync<TimeReportingMonth>(

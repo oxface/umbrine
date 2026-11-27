@@ -8,7 +8,8 @@ internal static class ReportingDeadlineSchedule
     internal static void Validate(ReportingDeadlines? deadlines)
     {
         if (
-            deadlines?.Weekly is { } weekly
+            deadlines?.ReminderLeadHours is < 0 or > 168
+            || deadlines?.Weekly is { } weekly
                 && (
                     !Enum.IsDefined(weekly.Day)
                     || !Enum.IsDefined(weekly.Rollover)

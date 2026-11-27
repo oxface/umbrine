@@ -18,6 +18,7 @@ export function deadlineFields(rules: Rules | null | undefined) {
     offset < 0 ? 'after' : offset > 0 || !rules?.monthEnd ? 'before' : 'end';
 
   return {
+    reminderLeadHours: String(rules?.reminderLeadHours ?? 24),
     weeklyDay: rules?.weekly ? String(rules.weekly.day) : '',
     weeklyTime: rules?.weekly?.localTime.slice(0, 5) ?? '12:00',
     weeklyFollowing: rules?.weekly?.followingWeek ?? false,
@@ -44,6 +45,8 @@ const offsetPattern = /^(?:[0-9]|1[0-9]|2[0-7])$/;
 
 export function deadlineRules(fields: ReportingDeadlineFields): Rules | undefined {
   if (
+    !/^\d{1,3}$/.test(fields.reminderLeadHours) ||
+    Number(fields.reminderLeadHours) > 168 ||
     (fields.weeklyDay && !timePattern.test(fields.weeklyTime)) ||
     (fields.monthEndEnabled &&
       (!timePattern.test(fields.monthEndTime) ||
@@ -93,5 +96,6 @@ export function deadlineRules(fields: ReportingDeadlineFields): Rules | undefine
         }
       : null,
     overrides,
+    reminderLeadHours: Number(fields.reminderLeadHours),
   };
 }
