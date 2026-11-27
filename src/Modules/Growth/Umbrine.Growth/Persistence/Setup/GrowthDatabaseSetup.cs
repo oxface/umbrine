@@ -44,6 +44,8 @@ public static class GrowthDatabaseSetup
             GRANT SELECT, INSERT, UPDATE ON growth.review_recurrence_settings, growth.first_review_targets,
                 growth.review_cadence_choices, growth.review_meeting_plans TO umbrine_customer;
             GRANT SELECT, INSERT, UPDATE ON growth.performance_review_requests TO umbrine_customer;
+            GRANT SELECT, INSERT ON growth.review_preparation_receipts TO umbrine_customer;
+            GRANT UPDATE ("ReadAt", "EmailedAt", "EmailLeaseId", "EmailLeaseUntil") ON growth.review_preparation_receipts TO umbrine_customer;
             GRANT SELECT, INSERT, UPDATE ON growth.performance_reviews, growth.review_participants, growth.review_draft_conversations TO umbrine_customer;
             GRANT SELECT, INSERT, UPDATE, DELETE ON growth.review_stages, growth.review_scope,
                 growth.review_draft_findings, growth.review_consolidated_findings TO umbrine_customer;

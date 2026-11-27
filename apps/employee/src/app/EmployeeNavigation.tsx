@@ -1,5 +1,6 @@
 import { Link, useLocation } from '@tanstack/react-router';
 import {
+  BellIcon,
   BookOpenIcon,
   CalendarOffIcon,
   ClockIcon,
@@ -13,6 +14,11 @@ import { useTranslation } from '@umbrine/i18n';
 
 const destinations = [
   { id: 'inbox', icon: InboxIcon, to: '/organizations/$organizationSlug/inbox' },
+  {
+    id: 'notifications',
+    icon: BellIcon,
+    to: '/organizations/$organizationSlug/notifications',
+  },
   { id: 'opportunities', icon: SparklesIcon, to: '/organizations/$organizationSlug/opportunities' },
   {
     id: 'technology-experience',
@@ -50,6 +56,7 @@ export function EmployeeNavigation({ organizationSlug }: { organizationSlug: str
   const { pathname } = useLocation();
   const labels = {
     inbox: t(($) => $.inbox),
+    notifications: t(($) => $.notifications),
     opportunities: projects(($) => $.employeeOpportunities),
     'technology-experience': t(($) => $['technology.title']),
     'performance-reviews': reviews(($) => $.title),

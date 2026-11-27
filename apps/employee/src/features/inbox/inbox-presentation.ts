@@ -2,15 +2,6 @@ import { useLocale, useTranslation } from '@umbrine/i18n';
 import { formatAbsenceDates } from '../leave/leave-presentation';
 import type { InboxItem } from './inbox-item';
 
-const growthOrigin = (import.meta.env.VITE_GROWTH_ORIGIN as string | undefined)?.replace(
-  /\/+$/,
-  '',
-);
-
-export function growthOrganizationPath(organizationSlug: string) {
-  return `${growthOrigin ?? ''}/organizations/${encodeURIComponent(organizationSlug)}`;
-}
-
 export function useInboxTaskLabels() {
   const { t } = useTranslation('employee');
   const locale = useLocale();

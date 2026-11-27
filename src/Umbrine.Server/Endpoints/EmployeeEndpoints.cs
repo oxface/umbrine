@@ -10,6 +10,7 @@ internal static class EmployeeEndpoints
     internal static void Map(RouteGroupBuilder organization)
     {
         EmployeeTechnologyEndpoints.Map(organization);
+        EmployeeNotificationEndpoints.Map(organization);
         organization
             .MapGet(
                 "/employee/inbox",

@@ -9,7 +9,9 @@ internal static class Mail
     internal static void Configure(
         IDistributedApplicationBuilder builder,
         IResourceBuilder<ProjectResource> worker,
-        IResourceBuilder<ViteAppResource> portal,
+        IResourceBuilder<ProjectResource> server,
+        IResourceBuilder<ViteAppResource> organizationPortal,
+        IResourceBuilder<ViteAppResource> growthPortal,
         AppHostProfile profile
     )
     {
@@ -17,15 +19,31 @@ internal static class Mail
             .AddMailPit("mail", httpPort: profile.MailHttpPort, smtpPort: profile.MailSmtpPort)
             .WithImageTag("v1.27.4");
         var smtp = mail.GetEndpoint("smtp");
-        worker
+        ConfigureSmtp(worker, smtp, "invitations@umbrine.local")
+            .WithEnvironment(
+                "Email__PublicOrigin",
+                organizationPortal.GetEndpoint("http", KnownNetworkIdentifiers.LocalhostNetwork)
+            )
+            .WaitFor(mail);
+
+        ConfigureSmtp(server, smtp, "notifications@umbrine.local")
+            .WithEnvironment("ReviewReminderEmail__Enabled", "true")
+            .WithEnvironment(
+                "ReviewReminderEmail__GrowthOrigin",
+                growthPortal.GetEndpoint("http", KnownNetworkIdentifiers.LocalhostNetwork)
+            );
+        if (profile == AppHostProfile.EndToEnd)
+            server.WithEnvironment("ReviewReminderEmail__ScanInterval", "00:00:02");
+    }
+
+    private static IResourceBuilder<ProjectResource> ConfigureSmtp(
+        IResourceBuilder<ProjectResource> service,
+        EndpointReference smtp,
+        string from
+    ) =>
+        service
             .WithEnvironment("Email__SmtpHost", smtp.Property(EndpointProperty.Host))
             .WithEnvironment("Email__SmtpPort", smtp.Property(EndpointProperty.Port))
             .WithEnvironment("Email__RequireStartTls", "false")
-            .WithEnvironment("Email__FromAddress", "invitations@umbrine.local")
-            .WithEnvironment(
-                "Email__PublicOrigin",
-                portal.GetEndpoint("http", KnownNetworkIdentifiers.LocalhostNetwork)
-            )
-            .WaitFor(mail);
-    }
+            .WithEnvironment("Email__FromAddress", from);
 }

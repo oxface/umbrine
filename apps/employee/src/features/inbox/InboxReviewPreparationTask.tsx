@@ -2,7 +2,7 @@ import { useLocale, useTranslation } from '@umbrine/i18n';
 import { Badge } from '@umbrine/ui/components/badge';
 import { buttonVariants } from '@umbrine/ui/components/button';
 import type { ReviewPreparationInboxItem } from './inbox-item';
-import { growthOrganizationPath } from './inbox-presentation';
+import { reviewScheduleLink } from '@/app/growth-links';
 
 export function InboxReviewPreparationTask({
   organizationSlug,
@@ -17,8 +17,7 @@ export function InboxReviewPreparationTask({
   const target = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(
     new Date(targetOn),
   );
-  const search = new URLSearchParams({ section: 'schedule', person: personSlug });
-  const href = `${growthOrganizationPath(organizationSlug)}/performance-reviews?${search}`;
+  const href = reviewScheduleLink(organizationSlug, personSlug);
 
   return (
     <div className="grid justify-items-start gap-4">

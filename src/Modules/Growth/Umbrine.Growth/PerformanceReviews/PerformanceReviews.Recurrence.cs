@@ -176,6 +176,15 @@ internal sealed partial class PerformanceReviews
         CancellationToken cancellationToken
     )
     {
+        var (_, rows) = await CurrentPreparationRemindersAsync(cancellationToken);
+        return rows;
+    }
+
+    internal async Task<(
+        Guid UserId,
+        IReadOnlyList<GrowthInboxItem> Items
+    )> CurrentPreparationRemindersAsync(CancellationToken cancellationToken)
+    {
         var (user, _) = await ActorAsync(cancellationToken);
         if (
             !await permissions.IsAllowedAsync(
@@ -183,14 +192,14 @@ internal sealed partial class PerformanceReviews
                 cancellationToken
             )
         )
-            return [];
+            return (user, []);
 
         var settings = await ReadRecurrenceSettingsAsync(cancellationToken);
         if (!settings.Enabled && !settings.CareerLevels.Any(x => x.Enabled))
-            return [];
+            return (user, []);
 
         var schedule = await AssignedScheduleAsync(user, settings, cancellationToken);
-        return schedule
+        var items = schedule
             .Where(x =>
                 x.Status
                     is PerformanceReviewScheduleStatus.PreparationDue
@@ -210,6 +219,7 @@ internal sealed partial class PerformanceReviews
                 )
             ))
             .ToArray();
+        return (user, items);
     }
 
     private async Task<IReadOnlyList<PerformanceReviewScheduleEntry>> AssignedScheduleAsync(

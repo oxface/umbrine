@@ -80,6 +80,32 @@ internal static class Authentication
                             ]);
                         return Task.CompletedTask;
                     };
+                    options.Events.OnTicketReceived = async context =>
+                    {
+                        var services = context.HttpContext.RequestServices;
+                        var policy = services.GetRequiredService<InvitationRecipientPolicy>();
+                        var identity = context.Principal is { } principal
+                            ? ApplicationActorResolver.ReadIdentity(principal, policy)
+                            : null;
+                        if (identity is null)
+                            return;
+
+                        var cancellationToken = context.HttpContext.RequestAborted;
+                        var user = await services
+                            .GetRequiredService<IAccountDirectory>()
+                            .FindOrRegisterAsync(
+                                identity.Identity,
+                                identity.Name,
+                                cancellationToken
+                            );
+                        await services
+                            .GetRequiredService<INotificationAudience>()
+                            .RecordVerifiedEmailAsync(
+                                user.Id,
+                                identity.VerifiedEmail,
+                                cancellationToken
+                            );
+                    };
                     options.MapInboundClaims = false;
                     options.ClaimActions.Remove("iss");
                     options.TokenValidationParameters.NameClaimType = "name";

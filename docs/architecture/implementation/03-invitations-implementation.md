@@ -41,7 +41,7 @@ by the present slice.
 
 Before sending, the module checks the invitation's identity and organization and suppresses revoked, accepted or expired invitations. An already in-flight message can still arrive after a change; acceptance always rechecks current business state. Dispatch completion can therefore mean either SMTP acceptance or deliberate suppression. No delivery-status UI or completed-message pruning job is selected yet.
 
-The shared `Umbrine.Hosting` adapter uses MailKit, with required STARTTLS by default, optional SMTP credentials and a ten-second attempt timeout. Local Aspire explicitly selects plaintext SMTP to its isolated Mailpit inbox. Links use the validated HTTPS `Email:PublicOrigin`, never an incoming Host header. SMTP settings belong to the worker; the server needs protection and enqueue access only. Exceptions/logs omit credentials, recipient and usable tokens.
+The shared `Umbrine.Hosting` adapter uses MailKit, with required STARTTLS by default, optional SMTP credentials and a ten-second attempt timeout. Local Aspire explicitly selects plaintext SMTP to its isolated Mailpit inbox. Links use the validated HTTPS `Email:PublicOrigin`, never an incoming Host header. Invitation SMTP settings belong to the worker. The server uses its own managed SMTP configuration when review preparation emails are enabled. Exceptions/logs omit credentials, recipient and usable tokens.
 
 Delivery is at least once. SMTP acceptance followed by uncertain outbox completion can produce a duplicate email; retries retain the same MIME Message-ID as a correlation aid, not an exactly-once guarantee. The acceptance action is independently replay-safe. Revoke/recreate replaces a lost link; the system never silently creates a second invitation because email is delayed.
 
@@ -63,7 +63,7 @@ Organization presents email invitation administration, queue confirmation and th
 
 ## Local identity policy
 
-Local/E2E Keycloak registration collects the profile and password without email verification. Keycloak has no SMTP configuration or Mailpit dependency. Mailpit receives application invitations only. The host explicitly trusts a single email from its configured local issuer in Development, retains exact recipient matching and binds explicit acceptance to the immutable account. It does not merge accounts or link Personnel by email.
+Local/E2E Keycloak registration collects the profile and password without email verification. Keycloak has no SMTP configuration or Mailpit dependency. Mailpit receives application invitations and review preparation reminders. The host explicitly trusts a single email from its configured local issuer in Development, retains exact recipient matching and binds explicit acceptance to the immutable account. It does not merge accounts or link Personnel by email.
 
 [Orchestration setup](../../../orchestration/README.md#local-email-and-existing-realms) owns ports and the settings update for a previously persisted realm. Production retains the verified-proof requirement; Entra External ID/federated claim mapping and provider rehearsal remain deferred, with no production local-trust bypass.
 

@@ -8,12 +8,14 @@ import {
   employeeOrigin,
   growthOrigin,
   hiringOrigin,
+  mailOrigin,
   organizationOrigin,
   personnelOrigin,
 } from '../environment';
 import { expect, newAppContext, test, type APIResponse, type BrowserContext } from '../fixtures';
 import { expectNoHorizontalOverflow } from '../layout';
-import { expectAddress, expectSaved, expectScreen } from '../readiness';
+import { readMail } from '../mail';
+import { expectAddress, expectSaved, expectScreen, openPopup } from '../readiness';
 
 const execute = promisify(execFile);
 type Schema = components['schemas'];
@@ -28,6 +30,7 @@ test('Assigned HR sets a first review target and prepares it from the Inbox remi
 }, info) => {
   test.setTimeout(180000);
   const directory = browserFixtureDirectory('review-recurrence');
+  const organizationName = `Review schedule ${Date.now().toString(36)}`;
   const contexts: BrowserContext[] = [];
   try {
     await execute('node', ['eng/browser-review/setup.mjs'], {
@@ -35,7 +38,7 @@ test('Assigned HR sets a first review target and prepares it from the Inbox remi
         ...process.env,
         UMBRINE_REVIEW_OUTPUT_DIRECTORY: directory,
         UMBRINE_REVIEW_FIXTURE_PORTAL: 'growth',
-        UMBRINE_REVIEW_ORGANIZATION_NAME: `Review schedule ${Date.now().toString(36)}`,
+        UMBRINE_REVIEW_ORGANIZATION_NAME: organizationName,
         UMBRINE_REVIEW_ORGANIZATION_ORIGIN: organizationOrigin,
         UMBRINE_REVIEW_PERSONNEL_ORIGIN: personnelOrigin,
         UMBRINE_REVIEW_HIRING_ORIGIN: hiringOrigin,
@@ -168,7 +171,75 @@ test('Assigned HR sets a first review target and prepares it from the Inbox remi
       employeePage.getByRole('button', { name: /Prepare performance review/ }),
     ).toHaveCount(0);
 
+    const notificationsUrl = employeeOrigin + org + '/notifications';
+    await employeePage.goto(notificationsUrl);
+    const employeeEmpty = employeePage.getByText('You have no active notifications.', {
+      exact: true,
+    });
+    await expectScreen(employeePage, notificationsUrl, employeeEmpty);
+    await expectNoHorizontalOverflow(employeePage);
+    const employeeSession = await body<{ csrfToken: string }>(
+      await employee.request.get(employeeOrigin + '/api/session'),
+    );
+    const notificationsApi = `${api}/employee/notifications/review-preparation`;
+    const acknowledgement = { personId: person.id, targetOn };
+    expect(
+      (
+        await employee.request.put(notificationsApi + '/read', {
+          headers: { 'X-CSRF-TOKEN': employeeSession.csrfToken },
+          data: acknowledgement,
+        })
+      ).status(),
+    ).toBe(404);
+
+    const targetUrl =
+      growthUrl + '?' + new URLSearchParams({ section: 'schedule', person: employeeSlug });
     const hrInbox = await hr.newPage();
+    await hrInbox.goto(inboxUrl);
+    await expectScreen(
+      hrInbox,
+      inboxUrl,
+      hrInbox.getByRole('heading', { name: 'Inbox', exact: true }),
+    );
+    await openPopup(
+      hrInbox.getByRole('button', { name: 'Open navigation', exact: true, includeHidden: true }),
+      hrInbox.getByRole('dialog'),
+    );
+    await hrInbox.getByRole('link', { name: 'Notifications', exact: true }).click();
+    const notification = hrInbox.getByRole('listitem').filter({ hasText: employeeName });
+    await expectScreen(hrInbox, notificationsUrl, notification);
+    await expect(notification.getByText('Unread', { exact: true })).toBeVisible();
+    const notificationLink = notification.getByRole('link', {
+      name: 'Open review schedule',
+      exact: true,
+    });
+    await expect(notificationLink).toHaveAttribute('href', targetUrl);
+    await expectNoHorizontalOverflow(hrInbox);
+    await hrInbox.screenshot({ path: info.outputPath('review-preparation-notification.png') });
+    await hrInbox.setViewportSize({ width: 390, height: 844 });
+    await expectNoHorizontalOverflow(hrInbox);
+    await hrInbox.screenshot({ path: info.outputPath('review-preparation-mobile.png') });
+    await hrInbox.setViewportSize({ width: 1440, height: 1000 });
+
+    const subject = 'Performance review preparation due';
+    const message = await readMail(
+      hrInbox,
+      'review-reader@example.test',
+      /^Performance review preparation due$/,
+    );
+    expect(message.Text).toContain(organizationName);
+    expect(message.Text).toContain(targetUrl);
+    const mailbox = await hr.newPage();
+    await mailbox.goto(mailOrigin);
+    await mailbox.getByText(subject, { exact: true }).click();
+    await expect(mailbox.getByText(organizationName, { exact: false }).first()).toBeVisible();
+    await mailbox.screenshot({ path: info.outputPath('review-preparation-email.png') });
+
+    await notification.getByRole('button', { name: 'Mark as read', exact: true }).click();
+    await expect(notification.getByText('Read', { exact: true })).toBeVisible();
+    await hrInbox.reload();
+    await expectScreen(hrInbox, notificationsUrl, notification.getByText('Read', { exact: true }));
+    await hrInbox.screenshot({ path: info.outputPath('review-preparation-read.png') });
     await hrInbox.goto(inboxUrl);
     const reminder = hrInbox.getByRole('button', {
       name: /Prepare performance review.*Review Alex Mentor/,
@@ -178,10 +249,11 @@ test('Assigned HR sets a first review target and prepares it from the Inbox remi
     const scheduleLink = hrInbox.getByRole('link', { name: 'Open review schedule', exact: true });
     await expect(scheduleLink).toBeVisible();
     await hrInbox.screenshot({ path: info.outputPath('hr-inbox-reminder.png') });
-    await scheduleLink.click();
+    await expect(scheduleLink).toHaveAttribute('href', targetUrl);
+    await hrInbox.goto(notificationsUrl);
+    await expectScreen(hrInbox, notificationsUrl, notificationLink);
+    await notificationLink.click();
 
-    const targetUrl =
-      growthUrl + '?' + new URLSearchParams({ section: 'schedule', person: employeeSlug });
     const handoff = hrInbox.getByRole('dialog', { name: employeeName, exact: true });
     await expectAddress(hrInbox, targetUrl);
     await expect(handoff).toBeVisible();
@@ -210,6 +282,13 @@ test('Assigned HR sets a first review target and prepares it from the Inbox remi
       hrInbox.getByRole('region', { name: 'Pending work' }).getByRole('status'),
     ).toBeVisible();
     await expect(reminder).toHaveCount(0);
+
+    await hrInbox.goto(notificationsUrl);
+    await expectScreen(
+      hrInbox,
+      notificationsUrl,
+      hrInbox.getByText('You have no active notifications.', { exact: true }),
+    );
   } finally {
     await Promise.all(contexts.map((context) => context.close()));
     await rm(directory, { recursive: true, force: true });

@@ -65,6 +65,7 @@ internal sealed class AccountRow
 {
     public Guid Id { get; init; }
     public required string DisplayName { get; init; }
+    public string? VerifiedNotificationEmail { get; set; }
 }
 
 internal sealed class ExternalIdentityRow

@@ -15,6 +15,7 @@ using Umbrine.Server.Endpoints.Projects;
 using Umbrine.Server.Endpoints.TimeReporting;
 using Umbrine.Server.Http;
 using Umbrine.Server.Inference;
+using Umbrine.Server.Notifications;
 using Umbrine.Server.Testing;
 using Umbrine.ServiceDefaults;
 
@@ -50,7 +51,10 @@ builder.Services.AddExceptionHandler<RequestExceptionHandler>();
 builder.AddCustomerInference(customerConnection);
 
 if (!generatingOpenApi)
+{
     builder.AddNpgsqlDataSource("Customer");
+    ReviewReminderEmailOptions.Configure(builder);
+}
 
 Authentication.AddIdentity(builder, generatingOpenApi);
 
