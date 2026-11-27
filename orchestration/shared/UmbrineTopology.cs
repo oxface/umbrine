@@ -119,6 +119,8 @@ public static class UmbrineTopology
             growthPortal,
             personnelPortal,
             employeePortal,
+            projectsPortal,
+            hiringPortal,
             profile
         );
         Identity.Configure(

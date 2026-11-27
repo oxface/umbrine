@@ -7,6 +7,8 @@ internal sealed class ReviewReminderEmailOptions
     public string GrowthOrigin { get; set; } = "";
     public string EmployeeOrigin { get; set; } = "";
     public string PersonnelOrigin { get; set; } = "";
+    public string ProjectsOrigin { get; set; } = "";
+    public string HiringOrigin { get; set; } = "";
     public TimeSpan ScanInterval { get; set; } = TimeSpan.FromMinutes(5);
 
     internal static void Configure(WebApplicationBuilder builder)
@@ -33,6 +35,14 @@ internal sealed class ReviewReminderEmailOptions
             .Validate(
                 value => value.ScanInterval >= TimeSpan.FromSeconds(1),
                 "ReviewReminderEmail:ScanInterval must be at least one second."
+            )
+            .Validate(
+                value => EmailRegistration.IsHttpsOrigin(value.ProjectsOrigin),
+                "Configure ReviewReminderEmail:ProjectsOrigin as the HTTPS Projects portal origin."
+            )
+            .Validate(
+                value => EmailRegistration.IsHttpsOrigin(value.HiringOrigin),
+                "Configure ReviewReminderEmail:HiringOrigin as the HTTPS Hiring portal origin."
             )
             .ValidateOnStart();
         builder.Services.AddHostedService<ReviewReminderEmail>();

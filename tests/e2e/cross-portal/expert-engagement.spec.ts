@@ -3,6 +3,7 @@ import { employeeOrigin, organizationOrigin, projectsOrigin } from '../environme
 import { expect, newAppContext, test, type APIResponse, type Page } from '../fixtures';
 import { register } from '../identity';
 import { expectNoHorizontalOverflow } from '../layout';
+import { readMail } from '../mail';
 import { createOrganization } from '../organizations';
 import { chooseOption, expectScreen, openPopup } from '../readiness';
 
@@ -609,7 +610,28 @@ test('a coordinator finds a confirmed expert, receives an Inbox acceptance and a
     await expect(invitations.getByRole('button', { name: /Assign Riley/ })).toHaveCount(0);
 
     const inboxUrl = `${employeeOrigin}/organizations/${organizationSlug}/inbox`;
+    const notificationsUrl = `${employeeOrigin}/organizations/${organizationSlug}/notifications`;
     await expert.setViewportSize({ width: 390, height: 844 });
+    await expert.goto(notificationsUrl);
+    const openInvitation = expert.getByRole('link', { name: 'Open expert invitation' });
+    await expectScreen(expert, notificationsUrl, openInvitation);
+    const invitationHref = await openInvitation.getAttribute('href');
+    expect(invitationHref).toMatch(/\/inbox\?expert=[a-f0-9-]{36}$/);
+    const mail = await readMail(expert, email, /^Expert invitation received$/, invitationHref!);
+    expect(mail.Text).not.toContain(title);
+    await expectNoHorizontalOverflow(expert);
+    await expert.screenshot({
+      path: testInfo.outputPath('expert-invitation-notification.png'),
+      fullPage: true,
+      animations: 'disabled',
+    });
+    await openInvitation.click();
+    await expectScreen(
+      expert,
+      new URL(invitationHref!, employeeOrigin).href,
+      expert.getByRole('button', { name: 'Accept request', exact: true }),
+    );
+    await expect(expert.getByText(description, { exact: true })).toBeVisible();
     await expert.goto(inboxUrl);
     const task = expert.getByRole('button', {
       name: /Respond to expert request.*Kubernetes pre-sales discovery/,
@@ -632,6 +654,24 @@ test('a coordinator finds a confirmed expert, receives an Inbox acceptance and a
     });
     await workspace.getByRole('button', { name: 'Accept request', exact: true }).click();
     await expect(task).toHaveCount(0);
+    await expert.goto(notificationsUrl);
+    await expect(openInvitation).toHaveCount(0);
+    await coordinator.goto(notificationsUrl);
+    const responseLink = coordinator.getByRole('link', { name: 'Open expert request' });
+    await expectScreen(coordinator, notificationsUrl, responseLink);
+    await expect(responseLink).toHaveAttribute('href', detail);
+    const responseMail = await readMail(
+      coordinator,
+      `expert-requester-${stamp}@example.test`,
+      /^Expert invitation accepted$/,
+      detail,
+    );
+    expect(responseMail.Text).not.toContain(title);
+    await coordinator.screenshot({
+      path: testInfo.outputPath('expert-response-notification.png'),
+      fullPage: true,
+      animations: 'disabled',
+    });
 
     const project = await body<Schema['Project']>(
       await coordinator.request.post(`${api}/projects`, {
@@ -645,7 +685,7 @@ test('a coordinator finds a confirmed expert, receives an Inbox acceptance and a
         data: { name: 'Discovery' },
       }),
     );
-    await coordinator.reload();
+    await responseLink.click();
     const assign = invitations.getByRole('button', {
       name: 'Assign Riley Chen to a project',
       exact: true,

@@ -89,6 +89,19 @@ internal sealed partial class ReviewReminderEmail(
 
         var audience = services.GetRequiredService<INotificationAudience>();
         var sender = services.GetRequiredService<ManagedEmailSender>();
+        var workflow = services.GetRequiredService<WorkflowNotices>();
+        await DeliverSourceAsync(
+            () =>
+                workflow.DeliverAsync(
+                    sender,
+                    options.Value,
+                    organization,
+                    recipientId,
+                    audience,
+                    cancellationToken
+                ),
+            cancellationToken
+        );
         var growth = services.GetRequiredService<IGrowthNotificationEmailDelivery>();
         var leave = services.GetRequiredService<ILeaveNotificationEmailDelivery>();
         var probation = services.GetRequiredService<IProbationNotificationEmailDelivery>();
@@ -307,7 +320,7 @@ internal sealed partial class ReviewReminderEmail(
 
     [LoggerMessage(
         Level = LogLevel.Warning,
-        Message = "Growth notification scan failed ({FailureType}). Retrying at the next scan."
+        Message = "Workflow notification scan failed ({FailureType}). Retrying at the next scan."
     )]
     private static partial void ScanFailed(ILogger logger, string failureType);
 }

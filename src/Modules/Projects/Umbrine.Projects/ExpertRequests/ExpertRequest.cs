@@ -181,10 +181,14 @@ internal sealed class ExpertRequest
         invitations.SingleOrDefault(invitation => invitation.Id == id)
         ?? throw new ProjectNotFoundException();
 
-    internal void Answer(ExpertInvitation invitation, ExpertInvitationDecision decision)
+    internal void Answer(
+        ExpertInvitation invitation,
+        ExpertInvitationDecision decision,
+        DateTimeOffset respondedAt
+    )
     {
         EnsureOpen();
-        invitation.Answer(decision);
+        invitation.Answer(decision, respondedAt);
         Version++;
     }
 

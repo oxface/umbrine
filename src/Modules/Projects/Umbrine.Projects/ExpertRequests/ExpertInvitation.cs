@@ -13,6 +13,7 @@ internal sealed class ExpertInvitation
     internal Guid UserId { get; private set; }
     internal string DisplayName { get; private set; } = null!;
     internal ExpertInvitationStatus Status { get; private set; }
+    internal DateTimeOffset? RespondedAt { get; private set; }
     internal Guid? AssignmentId { get; private set; }
 
     internal static ExpertInvitation Send(
@@ -33,7 +34,7 @@ internal sealed class ExpertInvitation
             Status = ExpertInvitationStatus.Pending,
         };
 
-    internal void Answer(ExpertInvitationDecision decision)
+    internal void Answer(ExpertInvitationDecision decision, DateTimeOffset? respondedAt = null)
     {
         if (Status != ExpertInvitationStatus.Pending)
             throw new ExpertRequestConflictException();
@@ -44,6 +45,7 @@ internal sealed class ExpertInvitation
             ExpertInvitationDecision.Decline => ExpertInvitationStatus.Declined,
             _ => throw new ProjectValidationException("projects.experts.decision-invalid"),
         };
+        RespondedAt = respondedAt;
     }
 
     internal void LinkAssignment(Guid assignmentId)

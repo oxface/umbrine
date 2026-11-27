@@ -14,6 +14,8 @@ internal static class Mail
         IResourceBuilder<ViteAppResource> growthPortal,
         IResourceBuilder<ViteAppResource> personnelPortal,
         IResourceBuilder<ViteAppResource> employeePortal,
+        IResourceBuilder<ViteAppResource> projectsPortal,
+        IResourceBuilder<ViteAppResource> hiringPortal,
         AppHostProfile profile
     )
     {
@@ -41,6 +43,14 @@ internal static class Mail
             .WithEnvironment(
                 "ReviewReminderEmail__EmployeeOrigin",
                 employeePortal.GetEndpoint("http", KnownNetworkIdentifiers.LocalhostNetwork)
+            )
+            .WithEnvironment(
+                "ReviewReminderEmail__ProjectsOrigin",
+                projectsPortal.GetEndpoint("http", KnownNetworkIdentifiers.LocalhostNetwork)
+            )
+            .WithEnvironment(
+                "ReviewReminderEmail__HiringOrigin",
+                hiringPortal.GetEndpoint("http", KnownNetworkIdentifiers.LocalhostNetwork)
             );
         if (profile == AppHostProfile.EndToEnd)
             server.WithEnvironment("ReviewReminderEmail__ScanInterval", "00:00:02");
