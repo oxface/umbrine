@@ -6,6 +6,7 @@ using Gloaming.Persistence.EntityFrameworkCore;
 using Gloaming.Tenancy;
 using Microsoft.EntityFrameworkCore;
 using Umbrine.Growth.AssessmentHistory;
+using Umbrine.Growth.AssessorCapabilities;
 using Umbrine.Growth.Experience;
 using Umbrine.Growth.Framework;
 using Umbrine.Growth.Mentoring;
@@ -27,6 +28,8 @@ public sealed partial class GrowthDbContext(
     internal string RequiredOrganizationKey => tenants.Current.RequireTenant().Value;
     internal DbSet<PlanningDraftConversationRow> PlanningDraftConversations =>
         Set<PlanningDraftConversationRow>();
+    internal DbSet<AssessorCapabilityProfile> AssessorCapabilityProfiles =>
+        Set<AssessorCapabilityProfile>();
     internal DbSet<Skill> Skills => Set<Skill>();
     internal DbSet<SkillRevisionRow> SkillRevisions => Set<SkillRevisionRow>();
     internal DbSet<SkillLevel> SkillLevels => Set<SkillLevel>();
@@ -69,6 +72,13 @@ public sealed partial class GrowthDbContext(
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema("growth");
+        modelBuilder
+            .Entity<AssessorCapabilityProfile>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
         modelBuilder
             .Entity<ExperienceRow>()
             .HasTenantOwnership(

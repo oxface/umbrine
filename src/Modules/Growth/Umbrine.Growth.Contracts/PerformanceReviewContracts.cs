@@ -366,6 +366,12 @@ public interface IPerformanceReviews
     /// <summary>Suggests existing profile and participant assignments without granting review authority.</summary>
     Task<ReviewSetupSuggestions> SuggestionsAsync(Guid id, CancellationToken cancellationToken);
 
+    /// <summary>Finds eligible assessors whose declarations match the saved scope for assigned HR.</summary>
+    Task<ReviewAssessorCoverage> AssessorCoverageAsync(
+        Guid id,
+        CancellationToken cancellationToken
+    );
+
     /// <summary>Reads the separately authorized meeting roster for the review.</summary>
     Task<ReviewMeetingAttendees> MeetingAttendeesAsync(
         Guid id,

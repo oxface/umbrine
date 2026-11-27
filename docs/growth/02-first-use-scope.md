@@ -33,7 +33,7 @@ Independent confirmation of historical starting ratings remains a separate short
 implemented full/partial PPR path. Joint cancellation of agreed objectives also remains pending.
 
 The wider first-use release additionally requires employee review requests, recurrence/reminder
-and notification delivery, the cross-module Employee inbox and advisory assessor capabilities.
+and notification delivery and the cross-module Employee inbox. [Advisory assessor capabilities](02-development.md#classification-and-assessment-capabilities) support review preparation.
 [Personnel probation](../personnel/03-probation-implementation.md) supports presets, employee
 participation, extensions, cancellation and a separate outcome informed by an ordinary Growth
 review. Founder and mentee acceptance is pending. Target-profile/tag authoring assistance remains undelivered;

@@ -319,6 +319,15 @@ public sealed partial class GrowthPerformanceReviewTests
             var confirmed = Assert.Single((await service.WorkspaceAsync(null, Token)).Confirmed);
             Assert.Equal(1, confirmed.Xp);
             Assert.Equal(1, confirmed.Policy.Revision);
+            var options = await employee
+                .GetRequiredService<IMyAssessorCapabilities>()
+                .EvidenceOptionsAsync(new(), null, Token);
+            var experienceEvidence = Assert.Single(
+                options.Items,
+                choice => choice.Summary.Kind == AssessorEvidenceKind.ConfirmedExperience
+            );
+            Assert.Equal(confirmed.ReviewId, experienceEvidence.ReviewId);
+            Assert.Equal(confirmed.SkillSlug, experienceEvidence.Summary.SkillSlug);
             var latest = await service.GetAsync(entry.Id, null, Token);
             await service.ArchiveAsync(entry.Id, new(latest.Version), Token);
             var retained = Assert.Single((await service.WorkspaceAsync(null, Token)).Confirmed);

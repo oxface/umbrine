@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useIsMutating, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useIsMutating, useQuery, useQueryClient } from '@tanstack/react-query';
 import { PlayIcon, PlusIcon, Trash2Icon } from 'lucide-react';
 import { useTranslation } from '@umbrine/i18n';
 import { useRecordEditor } from '@umbrine/ui/hooks/use-record-editor';
@@ -14,6 +14,7 @@ import { performanceApi, type Review } from './api';
 import { reviewKey, reviewMutationKey, reviewRefused } from './query-keys';
 import { ReviewAssistant } from './ReviewAssistant';
 import { ReviewProfiles } from './ReviewProfiles';
+import { ReviewAssessorCoverage } from './ReviewAssessorCoverage';
 import { ReviewPeople } from './ReviewPeople';
 import { ReviewScopePicker } from './ReviewScopePicker';
 import { useReviewMutation } from './useReviewMutation';
@@ -70,10 +71,37 @@ export function ReviewPreparation({
     enabled: review.canPrepare,
     meta: { errorDisplay: 'inline' },
   });
+  const coverage = useQuery({
+    queryKey: [
+      'growth-assessor-coverage',
+      userId,
+      organizationSlug,
+      review.id,
+      editor.record.version,
+    ],
+    queryFn: () => performanceApi.assessorCoverage(organizationSlug, review.id),
+    enabled: review.canPrepare && editor.record.preparation.skills.length > 0,
+    placeholderData: keepPreviousData,
+    meta: { errorDisplay: 'inline' },
+  });
   const initiate = useReviewMutation(organizationSlug, userId, review.id, () =>
     performanceApi.initiate(organizationSlug, review.id, editor.record.version),
   );
   const content = editor.values;
+  const scopeSlugs = new Set(content.skills.map(({ skillSlug }) => skillSlug));
+  const savedCoverage =
+    review.canPrepare && !coverage.error && coverage.data
+      ? {
+          skills: coverage.data.skills.filter(({ skillSlug }) => scopeSlugs.has(skillSlug)),
+          matches: coverage.data.matches
+            .map((match) => ({
+              ...match,
+              skillSlugs: match.skillSlugs.filter((slug) => scopeSlugs.has(slug)),
+              evidence: match.evidence.filter((item) => scopeSlugs.has(item.skillSlug)),
+            }))
+            .filter((match) => match.skillSlugs.length > 0),
+        }
+      : undefined;
   const options = [
     { value: '', label: t(($) => $.choose) },
     ...Array.from(
@@ -168,6 +196,7 @@ export function ReviewPreparation({
             ).values(),
           )}
           suggestions={suggestions.data?.people ?? []}
+          coverage={savedCoverage}
           directManager={suggestions.data?.directManager}
           employeeUserId={review.participants.find((p) => p.isSelfAssessment)?.person.userId}
           onChange={(value) => {
@@ -175,6 +204,10 @@ export function ReviewPreparation({
               editor.form.setFieldValue(field, value[field]);
           }}
         />
+        {review.canPrepare && savedCoverage && savedCoverage.skills.length === scopeSlugs.size && (
+          <ReviewAssessorCoverage coverage={savedCoverage} stages={content.stages} />
+        )}
+        <ErrorMessage error={coverage.error} />
         <ErrorMessage error={suggestions.error} />
         <ErrorMessage error={candidates.error} />
         <details className="rounded-lg border border-border p-4">

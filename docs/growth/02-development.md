@@ -18,7 +18,20 @@ Maintainers can rename, regroup or delete tags. Deletion removes the current tag
 
 Tag filters help prepare target profiles and review scope. Publication or review initiation retains explicit skill selections and rubric revisions; later tag changes do not silently alter those requirements.
 
-People can declare assessment capabilities for selected skills or tagged areas. Use them to suggest participants and highlight likely coverage gaps during preparation. They express assessment confidence, not confirmed proficiency, authorization or a restriction on what an admitted assessor may assess. Exact maintenance permissions remain focused design.
+A linked person with **Manage own Growth roadmap** can maintain their own declarations in
+**My assessment capabilities**. They can select published skills and existing tags. A tagged
+area matches published skills with that current classification. Deleted tags and archived
+skills are left out of current matches. These declarations express confidence in assessing an
+area and give HR [advisory coverage during review setup](02-reviews.md#profile-based-setup-and-participant-suggestions).
+Existing permissions and assignments govern who can assess. Personnel skill standing comes
+from confirmed assessments.
+
+The person can optionally attach their confirmed skill outcomes, confirmed practical experience or
+their own assessor contributions from closed performance reviews. An attachment records the source
+type, skill, rubric revision and date. Assigned HR sees the summary when its exact skill matches
+a declaration in the review scope. Reading the underlying review still requires its existing access.
+The person can remove a reference at any time. Project stack history and formal validation of the
+declaration remain later work.
 
 ### Framework publication
 
@@ -203,7 +216,7 @@ Checks remain author-private unless their report and analyzed saved material are
 
 ## Open questions
 
-Independent historical-baseline confirmation authority, advisory assessment-capability maintenance,
+Independent historical-baseline confirmation authority,
 joint cancellation initiation/confirmation, reopening accepted work and deliberate carry-forward
 against changed requirements remain design work. Detailed notification/reminder timing, preferences
 and the cross-module Employee inbox remain with [personal work](../platform/02-personal-work.md).

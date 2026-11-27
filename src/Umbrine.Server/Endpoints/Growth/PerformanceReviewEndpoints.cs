@@ -129,6 +129,17 @@ internal static class PerformanceReviewEndpoints
             .WithName("GetPerformanceReviewSuggestions");
         group
             .MapGet(
+                "/{id:guid}/assessor-coverage",
+                (
+                    string organizationSlug,
+                    Guid id,
+                    IPerformanceReviews service,
+                    CancellationToken cancellationToken
+                ) => service.AssessorCoverageAsync(id, cancellationToken)
+            )
+            .WithName("GetPerformanceReviewAssessorCoverage");
+        group
+            .MapGet(
                 "/{id:guid}/recorded-work",
                 (
                     string organizationSlug,
