@@ -19,7 +19,12 @@ internal sealed partial class TimeReportingOperations(
     IAbsenceReportingSource absenceSource,
     IActorContextAccessor actors,
     TimeProvider clock
-) : ITimeReporting, ITimeReportingCoverage, IReportingMonthClosure, IAbsenceReconciliation
+)
+    : ITimeReporting,
+        ITimeReportingCoverage,
+        IReportingMonthClosure,
+        IAbsenceReconciliation,
+        IWorkflowNoticeSource
 {
     internal Guid UserId =>
         actors.Current.RequireIdentifiedActor() is { Kind: ActorKind.Human } actor

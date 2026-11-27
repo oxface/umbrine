@@ -128,6 +128,7 @@ internal sealed class WorkflowNotices(
             WorkflowNoticePortal.Employee => options.EmployeeOrigin,
             WorkflowNoticePortal.Projects => options.ProjectsOrigin,
             WorkflowNoticePortal.Hiring => options.HiringOrigin,
+            WorkflowNoticePortal.Organization => options.OrganizationOrigin,
             _ => throw new ArgumentOutOfRangeException(nameof(notice)),
         };
         var subject = notice.Key.Kind switch
@@ -138,6 +139,18 @@ internal sealed class WorkflowNotices(
             "assignment.requested" => "Project assignment requested",
             "assignment.approved" => "Project assignment request approved",
             "assignment.declined" => "Project assignment request declined",
+            "time.review" => "Time entries ready for review",
+            "time.approved" => "Time entries approved",
+            "time.returned" => "Time entries returned",
+            "time.correction-review" => "Time correction ready for review",
+            "time.correction-approved" => "Time correction approved",
+            "time.correction-returned" => "Time correction returned",
+            "time.advance-overtime-review" => "Advance overtime requested",
+            "time.overtime-review" => "Reported overtime requested",
+            "time.overtime-approved" => "Overtime approved",
+            "time.overtime-refused" => "Overtime request declined",
+            "time.absence-adjustment-review" => "Absence adjustment ready for review",
+            "time.absence-adjustment-applied" => "Absence adjustment applied",
             _ => throw new ArgumentOutOfRangeException(nameof(notice)),
         };
         var link = new Uri(

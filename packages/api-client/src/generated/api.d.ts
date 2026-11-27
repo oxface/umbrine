@@ -15496,7 +15496,7 @@ export interface components {
       occurrence: number | string;
     };
     /** @enum {unknown} */
-    WorkflowNoticePortal: 'Employee' | 'Projects' | 'Hiring';
+    WorkflowNoticePortal: 'Employee' | 'Projects' | 'Hiring' | 'Organization';
     WorkingCalendar: {
       timeZoneId: string;
       workingDays: components['schemas']['DayOfWeek'][];

@@ -25,9 +25,11 @@ import { CustomerSupportPanel } from '../operations/CustomerSupportPanel';
 export function OrganizationView({
   organizationSlug,
   peopleCoverage,
+  showAbsenceAdjustments,
 }: {
   organizationSlug: string;
   peopleCoverage?: PeopleCoverageLocation;
+  showAbsenceAdjustments?: boolean;
 }) {
   const { t } = useTranslation('organization');
   const { t: reporting } = useTranslation('timeReporting');
@@ -89,6 +91,7 @@ export function OrganizationView({
         <ReportingCoverageWorkspace
           organizationSlug={organizationSlug}
           peopleCoverage={peopleCoverage}
+          showAbsenceAdjustments={showAbsenceAdjustments}
           canClose={permissions.includes('time-reporting.months.close')}
           canApproveAbsence={permissions.includes('time-reporting.absence-adjustments.approve')}
         />
@@ -199,7 +202,10 @@ export function OrganizationView({
       </div>
       <RecordTabs
         keepMounted
-        value={selectedTab ?? (peopleCoverage ? 'reporting-coverage' : 'general')}
+        value={
+          selectedTab ??
+          (peopleCoverage || showAbsenceAdjustments ? 'reporting-coverage' : 'general')
+        }
         onValueChange={setSelectedTab}
         label={t(($) => $['organizationView.organizationSections'])}
         items={items}

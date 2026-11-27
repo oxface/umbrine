@@ -1,11 +1,12 @@
 import { createFileRoute, redirect } from '@tanstack/react-router';
-import { isReportingMonth } from '@umbrine/time-reporting-work';
+import { isReportingMonth, isWorkDate } from '@umbrine/time-reporting-work';
 import { TimeReportingView } from '@/features/time-reporting/TimeReportingView';
 
 type TimeReportingSearch = {
   month?: string;
   view?: 'reviews';
   section?: 'assignment-requests' | 'overtime';
+  day?: string;
 };
 
 export const Route = createFileRoute(
@@ -13,6 +14,7 @@ export const Route = createFileRoute(
 )({
   validateSearch: (search: Record<string, unknown>): TimeReportingSearch => ({
     ...(isReportingMonth(search.month) ? { month: search.month } : {}),
+    ...(typeof search.day === 'string' && isWorkDate(search.day) ? { day: search.day } : {}),
     ...(search.view === 'reviews' ? { view: search.view } : {}),
     ...(search.section === 'assignment-requests' || search.section === 'overtime'
       ? { section: search.section }
@@ -36,7 +38,7 @@ export const Route = createFileRoute(
 
 function TimeReportingPage() {
   const { organizationSlug } = Route.useParams();
-  const { month, section } = Route.useSearch();
+  const { month, section, day } = Route.useSearch();
   const navigate = Route.useNavigate();
 
   return (
@@ -45,6 +47,7 @@ function TimeReportingPage() {
       organizationSlug={organizationSlug}
       requestedMonth={month}
       initialSection={section}
+      requestedDay={day}
       onMonthChange={(next) =>
         void navigate({ search: { month: next, section }, resetScroll: false })
       }

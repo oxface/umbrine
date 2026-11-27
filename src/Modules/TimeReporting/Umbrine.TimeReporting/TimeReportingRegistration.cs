@@ -30,6 +30,9 @@ public static class TimeReportingRegistration
             new BusinessPermissionDefinition(TimeReportingPermissions.ApproveAbsenceAdjustments)
         );
         services.AddScoped<TimeReportingOperations>();
+        services.AddScoped<IWorkflowNoticeSource>(provider =>
+            provider.GetRequiredService<TimeReportingOperations>()
+        );
         services.AddScoped<IAbsenceReconciliation>(provider =>
             provider.GetRequiredService<TimeReportingOperations>()
         );

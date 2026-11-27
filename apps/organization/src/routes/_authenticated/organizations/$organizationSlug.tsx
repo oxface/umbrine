@@ -12,7 +12,9 @@ export const Route = createFileRoute('/_authenticated/organizations/$organizatio
           date:
             typeof search.date === 'string' && isWorkDate(search.date) ? search.date : undefined,
         }
-      : {},
+      : search.coverage === 'adjustments'
+        ? { coverage: 'adjustments' as const }
+        : {},
 });
 
 function RouteComponent() {
@@ -22,6 +24,7 @@ function RouteComponent() {
     <OrganizationView
       key={`${organizationSlug}:${search.coverage ?? ''}:${search.period ?? ''}:${search.date ?? ''}`}
       organizationSlug={organizationSlug}
+      showAbsenceAdjustments={search.coverage === 'adjustments'}
       peopleCoverage={
         search.coverage === 'people' ? { period: search.period, date: search.date } : undefined
       }
