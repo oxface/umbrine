@@ -7,7 +7,8 @@ namespace Umbrine.Server.Endpoints;
 internal sealed record EmployeeNotification(
     GrowthNotification? Growth = null,
     LeaveNotification? Leave = null,
-    ProbationNotification? Probation = null
+    ProbationNotification? Probation = null,
+    ChecklistNotification? Checklist = null
 );
 
 internal static class EmployeeNotifications
@@ -17,6 +18,7 @@ internal static class EmployeeNotifications
         IMyGrowthNotifications growth,
         IMyLeaveNotifications leave,
         IMyProbationNotifications probation,
+        IMyChecklistNotifications checklists,
         CancellationToken cancellationToken
     )
     {
@@ -24,36 +26,65 @@ internal static class EmployeeNotifications
         var growthItems = await growth.ListCurrentAsync(cancellationToken);
         var leaveItems = await leave.ListCurrentAsync(cancellationToken);
         var probationItems = await probation.ListCurrentAsync(cancellationToken);
+        var checklistItems = await checklists.ListCurrentAsync(cancellationToken);
 
-        var items = growthItems
-            .Select(item => new EmployeeNotification(Growth: item))
-            .Concat(leaveItems.Select(item => new EmployeeNotification(Leave: item)))
-            .Concat(probationItems.Select(item => new EmployeeNotification(Probation: item)))
-            .OrderByDescending(item =>
-                item.Growth?.ActivityAt ?? item.Leave?.ActivityAt ?? item.Probation?.ActivityAt
+        var timeline = growthItems
+            .Select(item => new FeedEntry(
+                new(Growth: item),
+                item.ActivityAt,
+                item.Key.SubjectId,
+                (int)item.Key.Kind
+            ))
+            .Concat(
+                leaveItems.Select(item => new FeedEntry(
+                    new(Leave: item),
+                    item.ActivityAt,
+                    item.Key.AbsenceId,
+                    (int)item.Key.Kind,
+                    item.Key.Occurrence
+                ))
             )
-            .ThenBy(item =>
-                item.Growth?.Key.SubjectId
-                ?? item.Leave?.Key.AbsenceId
-                ?? item.Probation!.Key.CaseId
+            .Concat(
+                probationItems.Select(item => new FeedEntry(
+                    new(Probation: item),
+                    item.ActivityAt,
+                    item.Key.CaseId,
+                    (int)item.Key.Kind,
+                    item.Key.Occurrence
+                ))
             )
-            .ThenBy(item => item.Growth is null)
-            .ThenBy(item => item.Leave is null)
-            .ThenBy(item =>
-                (int?)item.Growth?.Key.Kind
-                ?? (int?)item.Leave?.Key.Kind
-                ?? (int)item.Probation!.Key.Kind
-            )
-            .ThenBy(item => item.Probation?.Key.Occurrence)
+            .Concat(
+                checklistItems.Select(item => new FeedEntry(
+                    new(Checklist: item),
+                    item.ActivityAt,
+                    item.Key.ActivityId,
+                    (int)item.Key.Purpose,
+                    item.Key.Occurrence
+                ))
+            );
+        var items = timeline
+            .OrderByDescending(item => item.ActivityAt)
+            .ThenBy(item => item.SubjectId)
+            .ThenBy(item => item.Kind)
+            .ThenBy(item => item.Occurrence)
             .Skip(offset)
             .Take(page.PageSize)
+            .Select(item => item.Notice)
             .ToArray();
 
         return new(
             items,
             page.PageIndex,
             page.PageSize,
-            growthItems.Count + leaveItems.Count + probationItems.Count
+            growthItems.Count + leaveItems.Count + probationItems.Count + checklistItems.Count
         );
     }
+
+    private sealed record FeedEntry(
+        EmployeeNotification Notice,
+        DateTimeOffset? ActivityAt,
+        Guid SubjectId,
+        int Kind,
+        long Occurrence = 0
+    );
 }

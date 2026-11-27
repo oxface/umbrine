@@ -88,6 +88,18 @@ Retain the relationship-end change, deadline proposal/application and access fol
 
 Detailed cancellation cleanup, changes to completed activity results, configuration and automation also require focused design. Finance, payroll and accounting retain their existing deferred scope.
 
+## Assigned activity notifications
+
+Starting onboarding or offboarding gives each assignee an in-app notice and an email for their
+pending activities. Each notice opens the exact activity in **Employee → Inbox**. Open notices
+also appear in the unified **Employee → Notifications** list. Marking a notice read leaves the
+activity pending. Assignment emails link to Umbrine, where the assignee can read the activity
+title, person and due date.
+
+Finishing an activity, cancelling the checklist or losing access clears its pending notice.
+Reopening an automatic onboarding activity creates a fresh assignment notice. Applying a revised
+deadline updates the existing notice.
+
 ## Returning to the organization
 
 When the same person rejoins the same organization, reuse their existing Personnel record. Authorized Personnel staff record a new dated company relationship, preserving the earlier relationship's end and business history. For example, someone who left in March and returned in October retains the March departure; October starts a new period rather than extending the old one across the gap.

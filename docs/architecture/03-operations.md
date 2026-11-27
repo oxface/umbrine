@@ -37,7 +37,7 @@ database lease coordinates server replicas and SMTP failures become eligible for
 An attempt whose SMTP acceptance precedes a lost database acknowledgement may be repeated using
 the same message ID. Messages omit review findings and link to the portal that owns the work.
 
-Personnel stores read and delivery receipts for planned leave and probation in its own schema.
+Personnel stores read and delivery receipts for planned leave, probation and checklist assignments in its own schema.
 The shared receipt table preserves existing leave read and email state during upgrade. Pending requests are derived
 from current eligible assignments. Every coverage replacement advances the coverage assignment,
 while approval notices stay tied to the request. Decision notices use the recorded outcome
@@ -48,6 +48,10 @@ or decision notes.
 Probation reminder occurrences use the target end date. Decision readiness follows the live
 supporting review status. Employee milestone notices use transactionally recorded Personnel
 case history. Emails link to the Personnel portal and leave reasons, notes and outcomes on the case.
+
+Checklist notification delivery uses live assignee admission and pending work. Starting a checklist
+or reopening an automatic onboarding activity records a new assignment occurrence. Emails link
+through the Employee portal to the exact pending activity and leave activity details in Umbrine.
 
 **Web findings, reviewed 15 October 2026:**
 

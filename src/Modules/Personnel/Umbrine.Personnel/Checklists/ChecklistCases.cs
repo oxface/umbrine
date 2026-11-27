@@ -158,7 +158,7 @@ internal sealed partial class ChecklistCases(
             personSlug,
             async (item, token) =>
             {
-                item.Start(request.ExpectedVersion);
+                item.Start(request.ExpectedVersion, clock.GetUtcNow());
                 await EnsureActiveAssigneesAsync(item, token);
                 StageCase(item, "started");
                 if (purpose == ChecklistPurpose.Onboarding)

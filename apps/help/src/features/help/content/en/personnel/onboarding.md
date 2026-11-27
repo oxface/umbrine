@@ -13,7 +13,7 @@ Set deadlines in working days relative to joining. For example, `-1` is the prev
 1. After recording confirmed employment in Hiring, choose **Prepare onboarding**. You can also open the applied Personnel profile and select **Onboarding**.
 2. If the hire needs a coordinator, someone with **Assign responsible HR** can set one on the **Responsible HR** tab. Assigned HR with **Manage assigned onboarding** chooses a preset and then **Create onboarding draft**.
 3. Choose **Edit checklist**. Tailor the activities and due dates, and choose one organization member for each activity. Save the changes.
-4. Choose **Start onboarding** when the checklist is ready. Assignees receive the pending activities in **Employee → Inbox** at this point.
+4. Choose **Start onboarding** when the checklist is ready. Assignees receive their pending activities in **Employee → Inbox**. They can open an exact activity from **Employee → Notifications** or from the assignment email.
 
 ## Complete activities and close the case
 

@@ -36,6 +36,8 @@ public sealed class PersonnelOnboardingTests(FoundationFixture fixture)
         await using var outsiderScope = fixture.Services(outsider, organization.Id);
         var inbox = assigneeScope.GetRequiredService<IOnboardingInbox>();
         var outsiderInbox = outsiderScope.GetRequiredService<IOnboardingInbox>();
+        var notices = assigneeScope.GetRequiredService<IMyChecklistNotifications>();
+        var outsiderNotices = outsiderScope.GetRequiredService<IMyChecklistNotifications>();
         var onboarding = hr.GetRequiredService<IOnboarding>();
         var hiring = hr.GetRequiredService<IConfirmedHireEmployment>();
         var people = hr.GetRequiredService<IPeople>();
@@ -122,6 +124,7 @@ public sealed class PersonnelOnboardingTests(FoundationFixture fixture)
             )
         ).Case!;
         Assert.Empty(await inbox.ListAsync(token));
+        Assert.Empty(await notices.ListCurrentAsync(token));
 
         var active = (await onboarding.StartAsync(person.Slug, new(revised.Version), token)).Case!;
         var activities = await inbox.ListAsync(token);
@@ -135,6 +138,48 @@ public sealed class PersonnelOnboardingTests(FoundationFixture fixture)
             item => item.Kind == ChecklistActivityKind.DirectManager
         );
         Assert.Empty(await outsiderInbox.ListAsync(token));
+        Assert.Empty(await outsiderNotices.ListCurrentAsync(token));
+        var assignments = await notices.ListCurrentAsync(token);
+        Assert.Equal(2, assignments.Count);
+        var initialManager = Assert.Single(
+            assignments,
+            notice => notice.Key.ActivityId == managerTask.ActivityId
+        );
+        Assert.Equal(ChecklistPurpose.Onboarding, initialManager.Key.Purpose);
+        Assert.NotNull(initialManager.ActivityAt);
+        Assert.Equal(external, await inbox.GetPendingAsync(external.ActivityId, token));
+        await Assert.ThrowsAsync<ChecklistNotFoundException>(() =>
+            outsiderInbox.GetPendingAsync(external.ActivityId, token)
+        );
+        await Assert.ThrowsAsync<ChecklistNotFoundException>(() =>
+            outsiderNotices.MarkReadAsync(initialManager.Key, token)
+        );
+        await notices.MarkReadAsync(initialManager.Key, token);
+        Assert.True(
+            Assert
+                .Single(
+                    await notices.ListCurrentAsync(token),
+                    notice => notice.Key == initialManager.Key
+                )
+                .IsRead
+        );
+
+        var delivery = assigneeScope.GetRequiredService<IChecklistNotificationEmailDelivery>();
+        var delivered = new Dictionary<string, ChecklistNotificationKey>();
+        Task<bool> Send(
+            string messageId,
+            ChecklistNotification notice,
+            CancellationToken cancellationToken
+        )
+        {
+            delivered.Add(messageId, notice.Key);
+            return Task.FromResult(true);
+        }
+
+        await delivery.DeliverAsync(Send, token);
+        await delivery.DeliverAsync(Send, token);
+        Assert.Equal(2, delivered.Count);
+
         await Assert.ThrowsAsync<ChecklistNotFoundException>(() =>
             outsiderInbox.ConfirmExternalAsync(external.ActivityId, token)
         );
@@ -146,6 +191,10 @@ public sealed class PersonnelOnboardingTests(FoundationFixture fixture)
         );
         await inbox.ConfirmExternalAsync(external.ActivityId, token);
         await inbox.ConfirmExternalAsync(external.ActivityId, token);
+        Assert.Equal(initialManager.Key, Assert.Single(await notices.ListCurrentAsync(token)).Key);
+        await Assert.ThrowsAsync<ChecklistNotFoundException>(() =>
+            inbox.GetPendingAsync(external.ActivityId, token)
+        );
         Assert.Equal(
             managerTask.ActivityId,
             Assert.Single(await inbox.ListAsync(token)).ActivityId
@@ -166,6 +215,7 @@ public sealed class PersonnelOnboardingTests(FoundationFixture fixture)
             token
         );
         Assert.Empty(await inbox.ListAsync(token));
+        Assert.Empty(await notices.ListCurrentAsync(token));
         var allDone = (await coordinator.GetAsync(person.Slug, token)).Case!;
         Assert.Equal(ChecklistState.Active, allDone.State);
         Assert.All(allDone.Activities, activity => Assert.NotNull(activity.CompletedAt));
@@ -180,6 +230,14 @@ public sealed class PersonnelOnboardingTests(FoundationFixture fixture)
             managerTask.ActivityId,
             Assert.Single(await inbox.ListAsync(token)).ActivityId
         );
+        var reopenedNotice = Assert.Single(await notices.ListCurrentAsync(token));
+        Assert.Equal(managerTask.ActivityId, reopenedNotice.Key.ActivityId);
+        Assert.NotEqual(initialManager.Key, reopenedNotice.Key);
+        Assert.False(reopenedNotice.IsRead);
+        await delivery.DeliverAsync(Send, token);
+        Assert.Contains(reopenedNotice.Key, delivered.Values);
+        Assert.Equal(3, delivered.Count);
+
         var blocked = (await coordinator.GetAsync(person.Slug, token)).Case!;
         await Assert.ThrowsAsync<PersonnelValidationException>(() =>
             coordinator.CloseAsync(person.Slug, new(blocked.Version), token)
@@ -293,6 +351,9 @@ public sealed class PersonnelOnboardingTests(FoundationFixture fixture)
             Assert.Single(cancelled.History, entry => entry.Action == "onboarding.cancelled").Note
         );
         Assert.Empty(await inbox.ListAsync(token));
+        Assert.Empty(
+            await hr.GetRequiredService<IMyChecklistNotifications>().ListCurrentAsync(token)
+        );
     }
 
     private async Task<Guid> AdmitAsync(ServiceProvider hr, CancellationToken token)

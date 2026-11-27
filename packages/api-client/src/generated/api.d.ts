@@ -1572,6 +1572,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/organizations/{organizationSlug}/personnel/onboarding/activities/{activityId}/mine': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['GetMyOnboardingActivity'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/organizations/{organizationSlug}/personnel/onboarding/presets/{id}': {
     parameters: {
       query?: never;
@@ -1614,6 +1630,22 @@ export interface paths {
     get: operations['ListOffboardingPresets'];
     put?: never;
     post: operations['CreateOffboardingPreset'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/personnel/offboarding/activities/{activityId}/mine': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['GetMyOffboardingActivity'];
+    put?: never;
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -6980,6 +7012,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/organizations/{organizationSlug}/employee/notifications/checklists/read': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations['ReadMyChecklistNotification'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/organizations/{organizationSlug}/projects/{projectId}/manager': {
     parameters: {
       query?: never;
@@ -9425,6 +9473,24 @@ export interface components {
       suspensionAt: null | string;
       timeZoneId: string;
     };
+    ChecklistNotification: {
+      key: components['schemas']['ChecklistNotificationKey'];
+      title: string;
+      personName: string;
+      /** Format: date */
+      dueOn: string;
+      /** Format: date-time */
+      activityAt: null | string;
+      /** @default false */
+      isRead: boolean;
+    };
+    ChecklistNotificationKey: {
+      purpose: components['schemas']['ChecklistPurpose'];
+      /** Format: uuid */
+      activityId: string;
+      /** Format: int64 */
+      occurrence: number | string;
+    };
     ChecklistPreset: {
       /** Format: uuid */
       id: string;
@@ -9440,6 +9506,8 @@ export interface components {
       workingDayOffset: number | string;
       kind: components['schemas']['ChecklistActivityKind'];
     };
+    /** @enum {unknown} */
+    ChecklistPurpose: 'Onboarding' | 'Offboarding';
     /** @enum {unknown} */
     ChecklistState: 'Draft' | 'Active' | 'Closed' | 'Cancelled';
     ChecklistWorkspace: {
@@ -9992,6 +10060,7 @@ export interface components {
       growth?: null | components['schemas']['GrowthNotification'];
       leave?: null | components['schemas']['LeaveNotification'];
       probation?: null | components['schemas']['ProbationNotification'];
+      checklist?: null | components['schemas']['ChecklistNotification'];
     };
     EndPersonAffiliation: {
       /** Format: date */
@@ -24329,6 +24398,65 @@ export interface operations {
       };
     };
   };
+  GetMyOnboardingActivity: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        activityId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ChecklistInboxItem'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
   ReviseOnboardingPreset: {
     parameters: {
       query?: never;
@@ -24632,6 +24760,65 @@ export interface operations {
       };
       /** @description Unprocessable Entity */
       422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  GetMyOffboardingActivity: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        activityId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ChecklistInboxItem'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
         headers: {
           [name: string]: unknown;
         };
@@ -50939,6 +51126,66 @@ export interface operations {
     requestBody: {
       content: {
         'application/json': components['schemas']['LeaveNotificationKey'];
+      };
+    };
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ReadMyChecklistNotification: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ChecklistNotificationKey'];
       };
     };
     responses: {

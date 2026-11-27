@@ -5,6 +5,7 @@ import { useTranslation } from '@umbrine/i18n';
 import { Button } from '@umbrine/ui/components/button';
 import { CollectionPagination } from '@umbrine/ui/components/collection-pagination';
 import { QueryContent } from '@umbrine/ui/components/query-content';
+import { ChecklistNotificationRow } from './ChecklistNotificationRow';
 import { GrowthNotificationRow } from './GrowthNotificationRow';
 import { LeaveNotificationRow } from './LeaveNotificationRow';
 import { ProbationNotificationRow } from './ProbationNotificationRow';
@@ -73,6 +74,17 @@ export function NotificationList({ organizationSlug }: { organizationSlug: strin
                     <ProbationNotificationRow
                       key={`probation:${kind}:${caseId}:${occurrence}`}
                       item={item.probation}
+                      {...props}
+                    />
+                  );
+                }
+
+                if (item.checklist) {
+                  const { activityId, purpose, occurrence } = item.checklist.key;
+                  return (
+                    <ChecklistNotificationRow
+                      key={`checklist:${purpose}:${activityId}:${occurrence}`}
+                      item={item.checklist}
                       {...props}
                     />
                   );

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useAccount } from '@umbrine/auth';
 import type { Review } from '@umbrine/growth-objective-work';
 import { useUnsavedChangesController } from '@umbrine/ui/components/unsaved-changes';
+import { employeeNotificationsKey } from '../notifications/api';
 import { employeeInboxKey, loadInbox, type InboxPage } from './api';
 import { inboxTaskKey, type InboxItem } from './inbox-item';
 import type { ExpertResponse } from './useExpertInboxTask';
@@ -66,6 +67,11 @@ export function useInbox(organizationSlug: string) {
     setSelectedKey((current) => (current === key ? undefined : current));
     setOutcome(result);
     await client.invalidateQueries({ queryKey: inboxKey });
+    if (item.kind === 'checklist') {
+      await client.invalidateQueries({
+        queryKey: employeeNotificationsKey(user.id, organizationSlug),
+      });
+    }
   };
 
   return {

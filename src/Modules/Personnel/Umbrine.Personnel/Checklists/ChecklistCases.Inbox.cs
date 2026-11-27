@@ -12,7 +12,27 @@ internal sealed partial class ChecklistCases
     )
     {
         var userId = await RequireActiveAssigneeAsync(cancellationToken);
-        return await (
+        var items = await ListPendingAssignmentsAsync(userId, cancellationToken);
+        return items.Select(item => item.Item).ToArray();
+    }
+
+    public async Task<ChecklistInboxItem> GetPendingAsync(
+        Guid activityId,
+        CancellationToken cancellationToken
+    )
+    {
+        var userId = await RequireActiveAssigneeAsync(cancellationToken);
+        var items = await ListPendingAssignmentsAsync(userId, cancellationToken, activityId);
+        return items.SingleOrDefault()?.Item ?? throw new ChecklistNotFoundException();
+    }
+
+    /// <summary>Reads pending work for an assignee whose membership has already been checked.</summary>
+    internal Task<PendingChecklistAssignment[]> ListPendingAssignmentsAsync(
+        Guid userId,
+        CancellationToken cancellationToken,
+        Guid? activityId = null
+    ) =>
+        (
             from activity in db.ChecklistActivities.AsNoTracking()
             join item in db.ChecklistCases.AsNoTracking() on activity.CaseId equals item.Id
             join person in db.People.AsNoTracking() on item.PersonId equals person.Id
@@ -22,17 +42,27 @@ internal sealed partial class ChecklistCases
                 && activity.AssigneeId == userId
                 && activity.CompletedAt == null
                 && person.RecordedProfile != null
+                && (activityId == null || activity.Id == activityId)
             orderby activity.DueOn, activity.Id
-            select new ChecklistInboxItem(
-                activity.Id,
-                person.Slug,
-                person.RecordedProfile!.DisplayName,
-                activity.Title,
-                activity.DueOn,
-                activity.Kind
+            select new PendingChecklistAssignment(
+                new ChecklistInboxItem(
+                    activity.Id,
+                    person.Slug,
+                    person.RecordedProfile!.DisplayName,
+                    activity.Title,
+                    activity.DueOn,
+                    activity.Kind
+                ),
+                activity.AssignmentOccurrence,
+                activity.AssignmentOpenedAt
             )
         ).ToArrayAsync(cancellationToken);
-    }
+
+    internal sealed record PendingChecklistAssignment(
+        ChecklistInboxItem Item,
+        long Occurrence,
+        DateTimeOffset? OpenedAt
+    );
 
     public async Task ConfirmExternalAsync(Guid activityId, CancellationToken cancellationToken)
     {
@@ -66,7 +96,7 @@ internal sealed partial class ChecklistCases
         await transaction.CommitAsync(cancellationToken);
     }
 
-    private async Task<Guid> RequireActiveAssigneeAsync(CancellationToken cancellationToken)
+    internal async Task<Guid> RequireActiveAssigneeAsync(CancellationToken cancellationToken)
     {
         var userId = CurrentUserId();
         if (await directory.FindAsync(userId, cancellationToken) is not { IsActive: true })

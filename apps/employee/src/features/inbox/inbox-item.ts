@@ -41,7 +41,7 @@ export type ChecklistInboxItem = ItemSummary & {
   kind: 'checklist';
   action: Extract<InboxAction, 'CompleteOnboardingActivity' | 'CompleteOffboardingActivity'>;
   process: 'onboarding' | 'offboarding';
-  checklist: NonNullable<InboxRecord['onboarding']>;
+  checklist: components['schemas']['ChecklistInboxItem'];
 };
 
 export type InboxItem =
@@ -73,28 +73,10 @@ export function toInboxItem(record: InboxRecord): InboxItem {
       if (expert) return { ...summary, kind: 'expert', action, expert };
       break;
     case 'CompleteOnboardingActivity':
-      if (onboarding) {
-        return {
-          ...summary,
-          kind: 'checklist',
-          action,
-          process: 'onboarding',
-          checklist: onboarding,
-        };
-      }
-
+      if (onboarding) return checklistInboxItem(onboarding, 'onboarding');
       break;
     case 'CompleteOffboardingActivity':
-      if (offboarding) {
-        return {
-          ...summary,
-          kind: 'checklist',
-          action,
-          process: 'offboarding',
-          checklist: offboarding,
-        };
-      }
-
+      if (offboarding) return checklistInboxItem(offboarding, 'offboarding');
       break;
     case 'ApproveLeave':
     case 'RespondToLeaveCoverage':
@@ -115,6 +97,21 @@ export function toInboxItem(record: InboxRecord): InboxItem {
   }
 
   return { ...summary, kind: 'unavailable', action };
+}
+
+export function checklistInboxItem(
+  checklist: ChecklistInboxItem['checklist'],
+  process: ChecklistInboxItem['process'],
+): ChecklistInboxItem {
+  return {
+    kind: 'checklist',
+    action: process === 'onboarding' ? 'CompleteOnboardingActivity' : 'CompleteOffboardingActivity',
+    id: checklist.activityId,
+    title: checklist.title,
+    displayName: checklist.personName,
+    process,
+    checklist,
+  };
 }
 
 export function inboxTaskKey(item: InboxItem) {

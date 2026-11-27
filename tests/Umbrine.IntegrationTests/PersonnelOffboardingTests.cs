@@ -41,6 +41,7 @@ public sealed class PersonnelOffboardingTests(FoundationFixture fixture)
         var onboarding = scope.GetRequiredService<IOnboarding>();
         var offboarding = scope.GetRequiredService<IOffboarding>();
         var inbox = scope.GetRequiredService<IOffboardingInbox>();
+        var notices = scope.GetRequiredService<IMyChecklistNotifications>();
         var drafting = scope.GetRequiredService<IChecklistDraftAssistant>();
         var onboardingInbox = scope.GetRequiredService<IOnboardingInbox>();
         var start = new DateOnly(2025, 1, 13);
@@ -235,11 +236,25 @@ public sealed class PersonnelOffboardingTests(FoundationFixture fixture)
             )
         ).Case!;
         Assert.Empty(await inbox.ListAsync(token));
+        Assert.Empty(await notices.ListCurrentAsync(token));
 
         var active = (
             await offboarding.StartAsync(person.Slug, new(revised.Version), token, period.Id)
         ).Case!;
         Assert.Equal(2, (await inbox.ListAsync(token)).Count);
+        Assert.All(
+            await notices.ListCurrentAsync(token),
+            notice =>
+            {
+                Assert.Equal(ChecklistPurpose.Offboarding, notice.Key.Purpose);
+                Assert.NotNull(notice.ActivityAt);
+            }
+        );
+        var pending = await inbox.GetPendingAsync(active.Activities[0].Id, token);
+        Assert.Equal(active.Activities[0].Title, pending.Title);
+        await Assert.ThrowsAsync<ChecklistNotFoundException>(() =>
+            onboardingInbox.GetPendingAsync(pending.ActivityId, token)
+        );
         await Assert.ThrowsAsync<PersonnelConflictException>(() =>
             drafting.GetAsync(person.Slug, ChecklistPurpose.Offboarding, period.Id, token)
         );
@@ -252,6 +267,10 @@ public sealed class PersonnelOffboardingTests(FoundationFixture fixture)
         );
         await inbox.ConfirmExternalAsync(active.Activities[0].Id, token);
         Assert.Single(await inbox.ListAsync(token));
+        Assert.Equal(
+            active.Activities[1].Id,
+            Assert.Single(await notices.ListCurrentAsync(token)).Key.ActivityId
+        );
 
         if (!cancel)
             await inbox.ConfirmExternalAsync(active.Activities[1].Id, token);
@@ -266,6 +285,7 @@ public sealed class PersonnelOffboardingTests(FoundationFixture fixture)
             )
             : await offboarding.CloseAsync(person.Slug, new(ready.Version), token, period.Id);
         Assert.Empty(await inbox.ListAsync(token));
+        Assert.Empty(await notices.ListCurrentAsync(token));
         Assert.Equal(cancel ? ChecklistState.Cancelled : ChecklistState.Closed, done.Case!.State);
         Assert.Equal(available.MembershipAccess, done.MembershipAccess);
         Assert.Equal(cutoff, Assert.Single(await access.ListMembersAsync(token)).SuspensionAt);

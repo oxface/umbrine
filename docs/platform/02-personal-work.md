@@ -50,6 +50,9 @@ coverage assignments, requester decisions, coverage declines and participant can
 Probation sends assigned HR follow-up and decision-ready notices, and tells the employee when
 an extension, cancellation or outcome is recorded. [Probation rules](../personnel/02-probation.md#notifications)
 
+Starting onboarding or offboarding notifies the assignee of each pending checklist activity.
+[Checklist notification rules](../personnel/02-onboarding-and-offboarding.md#assigned-activity-notifications)
+
 ### V1 rollout
 
 | Wave | Notification coverage |

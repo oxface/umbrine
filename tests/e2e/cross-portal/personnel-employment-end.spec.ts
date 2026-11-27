@@ -8,6 +8,7 @@ import {
   employeeOrigin,
   growthOrigin,
   hiringOrigin,
+  mailOrigin,
   organizationOrigin,
   personnelOrigin,
 } from '../environment';
@@ -19,6 +20,8 @@ import {
   type BrowserContext,
   type Locator,
 } from '../fixtures';
+import { openAssignedActivity, openChecklistNotices } from '../checklist-notices';
+import { readMail } from '../mail';
 import { recordHiringToEmployment } from '../hiring/record-hiring-workflow';
 import { expectNoHorizontalOverflow } from '../layout';
 import { chooseOption, expectSaved, expectScreen } from '../readiness';
@@ -303,6 +306,13 @@ test('Responsible HR records departure, assigns offboarding work and closes the 
     await expectScreen(inbox, inboxUrl, pending);
     const task = pending.getByRole('button', { name: /Return laptop/ });
     await expect(task).toHaveCount(0);
+    const noticePage = await assessor.newPage();
+    await noticePage.setViewportSize({ width: 390, height: 844 });
+    const notificationsUrl = employeeOrigin + root + '/notifications';
+    const draftNotices = await openChecklistNotices(noticePage, notificationsUrl);
+    await expect(
+      draftNotices.getByText('Offboarding activity assigned', { exact: true }),
+    ).toHaveCount(0);
 
     await page.getByRole('button', { name: 'Start offboarding', exact: true }).click();
     const close = page.getByRole('button', { name: 'Close offboarding', exact: true });
@@ -449,18 +459,58 @@ test('Responsible HR records departure, assigns offboarding work and closes the 
 
     await inbox.reload();
     await expectScreen(inbox, inboxUrl, pending);
-    await task.click();
-    const confirm = inbox.getByRole('button', {
-      name: 'Confirm external work complete',
-      exact: true,
+    await expect(task).toBeVisible();
+    const notices = await openChecklistNotices(noticePage, notificationsUrl);
+    const card = notices.getByRole('listitem').filter({ hasText: 'Return laptop' });
+    const link = card.getByRole('link', { name: 'Open assigned activity', exact: true });
+    await expect(link).toBeVisible();
+    const activityUrl = new URL((await link.getAttribute('href'))!, employeeOrigin).href;
+    const message = await readMail(
+      noticePage,
+      'review-reader@example.test',
+      /^Offboarding activity assigned$/,
+      activityUrl,
+    );
+    expect(message.Text).toContain(activityUrl);
+    expect(message.Text).not.toContain('Return laptop');
+    expect(message.Text).not.toContain(name);
+    await expectNoHorizontalOverflow(noticePage);
+    await noticePage.screenshot({
+      path: testInfo.outputPath('offboarding-assignee-notification-mobile.png'),
+      animations: 'disabled',
     });
-    await expect(confirm).toBeVisible();
-    await inbox.screenshot({
+    const mailbox = await assessor.newPage();
+    await mailbox.goto(mailOrigin);
+    await mailbox.getByText('Offboarding activity assigned', { exact: true }).click();
+    await expect(
+      mailbox.getByText('Open your assigned activity in Umbrine:', { exact: false }).first(),
+    ).toBeVisible();
+    await mailbox.screenshot({
+      path: testInfo.outputPath('offboarding-assignment-email.png'),
+      animations: 'disabled',
+    });
+    await mailbox.close();
+    await link.click();
+    const confirm = await openAssignedActivity(noticePage, activityUrl, 'Return laptop');
+    await expectNoHorizontalOverflow(noticePage);
+    await noticePage.screenshot({
       path: testInfo.outputPath('offboarding-inbox.png'),
       animations: 'disabled',
     });
     await confirm.click();
-    await expect(task).toHaveCount(0);
+    await expectSaved(noticePage);
+    await expect(
+      (await openChecklistNotices(noticePage, notificationsUrl)).getByText(
+        'Offboarding activity assigned',
+        { exact: true },
+      ),
+    ).toHaveCount(0);
+    await noticePage.goto(activityUrl);
+    await expectScreen(
+      noticePage,
+      activityUrl,
+      noticePage.getByText('This item is no longer pending for you.', { exact: true }),
+    );
 
     await page.reload();
     await expectScreen(page, employmentUrl, employment);

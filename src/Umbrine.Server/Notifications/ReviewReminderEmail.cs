@@ -92,6 +92,7 @@ internal sealed partial class ReviewReminderEmail(
         var growth = services.GetRequiredService<IGrowthNotificationEmailDelivery>();
         var leave = services.GetRequiredService<ILeaveNotificationEmailDelivery>();
         var probation = services.GetRequiredService<IProbationNotificationEmailDelivery>();
+        var checklists = services.GetRequiredService<IChecklistNotificationEmailDelivery>();
         await DeliverSourceAsync(
             () =>
                 growth.DeliverAsync(
@@ -143,6 +144,27 @@ internal sealed partial class ReviewReminderEmail(
                             && await ProbationNotificationEmail.SendAsync(
                                 sender,
                                 options.Value.PersonnelOrigin,
+                                organization,
+                                address,
+                                messageId,
+                                notice,
+                                token
+                            );
+                    },
+                    cancellationToken
+                ),
+            cancellationToken
+        );
+        await DeliverSourceAsync(
+            () =>
+                checklists.DeliverAsync(
+                    async (messageId, notice, token) =>
+                    {
+                        var address = await audience.FindVerifiedEmailAsync(recipientId, token);
+                        return address is not null
+                            && await ChecklistNotificationEmail.SendAsync(
+                                sender,
+                                options.Value.EmployeeOrigin,
                                 organization,
                                 address,
                                 messageId,

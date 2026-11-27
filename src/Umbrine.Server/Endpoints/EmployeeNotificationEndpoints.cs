@@ -20,6 +20,7 @@ internal static class EmployeeNotificationEndpoints
                     IMyGrowthNotifications growth,
                     IMyLeaveNotifications leave,
                     IMyProbationNotifications probation,
+                    IMyChecklistNotifications checklists,
                     CancellationToken cancellationToken
                 ) =>
                     EmployeeNotifications.ListAsync(
@@ -27,6 +28,7 @@ internal static class EmployeeNotificationEndpoints
                         growth,
                         leave,
                         probation,
+                        checklists,
                         cancellationToken
                     )
             )
@@ -34,6 +36,7 @@ internal static class EmployeeNotificationEndpoints
 
         MapGrowth(notifications.MapGroup("/growth"));
         MapLeave(notifications.MapGroup("/leave"));
+        MapChecklist(notifications.MapGroup("/checklists"));
         notifications
             .MapPut(
                 "/probation/read",
@@ -51,6 +54,27 @@ internal static class EmployeeNotificationEndpoints
             .AddEndpointFilter<ValidateAntiforgery>()
             .ProducesProblem(404)
             .WithName("ReadMyProbationNotification");
+    }
+
+    private static void MapChecklist(RouteGroupBuilder notifications)
+    {
+        notifications
+            .MapPut(
+                "/read",
+                async (
+                    string organizationSlug,
+                    ChecklistNotificationKey request,
+                    IMyChecklistNotifications service,
+                    CancellationToken cancellationToken
+                ) =>
+                {
+                    await service.MarkReadAsync(request, cancellationToken);
+                    return TypedResults.NoContent();
+                }
+            )
+            .AddEndpointFilter<ValidateAntiforgery>()
+            .ProducesProblem(404)
+            .WithName("ReadMyChecklistNotification");
     }
 
     private static void MapGrowth(RouteGroupBuilder notifications)

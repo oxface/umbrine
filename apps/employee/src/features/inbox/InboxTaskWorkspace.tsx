@@ -26,7 +26,7 @@ export function InboxTaskWorkspace({
   ...task
 }: TaskProps & {
   headingRef: Ref<HTMLHeadingElement>;
-  onBack: () => Promise<void>;
+  onBack?: () => Promise<void>;
 }) {
   const { t } = useTranslation('employee');
   const taskLabels = useInboxTaskLabels();
@@ -40,9 +40,11 @@ export function InboxTaskWorkspace({
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 space-y-2">
-          <Button variant="ghost" className="lg:hidden" onClick={() => void onBack()}>
-            {t(($) => $.backToInbox)}
-          </Button>
+          {onBack && (
+            <Button variant="ghost" className="lg:hidden" onClick={() => void onBack()}>
+              {t(($) => $.backToInbox)}
+            </Button>
+          )}
           <div>
             {labels && <p className="text-sm font-medium text-primary">{labels.action}</p>}
             <h2 ref={headingRef} tabIndex={-1} className="wrap-break-word">
