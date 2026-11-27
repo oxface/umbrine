@@ -1,19 +1,35 @@
 import { client, parameters } from '@umbrine/api-client';
 import type { components } from '@umbrine/api-client/schema';
 
+export type EmployeeNotification = components['schemas']['EmployeeNotification'];
 export type GrowthNotification = components['schemas']['GrowthNotification'];
+export type LeaveNotification = components['schemas']['LeaveNotification'];
 
-const reviews = '/api/organizations/{organizationSlug}/employee/notifications/growth';
+const notifications = '/api/organizations/{organizationSlug}/employee/notifications';
+
+export const employeeNotificationsKey = (userId: string, organizationSlug: string) =>
+  ['employee-notifications', userId, organizationSlug] as const;
 
 export function listNotifications(organizationSlug: string, pageIndex: number, pageSize: number) {
-  return client.GET(reviews, {
+  return client.GET(notifications, {
     params: { ...parameters(organizationSlug), query: { pageIndex, pageSize } },
   });
 }
 
-export function markNotificationRead(organizationSlug: string, notification: GrowthNotification) {
-  return client.PUT(`${reviews}/read`, {
-    params: parameters(organizationSlug),
-    body: notification.key,
-  });
+export function markNotificationRead(organizationSlug: string, item: EmployeeNotification) {
+  if (item.growth) {
+    return client.PUT(`${notifications}/growth/read`, {
+      params: parameters(organizationSlug),
+      body: item.growth.key,
+    });
+  }
+
+  if (item.leave) {
+    return client.PUT(`${notifications}/leave/read`, {
+      params: parameters(organizationSlug),
+      body: item.leave.key,
+    });
+  }
+
+  throw new Error('Missing notification source');
 }

@@ -45,8 +45,20 @@ public static class PersonnelRegistration
 
         services.AddSingleton(new BusinessPermissionDefinition(AbsencePermissions.Approve));
         services.AddSingleton(new BusinessPermissionDefinition(AbsencePermissions.Coordinate));
-        services.AddScoped<IPersonnelAbsences, PersonnelAbsences>();
-        services.AddScoped<ILeaveInbox, PersonnelAbsences>();
+        services.AddScoped<PersonnelAbsences>();
+        services.AddScoped<IPersonnelAbsences>(provider =>
+            provider.GetRequiredService<PersonnelAbsences>()
+        );
+        services.AddScoped<ILeaveInbox>(provider =>
+            provider.GetRequiredService<PersonnelAbsences>()
+        );
+        services.AddScoped<LeaveNotifications>();
+        services.AddScoped<IMyLeaveNotifications>(provider =>
+            provider.GetRequiredService<LeaveNotifications>()
+        );
+        services.AddScoped<ILeaveNotificationEmailDelivery>(provider =>
+            provider.GetRequiredService<LeaveNotifications>()
+        );
         services.AddScoped<IAbsenceReportingSource, AbsenceReportingSource>();
         services.AddScoped<IProbations, Probations>();
         services.AddDbContext<PersonnelDbContext>(options =>

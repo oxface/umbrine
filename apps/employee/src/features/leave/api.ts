@@ -19,6 +19,10 @@ export type AssignedAbsence = AbsenceWorkspace['assigned'][number];
 export type LeaveApproverSuggestion = Schema['LeaveApproverSuggestion'];
 
 export const leaveApi = {
+  record: (organizationSlug: string, id: string) =>
+    client.GET('/api/organizations/{organizationSlug}/personnel/absences/{id}', {
+      params: { path: { organizationSlug, id } },
+    }),
   assignedAction: (organizationSlug: string, id: string) =>
     client.GET('/api/organizations/{organizationSlug}/personnel/absences/{id}/assigned-action', {
       params: { path: { organizationSlug, id } },

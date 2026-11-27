@@ -36,7 +36,8 @@ public sealed record GrowthNotification(
     ReviewAssessmentNotification? Assessment,
     Guid? ReviewId = null,
     ObjectiveNotification? Objective = null,
-    bool IsRead = false
+    bool IsRead = false,
+    DateTimeOffset? ActivityAt = null
 );
 
 public sealed record ObjectiveNotification(string Slug, string Title);
@@ -50,6 +51,9 @@ public interface IMyGrowthNotifications
         PageRequest page,
         CancellationToken cancellationToken
     );
+
+    /// <summary>Returns the current items for a combined feed that paginates across sources.</summary>
+    Task<IReadOnlyList<GrowthNotification>> ListCurrentAsync(CancellationToken cancellationToken);
 
     Task MarkReadAsync(GrowthNotificationKey key, CancellationToken cancellationToken);
 }

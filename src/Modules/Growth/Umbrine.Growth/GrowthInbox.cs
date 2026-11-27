@@ -75,6 +75,7 @@ internal sealed class GrowthInboxRow
     public bool NeedsRevision { get; init; }
     public Guid? SubmissionId { get; init; }
     public DateOnly? DueOn { get; init; }
+    public DateTimeOffset? ActivityAt { get; init; }
     public int SkillCount { get; init; }
     public int RecordedCount { get; init; }
 }

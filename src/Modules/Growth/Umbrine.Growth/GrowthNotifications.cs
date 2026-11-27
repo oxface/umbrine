@@ -26,20 +26,36 @@ internal sealed class GrowthNotifications(
         if (rows.Length == 0)
             return new([], page.PageIndex, page.PageSize, items.Count);
 
-        var receipts = await ReceiptsForAsync(userId, rows, cancellationToken);
         return new(
-            rows.Select(row =>
-                    row with
-                    {
-                        IsRead =
-                            receipts.GetValueOrDefault(ReceiptKey.From(row.Key))?.ReadAt != null,
-                    }
-                )
-                .ToArray(),
+            await WithReadStateAsync(userId, rows, cancellationToken),
             page.PageIndex,
             page.PageSize,
             items.Count
         );
+    }
+
+    public async Task<IReadOnlyList<GrowthNotification>> ListCurrentAsync(
+        CancellationToken cancellationToken
+    )
+    {
+        var (userId, items) = await CurrentAsync(cancellationToken);
+        return items.Count == 0 ? [] : await WithReadStateAsync(userId, items, cancellationToken);
+    }
+
+    private async Task<GrowthNotification[]> WithReadStateAsync(
+        Guid userId,
+        IReadOnlyCollection<GrowthNotification> rows,
+        CancellationToken cancellationToken
+    )
+    {
+        var receipts = await ReceiptsForAsync(userId, rows, cancellationToken);
+        return rows.Select(row =>
+                row with
+                {
+                    IsRead = receipts.GetValueOrDefault(ReceiptKey.From(row.Key))?.ReadAt != null,
+                }
+            )
+            .ToArray();
     }
 
     public async Task MarkReadAsync(GrowthNotificationKey key, CancellationToken cancellationToken)
@@ -118,7 +134,10 @@ internal sealed class GrowthNotifications(
                 item.Title,
                 due.TargetOn,
                 due,
-                null
+                null,
+                ActivityAt: due.PrepareOn is { } date
+                    ? new DateTimeOffset(date.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero)
+                    : null
             );
         });
         var contributions = assignments.Select(item => new GrowthNotification(
@@ -132,7 +151,8 @@ internal sealed class GrowthNotifications(
             item.DisplayName,
             item.DueOn,
             null,
-            new(item.ReviewId!.Value, item.StageName)
+            new(item.ReviewId!.Value, item.StageName),
+            ActivityAt: item.ActivityAt
         ));
         var decisions = await reviews.DecisionNoticesAsync(userId, cancellationToken);
         var objectiveNotices = await objectives.CurrentNotificationsAsync(cancellationToken);

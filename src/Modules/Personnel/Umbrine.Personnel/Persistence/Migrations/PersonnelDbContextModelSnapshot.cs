@@ -126,6 +126,11 @@ namespace Umbrine.Personnel.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("uuid[]");
 
+                    b.Property<long>("CoverageAssignment")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(1L);
+
                     b.Property<int?>("CoverageDecision")
                         .HasColumnType("integer");
 
@@ -141,6 +146,9 @@ namespace Umbrine.Personnel.Persistence.Migrations
 
                     b.Property<int>("Kind")
                         .HasColumnType("integer");
+
+                    b.Property<long?>("NotificationOutcomeVersion")
+                        .HasColumnType("bigint");
 
                     b.Property<Guid>("PersonId")
                         .HasColumnType("uuid");
@@ -175,6 +183,49 @@ namespace Umbrine.Personnel.Persistence.Migrations
                     b.HasIndex("OrganizationId", "PersonId");
 
                     b.ToTable("absences", "personnel");
+
+                    b
+                        .HasAnnotation("Gloaming:TenantContextMember", "Umbrine.Personnel.Persistence.PersonnelDbContext, Umbrine.Personnel, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null|Property|RequiredOrganization")
+                        .HasAnnotation("Gloaming:TenantOwnershipFilter", "OrganizationScope")
+                        .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
+                });
+
+            modelBuilder.Entity("Umbrine.Personnel.Absence.LeaveNotificationReceipt", b =>
+                {
+                    b.Property<Guid>("OrganizationId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("RecipientId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AbsenceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Kind")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<long>("Occurrence")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid?>("EmailLeaseId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("EmailLeaseUntil")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("EmailedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("ReadAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("OrganizationId", "RecipientId", "AbsenceId", "Kind", "Occurrence");
+
+                    b.HasIndex("OrganizationId", "AbsenceId");
+
+                    b.ToTable("leave_notification_receipts", "personnel");
 
                     b
                         .HasAnnotation("Gloaming:TenantContextMember", "Umbrine.Personnel.Persistence.PersonnelDbContext, Umbrine.Personnel, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null|Property|RequiredOrganization")
@@ -1084,6 +1135,15 @@ namespace Umbrine.Personnel.Persistence.Migrations
                     b.HasOne("Umbrine.Personnel.Persistence.PersonRow", null)
                         .WithMany()
                         .HasForeignKey("OrganizationId", "PersonId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Umbrine.Personnel.Absence.LeaveNotificationReceipt", b =>
+                {
+                    b.HasOne("Umbrine.Personnel.Absence.AbsenceRecord", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId", "AbsenceId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

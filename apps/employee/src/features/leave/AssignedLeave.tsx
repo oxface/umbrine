@@ -19,7 +19,9 @@ type AssignedLeaveProps = {
   assigned: AssignedAbsence;
   participants: AbsenceWorkspace['participants'];
   onSaved: () => void | Promise<void>;
-} & ({ onClose: () => void; action?: never } | { onClose?: never; action: DecisionAction });
+} & (
+  { onClose: () => void; action?: DecisionAction } | { onClose?: never; action: DecisionAction }
+);
 
 export function AssignedLeave({
   organizationSlug,

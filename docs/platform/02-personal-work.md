@@ -23,7 +23,8 @@ Definition validation and live-process validation are distinct. A template may l
 The Employee Inbox represents pending work. In-app notifications call attention to new work,
 deadlines, decisions and relevant changes. Marking a notification read leaves the business action
 pending. Email is appropriate when someone needs to act, a deadline is approaching, or a decision
-changes what they can do. The relevant business record remains the source of detail in Umbrine.
+changes what they can do. A single Notifications list shows the newest activity first across
+workflows, with the source on each item. The relevant business record keeps the details.
 
 The responsible module decides when work is actionable and who may see it. An active notice clears
 and further reminders stop on submission, cancellation, reassignment or loss of access. A newly
@@ -41,6 +42,10 @@ schedule. Assessment work becomes eligible as its stage opens. [Growth review ru
 Growth objective notices cover agreement requests, submitted completion claims, and agreements or
 claims returned for revision. Eligibility follows the current objective and assessor assignment.
 [Objective handoffs](../growth/02-development.md#inbox-handoffs)
+
+Planned leave uses **Employee → Notifications** and managed email for approval and
+coverage assignments, requester decisions, coverage declines and participant cancellation notices.
+[Personnel owns the recipients and relevance rules](../personnel/02-absence.md#planned-leave-notifications).
 
 ### V1 rollout
 

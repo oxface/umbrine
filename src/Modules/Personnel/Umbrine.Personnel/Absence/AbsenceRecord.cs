@@ -21,6 +21,8 @@ internal sealed class AbsenceRecord
     private LeaveApprovalDecision[] ApprovalDecisions { get; set; } = [];
     public Guid? CoveringUserId { get; private set; }
     public AbsenceDecision? CoverageDecision { get; private set; }
+    public long CoverageAssignment { get; private set; } = 1;
+    public long? NotificationOutcomeVersion { get; private set; }
     public long Version { get; private set; } = 1;
 
     internal IReadOnlyList<Guid> Approvers => Array.AsReadOnly(ApproverUserIds);
@@ -136,6 +138,8 @@ internal sealed class AbsenceRecord
             ),
         ];
         Version++;
+        if (Status is AbsenceStatus.Confirmed or AbsenceStatus.Rejected)
+            NotificationOutcomeVersion = Version;
     }
 
     internal void DecideCoverage(Guid userId, AbsenceDecision decision, long expectedVersion)
@@ -153,6 +157,8 @@ internal sealed class AbsenceRecord
         CoverageDecision = decision;
         ConfirmWhenReady();
         Version++;
+        if (Status == AbsenceStatus.Confirmed || decision == AbsenceDecision.Declined)
+            NotificationOutcomeVersion = Version;
     }
 
     internal void ChangeCoverer(
@@ -176,6 +182,8 @@ internal sealed class AbsenceRecord
 
         CoveringUserId = replacementUserId;
         CoverageDecision = null;
+        CoverageAssignment++;
+        NotificationOutcomeVersion = null;
         Version++;
     }
 
@@ -193,6 +201,7 @@ internal sealed class AbsenceRecord
 
         Status = AbsenceStatus.Cancelled;
         Version++;
+        NotificationOutcomeVersion = Version;
     }
 
     internal bool CorrectSickness(AbsenceWindow period, bool isPaid)

@@ -1,5 +1,6 @@
 using Umbrine.Contracts;
 using Umbrine.Growth.Contracts;
+using Umbrine.Personnel.Contracts;
 using Umbrine.Server.Http;
 
 namespace Umbrine.Server.Endpoints;
@@ -8,9 +9,33 @@ internal static class EmployeeNotificationEndpoints
 {
     internal static void Map(RouteGroupBuilder organization)
     {
-        var notifications = organization
-            .MapGroup("/employee/notifications/growth")
-            .WithTags("Employee");
+        var notifications = organization.MapGroup("/employee/notifications").WithTags("Employee");
+        notifications
+            .MapGet(
+                "",
+                (
+                    string organizationSlug,
+                    int? pageIndex,
+                    int? pageSize,
+                    IMyGrowthNotifications growth,
+                    IMyLeaveNotifications leave,
+                    CancellationToken cancellationToken
+                ) =>
+                    EmployeeNotifications.ListAsync(
+                        new PageRequest(pageIndex ?? 0, pageSize ?? 25),
+                        growth,
+                        leave,
+                        cancellationToken
+                    )
+            )
+            .WithName("ListMyEmployeeNotifications");
+
+        MapGrowth(notifications.MapGroup("/growth"));
+        MapLeave(notifications.MapGroup("/leave"));
+    }
+
+    private static void MapGrowth(RouteGroupBuilder notifications)
+    {
         notifications
             .MapGet(
                 "",
@@ -45,5 +70,43 @@ internal static class EmployeeNotificationEndpoints
             .AddEndpointFilter<ValidateAntiforgery>()
             .ProducesProblem(404)
             .WithName("ReadMyGrowthNotification");
+    }
+
+    private static void MapLeave(RouteGroupBuilder notifications)
+    {
+        notifications
+            .MapGet(
+                "",
+                (
+                    string organizationSlug,
+                    int? pageIndex,
+                    int? pageSize,
+                    IMyLeaveNotifications service,
+                    CancellationToken cancellationToken
+                ) =>
+                    service.ListAsync(
+                        new PageRequest(pageIndex ?? 0, pageSize ?? 25),
+                        cancellationToken
+                    )
+            )
+            .WithName("ListMyLeaveNotifications");
+
+        notifications
+            .MapPut(
+                "/read",
+                async (
+                    string organizationSlug,
+                    LeaveNotificationKey request,
+                    IMyLeaveNotifications service,
+                    CancellationToken cancellationToken
+                ) =>
+                {
+                    await service.MarkReadAsync(request, cancellationToken);
+                    return TypedResults.NoContent();
+                }
+            )
+            .AddEndpointFilter<ValidateAntiforgery>()
+            .ProducesProblem(404)
+            .WithName("ReadMyLeaveNotification");
     }
 }

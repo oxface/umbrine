@@ -9,7 +9,7 @@ using Umbrine.Projects.Contracts;
 namespace Umbrine.IntegrationTests;
 
 [Collection("Foundation")]
-public sealed class WorkingCalendarAndAbsenceTests(FoundationFixture fixture)
+public sealed partial class WorkingCalendarAndAbsenceTests(FoundationFixture fixture)
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 

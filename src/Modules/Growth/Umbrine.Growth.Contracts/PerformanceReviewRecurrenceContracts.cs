@@ -64,7 +64,8 @@ public sealed record PerformanceReviewScheduleEntry(
 public sealed record ReviewPreparationInboxSummary(
     string PersonSlug,
     DateOnly TargetOn,
-    bool IsOverdue
+    bool IsOverdue,
+    DateOnly? PrepareOn = null
 );
 
 /// <summary>Configures regular review timing and coordinates preparation for assigned employees.</summary>

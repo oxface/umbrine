@@ -24,6 +24,16 @@ required reason. The named covering colleague records a separate response. Appro
 coverage can be completed in either order. A rejection ends that submission. Open the
 record to see the decision and its note before making a new request.
 
+## Follow leave notifications {#notifications}
+
+Open **Employee → Notifications** or follow the link in a notification email. Assigned
+approvers and the covering colleague get separate notices with links to their actions. Marking a
+notice read leaves the action pending.
+
+You'll hear when your leave is confirmed or rejected, or if you need to pick a new covering
+colleague. Cancelling a request notifies the current approvers and covering colleague. Email sends
+the update and a link. Read descriptions and decision notes in the Leave record.
+
 ## Report sickness {#sickness}
 
 In **My leave**, choose **Report sickness**. Enter the start date, paid or unpaid classification,

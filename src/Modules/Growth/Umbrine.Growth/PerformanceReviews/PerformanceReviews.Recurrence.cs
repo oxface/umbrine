@@ -215,7 +215,8 @@ internal sealed partial class PerformanceReviews
                 new(
                     x.Person.PersonSlug,
                     x.TargetOn!.Value,
-                    x.Status == PerformanceReviewScheduleStatus.Overdue
+                    x.Status == PerformanceReviewScheduleStatus.Overdue,
+                    x.PrepareOn
                 )
             ))
             .ToArray();
