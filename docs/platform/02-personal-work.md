@@ -69,6 +69,10 @@ application. [Submission and review](../time-reporting/02-behavior.md#submission
 Handbook publication notifies organization members who can read the published page. Draft saves
 do not publish a notice. A newly published revision replaces the notice for the previous one.
 
+Hiring notifies assigned opening coordinators and reviewers, shared interviewers who have work
+left, and assigned decision-makers when the current stage or corrected evidence needs a decision.
+Links open the relevant Hiring workspace. Candidate details and feedback remain inside Hiring.
+
 ### V1 rollout
 
 | Wave | Notification coverage |

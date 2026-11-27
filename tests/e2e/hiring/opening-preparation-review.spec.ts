@@ -2,8 +2,9 @@ import { createOrganization } from '../organizations';
 import { expectScreen } from '../readiness';
 import { expect, test } from '../fixtures';
 import { mkdir } from 'node:fs/promises';
-import { hiringOrigin } from '../environment';
+import { employeeOrigin, hiringOrigin } from '../environment';
 import { register } from '../identity';
+import { readMail } from '../mail';
 import type { components } from '../../../packages/api-client/src/generated/api';
 type Preparation = components['schemas']['OpeningPreparationDetail'];
 type Opening = components['schemas']['OpeningDetail'];
@@ -13,7 +14,7 @@ type Person = components['schemas']['PersonDetail'];
 test('Opening preparation coordinates Personnel responsibilities and records advisory review on desktop and mobile', async ({
   page,
   context,
-}) => {
+}, testInfo) => {
   test.setTimeout(240_000);
   await mkdir('.artifacts/hiring/preparation', { recursive: true });
   const stamp = Date.now();
@@ -126,6 +127,24 @@ test('Opening preparation coordinates Personnel responsibilities and records adv
   }
   await team.getByRole('button', { name: 'Save team', exact: true }).click();
   await expect.poll(async () => (await preparation()).canReview).toBe(true);
+  const notificationsUrl = `${employeeOrigin}/organizations/${slug}/notifications`;
+  await hiring.goto(notificationsUrl);
+  const openingNotice = hiring.getByRole('link', { name: 'Open Hiring details', exact: true });
+  await expectScreen(hiring, notificationsUrl, openingNotice);
+  const preparationLink = `${url}?tab=preparation`;
+  await expect(openingNotice).toHaveAttribute('href', preparationLink);
+  await readMail(
+    hiring,
+    `${username}@example.test`,
+    /^Opening preparation ready for review$/,
+    preparationLink,
+  );
+  await hiring.screenshot({
+    path: testInfo.outputPath('opening-review-notification.png'),
+    fullPage: true,
+  });
+  await openingNotice.click();
+  await expectScreen(hiring, preparationLink, team);
   await team.getByRole('button', { name: 'Review current setup', exact: true }).click();
   await team
     .getByLabel('Review comment', { exact: true })

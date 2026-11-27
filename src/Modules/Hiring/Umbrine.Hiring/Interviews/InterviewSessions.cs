@@ -166,7 +166,8 @@ internal sealed class InterviewSessions(
                         session.SetSharing(
                             participant.PersonId,
                             linked[participant.PersonId],
-                            session.Version
+                            session.Version,
+                            clock.GetUtcNow()
                         );
 
                     stageSlot.Pipeline.AttachSession(stageSlot.Position, session.Id, assessorIds);
@@ -275,7 +276,12 @@ internal sealed class InterviewSessions(
                         );
                 }
 
-                session.SetSharing(request.PersonId, userId, request.ExpectedVersion);
+                session.SetSharing(
+                    request.PersonId,
+                    userId,
+                    request.ExpectedVersion,
+                    clock.GetUtcNow()
+                );
                 audit.Stage(
                     "interview-session",
                     session.Id,

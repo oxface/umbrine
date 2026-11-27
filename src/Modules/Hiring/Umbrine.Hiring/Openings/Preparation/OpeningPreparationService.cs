@@ -88,7 +88,7 @@ internal sealed class OpeningPreparationService(
             directory
         );
         EnsurePersonAvailable(request.ReviewerPersonId, preparation.ReviewerPersonId, directory);
-        preparation.AssignTeam(request);
+        preparation.AssignTeam(request, clock.GetUtcNow());
         if (db.Entry(preparation).State == EntityState.Detached)
             db.OpeningPreparations.Add(preparation);
         var detail = await GetDetailAsync(

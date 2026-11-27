@@ -133,6 +133,14 @@ internal sealed class WorkflowNotices(
         };
         var subject = notice.Key.Kind switch
         {
+            "hiring.opening-review" => "Opening preparation ready for review",
+            "hiring.opening-prepare" => "Opening preparation assigned",
+            "hiring.opening-reviewed" => "Opening preparation reviewed",
+            "hiring.interview-assigned" => "Interview activity assigned",
+            "hiring.feedback-requested" => "Interview feedback requested",
+            "hiring.decision-requested" => "Hiring decision requested",
+            "hiring.decision-ready" => "Hiring stage ready for a decision",
+            "hiring.correction-review" => "Hiring decision needs re-review",
             "handbook.published" => "Handbook page published",
             "expert.invited" => "Expert invitation received",
             "expert.accepted" => "Expert invitation accepted",
