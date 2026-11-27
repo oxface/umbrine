@@ -25,6 +25,15 @@ internal sealed class ChecklistActivityRecord
     public DateOnly? ProposedDueOn { get; private set; }
     public int Position { get; private set; }
     public DateTimeOffset? CompletedAt { get; private set; }
+    public DateTimeOffset? AssignmentOpenedAt { get; private set; }
+    public long AssignmentOccurrence { get; private set; }
+
+    internal void OpenAssignment(DateTimeOffset at)
+    {
+        CompletedAt = null;
+        AssignmentOpenedAt = at;
+        AssignmentOccurrence++;
+    }
 
     internal void Revise(ChecklistActivityInput input)
     {
@@ -69,11 +78,10 @@ internal sealed class ChecklistActivityRecord
 
     internal void OrderAt(int position) => Position = position;
 
-    internal void SetCompletion(DateTimeOffset? at)
+    internal void Complete(DateTimeOffset at)
     {
         CompletedAt = at;
-        if (at.HasValue)
-            ProposedDueOn = null;
+        ProposedDueOn = null;
     }
 
     internal ChecklistActivity Describe() =>

@@ -279,6 +279,12 @@ namespace Umbrine.Personnel.Persistence.Migrations
                     b.Property<Guid?>("AssigneeId")
                         .HasColumnType("uuid");
 
+                    b.Property<long>("AssignmentOccurrence")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset?>("AssignmentOpenedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<Guid>("CaseId")
                         .HasColumnType("uuid");
 

@@ -13,7 +13,7 @@ In the Personnel menu, select **Offboarding presets**. With **Maintain offboardi
 
 ## Confirm activities and close the case
 
-Each assignee opens their offboarding activity in **Employee → Inbox** and confirms it after completing the assigned work. Assigned HR selects **Close offboarding** after all activities are complete. To stop unfinished work, select **Cancel offboarding** and provide a reason. Completed activities and history stay visible. Each case belongs to its employment period, and Organization administrators manage access separately.
+Each assignee opens their offboarding activity in **Employee → Inbox**. The announcement under **Employee → Notifications** and the assignment email both link there. The assignee confirms the activity after doing the work. Assigned HR selects **Close offboarding** after all activities are complete. To stop unfinished work, select **Cancel offboarding** and provide a reason. Completed activities and history stay visible. Each case belongs to its employment period, and Organization administrators manage access separately.
 
 ## Follow handovers
 

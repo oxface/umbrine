@@ -155,6 +155,19 @@ internal static class OffboardingEndpoints
                 ) => service.ListPresetsAsync(cancellationToken)
             )
             .WithName("ListOffboardingPresets");
+        onboarding
+            .MapGet(
+                "/activities/{activityId:guid}/mine",
+                (
+                    string organizationSlug,
+                    Guid activityId,
+                    IOffboardingInbox service,
+                    CancellationToken cancellationToken
+                ) => service.GetPendingAsync(activityId, cancellationToken)
+            )
+            .WithName("GetMyOffboardingActivity")
+            .ProducesProblem(404);
+
         var writes = onboarding
             .MapGroup("")
             .AddEndpointFilter<ValidateAntiforgery>()

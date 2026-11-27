@@ -19,6 +19,8 @@ import {
   type BrowserContext,
   type Locator,
 } from '../fixtures';
+import { openAssignedActivity, openChecklistNotices } from '../checklist-notices';
+import { readMail } from '../mail';
 import { recordHiringToEmployment } from '../hiring/record-hiring-workflow';
 import { expectNoHorizontalOverflow } from '../layout';
 import { chooseOption, expectSaved, expectScreen } from '../readiness';
@@ -277,6 +279,12 @@ test('Confirmed hire becomes a Personnel checklist with assigned Inbox work and 
 
     const itPage = await it.newPage();
     const inboxUrl = employeeOrigin + root + '/inbox';
+    const noticePage = await it.newPage();
+    const notificationsUrl = employeeOrigin + root + '/notifications';
+    const draftNotices = await openChecklistNotices(noticePage, notificationsUrl);
+    await expect(
+      draftNotices.getByText('Onboarding activity assigned', { exact: true }),
+    ).toHaveCount(0);
     const task = itPage.getByRole('button', { name: /Prepare external account/ });
     await itPage.goto(inboxUrl);
     await expectScreen(
@@ -317,18 +325,49 @@ test('Confirmed hire becomes a Personnel checklist with assigned Inbox work and 
       inboxUrl,
       itPage.getByRole('heading', { name: 'Inbox', exact: true }),
     );
-    await task.click();
+    const notices = await openChecklistNotices(noticePage, notificationsUrl);
+    const card = notices.getByRole('listitem').filter({ hasText: 'Prepare external account' });
+    const link = card.getByRole('link', { name: 'Open assigned activity', exact: true });
+    await expect(link).toBeVisible();
+    const activityUrl = new URL((await link.getAttribute('href'))!, employeeOrigin).href;
+    const message = await readMail(
+      noticePage,
+      'review-maintainer@example.test',
+      /^Onboarding activity assigned$/,
+      activityUrl,
+    );
+    expect(message.Text).toContain(activityUrl);
+    expect(message.Text).not.toContain('Prepare external account');
+    expect(message.Text).not.toContain(employee);
+    await noticePage.screenshot({
+      path: testInfo.outputPath('onboarding-assignee-notification.png'),
+      animations: 'disabled',
+    });
+    await card.getByRole('button', { name: 'Mark as read', exact: true }).click();
+    await expect(card.getByText('Read', { exact: true })).toBeVisible();
+    await link.click();
+    const focusedConfirm = await openAssignedActivity(
+      noticePage,
+      activityUrl,
+      'Prepare external account',
+    );
+    await noticePage.screenshot({
+      path: testInfo.outputPath('onboarding-assignee-inbox.png'),
+      animations: 'disabled',
+    });
+    await focusedConfirm.click();
+    await expectSaved(noticePage);
+    const afterConfirmation = await openChecklistNotices(noticePage, notificationsUrl);
+    await expect(
+      afterConfirmation.getByRole('heading', { name: 'Prepare external account', exact: true }),
+    ).toHaveCount(0);
+    await itPage.reload();
+    await expectScreen(itPage, inboxUrl, adoptedTask);
+    await expect(task).toHaveCount(0);
     const confirm = itPage.getByRole('button', {
       name: 'Confirm external work complete',
       exact: true,
     });
-    await expect(confirm).toBeVisible();
-    await itPage.screenshot({
-      path: testInfo.outputPath('onboarding-assignee-inbox.png'),
-      animations: 'disabled',
-    });
-    await confirm.click();
-    await expect(task).toHaveCount(0);
     await adoptedTask.click();
     await expect(confirm).toBeVisible();
     await confirm.click();

@@ -247,6 +247,9 @@ public interface IEmploymentChecklistInbox
     /// <summary>Lists pending activities for the admitted assignee.</summary>
     Task<IReadOnlyList<ChecklistInboxItem>> ListAsync(CancellationToken cancellationToken);
 
+    /// <summary>Reads an exact pending activity under the current assignee's authority.</summary>
+    Task<ChecklistInboxItem> GetPendingAsync(Guid activityId, CancellationToken cancellationToken);
+
     /// <summary>Records the named assignee's explicit confirmation of external work.</summary>
     Task ConfirmExternalAsync(Guid activityId, CancellationToken cancellationToken);
 }

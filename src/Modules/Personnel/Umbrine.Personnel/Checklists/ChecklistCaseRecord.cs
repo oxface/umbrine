@@ -145,12 +145,15 @@ internal sealed class ChecklistCaseRecord
         return change;
     }
 
-    internal void Start(long expectedVersion)
+    internal void Start(long expectedVersion, DateTimeOffset at)
     {
         RequireVersion(expectedVersion);
         RequireState(ChecklistState.Draft);
         if (activities.Any(activity => activity.AssigneeId is null))
             throw new PersonnelValidationException("personnel.checklist.assignees-required");
+
+        foreach (var activity in activities)
+            activity.OpenAssignment(at);
 
         State = ChecklistState.Active;
         Version++;
@@ -168,7 +171,7 @@ internal sealed class ChecklistCaseRecord
         if (activity.CompletedAt.HasValue)
             return false;
 
-        activity.SetCompletion(at);
+        activity.Complete(at);
         Version++;
         return true;
     }
@@ -188,7 +191,12 @@ internal sealed class ChecklistCaseRecord
             )
             .ToArray();
         foreach (var activity in changed)
-            activity.SetCompletion(managerPeriodId.HasValue ? at : null);
+        {
+            if (managerPeriodId.HasValue)
+                activity.Complete(at);
+            else
+                activity.OpenAssignment(at);
+        }
 
         if (changed.Length > 0)
             Version++;
