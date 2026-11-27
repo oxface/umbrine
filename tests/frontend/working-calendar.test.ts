@@ -3,7 +3,7 @@ import test from 'node:test';
 import {
   calendarMonths,
   organizationYear,
-} from '../../apps/employee/src/features/handbook/calendar/calendar-year.ts';
+} from '../../apps/employee/src/features/working-calendar/calendar-dates.ts';
 import {
   dateInYear,
   nextAvailableWorkingDay,
