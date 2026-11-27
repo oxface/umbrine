@@ -57,6 +57,9 @@ Expert invitations notify the selected employee. Accepting or declining notifies
 The employee opens the invitation in **Inbox** and the coordinator opens their request in **Projects**.
 [Expert engagement rules](../projects/02-behavior.md#subject-matter-expert-engagement)
 
+Project assignment managers receive pending occasional-work requests. The requester receives the
+approval or decline. Withdrawal clears the queue notice. [Assignment request rules](../projects/02-behavior.md#assignment-requests-for-occasional-work)
+
 ### V1 rollout
 
 | Wave | Notification coverage |

@@ -53,6 +53,7 @@ public static class ProjectsRegistration
         );
         services.AddScoped<ExpertRequestOperations>();
         services.AddScoped<IWorkflowNoticeSource, ExpertNotices>();
+        services.AddScoped<IWorkflowNoticeSource, AssignmentRequestNotices>();
         services.AddScoped<IExpertRequests>(provider =>
             provider.GetRequiredService<ExpertRequestOperations>()
         );

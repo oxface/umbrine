@@ -52,7 +52,11 @@ export function MyAssignmentRequests({
           items.length ? (
             <ul className="m-0 list-none divide-y divide-border rounded-xl border border-border bg-card p-0">
               {items.map((item) => (
-                <li key={item.id} className="flex flex-wrap items-start justify-between gap-3 p-4">
+                <li
+                  id={`assignment-${item.id}`}
+                  key={item.id}
+                  className="flex flex-wrap items-start justify-between gap-3 p-4"
+                >
                   <div className="grid min-w-0 gap-2">
                     <div className="flex flex-wrap items-center gap-2 text-sm">
                       <time dateTime={item.workDate}>{item.workDate}</time>

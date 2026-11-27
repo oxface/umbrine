@@ -25,6 +25,9 @@ export function WorkflowNotificationRow({
     'expert.invited': t(($) => $.expertInvitationNotice),
     'expert.accepted': t(($) => $.expertAcceptedNotice),
     'expert.declined': t(($) => $.expertDeclinedNotice),
+    'assignment.requested': t(($) => $.assignmentRequestedNotice),
+    'assignment.approved': t(($) => $.assignmentApprovedNotice),
+    'assignment.declined': t(($) => $.assignmentDeclinedNotice),
   };
   const label = labels[notice.key.kind] ?? t(($) => $.workflowUpdate);
   const origin = origins[notice.portal]?.replace(/\/+$/, '') ?? '';
@@ -38,7 +41,13 @@ export function WorkflowNotificationRow({
         href: `${origin}/organizations/${encodeURIComponent(organizationSlug)}${notice.path}`,
         label: t(
           ($) =>
-            $[notice.key.kind === 'expert.invited' ? 'openExpertInvitation' : 'openExpertRequest'],
+            $[
+              notice.key.kind === 'expert.invited'
+                ? 'openExpertInvitation'
+                : notice.key.kind.startsWith('assignment.')
+                  ? 'openAssignmentRequest'
+                  : 'openExpertRequest'
+            ],
         ),
       }}
       isRead={isRead}

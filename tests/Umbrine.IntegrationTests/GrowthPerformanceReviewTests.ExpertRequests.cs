@@ -239,7 +239,7 @@ public sealed partial class GrowthPerformanceReviewTests
         );
         Assert.Equal(2, request.Invitations.Count);
         Assert.Empty(
-            await coordinator.GetServices<IWorkflowNoticeSource>().Single().ListCurrentAsync(Token)
+            await WorkflowNoticeAssertions.ListWorkflowNoticesAsync(coordinator, "expert.", Token)
         );
 
         await using (var anotherCoordinator = fixture.Services(s.Second, s.Organization))
@@ -247,10 +247,11 @@ public sealed partial class GrowthPerformanceReviewTests
             var otherRequests = anotherCoordinator.GetRequiredService<IExpertRequests>();
             Assert.Empty(await otherRequests.ListAsync(Token));
             Assert.Empty(
-                await anotherCoordinator
-                    .GetServices<IWorkflowNoticeSource>()
-                    .Single()
-                    .ListCurrentAsync(Token)
+                await WorkflowNoticeAssertions.ListWorkflowNoticesAsync(
+                    anotherCoordinator,
+                    "expert.",
+                    Token
+                )
             );
             await Assert.ThrowsAsync<ProjectNotFoundException>(() =>
                 otherRequests.GetRequestAsync(request.Id, Token)
@@ -261,8 +262,9 @@ public sealed partial class GrowthPerformanceReviewTests
         {
             var invitations = alternate.GetRequiredService<IExpertInvitations>();
             var pending = Assert.Single(await invitations.ListPendingAsync(Token));
-            var source = alternate.GetServices<IWorkflowNoticeSource>().Single();
-            var notice = Assert.Single(await source.ListCurrentAsync(Token));
+            var notice = Assert.Single(
+                await WorkflowNoticeAssertions.ListWorkflowNoticesAsync(alternate, "expert.", Token)
+            );
             Assert.Equal(new WorkflowNoticeKey("expert.invited", pending.Id), notice.Key);
             Assert.Equal($"/inbox?expert={pending.Id:D}", notice.Path);
 
@@ -284,7 +286,9 @@ public sealed partial class GrowthPerformanceReviewTests
             );
             Assert.Equal(ExpertInvitationStatus.Declined, declined.Status);
             Assert.Empty(await invitations.ListPendingAsync(Token));
-            Assert.Empty(await source.ListCurrentAsync(Token));
+            Assert.Empty(
+                await WorkflowNoticeAssertions.ListWorkflowNoticesAsync(alternate, "expert.", Token)
+            );
         }
 
         await using var employee = fixture.Services(s.Employee, s.Organization);
@@ -295,10 +299,11 @@ public sealed partial class GrowthPerformanceReviewTests
         {
             var ownerRequests = ownerAfterDecline.GetRequiredService<IExpertRequests>();
             var response = Assert.Single(
-                await ownerAfterDecline
-                    .GetServices<IWorkflowNoticeSource>()
-                    .Single()
-                    .ListCurrentAsync(Token)
+                await WorkflowNoticeAssertions.ListWorkflowNoticesAsync(
+                    ownerAfterDecline,
+                    "expert.",
+                    Token
+                )
             );
             Assert.Equal("expert.declined", response.Key.Kind);
             Assert.Equal($"/expert-requests/{request.Id:D}", response.Path);
@@ -317,7 +322,7 @@ public sealed partial class GrowthPerformanceReviewTests
 
         Assert.Empty(await ownInvitations.ListPendingAsync(Token));
         Assert.Empty(
-            await employee.GetServices<IWorkflowNoticeSource>().Single().ListCurrentAsync(Token)
+            await WorkflowNoticeAssertions.ListWorkflowNoticesAsync(employee, "expert.", Token)
         );
         Assert.True((await ownInvitations.GetInvitationAsync(own.Id, Token)).IsCancelled);
         await Assert.ThrowsAsync<ExpertRequestConflictException>(() =>

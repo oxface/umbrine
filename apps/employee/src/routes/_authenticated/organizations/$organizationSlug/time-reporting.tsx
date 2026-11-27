@@ -5,6 +5,7 @@ import { TimeReportingView } from '@/features/time-reporting/TimeReportingView';
 type TimeReportingSearch = {
   month?: string;
   view?: 'reviews';
+  section?: 'assignment-requests' | 'overtime';
 };
 
 export const Route = createFileRoute(
@@ -13,6 +14,9 @@ export const Route = createFileRoute(
   validateSearch: (search: Record<string, unknown>): TimeReportingSearch => ({
     ...(isReportingMonth(search.month) ? { month: search.month } : {}),
     ...(search.view === 'reviews' ? { view: search.view } : {}),
+    ...(search.section === 'assignment-requests' || search.section === 'overtime'
+      ? { section: search.section }
+      : {}),
   }),
   beforeLoad: ({ preload, search, params: { organizationSlug } }) => {
     const projectsOrigin = import.meta.env.VITE_PROJECTS_ORIGIN;
@@ -32,7 +36,7 @@ export const Route = createFileRoute(
 
 function TimeReportingPage() {
   const { organizationSlug } = Route.useParams();
-  const { month } = Route.useSearch();
+  const { month, section } = Route.useSearch();
   const navigate = Route.useNavigate();
 
   return (
@@ -40,7 +44,10 @@ function TimeReportingPage() {
       key={organizationSlug}
       organizationSlug={organizationSlug}
       requestedMonth={month}
-      onMonthChange={(next) => void navigate({ search: { month: next }, resetScroll: false })}
+      initialSection={section}
+      onMonthChange={(next) =>
+        void navigate({ search: { month: next, section }, resetScroll: false })
+      }
     />
   );
 }
