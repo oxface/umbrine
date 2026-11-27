@@ -6884,6 +6884,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/organizations/{organizationSlug}/employee/notifications': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['ListMyEmployeeNotifications'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/organizations/{organizationSlug}/employee/notifications/growth': {
     parameters: {
       query?: never;
@@ -6909,6 +6925,38 @@ export interface paths {
     };
     get?: never;
     put: operations['ReadMyGrowthNotification'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/employee/notifications/leave': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['ListMyLeaveNotifications'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/employee/notifications/leave/read': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations['ReadMyLeaveNotification'];
     post?: never;
     delete?: never;
     options?: never;
@@ -9924,6 +9972,10 @@ export interface components {
       expert?: null | components['schemas']['ExpertInboxSummary'];
       preparation?: null | components['schemas']['ReviewPreparationInboxSummary'];
     };
+    EmployeeNotification: {
+      growth: null | components['schemas']['GrowthNotification'];
+      leave: null | components['schemas']['LeaveNotification'];
+    };
     EndPersonAffiliation: {
       /** Format: date */
       endsOn: string;
@@ -10335,6 +10387,8 @@ export interface components {
       objective?: null | components['schemas']['ObjectiveNotification'];
       /** @default false */
       isRead: boolean;
+      /** Format: date-time */
+      activityAt?: null | string;
     };
     GrowthNotificationKey: {
       kind: components['schemas']['GrowthNotificationKind'];
@@ -11350,6 +11404,33 @@ export interface components {
       /** Format: date */
       endOn: null | string;
     };
+    LeaveNotification: {
+      key: components['schemas']['LeaveNotificationKey'];
+      personName: string;
+      /** Format: date */
+      startOn: string;
+      /** Format: date */
+      endOn: string;
+      /** @default false */
+      isRead: boolean;
+      /** Format: date-time */
+      activityAt?: null | string;
+    };
+    LeaveNotificationKey: {
+      kind: components['schemas']['LeaveNotificationKind'];
+      /** Format: uuid */
+      absenceId: string;
+      /** Format: int64 */
+      occurrence: number | string;
+    };
+    /** @enum {unknown} */
+    LeaveNotificationKind:
+      | 'ApprovalRequested'
+      | 'CoverageRequested'
+      | 'LeaveConfirmed'
+      | 'LeaveRejected'
+      | 'CoverageDeclined'
+      | 'LeaveCancelled';
     LeaveParticipant: {
       /** Format: uuid */
       userId: string;
@@ -12183,6 +12264,15 @@ export interface components {
       /** Format: int32 */
       totalCount: number | string;
     };
+    PagedResultOfEmployeeNotification: {
+      items: components['schemas']['EmployeeNotification'][];
+      /** Format: int32 */
+      pageIndex: number | string;
+      /** Format: int32 */
+      pageSize: number | string;
+      /** Format: int32 */
+      totalCount: number | string;
+    };
     PagedResultOfExperienceDetail: {
       items: components['schemas']['ExperienceDetail'][];
       /** Format: int32 */
@@ -12347,6 +12437,15 @@ export interface components {
     };
     PagedResultOfJobProfileReference: {
       items: components['schemas']['JobProfileReference'][];
+      /** Format: int32 */
+      pageIndex: number | string;
+      /** Format: int32 */
+      pageSize: number | string;
+      /** Format: int32 */
+      totalCount: number | string;
+    };
+    PagedResultOfLeaveNotification: {
+      items: components['schemas']['LeaveNotification'][];
       /** Format: int32 */
       pageIndex: number | string;
       /** Format: int32 */
@@ -14175,6 +14274,8 @@ export interface components {
       /** Format: date */
       targetOn: string;
       isOverdue: boolean;
+      /** Format: date */
+      prepareOn?: null | string;
     };
     ReviewProcessEntry: {
       /** Format: uuid */
@@ -50513,6 +50614,58 @@ export interface operations {
       };
     };
   };
+  ListMyEmployeeNotifications: {
+    parameters: {
+      query?: {
+        pageIndex?: number | string;
+        pageSize?: number | string;
+      };
+      header?: never;
+      path: {
+        organizationSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PagedResultOfEmployeeNotification'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
   ListMyGrowthNotifications: {
     parameters: {
       query?: {
@@ -50577,6 +50730,118 @@ export interface operations {
     requestBody: {
       content: {
         'application/json': components['schemas']['GrowthNotificationKey'];
+      };
+    };
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ListMyLeaveNotifications: {
+    parameters: {
+      query?: {
+        pageIndex?: number | string;
+        pageSize?: number | string;
+      };
+      header?: never;
+      path: {
+        organizationSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PagedResultOfLeaveNotification'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ReadMyLeaveNotification: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['LeaveNotificationKey'];
       };
     };
     responses: {

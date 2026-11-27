@@ -74,41 +74,55 @@ internal sealed partial class PersonnelAbsences
         Guid? absenceId = null
     )
     {
-        var rows = await (
-            from row in db.Absences.AsNoTracking()
-            join person in db.People.AsNoTracking()
-                on new { row.OrganizationId, Id = row.PersonId } equals new
-                {
-                    person.OrganizationId,
-                    person.Id,
-                }
-            let approval = canApprove
-                && EF.Property<Guid[]>(row, "ApproverUserIds").Contains(userId)
-                && !EF.Property<Guid[]>(row, "ApprovedUserIds").Contains(userId)
-            let coverage = row.CoveringUserId == userId && row.CoverageDecision == null
-            where
-                (absenceId == null || row.Id == absenceId)
-                && row.Status == AbsenceStatus.Pending
-                && row.Kind == AbsenceKind.Leave
-                && person.RecordedProfile != null
-                && (approval || coverage)
-            orderby row.Period.StartOn, row.Id
-            select new
-            {
-                Row = row,
-                Name = person.RecordedProfile!.DisplayName,
-                approval,
-                coverage,
-            }
-        ).ToArrayAsync(cancellationToken);
-
+        var rows = await PendingLeaveAssignments(userId, canApprove, absenceId)
+            .OrderBy(item => item.Row.Period.StartOn)
+            .ThenBy(item => item.Row.Id)
+            .ToArrayAsync(cancellationToken);
         return rows.Select(item => new AssignedLeave(
                 ToDetail(item.Row),
-                item.Name,
-                item.approval,
-                item.coverage
+                item.PersonName,
+                item.CanApprove,
+                item.CanCover
             ))
             .ToArray();
+    }
+
+    private IQueryable<PendingLeaveAssignment> PendingLeaveAssignments(
+        Guid userId,
+        bool canApprove,
+        Guid? absenceId
+    ) =>
+        from row in db.Absences.AsNoTracking()
+        join person in db.People.AsNoTracking()
+            on new { row.OrganizationId, Id = row.PersonId } equals new
+            {
+                person.OrganizationId,
+                person.Id,
+            }
+        let approval = canApprove
+            && EF.Property<Guid[]>(row, "ApproverUserIds").Contains(userId)
+            && !EF.Property<Guid[]>(row, "ApprovedUserIds").Contains(userId)
+        let coverage = row.CoveringUserId == userId && row.CoverageDecision == null
+        where
+            (absenceId == null || row.Id == absenceId)
+            && row.Status == AbsenceStatus.Pending
+            && row.Kind == AbsenceKind.Leave
+            && person.RecordedProfile != null
+            && (approval || coverage)
+        select new PendingLeaveAssignment
+        {
+            Row = row,
+            PersonName = person.RecordedProfile!.DisplayName,
+            CanApprove = approval,
+            CanCover = coverage,
+        };
+
+    private sealed class PendingLeaveAssignment
+    {
+        internal required AbsenceRecord Row { get; init; }
+        internal required string PersonName { get; init; }
+        internal bool CanApprove { get; init; }
+        internal bool CanCover { get; init; }
     }
 
     private Task<LinkedPerson?> FindLinkedPersonAsync(CancellationToken cancellationToken) =>

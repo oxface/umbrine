@@ -11,15 +11,18 @@ import { RecordTabs } from '@umbrine/ui/components/record-tabs';
 import { SaveStatus } from '@umbrine/ui/components/save-status';
 import { AbsenceEditor } from './AbsenceEditor';
 import { AssignedLeave } from './AssignedLeave';
+import { CancelledLeaveDetails } from './CancelledLeaveDetails';
 import { LeaveList } from './LeaveList';
 import { CancelLeave, OwnLeaveDetails, type OwnLeaveAction } from './OwnLeaveDetails';
 import { ReplaceLeaveCoverer } from './ReplaceLeaveCoverer';
 import type { AbsenceWorkspace } from './api';
+import type { LeaveFocus } from './leave-links';
 import { useLeaveWorkspace } from './useLeaveWorkspace';
 
 type Panel =
   | { kind: 'requestLeave' | 'reportSickness' }
-  | { kind: 'own' | 'assigned' | OwnLeaveAction; id: string };
+  | { kind: 'assigned'; id: string; action?: 'approval' | 'coverage' }
+  | { kind: 'own' | 'cancelled' | OwnLeaveAction; id: string };
 type Notice =
   | 'leaveRequested'
   | 'sicknessReported'
@@ -28,7 +31,13 @@ type Notice =
   | 'leaveCancelled'
   | 'decisionSaved';
 
-export function LeaveView({ organizationSlug }: { organizationSlug: string }) {
+export function LeaveView({
+  organizationSlug,
+  focus,
+}: {
+  organizationSlug: string;
+  focus?: LeaveFocus;
+}) {
   const { t } = useTranslation('leave');
   const query = useLeaveWorkspace(organizationSlug);
 
@@ -40,7 +49,7 @@ export function LeaveView({ organizationSlug }: { organizationSlug: string }) {
       </div>
       <QueryContent state={query} loading={t(($) => $.loading)}>
         {(workspace) => (
-          <LeaveWorkspace organizationSlug={organizationSlug} workspace={workspace} />
+          <LeaveWorkspace organizationSlug={organizationSlug} workspace={workspace} focus={focus} />
         )}
       </QueryContent>
     </PageLayout>
@@ -50,14 +59,25 @@ export function LeaveView({ organizationSlug }: { organizationSlug: string }) {
 function LeaveWorkspace({
   organizationSlug,
   workspace,
+  focus,
 }: {
   organizationSlug: string;
   workspace: AbsenceWorkspace;
+  focus?: LeaveFocus;
 }) {
   const { t } = useTranslation('leave');
   const { personSlug, today, own, assigned, participants } = workspace;
-  const [tab, setTab] = useState(!personSlug && assigned.length ? 'assigned' : 'mine');
-  const [panel, setPanel] = useState<Panel | null>(null);
+  const assignmentFocus = focus?.view === 'approval' || focus?.view === 'coverage';
+  const [tab, setTab] = useState(
+    assignmentFocus || (!personSlug && assigned.length > 0) ? 'assigned' : 'mine',
+  );
+  const [panel, setPanel] = useState<Panel | null>(() => {
+    if (!focus) return null;
+    if (focus.view === 'approval' || focus.view === 'coverage')
+      return { kind: 'assigned', id: focus.id, action: focus.view };
+
+    return { kind: focus.view, id: focus.id };
+  });
   const [notice, setNotice] = useState<Notice>();
   const close = () => setPanel(null);
   const open = (next: Panel) => {
@@ -71,7 +91,15 @@ function LeaveWorkspace({
   const record = panel && 'id' in panel ? own.find((item) => item.id === panel.id) : undefined;
   const action =
     panel?.kind === 'assigned'
-      ? assigned.find(({ absence }) => absence.id === panel.id)
+      ? assigned.find(
+          ({ absence, canApprove, canCover }) =>
+            absence.id === panel.id &&
+            (panel.action === 'approval'
+              ? canApprove
+              : panel.action === 'coverage'
+                ? canCover
+                : true),
+        )
       : undefined;
 
   return (
@@ -129,10 +157,14 @@ function LeaveWorkspace({
           key={action.absence.id}
           organizationSlug={organizationSlug}
           assigned={action}
+          action={panel.action}
           participants={participants}
           onClose={close}
           onSaved={() => saved('decisionSaved')}
         />
+      )}
+      {panel?.kind === 'cancelled' && (
+        <CancelledLeaveDetails organizationSlug={organizationSlug} id={panel.id} onClose={close} />
       )}
       {panel?.kind === 'own' && record && (
         <OwnLeaveDetails
@@ -189,6 +221,7 @@ function LeaveWorkspace({
         />
       )}
       {panel &&
+        panel.kind !== 'cancelled' &&
         (panel.kind === 'assigned'
           ? !action
           : 'id' in panel

@@ -22,6 +22,8 @@ public sealed class PersonnelDbContext(
         Set<TechnologyExperienceEntry>();
     internal DbSet<PersonRow> People => Set<PersonRow>();
     internal DbSet<AbsenceRecord> Absences => Set<AbsenceRecord>();
+    internal DbSet<LeaveNotificationReceipt> LeaveNotificationReceipts =>
+        Set<LeaveNotificationReceipt>();
     internal DbSet<PersonRoleAssignmentRow> RoleAssignments => Set<PersonRoleAssignmentRow>();
     internal DbSet<PersonAffiliationTimeline> AffiliationTimelines =>
         Set<PersonAffiliationTimeline>();
@@ -123,6 +125,14 @@ public sealed class PersonnelDbContext(
         modelBuilder.ApplyConfiguration(new AbsenceConfiguration());
         modelBuilder
             .Entity<AbsenceRecord>()
+            .HasTenantOwnership(
+                row => row.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder.ApplyConfiguration(new LeaveNotificationReceiptConfiguration());
+        modelBuilder
+            .Entity<LeaveNotificationReceipt>()
             .HasTenantOwnership(
                 row => row.OrganizationId,
                 () => RequiredOrganization,

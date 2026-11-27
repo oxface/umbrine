@@ -51,6 +51,15 @@ internal sealed partial class ObjectiveReviews
         var directory = (await people.ListAsync(cancellationToken)).ToDictionary(person =>
             person.Id
         );
+        var occurrenceIds = rows.Select(row => row.OccurrenceId).OfType<Guid>().ToArray();
+        var recordedAt = await db
+            .ObjectiveReviewRecords.AsNoTracking()
+            .Where(record => occurrenceIds.Contains(record.Id))
+            .ToDictionaryAsync(
+                record => record.Id,
+                record => (DateTimeOffset?)record.RecordedAt,
+                cancellationToken
+            );
         return rows.Where(row => row.OccurrenceId.HasValue && directory.ContainsKey(row.PersonId))
             .Select(row => new GrowthNotification(
                 new(
@@ -75,7 +84,8 @@ internal sealed partial class ObjectiveReviews
                 null,
                 null,
                 null,
-                Objective: new(row.Slug, row.Title)
+                Objective: new(row.Slug, row.Title),
+                ActivityAt: recordedAt.GetValueOrDefault(row.OccurrenceId!.Value)
             ))
             .ToArray();
     }

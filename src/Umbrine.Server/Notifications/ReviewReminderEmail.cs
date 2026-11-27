@@ -4,6 +4,7 @@ using Microsoft.Extensions.Options;
 using Umbrine.Access.Contracts;
 using Umbrine.Growth.Contracts;
 using Umbrine.Hosting.Email;
+using Umbrine.Personnel.Contracts;
 
 namespace Umbrine.Server.Notifications;
 
@@ -78,8 +79,7 @@ internal sealed partial class ReviewReminderEmail(
     {
         using var scope = scopeFactory.CreateScope();
         var services = scope.ServiceProvider;
-        // Reuse recipient-level admission and the same live reminder projection as the Inbox.
-        // This scope can record delivery receipts only. It does not act on reviews.
+        // Use the recipient's admission and the source module's live projection.
         services
             .GetRequiredService<ActorContextAccessor>()
             .Initialize(new ActorContext(Actor.Human(new ActorId(recipientId.ToString("D")))));
@@ -87,33 +87,66 @@ internal sealed partial class ReviewReminderEmail(
             .GetRequiredService<TenantContextAccessor>()
             .Initialize(TenantContext.ForTenant(new TenantId(organization.Id.ToString("D"))));
 
+        var audience = services.GetRequiredService<INotificationAudience>();
+        var sender = services.GetRequiredService<ManagedEmailSender>();
+        var growth = services.GetRequiredService<IGrowthNotificationEmailDelivery>();
+        var leave = services.GetRequiredService<ILeaveNotificationEmailDelivery>();
+        await DeliverSourceAsync(
+            () =>
+                growth.DeliverAsync(
+                    async (message, token) =>
+                    {
+                        var address = await audience.FindVerifiedEmailAsync(recipientId, token);
+                        return address is not null
+                            && await SendAsync(
+                                sender,
+                                options.Value,
+                                organization,
+                                address,
+                                message,
+                                token
+                            );
+                    },
+                    cancellationToken
+                ),
+            cancellationToken
+        );
+        await DeliverSourceAsync(
+            () =>
+                leave.DeliverAsync(
+                    async (messageId, notice, token) =>
+                    {
+                        var address = await audience.FindVerifiedEmailAsync(recipientId, token);
+                        return address is not null
+                            && await LeaveNotificationEmail.SendAsync(
+                                sender,
+                                options.Value.EmployeeOrigin,
+                                organization,
+                                address,
+                                messageId,
+                                notice,
+                                token
+                            );
+                    },
+                    cancellationToken
+                ),
+            cancellationToken
+        );
+    }
+
+    private async Task DeliverSourceAsync(Func<Task> deliver, CancellationToken cancellationToken)
+    {
         try
         {
-            var delivery = services.GetRequiredService<IGrowthNotificationEmailDelivery>();
-            var audience = services.GetRequiredService<INotificationAudience>();
-            var sender = services.GetRequiredService<ManagedEmailSender>();
-            await delivery.DeliverAsync(
-                async (message, token) =>
-                {
-                    var address = await audience.FindVerifiedEmailAsync(recipientId, token);
-                    if (address is null)
-                        return false;
-
-                    return await SendAsync(
-                        sender,
-                        options.Value,
-                        organization,
-                        address,
-                        message,
-                        token
-                    );
-                },
-                cancellationToken
-            );
+            await deliver();
         }
         catch (AccessDeniedException)
         {
             // Admission can change after the audience was selected.
+        }
+        catch (Exception error) when (!cancellationToken.IsCancellationRequested)
+        {
+            ScanFailed(logger, error.GetType().Name);
         }
     }
 

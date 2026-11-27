@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError } from '@umbrine/api-client';
 import { useAccount } from '@umbrine/auth';
 import { timeReportingQueryKey } from '@umbrine/time-reporting-work';
+import { employeeNotificationsKey } from '../notifications/api';
 import { leaveApi, type AbsenceDetail } from './api';
 
 function useLeaveKey(organizationSlug: string) {
@@ -13,6 +14,15 @@ export function useLeaveWorkspace(organizationSlug: string) {
   return useQuery({
     queryKey: [...useLeaveKey(organizationSlug), 'workspace'],
     queryFn: () => leaveApi.workspace(organizationSlug),
+    meta: { errorDisplay: 'inline' },
+  });
+}
+
+export function useLeaveRecord(organizationSlug: string, id: string) {
+  return useQuery({
+    queryKey: [...useLeaveKey(organizationSlug), 'record', id],
+    queryFn: () => leaveApi.record(organizationSlug, id),
+    retry: false,
     meta: { errorDisplay: 'inline' },
   });
 }
@@ -55,6 +65,9 @@ export function useLeaveMutation<Variables>(
     onSuccess: () =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey }),
+        queryClient.invalidateQueries({
+          queryKey: employeeNotificationsKey(user.id, organizationSlug),
+        }),
         queryClient.invalidateQueries({
           queryKey: timeReportingQueryKey(user.id, organizationSlug),
         }),

@@ -33,6 +33,7 @@ internal sealed partial class ObjectiveReviews
             NeedsRevision = false,
             SubmissionId = null,
             DueOn = null,
+            ActivityAt = null,
             SkillCount = 0,
             RecordedCount = 0,
         });

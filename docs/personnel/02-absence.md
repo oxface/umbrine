@@ -47,6 +47,19 @@ The requester can directly cancel future pending or confirmed leave. HR can mark
 
 Rescheduling confirmed leave is outside the initial scope, including the founder's previous practice of keeping an externally processed vacation schedule while shifting the actual non-working days. Initial availability follows the scheduled absence records; maintaining parallel operational/accounting date sets or separate actual-attendance tracking is not selected. Payroll/accounting processing and jurisdiction-specific leave calculations remain outside scope. Cancellation in Umbrine does not itself reverse external records. Cancellation or correction of leave already underway requires later focused design.
 
+## Planned leave notifications
+
+The Employee Portal and managed email notify each named eligible approver and the assigned
+covering colleague when their response is pending. The requester receives confirmation after
+all approvals and accepted coverage, and receives a rejection notice when an approver rejects
+the request. Declined coverage prompts the requester to replace the colleague. Replacement
+clears that prompt and creates a fresh coverage notice without changing the approval notices.
+Cancelling pending or confirmed leave clears earlier notices and alerts the current eligible
+approvers and covering colleague. If one person holds both roles, send one cancellation notice.
+
+Marking a notice read leaves its action in the Inbox. Recheck permissions when opening the
+linked Leave record. Leave descriptions, approval notes and rejection reasons stay in that record.
+
 ## Sickness and time reporting
 
 Record sickness immediately as a reported absence and notify the responsible people. It does not require planned-leave approval or a covering colleague's acceptance. Any acknowledgment records receipt rather than determining whether the reported absence exists. Exact recipients and acknowledgment behavior require focused design. Availability information can be shared without exposing detailed reasons to everyone. Medical evidence collection and detailed sickness policy are not selected.

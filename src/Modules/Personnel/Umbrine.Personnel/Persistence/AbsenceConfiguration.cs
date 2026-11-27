@@ -51,6 +51,7 @@ internal sealed class AbsenceConfiguration : IEntityTypeConfiguration<AbsenceRec
             .HasColumnType("jsonb")
             .HasDefaultValueSql("'[]'::jsonb");
         builder.Property(row => row.Description).HasMaxLength(AbsenceRecord.MaxDescriptionLength);
+        builder.Property(row => row.CoverageAssignment).HasDefaultValue(1L);
         builder.Property(row => row.Version).IsConcurrencyToken();
     }
 }

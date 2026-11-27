@@ -46,6 +46,25 @@ internal sealed partial class PerformanceReviews
                 row.DueOn,
                 row.State,
                 row.DecisionWorkVersion,
+                ActivityAt = db.ReviewEvents.AsNoTracking()
+                    .Where(reviewEvent =>
+                        reviewEvent.ReviewId == row.Id
+                        && (
+                            reviewEvent.Action == "review.responsibilities-changed"
+                            || (
+                                row.State == PerformanceReviewState.AwaitingApproval
+                                    ? reviewEvent.Action == "review.approval-requested"
+                                    : reviewEvent.Action == "review.contribution-submitted"
+                                        || reviewEvent.Action == "review.participant-removed"
+                                        || reviewEvent.Action == "review.consolidation-returned"
+                                        || reviewEvent.Action == "review.sources-included"
+                                        || reviewEvent.Action == "review.scope-changed"
+                            )
+                        )
+                    )
+                    .Select(reviewEvent => (DateTimeOffset?)reviewEvent.OccurredAt)
+                    .Max()
+                    ?? row.CreatedAt,
             })
             .ToArrayAsync(cancellationToken);
         var notices = decisions
@@ -61,7 +80,8 @@ internal sealed partial class PerformanceReviews
                 row.DueOn,
                 null,
                 null,
-                ReviewId: row.Id
+                ReviewId: row.Id,
+                ActivityAt: row.ActivityAt
             ))
             .ToList();
 
@@ -80,7 +100,12 @@ internal sealed partial class PerformanceReviews
                 )
                 .OrderByDescending(row => row.RequestedAt)
                 .ThenBy(row => row.Id)
-                .Select(row => new { row.Id, row.EmployeeName })
+                .Select(row => new
+                {
+                    row.Id,
+                    row.EmployeeName,
+                    row.RequestedAt,
+                })
                 .ToArrayAsync(cancellationToken);
             notices.AddRange(
                 pending.Select(row => new GrowthNotification(
@@ -88,7 +113,8 @@ internal sealed partial class PerformanceReviews
                     row.EmployeeName,
                     null,
                     null,
-                    null
+                    null,
+                    ActivityAt: row.RequestedAt
                 ))
             );
         }
@@ -163,7 +189,8 @@ internal sealed partial class PerformanceReviews
                 null,
                 null,
                 null,
-                ReviewId: row.Kind == GrowthNoticeKinds.ResultReleased ? row.SubjectId : null
+                ReviewId: row.Kind == GrowthNoticeKinds.ResultReleased ? row.SubjectId : null,
+                ActivityAt: row.PublishedAt
             ))
             .ToArray();
     }

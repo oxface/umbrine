@@ -18,8 +18,8 @@ Local Aspire should orchestrate Keycloak, PostgreSQL, Azurite, native Kafka and 
 
 Use Umbrine-managed delivery from an Umbrine-owned domain, clearly identifying Umbrine and the relevant organization. No provider is selected. [Notification behavior](../platform/02-personal-work.md#notifications-and-reminders) owns event/read/reminder semantics. Per-organization SMTP, customer-domain onboarding and From-address configuration are outside planned scope.
 
-Growth notification email runs in the customer server and rechecks the schedule, assignment or
-published decision under the recipient's organization and permissions. Enable it with
+Growth and Personnel notification email runs in the customer server and rechecks the schedule,
+assignment or published decision under the recipient's organization and permissions. Enable it with
 `ReviewReminderEmail:Enabled`. Set `ReviewReminderEmail:GrowthOrigin` and
 `ReviewReminderEmail:EmployeeOrigin` to the public HTTPS portal origins. Configure the managed relay
 with the same `Email:SmtpHost`, `Email:SmtpPort`, `Email:RequireStartTls`, `Email:FromAddress`
@@ -35,6 +35,13 @@ business change, so enabling this slice does not email historical outcomes. A sh
 database lease coordinates server replicas and SMTP failures become eligible for a later scan.
 An attempt whose SMTP acceptance precedes a lost database acknowledgement may be repeated using
 the same message ID. Messages omit review findings and link to the portal that owns the work.
+
+Personnel stores planned leave delivery receipts in its own schema. Pending requests are derived
+from current eligible assignments. Every coverage replacement advances the coverage assignment,
+while approval notices stay tied to the request. Decision notices use the recorded outcome
+version, so enabling the slice does not email historical outcomes. Cancellation clears the
+requester's earlier notice. Messages link to the Employee portal without leave descriptions
+or decision notes.
 
 **Web findings, reviewed 15 October 2026:**
 

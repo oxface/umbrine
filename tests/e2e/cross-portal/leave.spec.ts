@@ -6,6 +6,7 @@ import { register } from '../identity';
 import { expectNoHorizontalOverflow } from '../layout';
 import { createOrganization } from '../organizations';
 import { chooseOption, expectSaved, expectScreen, openPopup } from '../readiness';
+import { chooseLeaveOption, linkEmployee, session } from './leave-fixtures';
 
 type Schema = components['schemas'];
 
@@ -14,49 +15,6 @@ const deliveryProjectName = 'Atlas';
 const leaveDescription = 'Cover the on-call handover while I am out.';
 const approvalNote = 'The handover is ready.';
 const rejectionNote = 'The team needs coverage on that date.';
-
-async function session(page: Page) {
-  const response = await page.request.get('/api/session');
-  await expect(response).toBeOK();
-
-  return (await response.json()) as Schema['SessionResponse'];
-}
-
-async function linkEmployee(
-  owner: Page,
-  organizationApi: string,
-  headers: Record<string, string>,
-  userId: string,
-  displayName = 'Riley Chen',
-) {
-  const peopleApi = `${organizationApi}/personnel/people`;
-  const draft = await owner.request.post(peopleApi, {
-    headers,
-    data: { displayName, contactEmail: null },
-  });
-  await expect(draft).toBeOK();
-  const person = (await draft.json()) as Schema['PersonDetail'];
-  const personApi = `${peopleApi}/${person.slug}`;
-  const applied = await owner.request.post(`${personApi}/apply`, {
-    headers,
-    data: { expectedVersion: person.version },
-  });
-  await expect(applied).toBeOK();
-  const profile = (await applied.json()) as Schema['PersonDetail'];
-  await expect(
-    await owner.request.put(`${personApi}/account`, {
-      headers,
-      data: { userId, expectedVersion: profile.version },
-    }),
-  ).toBeOK();
-  return profile;
-}
-
-async function chooseLeaveOption(page: Page, field: string, option: string) {
-  const trigger = page.getByRole('dialog').getByRole('combobox', { name: field, exact: true });
-  await trigger.click();
-  await chooseOption(trigger, page.getByRole('option', { name: option, exact: true }));
-}
 
 async function configureAbsenceReporting(
   owner: Page,
