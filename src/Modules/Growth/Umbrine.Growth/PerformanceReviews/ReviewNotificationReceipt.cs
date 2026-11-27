@@ -1,16 +1,19 @@
 namespace Umbrine.Growth.PerformanceReviews;
 
-internal sealed class ReviewPreparationReceipt(
+internal sealed class ReviewNotificationReceipt(
     Guid organizationId,
     Guid recipientId,
-    Guid personId,
-    DateOnly targetOn
+    string kind,
+    Guid subjectId,
+    string occurrence
 )
 {
     public Guid OrganizationId { get; } = organizationId;
     public Guid RecipientId { get; } = recipientId;
-    public Guid PersonId { get; } = personId;
-    public DateOnly TargetOn { get; } = targetOn;
+    public string Kind { get; } = kind;
+    public Guid SubjectId { get; } = subjectId;
+    public string Occurrence { get; } = occurrence;
+    public DateTimeOffset? PublishedAt { get; init; }
     public DateTimeOffset? ReadAt { get; private set; }
     public DateTimeOffset? EmailedAt { get; private set; }
 

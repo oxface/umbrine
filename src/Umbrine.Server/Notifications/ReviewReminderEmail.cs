@@ -44,13 +44,23 @@ internal sealed partial class ReviewReminderEmail(
             );
             foreach (var organization in organizations)
             {
-                var recipients = await audience.ListRecipientsAsync(
-                    organization.Id,
-                    PerformanceReviewPermissions.Prepare,
-                    cancellationToken
-                );
-                foreach (var recipient in recipients)
-                    await DeliverAsync(organization, recipient.UserId, cancellationToken);
+                var afterUserId = Guid.Empty;
+                while (true)
+                {
+                    var recipients = await audience.ListRecipientsAsync(
+                        organization.Id,
+                        afterUserId,
+                        batchSize,
+                        cancellationToken
+                    );
+                    foreach (var recipient in recipients)
+                        await DeliverAsync(organization, recipient.UserId, cancellationToken);
+
+                    if (recipients.Count < batchSize)
+                        break;
+
+                    afterUserId = recipients[^1].UserId;
+                }
             }
 
             if (organizations.Count < batchSize)
@@ -79,7 +89,7 @@ internal sealed partial class ReviewReminderEmail(
 
         try
         {
-            var delivery = services.GetRequiredService<IReviewPreparationEmailDelivery>();
+            var delivery = services.GetRequiredService<IReviewNotificationEmailDelivery>();
             var audience = services.GetRequiredService<INotificationAudience>();
             var sender = services.GetRequiredService<ManagedEmailSender>();
             await delivery.DeliverAsync(
@@ -89,24 +99,12 @@ internal sealed partial class ReviewReminderEmail(
                     if (address is null)
                         return false;
 
-                    var relativeUrl =
-                        $"/organizations/{Uri.EscapeDataString(organization.Slug)}/performance-reviews"
-                        + $"?section=schedule&person={Uri.EscapeDataString(message.PersonSlug)}";
-                    var link = new Uri(new Uri(options.Value.GrowthOrigin), relativeUrl);
-                    return await sender.SendAsync(
-                        message.MessageId,
+                    return await SendAsync(
+                        sender,
+                        options.Value,
+                        organization,
                         address,
-                        "Performance review preparation due",
-                        FormattableString.Invariant(
-                            $"""
-                            A performance review is ready for you to prepare in {organization.Name}.
-
-                            Review target: {message.TargetOn:yyyy-MM-dd}
-
-                            Open the review schedule in Umbrine:
-                            {link}
-                            """
-                        ),
+                        message,
                         token
                     );
                 },
@@ -119,9 +117,111 @@ internal sealed partial class ReviewReminderEmail(
         }
     }
 
+    private static Task<bool> SendAsync(
+        ManagedEmailSender sender,
+        ReviewReminderEmailOptions settings,
+        NotificationOrganization organization,
+        string address,
+        ReviewNotificationEmail message,
+        CancellationToken cancellationToken
+    )
+    {
+        var root = $"/organizations/{Uri.EscapeDataString(organization.Slug)}/performance-reviews";
+        var notice = message.Notice;
+        var resultPath = $"{root}/{notice.ReviewId:D}?section=result";
+        var (subject, description, action, path) = notice.Key.Kind switch
+        {
+            ReviewNotificationKind.PreparationDue => (
+                "Performance review preparation due",
+                "A performance review is ready for you to prepare",
+                "Open the review schedule in Umbrine",
+                $"{root}?section=schedule&person={Uri.EscapeDataString(notice.Preparation!.PersonSlug)}"
+            ),
+            ReviewNotificationKind.AssessmentAssigned => (
+                "Performance review assessment assigned",
+                "A performance review assessment is ready for your contribution",
+                "Open your assessment in Umbrine",
+                $"{root}/{notice.Assessment!.ReviewId:D}?participantId={notice.Key.SubjectId:D}"
+            ),
+            ReviewNotificationKind.AssessmentReturned => (
+                "Performance review assessment returned",
+                "Your performance review assessment has been returned for revision",
+                "Open your assessment in Umbrine",
+                $"{root}/{notice.Assessment!.ReviewId:D}?participantId={notice.Key.SubjectId:D}"
+            ),
+            ReviewNotificationKind.ConsolidationAssigned => (
+                "Performance review needs consolidation",
+                "A performance review is ready for you to consolidate",
+                "Open the review result in Umbrine",
+                resultPath
+            ),
+            ReviewNotificationKind.ApprovalRequested => (
+                "Performance review needs approval",
+                "A performance review result is ready for your decision",
+                "Open the review result in Umbrine",
+                resultPath
+            ),
+            ReviewNotificationKind.ReviewRequestReceived => (
+                "Performance review requested",
+                "An employee assigned to you has requested a performance review",
+                "Open assigned requests in Umbrine",
+                $"{root}?section=requests"
+            ),
+            ReviewNotificationKind.ReviewRequestInPreparation => (
+                "Performance review request is in preparation",
+                "HR is preparing your requested performance review",
+                "Open your review requests in Umbrine",
+                root
+            ),
+            ReviewNotificationKind.ReviewRequestDeclined => (
+                "Performance review request declined",
+                "HR has declined your performance review request",
+                "Open your review requests in Umbrine",
+                root
+            ),
+            ReviewNotificationKind.ReviewRequestCancelled => (
+                "Requested performance review cancelled",
+                "The performance review linked to your request has been cancelled",
+                "Open your review requests in Umbrine",
+                root
+            ),
+            ReviewNotificationKind.ResultReleased => (
+                "Performance review result released",
+                "Your approved performance review result is available",
+                "Open your review result in Umbrine",
+                resultPath
+            ),
+            _ => throw new ArgumentOutOfRangeException(nameof(message)),
+        };
+        var origin = notice.Key.Kind
+            is ReviewNotificationKind.ReviewRequestInPreparation
+                or ReviewNotificationKind.ReviewRequestDeclined
+                or ReviewNotificationKind.ReviewRequestCancelled
+            ? settings.EmployeeOrigin
+            : settings.GrowthOrigin;
+        var link = new Uri(new Uri(origin), path);
+        var dateLabel =
+            notice.Key.Kind == ReviewNotificationKind.PreparationDue ? "Review target" : "Due date";
+        var dateLine = notice.DueOn is { } due
+            ? FormattableString.Invariant($"\n\n{dateLabel}: {due:yyyy-MM-dd}")
+            : "";
+        return sender.SendAsync(
+            message.MessageId,
+            address,
+            subject,
+            $"""
+            {description} in {organization.Name}.{dateLine}
+
+            {action}:
+            {link}
+            """,
+            cancellationToken
+        );
+    }
+
     [LoggerMessage(
         Level = LogLevel.Warning,
-        Message = "Review preparation reminder scan failed ({FailureType}). Retrying at the next scan."
+        Message = "Performance review notification scan failed ({FailureType}). Retrying at the next scan."
     )]
     private static partial void ScanFailed(ILogger logger, string failureType);
 }

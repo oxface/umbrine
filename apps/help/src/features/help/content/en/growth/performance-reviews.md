@@ -35,6 +35,15 @@ Choose **Open review schedule** from the task, notification or email to see the 
 **Prepare review** to open a draft and clear the task and notification. Use **Start review**
 in Growth when the formal review is ready.
 
+When your self-assessment or independent assessment opens, **Employee → Notifications** shows the
+assignment and Umbrine emails your verified address if delivery is enabled. Choose **Resume
+assessment** to open your contribution. If it is returned for revision, you get a new notice.
+Submitting the contribution clears its active notice.
+
+Designated consolidators and approvers get a notice when their work opens. Employees get notices
+when HR begins preparing a requested review, declines it, or cancels the linked review. The
+approved result has a separate notice with a link to **Result** in Growth.
+
 ### Spread meeting dates {#plan-meetings}
 
 Select employees and choose **Plan selected reviews**. Set a range and daily capacity, then

@@ -2,7 +2,7 @@ import { useLocale, useTranslation } from '@umbrine/i18n';
 import { buttonVariants } from '@umbrine/ui/components/button';
 import { Progress } from '@umbrine/ui/components/progress';
 import type { AssessmentInboxItem } from './inbox-item';
-import { growthOrganizationPath } from '@/app/growth-links';
+import { reviewAssessmentLink } from '@/app/growth-links';
 
 export function InboxAssessmentTask({
   organizationSlug,
@@ -14,8 +14,6 @@ export function InboxAssessmentTask({
   const { t } = useTranslation('employee');
   const locale = useLocale();
   const { assessment } = item;
-  const path = `${growthOrganizationPath(organizationSlug)}/performance-reviews/${assessment.reviewId}`;
-  const search = new URLSearchParams({ participantId: item.id });
   const skillCount = Number(assessment.skillCount);
   const recorded = Number(assessment.recordedCount);
   return (
@@ -49,7 +47,10 @@ export function InboxAssessmentTask({
           max={skillCount}
         />
       )}
-      <a className={buttonVariants()} href={`${path}?${search}`}>
+      <a
+        className={buttonVariants()}
+        href={reviewAssessmentLink(organizationSlug, assessment.reviewId, item.id)}
+      >
         {t(($) => $.resumeAssessment)}
       </a>
     </div>

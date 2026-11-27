@@ -49,6 +49,7 @@ internal sealed partial class PerformanceReviews
                 DisplayName = work.Review.PersonName,
                 StageName = work.Stage.Name,
                 NeedsRevision = work.Participant.NeedsRevision,
+                SubmissionId = work.Participant.SubmissionId,
                 DueOn = work.Review.DueOn,
                 SkillCount = work.Review.Skills.Count(s =>
                     work.Participant.RequestedSkills.Length == 0

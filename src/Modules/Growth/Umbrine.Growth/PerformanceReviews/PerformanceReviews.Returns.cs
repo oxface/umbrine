@@ -89,7 +89,7 @@ internal sealed partial class PerformanceReviews
         foreach (var stage in row.Stages.Where(x => x.Position >= first))
             stage.IsClosed = false;
         row.ActiveStage = first;
-        row.State = PerformanceReviewState.Assessing;
+        row.MoveTo(PerformanceReviewState.Assessing);
         // Reuse remains visible after disclosure; a return cannot restore independence or erase prior submissions.
         row.ConsolidationInputStamp = "";
         return affected;
@@ -175,7 +175,8 @@ internal sealed partial class PerformanceReviews
         row.RequireOpen();
         RequireReason(request.Reason);
         await LockReviewPersonAsync(row.PersonId, cancellationToken);
-        row.State = PerformanceReviewState.Cancelled;
+        row.MoveTo(PerformanceReviewState.Cancelled);
+        await PublishCancelledRequestNoticeAsync(row.Id, cancellationToken);
         row.Version++;
         var detail = await PersistAsync(
             row,

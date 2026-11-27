@@ -111,7 +111,15 @@ public static class UmbrineTopology
             helpPortal.GetEndpoint("http", KnownNetworkIdentifiers.LocalhostNetwork)
         );
 
-        Mail.Configure(builder, worker, server, organizationPortal, growthPortal, profile);
+        Mail.Configure(
+            builder,
+            worker,
+            server,
+            organizationPortal,
+            growthPortal,
+            employeePortal,
+            profile
+        );
         Identity.Configure(
             builder,
             server,

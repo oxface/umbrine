@@ -60,8 +60,8 @@ public sealed partial class GrowthDbContext(
     internal DbSet<ReviewRecurrenceSettings> ReviewRecurrenceSettings =>
         Set<ReviewRecurrenceSettings>();
     internal DbSet<FirstReviewTarget> FirstReviewTargets => Set<FirstReviewTarget>();
-    internal DbSet<ReviewPreparationReceipt> ReviewPreparationReceipts =>
-        Set<ReviewPreparationReceipt>();
+    internal DbSet<ReviewNotificationReceipt> ReviewNotificationReceipts =>
+        Set<ReviewNotificationReceipt>();
     internal DbSet<ReviewCadenceChoice> ReviewCadenceChoices => Set<ReviewCadenceChoice>();
     internal DbSet<ReviewMeetingPlan> ReviewMeetingPlans => Set<ReviewMeetingPlan>();
     internal DbSet<PerformanceReviewRequest> PerformanceReviewRequests =>
@@ -154,7 +154,7 @@ public sealed partial class GrowthDbContext(
             );
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(GrowthDbContext).Assembly);
         modelBuilder
-            .Entity<ReviewPreparationReceipt>()
+            .Entity<ReviewNotificationReceipt>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,

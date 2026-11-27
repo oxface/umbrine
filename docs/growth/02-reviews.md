@@ -126,6 +126,18 @@ Source permissions apply to earlier-stage results as well as [historical review 
 
 Once a stage's required contributions are submitted, it closes and activates the next configured assessment stage automatically. After the last assessment stage, the system activates work for the [configured consolidator](#contributions-consolidation-and-approval). Submitted contributions can include unassessed points under the shared rules. Missing required contributions need authorized coordinator handling under the [responsibility-readiness rules](../platform/02-personal-work.md#responsibility-readiness); expiry of a deadline does not supply feedback or fulfill a required responsibility.
 
+When a stage opens, its currently eligible participants see **Performance review assessment
+assigned** in Employee Notifications and receive a managed email if their sign-in address is
+verified. A return of a submitted contribution produces a distinct revision notification. Each
+link opens only that participant's assigned contribution, and saving work in progress leaves the
+existing notice in place. Submitting, removing the assignment, or losing eligibility clears it.
+
+The designated consolidator and approver are notified when their respective work opens. A returned
+consolidation creates a new notice. A draft save leaves the existing notice in place. Assigned HR
+sees new review requests, and the requester is notified when preparation starts, HR declines, or
+the linked review is cancelled. The employee receives a result notice only after approval releases
+the result. Emails link to the appropriate portal and omit decision reasons and review findings.
+
 Completed-stage contributions are locked for editing. Changing them requires an [authorized return to the relevant stage](#returning-to-an-earlier-stage). Detailed stage configuration and return mechanics remain focused design. The employee's access to others' feedback continues to follow the [final approval/closure boundary](#employee-visibility-and-progress).
 
 ### Returning to an earlier stage

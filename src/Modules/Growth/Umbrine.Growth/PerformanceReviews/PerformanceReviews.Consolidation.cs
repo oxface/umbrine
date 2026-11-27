@@ -95,7 +95,7 @@ internal sealed partial class PerformanceReviews
         )
             throw new GrowthConflictException();
         await ValidateConsolidationAsync(row, cancellationToken);
-        row.State = PerformanceReviewState.AwaitingApproval;
+        row.MoveTo(PerformanceReviewState.AwaitingApproval);
         row.Version++;
         var detail = await PersistAsync(
             row,
@@ -278,15 +278,16 @@ internal sealed partial class PerformanceReviews
         if (!request.Approve)
         {
             RequireReason(request.Reason);
-            row.State = PerformanceReviewState.Consolidating;
+            row.MoveTo(PerformanceReviewState.Consolidating);
         }
         else
         {
             await ValidateConsolidationAsync(row, cancellationToken);
             await LockReviewPersonAsync(row.PersonId, cancellationToken);
             await CompletePlannedReviewMeetingAsync(row.PersonId, cancellationToken);
-            row.State = PerformanceReviewState.Closed;
+            row.MoveTo(PerformanceReviewState.Closed);
             row.ClosedAt = clock.GetUtcNow();
+            await PublishReviewResultNoticeAsync(row, cancellationToken);
             await ConfirmExperienceAsync(row, cancellationToken);
             foreach (
                 var finding in row.Findings.Where(x =>

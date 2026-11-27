@@ -1,3 +1,4 @@
+import { readMail } from '../mail';
 import { execFile } from 'node:child_process';
 import { readFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -101,10 +102,24 @@ test('Employee requests a performance review and assigned HR prepares it @smoke'
     ).toBeVisible();
 
     const hrPage = await hr.newPage();
-    await hrPage.goto(hrUrl);
+    const noticesUrl = employeeOrigin + org + '/notifications';
+    await hrPage.goto(noticesUrl);
+    const requested = hrPage.getByText('Performance review requested', { exact: true });
+    await expectScreen(hrPage, noticesUrl, requested);
+    const assignedRequests = hrPage.getByRole('link', {
+      name: 'Open assigned requests',
+      exact: true,
+    });
+    const requestMail = await readMail(
+      hrPage,
+      'review-owner@example.test',
+      /^Performance review requested$/,
+    );
+    expect(requestMail.Text).not.toContain(note);
+    expect(requestMail.Text).toContain(hrUrl + '?section=requests');
+    await assignedRequests.click();
     const requests = hrPage.getByRole('tab', { name: 'Requests', exact: true });
-    await expectScreen(hrPage, hrUrl, requests);
-    await requests.click();
+    await expectScreen(hrPage, hrUrl + '?section=requests', requests);
     const queue = hrPage.getByRole('table', { name: 'Assigned review requests' });
     const item = queue.getByRole('button', { name: 'Review Alex Mentor', exact: true });
     await expect(queue.getByText('Awaiting HR', { exact: true })).toBeVisible();
@@ -133,7 +148,25 @@ test('Employee requests a performance review and assigned HR prepares it @smoke'
     await expectNoHorizontalOverflow(hrPage);
     await hrPage.screenshot({ path: info.outputPath('hr-preparation.png') });
 
-    await employeePage.reload();
+    await employeePage.goto(noticesUrl);
+    const response = employeePage.getByText('Performance review request is in preparation', {
+      exact: true,
+    });
+    await expectScreen(employeePage, noticesUrl, response);
+    const responseMail = await readMail(
+      employeePage,
+      'review-maintainer@example.test',
+      /^Performance review request is in preparation$/,
+    );
+    expect(responseMail.Text).toContain(employeeUrl);
+    expect(responseMail.Text).not.toContain(note);
+    await employeePage.screenshot({
+      path: info.outputPath('employee-request-notification.png'),
+      animations: 'disabled',
+    });
+    await employeePage
+      .getByRole('link', { name: 'Open your review requests', exact: true })
+      .click();
     await expectScreen(employeePage, employeeUrl, employeeHeading);
     await expect(employeeRecord.getByText('In preparation', { exact: true })).toBeVisible();
     await expect(employeeRecord.getByText(note, { exact: true })).toBeVisible();

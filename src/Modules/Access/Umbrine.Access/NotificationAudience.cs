@@ -49,22 +49,24 @@ internal sealed class NotificationAudience(
 
     public async Task<IReadOnlyList<NotificationRecipient>> ListRecipientsAsync(
         Guid organizationId,
-        string permission,
+        Guid afterUserId,
+        int limit,
         CancellationToken cancellationToken
     )
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        var eligible = BusinessPermissions.EligibleMembers(
-            db,
-            organizationId,
-            permission,
-            clock.GetUtcNow()
-        );
-        return await db
-            .Accounts.AsNoTracking()
-            .Where(x => x.VerifiedNotificationEmail != null && eligible.Contains(x.Id))
-            .OrderBy(x => x.Id)
-            .Select(x => new NotificationRecipient(x.Id))
+        var now = clock.GetUtcNow();
+        return await (
+            from member in db.Memberships.AsNoTracking().ActiveAt(now)
+            join account in db.Accounts.AsNoTracking() on member.UserId equals account.Id
+            where
+                member.OrganizationId == organizationId
+                && member.UserId.CompareTo(afterUserId) > 0
+                && account.VerifiedNotificationEmail != null
+            orderby member.UserId
+            select new NotificationRecipient(member.UserId)
+        )
+            .Take(limit)
             .ToArrayAsync(cancellationToken);
     }
 

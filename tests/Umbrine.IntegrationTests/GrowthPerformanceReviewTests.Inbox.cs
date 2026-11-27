@@ -22,6 +22,18 @@ public sealed partial class GrowthPerformanceReviewTests
         Assert.Empty((await InboxAsync(s, s.First)).Items);
         Assert.Empty((await InboxAsync(s, s.Hr)).Items);
 
+        await using var employee = fixture.Services(s.Employee, s.Organization);
+        await using var assessor = fixture.Services(s.First, s.Organization);
+        var employeeNotices = employee.GetRequiredService<IMyReviewNotifications>();
+        var assessorNotices = assessor.GetRequiredService<IMyReviewNotifications>();
+        var selfNotice = Assert.Single((await employeeNotices.ListAsync(new(), Token)).Items);
+        Assert.Equal(ReviewNotificationKind.AssessmentAssigned, selfNotice.Key.Kind);
+        Assert.Equal(self.Id, selfNotice.Key.SubjectId);
+        Assert.Empty((await assessorNotices.ListAsync(new(), Token)).Items);
+        await Assert.ThrowsAsync<GrowthNotFoundException>(() =>
+            assessorNotices.MarkReadAsync(selfNotice.Key, Token)
+        );
+
         var selfDraft = await SaveAsync(
             s,
             s.Employee,
@@ -31,6 +43,11 @@ public sealed partial class GrowthPerformanceReviewTests
         );
         await SubmitAsync(s, s.Employee, selfDraft, self.Id);
         Assert.Empty((await InboxAsync(s, s.Employee)).Items);
+        Assert.Empty((await employeeNotices.ListAsync(new(), Token)).Items);
+        var firstNotice = Assert.Single((await assessorNotices.ListAsync(new(), Token)).Items);
+        Assert.Equal(ReviewNotificationKind.AssessmentAssigned, firstNotice.Key.Kind);
+        Assert.Equal(first.Id, firstNotice.Key.SubjectId);
+        await assessorNotices.MarkReadAsync(firstNotice.Key, Token);
         var firstItem = Assert.Single((await InboxAsync(s, s.First)).Items);
         Assert.Equal(GrowthInboxAction.AssessPerformance, firstItem.Action);
         Assert.Equal(first.Id, firstItem.Id);
@@ -64,6 +81,22 @@ public sealed partial class GrowthPerformanceReviewTests
         Assert.Equal(first.Id, returned.Id);
         Assert.True(returned.Assessment!.NeedsRevision);
         Assert.Equal(1, returned.Assessment.SkillCount);
+        var returnNotice = Assert.Single((await assessorNotices.ListAsync(new(), Token)).Items);
+        Assert.Equal(ReviewNotificationKind.AssessmentReturned, returnNotice.Key.Kind);
+        Assert.Equal(first.Id, returnNotice.Key.SubjectId);
+        Assert.False(returnNotice.IsRead);
+        var sent = new List<ReviewNotificationEmail>();
+        await assessor
+            .GetRequiredService<IReviewNotificationEmailDelivery>()
+            .DeliverAsync(
+                (message, _) =>
+                {
+                    sent.Add(message);
+                    return Task.FromResult(true);
+                },
+                Token
+            );
+        Assert.Equal(returnNotice, Assert.Single(sent).Notice);
 
         var grants = hr.GetRequiredService<IBusinessPermissions>();
         await grants.ChangeAsync(
@@ -72,6 +105,7 @@ public sealed partial class GrowthPerformanceReviewTests
             Token
         );
         Assert.Empty((await InboxAsync(s, s.First)).Items);
+        Assert.Empty((await assessorNotices.ListAsync(new(), Token)).Items);
         await Assert.ThrowsAsync<AccessDeniedException>(() => GetAsync(s, s.First, review.Id));
         Assert.Equal(second.Id, Assert.Single((await InboxAsync(s, s.Second)).Items).Id);
         await service.RemoveParticipantAsync(
