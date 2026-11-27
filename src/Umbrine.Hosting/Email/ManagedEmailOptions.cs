@@ -1,6 +1,6 @@
 namespace Umbrine.Hosting.Email;
 
-internal sealed class InvitationEmailOptions
+internal sealed class ManagedEmailOptions
 {
     public string SmtpHost { get; set; } = "";
     public int SmtpPort { get; set; } = 587;

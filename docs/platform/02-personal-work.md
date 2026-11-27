@@ -22,7 +22,11 @@ Definition validation and live-process validation are distinct. A template may l
 
 Start with in-app notifications and email. The inbox represents pending work; notifications draw attention to events and actions, and marking a notification read does not complete its business action. Relevant initial scenarios include invitations and newly assigned actions; exact event coverage and delivery preferences remain to be designed. Teams and other external channels are deferred.
 
-Include reminders for pending work in the initial direction. The responsible module determines whether the underlying action is still relevant. Reminders must stop when it is completed, cancelled or no longer assigned to that recipient. Timing, frequency, limits and configuration ownership remain open; no reminder rule builder or escalation process is selected.
+Include reminders for pending work in the initial direction. The responsible module determines whether the underlying action is still relevant. Reminders must stop when it is completed, cancelled or no longer assigned to that recipient. Performance review preparation uses the assigned HR member's live Growth schedule. The Employee
+Notifications page shows due or overdue work and retains read state for each recipient, employee and
+review target date while the reminder is active. Managed email sends once per target and recipient
+during normal delivery. A draft, a disabled cadence or loss of eligibility hides the reminder and
+stops new attempts. Timing and frequency for other events remain open.
 
 Send notifications from an Umbrine-owned domain, clearly identifying Umbrine as the sender and the relevant organization in the message. This is preferred over a customer-domain sender that may still appear external to recipients. Customer-specific SMTP, sender domains and From-address configuration are outside the planned scope; revisit only if a concrete customer requirement justifies it. See [notification delivery](../architecture/03-operations.md#notification-delivery) for supporting evidence and technical constraints.
 

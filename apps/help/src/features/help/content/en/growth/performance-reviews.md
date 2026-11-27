@@ -26,9 +26,14 @@ Assigned HR sees the last approved review or **No approved review yet**. When th
 a cadence, HR can optionally save a **First review target**. The latest approved closure then sets
 the next cycle. Early or partial reviews count when approved. Cancelling a review keeps the target.
 
-When preparation is due or overdue, a reminder appears in assigned HR's **Employee → Inbox**.
-Choose **Open review schedule** to see the dates, then **Prepare review** to open a draft.
-A draft clears the reminder. Use **Start review** in Growth when the formal review is ready.
+When preparation is due or overdue, assigned HR sees a task in **Employee → Inbox** and a
+reminder in **Employee → Notifications**. Umbrine also sends one email per review target when
+email delivery is enabled and the account has a verified email from sign-in.
+
+Choose **Mark as read** to acknowledge the notification while keeping the Inbox task open.
+Choose **Open review schedule** from the task, notification or email to see the dates. Select
+**Prepare review** to open a draft and clear the task and notification. Use **Start review**
+in Growth when the formal review is ready.
 
 ### Spread meeting dates {#plan-meetings}
 

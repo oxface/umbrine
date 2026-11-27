@@ -94,7 +94,10 @@ joining date or an existing company review cycle. The Schedule tab shows the tar
 date and whether the review is upcoming, due for preparation, overdue, in preparation or in review.
 
 When preparation is due or overdue, the current eligible HR assignees see a reminder in Employee
-Inbox. The reminder opens that employee's schedule in Growth. **Prepare review** creates an ordinary
+Inbox and a notification in Employee Notifications. Marking the notification read leaves the Inbox
+task actionable. The first eligible email scan sends a single reminder per recipient and target to
+the account's verified sign-in email when managed delivery is enabled. The Inbox, notification and
+email links open that employee's schedule in Growth. **Prepare review** creates an ordinary
 draft and reuses an existing review when one is already open. The reminder clears when a draft or
 active review exists, the employee is no longer available, the HR assignment or permission ends, or
 scheduling is disabled. Cancelling a draft or active review makes a still-due reminder eligible

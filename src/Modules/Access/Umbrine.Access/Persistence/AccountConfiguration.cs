@@ -11,5 +11,6 @@ internal sealed class AccountConfiguration : IEntityTypeConfiguration<AccountRow
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Id).ValueGeneratedNever();
         builder.Property(x => x.DisplayName).HasMaxLength(200);
+        builder.Property(x => x.VerifiedNotificationEmail).HasMaxLength(320);
     }
 }

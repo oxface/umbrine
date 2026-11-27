@@ -18,6 +18,19 @@ Local Aspire should orchestrate Keycloak, PostgreSQL, Azurite, native Kafka and 
 
 Use Umbrine-managed delivery from an Umbrine-owned domain, clearly identifying Umbrine and the relevant organization. No provider is selected. [Notification behavior](../platform/02-personal-work.md#notifications-and-reminders) owns event/read/reminder semantics. Per-organization SMTP, customer-domain onboarding and From-address configuration are outside planned scope.
 
+Performance review preparation email runs in the customer server because it must recheck the live
+Growth schedule under the recipient's organization and permissions. Enable it with
+`ReviewReminderEmail:Enabled`, set `ReviewReminderEmail:GrowthOrigin` to the public HTTPS Growth
+portal origin, and configure the managed relay with the same `Email:SmtpHost`, `Email:SmtpPort`,
+`Email:RequireStartTls`, `Email:FromAddress` and optional credential settings as the invitation
+worker. The default scan interval is five minutes. The local and E2E AppHosts supply Mailpit
+automatically. Accounts pick up their verified address at their next OpenID Connect sign-in.
+
+Growth stores a delivery receipt per organization, recipient, employee and target date. A short
+database lease coordinates server replicas and SMTP failures become eligible for a later scan.
+An attempt whose SMTP acceptance precedes a lost database acknowledgement may be repeated using
+the same message ID. Messages omit review findings and link back to Growth for live authorization.
+
 **Web findings, reviewed 15 October 2026:**
 
 - Azure Communication Services documents customer-domain verification and DNS-based SPF/DKIM sender authentication. This demonstrates an option for authorized customer-domain sending through a provider, without requiring the customer's own SMTP server. It is reference evidence, not a provider selection. [Microsoft: custom verified email domains](https://learn.microsoft.com/en-us/azure/communication-services/quickstarts/email/add-custom-verified-domains)

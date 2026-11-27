@@ -2,7 +2,7 @@ import { useLocale, useTranslation } from '@umbrine/i18n';
 import { buttonVariants } from '@umbrine/ui/components/button';
 import { Progress } from '@umbrine/ui/components/progress';
 import type { AssessmentInboxItem } from './inbox-item';
-import { growthOrganizationPath } from './inbox-presentation';
+import { growthOrganizationPath } from '@/app/growth-links';
 
 export function InboxAssessmentTask({
   organizationSlug,

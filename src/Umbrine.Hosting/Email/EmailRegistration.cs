@@ -1,5 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using MimeKit;
 using Umbrine.Access.Contracts;
 
@@ -9,8 +11,20 @@ public static class EmailRegistration
 {
     public static void AddInvitationEmail(this IHostApplicationBuilder builder)
     {
-        var options = builder
-            .Services.AddOptions<InvitationEmailOptions>()
+        builder.AddManagedEmail();
+        builder
+            .Services.AddOptions<ManagedEmailOptions>()
+            .Validate(
+                value => IsHttpsOrigin(value.PublicOrigin),
+                "Configure Email:PublicOrigin as the HTTPS portal origin."
+            );
+        builder.Services.AddTransient<IInvitationEmailSender, SmtpInvitationEmailSender>();
+    }
+
+    public static void AddManagedEmail(this IHostApplicationBuilder builder)
+    {
+        builder
+            .Services.AddOptions<ManagedEmailOptions>()
             .BindConfiguration("Email")
             .Validate(
                 value =>
@@ -22,18 +36,18 @@ public static class EmailRegistration
                 value => MailboxAddress.TryParse(value.FromAddress, out _),
                 "Configure Email:FromAddress."
             )
-            .Validate(
-                value =>
-                    Uri.TryCreate(value.PublicOrigin, UriKind.Absolute, out var origin)
-                    && origin.Scheme == Uri.UriSchemeHttps
-                    && origin.AbsolutePath == "/"
-                    && string.IsNullOrEmpty(origin.UserInfo)
-                    && string.IsNullOrEmpty(origin.Query)
-                    && string.IsNullOrEmpty(origin.Fragment),
-                "Configure Email:PublicOrigin as the HTTPS portal origin."
-            );
-        options.ValidateOnStart();
-
-        builder.Services.AddTransient<IInvitationEmailSender, SmtpInvitationEmailSender>();
+            .ValidateOnStart();
+        builder.Services.AddTransient(sp => new ManagedEmailSender(
+            sp.GetRequiredService<IOptions<ManagedEmailOptions>>(),
+            sp.GetRequiredService<ILogger<ManagedEmailSender>>()
+        ));
     }
+
+    public static bool IsHttpsOrigin(string? value) =>
+        Uri.TryCreate(value, UriKind.Absolute, out var origin)
+        && origin.Scheme == Uri.UriSchemeHttps
+        && origin.AbsolutePath == "/"
+        && string.IsNullOrEmpty(origin.UserInfo)
+        && string.IsNullOrEmpty(origin.Query)
+        && string.IsNullOrEmpty(origin.Fragment);
 }

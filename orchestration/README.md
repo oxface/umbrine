@@ -59,7 +59,7 @@ Its wiring is split into:
 - `Infrastructure.cs`: PostgreSQL, pgAdmin, runtime credentials and Azurite.
 - `CustomerApplications.cs`: finite Migrator, customer backend, Organization/Personnel/Hiring/Growth portals and public Help frontend.
 - `Identity.cs`: Keycloak and each portal's exact OIDC callbacks.
-- `Mail.cs`: shared Mailpit inbox, application SMTP settings and configured invitation-link origin.
+- `Mail.cs`: shared Mailpit inbox, application SMTP settings and trusted portal origins.
 - `AppHostProfile.cs`: stable local ports, dynamic E2E endpoints, database name and persistence choices.
 
 `e2e/BrowserReview.cs` owns prepared review accounts and fixtures. The local AppHost has no
@@ -265,7 +265,7 @@ npm --prefix orchestration/local run aspire -- wait server --timeout 60 --apphos
 
 Both AppHosts include a separate `worker`, using the module outbox and its restricted database role. The server and worker share the Azurite customer keyring so protected invitation payloads survive restarts. The finite migrator owns schema changes and provisions both runtime credentials before either host starts. No broker is needed for this SMTP delivery path.
 
-Mailpit receives application invitations only. Open `http://localhost:17025` locally or the `mail` resource in the dashboard; E2E receives a dynamic inbox URL through its endpoint reference. No external mail delivery/forwarding is configured. The worker receives `Email` settings for host/port, TLS, credentials, sender and trusted HTTPS portal origin. Queueing is confirmed immediately; SMTP failures retry without failing the already committed invitation.
+Mailpit receives application invitations and performance review preparation reminders. Open `http://localhost:17025` locally or the `mail` resource in the dashboard; E2E receives a dynamic inbox URL through its endpoint reference. No external mail delivery/forwarding is configured. The worker receives `Email` settings for host/port, TLS, credentials, sender and trusted HTTPS portal origin. Queueing is confirmed immediately; SMTP failures retry without failing the already committed invitation. The server uses the same Mailpit relay for review reminders and receives the Growth portal origin for links. The E2E host shortens the reminder scan interval to two seconds.
 
 Keycloak registration collects profile and password without a verification email. Local/E2E explicitly select `Oidc:TrustLocalEmail`: a single email from the configured issuer is accepted as recipient proof in Development only. The application rejects this setting outside Development. Production Entra mapping remains deferred; local trust does not configure it. The `profile` and `email` scopes remain required.
 

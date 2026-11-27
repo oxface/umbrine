@@ -55,7 +55,7 @@ internal sealed class BusinessPermissions(
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         var caller = await authorization.RequireMemberAsync(db, cancellationToken);
         return catalog.ContainsKey(permission)
-            && await EligibleMembers(db, caller.OrganizationId, permission)
+            && await EligibleMembers(db, caller.OrganizationId, permission, clock.GetUtcNow())
                 .AnyAsync(id => id == userId, cancellationToken);
     }
 
@@ -67,15 +67,16 @@ internal sealed class BusinessPermissions(
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         var caller = await authorization.RequireMemberAsync(db, cancellationToken);
         return catalog.ContainsKey(permission)
-            ? await EligibleMembers(db, caller.OrganizationId, permission)
+            ? await EligibleMembers(db, caller.OrganizationId, permission, clock.GetUtcNow())
                 .ToArrayAsync(cancellationToken)
             : [];
     }
 
-    private IQueryable<Guid> EligibleMembers(
+    internal static IQueryable<Guid> EligibleMembers(
         AccessDbContext db,
         Guid organizationId,
-        string permission
+        string permission,
+        DateTimeOffset now
     )
     {
         var direct = db
@@ -86,7 +87,6 @@ internal sealed class BusinessPermissions(
                 && grant.IsGranted
             )
             .Select(grant => grant.UserId);
-        var now = clock.GetUtcNow();
         var assigned = BusinessRoleQueries
             .ActiveAssignments(db, organizationId, now)
             .Where(assignment => assignment.Role.Permissions.Contains(permission))
