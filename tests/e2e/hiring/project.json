@@ -2,7 +2,12 @@
   "$schema": "../../../node_modules/nx/schemas/project-schema.json",
   "name": "e2e-hiring",
   "tags": ["type:e2e", "suite:smoke"],
-  "implicitDependencies": ["@umbrine/hiring", "@umbrine/operator", "@umbrine/organization"],
+  "implicitDependencies": [
+    "@umbrine/employee",
+    "@umbrine/hiring",
+    "@umbrine/operator",
+    "@umbrine/organization"
+  ],
   "targets": {
     "batch": {
       "options": {
