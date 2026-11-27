@@ -145,7 +145,6 @@ test('Opening preparation coordinates Personnel responsibilities and records adv
   });
   await openingNotice.click();
   await expectScreen(hiring, preparationLink, team);
-  await team.getByRole('button', { name: 'Review current setup', exact: true }).click();
   await team
     .getByLabel('Review comment', { exact: true })
     .fill('Reviewed the assessment scope and rubric.');

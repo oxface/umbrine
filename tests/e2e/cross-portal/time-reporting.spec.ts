@@ -781,7 +781,8 @@ test('an employee corrects returned project time and the designated reviewer app
     await expectNoHorizontalOverflow(reviewer);
 
     await reporter.goto(lateMonth);
-    await reporter.getByRole('tab', { name: 'Overtime', exact: true }).click();
+    const overtimeTab = reporter.getByRole('tab', { name: 'Overtime', exact: true });
+    await overtimeTab.click();
     await reporter.getByLabel('Week containing', { exact: true }).fill(previousWorkDate);
     await reporter.getByRole('button', { name: 'Request overtime', exact: true }).click();
     const requestEditor = reporter.getByRole('dialog', { name: 'Request overtime', exact: true });
@@ -829,9 +830,8 @@ test('an employee corrects returned project time and the designated reviewer app
     await expect(approvalQueue.getByText('Overtime refused', { exact: true })).toBeVisible();
 
     await reporter.reload();
-    await expectScreen(reporter, lateMonth, myEntries);
-    await expect(myEntries.getByRole('row', { name: /Atlas.*Testing.*8.*Approved/ })).toBeVisible();
-    await reporter.getByRole('tab', { name: 'Overtime', exact: true }).click();
+    await expectScreen(reporter, `${lateMonth}&section=overtime`, overtimeTab);
+    await expect(overtimeTab).toHaveAttribute('aria-selected', 'true');
     await reporter.getByLabel('Week containing', { exact: true }).fill(previousWorkDate);
     await expect(ownOvertime.getByText('Overtime refused', { exact: true })).toBeVisible();
     await expect(ownOvertime.getByText(refusal, { exact: true })).toBeVisible();
@@ -839,6 +839,9 @@ test('an employee corrects returned project time and the designated reviewer app
       path: testInfo.outputPath('employee-overtime-refused.png'),
       animations: 'disabled',
     });
+    await reporter.getByRole('tab', { name: 'My time', exact: true }).click();
+    await expectScreen(reporter, lateMonth, myEntries);
+    await expect(myEntries.getByRole('row', { name: /Atlas.*Testing.*8.*Approved/ })).toBeVisible();
 
     await reviewer.goto(organizationUrl);
     await reviewer.getByRole('tab', { name: 'Reporting coverage', exact: true }).click();
@@ -1354,8 +1357,8 @@ test('an employee corrects returned project time and the designated reviewer app
     await expect(planInQueue.getByText('Overtime authorized', { exact: true })).toBeVisible();
 
     await reporter.reload();
-    await expectScreen(reporter, laterMonth, myEntries);
-    await reporter.getByRole('tab', { name: 'Overtime', exact: true }).click();
+    await expectScreen(reporter, `${laterMonth}&section=overtime`, overtimeTab);
+    await expect(overtimeTab).toHaveAttribute('aria-selected', 'true');
     await expect(ownPlan.getByText('Approved for the rollout.', { exact: true })).toBeVisible();
     await reporter.screenshot({
       path: testInfo.outputPath('employee-planned-overtime-approved.png'),
@@ -1372,8 +1375,8 @@ test('an employee corrects returned project time and the designated reviewer app
       true,
     );
     await reporter.reload();
-    await expectScreen(reporter, laterMonth, myEntries);
-    await reporter.getByRole('tab', { name: 'Overtime', exact: true }).click();
+    await expectScreen(reporter, `${laterMonth}&section=overtime`, overtimeTab);
+    await expect(overtimeTab).toHaveAttribute('aria-selected', 'true');
     await reporter.getByRole('button', { name: 'Request overtime', exact: true }).click();
     const actualEntry = requestEditor.getByRole('combobox', {
       name: 'Reported work entry',

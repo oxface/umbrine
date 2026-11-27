@@ -18,7 +18,7 @@ function AssignmentRequests() {
       key={organizationSlug}
       organizationSlug={organizationSlug}
       requestedId={request}
-      onClearRequest={() => void navigate({ search: {}, replace: true })}
+      onClearRequest={() => void navigate({ search: {}, replace: true, ignoreBlocker: true })}
     />
   );
 }
