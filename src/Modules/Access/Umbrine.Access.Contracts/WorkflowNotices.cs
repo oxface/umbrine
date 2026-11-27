@@ -16,6 +16,7 @@ public enum WorkflowNoticePortal
     Employee = 1,
     Projects = 2,
     Hiring = 3,
+    Organization = 4,
 }
 
 public sealed record WorkflowNotice(

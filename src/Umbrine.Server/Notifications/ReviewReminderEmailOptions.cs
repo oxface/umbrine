@@ -8,6 +8,7 @@ internal sealed class ReviewReminderEmailOptions
     public string EmployeeOrigin { get; set; } = "";
     public string PersonnelOrigin { get; set; } = "";
     public string ProjectsOrigin { get; set; } = "";
+    public string OrganizationOrigin { get; set; } = "";
     public string HiringOrigin { get; set; } = "";
     public TimeSpan ScanInterval { get; set; } = TimeSpan.FromMinutes(5);
 
@@ -43,6 +44,10 @@ internal sealed class ReviewReminderEmailOptions
             .Validate(
                 value => EmailRegistration.IsHttpsOrigin(value.HiringOrigin),
                 "Configure ReviewReminderEmail:HiringOrigin as the HTTPS Hiring portal origin."
+            )
+            .Validate(
+                value => EmailRegistration.IsHttpsOrigin(value.OrganizationOrigin),
+                "Configure ReviewReminderEmail:OrganizationOrigin as the HTTPS Organization portal origin."
             )
             .ValidateOnStart();
         builder.Services.AddHostedService<ReviewReminderEmail>();

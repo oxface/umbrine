@@ -16,11 +16,13 @@ export function TimeReportingView({
   organizationSlug,
   requestedMonth,
   initialSection,
+  requestedDay,
   onMonthChange,
 }: {
   organizationSlug: string;
   requestedMonth?: string;
   initialSection?: string;
+  requestedDay?: string;
   onMonthChange: (month: string) => void;
 }) {
   const { t } = useTranslation('timeReporting');
@@ -70,10 +72,12 @@ export function TimeReportingView({
                     label: t(($) => $.overtime),
                     content: (
                       <MyOvertimeWeek
-                        key={period.month}
+                        key={requestedDay ?? period.month}
                         organizationSlug={organizationSlug}
                         today={period.today}
-                        initialDate={workDateInReportingMonth(period.month, period.today)}
+                        initialDate={
+                          requestedDay ?? workDateInReportingMonth(period.month, period.today)
+                        }
                       />
                     ),
                   },

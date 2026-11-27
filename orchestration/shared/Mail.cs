@@ -33,6 +33,10 @@ internal static class Mail
         ConfigureSmtp(server, smtp, "notifications@umbrine.local")
             .WithEnvironment("ReviewReminderEmail__Enabled", "true")
             .WithEnvironment(
+                "ReviewReminderEmail__OrganizationOrigin",
+                organizationPortal.GetEndpoint("http", KnownNetworkIdentifiers.LocalhostNetwork)
+            )
+            .WithEnvironment(
                 "ReviewReminderEmail__GrowthOrigin",
                 growthPortal.GetEndpoint("http", KnownNetworkIdentifiers.LocalhostNetwork)
             )

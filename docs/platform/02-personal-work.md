@@ -60,6 +60,12 @@ The employee opens the invitation in **Inbox** and the coordinator opens their r
 Project assignment managers receive pending occasional-work requests. The requester receives the
 approval or decline. Withdrawal clears the queue notice. [Assignment request rules](../projects/02-behavior.md#assignment-requests-for-occasional-work)
 
+Time Reporting notifies designated project reviewers and overtime approvers of pending reviews,
+and the reporter of their decisions. Work entered in one submission is grouped per project and
+reporting month. The same flow covers hours adjustments and linked reallocations. Personnel
+absence corrections notify authorized coordinators while pending and the affected reporter after
+application. [Submission and review](../time-reporting/02-behavior.md#submission-and-review)
+
 ### V1 rollout
 
 | Wave | Notification coverage |

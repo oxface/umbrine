@@ -1,0 +1,240 @@
+using Microsoft.EntityFrameworkCore;
+using Umbrine.Access.Contracts;
+using Umbrine.Personnel.Contracts;
+using Umbrine.TimeReporting.Contracts;
+
+namespace Umbrine.TimeReporting;
+
+internal sealed partial class TimeReportingOperations
+{
+    async Task<IReadOnlyList<WorkflowNotice>> IWorkflowNoticeSource.ListCurrentAsync(
+        CancellationToken cancellationToken
+    )
+    {
+        var userId = UserId;
+        var person = await personnel.FindByUserAsync(userId, cancellationToken);
+        var notices = new List<WorkflowNotice>();
+        // Pending tasks stay actionable while decision notices cover recent workflow activity.
+        var decisionWindow = clock.GetUtcNow().AddDays(-45);
+        if (person is not null)
+        {
+            await AddEntryNoticesAsync(notices, person, decisionWindow, cancellationToken);
+            await AddOvertimeNoticesAsync(notices, person, decisionWindow, cancellationToken);
+        }
+
+        await AddAbsenceReconciliationNoticesAsync(
+            notices,
+            person?.Id,
+            decisionWindow,
+            cancellationToken
+        );
+        return notices.DistinctBy(item => item.Key).ToArray();
+    }
+
+    private async Task AddEntryNoticesAsync(
+        List<WorkflowNotice> notices,
+        PersonnelDirectoryEntry person,
+        DateTimeOffset decisionWindow,
+        CancellationToken cancellationToken
+    )
+    {
+        var reviewProjects = await projects.ListReviewedProjectIdsAsync(
+            person.Id,
+            cancellationToken
+        );
+        var rows = await db
+            .Entries.AsNoTracking()
+            .Where(row =>
+                (
+                    row.Status == WorkEntryStatus.Submitted
+                    && reviewProjects.Contains(row.Details.Attribution.ProjectId)
+                    && !db.MonthClosures.Any(closure =>
+                        closure.PersonId == row.PersonId && closure.MonthStart == row.MonthStart
+                    )
+                )
+                || (
+                    row.PersonId == person.Id
+                    && (
+                        row.Status == WorkEntryStatus.Approved
+                        || row.Status == WorkEntryStatus.Returned
+                    )
+                    && row.History.Any(action => action.ActedAt >= decisionWindow)
+                )
+            )
+            .Select(row => new
+            {
+                row.PersonId,
+                row.MonthStart,
+                row.Status,
+                row.ReallocationId,
+                row.Details.OriginalEntryId,
+                row.Details.Attribution.ProjectId,
+                row.Details.Attribution.ProjectName,
+                Transition = row
+                    .History.Where(action =>
+                        action.Action != WorkEntryAction.ProvisionalConfirmed
+                        && action.Action != WorkEntryAction.DraftSaved
+                    )
+                    .OrderByDescending(action => action.Position)
+                    .FirstOrDefault(),
+            })
+            .ToArrayAsync(cancellationToken);
+
+        foreach (var row in rows)
+        {
+            if (row.Transition is not { } action)
+                continue;
+
+            var correction = row.OriginalEntryId is not null || row.ReallocationId is not null;
+            var kind = action.Action switch
+            {
+                WorkEntryAction.Submitted when row.Status == WorkEntryStatus.Submitted => correction
+                    ? "time.correction-review"
+                    : "time.review",
+                WorkEntryAction.Approved
+                    when row.PersonId == person.Id && action.ActedAt >= decisionWindow => correction
+                    ? "time.correction-approved"
+                    : "time.approved",
+                WorkEntryAction.Returned
+                    when row.PersonId == person.Id && action.ActedAt >= decisionWindow => correction
+                    ? "time.correction-returned"
+                    : "time.returned",
+                _ => null,
+            };
+            if (kind is null)
+                continue;
+
+            var reviewing = row.Status == WorkEntryStatus.Submitted;
+            var month = row.MonthStart.ToString(
+                "yyyy-MM-dd",
+                System.Globalization.CultureInfo.InvariantCulture
+            );
+            notices.Add(
+                new WorkflowNotice(
+                    new(
+                        kind,
+                        ReportingEntryIdentity.For(row.ProjectId, row.MonthStart.DayNumber),
+                        action.ActedAt.UtcTicks
+                    ),
+                    action.ActedAt,
+                    reviewing ? WorkflowNoticePortal.Projects : WorkflowNoticePortal.Employee,
+                    reviewing
+                        ? $"/reviews?tab=entries&month={month}&project={row.ProjectId:D}"
+                        : $"/time-reporting?month={month}",
+                    row.ProjectName
+                )
+            );
+        }
+    }
+
+    private async Task AddOvertimeNoticesAsync(
+        List<WorkflowNotice> notices,
+        PersonnelDirectoryEntry person,
+        DateTimeOffset decisionWindow,
+        CancellationToken cancellationToken
+    )
+    {
+        var approvalProjects = await projects.ListOvertimeProjectIdsAsync(
+            person.Id,
+            cancellationToken
+        );
+        var requests = await db
+            .OvertimeRequests.AsNoTracking()
+            .Where(row =>
+                (
+                    row.Status == OvertimeStatus.Pending
+                    && approvalProjects.Contains(row.Work.ProjectId)
+                ) || (row.PersonId == person.Id && row.DecidedAt >= decisionWindow)
+            )
+            .ToArrayAsync(cancellationToken);
+        foreach (var row in requests)
+        {
+            var reviewing = row.Status == OvertimeStatus.Pending;
+            var kind = row.Status switch
+            {
+                OvertimeStatus.Pending => row.EntryId is null
+                    ? "time.advance-overtime-review"
+                    : "time.overtime-review",
+                OvertimeStatus.Approved => "time.overtime-approved",
+                OvertimeStatus.Refused => "time.overtime-refused",
+                _ => throw new InvalidOperationException("Unexpected overtime request status."),
+            };
+            var month =
+                row.AdjustmentMonth ?? ReportingMonth.Containing(row.Work.WorkDate).FirstDate;
+            var monthAddress = month.ToString(
+                "yyyy-MM-dd",
+                System.Globalization.CultureInfo.InvariantCulture
+            );
+            var workDate = row.Work.WorkDate.ToString(
+                "yyyy-MM-dd",
+                System.Globalization.CultureInfo.InvariantCulture
+            );
+            notices.Add(
+                new WorkflowNotice(
+                    new(kind, row.Id),
+                    row.DecidedAt ?? row.RequestedAt,
+                    reviewing ? WorkflowNoticePortal.Projects : WorkflowNoticePortal.Employee,
+                    reviewing
+                        ? $"/reviews?tab=overtime&month={monthAddress}"
+                        : $"/time-reporting?section=overtime&month={monthAddress}&day={workDate}",
+                    row.Work.ProjectName
+                )
+            );
+        }
+    }
+
+    private async Task AddAbsenceReconciliationNoticesAsync(
+        List<WorkflowNotice> notices,
+        Guid? personId,
+        DateTimeOffset decisionWindow,
+        CancellationToken cancellationToken
+    )
+    {
+        var canApprove =
+            await permissions.IsAllowedAsync(
+                TimeReportingPermissions.ApproveAbsenceAdjustments,
+                cancellationToken
+            )
+            && await permissions.IsAllowedAsync(
+                TimeReportingPermissions.ViewCoverage,
+                cancellationToken
+            );
+        var adjustments = await db
+            .AbsenceReconciliations.AsNoTracking()
+            .Where(row =>
+                (canApprove && row.Status == AbsenceReconciliationStatus.Pending)
+                || (row.PersonId == personId && row.ApprovedAt >= decisionWindow)
+            )
+            .Select(row => new
+            {
+                row.Id,
+                row.ReportingMonth,
+                row.RecordedAt,
+                row.ApprovedAt,
+                row.Status,
+            })
+            .ToArrayAsync(cancellationToken);
+        foreach (var row in adjustments)
+        {
+            var pending = row.Status == AbsenceReconciliationStatus.Pending;
+            var month = row.ReportingMonth.ToString(
+                "yyyy-MM-dd",
+                System.Globalization.CultureInfo.InvariantCulture
+            );
+            notices.Add(
+                new WorkflowNotice(
+                    new(
+                        pending
+                            ? "time.absence-adjustment-review"
+                            : "time.absence-adjustment-applied",
+                        row.Id
+                    ),
+                    row.ApprovedAt ?? row.RecordedAt,
+                    pending ? WorkflowNoticePortal.Organization : WorkflowNoticePortal.Employee,
+                    pending ? "/?coverage=adjustments" : $"/time-reporting?month={month}",
+                    month
+                )
+            );
+        }
+    }
+}

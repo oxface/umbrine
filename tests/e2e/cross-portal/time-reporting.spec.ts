@@ -3,6 +3,7 @@ import { employeeOrigin, organizationOrigin, projectsOrigin } from '../environme
 import { expect, newAppContext, test, type Locator, type Page } from '../fixtures';
 import { register } from '../identity';
 import { expectNoHorizontalOverflow } from '../layout';
+import { readMail } from '../mail';
 import { createOrganization } from '../organizations';
 import { chooseOption, closePopup, expectSaved, expectScreen, openPopup } from '../readiness';
 import { fundOrganization } from '../workforce';
@@ -359,7 +360,18 @@ test('an employee corrects returned project time and the designated reviewer app
     await expect(myEntries.locator('tbody').getByText('Submitted', { exact: true })).toBeVisible();
     await reporter.screenshot({ path: testInfo.outputPath('time-entry-submitted.png') });
 
-    await reviewer.reload();
+    const notificationsUrl = `${employeeOrigin}/organizations/${slug}/notifications`;
+    await reviewer.goto(notificationsUrl);
+    const reviewLink = reviewer.getByRole('link', { name: 'Open reporting details', exact: true });
+    await expectScreen(reviewer, notificationsUrl, reviewLink);
+    await expect(reviewLink).toHaveAttribute('href', new RegExp(`month=${month}&project=`));
+    await readMail(
+      reviewer,
+      `time-reviewer-${stamp}@example.test`,
+      /^Time entries ready for review$/,
+    );
+    await reviewer.screenshot({ path: testInfo.outputPath('time-review-notification.png') });
+    await reviewer.goto(reviewUrl);
     const records = reviewer.getByRole('table', { name: 'Project time reports', exact: true });
     await expectScreen(reviewer, reviewUrl, records);
     await expect(records.getByRole('cell', { name: 'Riley Chen', exact: true })).toBeVisible();
@@ -374,7 +386,15 @@ test('an employee corrects returned project time and the designated reviewer app
     await review.getByRole('button', { name: 'Return for correction', exact: true }).click();
     await expect(review).toBeHidden();
 
-    await reporter.reload();
+    await reporter.goto(notificationsUrl);
+    const returnedNotice = reporter
+      .getByRole('listitem')
+      .filter({ hasText: 'Time entries returned' });
+    await expectScreen(reporter, notificationsUrl, returnedNotice);
+    const returnedMail = await readMail(reporter, email, /^Time entries returned$/);
+    expect(returnedMail.Text).not.toContain(correction);
+    await reporter.screenshot({ path: testInfo.outputPath('returned-time-notification.png') });
+    await reporter.goto(timeReporting);
     await expectScreen(reporter, timeReporting, myEntries);
     await expect(
       myEntries.locator('tbody').getByText('Returned for correction', { exact: true }),

@@ -9,11 +9,13 @@ export function ReportingCoverageWorkspace({
   organizationSlug,
   canClose,
   peopleCoverage,
+  showAbsenceAdjustments,
   canApproveAbsence,
 }: {
   organizationSlug: string;
   canClose: boolean;
   peopleCoverage?: PeopleCoverageLocation;
+  showAbsenceAdjustments?: boolean;
   canApproveAbsence: boolean;
 }) {
   const { t } = useTranslation('timeReporting');
@@ -21,7 +23,9 @@ export function ReportingCoverageWorkspace({
   return (
     <RecordTabs
       label={t(($) => $.coverage)}
-      defaultValue={peopleCoverage ? 'people' : undefined}
+      defaultValue={
+        peopleCoverage ? 'people' : showAbsenceAdjustments ? 'absence-adjustments' : undefined
+      }
       items={[
         {
           value: 'projects',

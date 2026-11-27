@@ -4,6 +4,7 @@ import type { EmployeeWorkflowNotice } from './api';
 
 const origins = {
   Employee: '',
+  Organization: import.meta.env.VITE_ORGANIZATION_ORIGIN as string | undefined,
   Projects: import.meta.env.VITE_PROJECTS_ORIGIN as string | undefined,
   Hiring: import.meta.env.VITE_HIRING_ORIGIN as string | undefined,
 };
@@ -28,12 +29,25 @@ export function WorkflowNotificationRow({
     'assignment.requested': t(($) => $.assignmentRequestedNotice),
     'assignment.approved': t(($) => $.assignmentApprovedNotice),
     'assignment.declined': t(($) => $.assignmentDeclinedNotice),
+    'time.review': t(($) => $.timeReviewNotice),
+    'time.approved': t(($) => $.timeApprovedNotice),
+    'time.returned': t(($) => $.timeReturnedNotice),
+    'time.correction-review': t(($) => $.timeCorrectionReviewNotice),
+    'time.correction-approved': t(($) => $.timeCorrectionApprovedNotice),
+    'time.correction-returned': t(($) => $.timeCorrectionReturnedNotice),
+    'time.advance-overtime-review': t(($) => $.advanceOvertimeReviewNotice),
+    'time.overtime-review': t(($) => $.overtimeReviewNotice),
+    'time.overtime-approved': t(($) => $.overtimeApprovedNotice),
+    'time.overtime-refused': t(($) => $.overtimeRefusedNotice),
+    'time.absence-adjustment-review': t(($) => $.absenceAdjustmentReviewNotice),
+    'time.absence-adjustment-applied': t(($) => $.absenceAdjustmentAppliedNotice),
   };
+  const timeReporting = notice.key.kind.startsWith('time.');
   const label = labels[notice.key.kind] ?? t(($) => $.workflowUpdate);
   const origin = origins[notice.portal]?.replace(/\/+$/, '') ?? '';
   return (
     <NotificationCard
-      source={t(($) => $.projectsNotificationSource)}
+      source={t(($) => $[timeReporting ? 'timeNotificationSource' : 'projectsNotificationSource'])}
       activityAt={notice.activityAt}
       label={label}
       title={notice.title ?? label}
@@ -46,7 +60,9 @@ export function WorkflowNotificationRow({
                 ? 'openExpertInvitation'
                 : notice.key.kind.startsWith('assignment.')
                   ? 'openAssignmentRequest'
-                  : 'openExpertRequest'
+                  : timeReporting
+                    ? 'openTimeReportingNotice'
+                    : 'openExpertRequest'
             ],
         ),
       }}

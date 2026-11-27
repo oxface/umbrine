@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Umbrine.Access.Contracts;
+using Umbrine.Contracts;
 using Umbrine.Personnel.Contracts;
 using Umbrine.Projects.Contracts;
 using Umbrine.TimeReporting.Contracts;
@@ -145,6 +146,7 @@ public sealed partial class TimeReportingTests(FoundationFixture fixture)
         );
 
         Assert.Empty((await reviewerClient.GetFromJsonAsync<TimeEntry[]>(reviewPath, Token))!);
+        Assert.Empty(await ReportingNoticesAsync(reviewerClient, organization.Slug));
         using var unseenDraft = await reviewerClient.PostAsJsonAsync(
             $"{path}/reviews/{draft.Id:D}/approve",
             new ApproveTimeEntry(draft.Version),
@@ -192,6 +194,20 @@ public sealed partial class TimeReportingTests(FoundationFixture fixture)
             )!.IsReviewer
         );
 
+        var reviewerNotice = Assert.Single(
+            await ReportingNoticesAsync(reviewerClient, organization.Slug)
+        );
+        Assert.Equal("time.review", reviewerNotice.Key.Kind);
+        Assert.Equal(
+            $"/reviews?tab=entries&month={month:yyyy-MM-dd}&project={atlas.Id:D}",
+            reviewerNotice.Path
+        );
+        Assert.Equal(
+            reviewerNotice.Key,
+            Assert.Single(await ReportingNoticesAsync(substituteClient, organization.Slug)).Key
+        );
+        Assert.Empty(await ReportingNoticesAsync(employeeClient, organization.Slug));
+
         using var notDesignated = await employeeClient.PostAsJsonAsync(
             $"{path}/reviews/{draft.Id:D}/approve",
             new ApproveTimeEntry(submitted.Version),
@@ -213,6 +229,12 @@ public sealed partial class TimeReportingTests(FoundationFixture fixture)
             )
         );
         Assert.Equal(WorkEntryStatus.Approved, approved.Status);
+        Assert.Empty(await ReportingNoticesAsync(reviewerClient, organization.Slug));
+        Assert.Contains(
+            await ReportingNoticesAsync(employeeClient, organization.Slug),
+            item => item.Key.Kind == "time.approved"
+        );
+
         using var staleReturn = await reviewerClient.PostAsJsonAsync(
             $"{path}/reviews/{draft.Id:D}/return",
             new ReturnTimeEntry("Correct hours", submitted.Version),
@@ -228,6 +250,11 @@ public sealed partial class TimeReportingTests(FoundationFixture fixture)
         );
         Assert.Equal(WorkEntryStatus.Returned, returned.Status);
         Assert.Empty((await reviewerClient.GetFromJsonAsync<TimeEntry[]>(reviewPath, Token))!);
+
+        Assert.Equal(
+            "time.returned",
+            Assert.Single(await ReportingNoticesAsync(employeeClient, organization.Slug)).Key.Kind
+        );
 
         var revised = await ReadAsync<TimeEntry>(
             await employeeClient.PutAsJsonAsync(
@@ -409,4 +436,26 @@ public sealed partial class TimeReportingTests(FoundationFixture fixture)
     }
 
     private sealed record TestTimeReportingSession(string CsrfToken);
+
+    private static async Task<WorkflowNotice[]> ReportingNoticesAsync(
+        HttpClient client,
+        string slug
+    )
+    {
+        var feed = (
+            await client.GetFromJsonAsync<PagedResult<ReportingFeedItem>>(
+                $"/api/organizations/{slug}/employee/notifications",
+                Token
+            )
+        )!;
+        return feed
+            .Items.Select(item => item.Workflow?.Notice)
+            .OfType<WorkflowNotice>()
+            .Where(item => item.Key.Kind.StartsWith("time.", StringComparison.Ordinal))
+            .ToArray();
+    }
+
+    private sealed record ReportingFeedItem(ReportingFeedNotice? Workflow);
+
+    private sealed record ReportingFeedNotice(WorkflowNotice Notice);
 }
