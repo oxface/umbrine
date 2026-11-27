@@ -66,6 +66,9 @@ reporting month. The same flow covers hours adjustments and linked reallocations
 absence corrections notify authorized coordinators while pending and the affected reporter after
 application. [Submission and review](../time-reporting/02-behavior.md#submission-and-review)
 
+Handbook publication notifies organization members who can read the published page. Draft saves
+do not publish a notice. A newly published revision replaces the notice for the previous one.
+
 ### V1 rollout
 
 | Wave | Notification coverage |

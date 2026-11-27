@@ -79,6 +79,8 @@ export default {
   monthlyReportingNotice: 'Monthly time reporting deadline',
   reportingMonthClosedNotice: 'Reporting month closed',
   reportingDeadlineAt: 'Due {{time}}',
+  handbookPublicationNotice: 'Handbook page published',
+  openPublishedHandbookPage: 'Open Handbook page',
   workflowUpdate: 'Workflow update',
   projectsNotificationSource: 'Projects',
   openExpertInvitation: 'Open expert invitation',

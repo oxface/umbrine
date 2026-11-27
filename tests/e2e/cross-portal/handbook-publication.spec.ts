@@ -2,8 +2,9 @@ import { employeeOrigin } from '../environment';
 import { expect, test } from '../fixtures';
 import { register } from '../identity';
 import { expectNoHorizontalOverflow } from '../layout';
+import { readMail } from '../mail';
 import { createOrganization } from '../organizations';
-import { expectSaved, openPopup } from '../readiness';
+import { expectSaved, expectScreen, openPopup } from '../readiness';
 
 const publishedMarkdown = `## Requesting time off
 
@@ -23,7 +24,8 @@ test('Handbook draft import and explicit publication control what employees read
 }, testInfo) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
-  await register(page, `handbook-author-${Date.now()}`);
+  const author = `handbook-author-${Date.now()}`;
+  await register(page, author);
   const organizationSlug = await createOrganization(page, 'Northstar Studio');
   const session = await (await page.request.get('/api/session')).json();
 
@@ -85,11 +87,26 @@ test('Handbook draft import and explicit publication control what employees read
   await expect(page.getByText('Page published.', { exact: true })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('handbook-author.png'), fullPage: true });
 
-  await reader.reload();
+  const notificationsUrl = `${employeeOrigin}/organizations/${organizationSlug}/notifications`;
+  await reader.goto(notificationsUrl);
+  const publication = reader.getByRole('link', { name: 'Open Handbook page', exact: true });
+  await expectScreen(reader, notificationsUrl, publication);
+  const publicationLink = await publication.getAttribute('href');
+  const email = await readMail(
+    reader,
+    `${author}@example.test`,
+    /^Handbook page published$/,
+    publicationLink!,
+  );
+  expect(email.Text).not.toContain('Requesting time off');
+  await reader.screenshot({
+    path: testInfo.outputPath('handbook-publication-notification.png'),
+    fullPage: true,
+  });
+  await publication.click();
   const navigation = reader.getByRole('navigation', { name: 'Handbook pages', exact: true });
   await expect(navigation.getByRole('link')).toHaveText(['Working calendar', 'Vacation policy']);
   const vacationPolicy = navigation.getByRole('link', { name: 'Vacation policy', exact: true });
-  await vacationPolicy.click();
   await expect(
     reader.getByRole('heading', { name: 'Requesting time off', exact: true }),
   ).toBeVisible();

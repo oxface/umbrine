@@ -110,7 +110,7 @@ internal sealed class HandbookAuthoring(
         await EnsureAllowedAsync(HandbookPermissions.Publish, cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var page = await GetTrackedPageAsync(slug, cancellationToken);
-        if (page.Publish(expectedVersion))
+        if (page.Publish(expectedVersion, clock.GetUtcNow()))
         {
             await SaveAsync(page, "handbook.page-published", cancellationToken);
             await transaction.CommitAsync(cancellationToken);

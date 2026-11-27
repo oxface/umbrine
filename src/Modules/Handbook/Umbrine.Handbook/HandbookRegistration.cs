@@ -21,6 +21,7 @@ public static class HandbookRegistration
             options.UseHandbookDatabase(connectionString)
         );
         services.AddScoped<IHandbookReader, HandbookReader>();
+        services.AddScoped<IWorkflowNoticeSource, HandbookNotices>();
         services.AddScoped<IHandbookAuthoring, HandbookAuthoring>();
         services.AddScoped<IHandbookDraftAssistant, HandbookDraftAssistant>();
         return services;
