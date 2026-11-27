@@ -43,6 +43,9 @@ internal static class ProjectQueries
                 .Articles.OrderBy(article => article.Name, StringComparer.OrdinalIgnoreCase)
                 .ThenBy(article => article.Id)
                 .Select(article => new ProjectArticle(article.Id, article.Name))
-                .ToArray()
+                .ToArray(),
+            project.Status,
+            project.EndedOn,
+            project.CancellationReason
         );
 }

@@ -464,7 +464,8 @@ public sealed partial class GrowthPerformanceReviewTests(FoundationFixture fixtu
         bool selfAssessment = false,
         IReadOnlyList<string>? points = null,
         int revision = 1,
-        string levelKey = "basic"
+        string levelKey = "basic",
+        bool isPartial = false
     )
     {
         await using var scope = fixture.Services(s.Hr, s.Organization);
@@ -479,6 +480,7 @@ public sealed partial class GrowthPerformanceReviewTests(FoundationFixture fixtu
             new(
                 review.Preparation with
                 {
+                    IsPartial = isPartial,
                     ConsolidatorUserId = s.Hr,
                     ApproverUserId = s.Hr,
                     Stages = stages,
@@ -548,10 +550,11 @@ public sealed partial class GrowthPerformanceReviewTests(FoundationFixture fixtu
     private async Task<PerformanceReviewDetail> CloseAsync(
         Setup s,
         Guid id,
-        ReviewContributionContent content
+        ReviewContributionContent content,
+        TimeProvider? clock = null
     )
     {
-        await using var scope = fixture.Services(s.Hr, s.Organization);
+        await using var scope = fixture.Services(s.Hr, s.Organization, clock: clock);
         var service = scope.GetRequiredService<IPerformanceReviews>();
         var review = await service.GetAsync(id, Token);
         review = await service.SaveConsolidationAsync(

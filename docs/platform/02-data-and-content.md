@@ -33,11 +33,76 @@ Migration of active performance reviews and other in-flight workflows is not par
 
 For iterative onboarding, plan validation/preview, useful row/reference errors and stable source-key mapping so correction and repeat import do not create duplicates. Start with a representative customer sample before estimating or committing to migration duration; headcount alone does not determine conversion complexity.
 
+### Personnel and Structure templates
+
+Open **Import CSV → Import people from CSV** under **Personnel → People**, or **Import structure from CSV**
+under **Organization → Structure**. Each panel provides a versioned CSV header to download.
+Use UTF-8 and include up to 250 data records and 131,072 characters per file. Blank lines do not
+count as records. Quote a field containing commas and double its embedded quotation marks.
+
+| V1 template columns | Creates and supported corrections |
+| --- | --- |
+| `person_source_key_v1,display_name,contact_email` | Record a person's profile, or change the name and optional contact email of a previously imported profile. Clear the email with an empty field. Review or apply any unapplied edits before importing changes into that profile. |
+| `structure_source_key_v1,kind,name,parent_source_key` | Create a `BusinessUnit`, `Department`, or `Location`, or revise a previously imported active definition's name and optional parent. A parent key must identify an active imported unit, and new parents must appear before their children. An empty parent makes a unit a root. Locations have no parent. A repeat import keeps the definition's kind. |
+
+Each source key is unique in its organization and dataset and is case sensitive. Reuse the same
+key for the same source record. The templates match previously imported records by key. Personnel
+account links and employment stay under their existing workflows, and Personnel and Structure
+records created manually retain their own identities.
+
+**Preview import** classifies each record as a create, update, unchanged, or error without saving.
+**Apply import** revalidates the file and the reviewed versions, then commits the full valid file
+with attributable import history. A validation error prevents applying the file, and a concurrent
+change can require a new preview. Omitting a record leaves it as it was. Imports require the
+corresponding **Manage people** or **Manage organization structure** business grant.
+
+### Dated affiliations and manager templates
+
+From **Personnel → People → Import CSV**, choose **Import affiliations from CSV** or **Import
+manager assignments from CSV**. Use the source keys from previously imported Personnel profiles
+and structure definitions. Each relationship row has its own stable source key. Dates use
+`YYYY-MM-DD` and both ends are inclusive. Leave the end date blank for an open period.
+
+| V1 template columns | Authority and period |
+| --- | --- |
+| `affiliation_source_key_v1,person_source_key,structure_source_key,starts_on,ends_on` | **Manage Personnel affiliations** plus Personnel viewing authority. Each person can have one unit and one location on a day. Structure references must be active. |
+| `manager_assignment_source_key_v1,person_source_key,manager_source_key,starts_on,ends_on` | **Assign direct managers** plus Personnel viewing authority. Each person can have one manager on a day. Self-assignment and any management cycle effective on a shared date are invalid. |
+
+The preview checks the complete resulting schedule, including existing periods omitted from the
+file. To import a transfer, set the explicit end date of the earlier period and the explicit start
+date of the later one. A correction can change the target and end date of a matched imported
+period. The person, start date, and affiliation kind stay fixed for its key. Use the Personnel
+timeline to resolve cancelled periods or periods with dependent recorded handovers.
+
+Applying a valid preview records the whole file and its import history together. It preserves
+omitted periods and rejects stale previews. Manager changes also refresh the existing onboarding
+direct-manager activity when it depends on an affected timeline.
+
+### Projects templates
+
+In **Projects → Customer accounts**, choose **Import customer accounts from CSV**. Under
+**Projects → Import CSV**, import the projects before their dated assignments. Import the
+referenced Personnel profiles through **Personnel → People** before importing assignments.
+Each panel offers its versioned header for download and uses the same file limits and atomic
+preview-and-apply workflow as Personnel and Structure.
+
+| V1 template columns | Authority and supported changes |
+| --- | --- |
+| `customer_account_source_key_v1,name` | **Manage customer accounts and projects**. Create a customer account or correct an open imported account's name. |
+| `project_source_key_v1,name,customer_account_source_key` | **Manage customer accounts and projects**. Create a project under an open imported account, or leave the account key blank for an internal project. Correct an active imported project's name using its original account link. |
+| `project_assignment_source_key_v1,project_source_key,person_source_key,responsibility,starts_on,ends_on` | **Manage project assignments and teams**. Create dated individual assignments for active imported projects. Correct the responsibility and end date on a matched assignment while keeping its original project, person and start date. |
+
+Assignment dates use `YYYY-MM-DD` and both dates count. Leave the end date blank for an
+ongoing assignment. The imported dates are available to Time Reporting through the normal
+project assignment rules. Replaying an identical file leaves records and history unchanged.
+Applying a changed file records an attributable import event for each created or corrected
+record.
+
 ### Repeat imports and corrections
 
 Authorized repeat imports update matched existing baseline records and relationships for supported corrections. Rows omitted from the file leave existing data unchanged; omission does not request deletion, archival or the ending of a relationship. For example, importing corrected department affiliations for two employees updates those affiliations without removing everyone else's.
 
-Imported changes follow normal permissions, owning-module validation and [business-audit rules](02-shared-conventions.md#business-audit) within a trusted organization context. Personnel import must not silently establish authenticated account links by email. Exact supported corrections, cross-file dependencies, batch/transaction behavior and operational ownership need detailed design.
+Imported changes follow normal permissions, owning-module validation and [business-audit rules](02-shared-conventions.md#business-audit) within a trusted organization context. Personnel import must not silently establish authenticated account links by email. Use the prerequisites and supported corrections documented for the selected template.
 
 ### Baseline import acceptance cases
 

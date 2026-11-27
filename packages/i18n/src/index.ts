@@ -174,6 +174,8 @@ export function permissionLabel(key: string, locale = i18n.language) {
       return translate(($) => $['permission.personnel.probation.cancel']);
     case 'growth.review.confirm-historical-baseline':
       return translate(($) => $['permission.growth.review.confirm-historical-baseline']);
+    case 'growth.review.recurrence.configure':
+      return translate(($) => $['permission.growth.review.recurrence.configure']);
     case 'growth.review.prepare':
       return translate(($) => $['permission.growth.review.prepare']);
     case 'growth.review.contribute':

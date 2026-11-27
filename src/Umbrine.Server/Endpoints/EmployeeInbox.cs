@@ -19,6 +19,7 @@ internal enum EmployeeInboxAction
     CompleteOffboardingActivity = 8,
     AnswerExpertRequest = 9,
     ReviewObjectiveCancellation = 10,
+    PreparePerformanceReview = 11,
 }
 
 internal sealed record LeaveInboxSummary(DateOnly StartOn, DateOnly? EndOn);
@@ -35,7 +36,8 @@ internal sealed record EmployeeInboxItem(
     LeaveInboxSummary? Leave,
     ChecklistInboxItem? Onboarding = null,
     ChecklistInboxItem? Offboarding = null,
-    ExpertInboxSummary? Expert = null
+    ExpertInboxSummary? Expert = null,
+    ReviewPreparationInboxSummary? Preparation = null
 );
 
 internal static class EmployeeInbox
@@ -155,6 +157,8 @@ internal static class EmployeeInbox
                 GrowthInboxAction.ReviewObjectiveCancellation =>
                     EmployeeInboxAction.ReviewObjectiveCancellation,
                 GrowthInboxAction.AssessPerformance => EmployeeInboxAction.AssessPerformance,
+                GrowthInboxAction.PreparePerformanceReview =>
+                    EmployeeInboxAction.PreparePerformanceReview,
                 _ => throw new ArgumentOutOfRangeException(nameof(item)),
             },
             item.Title,
@@ -162,6 +166,6 @@ internal static class EmployeeInbox
             item.ObjectiveSlug,
             item.Assessment,
             null,
-            null
+            Preparation: item.Preparation
         );
 }

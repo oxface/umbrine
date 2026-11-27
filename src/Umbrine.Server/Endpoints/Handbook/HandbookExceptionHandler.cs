@@ -13,6 +13,7 @@ internal sealed class HandbookExceptionHandler : IExceptionHandler
     {
         (int Status, string Code)? problem = exception switch
         {
+            HandbookDraftUnavailableException => (503, "handbook.assistant.unavailable"),
             HandbookPageNotFoundException => (404, "handbook.page.not-found"),
             HandbookConflictException conflict => (409, conflict.Code),
             HandbookValidationException validation => (422, validation.Code),

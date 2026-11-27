@@ -42,7 +42,9 @@ test('Workforce administration isolates identities and audits allowance edits on
       name: `Workforce ${stamp}`,
       exact: true,
     });
-    await expect(workforce.getByRole('columnheader')).toHaveCount(2);
+    await expect(
+      workforce.getByRole('columnheader', { name: 'Availability', exact: true }),
+    ).toBeVisible();
     const row = workforce.getByRole('row').filter({ has: organizationLink });
     // A nested command must not trigger the row's navigation.
     await row.evaluate((element) => {

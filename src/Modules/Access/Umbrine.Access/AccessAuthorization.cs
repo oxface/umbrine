@@ -1,6 +1,7 @@
 using Gloaming.ActorIdentity;
 using Gloaming.Tenancy;
 using Microsoft.EntityFrameworkCore;
+using Umbrine.Access.Availability;
 using Umbrine.Access.Contracts;
 using Umbrine.Access.Persistence;
 
@@ -45,11 +46,15 @@ internal sealed class AccessAuthorization(
             ? id
             : throw new AccessDeniedException();
         var user = UserId;
+        var suspended = db.SuspendedOrganizations();
         var member = await db
             .Memberships.AsNoTracking()
             .ActiveAt(clock.GetUtcNow())
             .SingleOrDefaultAsync(
-                x => x.OrganizationId == tenant && x.UserId == user,
+                x =>
+                    x.OrganizationId == tenant
+                    && x.UserId == user
+                    && !suspended.Contains(x.OrganizationId),
                 cancellationToken
             );
         return member ?? throw new AccessDeniedException();

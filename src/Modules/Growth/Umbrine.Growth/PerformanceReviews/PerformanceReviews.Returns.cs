@@ -174,6 +174,7 @@ internal sealed partial class PerformanceReviews
         row.EnsureVersion(request.ExpectedVersion);
         row.RequireOpen();
         RequireReason(request.Reason);
+        await LockReviewPersonAsync(row.PersonId, cancellationToken);
         row.State = PerformanceReviewState.Cancelled;
         row.Version++;
         var detail = await PersistAsync(

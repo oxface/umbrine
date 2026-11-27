@@ -4,6 +4,39 @@ A performance review (PPR) records independent assessments, a consolidated resul
 final approval. It can cover a full profile, a few skills or selected requirements. A review can
 finish with development gaps; reaching every target is not a condition for closure.
 
+## Request a review {#request}
+
+In Employee Portal, open **Performance reviews → Request a review**. An active, linked Personnel
+profile is required. You can add a note for your assigned HR, track the status and withdraw the
+request while it is awaiting HR. Open a declined request to see HR's reason.
+
+Assigned HR with permission to prepare reviews can open **Growth → Performance reviews → Requests**.
+Choose **Prepare review** to create a linked draft, or **Decline request** and give the employee a
+reason. The employee sees **In preparation** while HR sets up the draft. The request note stays
+with the request, and the formal review starts when HR chooses **Start review**.
+
+## Schedule regular reviews {#schedule}
+
+Open **Performance reviews → Schedule**. Members with **Configure performance review recurrence**
+can set a default cadence and add rules by the **Career level** on a Personnel job assignment.
+Use **Tracking only** for levels that need review history without recurrence reminders. Assigned HR
+can choose the assignment when an employee has different current career levels.
+
+Assigned HR sees the last approved review or **No approved review yet**. When the employee has
+a cadence, HR can optionally save a **First review target**. The latest approved closure then sets
+the next cycle. Early or partial reviews count when approved. Cancelling a review keeps the target.
+
+When preparation is due or overdue, a reminder appears in assigned HR's **Employee → Inbox**.
+Choose **Open review schedule** to see the dates, then **Prepare review** to open a draft.
+A draft clears the reminder. Use **Start review** in Growth when the formal review is ready.
+
+### Spread meeting dates {#plan-meetings}
+
+Select employees and choose **Plan selected reviews**. Set a range and daily capacity, then
+choose **Preview meeting dates**. Umbrine accounts for weekends, holidays and your existing review
+bookings. Adjust any dates before **Save meeting dates**. The review calendar shows the saved plan.
+Planning a meeting is available in tracking-only mode and preserves the recurrence target.
+
 ## Prepare and start {#prepare}
 
 In Personnel, assign the employee's responsible HR (People Partner). In Organization, grant that account

@@ -15,6 +15,7 @@ internal sealed partial class ExpertRequestOperations
     )
     {
         await EnsureCanManageAsync(cancellationToken);
+        await expertPublishing.EnsureAvailableAsync(cancellationToken);
         var requester = UserId();
         var member = await members.FindAsync(requester, cancellationToken);
         if (member is not { IsActive: true })

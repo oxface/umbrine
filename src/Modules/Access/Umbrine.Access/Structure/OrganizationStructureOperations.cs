@@ -7,7 +7,7 @@ using Umbrine.Access.Persistence;
 
 namespace Umbrine.Access.Structure;
 
-internal sealed class OrganizationStructureOperations(
+internal sealed partial class OrganizationStructureOperations(
     IDbContextFactory<AccessDbContext> contexts,
     AccessAuthorization authorization,
     IBusinessPermissions permissions,
@@ -15,7 +15,11 @@ internal sealed class OrganizationStructureOperations(
     IEnumerable<IOrganizationStructureRetirementCheck> retirementChecks,
     IActorContextAccessor actors,
     TimeProvider clock
-) : IOrganizationStructure, IOrganizationUnitLeads
+)
+    : IOrganizationStructure,
+        IOrganizationUnitLeads,
+        IOrganizationStructureBaselineImport,
+        IImportedStructureDefinitions
 {
     public async Task<OrganizationStructureWorkspace> GetAsync(CancellationToken cancellationToken)
     {

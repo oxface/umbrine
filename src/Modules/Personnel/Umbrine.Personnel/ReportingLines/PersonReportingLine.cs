@@ -11,12 +11,14 @@ internal sealed class PersonReportingLine
         Guid personId,
         Guid managerId,
         ReportingLineDates dates,
-        PersonReportingLinePeriod? predecessor
+        PersonReportingLinePeriod? predecessor,
+        string? importSourceKey = null
     )
     {
         OrganizationId = organizationId;
         PersonId = personId;
         Id = Guid.CreateVersion7();
+        ImportSourceKey = importSourceKey;
         ManagerId = managerId;
         StartsOn = dates.StartsOn;
         EndsOn = dates.EndsOn;
@@ -27,6 +29,7 @@ internal sealed class PersonReportingLine
     public Guid OrganizationId { get; private set; }
     public Guid PersonId { get; private set; }
     public Guid Id { get; private set; }
+    public string? ImportSourceKey { get; private set; }
     public Guid ManagerId { get; private set; }
     public DateOnly StartsOn { get; private set; }
     public DateOnly? EndsOn { get; private set; }
@@ -35,6 +38,12 @@ internal sealed class PersonReportingLine
     public DateOnly? PreviousEndsOn { get; private set; }
 
     internal ReportingLineDates Dates => new(StartsOn, EndsOn);
+
+    internal void CorrectImportedPeriod(Guid targetId, DateOnly? endsOn)
+    {
+        ManagerId = targetId;
+        EndsOn = endsOn;
+    }
 
     internal void SetEnd(DateOnly? endsOn) => EndsOn = endsOn;
 

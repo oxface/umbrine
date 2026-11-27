@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace Umbrine.Inference.Allowance;
 
@@ -15,8 +16,11 @@ public interface IInferenceAllowance
     Task ReserveAsync(Guid organization, long tokens, CancellationToken token);
 }
 
-public sealed class InferenceAllowance(InferenceUsageDbContext db, TimeProvider clock)
-    : IInferenceAllowance
+public sealed partial class InferenceAllowance(
+    InferenceUsageDbContext db,
+    TimeProvider clock,
+    ILogger<InferenceAllowance>? logger = null
+) : IInferenceAllowance, IInferenceRunJournal
 {
     public async Task<bool> IsConfiguredAsync(Guid organization, CancellationToken token)
     {
@@ -32,7 +36,65 @@ public sealed class InferenceAllowance(InferenceUsageDbContext db, TimeProvider 
                 ) == 2;
     }
 
-    public async Task ReserveAsync(Guid organization, long tokens, CancellationToken token)
+    public Task ReserveAsync(Guid organization, long tokens, CancellationToken token) =>
+        ReserveAsync(organization, tokens, null, token);
+
+    async Task<Guid> IInferenceRunJournal.StartAsync(
+        Guid organizationId,
+        long tokens,
+        CancellationToken cancellationToken
+    )
+    {
+        var id = Guid.CreateVersion7(clock.GetUtcNow());
+        await ReserveAsync(organizationId, tokens, id, cancellationToken);
+        return id;
+    }
+
+    async Task IInferenceRunJournal.FinishAsync(
+        Guid organizationId,
+        Guid runId,
+        InferenceRunStatus status,
+        long? reportedTokens
+    )
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+        var finishedAt = clock.GetUtcNow();
+        try
+        {
+            await db.Set<InferenceRun>()
+                .Where(row =>
+                    row.OrganizationId == organizationId
+                    && row.Id == runId
+                    && row.Status == InferenceRunStatus.Running
+                )
+                .ExecuteUpdateAsync(
+                    update =>
+                        update
+                            .SetProperty(row => row.FinishedAt, finishedAt)
+                            .SetProperty(row => row.Status, status)
+                            .SetProperty(row => row.ReportedTokens, reportedTokens),
+                    timeout.Token
+                );
+        }
+        catch (Exception error)
+        {
+            if (logger is not null)
+                LogRunWriteFailed(logger, runId, error.GetType().Name);
+        }
+    }
+
+    [LoggerMessage(
+        Level = LogLevel.Warning,
+        Message = "Inference run {RunId} completion could not be saved ({ErrorType})."
+    )]
+    private static partial void LogRunWriteFailed(ILogger logger, Guid runId, string errorType);
+
+    private async Task ReserveAsync(
+        Guid organization,
+        long tokens,
+        Guid? runId,
+        CancellationToken token
+    )
     {
         if (tokens < 1)
             throw new InferenceAllowanceException("inference.reservation-invalid");
@@ -78,6 +140,18 @@ public sealed class InferenceAllowance(InferenceUsageDbContext db, TimeProvider 
                 row.Calls++;
                 row.Tokens += tokens;
             }
+
+            if (runId is { } admitted)
+                db.Set<InferenceRun>()
+                    .Add(
+                        new()
+                        {
+                            Id = admitted,
+                            OrganizationId = organization,
+                            StartedAt = clock.GetUtcNow(),
+                            ReservedTokens = tokens,
+                        }
+                    );
 
             await db.SaveChangesAsync(token);
             await transaction.CommitAsync(token);

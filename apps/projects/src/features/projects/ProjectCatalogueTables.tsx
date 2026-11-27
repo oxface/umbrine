@@ -30,6 +30,11 @@ export function ProjectsTable({
       header: t(($) => $.projectName),
       accessorKey: 'name',
     },
+    {
+      id: 'status',
+      header: t(($) => $.projectStatus),
+      accessorFn: (project) => t(($) => $.lifecycleStatus[project.status ?? 'Active']),
+    },
   ];
   if (!customerAccountId) {
     columns.push({
@@ -81,6 +86,11 @@ export function CustomerAccountsTable({
       id: 'name',
       header: t(($) => $.customerAccountName),
       accessorKey: 'name',
+    },
+    {
+      id: 'status',
+      header: t(($) => $.customerAccountStatus),
+      accessorFn: (account) => t(($) => $.lifecycleStatus[account.closedAt ? 'Closed' : 'Active']),
     },
     {
       id: 'projects',

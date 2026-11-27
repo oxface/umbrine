@@ -133,6 +133,52 @@ function event(entry: Entry, t: TFunction<'personnel'>): AuditEventPresentation 
       ),
     };
   }
+  if (
+    detail.kind === 'person.affiliation-imported.v1' ||
+    detail.kind === 'person.manager-imported.v1'
+  ) {
+    const period = detail.change.after;
+    const name =
+      'definitionName' in detail.change
+        ? detail.change.definitionName
+        : detail.change.after.manager.displayName;
+    return {
+      title: t(
+        ($) =>
+          $[
+            detail.kind === 'person.affiliation-imported.v1'
+              ? 'personHistory.affiliationImported'
+              : 'personHistory.managerImported'
+          ],
+      ),
+      details: (
+        <div className="space-y-1">
+          <div>
+            {period.endsOn
+              ? t(($) => $['affiliations.historyPeriod'], {
+                  name,
+                  first: period.startsOn,
+                  last: period.endsOn,
+                })
+              : t(($) => $['affiliations.historyFrom'], { name, date: period.startsOn })}
+          </div>
+          <div>{t(($) => $['personHistory.importSourceKey'], { sourceKey: detail.sourceKey })}</div>
+        </div>
+      ),
+    };
+  }
+  if (detail.kind === 'person.profile-imported.v1') {
+    return {
+      title: t(($) => $['personHistory.person.profile-imported.v1']),
+      details: (
+        <div className="space-y-1">
+          <div>{detail.after.displayName}</div>
+          {detail.after.contactEmail && <div>{detail.after.contactEmail}</div>}
+          <div>{t(($) => $['personHistory.importSourceKey'], { sourceKey: detail.sourceKey })}</div>
+        </div>
+      ),
+    };
+  }
   const titles: Record<string, string> = {
     'person.created.v1': t(($) => $['personHistory.person.created.v1']),
     'person.draft-saved.v1': t(($) => $['personHistory.person.draft-saved.v1']),

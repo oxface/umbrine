@@ -8,7 +8,7 @@ with a separate workforce portal. Return to Hiring after its review. The broader
 
 `apps/operator` is the Umbral workforce portal; `src/Umbrine.Operator` is its separate ASP.NET
 host. Neither appears in the customer Apps catalogue. The host exposes only the safe global
-organization directory and inference administration; it does not compose customer membership
+organization directory, organization availability and inference administration; it does not compose customer membership
 or business endpoints. Organization routes use current public slugs; stored allowance scopes
 use immutable organization IDs.
 
@@ -18,8 +18,8 @@ Production requires the separate workforce Entra directory/app registration desc
 No Azure registration has been provisioned by this increment.
 
 Native OIDC validates the workforce issuer/audience. Endpoint policies additionally require one
-matching issuer, one nonempty subject and `umbrine.operations`. Mutations require
-`umbrine.allowances.manage` too. These are deployment-managed staff application roles, separate
+matching issuer, one nonempty subject and `umbrine.operations`. Allowance mutations additionally require `umbrine.allowances.manage`. Organization availability
+mutations require `umbrine.organizations.manage-availability`. These are deployment-managed staff application roles, separate
 from customer roles and organization membership. The workforce cookie (`__Host-umbral`),
 antiforgery cookie and Data Protection application/container are distinct from customer sessions.
 Issuer/subject and the display-name snapshot identify the actual staff actor in history.
@@ -27,7 +27,9 @@ Issuer/subject and the display-name snapshot identify the actual staff actor in 
 The `umbrine_operator` database login can read `access.organizations`; it can read/insert/update
 `inference.limits`, read `inference.usage`, and read/append `inference.history`. It cannot read
 customer accounts, memberships, Personnel or Hiring content, working agent history, checkpoints
-or conversations, change reservations, or rewrite history. The customer Server cannot grant
+or conversations, change reservations, or rewrite history. The login can read and update the separate
+`access.organization_availability` state and read/append its operational history. It cannot change
+organization registry fields or read the customer Access audit history. The customer Server cannot grant
 allowance or read workforce history. Module setup owns grants; the finite Migrator owns role
 provisioning. Maintenance remains possible through the separately held setup/admin connection.
 
@@ -55,7 +57,9 @@ Organization details separate the delivered allowance Overview and History in ad
 Overview shows current counters and limits; Edit limits opens a bounded panel with an audit
 reason and explicit Save. Revocation has a separate confirmation. Usage bars have actual positive
 limits as denominators; zero limits show disabled assistance rather than an invented percentage.
-Other operational areas remain deferred, without placeholder tabs.
+Organization details also have an **Availability** tab where staff manage access and view its
+separate history. Existing organization rows are active by default. An independent Access
+migration context owns the availability state and operational audit tables.
 
 Reserved tokens are conservative admission accounting, not provider invoices or settled actual
 token usage. Provider endpoints and secrets remain deployment configuration and are never sent
@@ -72,7 +76,9 @@ HTTP 17090; all are distinct from customer and Full Party local ports. Sign in a
 `workforce-admin` using the local AppHost's `workforce-admin-password` parameter. Aspire generates
 and persists that bootstrap secret; do not copy it into source or chat. A newly imported workforce
 realm uses that credential. Changing the parameter later does not rotate an existing Keycloak
-user's password; use Keycloak administration for rotation.
+user's password; use Keycloak administration for rotation. For a workforce realm that already exists, add the
+`umbrine.organizations.manage-availability` realm role and assign it to the authorized local staff
+account, then sign in again.
 
 1. Open Installation allowance and explicitly set a bounded monthly ceiling with a reason.
 2. Find your organization and set its own bounded allowance. Verify saved feedback and history.
@@ -89,7 +95,8 @@ staff grants to customer identities, no legacy-state bridge and no database rese
 The isolated E2E AppHost includes disposable `workforce-admin`, `workforce-reader` and
 `workforce-outsider` accounts with the documented E2E password. The same user names are not
 customer realm identities. Browser journeys exercise real OIDC, staff/customer session separation,
-allowance edits/history, read-only denial and responsive layout. Hiring's deterministic inference
+allowance edits/history, read-only denial and responsive layout. The availability browser journey exercises customer access before
+suspension, denial while suspended, restoration, and workforce history. Hiring's deterministic inference
 transport uses real persisted allowance enforcement, funded through the staff API before the
 journey. No Foundry calls are made by these browser tests.
 
@@ -97,8 +104,24 @@ PostgreSQL/HTTP integration checks cover customer-issuer/missing-role refusal, C
 required reasons, transactional before/after history, revocation with retained usage, missing
 organizations, absent customer endpoints and database grant restrictions.
 
-Organization activation/suspension, operational run
-inspection and explicitly authorized customer-content support remain subsequent Operator work.
-They require their own focused rules and remain production prerequisites where defined by the
-baseline. An allowance-request workflow is optional future work. Detailed billing, subscriptions,
-extra credits and customer-managed provider credentials are deferred.
+## Additional v1 administration
+
+Workforce uses `umbrine.capabilities.manage` for entitlement and rollout changes and
+`umbrine.support.manage` for support requests and approved reads. Organization business
+grants independently assign customer support authorization. Existing local workforce accounts
+need the new realm roles assigned before a fresh sign-in.
+
+Access owns the organization demo designation, support decisions, capability controls and
+operational audit. The customer runtime can approve or revoke existing support requests. The
+workforce runtime can insert request fields and read its own requests through the Operator
+endpoints. Handbook supplies a restricted database projection for one approved published page and
+revision. Workforce has execute permission for the projection and no table-level Handbook read
+permission. The projection checks the selected effective and approving memberships, organization
+availability, expiration and revocation. A successful endpoint read and its access audit are
+committed together.
+
+Inference admits a call and its initial metadata in the same reservation transaction. It records
+provider outcome on completion and stores only identifiers, timing, status and token counts.
+An interrupted host can leave a call without a recorded outcome. Workforce views cover the last
+30 days and use the existing read authority. The [behavior specification](02-behavior.md) defines
+the workflow and production follow-up.

@@ -29,6 +29,7 @@ export function ProjectCollection<T extends { id: string }>({
   recordLabel,
   recordLink,
   initialSorting,
+  compact = false,
 }: {
   columns: ProjectColumn<T>[];
   rows: T[];
@@ -38,6 +39,7 @@ export function ProjectCollection<T extends { id: string }>({
   command?: ReactNode;
   recordLabel: (record: T) => string;
   initialSorting?: SortingState;
+  compact?: boolean;
   recordLink?: (record: T) => ReactElement<AnchorHTMLAttributes<HTMLAnchorElement>>;
 }) {
   const { t } = useTranslation('projects');
@@ -118,6 +120,7 @@ export function ProjectCollection<T extends { id: string }>({
           identityColumn="name"
           recordLabel={recordLabel}
           recordLink={recordLink}
+          compact={compact}
         />
       ) : (
         <Empty>

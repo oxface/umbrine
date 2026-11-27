@@ -144,13 +144,35 @@ public sealed class ProjectTeamTests(FoundationFixture fixture)
         var minePath = $"{projectsPath}/mine?workDate=2035-01-03";
         Assert.Empty((await client.GetFromJsonAsync<Project[]>(minePath, Token))!);
 
-        await scope
-            .GetRequiredService<IProjectAssignments>()
-            .CreateAssignmentAsync(
-                atlas.Id,
-                new(person.Id, "Developer", new(2035, 1, 1), null),
-                Token
-            );
+        var bulk = $"{projectsPath}/{atlas.Id:D}/assignments/team";
+        var selection = new AssignProjectTeamMembers(
+            team.Id,
+            [person.Id, draft.Id],
+            "Developer",
+            new(2035, 1, 1),
+            null
+        );
+        Assert.Equal(
+            HttpStatusCode.Conflict,
+            (await client.PostAsJsonAsync(bulk, selection, Token)).StatusCode
+        );
+        Assert.Empty((await client.GetFromJsonAsync<Project[]>(minePath, Token))!);
+
+        var assigned = await client.PostAsJsonAsync(
+            bulk,
+            selection with
+            {
+                PersonIds = [person.Id],
+            },
+            Token
+        );
+        assigned.EnsureSuccessStatusCode();
+        Assert.Equal(
+            person.Id,
+            Assert
+                .Single((await assigned.Content.ReadFromJsonAsync<ProjectAssignment[]>(Token))!)
+                .PersonId
+        );
         Assert.Equal(
             HttpStatusCode.NoContent,
             (await client.DeleteAsync(memberPath, Token)).StatusCode

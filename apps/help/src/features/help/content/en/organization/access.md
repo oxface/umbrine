@@ -52,3 +52,11 @@ Check that the intended account is signed in, the correct organization is select
 active and the required business permission is granted. For assigned work, check the current
 business relationship as well. [Growth setup](/getting-started/accounts#help-permissions) gives
 a concrete example for employee, mentor and coordinator permissions.
+
+## Approve workforce support access {#support}
+
+With **Approve and revoke customer support access**, open **Support access** on the organization.
+Review the request and choose **Approve support session**. Select one published Handbook page,
+the active member whose Handbook access the operator should use, and the duration. The approval
+covers that published revision. Use **Revoke support access** to end access early. **Support read
+history** shows who opened the approved page, the effective member, and the approver.

@@ -20,6 +20,7 @@ internal sealed partial class ExpertRequestOperations(
     ProjectAssignmentOperations assignments,
     ProjectHistory history,
     IOrganizationAccess organizations,
+    IExpertPublishingAccess expertPublishing,
     TimeProvider clock
 ) : IExpertRequests, IExpertInvitations, IExpertOpportunities
 {
@@ -158,6 +159,10 @@ internal sealed partial class ExpertRequestOperations(
         CancellationToken cancellationToken
     )
     {
+        await using var transaction = await ProjectParticipationTransaction.BeginAsync(
+            db,
+            cancellationToken
+        );
         var item = await LoadOwnedAsync(id, cancellationToken);
         item.EnsureOpen();
         var invitation = item.GetInvitation(invitationId);
@@ -189,6 +194,7 @@ internal sealed partial class ExpertRequestOperations(
             cancellationToken
         );
 
+        await transaction.CommitAsync(cancellationToken);
         return result;
     }
 

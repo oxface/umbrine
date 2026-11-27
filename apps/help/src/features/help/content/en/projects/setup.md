@@ -10,6 +10,23 @@ the project with its name and select the account for customer work. An internal 
 can be created without an account. Open a customer account's **Projects** tab to see its projects,
 or open a project's **General** tab to rename it or follow the link back to the account.
 
+## Import existing Projects data {#csv-import}
+
+Download each template from its import panel and keep the same source key for each record
+when you run the import again.
+
+1. In **Customer accounts**, choose **Import customer accounts from CSV**.
+2. In **Projects → Import CSV**, choose **Import projects from CSV**. Fill in the imported
+   account's source key for customer work and leave it blank for internal projects.
+3. After importing the relevant Personnel profiles, choose **Import assignments from CSV**.
+   Reference the project and person by their source keys. Enter dates as `YYYY-MM-DD`.
+   Both dates count and a blank end date means the assignment is ongoing.
+
+**Preview import** shows the proposed changes and any row errors. **Apply import** saves the
+whole file when it passes validation. Repeat imports can correct account or project names
+and an assignment's responsibility or end date. Keep the project-account link and each
+assignment's original project, person and start date.
+
 ## Set a department owner {#ownership}
 
 Open **General** on a customer account or project. The account's **Customer relationship owner**
@@ -24,7 +41,7 @@ happened, and both owners at the time. Change each affected record before
 
 ## Assign people for specific dates {#assignments}
 
-With **Manage project assignments**, open the project's **Assignments** tab and add an
+With **Manage project assignments and teams**, open the project's **Assignments** tab and add an
 assignment. Choose an applied Personnel profile, describe the person's project responsibility,
 and enter the first day and optional last day. Both dates count. An assignment can be ended
 while keeping the dates and history. A Personnel profile can be assigned before its account is
@@ -47,3 +64,30 @@ for the reviewer and coordinator workflows.
 
 If someone cannot submit time, check their Personnel link, assignment dates, reporting
 article and whether there is an available reviewer for the project.
+
+## Assign selected team members {#bulk-assignments}
+
+In the project's **Teams** tab, link the team. Open **Assignments → Assign team members**, select
+the team and the people who will participate, and enter their shared responsibility and dates.
+Each selected person receives their own assignment. Later team roster changes leave those
+assignments intact.
+
+## Handle occasional-work requests {#assignment-requests}
+
+In **Employee → Time reporting → Assignment requests**, enter the work date and describe the work.
+Check this list for the outcome or withdraw a pending request. An assignment manager opens
+**Projects → Assignment requests** and reviews the request. Choose the appropriate active project
+and responsibility to grant a one-day assignment, or decline with a reason. On approval, the
+employee can choose the project for that work date and submit time through the ordinary review.
+
+## End a project or close a customer account {#project-endings}
+
+With both catalogue and assignment management grants, open a project's **General** tab and
+choose **Complete project** or **Cancel project**. Set the end date and give a reason for
+cancellation. Select **Review assignment endings**, check which dates will change, and confirm.
+The project and its reporting history remain available. Existing assignment dates still govern
+which historical work dates can be reported.
+
+To end the customer relationship, open the account's **General** tab and choose
+**Close customer account**. This requires the catalogue management grant and all customer
+projects to be completed or cancelled. The closed account stays visible with its past projects.

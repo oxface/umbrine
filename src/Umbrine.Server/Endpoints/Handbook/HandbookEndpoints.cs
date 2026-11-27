@@ -81,6 +81,7 @@ internal static class HandbookEndpoints
             .ProducesProblem(400)
             .ProducesProblem(409)
             .ProducesProblem(422);
+        HandbookDraftAssistantEndpoints.Map(pages, writes);
         writes
             .MapPost(
                 "",

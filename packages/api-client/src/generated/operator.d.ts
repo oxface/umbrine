@@ -116,6 +116,118 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/operations/organizations/{slug}/expert-publishing': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['GetOperatorExpertPublishing'];
+    put: operations['ChangeOperatorExpertPublishing'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/operations/organizations/{slug}/expert-publishing/history': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['ListOperatorExpertPublishingHistory'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/operations/organizations/{slug}/inference-runs': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['ListOperatorInferenceRuns'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/operations/organizations/{slug}/availability': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['GetOperationsOrganizationAvailability'];
+    put: operations['ChangeOperationsOrganizationAvailability'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/operations/organizations/{slug}/availability/history': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['ListOperationsOrganizationAvailabilityHistory'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/operations/organizations/{slug}/support': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['ListOperatorSupportSessions'];
+    put?: never;
+    post: operations['RequestOperatorSupportSession'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/operations/organizations/{slug}/support/{sessionId}/page': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['ReadOperatorSupportPage'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -168,14 +280,115 @@ export interface components {
       expectedVersion: number | string;
       reason: string;
     };
+    ChangeExpertPublishingPolicy: {
+      entitled: boolean;
+      rolloutEligible: boolean;
+      /** Format: int64 */
+      expectedVersion: number | string;
+      reason: string;
+    };
+    ChangeOrganizationAvailability: {
+      isActive: boolean;
+      /** Format: int64 */
+      expectedVersion: number | string;
+      reason: string;
+    };
+    ExpertPublishingAvailability: {
+      policy: components['schemas']['ExpertPublishingPolicy'];
+      organizationEnabled: boolean;
+      /** Format: int64 */
+      organizationVersion: number | string;
+    };
+    ExpertPublishingChange: {
+      actorName: string;
+      reason: string;
+      before: components['schemas']['ExpertPublishingPolicy'];
+      after: components['schemas']['ExpertPublishingPolicy'];
+    };
+    ExpertPublishingHistory: {
+      /** Format: uuid */
+      id: string;
+      /** Format: date-time */
+      occurredAt: string;
+      actorId: string;
+      action: string;
+      /** Format: int32 */
+      schemaVersion: number | string;
+      details: components['schemas']['ExpertPublishingChange'];
+    };
+    ExpertPublishingPolicy: {
+      entitled: boolean;
+      rolloutEligible: boolean;
+      /** Format: int64 */
+      version: number | string;
+    };
+    /** @enum {unknown} */
+    InferenceRunStatus: 'Running' | 'Completed' | 'Failed' | 'Cancelled';
+    InferenceRunSummary: {
+      /** Format: uuid */
+      id: string;
+      /** Format: date-time */
+      startedAt: string;
+      /** Format: date-time */
+      finishedAt: null | string;
+      status: components['schemas']['InferenceRunStatus'];
+      /** Format: int64 */
+      reservedTokens: number | string;
+      /** Format: int64 */
+      reportedTokens: null | number | string;
+    };
     OperationsOrganization: {
       /** Format: uuid */
       id: string;
       name: string;
       slug: string;
+      isActive: boolean;
+      isDemo: boolean;
+    };
+    OrganizationAvailabilityChangedV1: {
+      actorName: string;
+      issuer: string;
+      subject: string;
+      reason: string;
+      before: components['schemas']['OrganizationAvailabilityState'];
+      after: components['schemas']['OrganizationAvailabilityState'];
+    };
+    OrganizationAvailabilityHistoryEntry: {
+      /** Format: uuid */
+      id: string;
+      /** Format: date-time */
+      occurredAt: string;
+      actorId: string;
+      action: string;
+      /** Format: int32 */
+      schemaVersion: number | string;
+      details: null | components['schemas']['OrganizationAvailabilityChangedV1'];
+    };
+    OrganizationAvailabilityState: {
+      isActive: boolean;
+      /** Format: int64 */
+      version: number | string;
     };
     PagedResultOfAllowanceHistoryEntry: {
       items: components['schemas']['AllowanceHistoryEntry'][];
+      /** Format: int32 */
+      pageIndex: number | string;
+      /** Format: int32 */
+      pageSize: number | string;
+      /** Format: int32 */
+      totalCount: number | string;
+    };
+    PagedResultOfExpertPublishingHistory: {
+      items: components['schemas']['ExpertPublishingHistory'][];
+      /** Format: int32 */
+      pageIndex: number | string;
+      /** Format: int32 */
+      pageSize: number | string;
+      /** Format: int32 */
+      totalCount: number | string;
+    };
+    PagedResultOfInferenceRunSummary: {
+      items: components['schemas']['InferenceRunSummary'][];
       /** Format: int32 */
       pageIndex: number | string;
       /** Format: int32 */
@@ -192,11 +405,70 @@ export interface components {
       /** Format: int32 */
       totalCount: number | string;
     };
+    PagedResultOfOrganizationAvailabilityHistoryEntry: {
+      items: components['schemas']['OrganizationAvailabilityHistoryEntry'][];
+      /** Format: int32 */
+      pageIndex: number | string;
+      /** Format: int32 */
+      pageSize: number | string;
+      /** Format: int32 */
+      totalCount: number | string;
+    };
+    PagedResultOfSupportSession: {
+      items: components['schemas']['SupportSession'][];
+      /** Format: int32 */
+      pageIndex: number | string;
+      /** Format: int32 */
+      pageSize: number | string;
+      /** Format: int32 */
+      totalCount: number | string;
+    };
+    ProblemDetails: {
+      type?: null | string;
+      title?: null | string;
+      /** Format: int32 */
+      status?: null | number | string;
+      detail?: null | string;
+      instance?: null | string;
+    };
+    RequestSupportSession: {
+      reason: string;
+    };
     StaffSession: {
       name: string;
       canManageAllowances: boolean;
+      canManageOrganizationAvailability: boolean;
+      canManageCapabilities: boolean;
+      canManageSupport: boolean;
       csrfToken: string;
     };
+    SupportPage: {
+      title: string;
+      section: string;
+      markdown: string;
+      /** Format: int64 */
+      version: number | string;
+    };
+    SupportSession: {
+      /** Format: uuid */
+      id: string;
+      operatorName: string;
+      reason: string;
+      /** Format: date-time */
+      requestedAt: string;
+      status: components['schemas']['SupportSessionStatus'];
+      /** Format: uuid */
+      effectiveUserId: null | string;
+      pageSlug: null | string;
+      /** Format: uuid */
+      approvedBy: null | string;
+      /** Format: date-time */
+      expiresAt: null | string;
+      /** Format: int64 */
+      version: number | string;
+    };
+    /** @enum {unknown} */
+    SupportSessionStatus: 'Requested' | 'Approved' | 'Revoked' | 'Expired';
   };
   responses: never;
   parameters: never;
@@ -408,6 +680,341 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['PagedResultOfAllowanceHistoryEntry'];
+        };
+      };
+    };
+  };
+  GetOperatorExpertPublishing: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ExpertPublishingAvailability'];
+        };
+      };
+    };
+  };
+  ChangeOperatorExpertPublishing: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ChangeExpertPublishingPolicy'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ExpertPublishingAvailability'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ListOperatorExpertPublishingHistory: {
+    parameters: {
+      query?: {
+        pageIndex?: number | string;
+        pageSize?: number | string;
+      };
+      header?: never;
+      path: {
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PagedResultOfExpertPublishingHistory'];
+        };
+      };
+    };
+  };
+  ListOperatorInferenceRuns: {
+    parameters: {
+      query?: {
+        pageIndex?: number | string;
+        pageSize?: number | string;
+      };
+      header?: never;
+      path: {
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PagedResultOfInferenceRunSummary'];
+        };
+      };
+    };
+  };
+  GetOperationsOrganizationAvailability: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OrganizationAvailabilityState'];
+        };
+      };
+    };
+  };
+  ChangeOperationsOrganizationAvailability: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ChangeOrganizationAvailability'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OrganizationAvailabilityState'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ListOperationsOrganizationAvailabilityHistory: {
+    parameters: {
+      query?: {
+        pageIndex?: number | string;
+        pageSize?: number | string;
+      };
+      header?: never;
+      path: {
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PagedResultOfOrganizationAvailabilityHistoryEntry'];
+        };
+      };
+    };
+  };
+  ListOperatorSupportSessions: {
+    parameters: {
+      query?: {
+        pageIndex?: number | string;
+        pageSize?: number | string;
+      };
+      header?: never;
+      path: {
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PagedResultOfSupportSession'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  RequestOperatorSupportSession: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RequestSupportSession'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SupportSession'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ReadOperatorSupportPage: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        slug: string;
+        sessionId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SupportPage'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
         };
       };
     };

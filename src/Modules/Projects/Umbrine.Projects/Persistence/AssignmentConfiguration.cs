@@ -18,6 +18,14 @@ internal sealed class AssignmentConfiguration : IEntityTypeConfiguration<Assignm
                 )
         );
         builder.HasKey(assignment => new { assignment.OrganizationId, assignment.Id });
+        builder
+            .Property(assignment => assignment.ImportSourceKey)
+            .HasMaxLength(80)
+            .UseCollation("C");
+        builder
+            .HasIndex(assignment => new { assignment.OrganizationId, assignment.ImportSourceKey })
+            .IsUnique()
+            .HasDatabaseName("ux_assignments_import_source_key");
         builder.Property(assignment => assignment.Responsibility).HasMaxLength(200);
         // The initial migration owns the date lookup index across the scalar and complex fields.
         builder.ComplexProperty(

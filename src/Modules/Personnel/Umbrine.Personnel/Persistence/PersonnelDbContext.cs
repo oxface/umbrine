@@ -6,7 +6,6 @@ using Umbrine.Personnel.Absence;
 using Umbrine.Personnel.Affiliations;
 using Umbrine.Personnel.Checklists;
 using Umbrine.Personnel.Checklists.Drafting;
-using Umbrine.Personnel.Contracts;
 using Umbrine.Personnel.ReportingLines;
 using Umbrine.Personnel.Technology;
 
@@ -188,21 +187,4 @@ public sealed class PersonnelDbContext(
         this.ValidateAuditChanges();
         return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
     }
-}
-
-internal sealed class PersonRow
-{
-    public Guid OrganizationId { get; init; }
-    public Guid Id { get; init; }
-    public required string Slug { get; init; }
-    public required PersonProfile DraftProfile { get; set; }
-    public PersonProfile? RecordedProfile { get; set; }
-    public Guid? LinkedUserId { get; set; }
-    private List<PersonRoleAssignmentRow> roleAssignments = [];
-    public IReadOnlyList<PersonRoleAssignmentRow> RoleAssignments => roleAssignments.AsReadOnly();
-    public Guid[] ResponsibleHrUserIds { get; set; } = [];
-    public long Version { get; set; } = 1;
-
-    internal void AddRoleAssignment(PersonRoleAssignmentRow assignment) =>
-        roleAssignments.Add(assignment);
 }

@@ -34,6 +34,10 @@ internal static class AccessAudit
                 "organization.structure-changed",
                 "organization-structure-definition"
             ),
+            OrganizationStructureImportedV1 => (
+                "organization.structure-imported",
+                "organization-structure-definition"
+            ),
             OrganizationUnitLeadChangedV1 => (
                 "organization.unit-lead-changed",
                 "organization-unit"
@@ -85,6 +89,8 @@ internal static class AccessAudit
                 record.Details.Deserialize<OrganizationWorkingCalendarChangedV2>()!,
             ("organization.structure-changed", 1) =>
                 record.Details.Deserialize<OrganizationStructureChangedV1>()!,
+            ("organization.structure-imported", 1) =>
+                record.Details.Deserialize<OrganizationStructureImportedV1>()!,
             ("organization.unit-lead-changed", 1) =>
                 record.Details.Deserialize<OrganizationUnitLeadChangedV1>()!,
             ("organization.slug-changed", 1) =>

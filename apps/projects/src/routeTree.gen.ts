@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
+import { Route as AuthenticatedOrganizationsOrganizationSlugAssignmentRequestsRouteImport } from './routes/_authenticated/organizations/$organizationSlug_/assignment-requests'
 import { Route as AuthenticatedOrganizationsOrganizationSlugReviewsRouteImport } from './routes/_authenticated/organizations/$organizationSlug_/reviews'
 import { Route as AuthenticatedOrganizationsOrganizationSlugCustomerAccountsIndexRouteImport } from './routes/_authenticated/organizations/$organizationSlug_/customer-accounts/index'
 import { Route as AuthenticatedOrganizationsOrganizationSlugCustomerAccountsCustomerAccountIdRouteImport } from './routes/_authenticated/organizations/$organizationSlug_/customer-accounts/$customerAccountId'
@@ -31,6 +32,14 @@ const AuthenticatedRoute = AuthenticatedRouteImport.update({
   id: '/_authenticated',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedOrganizationsOrganizationSlugAssignmentRequestsRoute =
+  AuthenticatedOrganizationsOrganizationSlugAssignmentRequestsRouteImport.update(
+    {
+      id: '/organizations/$organizationSlug_/assignment-requests',
+      path: '/organizations/$organizationSlug/assignment-requests',
+      getParentRoute: () => AuthenticatedRoute,
+    } as any,
+  )
 const AuthenticatedOrganizationsOrganizationSlugReviewsRoute =
   AuthenticatedOrganizationsOrganizationSlugReviewsRouteImport.update({
     id: '/organizations/$organizationSlug_/reviews',
@@ -106,6 +115,7 @@ const AuthenticatedOrganizationsOrganizationSlugTeamsTeamIdRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/organizations/$organizationSlug/assignment-requests': typeof AuthenticatedOrganizationsOrganizationSlugAssignmentRequestsRoute
   '/organizations/$organizationSlug/reviews': typeof AuthenticatedOrganizationsOrganizationSlugReviewsRoute
   '/organizations/$organizationSlug/customer-accounts/$customerAccountId': typeof AuthenticatedOrganizationsOrganizationSlugCustomerAccountsCustomerAccountIdRoute
   '/organizations/$organizationSlug/expert-requests/$requestId': typeof AuthenticatedOrganizationsOrganizationSlugExpertRequestsRequestIdRoute
@@ -119,6 +129,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/organizations/$organizationSlug/assignment-requests': typeof AuthenticatedOrganizationsOrganizationSlugAssignmentRequestsRoute
   '/organizations/$organizationSlug/reviews': typeof AuthenticatedOrganizationsOrganizationSlugReviewsRoute
   '/organizations/$organizationSlug/customer-accounts/$customerAccountId': typeof AuthenticatedOrganizationsOrganizationSlugCustomerAccountsCustomerAccountIdRoute
   '/organizations/$organizationSlug/expert-requests/$requestId': typeof AuthenticatedOrganizationsOrganizationSlugExpertRequestsRequestIdRoute
@@ -134,6 +145,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteWithChildren
+  '/_authenticated/organizations/$organizationSlug_/assignment-requests': typeof AuthenticatedOrganizationsOrganizationSlugAssignmentRequestsRoute
   '/_authenticated/organizations/$organizationSlug_/reviews': typeof AuthenticatedOrganizationsOrganizationSlugReviewsRoute
   '/_authenticated/organizations/$organizationSlug_/customer-accounts/$customerAccountId': typeof AuthenticatedOrganizationsOrganizationSlugCustomerAccountsCustomerAccountIdRoute
   '/_authenticated/organizations/$organizationSlug_/expert-requests/$requestId': typeof AuthenticatedOrganizationsOrganizationSlugExpertRequestsRequestIdRoute
@@ -149,6 +161,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/organizations/$organizationSlug/assignment-requests'
     | '/organizations/$organizationSlug/reviews'
     | '/organizations/$organizationSlug/customer-accounts/$customerAccountId'
     | '/organizations/$organizationSlug/expert-requests/$requestId'
@@ -162,6 +175,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/organizations/$organizationSlug/assignment-requests'
     | '/organizations/$organizationSlug/reviews'
     | '/organizations/$organizationSlug/customer-accounts/$customerAccountId'
     | '/organizations/$organizationSlug/expert-requests/$requestId'
@@ -176,6 +190,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/_authenticated'
+    | '/_authenticated/organizations/$organizationSlug_/assignment-requests'
     | '/_authenticated/organizations/$organizationSlug_/reviews'
     | '/_authenticated/organizations/$organizationSlug_/customer-accounts/$customerAccountId'
     | '/_authenticated/organizations/$organizationSlug_/expert-requests/$requestId'
@@ -208,6 +223,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/'
       preLoaderRoute: typeof AuthenticatedRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/organizations/$organizationSlug_/assignment-requests': {
+      id: '/_authenticated/organizations/$organizationSlug_/assignment-requests'
+      path: '/organizations/$organizationSlug/assignment-requests'
+      fullPath: '/organizations/$organizationSlug/assignment-requests'
+      preLoaderRoute: typeof AuthenticatedOrganizationsOrganizationSlugAssignmentRequestsRouteImport
+      parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/organizations/$organizationSlug_/reviews': {
       id: '/_authenticated/organizations/$organizationSlug_/reviews'
@@ -283,6 +305,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedRouteChildren {
+  AuthenticatedOrganizationsOrganizationSlugAssignmentRequestsRoute: typeof AuthenticatedOrganizationsOrganizationSlugAssignmentRequestsRoute
   AuthenticatedOrganizationsOrganizationSlugReviewsRoute: typeof AuthenticatedOrganizationsOrganizationSlugReviewsRoute
   AuthenticatedOrganizationsOrganizationSlugCustomerAccountsCustomerAccountIdRoute: typeof AuthenticatedOrganizationsOrganizationSlugCustomerAccountsCustomerAccountIdRoute
   AuthenticatedOrganizationsOrganizationSlugExpertRequestsRequestIdRoute: typeof AuthenticatedOrganizationsOrganizationSlugExpertRequestsRequestIdRoute
@@ -296,6 +319,8 @@ interface AuthenticatedRouteChildren {
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
+  AuthenticatedOrganizationsOrganizationSlugAssignmentRequestsRoute:
+    AuthenticatedOrganizationsOrganizationSlugAssignmentRequestsRoute,
   AuthenticatedOrganizationsOrganizationSlugReviewsRoute:
     AuthenticatedOrganizationsOrganizationSlugReviewsRoute,
   AuthenticatedOrganizationsOrganizationSlugCustomerAccountsCustomerAccountIdRoute:

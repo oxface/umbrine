@@ -74,7 +74,8 @@ export const api = {
       params: { path: { invitationToken } },
     }),
   organizations: () => client.GET('/api/organizations'),
-  createOrganization: (name: string) => client.POST('/api/organizations', { body: { name } }),
+  createOrganization: (body: { name: string; isDemo: boolean }) =>
+    client.POST('/api/organizations', { body }),
   organization: (organizationSlug: string) =>
     client.GET('/api/organizations/{organizationSlug}', { params: parameters(organizationSlug) }),
   workingCalendar: (organizationSlug: string) =>

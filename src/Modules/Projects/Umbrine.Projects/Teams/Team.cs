@@ -24,6 +24,13 @@ internal sealed class Team
             Name = ProjectLabels.Require(name, "projects.team.name-invalid"),
         };
 
+    internal void EnsureRosterContains(IReadOnlyList<Guid> personIds)
+    {
+        var roster = _members.Select(member => member.PersonId).ToHashSet();
+        if (!personIds.All(roster.Contains))
+            throw new ProjectTeamConflictException();
+    }
+
     internal bool Rename(string name, string expectedName)
     {
         if (Name != expectedName)

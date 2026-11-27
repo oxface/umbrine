@@ -10,6 +10,27 @@ Saving a draft alone does not apply it.
 
 Contact email is part of the profile. It does not send an invitation or link an application account.
 
+## Import people from CSV {#import}
+
+In **People**, select **Import CSV → Import people from CSV** and download the template. Include a stable source
+key, the name, and an optional contact email for each person. Preview the rows before applying.
+All row errors must be fixed before the file can be applied.
+
+Use the same source key to change a previously imported profile. Omitted profiles stay as they
+are, and existing draft edits must be reviewed before importing changes. Account links stay under
+the **Application account** tab. Imported changes appear in the person's History.
+
+## Import dated affiliations and managers {#relationship-import}
+
+Import the people and structure definitions first, then choose the relationship template under
+**Import CSV**. Reference those records by source key. Use `YYYY-MM-DD` for the first and last
+days. A blank last day keeps the period open.
+
+Use each relationship's own source key to correct its unit, location, manager, or end date.
+Preview the whole file before applying. Overlaps and management cycles block the file. Include
+the earlier period's corrected end date when an imported transfer needs to close it. The
+**Affiliations**, **Managers**, and **History** tabs show the resulting periods and import history.
+
 ## Link the correct account {#account-links}
 
 1. Ensure the person is an active member of the organization.

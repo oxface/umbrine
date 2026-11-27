@@ -2,7 +2,13 @@ using Umbrine.Contracts;
 
 namespace Umbrine.Access.Contracts;
 
-public sealed record OperationsOrganization(Guid Id, string Name, string Slug);
+public sealed record OperationsOrganization(
+    Guid Id,
+    string Name,
+    string Slug,
+    bool IsActive,
+    bool IsDemo
+);
 
 // Operator-host composition only. This projection contains no memberships or business content.
 public interface IOrganizationOperationsDirectory

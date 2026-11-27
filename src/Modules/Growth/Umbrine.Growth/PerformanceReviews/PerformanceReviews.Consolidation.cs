@@ -283,6 +283,8 @@ internal sealed partial class PerformanceReviews
         else
         {
             await ValidateConsolidationAsync(row, cancellationToken);
+            await LockReviewPersonAsync(row.PersonId, cancellationToken);
+            await CompletePlannedReviewMeetingAsync(row.PersonId, cancellationToken);
             row.State = PerformanceReviewState.Closed;
             row.ClosedAt = clock.GetUtcNow();
             await ConfirmExperienceAsync(row, cancellationToken);

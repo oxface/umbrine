@@ -23,6 +23,8 @@ internal sealed class DeterministicHiringClient : IHiringChatClientFactory
         )
         {
             cancellationToken.ThrowIfCancellationRequested();
+            if (HandbookDraftFixtureResponses.IsHandbookDraft(messages))
+                return Task.FromResult(HandbookDraftFixtureResponses.Respond(messages));
             if (ChecklistDraftFixtureResponses.IsChecklistDraft(messages))
                 return Task.FromResult(ChecklistDraftFixtureResponses.Respond(messages));
             if (TimeEntryDraftFixtureResponses.IsTimeEntryDraft(messages))
@@ -57,6 +59,9 @@ internal sealed class DeterministicHiringClient : IHiringChatClientFactory
                 messages.Last(x => x.Role == ChatRole.User).Text,
                 JsonSerializerOptions.Web
             )!;
+            if (input.Feedback == "Simulate a provider outage for Operator review.")
+                throw new InvalidOperationException("Disposable inference provider failure.");
+
             if (AuthoringFixturePlans.ReadCriterion(input) is { } fixture)
                 return Task.FromResult(fixture);
             if (input.Notes.StartsWith('{'))

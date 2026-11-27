@@ -1,5 +1,5 @@
 import { useForm, useSelector } from '@tanstack/react-form';
-import { RefreshCwIcon, SaveIcon, SendIcon } from 'lucide-react';
+import { RefreshCwIcon, SaveIcon, SendIcon, SparklesIcon } from 'lucide-react';
 import { useLayoutEffect, useState } from 'react';
 import { ApiError } from '@umbrine/api-client';
 import { useTranslation } from '@umbrine/i18n';
@@ -10,6 +10,7 @@ import { FormMarkdownField } from '@umbrine/ui/components/form-markdown-field';
 import { FormTextField } from '@umbrine/ui/components/form-text-field';
 import { SaveStatus } from '@umbrine/ui/components/save-status';
 import { useUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
+import { HandbookDraftAssistant } from './HandbookDraftAssistant';
 import { MarkdownFileInput, maxMarkdownLength } from './MarkdownFileInput';
 import type { HandbookPageDraft } from './api';
 import { publicationState } from './presentation';
@@ -30,11 +31,13 @@ function isConflict(error: Error | null) {
 }
 
 export function HandbookDraftEditor({
+  organizationSlug,
   page,
   canManageDrafts,
   canPublish,
   editor: { save, publish, reload },
 }: {
+  organizationSlug: string;
   page: HandbookPageDraft;
   canManageDrafts: boolean;
   canPublish: boolean;
@@ -42,6 +45,7 @@ export function HandbookDraftEditor({
 }) {
   const { t } = useTranslation('handbook');
   const [importing, setImporting] = useState(false);
+  const [assistantOpen, setAssistantOpen] = useState(false);
   const pending = save.isPending || publish.isPending || reload.isPending;
   const blocked = pending || importing;
   const conflict = isConflict(save.error) || isConflict(publish.error);
@@ -65,6 +69,8 @@ export function HandbookDraftEditor({
     },
   });
   const dirty = useSelector(form.store, (state) => !state.isDefaultValue);
+  const editorMarkdown = useSelector(form.store, (state) => state.values.markdown);
+  const editorVersion = useSelector(form.store, (state) => state.values.version);
   const canPublishSaved =
     publicationState(page) !== 'published' &&
     !!(page.title.trim() && page.section.trim() && page.markdown.trim());
@@ -138,11 +144,23 @@ export function HandbookDraftEditor({
                 disabled={!canManageDrafts || pending || importing}
                 actions={
                   canManageDrafts ? (
-                    <MarkdownFileInput
-                      disabled={blocked}
-                      onReadingChange={setImporting}
-                      onImport={field.handleChange}
-                    />
+                    <>
+                      <MarkdownFileInput
+                        disabled={blocked}
+                        onReadingChange={setImporting}
+                        onImport={field.handleChange}
+                      />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={blocked || conflict}
+                        onClick={() => setAssistantOpen(true)}
+                      >
+                        <SparklesIcon aria-hidden="true" />
+                        {t(($) => $.draftWithAi)}
+                      </Button>
+                    </>
                   ) : undefined
                 }
               />
@@ -210,6 +228,21 @@ export function HandbookDraftEditor({
             )}
           </div>
         </form>
+        {canManageDrafts && (
+          <HandbookDraftAssistant
+            organizationSlug={organizationSlug}
+            pageSlug={page.slug}
+            open={assistantOpen}
+            editorMarkdown={editorMarkdown}
+            editorVersion={editorVersion}
+            savedVersion={page.version}
+            onClose={() => setAssistantOpen(false)}
+            onApply={(markdown) => {
+              form.setFieldValue('markdown', markdown);
+              setAssistantOpen(false);
+            }}
+          />
+        )}
       </CardContent>
     </Card>
   );

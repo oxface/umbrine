@@ -19,7 +19,7 @@ namespace Umbrine.Inference.Persistence.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasAnnotation("Gloaming:Requires:audit", true)
-                .HasAnnotation("ProductVersion", "10.0.13")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -124,6 +124,36 @@ namespace Umbrine.Inference.Persistence.Migrations
                         {
                             t.HasCheckConstraint("CK_limits_nonnegative", "\"MonthlyCalls\" >= 0 AND \"MonthlyTokens\" >= 0");
                         });
+                });
+
+            modelBuilder.Entity("Umbrine.Inference.Allowance.InferenceRun", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("FinishedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long?>("ReportedTokens")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("ReservedTokens")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset>("StartedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrganizationId", "StartedAt", "Id");
+
+                    b.ToTable("runs", "inference");
                 });
 
             modelBuilder.Entity("Umbrine.Inference.Allowance.InferenceUsageRow", b =>

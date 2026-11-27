@@ -21,7 +21,18 @@ internal sealed class ProjectConfiguration : IEntityTypeConfiguration<ProjectDef
                 )
         );
         builder.HasKey(project => new { project.OrganizationId, project.Id });
+        builder.Property(project => project.ImportSourceKey).HasMaxLength(80).UseCollation("C");
+        builder
+            .HasIndex(project => new { project.OrganizationId, project.ImportSourceKey })
+            .IsUnique()
+            .HasDatabaseName("ux_projects_import_source_key");
         builder.Property(project => project.Name).HasMaxLength(200).IsConcurrencyToken();
+        builder
+            .Property(project => project.Status)
+            .HasConversion<int>()
+            .HasDefaultValue(Umbrine.Projects.Contracts.ProjectStatus.Active)
+            .IsConcurrencyToken();
+        builder.Property(project => project.CancellationReason).HasMaxLength(500);
         builder.Property(project => project.ArticlesRevision).IsConcurrencyToken();
         builder.Property(project => project.OwnershipVersion).IsConcurrencyToken();
         builder.HasIndex(project => new { project.OrganizationId, project.OwningDepartmentId });

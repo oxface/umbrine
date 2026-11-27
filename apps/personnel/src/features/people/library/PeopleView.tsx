@@ -1,10 +1,14 @@
 import { PageLayout } from '@umbrine/ui/components/page-layout';
 import { ContextHelp } from '@umbrine/app-shell/help';
 import { PlusIcon } from 'lucide-react';
+import { useState } from 'react';
 import { useTranslation } from '@umbrine/i18n';
 import { useNavigate } from '@tanstack/react-router';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Button } from '@umbrine/ui/components/button';
+import { PeopleImportMenu, type PeopleImportDataset } from './PeopleImportMenu';
+import { PeopleImportPanel } from './PeopleImportPanel';
+import { RelationshipImportPanel } from './RelationshipImportPanel';
 import { PeopleList } from './PeopleList';
 import { api } from '../api';
 import { useAccount } from '@umbrine/auth';
@@ -13,10 +17,13 @@ import { ErrorMessage } from '@umbrine/ui/components/error-message';
 import { usePersonnelPermissions } from '../usePersonnelPermissions';
 export function PeopleView({ organizationSlug }: { organizationSlug: string }) {
   const { t } = useTranslation('personnel');
+  const [dataset, setDataset] = useState<PeopleImportDataset>();
+  const dismissImport = () => setDataset(undefined);
 
   const account = useAccount();
   const navigate = useNavigate();
-  const { canManage } = usePersonnelPermissions(organizationSlug);
+  const { canManage, canManageAffiliations, canManageReportingLines } =
+    usePersonnelPermissions(organizationSlug);
   const organizations = useQuery({
     meta: { errorDisplay: 'inline' },
     queryKey: ['organizations', account.user.id],
@@ -58,13 +65,34 @@ export function PeopleView({ organizationSlug }: { organizationSlug: string }) {
             {t(($) => $['peopleView.preparePersonRecordsIndependentlyOfAccountsAndOrganization'])}
           </p>
         </div>
-        {!people.error && canManage && (
-          <Button disabled={create.isPending} onClick={() => create.mutate()}>
-            <PlusIcon aria-hidden="true" />
-            {t(($) => $['peopleView.newPersonDraft'])}
-          </Button>
+        {!people.error && (canManage || canManageAffiliations || canManageReportingLines) && (
+          <div className="flex flex-wrap gap-2">
+            <PeopleImportMenu
+              onSelect={setDataset}
+              canManage={canManage}
+              canManageAffiliations={canManageAffiliations}
+              canManageReportingLines={canManageReportingLines}
+            />
+            {canManage && (
+              <Button disabled={create.isPending} onClick={() => create.mutate()}>
+                <PlusIcon aria-hidden="true" />
+                {t(($) => $['peopleView.newPersonDraft'])}
+              </Button>
+            )}
+          </div>
         )}
       </header>
+      {dataset === 'people' && canManage && (
+        <PeopleImportPanel organizationSlug={organizationSlug} onClose={dismissImport} />
+      )}
+      {((dataset === 'affiliations' && canManageAffiliations) ||
+        (dataset === 'managers' && canManageReportingLines)) && (
+        <RelationshipImportPanel
+          dataset={dataset}
+          organizationSlug={organizationSlug}
+          onClose={dismissImport}
+        />
+      )}
       <ErrorMessage error={create.error} />
       <QueryContent state={organizations} loading={t(($) => $['peopleView.loadingPeople'])}>
         {() => (

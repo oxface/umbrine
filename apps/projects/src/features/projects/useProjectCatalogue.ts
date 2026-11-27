@@ -5,7 +5,7 @@ import { projectsApi, type CreateProject, type ProjectArticle, type ProjectCatal
 
 const inlineErrors = { errorDisplay: 'inline' } as const;
 
-function catalogueKey(userId: string, organizationSlug: string) {
+export function catalogueKey(userId: string, organizationSlug: string) {
   return ['project-catalogue', userId, organizationSlug];
 }
 

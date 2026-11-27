@@ -10,7 +10,7 @@ export const ApplicationShell = createPortalShell({
   navigation: EmployeeNavigation,
   organizationDestination: ({ organizationSlug, currentOrganizationSlug, pathname }) => {
     const current = `/organizations/${encodeURIComponent(currentOrganizationSlug ?? '')}`;
-    const section = ['handbook', 'leave', 'time-reporting'].find(
+    const section = ['handbook', 'leave', 'time-reporting', 'performance-reviews'].find(
       (candidate) =>
         currentOrganizationSlug && isPortalNavigationPath(pathname, `${current}/${candidate}`),
     );

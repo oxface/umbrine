@@ -19,7 +19,9 @@ internal static class OrganizationEndpoints
             .MapPost(
                 "",
                 (CreateOrganization request, IOrganizationAccess access, CancellationToken token) =>
-                    access.CreateAsync(request.Name, token)
+                    request.IsDemo
+                        ? access.CreateDemoAsync(request.Name, token)
+                        : access.CreateAsync(request.Name, token)
             )
             .AddEndpointFilter<ValidateAntiforgery>()
             .ProducesProblem(400)
@@ -81,11 +83,12 @@ internal static class OrganizationEndpoints
 
         OrganizationWorkingCalendarEndpoints.Map(organization);
         OrganizationStructureEndpoints.Map(organization);
+        OrganizationOperationsEndpoints.Map(organization);
 
         return organization;
     }
 
-    private sealed record CreateOrganization(string Name);
+    private sealed record CreateOrganization(string Name, bool IsDemo = false);
 
     private sealed record RenameOrganization(string Name, long ExpectedVersion);
 

@@ -9,6 +9,12 @@ internal static class StaffAuthentication
     internal const string Oidc = "workforce";
     internal const string Read = "operations.read";
     internal const string Manage = "operations.allowances.manage";
+    internal const string ManageAvailability = "operations.organization-availability.manage";
+    internal const string ManageCapabilities = "operations.capabilities.manage";
+    internal const string ManageSupport = "operations.support.manage";
+    internal const string CapabilitiesRole = "umbrine.capabilities.manage";
+    internal const string SupportRole = "umbrine.support.manage";
+    internal const string AvailabilityRole = "umbrine.organizations.manage-availability";
 
     internal static void Configure(WebApplicationBuilder builder, bool generatingOpenApi)
     {
@@ -89,6 +95,36 @@ internal static class StaffAuthentication
                         .RequireAssertion(context =>
                             IsStaff(context.User, authority)
                             && context.User.HasClaim("roles", "umbrine.allowances.manage")
+                        )
+            );
+            options.AddPolicy(
+                ManageAvailability,
+                policy =>
+                    policy
+                        .RequireAuthenticatedUser()
+                        .RequireAssertion(context =>
+                            IsStaff(context.User, authority)
+                            && context.User.HasClaim("roles", AvailabilityRole)
+                        )
+            );
+            options.AddPolicy(
+                ManageCapabilities,
+                policy =>
+                    policy
+                        .RequireAuthenticatedUser()
+                        .RequireAssertion(context =>
+                            IsStaff(context.User, authority)
+                            && context.User.HasClaim("roles", CapabilitiesRole)
+                        )
+            );
+            options.AddPolicy(
+                ManageSupport,
+                policy =>
+                    policy
+                        .RequireAuthenticatedUser()
+                        .RequireAssertion(context =>
+                            IsStaff(context.User, authority)
+                            && context.User.HasClaim("roles", SupportRole)
                         )
             );
         });

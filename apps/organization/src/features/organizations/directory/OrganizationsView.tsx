@@ -4,6 +4,7 @@ import { useTranslation } from '@umbrine/i18n';
 import { useState, type SubmitEvent } from 'react';
 import { Link, Navigate } from '@tanstack/react-router';
 import { useAccount } from '@umbrine/auth';
+import { Checkbox } from '@umbrine/ui/components/checkbox';
 import { Button } from '@umbrine/ui/components/button';
 import { Input } from '@umbrine/ui/components/input';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
@@ -14,11 +15,12 @@ export function OrganizationsView({ manage }: { manage?: boolean }) {
 
   const account = useAccount();
   const [name, setName] = useState('');
+  const [isDemo, setDemo] = useState(false);
   const { organizations, create } = useOrganizations();
 
   function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    create.mutate(name);
+    create.mutate({ name, isDemo });
   }
 
   if (!manage && organizations.data?.length === 1)
@@ -111,6 +113,20 @@ export function OrganizationsView({ manage }: { manage?: boolean }) {
               placeholder={t(($) => $['organizationsView.eGAsterStudio'])}
               autoComplete="organization"
             />
+            <label htmlFor="organization-demo" className="flex items-center gap-3 text-sm">
+              <Checkbox
+                id="organization-demo"
+                checked={isDemo}
+                onCheckedChange={setDemo}
+                disabled={create.isPending}
+              />
+              {t(($) => $['organizationsView.createDemo'])}
+            </label>
+            {isDemo && (
+              <p className="m-0 text-xs text-muted-foreground">
+                {t(($) => $['organizationsView.demoDescription'])}
+              </p>
+            )}
             <ErrorMessage error={create.error} />
             <Button type="submit" disabled={create.isPending}>
               <PlusIcon aria-hidden="true" />

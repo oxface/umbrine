@@ -9,11 +9,15 @@ internal sealed class ProjectDefinition : IDepartmentOwnedRecord
     public Guid OrganizationId { get; private init; }
     public Guid Id { get; private init; }
     public string Name { get; private set; } = "";
+    public string? ImportSourceKey { get; private init; }
     public Guid? CustomerAccountId { get; private init; }
     public Guid? TimeReportReviewerPersonId { get; private set; }
     public Guid? TimeReportSubstituteReviewerPersonId { get; private set; }
     public Guid? ManagerPersonId { get; private set; }
     public Guid? OvertimeApproverPersonId { get; private set; }
+    public ProjectStatus Status { get; private set; } = ProjectStatus.Active;
+    public DateOnly? EndedOn { get; private set; }
+    public string? CancellationReason { get; private set; }
     public long ArticlesRevision { get; private set; }
     public Guid? OwningDepartmentId { get; private set; }
     public long OwnershipVersion { get; private set; }
@@ -35,15 +39,49 @@ internal sealed class ProjectDefinition : IDepartmentOwnedRecord
         Guid organizationId,
         Guid id,
         string? name,
-        Guid? customerAccountId
+        Guid? customerAccountId,
+        string? importSourceKey = null
     ) =>
         new()
         {
             OrganizationId = organizationId,
             Id = id,
+            ImportSourceKey = importSourceKey,
             Name = ProjectLabels.Require(name, "projects.project.name-invalid"),
             CustomerAccountId = customerAccountId,
         };
+
+    internal void EnsureActive()
+    {
+        if (Status != ProjectStatus.Active)
+            throw new ProjectValidationException("projects.project.ended");
+    }
+
+    internal void Complete(DateOnly endsOn) => End(ProjectStatus.Completed, endsOn, null);
+
+    internal void Cancel(DateOnly endsOn, string? reason)
+    {
+        var detail = reason?.Trim();
+        if (detail is null || detail.Length is 0 or > 500)
+            throw new ProjectValidationException("projects.project.cancellation-reason-invalid");
+
+        End(ProjectStatus.Cancelled, endsOn, detail);
+    }
+
+    private void End(ProjectStatus status, DateOnly endsOn, string? reason)
+    {
+        EnsureActive();
+        EnsureValidEndDate(endsOn);
+        Status = status;
+        EndedOn = endsOn;
+        CancellationReason = reason;
+    }
+
+    internal static void EnsureValidEndDate(DateOnly endsOn)
+    {
+        if (endsOn == default)
+            throw new ProjectValidationException("projects.project.end-date-invalid");
+    }
 
     internal bool Rename(string name, string expectedName)
     {

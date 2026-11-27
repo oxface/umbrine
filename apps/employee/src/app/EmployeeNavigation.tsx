@@ -3,6 +3,7 @@ import {
   BookOpenIcon,
   CalendarOffIcon,
   ClockIcon,
+  ClipboardListIcon,
   InboxIcon,
   SparklesIcon,
   WrenchIcon,
@@ -17,6 +18,11 @@ const destinations = [
     id: 'technology-experience',
     icon: WrenchIcon,
     to: '/organizations/$organizationSlug/technology-experience',
+  },
+  {
+    id: 'performance-reviews',
+    icon: ClipboardListIcon,
+    to: '/organizations/$organizationSlug/performance-reviews',
   },
   {
     id: 'handbook',
@@ -40,11 +46,13 @@ export function EmployeeNavigation({ organizationSlug }: { organizationSlug: str
   const { t: projects } = useTranslation('projects');
   const { t: leave } = useTranslation('leave');
   const { t: reporting } = useTranslation('timeReporting');
+  const { t: reviews } = useTranslation('performanceReviews');
   const { pathname } = useLocation();
   const labels = {
     inbox: t(($) => $.inbox),
     opportunities: projects(($) => $.employeeOpportunities),
     'technology-experience': t(($) => $['technology.title']),
+    'performance-reviews': reviews(($) => $.title),
     handbook: t(($) => $['handbook.title']),
     leave: leave(($) => $.title),
     'time-reporting': reporting(($) => $.title),

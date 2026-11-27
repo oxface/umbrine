@@ -5,7 +5,6 @@ import { useForm, useSelector } from '@tanstack/react-form';
 import { useTable, type ColumnDef } from '@tanstack/react-table';
 import { PlusIcon, RefreshCwIcon } from 'lucide-react';
 import { useAccount } from '@umbrine/auth';
-import { ContextHelp } from '@umbrine/app-shell/help';
 import { useTranslation } from '@umbrine/i18n';
 import { Button } from '@umbrine/ui/components/button';
 import { Badge } from '@umbrine/ui/components/badge';
@@ -14,20 +13,22 @@ import { QueryContent } from '@umbrine/ui/components/query-content';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
 import { RecordPanel } from '@umbrine/ui/components/record-panel';
 import { CollectionResults } from '@umbrine/ui/components/collection-results';
+import { CollectionToolbar } from '@umbrine/ui/components/collection-toolbar';
 import { CollectionPagination } from '@umbrine/ui/components/collection-pagination';
 import { collectionTableFeatures } from '@umbrine/ui/lib/collection-table';
-import { accessApi } from '@/shared/access/api';
 import { performanceApi, type ReviewSummary } from './api';
 
-export function PerformanceReviewList({ organizationSlug }: { organizationSlug: string }) {
+export function PerformanceReviewList({
+  organizationSlug,
+  canPrepare,
+}: {
+  organizationSlug: string;
+  canPrepare: boolean;
+}) {
   const { t } = useTranslation('performanceReviews');
   const { user } = useAccount();
   const [page, setPage] = useState({ pageIndex: 0, pageSize: 25 });
   const [creating, setCreating] = useState(false);
-  const permissions = useQuery({
-    queryKey: ['permissions', user.id, organizationSlug],
-    queryFn: () => accessApi.permissions(organizationSlug),
-  });
   const query = useQuery({
     queryKey: ['growth-performance-reviews', user.id, organizationSlug, page],
     queryFn: () => performanceApi.list(organizationSlug, page.pageIndex, page.pageSize),
@@ -69,27 +70,18 @@ export function PerformanceReviewList({ organizationSlug }: { organizationSlug: 
   });
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <div className="flex items-start gap-2">
-            <h1>{t(($) => $.title)}</h1>
-            <ContextHelp article="growth/performance-reviews" label={t(($) => $.title)} />
-          </div>
-          <p>{t(($) => $.description)}</p>
-        </div>
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={() => void query.refetch()}>
-            <RefreshCwIcon aria-hidden="true" />
-            {t(($) => $.refresh)}
+      <CollectionToolbar>
+        {canPrepare && (
+          <Button onClick={() => setCreating(true)}>
+            <PlusIcon aria-hidden="true" />
+            {t(($) => $.newReview)}
           </Button>
-          {permissions.data?.includes('growth.review.prepare') && (
-            <Button onClick={() => setCreating(true)}>
-              <PlusIcon aria-hidden="true" />
-              {t(($) => $.newReview)}
-            </Button>
-          )}
-        </div>
-      </div>
+        )}
+        <Button variant="outline" onClick={() => void query.refetch()}>
+          <RefreshCwIcon aria-hidden="true" />
+          {t(($) => $.refresh)}
+        </Button>
+      </CollectionToolbar>
       <QueryContent state={query} loading={t(($) => $.loading)}>
         {(data) =>
           data.items.length ? (

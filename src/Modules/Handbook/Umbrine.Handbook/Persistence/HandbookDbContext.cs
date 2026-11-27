@@ -2,6 +2,7 @@ using Gloaming.Auditing.EntityFrameworkCore;
 using Gloaming.Persistence.EntityFrameworkCore;
 using Gloaming.Tenancy;
 using Microsoft.EntityFrameworkCore;
+using Umbrine.Handbook.Drafting;
 using Umbrine.Handbook.Pages;
 
 namespace Umbrine.Handbook.Persistence;
@@ -22,6 +23,14 @@ public sealed class HandbookDbContext(
     {
         modelBuilder.HasDefaultSchema(Schema);
         modelBuilder.ApplyConfiguration(new HandbookPageConfiguration());
+        modelBuilder.ApplyConfiguration(new HandbookDraftConversationConfiguration());
+        modelBuilder
+            .Entity<HandbookDraftConversationRow>()
+            .HasTenantOwnership(
+                row => row.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
         modelBuilder
             .Entity<HandbookPage>()
             .HasTenantOwnership(

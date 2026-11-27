@@ -27,6 +27,18 @@ Holiday names carry over. Choose observed days again for the new year and save t
 4. With **Publish Handbook pages**, choose **Publish page**. A saved draft or unpublished
    revision leaves the previously published version in place.
 
+## Draft from policy notes {#ai-drafting}
+
+In a Handbook page draft, choose **Draft with AI** beside the Markdown controls. Paste the
+policy notes, choose **Generate proposal**, and review the rendered Markdown. Use
+**Refine proposal** and describe the changes you want to see. Your notes and proposal
+remain available to you when you reopen the assistant.
+
+Choose **Use in draft** to put the proposal into the Markdown editor. Check the policy details
+and edit the text as needed. Choose **Save draft**, then an authorized publisher can review the
+saved text and choose **Publish page**. If you edit the Markdown while a proposal is pending,
+generate a new proposal for the current text.
+
 ## Read the Handbook {#reading}
 
 Open **Employee → Handbook**. The built-in working calendar shows the current and next year

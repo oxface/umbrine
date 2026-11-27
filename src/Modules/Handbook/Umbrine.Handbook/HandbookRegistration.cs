@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Umbrine.Access.Contracts;
 using Umbrine.Handbook.Contracts;
+using Umbrine.Handbook.Drafting;
 using Umbrine.Handbook.Pages;
 using Umbrine.Handbook.Persistence;
 
@@ -21,6 +22,7 @@ public static class HandbookRegistration
         );
         services.AddScoped<IHandbookReader, HandbookReader>();
         services.AddScoped<IHandbookAuthoring, HandbookAuthoring>();
+        services.AddScoped<IHandbookDraftAssistant, HandbookDraftAssistant>();
         return services;
     }
 

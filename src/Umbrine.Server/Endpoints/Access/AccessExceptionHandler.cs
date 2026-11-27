@@ -15,7 +15,8 @@ internal sealed class AccessExceptionHandler : IExceptionHandler
         {
             AccessDeniedException => (403, "access.denied"),
             OrganizationSlugUnavailableException => (409, "organization.slug.unavailable"),
-            AccessConflictException => (409, "record.conflict"),
+            AccessConflictException or OperatorWriteConflictException => (409, "record.conflict"),
+            SupportSessionNotFoundException => (404, "support.session-not-found"),
             OrganizationStructureRetirementBlockedException => (
                 422,
                 OrganizationStructureRetirementBlockedException.Code

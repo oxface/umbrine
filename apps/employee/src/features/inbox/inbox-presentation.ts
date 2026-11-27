@@ -18,7 +18,10 @@ export function useInboxTaskLabels() {
     action: t(($) => $[item.action]),
     title: item.kind === 'leave' ? item.displayName : item.title || t(($) => $.untitledObjective),
     stage: item.kind === 'assessment' ? item.assessment.stageName : undefined,
-    person: item.kind !== 'leave' && item.action !== 'ReviseClaim' ? item.displayName : undefined,
+    person:
+      item.kind !== 'leave' && item.kind !== 'review-preparation' && item.action !== 'ReviseClaim'
+        ? item.displayName
+        : undefined,
     dates:
       item.kind === 'leave'
         ? formatAbsenceDates(locale, item.leave)

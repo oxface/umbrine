@@ -1,0 +1,217 @@
+import { execFile } from 'node:child_process';
+import { readFile, rm } from 'node:fs/promises';
+import { join } from 'node:path';
+import { promisify } from 'node:util';
+import type { components } from '../../../packages/api-client/src/generated/api';
+import {
+  browserFixtureDirectory,
+  employeeOrigin,
+  growthOrigin,
+  hiringOrigin,
+  organizationOrigin,
+  personnelOrigin,
+} from '../environment';
+import { expect, newAppContext, test, type APIResponse, type BrowserContext } from '../fixtures';
+import { expectNoHorizontalOverflow } from '../layout';
+import { expectAddress, expectSaved, expectScreen } from '../readiness';
+
+const execute = promisify(execFile);
+type Schema = components['schemas'];
+
+async function body<T>(response: APIResponse): Promise<T> {
+  expect(response.ok(), await response.text()).toBe(true);
+  return response.json() as Promise<T>;
+}
+
+test('Assigned HR sets a first review target and prepares it from the Inbox reminder @smoke', async ({
+  browser,
+}, info) => {
+  test.setTimeout(180000);
+  const directory = browserFixtureDirectory('review-recurrence');
+  const contexts: BrowserContext[] = [];
+  try {
+    await execute('node', ['eng/browser-review/setup.mjs'], {
+      env: {
+        ...process.env,
+        UMBRINE_REVIEW_OUTPUT_DIRECTORY: directory,
+        UMBRINE_REVIEW_FIXTURE_PORTAL: 'growth',
+        UMBRINE_REVIEW_ORGANIZATION_NAME: `Review schedule ${Date.now().toString(36)}`,
+        UMBRINE_REVIEW_ORGANIZATION_ORIGIN: organizationOrigin,
+        UMBRINE_REVIEW_PERSONNEL_ORIGIN: personnelOrigin,
+        UMBRINE_REVIEW_HIRING_ORIGIN: hiringOrigin,
+        UMBRINE_REVIEW_GROWTH_ORIGIN: growthOrigin,
+        UMBRINE_REVIEW_IDENTITY_ORIGIN: process.env.UMBRINE_E2E_IDENTITY_ORIGIN,
+      },
+    });
+    const ready = JSON.parse(await readFile(join(directory, 'ready.json'), 'utf8')) as {
+      organizationSlug: string;
+      sessions: Record<string, { path: string; userId: string }>;
+    };
+    for (const role of ['owner', 'reader', 'maintainer'])
+      contexts.push(
+        await newAppContext(browser, {
+          storageState: ready.sessions[role].path,
+          viewport:
+            role === 'maintainer' ? { width: 390, height: 844 } : { width: 1440, height: 1000 },
+        }),
+      );
+
+    const [admin, hr, employee] = contexts;
+    const org = `/organizations/${ready.organizationSlug}`;
+    const growthUrl = growthOrigin + org + '/performance-reviews';
+    const api = growthOrigin + '/api' + org;
+    const session = await body<{ csrfToken: string }>(
+      await admin.request.get(growthOrigin + '/api/session'),
+    );
+    const headers = { 'X-CSRF-TOKEN': session.csrfToken };
+    const employeeName = 'Review Alex Mentor';
+    const people = await body<Schema['PersonSummary'][]>(
+      await admin.request.get(api + '/personnel/people'),
+    );
+    const employeeSlug = people.find((person) => person.displayName === employeeName)!.slug;
+    const personUrl = `${api}/personnel/people/${employeeSlug}`;
+    const person = await body<Schema['PersonDetail']>(await admin.request.get(personUrl));
+    await body(
+      await admin.request.put(`${api}/business-grants/${ready.sessions.reader.userId}`, {
+        headers,
+        data: { permission: 'growth.review.prepare', isGranted: true, expectedVersion: 0 },
+      }),
+    );
+    const reassigned = await body<Schema['PersonDetail']>(
+      await admin.request.put(personUrl + '/responsible-hr', {
+        headers,
+        data: {
+          expectedVersion: person.version,
+          userId: ready.sessions.reader.userId,
+          isAssigned: true,
+        },
+      }),
+    );
+    await body(
+      await admin.request.put(personUrl + '/responsible-hr', {
+        headers,
+        data: {
+          expectedVersion: reassigned.version,
+          userId: ready.sessions.owner.userId,
+          isAssigned: false,
+        },
+      }),
+    );
+
+    const hrPage = await hr.newPage();
+    await hrPage.goto(growthUrl);
+    const scheduleTab = hrPage.getByRole('tab', { name: 'Schedule', exact: true });
+    await expectScreen(hrPage, growthUrl, scheduleTab);
+    await scheduleTab.click();
+    const schedule = hrPage.getByRole('table', { name: 'Review schedule', exact: true });
+    await expect(schedule.getByText('No approved review yet', { exact: true })).toBeVisible();
+    await expect(
+      schedule.getByRole('columnheader', { name: 'Review target', exact: true }),
+    ).toHaveCount(0);
+    await hrPage.screenshot({ path: info.outputPath('review-history-tracking.png') });
+    await schedule.getByRole('button', { name: employeeName, exact: true }).click();
+    const tracking = hrPage.getByRole('dialog', { name: employeeName, exact: true });
+    await expect(tracking.getByText('No approved review yet', { exact: true })).toBeVisible();
+    await expect(tracking.getByLabel('First review target', { exact: true })).toHaveCount(0);
+    await tracking.getByRole('button', { name: 'Close', exact: true }).click();
+    await expect(tracking).toBeHidden();
+
+    const adminPage = await admin.newPage();
+    await adminPage.goto(growthUrl);
+    const adminSchedule = adminPage.getByRole('tab', { name: 'Schedule', exact: true });
+    await expectScreen(adminPage, growthUrl, adminSchedule);
+    await adminSchedule.click();
+    await adminPage.getByRole('button', { name: 'Recurrence settings', exact: true }).click();
+    const settings = adminPage.getByRole('dialog', { name: 'Recurrence settings', exact: true });
+    await settings.getByRole('checkbox', { name: 'Enable default cadence' }).click();
+    await expect(
+      settings.getByRole('spinbutton', { name: 'Review interval (months)' }),
+    ).toHaveValue('12');
+    await expect(
+      settings.getByRole('spinbutton', { name: 'Preparation lead (months)' }),
+    ).toHaveValue('1');
+    await adminPage.screenshot({ path: info.outputPath('recurrence-settings.png') });
+    await settings.getByRole('button', { name: 'Save settings', exact: true }).click();
+    await expectSaved(adminPage);
+    await expect(
+      adminPage.getByText('There are no employees assigned to you for review preparation.'),
+    ).toBeVisible();
+
+    await hrPage.reload();
+    await expectScreen(hrPage, growthUrl + '?section=schedule', schedule);
+    await expect(
+      schedule.getByRole('columnheader', { name: 'Review target', exact: true }),
+    ).toBeVisible();
+    await expect(schedule.getByText('Unscheduled', { exact: true })).toBeVisible();
+    await expect(
+      hrPage.getByRole('button', { name: 'Recurrence settings', exact: true }),
+    ).toHaveCount(0);
+    await schedule.getByRole('button', { name: employeeName, exact: true }).click();
+    const record = hrPage.getByRole('dialog', { name: employeeName, exact: true });
+    const targetOn = new Date(Date.now() - 2 * 86400000).toISOString().slice(0, 10);
+    await record.getByLabel('First review target', { exact: true }).fill(targetOn);
+    await record.getByRole('button', { name: 'Save target', exact: true }).click();
+    await expectSaved(record);
+    await expect(record.getByText('Overdue', { exact: true })).toBeVisible();
+    await record.getByRole('button', { name: 'Close', exact: true }).click();
+    await expect(record).toBeHidden();
+    await expect(schedule.getByText('Overdue', { exact: true })).toBeVisible();
+    await expectNoHorizontalOverflow(hrPage);
+    await hrPage.screenshot({ path: info.outputPath('review-schedule.png') });
+
+    const inboxUrl = employeeOrigin + org + '/inbox';
+    const employeePage = await employee.newPage();
+    await employeePage.goto(inboxUrl);
+    const employeeInboxHeading = employeePage.getByRole('heading', { name: 'Inbox', exact: true });
+    await expectScreen(employeePage, inboxUrl, employeeInboxHeading);
+    await expect(
+      employeePage.getByRole('button', { name: /Prepare performance review/ }),
+    ).toHaveCount(0);
+
+    const hrInbox = await hr.newPage();
+    await hrInbox.goto(inboxUrl);
+    const reminder = hrInbox.getByRole('button', {
+      name: /Prepare performance review.*Review Alex Mentor/,
+    });
+    await expectScreen(hrInbox, inboxUrl, reminder);
+    await reminder.click();
+    const scheduleLink = hrInbox.getByRole('link', { name: 'Open review schedule', exact: true });
+    await expect(scheduleLink).toBeVisible();
+    await hrInbox.screenshot({ path: info.outputPath('hr-inbox-reminder.png') });
+    await scheduleLink.click();
+
+    const targetUrl =
+      growthUrl + '?' + new URLSearchParams({ section: 'schedule', person: employeeSlug });
+    const handoff = hrInbox.getByRole('dialog', { name: employeeName, exact: true });
+    await expectAddress(hrInbox, targetUrl);
+    await expect(handoff).toBeVisible();
+    await expect(handoff.getByText('Overdue', { exact: true })).toBeVisible();
+    await hrInbox.screenshot({ path: info.outputPath('scheduled-review-handoff.png') });
+    await handoff.getByRole('button', { name: 'Prepare review', exact: true }).click();
+    await expectScreen(
+      hrInbox,
+      /\/performance-reviews\/[0-9a-f-]+$/,
+      hrInbox.getByRole('tab', { name: 'Setup', exact: true }),
+    );
+    await expect(hrInbox.getByText('Preparation', { exact: true })).toBeVisible();
+    await expectNoHorizontalOverflow(hrInbox);
+    await hrInbox.screenshot({ path: info.outputPath('scheduled-review-draft.png') });
+
+    await hrPage.reload();
+    await expectScreen(hrPage, growthUrl + '?section=schedule', schedule);
+    await expect(schedule.getByText('In preparation', { exact: true })).toBeVisible();
+    await hrInbox.goto(inboxUrl);
+    await expectScreen(
+      hrInbox,
+      inboxUrl,
+      hrInbox.getByRole('heading', { name: 'Inbox', exact: true }),
+    );
+    await expect(
+      hrInbox.getByRole('region', { name: 'Pending work' }).getByRole('status'),
+    ).toBeVisible();
+    await expect(reminder).toHaveCount(0);
+  } finally {
+    await Promise.all(contexts.map((context) => context.close()));
+    await rm(directory, { recursive: true, force: true });
+  }
+});

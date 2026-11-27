@@ -1,11 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError } from '@umbrine/api-client';
 import { useAccount } from '@umbrine/auth';
+import { participationApi, type AssignProjectTeamMembers } from './participation-api';
 import { projectsApi, type CreateProjectAssignment, type ProjectAssignment } from './api';
 
 const inlineErrors = { errorDisplay: 'inline' } as const;
 
-function assignmentsKey(userId: string, organizationSlug: string, projectId: string) {
+export function assignmentsKey(userId: string, organizationSlug: string, projectId: string) {
   return ['project-assignments', userId, organizationSlug, projectId];
 }
 
@@ -74,6 +75,22 @@ export function useEndAssignment(
     onSuccess: acknowledge,
     onError: (error) => {
       if (error instanceof ApiError && error.status === 409) return refresh();
+    },
+    meta: inlineErrors,
+  });
+}
+
+export function useAssignTeamMembers(organizationSlug: string, projectId: string) {
+  const { refresh } = useAssignmentRefresh(organizationSlug, projectId);
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: AssignProjectTeamMembers) =>
+      participationApi.assignTeamMembers(organizationSlug, projectId, body),
+    onSuccess: refresh,
+    onError: (error) => {
+      if (error instanceof ApiError && [404, 409].includes(error.status)) {
+        return client.invalidateQueries({ queryKey: ['project-teams'] });
+      }
     },
     meta: inlineErrors,
   });

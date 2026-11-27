@@ -1,5 +1,11 @@
 import { Link, useMatchRoute } from '@tanstack/react-router';
-import { Building2Icon, ClipboardCheckIcon, FolderOpenIcon, UsersIcon } from 'lucide-react';
+import {
+  Building2Icon,
+  ClipboardCheckIcon,
+  ClipboardListIcon,
+  FolderOpenIcon,
+  UsersIcon,
+} from 'lucide-react';
 import { PortalNavigationMenu, type PortalNavigationItem } from '@umbrine/app-shell/portal-menu';
 import { useTranslation } from '@umbrine/i18n';
 import { useReportingMonth } from '@umbrine/time-reporting-work';
@@ -51,6 +57,16 @@ export function ProjectsNavigation({ organizationSlug }: { organizationSlug: str
         }),
       },
     );
+  }
+
+  if (projectAccess(permissions).canManageAssignments) {
+    items.push({
+      id: 'assignment-requests',
+      label: t(($) => $.assignmentRequests),
+      icon: <ClipboardListIcon aria-hidden="true" className="size-4" />,
+      link: <Link to="/organizations/$organizationSlug/assignment-requests" params={params} />,
+      current: !!matchRoute({ to: '/organizations/$organizationSlug/assignment-requests', params }),
+    });
   }
 
   if (projectAccess(permissions).canManageExpertRequests) {

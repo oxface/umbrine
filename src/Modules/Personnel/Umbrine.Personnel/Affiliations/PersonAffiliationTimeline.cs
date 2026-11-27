@@ -2,7 +2,7 @@ using Umbrine.Personnel.Contracts;
 
 namespace Umbrine.Personnel.Affiliations;
 
-internal sealed class PersonAffiliationTimeline
+internal sealed partial class PersonAffiliationTimeline
 {
     private readonly List<PersonAffiliation> periods = [];
 

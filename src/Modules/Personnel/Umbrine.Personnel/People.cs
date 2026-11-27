@@ -18,13 +18,14 @@ internal sealed partial class People(
     IBusinessPermissions permissions,
     IOrganizationMemberDirectory members,
     IOrganizationStructure organizationStructure,
+    IImportedStructureDefinitions importedStructure,
     OnboardingManagerResults onboardingManagerResults,
     IPersonnelResponsibilities responsibilities,
     IActorContextAccessor actors,
     TimeProvider clock,
     Umbrine.Growth.Contracts.IConfirmedSkillLevels confirmedLevels,
     Umbrine.Growth.Contracts.IJobProfileDirectory jobProfiles
-) : IPeople
+) : IPeople, IPersonnelBaselineImport
 {
     public async Task<IReadOnlyList<PersonSummary>> ListAsync(CancellationToken cancellationToken)
     {
@@ -104,22 +105,7 @@ internal sealed partial class People(
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var row = await GetRequiredPersonAsync(slug, cancellationToken);
         EnsureVersionMatches(row, expectedVersion);
-        var name = row.DraftProfile.DisplayName.Trim();
-        var email = string.IsNullOrWhiteSpace(row.DraftProfile.ContactEmail)
-            ? null
-            : row.DraftProfile.ContactEmail.Trim();
-        if (name.Length == 0)
-            throw new PersonnelValidationException("personnel.profile.name-required");
-        if (
-            email is not null
-            && (
-                !MailAddress.TryCreate(email, out var address)
-                || !string.Equals(address.Address, email, StringComparison.OrdinalIgnoreCase)
-                || !address.Host.Contains('.', StringComparison.Ordinal)
-            )
-        )
-            throw new PersonnelValidationException("personnel.profile.email-invalid");
-        var profile = new PersonProfile(name, email);
+        var profile = ReadRecordedProfile(row.DraftProfile);
         if (row.RecordedProfile == profile && row.DraftProfile == profile)
             return await GetPersonDetailAsync(row, cancellationToken);
 
@@ -128,7 +114,7 @@ internal sealed partial class People(
         StageHistoryEntry(
             row,
             "person.profile-applied",
-            new PersonProfileAppliedV1(row.Version, new PersonProfile(name, email))
+            new PersonProfileAppliedV1(row.Version, profile)
         );
         await SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
@@ -170,6 +156,8 @@ internal sealed partial class People(
                     ("person.draft-saved", 1) => x.Details.Deserialize<PersonDraftSavedV1>()!,
                     ("person.profile-applied", 1) =>
                         x.Details.Deserialize<PersonProfileAppliedV1>()!,
+                    ("person.profile-imported", 1) =>
+                        x.Details.Deserialize<PersonProfileImportedV1>()!,
                     ("person.account-linked", 1) => x.Details.Deserialize<PersonAccountLinkedV1>()!,
                     ("person.account-unlinked", 1) =>
                         x.Details.Deserialize<PersonAccountUnlinkedV1>()!,
@@ -184,6 +172,10 @@ internal sealed partial class People(
                             Reason = null,
                             DepartureReason = null,
                         },
+                    ("person.affiliation-imported", 1) =>
+                        x.Details.Deserialize<PersonAffiliationImportedV1>()!,
+                    ("person.manager-imported", 1) =>
+                        x.Details.Deserialize<PersonManagerImportedV1>()!,
                     ("person.affiliation-changed", 1) =>
                         x.Details.Deserialize<PersonAffiliationChangedV1>()!,
                     ("person.reporting-line-changed", 1) =>
@@ -298,6 +290,26 @@ internal sealed partial class People(
                 .ToArray(),
             row.Version
         );
+    }
+
+    private static PersonProfile ReadRecordedProfile(PersonProfile draft)
+    {
+        var name = draft.DisplayName.Trim();
+        var email = string.IsNullOrWhiteSpace(draft.ContactEmail)
+            ? null
+            : draft.ContactEmail.Trim();
+        if (name.Length == 0)
+            throw new PersonnelValidationException("personnel.profile.name-required");
+        if (
+            email is not null
+            && (
+                !MailAddress.TryCreate(email, out var address)
+                || !string.Equals(address.Address, email, StringComparison.OrdinalIgnoreCase)
+                || !address.Host.Contains('.', StringComparison.Ordinal)
+            )
+        )
+            throw new PersonnelValidationException("personnel.profile.email-invalid");
+        return new(name, email);
     }
 
     private static PersonProfile ValidateAndNormalizeProfile(PersonProfile draft)

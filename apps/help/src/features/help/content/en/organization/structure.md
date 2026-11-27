@@ -2,6 +2,17 @@
 
 Maintain departments, business units and work locations, and see who leads each unit.
 
+## Import structure from CSV {#import}
+
+In **Structure**, select **Import structure from CSV** and download the template. Include a stable
+source key, a kind (`BusinessUnit`, `Department`, or `Location`), and a name. Use an imported unit's
+source key as the parent of a department or business unit, or leave it blank for a root unit. Put
+new parent rows before their children. Locations have no parent.
+
+Preview all rows and correct any errors before applying. Reuse a source key to update the name or
+parent of a previously imported active definition. Omitted definitions stay as they are. Each
+applied change appears in the organization's History.
+
 ## Add or move a unit {#units}
 
 Open your organization in **Organization → Structure → Organizational units**. Active members

@@ -374,11 +374,7 @@ internal sealed partial class PerformanceReviews
             )
         )
             throw new GrowthValidationException("growth.review.independent-reviewers-required");
-        var personLock = $"{row.OrganizationId:D}:{row.PersonId:D}";
-        await db.Database.ExecuteSqlInterpolatedAsync(
-            $"SELECT pg_advisory_xact_lock(hashtextextended({personLock}, 0))",
-            cancellationToken
-        );
+        await LockReviewPersonAsync(row.PersonId, cancellationToken);
         if (
             await db
                 .PerformanceReviews.IgnoreAutoIncludes()

@@ -97,6 +97,14 @@ function event(
           current: details.slug,
         }),
       };
+    case 'organization.structure-imported.v1':
+      return {
+        title: t(($) => $['structure.historyImported']),
+        details: t(($) => $['structure.importSourceKey'], {
+          name: details.after.name,
+          sourceKey: details.sourceKey,
+        }),
+      };
     case 'organization.structure-changed.v1':
       return {
         title: t(

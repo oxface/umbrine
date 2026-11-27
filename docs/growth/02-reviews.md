@@ -2,7 +2,15 @@
 
 ## Requests, preparation and initiation
 
-An employee may request a performance review. Record the request as a visible indication or status for HR coordination; requesting a review does not start the formal process. The actual review is initiated by a person with the relevant HR business permission who is also [assigned HR responsibility for that employee](../personnel/02-people-and-relationships.md#hr-responsibility).
+An employee with an active, linked Personnel profile can request a review in Employee Portal
+and track its status there. They may include a private note and can withdraw a request while it
+awaits HR. An employee can have one unresolved request at a time.
+
+Growth's **Performance reviews → Requests** lists requests for employees for whom the reader
+currently has [assigned HR responsibility](../personnel/02-people-and-relationships.md#hr-responsibility)
+and permission to prepare reviews. HR can decline with a reason visible to the employee or open
+a linked preparation draft. The request note stays in the request. The employee sees preparation
+progress, and assigned HR uses the usual **Start review** action when the formal review is ready.
 
 Reviews more frequent than the configured regular interval are exceptions for HR to consider. Reasons include the [focused-review scenarios](#review-scope-and-occasions) and unusually positive or negative events. A request or recurrence indication supplies context for HR's decision rather than starting a review automatically.
 
@@ -60,17 +68,50 @@ Framework changes can prompt targeted reassessment without rewriting earlier rev
 
 ## Regular review recurrence
 
-Support a configurable regular review interval and advance preparation reminder. For example, an annual interval with a one-month lead marks that an employee should probably start preparing one month before the one-year mark after their last performance review. This establishes a preparation indication; detailed scheduling and delivery behavior remain for focused design. [Shared notifications and reminders](../platform/02-personal-work.md#notifications-and-reminders) supply the delivery conventions.
+In **Growth → Performance reviews → Schedule**, members with **Configure performance review
+recurrence** can set an organization default and career-level rules. Each rule can set a review
+interval and preparation lead in calendar months or use tracking-only mode. Match a rule against the
+career level on a current dated Personnel job assignment, ignoring case. When concurrent assignments
+have different levels, assigned HR chooses the one that governs cadence. An ended assignment stops
+governing cadence. Employees without a matching rule use the organization default.
 
-Anchor the interval to the previous review's final business approval/closure date, as confirmed on 22 October 2026. Calculate the next target from that date and the configured interval, then calculate the preparation indication backward using its configured lead. For example, closure on 15 March 2026 with an annual interval gives a 15 March 2027 target and, with a one-month lead, a 15 February 2027 preparation indication.
+The default starts in tracking-only mode. Assigned HR sees the last approved review or
+**No approved review yet**. Tracking-only mode leaves recurrence targets and reminders off.
+Dates use the organization's working-calendar time zone. Month arithmetic uses the last valid day
+when the destination month lacks the original day.
 
-Use the same recurrence rules for full, partial and early reviews. An approved and closed partial or early review counts as the latest performance review and starts the next interval from its own approval/closure date.
+Anchor the interval to the previous review's final business approval/closure date, as confirmed
+on 22 October 2026. Calculate the next target from that date and the preparation indication
+backward from the target. For example, approval on 15 March 2026 with an annual interval and
+one-month lead gives a 15 March 2027 target and a 15 February 2027 preparation date.
 
-A [cancelled review](#review-cancellation) does not count as an approved completion or reset that recurrence.
+An approved and closed partial or early review counts as the latest completion and starts the next
+interval from its closure date. A cancelled review leaves the recurrence anchor in place.
 
-For someone with no completed review in Umbrine yet, their responsible HR sets the first target review date, using an organization default where available. It can align with probation, joining date or an existing company review cycle. The target date drives preparation reminders; [assigned and authorized HR still initiates the review](#requests-preparation-and-initiation).
+When the employee has an active cadence, assigned HR with preparation permission can optionally
+set their first target date before their first approved closure in Umbrine. It can align with probation,
+joining date or an existing company review cycle. The Schedule tab shows the target, preparation
+date and whether the review is upcoming, due for preparation, overdue, in preparation or in review.
 
-Configuration ownership, policy changes, detailed calendar-edge handling and whether preparation creates an assigned action remain open. The annual interval and one-month lead are examples rather than fixed product policy. A target or preparation indication does not itself initiate a review.
+When preparation is due or overdue, the current eligible HR assignees see a reminder in Employee
+Inbox. The reminder opens that employee's schedule in Growth. **Prepare review** creates an ordinary
+draft and reuses an existing review when one is already open. The reminder clears when a draft or
+active review exists, the employee is no longer available, the HR assignment or permission ends, or
+scheduling is disabled. Cancelling a draft or active review makes a still-due reminder eligible
+again. Assigned and authorized HR still explicitly starts the formal review.
+
+### Plan review meetings
+
+Assigned HR can select employees in **Schedule**, enter a future date range and a daily meeting
+capacity, then preview dates. The proposal fills working days around the coordinator's existing
+bookings, skips holidays and observed days off, and prioritizes the earliest review targets.
+HR can adjust individual dates before saving. People left blank keep their current plan. Saving
+rechecks current assignments, working days, capacity and meeting versions for the whole batch.
+
+The planned meeting date is separate from the recurrence target and is available in tracking-only
+mode. The monthly **Review meeting calendar** shows saved dates for the employees currently
+assigned to the viewer. A saved date can open normal review preparation. Formal initiation and
+approval remain explicit. Approval clears the current meeting plan for the next cycle.
 
 ## Assessment stages
 
@@ -268,7 +309,7 @@ accounts; employee self-service additionally requires a trusted Personnel link. 
 are current behavior rather than unresolved design.
 
 Employee request handling, broader preparation/availability coordination, sequential-review exceptions,
-recurrence/reminder delivery and source-ingestion expansion remain open. [Assessment stages](#assessment-stages)
+broader notification delivery and source-ingestion expansion remain open. [Assessment stages](#assessment-stages)
 own the configured sequence, [input assembly](#review-input-assembly) owns source inclusion/change
 handling and [recurrence](#regular-review-recurrence) owns scheduling policy. Probation preparation
 uses this ordinary review workflow; Personnel's case/preset/outcome integration remains separate.

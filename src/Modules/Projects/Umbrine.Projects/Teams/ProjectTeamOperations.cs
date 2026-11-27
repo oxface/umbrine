@@ -120,6 +120,10 @@ internal sealed class ProjectTeamOperations(
     )
     {
         await EnsureCanManageAsync(cancellationToken);
+        await using var transaction = await ProjectParticipationTransaction.BeginAsync(
+            db,
+            cancellationToken
+        );
         var team = await FindAsync(
             db.Teams.Include(team => team.Members),
             teamId,
@@ -135,6 +139,8 @@ internal sealed class ProjectTeamOperations(
                 new { PersonId = personId },
                 cancellationToken
             );
+
+        await transaction.CommitAsync(cancellationToken);
     }
 
     public async Task RemoveMemberAsync(
@@ -144,6 +150,10 @@ internal sealed class ProjectTeamOperations(
     )
     {
         await EnsureCanManageAsync(cancellationToken);
+        await using var transaction = await ProjectParticipationTransaction.BeginAsync(
+            db,
+            cancellationToken
+        );
         var team = await FindAsync(
             db.Teams.Include(team => team.Members),
             teamId,
@@ -156,12 +166,23 @@ internal sealed class ProjectTeamOperations(
                 new { PersonId = personId },
                 cancellationToken
             );
+
+        await transaction.CommitAsync(cancellationToken);
     }
 
     public async Task LinkAsync(Guid projectId, Guid teamId, CancellationToken cancellationToken)
     {
         await EnsureCanManageAsync(cancellationToken);
-        await EnsureProjectExistsAsync(projectId, cancellationToken);
+        await using var transaction = await ProjectParticipationTransaction.BeginAsync(
+            db,
+            cancellationToken
+        );
+        var project =
+            await db
+                .Projects.AsNoTracking()
+                .SingleOrDefaultAsync(project => project.Id == projectId, cancellationToken)
+            ?? throw new ProjectNotFoundException();
+        project.EnsureActive();
         var team = await FindAsync(
             db.Teams.Include(team => team.ProjectLinks),
             teamId,
@@ -174,11 +195,17 @@ internal sealed class ProjectTeamOperations(
                 new { ProjectId = projectId },
                 cancellationToken
             );
+
+        await transaction.CommitAsync(cancellationToken);
     }
 
     public async Task UnlinkAsync(Guid projectId, Guid teamId, CancellationToken cancellationToken)
     {
         await EnsureCanManageAsync(cancellationToken);
+        await using var transaction = await ProjectParticipationTransaction.BeginAsync(
+            db,
+            cancellationToken
+        );
         await EnsureProjectExistsAsync(projectId, cancellationToken);
         var team = await FindAsync(
             db.Teams.Include(team => team.ProjectLinks),
@@ -192,6 +219,8 @@ internal sealed class ProjectTeamOperations(
                 new { ProjectId = projectId },
                 cancellationToken
             );
+
+        await transaction.CommitAsync(cancellationToken);
     }
 
     private async Task RecordChangeAsync<T>(

@@ -16,7 +16,7 @@ export function useOrganizations() {
 
   const create = useMutation({
     meta: { errorDisplay: 'inline' },
-    mutationFn: (name: string) => api.createOrganization(name),
+    mutationFn: api.createOrganization,
     onSuccess: async (organization) => {
       await client.invalidateQueries({ queryKey: ['organizations', account.user.id] });
       await navigate({

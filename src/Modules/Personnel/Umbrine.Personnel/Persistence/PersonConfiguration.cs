@@ -12,6 +12,11 @@ internal sealed class PersonConfiguration : IEntityTypeConfiguration<PersonRow>
         builder.Property(x => x.Id).ValueGeneratedNever();
         builder.Property(x => x.Slug).HasMaxLength(110).UseCollation("C");
         builder.HasIndex(x => new { x.OrganizationId, x.Slug }).IsUnique();
+        builder.Property(x => x.ImportSourceKey).HasMaxLength(80).UseCollation("C");
+        builder
+            .HasIndex(x => new { x.OrganizationId, x.ImportSourceKey })
+            .IsUnique()
+            .HasDatabaseName("ux_people_import_source_key");
         builder.ComplexProperty(
             x => x.DraftProfile,
             profile =>

@@ -93,11 +93,7 @@ internal sealed partial class People : IPersonAffiliations
             throw new AccessDeniedException();
 
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var key = OrganizationStructureChangeLock.KeyFor(db.RequiredOrganization);
-        await db.Database.ExecuteSqlInterpolatedAsync(
-            $"SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))",
-            cancellationToken
-        );
+        await LockAffiliationChangesAsync(cancellationToken);
         var person = await GetRequiredPersonAsync(personSlug, cancellationToken);
         if (person.RecordedProfile is null)
             throw new PersonnelValidationException(

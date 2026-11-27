@@ -33,10 +33,12 @@ their own deferred scope.
 independent confirmation in a separate workflow. [Joint cancellation](02-development.md#objective-cancellation)
 lets employees and assigned assessors close an agreed objective together.
 
-The wider first-use release additionally requires employee review requests, recurrence, reminders
-and notification delivery. [Advisory assessor capabilities](02-development.md#classification-and-assessment-capabilities)
-support review preparation. The [Employee Inbox](02-development.md#inbox-handoffs) includes
-authorized Growth actions, including objective cancellation requests.
+[Employee review requests](02-reviews.md#requests-preparation-and-initiation) lead to assigned HR
+preparation. [Review recurrence](02-reviews.md#regular-review-recurrence) adds the Growth schedule
+and due preparation reminders in the Employee Inbox. [Advisory assessor capabilities](02-development.md#classification-and-assessment-capabilities)
+support review preparation. The [Employee Inbox](02-development.md#inbox-handoffs) also includes
+authorized Growth actions such as objective cancellation. Broader notification delivery remains
+part of the wider first-use release.
 [Personnel probation](../personnel/03-probation-implementation.md) supports presets, employee
 participation, extensions, cancellation and a separate outcome informed by an ordinary Growth
 review. Founder and mentee acceptance is pending.
@@ -135,7 +137,7 @@ and [native PPR](03-performance-reviews-implementation.md). Remaining behavior c
 
 The owning [development](02-development.md#open-questions), [review](02-reviews.md#open-questions) and
 [probation](../personnel/02-probation.md#evidence-and-open-questions) documents retain unresolved policy,
-recurrence/delivery, broader source ingestion and probation/review coordination. The two-user simulation remains a proposed way to exercise the selected behavior; its combined responsibilities are not a mandatory organization model.
+broader notification delivery, source ingestion and probation/review coordination. The two-user simulation remains a proposed way to exercise the selected behavior; its combined responsibilities are not a mandatory organization model.
 
 ## Business acceptance examples
 

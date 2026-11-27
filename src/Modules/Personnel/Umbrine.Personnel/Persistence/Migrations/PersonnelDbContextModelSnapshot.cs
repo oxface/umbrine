@@ -203,6 +203,11 @@ namespace Umbrine.Personnel.Persistence.Migrations
                     b.Property<DateOnly?>("EndsOn")
                         .HasColumnType("date");
 
+                    b.Property<string>("ImportSourceKey")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .UseCollation("C");
+
                     b.Property<int>("Kind")
                         .HasColumnType("integer");
 
@@ -218,6 +223,10 @@ namespace Umbrine.Personnel.Persistence.Migrations
                     b.HasKey("OrganizationId", "PersonId", "Id");
 
                     b.HasIndex("OrganizationId", "DefinitionId");
+
+                    b.HasIndex("OrganizationId", "ImportSourceKey")
+                        .IsUnique()
+                        .HasDatabaseName("ux_affiliations_import_source_key");
 
                     b.ToTable("affiliations", "personnel");
 
@@ -575,6 +584,11 @@ namespace Umbrine.Personnel.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("ImportSourceKey")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .UseCollation("C");
+
                     b.Property<Guid?>("LinkedUserId")
                         .HasColumnType("uuid");
 
@@ -623,6 +637,10 @@ namespace Umbrine.Personnel.Persistence.Migrations
                         });
 
                     b.HasKey("OrganizationId", "Id");
+
+                    b.HasIndex("OrganizationId", "ImportSourceKey")
+                        .IsUnique()
+                        .HasDatabaseName("ux_people_import_source_key");
 
                     b.HasIndex("OrganizationId", "LinkedUserId")
                         .IsUnique()
@@ -950,6 +968,11 @@ namespace Umbrine.Personnel.Persistence.Migrations
                     b.Property<DateOnly?>("EndsOn")
                         .HasColumnType("date");
 
+                    b.Property<string>("ImportSourceKey")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .UseCollation("C");
+
                     b.Property<Guid>("ManagerId")
                         .HasColumnType("uuid");
 
@@ -963,6 +986,10 @@ namespace Umbrine.Personnel.Persistence.Migrations
                         .HasColumnType("date");
 
                     b.HasKey("OrganizationId", "PersonId", "Id");
+
+                    b.HasIndex("OrganizationId", "ImportSourceKey")
+                        .IsUnique()
+                        .HasDatabaseName("ux_reporting_lines_import_source_key");
 
                     b.HasIndex("OrganizationId", "ManagerId");
 

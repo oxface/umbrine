@@ -12,6 +12,30 @@ internal sealed class OrganizationRow
     private int[] WorkingDayNumbers { get; set; } = [1, 2, 3, 4, 5];
     private CalendarHoliday[] Holidays { get; set; } = [];
     public long Version { get; set; } = 1;
+    public bool IsDemo { get; init; }
+    public bool ExpertPublishingEnabled { get; private set; } = true;
+
+    internal void SeedDemoCalendar(int year)
+    {
+        Holidays =
+        [
+            new(new DateOnly(year, 4, 15), "Sample company holiday", null),
+            new(new DateOnly(year, 9, 15), "Sample office closure", null),
+        ];
+    }
+
+    internal bool ChangeExpertPublishing(ChangeExpertPublishingSetting change)
+    {
+        if (Version != change.ExpectedVersion)
+            throw new AccessConflictException();
+
+        if (ExpertPublishingEnabled == change.Enabled)
+            return false;
+
+        ExpertPublishingEnabled = change.Enabled;
+        Version++;
+        return true;
+    }
 
     internal IEnumerable<DayOfWeek> GetWorkingDays() =>
         WorkingDayNumbers.Select(day => (DayOfWeek)day);
