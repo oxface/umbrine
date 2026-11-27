@@ -151,6 +151,9 @@ internal sealed class WorkflowNotices(
             "time.overtime-refused" => "Overtime request declined",
             "time.absence-adjustment-review" => "Absence adjustment ready for review",
             "time.absence-adjustment-applied" => "Absence adjustment applied",
+            "time.weekly-deadline" => "Weekly time reporting deadline",
+            "time.monthly-deadline" => "Monthly time reporting deadline",
+            "time.month-closed" => "Reporting month closed",
             _ => throw new ArgumentOutOfRangeException(nameof(notice)),
         };
         var link = new Uri(

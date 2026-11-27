@@ -24,7 +24,8 @@ public sealed record WorkflowNotice(
     DateTimeOffset ActivityAt,
     WorkflowNoticePortal Portal,
     string Path,
-    string? Title
+    string? Title,
+    DateTimeOffset? DueAt = null
 );
 
 /// <summary>Stores delivery and read state for the admitted recipient after the source checks access.</summary>

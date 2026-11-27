@@ -80,6 +80,7 @@ internal sealed class OrganizationReportingSettings
         if (
             previous.Weekly == next.Weekly
             && previous.MonthEnd == next.MonthEnd
+            && (previous.ReminderLeadHours ?? 24) == (next.ReminderLeadHours ?? 24)
             && (previous.Overrides ?? []).SequenceEqual(next.Overrides ?? [])
         )
             return;

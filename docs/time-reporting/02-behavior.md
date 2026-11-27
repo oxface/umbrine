@@ -180,6 +180,11 @@ Weekly reporting primarily gives the organization a current picture; monthly rep
 
 Treat deadlines as visibility checkpoints. Show reporting coordinators which people within their authorized scope have not fulfilled their reporting, so they can follow up. Allow late submissions while the person's month remains open and clearly show lateness. For example, missing Friday's deadline does not prevent submitting the missing hours on Monday in an open month. A missed deadline does not automatically lock reporting or withdraw existing approvals. The ordinary review, correction and overtime rules still apply; [manual month closure](#closed-periods-and-later-adjustments) is the separate locking boundary.
 
+Reporting reminders use the same configured deadlines and reach employees who still have
+unreported hours. Specify how many hours before the cutoff to send the reminder. The default
+is 24 hours, and zero sends at the cutoff. Complete coverage clears the notice. Closing the
+month also sends the employee a separate confirmation linked to the closed reporting month.
+
 ### Weeks spanning months
 
 A week retains its normal boundaries for reporting completeness and overtime when it crosses month-end. The month's reporting policy checks the part dated within that month; the remaining days are covered by the usual weekly reporting policy. For example, when a month ends Wednesday, 24 hours from Monday through Wednesday belong to the ending month and 16 hours from Thursday and Friday to the next month, together covering a 40-hour week. These numbers illustrate the period split; daily worked hours can still vary.

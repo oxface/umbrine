@@ -17,7 +17,7 @@ export function NotificationCard({
   source: string;
   activityAt?: string | null;
   label: string;
-  title: string;
+  title?: string | null;
   action?: { href: string; label: string };
   isRead: boolean;
   onRead: () => void;
@@ -41,8 +41,14 @@ export function NotificationCard({
             </>
           )}
         </p>
-        <p className="m-0 text-sm font-medium text-primary">{label}</p>
-        <h2 className="m-0 text-base font-semibold">{title}</h2>
+        {title ? (
+          <>
+            <p className="m-0 text-sm font-medium text-primary">{label}</p>
+            <h2 className="m-0 text-base font-semibold">{title}</h2>
+          </>
+        ) : (
+          <h2 className="m-0 text-base font-semibold">{label}</h2>
+        )}
         {children}
         <div className="mt-2" aria-live="polite">
           <Badge variant={isRead ? 'outline' : 'default'}>

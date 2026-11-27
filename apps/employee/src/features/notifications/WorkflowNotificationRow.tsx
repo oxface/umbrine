@@ -1,4 +1,4 @@
-import { useTranslation } from '@umbrine/i18n';
+import { useLocale, useTranslation } from '@umbrine/i18n';
 import { NotificationCard } from './NotificationCard';
 import type { EmployeeWorkflowNotice } from './api';
 
@@ -21,6 +21,7 @@ export function WorkflowNotificationRow({
   saving: boolean;
 }) {
   const { t } = useTranslation('employee');
+  const locale = useLocale();
   const { notice, isRead } = item;
   const labels: Record<string, string> = {
     'expert.invited': t(($) => $.expertInvitationNotice),
@@ -41,6 +42,9 @@ export function WorkflowNotificationRow({
     'time.overtime-refused': t(($) => $.overtimeRefusedNotice),
     'time.absence-adjustment-review': t(($) => $.absenceAdjustmentReviewNotice),
     'time.absence-adjustment-applied': t(($) => $.absenceAdjustmentAppliedNotice),
+    'time.weekly-deadline': t(($) => $.weeklyReportingNotice),
+    'time.monthly-deadline': t(($) => $.monthlyReportingNotice),
+    'time.month-closed': t(($) => $.reportingMonthClosedNotice),
   };
   const timeReporting = notice.key.kind.startsWith('time.');
   const label = labels[notice.key.kind] ?? t(($) => $.workflowUpdate);
@@ -50,7 +54,7 @@ export function WorkflowNotificationRow({
       source={t(($) => $[timeReporting ? 'timeNotificationSource' : 'projectsNotificationSource'])}
       activityAt={notice.activityAt}
       label={label}
-      title={notice.title ?? label}
+      title={notice.title}
       action={{
         href: `${origin}/organizations/${encodeURIComponent(organizationSlug)}${notice.path}`,
         label: t(
@@ -69,6 +73,17 @@ export function WorkflowNotificationRow({
       isRead={isRead}
       onRead={onRead}
       saving={saving}
-    />
+    >
+      {notice.dueAt && (
+        <p className="m-0 text-sm text-muted-foreground">
+          {t(($) => $.reportingDeadlineAt, {
+            time: new Intl.DateTimeFormat(locale, {
+              dateStyle: 'medium',
+              timeStyle: 'short',
+            }).format(new Date(notice.dueAt)),
+          })}
+        </p>
+      )}
+    </NotificationCard>
   );
 }

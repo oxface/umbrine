@@ -56,6 +56,18 @@ export function ReportingDeadlineSettings({
         <p className="m-0 text-sm text-muted-foreground">
           {t(($) => $.deadlinesTimeZone, { zone: timeZoneId })}
         </p>
+        <div className="max-w-xs">
+          <TextField
+            label={t(($) => $.reminderLeadHours)}
+            value={value.reminderLeadHours}
+            onChange={(reminderLeadHours) => update({ reminderLeadHours })}
+            disabled={disabled}
+            type="number"
+            min="0"
+            max="168"
+            step="1"
+          />
+        </div>
         <fieldset disabled={disabled} className="grid gap-3 border-b pb-4">
           <legend className="mb-2 text-sm font-semibold">{t(($) => $.weeklyFollowUp)}</legend>
           <p className="m-0 text-sm text-muted-foreground">

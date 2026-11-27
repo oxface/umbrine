@@ -34,7 +34,8 @@ public sealed record ReportingDeadlineOverride(
 public sealed record ReportingDeadlines(
     WeeklyReportingDeadline? Weekly,
     MonthEndReportingDeadline? MonthEnd,
-    IReadOnlyList<ReportingDeadlineOverride>? Overrides = null
+    IReadOnlyList<ReportingDeadlineOverride>? Overrides = null,
+    int? ReminderLeadHours = null
 );
 
 public sealed record PreviewReportingDeadline(

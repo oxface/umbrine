@@ -15,11 +15,14 @@ internal sealed partial class TimeReportingOperations
         var person = await personnel.FindByUserAsync(userId, cancellationToken);
         var notices = new List<WorkflowNotice>();
         // Pending tasks stay actionable while decision notices cover recent workflow activity.
-        var decisionWindow = clock.GetUtcNow().AddDays(-45);
+        var now = clock.GetUtcNow();
+        var decisionWindow = now.AddDays(-45);
         if (person is not null)
         {
             await AddEntryNoticesAsync(notices, person, decisionWindow, cancellationToken);
             await AddOvertimeNoticesAsync(notices, person, decisionWindow, cancellationToken);
+            await AddReportingDeadlineNoticesAsync(notices, person, now, cancellationToken);
+            await AddMonthClosureNoticesAsync(notices, person, decisionWindow, cancellationToken);
         }
 
         await AddAbsenceReconciliationNoticesAsync(

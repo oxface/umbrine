@@ -218,6 +218,7 @@ export default {
   deadlineDisabled: 'Disabled',
   deadlinesInvalid:
     'Use valid cutoff times, 0 to 27 days from month end, and one override per period.',
+  reminderLeadHours: 'Hours before a deadline to notify (0–168)',
   weeklyFollowUp: 'Weekly follow-up',
   weeklyFollowUpDescription:
     'Use a weekly cutoff to flag missing submissions. Project reviews continue throughout the month.',
