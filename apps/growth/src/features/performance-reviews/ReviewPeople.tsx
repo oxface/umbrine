@@ -7,6 +7,8 @@ import { Badge } from '@umbrine/ui/components/badge';
 import { Checkbox } from '@umbrine/ui/components/checkbox';
 import { FieldSelect } from '@umbrine/ui/components/field-select';
 import type { components } from '@umbrine/api-client/schema';
+import { ReviewAssessorEvidence } from './ReviewAssessorEvidence';
+import type { AssessorCoverage } from './ReviewAssessorCoverage';
 import type { Preparation, ReviewPerson } from './api';
 type Suggestion = components['schemas']['ReviewParticipantSuggestion'];
 
@@ -14,6 +16,7 @@ export function ReviewPeople({
   content,
   candidates,
   suggestions,
+  coverage,
   directManager,
   employeeUserId,
   currentUserId,
@@ -22,6 +25,7 @@ export function ReviewPeople({
   content: Preparation;
   candidates: ReviewPerson[];
   suggestions: Suggestion[];
+  coverage?: AssessorCoverage;
   directManager?: components['schemas']['ReviewDirectManager'] | null;
   employeeUserId?: string;
   currentUserId: string;
@@ -37,8 +41,21 @@ export function ReviewPeople({
     ),
     ...suggestions.map((person) => person.person.userId),
   ]);
+  const coverageByUser = new Map(coverage?.matches.map((match) => [match.person.userId, match]));
+  const namesBySkill = new Map(coverage?.skills.map(({ skillSlug, name }) => [skillSlug, name]));
+  const advisoryRows =
+    coverage?.matches.filter((match) => !ids.has(match.person.userId)).slice(0, 5) ?? [];
+  for (const { person } of advisoryRows) ids.add(person.userId);
+
   const suggestedManager = suggestions.find((item) => item.isDirectManager)?.person.userId;
-  const rows = candidates
+  const rows = [
+    ...new Map(
+      [...candidates, ...advisoryRows.map(({ person }) => person)].map((person) => [
+        person.userId,
+        person,
+      ]),
+    ).values(),
+  ]
     .filter((person) => ids.has(person.userId))
     .map((person) =>
       directManager && person.userId === suggestedManager
@@ -78,9 +95,17 @@ export function ReviewPeople({
       enableSorting: false,
       cell: ({ row }) => {
         const suggestion = suggestions.find((item) => item.person.userId === row.original.userId);
+        const match = coverageByUser.get(row.original.userId);
+        const declared = match?.skillSlugs.map((slug) => namesBySkill.get(slug) ?? slug).join(', ');
         return (
           <div className="space-y-1">
             <div>{row.original.name}</div>
+            {declared && (
+              <p className="m-0 wrap-break-word text-xs text-muted-foreground">
+                {t(($) => $.declaredAssessment, { skills: declared })}
+              </p>
+            )}
+            {match && <ReviewAssessorEvidence evidence={match.evidence} />}
             {suggestion && (
               <div className="flex flex-wrap gap-1">
                 {suggestion?.isDirectManager && (
@@ -205,7 +230,12 @@ export function ReviewPeople({
           { value: '', label: t(($) => $.choose) },
           ...candidates
             .filter((person) => !ids.has(person.userId) && person.userId !== employeeUserId)
-            .map((person) => ({ value: person.userId, label: person.name })),
+            .map((person) => ({
+              value: person.userId,
+              label: coverageByUser.has(person.userId)
+                ? t(($) => $.assessorMatchOption, { name: person.name })
+                : person.name,
+            })),
         ]}
         onChange={add}
       />

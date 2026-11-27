@@ -4308,6 +4308,54 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/organizations/{organizationSlug}/growth/me/assessor-capabilities': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['GetMyAssessorCapabilities'];
+    put: operations['SaveMyAssessorCapabilities'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/growth/me/assessor-capabilities/options': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['ListMyAssessorCapabilityOptions'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/growth/me/assessor-capabilities/evidence-options': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['ListMyAssessorEvidenceOptions'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/organizations/{organizationSlug}/growth/me/assessment-history': {
     parameters: {
       query?: never;
@@ -5308,6 +5356,22 @@ export interface paths {
       cookie?: never;
     };
     get: operations['GetPerformanceReviewSuggestions'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/growth/performance-reviews/{id}/assessor-coverage': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['GetPerformanceReviewAssessorCoverage'];
     put?: never;
     post?: never;
     delete?: never;
@@ -7973,6 +8037,37 @@ export interface components {
       /** Format: int32 */
       recordedCount: number | string;
     };
+    AssessorCapability: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      group: string;
+    };
+    /** @enum {unknown} */
+    AssessorCapabilityKind: 'Skill' | 'Tag';
+    AssessorEvidenceChoice: {
+      reference: components['schemas']['AssessorEvidenceReference'];
+      summary: components['schemas']['AssessorEvidenceSummary'];
+      /** Format: uuid */
+      reviewId: string;
+    };
+    /** @enum {unknown} */
+    AssessorEvidenceKind: 'ConfirmedSkill' | 'ConfirmedExperience' | 'PriorContribution';
+    AssessorEvidenceReference: {
+      kind: components['schemas']['AssessorEvidenceKind'];
+      /** Format: uuid */
+      sourceId: string;
+      skillSlug: string;
+    };
+    AssessorEvidenceSummary: {
+      kind: components['schemas']['AssessorEvidenceKind'];
+      skillSlug: string;
+      skillName: string;
+      /** Format: int32 */
+      revision: number | string;
+      /** Format: date-time */
+      recordedAt: string;
+    };
     AssignedLeave: {
       absence: components['schemas']['AbsenceDetail'];
       personName: string;
@@ -10254,6 +10349,13 @@ export interface components {
       workingDays: boolean;
       rollover?: components['schemas']['ReportingDeadlineRollover'];
     };
+    MyAssessorCapabilities: {
+      /** Format: int64 */
+      version: number | string;
+      skills: components['schemas']['AssessorCapability'][];
+      taggedAreas: components['schemas']['AssessorCapability'][];
+      evidence: components['schemas']['AssessorEvidenceChoice'][];
+    };
     MyRoadmapWorkspace: {
       personSlug: string;
       displayName: string;
@@ -10904,6 +11006,24 @@ export interface components {
     };
     PagedResultOfAbsenceReconciliationProposal: {
       items: components['schemas']['AbsenceReconciliationProposal'][];
+      /** Format: int32 */
+      pageIndex: number | string;
+      /** Format: int32 */
+      pageSize: number | string;
+      /** Format: int32 */
+      totalCount: number | string;
+    };
+    PagedResultOfAssessorCapability: {
+      items: components['schemas']['AssessorCapability'][];
+      /** Format: int32 */
+      pageIndex: number | string;
+      /** Format: int32 */
+      pageSize: number | string;
+      /** Format: int32 */
+      totalCount: number | string;
+    };
+    PagedResultOfAssessorEvidenceChoice: {
+      items: components['schemas']['AssessorEvidenceChoice'][];
       /** Format: int32 */
       pageIndex: number | string;
       /** Format: int32 */
@@ -12452,6 +12572,15 @@ export interface components {
       /** Format: int64 */
       expectedVersion: number | string;
     };
+    ReviewAssessorCoverage: {
+      skills: components['schemas']['ReviewCapabilitySkill'][];
+      matches: components['schemas']['ReviewAssessorMatch'][];
+    };
+    ReviewAssessorMatch: {
+      person: components['schemas']['ReviewPerson'];
+      skillSlugs: string[];
+      evidence: components['schemas']['AssessorEvidenceSummary'][];
+    };
     /** @enum {unknown} */
     ReviewAssistanceKind:
       'Preparation' | 'Contribution' | 'Consolidation' | 'SelfCoverage' | 'ConsolidationCoverage';
@@ -12477,6 +12606,10 @@ export interface components {
       proposal: null | components['schemas']['ReviewDraftProposal'];
       /** Format: date-time */
       at: string;
+    };
+    ReviewCapabilitySkill: {
+      skillSlug: string;
+      name: string;
     };
     ReviewConsolidation: {
       /** Format: int64 */
@@ -12945,6 +13078,13 @@ export interface components {
       description: string;
       /** Format: double */
       requiredXp: null | number | string;
+    };
+    SaveAssessorCapabilities: {
+      /** Format: int64 */
+      expectedVersion: number | string;
+      skillIds: string[];
+      tagIds: string[];
+      evidence?: null | components['schemas']['AssessorEvidenceReference'][];
     };
     SaveCandidate: {
       profile: components['schemas']['CandidateProfile'];
@@ -37102,6 +37242,251 @@ export interface operations {
       };
     };
   };
+  GetMyAssessorCapabilities: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MyAssessorCapabilities'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  SaveMyAssessorCapabilities: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SaveAssessorCapabilities'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MyAssessorCapabilities'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ListMyAssessorCapabilityOptions: {
+    parameters: {
+      query: {
+        kind: components['schemas']['AssessorCapabilityKind'];
+        search?: string;
+        pageIndex?: number | string;
+        pageSize?: number | string;
+      };
+      header?: never;
+      path: {
+        organizationSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PagedResultOfAssessorCapability'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ListMyAssessorEvidenceOptions: {
+    parameters: {
+      query?: {
+        search?: string;
+        pageIndex?: number | string;
+        pageSize?: number | string;
+      };
+      header?: never;
+      path: {
+        organizationSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PagedResultOfAssessorEvidenceChoice'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
   ListMyHistoricalAssessments: {
     parameters: {
       query?: {
@@ -41344,6 +41729,65 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['ReviewSetupSuggestions'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  GetPerformanceReviewAssessorCoverage: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ReviewAssessorCoverage'];
         };
       };
       /** @description Unauthorized */

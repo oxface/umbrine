@@ -49,6 +49,13 @@ export const performanceApi = {
     client.GET(`${root}/framework/profiles/{profileSlug}/revisions/{revision}`, {
       params: { path: { organizationSlug, profileSlug, revision } },
     }),
+  assessorCoverage: (organizationSlug: string, id: string) =>
+    client.GET(
+      '/api/organizations/{organizationSlug}/growth/performance-reviews/{id}/assessor-coverage',
+      {
+        params: { path: { organizationSlug, id } },
+      },
+    ),
   suggestions: (organizationSlug: string, id: string) =>
     client.GET(`${root}/{id}/suggestions`, { params: params(organizationSlug, id) }),
   responsibilities: (

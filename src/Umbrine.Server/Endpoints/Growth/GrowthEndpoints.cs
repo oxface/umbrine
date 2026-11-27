@@ -27,6 +27,7 @@ internal static class GrowthEndpoints
             profiles.MapGroup("").AddEndpointFilter<ValidateAntiforgery>()
         );
         SkillTagEndpoints.Map(framework.MapGroup("/tags"));
+        AssessorCapabilityEndpoints.Map(framework.MapGroup("/me/assessor-capabilities"));
         MyAssessmentHistoryEndpoints.Map(framework.MapGroup("/me/assessment-history"));
         MentoringEndpoints.Map(framework.MapGroup("/mentoring"));
         SharedRoadmapEndpoints.Map(framework.MapGroup("/shared-roadmaps"));

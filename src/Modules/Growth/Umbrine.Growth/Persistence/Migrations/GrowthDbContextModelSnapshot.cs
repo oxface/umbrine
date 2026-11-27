@@ -599,6 +599,40 @@ namespace Umbrine.Growth.Persistence.Migrations
                         .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
                 });
 
+            modelBuilder.Entity("Umbrine.Growth.AssessorCapabilities.AssessorCapabilityProfile", b =>
+                {
+                    b.Property<Guid>("OrganizationId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PersonId")
+                        .HasColumnType("uuid");
+
+                    b.Property<JsonDocument>("LinkedEvidence")
+                        .HasColumnType("jsonb");
+
+                    b.PrimitiveCollection<Guid[]>("SkillIds")
+                        .IsRequired()
+                        .HasColumnType("uuid[]");
+
+                    b.PrimitiveCollection<Guid[]>("TagIds")
+                        .IsRequired()
+                        .HasColumnType("uuid[]");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.HasKey("OrganizationId", "PersonId");
+
+                    b.ToTable("assessor_capability_profiles", "growth");
+
+                    b
+                        .HasAnnotation("Gloaming:TenantContextMember", "Umbrine.Growth.Persistence.GrowthDbContext, Umbrine.Growth, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null|Property|RequiredOrganization")
+                        .HasAnnotation("Gloaming:TenantOwnershipFilter", "OrganizationScope")
+                        .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
+                });
+
             modelBuilder.Entity("Umbrine.Growth.Experience.ConfirmedExperienceRow", b =>
                 {
                     b.Property<Guid>("OrganizationId")

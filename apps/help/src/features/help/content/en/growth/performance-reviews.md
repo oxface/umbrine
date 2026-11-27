@@ -44,6 +44,21 @@ Choose **Current job profile** and **Target job profile** from the published cat
 
 Assigned mentors and active-roadmap assessors appear as suggestions. In **Participants and responsibilities**, select assessment stages, consolidation and final approval for each person. One independent person can hold compatible responsibilities. **Configure assessment stages** exposes ordering and required/optional participation. Existing relationships alone grant no review authority.
 
+## Declare assessment capabilities {#assessor-capabilities}
+
+In Growth, open **My assessment capabilities**. Add published skills or tagged areas you can
+assess. Use **Add evidence** to attach a confirmed skill outcome, confirmed practical experience
+or one of your own contributions from a closed performance review. Choose **Save capabilities**
+to apply the declarations and references.
+
+Assigned HR can expand **Shared evidence** for a matching assessor. It shows the source type,
+skill, rubric revision and date. Access to the underlying review follows its usual rules.
+
+In a draft performance review, matching candidates appear in **Participants and responsibilities**.
+Select the people who will assess the employee. **Declared assessor coverage** shows matches among
+the selected assessors and flags uncovered skills. HR can still prepare and initiate the review
+using the normal assignment rules.
+
 ## Assess independently {#assess}
 
 Open **Assessments → My assessment** during your active stage. Open a skill from the table to record

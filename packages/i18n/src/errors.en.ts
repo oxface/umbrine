@@ -144,6 +144,9 @@ export default {
   'growth.profile.incomplete': 'Add at least one skill requirement before publishing.',
   'growth.framework.name-required': 'Enter a name before publishing.',
   'growth.framework.too-long': 'The definition exceeds its text limits.',
+  'growth.assessor-evidence.invalid': 'Choose valid evidence from your own available records.',
+  'growth.assessor-capability.invalid':
+    'Choose up to 50 different active skills and up to 50 different tags.',
   'growth.tag.invalid': 'Enter a tag name and keep its name and group within 100 characters.',
   'growth.tag.duplicate': 'A tag with this name already exists in the group.',
   'growth.tags.invalid': 'Select available tags from this organization.',

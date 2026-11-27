@@ -1,5 +1,8 @@
 import { Link, useLocation } from '@tanstack/react-router';
 import { LayersIcon, ListChecksIcon, TagsIcon, UsersIcon, BookOpenIcon } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { useSession } from '@umbrine/auth';
+import { accessApi } from '@/shared/access/api';
 import { useTranslation } from '@umbrine/i18n';
 import { isPortalNavigationPath, PortalNavigationMenu } from '@umbrine/app-shell/portal-menu';
 
@@ -58,16 +61,34 @@ const destinations = [
     icon: LayersIcon,
     to: '/organizations/$organizationSlug/assessment-history',
   },
+  {
+    id: 'assessor-capabilities',
+    label: 'assessorCapabilities',
+    icon: ListChecksIcon,
+    to: '/organizations/$organizationSlug/assessor-capabilities',
+  },
   { id: 'tags', label: 'tags', icon: TagsIcon, to: '/organizations/$organizationSlug/tags' },
 ] as const;
 
 export function GrowthNavigation({ organizationSlug }: { organizationSlug: string }) {
   const { t } = useTranslation('growth');
   const location = useLocation();
+  const userId = useSession().data?.user.id;
+  const permissions = useQuery({
+    queryKey: ['permissions', userId, organizationSlug],
+    enabled: !!userId,
+    queryFn: () => accessApi.permissions(organizationSlug),
+    meta: { errorDisplay: 'inline' },
+  });
+  const available = destinations.filter(
+    (destination) =>
+      destination.id !== 'assessor-capabilities' ||
+      permissions.data?.includes('growth.roadmap.manage-own'),
+  );
   return (
     <PortalNavigationMenu
       title={t(($) => $.growth)}
-      items={destinations.map((destination) => ({
+      items={available.map((destination) => ({
         id: destination.id,
         label: t(($) => $[destination.label]),
         icon: <destination.icon aria-hidden="true" className="size-4" />,

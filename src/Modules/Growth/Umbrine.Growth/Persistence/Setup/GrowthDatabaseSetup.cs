@@ -21,6 +21,7 @@ public static class GrowthDatabaseSetup
         await using var grants = new NpgsqlCommand(
             """
             GRANT USAGE ON SCHEMA growth TO umbrine_customer;
+            GRANT SELECT, INSERT, UPDATE ON growth.assessor_capability_profiles TO umbrine_customer;
             GRANT SELECT, INSERT, UPDATE ON growth.skills, growth.target_profiles, growth.tags TO umbrine_customer;
             GRANT DELETE ON growth.skills, growth.tags TO umbrine_customer;
             GRANT SELECT, INSERT, UPDATE, DELETE ON growth.skill_revisions, growth.skill_levels, growth.skill_points,

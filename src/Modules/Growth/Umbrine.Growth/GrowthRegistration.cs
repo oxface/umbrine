@@ -57,6 +57,8 @@ public static class GrowthRegistration
             }
         )
             services.AddSingleton(new BusinessPermissionDefinition(permission));
+        services.AddScoped<AssessorCapabilities.AssessorEvidenceSources>();
+        services.AddScoped<IMyAssessorCapabilities, AssessorCapabilities.AssessorCapabilities>();
         services.AddScoped<IJobProfileDirectory, JobProfileDirectory>();
         services.AddScoped<PracticalExperience>();
         services.AddScoped<IPracticalExperience>(p => p.GetRequiredService<PracticalExperience>());

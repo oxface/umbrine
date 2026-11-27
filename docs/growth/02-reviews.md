@@ -17,7 +17,14 @@ Personnel owns dated current job-profile assignments; Growth owns the definition
 Existing mentors and assessors on the active roadmap are suggested with current responsibility
 readiness. Preparation also shows the employee's direct manager as of the organization's local
 date. An active, linked manager appears in the same table with eligibility for each review role.
-HR confirms formal review assignments. The recorded selection is independent of later handovers. One participant table allows the same independent person to hold compatible assessment, consolidation and approval responsibilities. Ordered stages remain configurable.
+HR confirms formal review assignments. The recorded selection is independent of later handovers.
+The participant table also suggests independent, currently eligible people whose
+[self-declared capabilities](02-development.md#classification-and-assessment-capabilities) match the
+saved draft skill scope. **Declared assessor coverage** shows which skills have a match among
+people selected for an assessment stage. **Shared evidence** on a participant row shows only
+the summaries that person attached for matching skills. Source reviews retain their ordinary
+admission and feedback visibility. An uncovered skill calls for HR judgment and leaves
+the review available for normal initiation. One participant table allows the same independent person to hold compatible assessment, consolidation and approval responsibilities. Ordered stages remain configurable.
 
 The agreed navigation direction gives HR a **Performance reviews** entry in Personnel that opens
 the same Growth-owned workspace. The Personnel entry is planned. Current assessment authority
