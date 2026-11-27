@@ -512,6 +512,13 @@ public interface IPerformanceReviews
     );
 }
 
+public sealed record HistoricalSkillBaselineSource(
+    string SourceName,
+    DateOnly AssessedOn,
+    string OriginalRating,
+    string ConfirmedBy
+);
+
 public sealed record ConfirmedSkillLevel(
     string SkillSlug,
     string SkillName,
@@ -520,14 +527,15 @@ public sealed record ConfirmedSkillLevel(
     string? LevelLabel,
     bool IsWithdrawn,
     DateTimeOffset ConfirmedAt,
-    Guid ReviewId
+    Guid? ReviewId,
+    HistoricalSkillBaselineSource? HistoricalBaseline = null
 );
 
-/// <summary>Provides approved level outcomes to admitted module consumers without exposing private review feedback.</summary>
-/// <remarks>The caller must authorize the person's professional profile or review/development context. The projection is tenant-scoped, selects the latest explicit confirmation or withdrawal per skill, and never resurrects earlier levels after withdrawal. It neither writes Personnel data nor authorizes review-detail access.</remarks>
+/// <summary>Provides recognized skill levels to admitted module consumers without exposing private assessment evidence.</summary>
+/// <remarks>The caller must authorize the person's professional profile or review/development context. The projection is tenant-scoped, prefers explicit native review decisions per skill and falls back to independently confirmed historical baselines. A withdrawal never restores earlier standing. It neither writes Personnel data nor authorizes review-detail access.</remarks>
 public interface IConfirmedSkillLevels
 {
-    /// <summary>Returns the latest explicit approved outcomes, including withdrawals, with minimal provenance.</summary>
+    /// <summary>Returns recognized full-skill levels and explicit native withdrawals with minimal provenance.</summary>
     Task<IReadOnlyList<ConfirmedSkillLevel>> ListAsync(
         Guid personId,
         CancellationToken cancellationToken

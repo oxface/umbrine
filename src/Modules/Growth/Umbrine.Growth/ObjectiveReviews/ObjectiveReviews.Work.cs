@@ -42,6 +42,7 @@ internal sealed partial class ObjectiveReviews
                     canOwn
                     && roadmap.PersonId == actor.PersonId
                     && review != null
+                    && objective.PendingCancellationId == null
                     && (
                         review.Status == ObjectiveReviewStatus.ClaimReturned
                         || review.Status == ObjectiveReviewStatus.AgreementReturned
@@ -53,7 +54,10 @@ internal sealed partial class ObjectiveReviews
                 roadmap.PersonId,
                 roadmap.State,
                 Objective = objective,
-                Status = review == null ? ObjectiveReviewStatus.Draft : review.Status,
+                Status = objective.PendingCancellationId != null
+                    ? ObjectiveReviewStatus.CancellationPending
+                : review == null ? ObjectiveReviewStatus.Draft
+                : review.Status,
             }
         ).ToArrayAsync(cancellationToken);
         var items = rows.Select(x => new
@@ -80,6 +84,7 @@ internal sealed partial class ObjectiveReviews
                         || x.Row.Status
                             is ObjectiveReviewStatus.AgreementPending
                                 or ObjectiveReviewStatus.ClaimPending
+                                or ObjectiveReviewStatus.CancellationPending
                     ),
                 x.Row.PersonId == actor.PersonId,
                 x.Row.Objective.RoadmapId

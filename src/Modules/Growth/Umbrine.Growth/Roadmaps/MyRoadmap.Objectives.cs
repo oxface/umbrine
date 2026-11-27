@@ -118,7 +118,7 @@ internal sealed partial class MyRoadmap
         objective = await ObjectiveWriteLock.AcquireAsync(db, objective, cancellationToken);
         await RequireRoadmapAsync(objective.RoadmapId, cancellationToken);
         var review = await ObjectiveWriteLock.ReviewAsync(db, objective.Id, cancellationToken);
-        if (review?.Status == ObjectiveReviewStatus.Accepted)
+        if (review?.Status is ObjectiveReviewStatus.Accepted or ObjectiveReviewStatus.Cancelled)
             throw new GrowthConflictException();
         if (action == "roadmap-objective.cancelled" && review?.HasAgreedWork == true)
             throw new GrowthValidationException("growth.review.joint-cancellation-required");

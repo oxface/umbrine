@@ -1,5 +1,6 @@
 import { useTranslation } from '@umbrine/i18n';
 import { Checkbox } from '@umbrine/ui/components/checkbox';
+import { ProfileRequirements } from '../framework/ProfileRequirements';
 import { SkillRubric } from '../framework/SkillRubric';
 import { SkillReference } from '../roadmap/SkillMapping';
 import type { PlanningProposal as Proposal } from './api';
@@ -75,6 +76,40 @@ export function PlanningProposal({
           <h3>{proposal.skill.name}</h3>
           <p className="whitespace-pre-wrap">{proposal.skill.description}</p>
           <SkillRubric levels={proposal.skill.levels} editable={false} update={() => {}} />
+        </section>
+      )}
+      {proposal.profile && (
+        <section className="min-w-0 space-y-4">
+          <h3>{proposal.profile.name}</h3>
+          <p className="whitespace-pre-wrap text-sm">{proposal.profile.description}</p>
+          <ProfileRequirements
+            organizationSlug={organizationSlug}
+            requirements={proposal.profile.requirements}
+            editable={false}
+            onChange={() => {}}
+          />
+        </section>
+      )}
+      {proposal.tags && (
+        <section className="grid gap-3">
+          <h3 className="m-0 text-sm font-semibold">{t(($) => $.planning.suggestedTags)}</h3>
+          {!proposal.tags.length && (
+            <p className="text-sm text-muted-foreground">{t(($) => $.planning.noSuggestedTags)}</p>
+          )}
+          {proposal.tags.map((tag, index) => (
+            <div key={tag.id} className="grid gap-2 rounded-lg border border-border p-3">
+              <label className="flex items-center gap-2 text-sm font-medium">
+                {onSelect && (
+                  <Checkbox
+                    checked={selected?.includes(index) ?? false}
+                    onCheckedChange={(checked) => toggle(index, checked === true)}
+                  />
+                )}
+                {tag.group ? `${tag.name} · ${tag.group}` : tag.name}
+              </label>
+              <p className="m-0 wrap-break-word text-sm text-muted-foreground">{tag.reason}</p>
+            </div>
+          ))}
         </section>
       )}
       {!!proposal.questions.length && (

@@ -114,7 +114,8 @@ public sealed record RoadmapObjectiveDetail(
     DateTimeOffset? CompletedAt,
     string CompletionDescription,
     string CancellationReason,
-    Guid RoadmapId
+    Guid RoadmapId,
+    Guid? PendingCancellationId = null
 );
 
 public sealed record RoadmapObjectiveSummary(

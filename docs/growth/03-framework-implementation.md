@@ -34,7 +34,9 @@ revision copies the last publication without changing it. Authors enter or paste
 into definition fields. Raw import/source text is not presented in authoring, published-revision
 or history views; existing provenance remains stored without becoming a required form field.
 File/spreadsheet import UI is not implemented. [Skill drafting assistance](03-assistance-implementation.md#planning-and-skill-drafts)
-uses editable rubrics; tag and job-profile authoring agents are separate future scope.
+uses editable rubrics. [Job profile assistance](03-assistance-implementation.md#job-profile-drafts)
+proposes wording and published skill requirements. The
+[classification assistant](03-assistance-implementation.md#skill-tag-suggestions) suggests existing tags.
 
 Target profiles have their own drafts, publications and optimistic versions. Each requirement
 selects one published skill revision and an existing level. Unpublished, foreign-organization,

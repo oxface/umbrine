@@ -14,6 +14,7 @@ const query = (target: DraftTarget) => ({
   kind: target.kind,
   roadmapId: target.roadmapId ?? undefined,
   skillSlug: target.skillSlug ?? undefined,
+  profileSlug: target.profileSlug ?? undefined,
 });
 export const planningApi = {
   status: (organizationSlug: string, target: DraftTarget) =>

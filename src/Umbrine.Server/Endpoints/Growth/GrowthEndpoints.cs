@@ -29,6 +29,7 @@ internal static class GrowthEndpoints
         SkillTagEndpoints.Map(framework.MapGroup("/tags"));
         AssessorCapabilityEndpoints.Map(framework.MapGroup("/me/assessor-capabilities"));
         MyAssessmentHistoryEndpoints.Map(framework.MapGroup("/me/assessment-history"));
+        HistoricalBaselineEndpoints.Map(framework);
         MentoringEndpoints.Map(framework.MapGroup("/mentoring"));
         SharedRoadmapEndpoints.Map(framework.MapGroup("/shared-roadmaps"));
         ObjectiveReviewEndpoints.Map(framework);

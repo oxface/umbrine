@@ -1,3 +1,4 @@
+import { PlanningAssistant } from '../planning-assistance/PlanningAssistant';
 import { ContextHelp } from '@umbrine/app-shell/help';
 import { EditorStatus } from '@/shared/EditorStatus';
 import { Link } from '@tanstack/react-router';
@@ -95,15 +96,35 @@ function ProfileRecord({
             })}
           </p>
         </div>
-        <FrameworkActions
-          maintain={maintain}
-          hasDraft={record.draft !== null}
-          dirty={editor.dirty}
-          pending={editor.pending}
-          error={editor.error}
-          publish={() => editor.publish.mutate()}
-          revise={() => editor.revise.mutate()}
-        />
+        <div className="flex flex-wrap gap-3">
+          {maintain && record.draft && (
+            <PlanningAssistant
+              organizationSlug={organizationSlug}
+              userId={userId}
+              target={{
+                kind: 'JobProfile',
+                roadmapId: null,
+                skillSlug: null,
+                profileSlug: record.slug,
+              }}
+              version={record.version}
+              selectedRequirements={[]}
+              disabled={editor.dirty || editor.pending || !!editor.error}
+              onApplied={async (result) => {
+                if (result.profile) await editor.replaceFromSavedRecord(result.profile);
+              }}
+            />
+          )}
+          <FrameworkActions
+            maintain={maintain}
+            hasDraft={record.draft !== null}
+            dirty={editor.dirty}
+            pending={editor.pending}
+            error={editor.error}
+            publish={() => editor.publish.mutate()}
+            revise={() => editor.revise.mutate()}
+          />
+        </div>
       </div>
       {!record.draft && (
         <p className="rounded-lg bg-muted p-4 text-sm">{t(($) => $.publishedHelp)}</p>

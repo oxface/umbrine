@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as AuthenticatedOrganizationsOrganizationSlugAssessorCapabilitiesRouteImport } from './routes/_authenticated/organizations/$organizationSlug/assessor-capabilities'
+import { Route as AuthenticatedOrganizationsOrganizationSlugBaselineConfirmationsRouteImport } from './routes/_authenticated/organizations/$organizationSlug/baseline-confirmations'
 import { Route as AuthenticatedOrganizationsOrganizationSlugMentoringRouteImport } from './routes/_authenticated/organizations/$organizationSlug/mentoring'
 import { Route as AuthenticatedOrganizationsOrganizationSlugTagsRouteImport } from './routes/_authenticated/organizations/$organizationSlug/tags'
 import { Route as AuthenticatedOrganizationsOrganizationSlugAssessmentHistoryIndexRouteImport } from './routes/_authenticated/organizations/$organizationSlug/assessment-history/index'
@@ -45,6 +46,14 @@ const AuthenticatedOrganizationsOrganizationSlugAssessorCapabilitiesRoute =
     {
       id: '/organizations/$organizationSlug/assessor-capabilities',
       path: '/organizations/$organizationSlug/assessor-capabilities',
+      getParentRoute: () => AuthenticatedRoute,
+    } as any,
+  )
+const AuthenticatedOrganizationsOrganizationSlugBaselineConfirmationsRoute =
+  AuthenticatedOrganizationsOrganizationSlugBaselineConfirmationsRouteImport.update(
+    {
+      id: '/organizations/$organizationSlug/baseline-confirmations',
+      path: '/organizations/$organizationSlug/baseline-confirmations',
       getParentRoute: () => AuthenticatedRoute,
     } as any,
   )
@@ -182,6 +191,7 @@ const AuthenticatedOrganizationsOrganizationSlugRoadmapObjectivesObjectiveSlugRo
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/organizations/$organizationSlug/assessor-capabilities': typeof AuthenticatedOrganizationsOrganizationSlugAssessorCapabilitiesRoute
+  '/organizations/$organizationSlug/baseline-confirmations': typeof AuthenticatedOrganizationsOrganizationSlugBaselineConfirmationsRoute
   '/organizations/$organizationSlug/mentoring': typeof AuthenticatedOrganizationsOrganizationSlugMentoringRoute
   '/organizations/$organizationSlug/tags': typeof AuthenticatedOrganizationsOrganizationSlugTagsRoute
   '/organizations/$organizationSlug/assessment-history/$assessmentSlug': typeof AuthenticatedOrganizationsOrganizationSlugAssessmentHistoryAssessmentSlugRoute
@@ -204,6 +214,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/organizations/$organizationSlug/assessor-capabilities': typeof AuthenticatedOrganizationsOrganizationSlugAssessorCapabilitiesRoute
+  '/organizations/$organizationSlug/baseline-confirmations': typeof AuthenticatedOrganizationsOrganizationSlugBaselineConfirmationsRoute
   '/organizations/$organizationSlug/mentoring': typeof AuthenticatedOrganizationsOrganizationSlugMentoringRoute
   '/organizations/$organizationSlug/tags': typeof AuthenticatedOrganizationsOrganizationSlugTagsRoute
   '/organizations/$organizationSlug/assessment-history/$assessmentSlug': typeof AuthenticatedOrganizationsOrganizationSlugAssessmentHistoryAssessmentSlugRoute
@@ -228,6 +239,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteWithChildren
   '/_authenticated/organizations/$organizationSlug/assessor-capabilities': typeof AuthenticatedOrganizationsOrganizationSlugAssessorCapabilitiesRoute
+  '/_authenticated/organizations/$organizationSlug/baseline-confirmations': typeof AuthenticatedOrganizationsOrganizationSlugBaselineConfirmationsRoute
   '/_authenticated/organizations/$organizationSlug/mentoring': typeof AuthenticatedOrganizationsOrganizationSlugMentoringRoute
   '/_authenticated/organizations/$organizationSlug/tags': typeof AuthenticatedOrganizationsOrganizationSlugTagsRoute
   '/_authenticated/organizations/$organizationSlug/assessment-history/$assessmentSlug': typeof AuthenticatedOrganizationsOrganizationSlugAssessmentHistoryAssessmentSlugRoute
@@ -252,6 +264,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/organizations/$organizationSlug/assessor-capabilities'
+    | '/organizations/$organizationSlug/baseline-confirmations'
     | '/organizations/$organizationSlug/mentoring'
     | '/organizations/$organizationSlug/tags'
     | '/organizations/$organizationSlug/assessment-history/$assessmentSlug'
@@ -274,6 +287,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/organizations/$organizationSlug/assessor-capabilities'
+    | '/organizations/$organizationSlug/baseline-confirmations'
     | '/organizations/$organizationSlug/mentoring'
     | '/organizations/$organizationSlug/tags'
     | '/organizations/$organizationSlug/assessment-history/$assessmentSlug'
@@ -297,6 +311,7 @@ export interface FileRouteTypes {
     | '/'
     | '/_authenticated'
     | '/_authenticated/organizations/$organizationSlug/assessor-capabilities'
+    | '/_authenticated/organizations/$organizationSlug/baseline-confirmations'
     | '/_authenticated/organizations/$organizationSlug/mentoring'
     | '/_authenticated/organizations/$organizationSlug/tags'
     | '/_authenticated/organizations/$organizationSlug/assessment-history/$assessmentSlug'
@@ -343,6 +358,13 @@ declare module '@tanstack/react-router' {
       path: '/organizations/$organizationSlug/assessor-capabilities'
       fullPath: '/organizations/$organizationSlug/assessor-capabilities'
       preLoaderRoute: typeof AuthenticatedOrganizationsOrganizationSlugAssessorCapabilitiesRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/organizations/$organizationSlug/baseline-confirmations': {
+      id: '/_authenticated/organizations/$organizationSlug/baseline-confirmations'
+      path: '/organizations/$organizationSlug/baseline-confirmations'
+      fullPath: '/organizations/$organizationSlug/baseline-confirmations'
+      preLoaderRoute: typeof AuthenticatedOrganizationsOrganizationSlugBaselineConfirmationsRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/organizations/$organizationSlug/mentoring': {
@@ -476,6 +498,7 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedRouteChildren {
   AuthenticatedOrganizationsOrganizationSlugAssessorCapabilitiesRoute: typeof AuthenticatedOrganizationsOrganizationSlugAssessorCapabilitiesRoute
+  AuthenticatedOrganizationsOrganizationSlugBaselineConfirmationsRoute: typeof AuthenticatedOrganizationsOrganizationSlugBaselineConfirmationsRoute
   AuthenticatedOrganizationsOrganizationSlugMentoringRoute: typeof AuthenticatedOrganizationsOrganizationSlugMentoringRoute
   AuthenticatedOrganizationsOrganizationSlugTagsRoute: typeof AuthenticatedOrganizationsOrganizationSlugTagsRoute
   AuthenticatedOrganizationsOrganizationSlugAssessmentHistoryAssessmentSlugRoute: typeof AuthenticatedOrganizationsOrganizationSlugAssessmentHistoryAssessmentSlugRoute
@@ -499,6 +522,8 @@ interface AuthenticatedRouteChildren {
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedOrganizationsOrganizationSlugAssessorCapabilitiesRoute:
     AuthenticatedOrganizationsOrganizationSlugAssessorCapabilitiesRoute,
+  AuthenticatedOrganizationsOrganizationSlugBaselineConfirmationsRoute:
+    AuthenticatedOrganizationsOrganizationSlugBaselineConfirmationsRoute,
   AuthenticatedOrganizationsOrganizationSlugMentoringRoute:
     AuthenticatedOrganizationsOrganizationSlugMentoringRoute,
   AuthenticatedOrganizationsOrganizationSlugTagsRoute:

@@ -16,6 +16,7 @@ internal sealed class PlanningDraftConfiguration
         b.Property(x => x.Kind).HasConversion<string>().HasMaxLength(32);
         b.Property(x => x.Status).HasMaxLength(32);
         b.Property(x => x.SkillSlug).HasMaxLength(100);
+        b.Property(x => x.ProfileSlug).HasMaxLength(100);
         b.Property(x => x.SourceKey).HasMaxLength(64);
         b.Property(x => x.Proposal).HasColumnType("jsonb");
         b.Property(x => x.SelectedRequirements).HasColumnType("jsonb");
@@ -25,6 +26,7 @@ internal sealed class PlanningDraftConfiguration
             x.OwnerId,
             x.RoadmapId,
             x.SkillSlug,
+            x.ProfileSlug,
             x.Kind,
             x.UpdatedAt,
         });

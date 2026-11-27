@@ -86,9 +86,13 @@ internal sealed partial class PerformanceReviews
 
         foreach (var current in await ListAsync(row.PersonId, cancellationToken))
         {
-            if (!row.Skills.Any(x => x.SkillSlug == current.SkillSlug))
+            if (
+                current.ReviewId is not { } sourceReviewId
+                || !row.Skills.Any(x => x.SkillSlug == current.SkillSlug)
+            )
                 continue;
-            var key = $"standing:{current.ReviewId:D}:{current.SkillSlug}";
+
+            var key = $"standing:{sourceReviewId:D}:{current.SkillSlug}";
             Add(
                 key,
                 new(
@@ -107,7 +111,7 @@ internal sealed partial class PerformanceReviews
                     current.LevelKey,
                     [],
                     key,
-                    current.ReviewId.ToString("D")
+                    sourceReviewId.ToString("D")
                 )
             );
         }

@@ -39,6 +39,7 @@ public sealed partial class GrowthDbContext(
     internal DbSet<TargetProfileRevisionRow> ProfileRevisions => Set<TargetProfileRevisionRow>();
 
     internal DbSet<HistoricalAssessment> HistoricalAssessments => Set<HistoricalAssessment>();
+    internal DbSet<HistoricalBaseline> HistoricalBaselines => Set<HistoricalBaseline>();
 
     internal DbSet<Roadmap> Roadmaps => Set<Roadmap>();
     internal DbSet<RoadmapObjective> RoadmapObjectives => Set<RoadmapObjective>();
@@ -74,6 +75,27 @@ public sealed partial class GrowthDbContext(
         modelBuilder.HasDefaultSchema("growth");
         modelBuilder
             .Entity<AssessorCapabilityProfile>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<AssessorCapabilitySkill>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<AssessorCapabilityTag>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<AssessorCapabilityEvidence>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,
@@ -243,6 +265,13 @@ public sealed partial class GrowthDbContext(
             );
         modelBuilder
             .Entity<RoadmapObjective>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<HistoricalBaseline>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,

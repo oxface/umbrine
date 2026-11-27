@@ -1,8 +1,8 @@
 # First-use scope: development, reviews and probation
 
 The framework, roadmap/mentoring/objective loop, assisted planning, native PPR and practical
-experience/XP are implemented. Independent historical starting-level confirmation and supporting
-release workflows remain below. Acceptance is deferred until a suitable real-life case is available,
+experience/XP are implemented, including independent historical starting-level confirmation.
+Supporting release workflows remain below. Acceptance is deferred until a suitable real-life case is available,
 such as the founder's own roadmap. Automated regression and bounded evaluations do not establish
 business acceptance. This page owns first-use scope and the DEV acceptance examples.
 
@@ -29,15 +29,20 @@ active-use periods/evidence, applies organization conversion policies, avoids sa
 credit and confirms selected experience through final PPR approval. Numeric thresholds remain
 separate from human rubric-point judgments. Project integration and technology profiles retain
 their own deferred scope.
-Independent confirmation of historical starting ratings remains a separate shortcut from the
-implemented full/partial PPR path. Joint cancellation of agreed objectives also remains pending.
+[Historical starting ratings](02-development.md#starting-from-previous-assessments) can receive
+independent confirmation in a separate workflow. [Joint cancellation](02-development.md#objective-cancellation)
+lets employees and assigned assessors close an agreed objective together.
 
-The wider first-use release additionally requires employee review requests, recurrence/reminder
-and notification delivery and the cross-module Employee inbox. [Advisory assessor capabilities](02-development.md#classification-and-assessment-capabilities) support review preparation.
+The wider first-use release additionally requires employee review requests, recurrence, reminders
+and notification delivery. [Advisory assessor capabilities](02-development.md#classification-and-assessment-capabilities)
+support review preparation. The [Employee Inbox](02-development.md#inbox-handoffs) includes
+authorized Growth actions, including objective cancellation requests.
 [Personnel probation](../personnel/03-probation-implementation.md) supports presets, employee
 participation, extensions, cancellation and a separate outcome informed by an ordinary Growth
-review. Founder and mentee acceptance is pending. Target-profile/tag authoring assistance remains undelivered;
-manual authoring is available. Framework spreadsheet imports remain outside v1.
+review. Founder and mentee acceptance is pending.
+[Job profile drafting](03-assistance-implementation.md#job-profile-drafts) and
+[skill tag suggestions](03-assistance-implementation.md#skill-tag-suggestions) support framework
+maintainers alongside manual authoring. Framework spreadsheet imports remain outside v1.
 
 The delivered development-to-review loop is available for real-life use without waiting for
 those remaining workflows. Its acceptance remains deferred until that use occurs. Desktop/mobile regression covers recorded-work preparation, bulk XP
@@ -49,17 +54,14 @@ broader v1 scope.
 
 ## Supporting interfaces still required
 
-- Employee personal work must aggregate Growth-owned current responsibilities and navigate to
-  permitted domain actions. Growth's My reviews exists; the cross-module inbox does not. An inbox
-  entry cannot authorize or complete business work.
+- Employee personal work must continue to aggregate current responsibilities and route people to
+  permitted domain actions. Growth owns the authority to complete its actions.
 - Notifications/reminders require durable in-app/email delivery, current-recipient checks,
   deduplication and stopping obsolete reminders. Invitation email and UI error messages do not
   provide this service; event/outbox contracts, preferences and timing still need design.
 - Evidence currently uses supplied text and unfetched HTTP/HTTPS references. File formats, limits,
   storage interfaces and source-specific retrieval require separate design.
-- Historical starting-rating confirmation needs independent scoped authority and cannot manufacture
-  native review approvals or point findings.
-- Joint cancellation initiation/confirmation, reopening accepted work and deliberate reuse against
+- Reopening accepted work and deliberate reuse against
   changed requirements remain design work. Technology profiles and project/time integration retain
   their separate scope.
 
@@ -115,9 +117,9 @@ The simplest proposed simulation uses two application users:
 | Mentee | Prepare development work and evidence, submit completion claims and self-assessment, contribute to probation and read permitted progress/results. |
 
 Combined responsibilities do not create automatic authority. Configure the current assignments and
-business permissions explicitly and retain attribution for each action. Formal level confirmation
-requires an independent approver; historical baseline confirmation remains undelivered. Additional
-assessors can be included in the configured review stages when needed.
+business permissions explicitly and retain attribution for each action. An independent approver
+confirms formal review levels. Assigned HR with a separate permission can confirm shared historical
+baselines. Additional assessors can be included in the configured review stages when needed.
 
 1. Establish the organization and participant memberships. Prepare Personnel records in parallel, link the intended users through the trusted flow, and assign business permissions and employee-specific HR responsibility.
 2. Prepare/publish the relevant framework, assign the mentor/objective approver, and configure probation dates, expectations, responsible people and its review preset. AI helps draft the supporting review setup; HR checks and adjusts the configuration, people and timing.

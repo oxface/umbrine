@@ -4,6 +4,12 @@ export default {
     baselineAssistant: 'Draft starting levels',
     planGaps: 'Plan objectives',
     skillAssistant: 'Draft with assistant',
+    skillTagsAssistant: 'Suggest tags',
+    skillTagsHelp:
+      'Review suggestions from your organization’s tag catalogue. Select the tags you want to add to this skill.',
+    skillTagsApplied: 'Selected tags added.',
+    suggestedTags: 'Suggested tags',
+    noSuggestedTags: 'No existing tags matched this skill.',
     selectBaseline: 'Use this starting level',
     selectObjective: 'Add this objective',
     selectAll: 'Select all skills for planning',
@@ -13,6 +19,8 @@ export default {
     applied: 'Draft changes saved.',
     selectionChanged:
       'Your selection changed. Send a request to generate a new draft for the selected skills.',
+    jobProfileHelp:
+      'Describe the role or paste its requirements. Review the proposed wording and published skill levels before applying them to the draft.',
     draftHelp:
       'Review the proposal before applying it. Starting levels remain provisional; objectives and rubric edits remain drafts.',
   },
@@ -57,6 +65,7 @@ export default {
   'skill.restored': 'Skill restored',
 
   myRoadmap: 'My roadmap',
+  baselineConfirmations: 'Baseline confirmations',
   assessmentHistory: 'Previous assessments',
   'skill.created': 'Skill draft created',
   'skill.draft-saved': 'Skill draft saved',

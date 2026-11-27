@@ -131,8 +131,9 @@ Each consolidated skill has an explicit current-standing decision:
 
 Point-only findings, omitted skills, deferrals, drafts and cancelled reviews do not clear earlier
 levels. A later approved confirmation can establish a new current level. Personnel's **Confirmed
-skills** tab reads these approved outcomes directly; it needs no second HR approval and exposes no
-private assessor dialogue.
+skills** tab shows the approved decision and its source. A native review’s explicit decision takes
+precedence over a [confirmed historical baseline](/growth/assessment-history#help-confirm-baseline)
+for the same skill.
 
 ## Cancel {#cancel}
 

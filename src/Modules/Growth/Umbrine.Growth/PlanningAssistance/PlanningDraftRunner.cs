@@ -31,6 +31,30 @@ internal sealed class PlanningDraftRunner(GrowthDraftRuntime runtime)
         () => new GrowthPlanningAssistanceUnavailableException()
     );
 
+    private static readonly GrowthDraftDefinition<
+        PlanningDraftInput,
+        PlanningDraftRequest,
+        PlanningDraftResponse,
+        PlanningDraftOutcome
+    > JobProfileDefinition = Definition with
+    {
+        Version = PlanningDraftWorkflow.JobProfileVersion,
+        HistoryScope = "growth-job-profile",
+        Build = PlanningDraftWorkflow.BuildJobProfile,
+    };
+
+    private static readonly GrowthDraftDefinition<
+        PlanningDraftInput,
+        PlanningDraftRequest,
+        PlanningDraftResponse,
+        PlanningDraftOutcome
+    > SkillTagsDefinition = Definition with
+    {
+        Version = PlanningDraftWorkflow.SkillTagsVersion,
+        HistoryScope = "growth-skill-tags",
+        Build = PlanningDraftWorkflow.BuildSkillTags,
+    };
+
     internal async Task RunAsync(
         PlanningDraftConversationRow row,
         PlanningDraftInput? input,
@@ -46,7 +70,13 @@ internal sealed class PlanningDraftRunner(GrowthDraftRuntime runtime)
             PlanningDraftDecision.Discard => GrowthDraftAction.Discard,
             _ => throw new InvalidOperationException("Unknown draft decision."),
         };
-        var review = await runtime.RunAsync(row, input, action, Definition, cancellationToken);
+        var definition = row.Kind switch
+        {
+            GrowthDraftKind.JobProfile => JobProfileDefinition,
+            GrowthDraftKind.SkillTags => SkillTagsDefinition,
+            _ => Definition,
+        };
+        var review = await runtime.RunAsync(row, input, action, definition, cancellationToken);
         if (review != null)
             row.Proposal = JsonSerializer.SerializeToDocument(review.Proposal);
     }

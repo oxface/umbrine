@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Umbrine.Growth.Contracts;
 
 namespace Umbrine.Growth.AssessorCapabilities;
@@ -16,16 +15,16 @@ internal sealed class AssessorCapabilityProfile
     public Guid OrganizationId { get; private set; }
     public Guid PersonId { get; private set; }
     public long Version { get; private set; }
-    public Guid[] SkillIds { get; private set; } = [];
-    public Guid[] TagIds { get; private set; } = [];
-    public JsonDocument? LinkedEvidence { get; private set; }
-
-    internal IReadOnlyList<AssessorEvidenceChoice> Evidence =>
-        LinkedEvidence?.Deserialize<AssessorEvidenceChoice[]>() ?? [];
+    private List<AssessorCapabilitySkill> skills = [];
+    private List<AssessorCapabilityTag> taggedAreas = [];
+    private List<AssessorCapabilityEvidence> evidence = [];
+    public IReadOnlyList<AssessorCapabilitySkill> Skills => skills.AsReadOnly();
+    public IReadOnlyList<AssessorCapabilityTag> TaggedAreas => taggedAreas.AsReadOnly();
+    public IReadOnlyList<AssessorCapabilityEvidence> Evidence => evidence.AsReadOnly();
 
     internal void Update(
         SaveAssessorCapabilities request,
-        IReadOnlyList<AssessorEvidenceChoice>? evidence
+        IReadOnlyList<AssessorEvidenceChoice>? linkedEvidence
     )
     {
         if (Version != request.ExpectedVersion)
@@ -33,11 +32,21 @@ internal sealed class AssessorCapabilityProfile
 
         ValidateSelections(request.SkillIds);
         ValidateSelections(request.TagIds);
-        SkillIds = request.SkillIds.Order().ToArray();
-        TagIds = request.TagIds.Order().ToArray();
-        if (evidence is not null)
-            LinkedEvidence =
-                evidence.Count == 0 ? null : JsonSerializer.SerializeToDocument(evidence);
+        skills = request
+            .SkillIds.Order()
+            .Select(id => AssessorCapabilitySkill.Create(this, id))
+            .ToList();
+        taggedAreas = request
+            .TagIds.Order()
+            .Select(id => AssessorCapabilityTag.Create(this, id))
+            .ToList();
+        if (linkedEvidence is not null)
+            evidence = linkedEvidence
+                .Select(
+                    (choice, position) => AssessorCapabilityEvidence.Create(this, choice, position)
+                )
+                .ToList();
+
         Version++;
     }
 

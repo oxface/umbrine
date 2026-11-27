@@ -60,10 +60,12 @@ internal static class RoadmapQueries
                 x.Content.Title,
                 x.State,
                 x.Content.DueOn,
-                db.ObjectiveReviews.Where(r => r.ObjectiveId == x.Id)
-                    .Select(r => (ObjectiveReviewStatus?)r.Status)
-                    .FirstOrDefault()
-                    ?? ObjectiveReviewStatus.Draft
+                x.PendingCancellationId != null
+                    ? ObjectiveReviewStatus.CancellationPending
+                    : db.ObjectiveReviews.Where(r => r.ObjectiveId == x.Id)
+                        .Select(r => (ObjectiveReviewStatus?)r.Status)
+                        .FirstOrDefault()
+                        ?? ObjectiveReviewStatus.Draft
             ))
             .ToArrayAsync(cancellationToken);
         return new(items, page.PageIndex, page.PageSize, total);

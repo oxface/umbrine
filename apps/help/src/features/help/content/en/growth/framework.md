@@ -17,6 +17,9 @@ Use flexible tags for dimensions such as hard/soft skills, technology and discip
 tag group names a dimension. Tags filter the catalogue; they do not grant assessment authority or
 change proficiency requirements.
 
+Use **Suggest tags** in the skill editor to review and add matching tags from your catalogue.
+See [Skill tag suggestions](/growth/assistance#help-skill-tags).
+
 Maintainers can edit or delete tags. Deleting a tag removes its current classification links while
 retaining the historical meaning of published requirements.
 
@@ -25,6 +28,11 @@ retaining the historical meaning of published requirements.
 A target profile selects skills and required levels for a role or seniority. Complete and publish
 the referenced skills before publishing a usable target profile. Draft profiles are not available
 as published roadmap targets.
+
+On a draft job profile, choose **Draft with assistant** to turn role notes into a proposed
+description and skill requirements. Check the proposed rubric revisions and levels, and resolve any
+questions where the notes could not be matched to the framework. **Apply** saves the draft. You can
+edit it before choosing **Publish**. See [Job profile assistance](/growth/assistance#help-job-profiles).
 
 If a source profile contains requirements without a usable rubric, keep the profile as a draft
 until those requirements are defined.

@@ -45,6 +45,7 @@ internal static class RoadmapProjections
             objective.CompletedAt,
             objective.CompletionDescription,
             objective.CancellationReason,
-            objective.RoadmapId
+            objective.RoadmapId,
+            objective.PendingCancellationId
         );
 }

@@ -32,7 +32,12 @@ internal sealed class PlanningDraftTranscript(GrowthDbContext db, PlanningDraftC
                     proposal,
                     row.Model,
                     row.Deployment,
-                    PlanningDraftAgent.PromptVersion
+                    row.Kind switch
+                    {
+                        GrowthDraftKind.JobProfile => JobProfileDraftAgent.PromptVersion,
+                        GrowthDraftKind.SkillTags => SkillTagDraftAgent.PromptVersion,
+                        _ => PlanningDraftAgent.PromptVersion,
+                    }
                 ),
                 JsonSerializerOptions.Web
             ),

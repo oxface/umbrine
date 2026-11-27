@@ -4436,6 +4436,86 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/organizations/{organizationSlug}/growth/me/assessment-history/{assessmentSlug}/baselines': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['ListMyHistoricalBaselines'];
+    put?: never;
+    post: operations['RequestHistoricalBaseline'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/growth/baseline-confirmations': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['ListAssignedHistoricalBaselines'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/growth/baseline-confirmations/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['GetAssignedHistoricalBaseline'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/growth/baseline-confirmations/{id}/rubrics': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['ListHistoricalBaselineRubrics'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/growth/baseline-confirmations/{id}/confirm': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['ConfirmHistoricalBaseline'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/organizations/{organizationSlug}/growth/mentoring': {
     parameters: {
       query?: never;
@@ -4788,6 +4868,38 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/organizations/{organizationSlug}/growth/me/roadmap/objectives/{objectiveSlug}/review/cancellation': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['RequestGrowthObjectiveCancellation'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/growth/me/roadmap/objectives/{objectiveSlug}/review/cancellation/withdraw': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['WithdrawGrowthObjectiveCancellation'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/organizations/{organizationSlug}/growth/me/roadmap/objectives/{objectiveSlug}/review/claim-draft': {
     parameters: {
       query?: never;
@@ -4894,6 +5006,22 @@ export interface paths {
     get?: never;
     put?: never;
     post: operations['DecideGrowthObjectiveAgreement'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/growth/objective-reviews/{objectiveSlug}/cancellation-decision': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['DecideGrowthObjectiveCancellation'];
     delete?: never;
     options?: never;
     head?: never;
@@ -8603,6 +8731,14 @@ export interface components {
       xp: number | string;
       sources: components['schemas']['ExperienceSnapshot'][];
     };
+    ConfirmHistoricalBaseline: {
+      skillSlug: string;
+      /** Format: int32 */
+      revision: number | string;
+      levelKey: string;
+      /** Format: int64 */
+      expectedVersion: number | string;
+    };
     ConsiderationDetail: {
       slug: string;
       /** Format: int64 */
@@ -8872,6 +9008,16 @@ export interface components {
       /** Format: int64 */
       expectedAssignmentVersion: number | string;
     };
+    DecideObjectiveCancellation: {
+      /** Format: uuid */
+      requestId: string;
+      isConfirmed: boolean;
+      explanation: string;
+      /** Format: int64 */
+      expectedVersion: number | string;
+      /** Format: int64 */
+      expectedAssignmentVersion: number | string;
+    };
     DecideObjectiveClaim: {
       /** Format: uuid */
       submissionId: string;
@@ -8980,7 +9126,8 @@ export interface components {
       | 'RespondToLeaveCoverage'
       | 'CompleteOnboardingActivity'
       | 'CompleteOffboardingActivity'
-      | 'AnswerExpertRequest';
+      | 'AnswerExpertRequest'
+      | 'ReviewObjectiveCancellation';
     EmployeeInboxItem: {
       /** Format: uuid */
       id: string;
@@ -9338,6 +9485,7 @@ export interface components {
       roadmap: null | components['schemas']['RoadmapDetail'];
       skill: null | components['schemas']['SkillDetail'];
       objectives: components['schemas']['RoadmapObjectiveDetail'][];
+      profile?: null | components['schemas']['TargetProfileDetail'];
     };
     GrowthDraftConversation: {
       /** Format: uuid */
@@ -9352,7 +9500,7 @@ export interface components {
       messages: components['schemas']['GrowthDraftMessage'][];
     };
     /** @enum {unknown} */
-    GrowthDraftKind: 'Baseline' | 'Objectives' | 'Skill';
+    GrowthDraftKind: 'Baseline' | 'Objectives' | 'Skill' | 'JobProfile' | 'SkillTags';
     GrowthDraftMessage: {
       /** Format: uuid */
       id: string;
@@ -9367,6 +9515,7 @@ export interface components {
       /** Format: uuid */
       roadmapId: null | string;
       skillSlug: null | string;
+      profileSlug?: null | string;
     };
     GrowthHistoryEntry: {
       /** Format: uuid */
@@ -9384,6 +9533,8 @@ export interface components {
       objectives: components['schemas']['RoadmapObjectiveDraft'][];
       skill: null | components['schemas']['SkillDraft'];
       questions: string[];
+      profile?: null | components['schemas']['TargetProfileDraft'];
+      tags?: null | components['schemas']['SuggestedSkillTag'][];
     };
     GrowthVersion: {
       /** Format: int64 */
@@ -9617,6 +9768,75 @@ export interface components {
       asOf: null | string;
       state: components['schemas']['HistoricalAssessmentState'];
       sourceSha256: string;
+    };
+    HistoricalBaselineEvidence: {
+      /** Format: date */
+      assessedOn: string;
+      sourceName: string;
+      sourceReference: string;
+      skillName: string;
+      assessedLevel: string;
+      sourceLocation: string;
+      rubricReference: string;
+      narrative: string;
+      previousFindings: string;
+      newEvidence: string;
+      remainingGaps: string;
+    };
+    HistoricalBaselineMapping: {
+      skillSlug: string;
+      skillName: string;
+      /** Format: int32 */
+      revision: number | string;
+      levelKey: string;
+      levelLabel: string;
+      confirmedBy: string;
+      /** Format: date-time */
+      confirmedAt: string;
+    };
+    HistoricalBaselineReview: {
+      /** Format: uuid */
+      id: string;
+      /** Format: int64 */
+      version: number | string;
+      personName: string;
+      evidence: components['schemas']['HistoricalBaselineEvidence'];
+      status: components['schemas']['HistoricalBaselineStatus'];
+      mapping: null | components['schemas']['HistoricalBaselineMapping'];
+    };
+    HistoricalBaselineReviewItem: {
+      /** Format: uuid */
+      id: string;
+      /** Format: int64 */
+      version: number | string;
+      personName: string;
+      sourceName: string;
+      /** Format: date */
+      assessedOn: string;
+      sourceSkillName: string;
+      sourceRating: string;
+      status: components['schemas']['HistoricalBaselineStatus'];
+    };
+    HistoricalBaselineRubric: {
+      skillSlug: string;
+      skillName: string;
+      /** Format: int32 */
+      revision: number | string;
+      levels: components['schemas']['HistoricalBaselineRubricLevel'][];
+    };
+    HistoricalBaselineRubricLevel: {
+      key: string;
+      label: string;
+      description: string;
+    };
+    /** @enum {unknown} */
+    HistoricalBaselineStatus: 'Pending' | 'Confirmed' | 'SourceChanged';
+    HistoricalBaselineSummary: {
+      /** Format: uuid */
+      id: string;
+      sourceSkillKey: string;
+      status: components['schemas']['HistoricalBaselineStatus'];
+      mapping: null | components['schemas']['HistoricalBaselineMapping'];
     };
     HistoricalConclusion: {
       key: string;
@@ -10428,6 +10648,25 @@ export interface components {
       available: boolean;
       canGenerate: boolean;
     };
+    ObjectiveCancellationDecision: {
+      /** Format: uuid */
+      requestId: string;
+      outcome: components['schemas']['ObjectiveCancellationOutcome'];
+      explanation: string;
+      decidedBy: components['schemas']['ObjectiveReviewActor'];
+      /** Format: date-time */
+      decidedAt: string;
+    };
+    /** @enum {unknown} */
+    ObjectiveCancellationOutcome: 'Confirmed' | 'Declined' | 'Withdrawn';
+    ObjectiveCancellationRequest: {
+      /** Format: uuid */
+      id: string;
+      reason: string;
+      requestedBy: components['schemas']['ObjectiveReviewActor'];
+      /** Format: date-time */
+      requestedAt: string;
+    };
     ObjectiveClaimDecision: {
       /** Format: uuid */
       id: string;
@@ -10534,6 +10773,9 @@ export interface components {
       decisions: components['schemas']['ObjectiveClaimDecision'][];
       isRoadmapClosed: boolean;
       canDecide: boolean;
+      canRequestCancellation: boolean;
+      cancellationRequests: components['schemas']['ObjectiveCancellationRequest'][];
+      cancellationDecisions: components['schemas']['ObjectiveCancellationDecision'][];
     };
     /**
      * @default Draft
@@ -10546,7 +10788,9 @@ export interface components {
       | 'Agreed'
       | 'ClaimPending'
       | 'ClaimReturned'
-      | 'Accepted';
+      | 'Accepted'
+      | 'Cancelled'
+      | 'CancellationPending';
     ObjectiveReviewSummary: {
       personSlug: string;
       displayName: string;
@@ -11121,6 +11365,24 @@ export interface components {
       /** Format: int32 */
       totalCount: number | string;
     };
+    PagedResultOfHistoricalBaselineReviewItem: {
+      items: components['schemas']['HistoricalBaselineReviewItem'][];
+      /** Format: int32 */
+      pageIndex: number | string;
+      /** Format: int32 */
+      pageSize: number | string;
+      /** Format: int32 */
+      totalCount: number | string;
+    };
+    PagedResultOfHistoricalBaselineRubric: {
+      items: components['schemas']['HistoricalBaselineRubric'][];
+      /** Format: int32 */
+      pageIndex: number | string;
+      /** Format: int32 */
+      pageSize: number | string;
+      /** Format: int32 */
+      totalCount: number | string;
+    };
     PagedResultOfInterviewContentCriterionSummary: {
       items: components['schemas']['InterviewContentCriterionSummary'][];
       /** Format: int32 */
@@ -11567,6 +11829,13 @@ export interface components {
       periods: components['schemas']['PersonEmploymentPeriod'][];
       canRecordEnd: boolean;
     };
+    PersonHistoricalSkillBaseline: {
+      sourceName: string;
+      /** Format: date */
+      assessedOn: string;
+      originalRating: string;
+      confirmedBy: string;
+    };
     PersonHistoryDetails:
       | components['schemas']['PersonHistoryDetailsPersonCreatedV1']
       | components['schemas']['PersonHistoryDetailsPersonDraftSavedV1']
@@ -11779,7 +12048,8 @@ export interface components {
       /** Format: date-time */
       confirmedAt: string;
       /** Format: uuid */
-      reviewId: string;
+      reviewId: null | string;
+      historicalBaseline?: null | components['schemas']['PersonHistoricalSkillBaseline'];
     };
     PersonSummary: {
       /** Format: uuid */
@@ -12539,6 +12809,11 @@ export interface components {
       hours: number | string;
       description?: null | string;
     };
+    RequestHistoricalBaseline: {
+      skillKey: string;
+      /** Format: int64 */
+      expectedSourceVersion: number | string;
+    };
     RequestLeave: {
       period: components['schemas']['AbsencePeriod'];
       isPaid: boolean;
@@ -12548,6 +12823,13 @@ export interface components {
       description?: null | string;
     };
     RequestObjectiveAgreement: {
+      /** Format: int64 */
+      expectedVersion: number | string;
+      /** Format: int64 */
+      expectedObjectiveVersion: number | string;
+    };
+    RequestObjectiveCancellation: {
+      reason: string;
       /** Format: int64 */
       expectedVersion: number | string;
       /** Format: int64 */
@@ -12993,6 +13275,8 @@ export interface components {
       cancellationReason: string;
       /** Format: uuid */
       roadmapId: string;
+      /** Format: uuid */
+      pendingCancellationId?: null | string;
     };
     RoadmapObjectiveDraft: {
       title: string;
@@ -13515,6 +13799,13 @@ export interface components {
       /** Format: int64 */
       expectedVersion: number | string;
     };
+    SuggestedSkillTag: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      group: string;
+      reason: string;
+    };
     SuspendMembership: {
       /** Format: int64 */
       expectedVersion: number | string;
@@ -13773,6 +14064,12 @@ export interface components {
       /** @default false */
       followingWeek: boolean;
       rollover?: components['schemas']['ReportingDeadlineRollover'];
+    };
+    WithdrawObjectiveCancellation: {
+      /** Format: uuid */
+      requestId: string;
+      /** Format: int64 */
+      expectedVersion: number | string;
     };
     WorkEntryAction: number;
     WorkEntryStatus: number;
@@ -37916,6 +38213,419 @@ export interface operations {
       };
     };
   };
+  ListMyHistoricalBaselines: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        assessmentSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HistoricalBaselineSummary'][];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  RequestHistoricalBaseline: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        assessmentSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RequestHistoricalBaseline'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HistoricalBaselineSummary'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ListAssignedHistoricalBaselines: {
+    parameters: {
+      query?: {
+        pageIndex?: number | string;
+        pageSize?: number | string;
+      };
+      header?: never;
+      path: {
+        organizationSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PagedResultOfHistoricalBaselineReviewItem'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  GetAssignedHistoricalBaseline: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HistoricalBaselineReview'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ListHistoricalBaselineRubrics: {
+    parameters: {
+      query?: {
+        pageIndex?: number | string;
+        pageSize?: number | string;
+        search?: string;
+      };
+      header?: never;
+      path: {
+        organizationSlug: string;
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PagedResultOfHistoricalBaselineRubric'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ConfirmHistoricalBaseline: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ConfirmHistoricalBaseline'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HistoricalBaselineReview'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
   ListGrowthMentoring: {
     parameters: {
       query?: {
@@ -39264,6 +39974,132 @@ export interface operations {
       };
     };
   };
+  RequestGrowthObjectiveCancellation: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        objectiveSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RequestObjectiveCancellation'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ObjectiveReviewDetail'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  WithdrawGrowthObjectiveCancellation: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        objectiveSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['WithdrawObjectiveCancellation'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ObjectiveReviewDetail'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
   SaveMyGrowthObjectiveClaimDraft: {
     parameters: {
       query?: never;
@@ -39647,6 +40483,69 @@ export interface operations {
     requestBody: {
       content: {
         'application/json': components['schemas']['DecideObjectiveAgreement'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ObjectiveReviewDetail'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  DecideGrowthObjectiveCancellation: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        objectiveSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['DecideObjectiveCancellation'];
       };
     };
     responses: {
@@ -43986,6 +44885,7 @@ export interface operations {
         kind: components['schemas']['GrowthDraftKind'];
         roadmapId?: string;
         skillSlug?: string;
+        profileSlug?: string;
       };
       header?: never;
       path: {
@@ -44048,6 +44948,7 @@ export interface operations {
         kind: components['schemas']['GrowthDraftKind'];
         roadmapId?: string;
         skillSlug?: string;
+        profileSlug?: string;
       };
       header?: never;
       path: {

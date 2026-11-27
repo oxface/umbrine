@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Umbrine.Growth.Contracts;
 using Umbrine.Growth.ObjectiveAssistance;
 
@@ -24,10 +25,14 @@ public sealed record PlanningDraftInput(
     IReadOnlyList<ObjectiveCoverageRequirement> SelectedRequirements,
     IReadOnlyList<PlanningObjective> ExistingObjectives,
     IReadOnlyList<ConfirmedSkillLevel> Standing,
-    IReadOnlyList<HistoricalAssessmentDetail> AssessmentHistory
+    IReadOnlyList<HistoricalAssessmentDetail> AssessmentHistory,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        JobProfileDraftContext? Profile = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        IReadOnlyList<SkillTag>? AvailableTags = null
 )
 {
-    internal long TargetVersion => Roadmap?.Version ?? Skill!.Version;
+    internal long TargetVersion => Roadmap?.Version ?? Skill?.Version ?? Profile!.Version;
 
     internal string SourceKey() =>
         Convert.ToHexStringLower(
@@ -36,6 +41,11 @@ public sealed record PlanningDraftInput(
                     this with
                     {
                         Instruction = "",
+                        Today = Target.Kind
+                            is GrowthDraftKind.JobProfile
+                                or GrowthDraftKind.SkillTags
+                            ? default
+                            : Today,
                     },
                     JsonSerializerOptions.Web
                 )

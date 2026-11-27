@@ -2,7 +2,7 @@ using Umbrine.Growth.Contracts;
 
 namespace Umbrine.Growth.Roadmaps;
 
-/// <summary>Copies latest approved standing into a new plan after the owner has been admitted.</summary>
+/// <summary>Copies current approved performance review standing into a new plan after the owner has been admitted.</summary>
 /// <remarks>Reads the existing projection, including withdrawals. Does not recalculate levels, mutate a prior plan,
 /// or turn copied planning inputs into fresh assessment findings.</remarks>
 internal sealed class RoadmapStartingLevels(IConfirmedSkillLevels standing)
@@ -12,7 +12,7 @@ internal sealed class RoadmapStartingLevels(IConfirmedSkillLevels standing)
         CancellationToken cancellationToken
     ) =>
         (await standing.ListAsync(personId, cancellationToken))
-            .Where(x => !x.IsWithdrawn && x.LevelKey != null)
+            .Where(x => x.ReviewId != null && !x.IsWithdrawn && x.LevelKey != null)
             .Select(x => new RoadmapBaseline(
                 x.SkillSlug,
                 x.Revision,

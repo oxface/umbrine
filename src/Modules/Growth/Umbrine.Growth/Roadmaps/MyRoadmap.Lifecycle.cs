@@ -49,7 +49,8 @@ internal sealed partial class MyRoadmap
                 where
                     objective.RoadmapId == roadmapId
                     && (
-                        review.Status == ObjectiveReviewStatus.AgreementPending
+                        objective.PendingCancellationId != null
+                        || review.Status == ObjectiveReviewStatus.AgreementPending
                         || review.Status == ObjectiveReviewStatus.ClaimPending
                     )
                 select review

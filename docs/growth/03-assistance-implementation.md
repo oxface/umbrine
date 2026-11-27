@@ -67,6 +67,27 @@ review reference. It never copies a preceding plan's provisional ratings, revive
 invents point findings. Later approvals do not rewrite existing plans. Ordinary saves retain approved
 provenance only for an unchanged retained rating or an exact current approved snapshot.
 
+## Job profile drafts
+
+A framework maintainer can ask for a proposal against the current editable job profile. The native
+reviewed-draft graph uses only the profile draft and the organization's current published skill
+catalogue with exact rubric revisions and level keys. An exact requirement already pinned in the
+draft can be retained. Questions identify notes the assistant could not confidently map.
+
+Proposal generation and refinement remain private. Apply rechecks the profile version, captured
+catalogue and exact admissible requirements. It saves through the ordinary profile draft operation
+and leaves publication as a separate decision. The job profile graph has its own agent and workflow
+identity.
+
+## Skill tag suggestions
+
+The native reviewed-draft workflow takes the current saved skill definition and unassigned tag
+identities, names, groups and versions from the same organization. Raw source text is omitted.
+The author can refine suggestions in a private conversation. The server resolves labels from the
+catalogue and checks the skill and source versions again before applying selected additions through
+the ordinary audited classification write. Applying preserves existing tags, skill wording and
+publication status. Manual classification remains available.
+
 ## Objective drafting and claim coverage
 
 `IMyObjectiveAssistance`, `IAssignedObjectiveAssistance` and `ISharedObjectiveAssistance` enforce their

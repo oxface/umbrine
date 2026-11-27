@@ -38,6 +38,7 @@ export function usePlanningAssistant({
     target.kind,
     target.roadmapId,
     target.skillSlug,
+    target.profileSlug,
   ];
   const latestKey = [...key, 'latest', version];
   const assistanceStatusQuery = useQuery({

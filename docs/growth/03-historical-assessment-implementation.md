@@ -32,7 +32,7 @@ names for retained participants, skills and conclusion sections. Recorded conten
 Correcting it requires an explicit reason and opens a draft; earlier snapshots remain in retained
 history. This is a transcription correction, not a formal review return or reassessment.
 
-The record separates Overview, Skills, Conclusions and History into addressable tabs. Skill
+Overview, Skills, Conclusions, Baseline confirmation and History each have an addressable tab. Skill
 results use the shared collection/detail workspace; the selected source row also has URL state.
 Its result, evidence, attributed contributions, scoped experience and optional source references
 have local sections. The table retains the reported required/assessed ratings and comparison;
@@ -74,4 +74,22 @@ Identical shared rubrics can be reused across disciplines; differing source rubr
 variants. Target profiles retain all original requirements in source text and remain drafts while
 language/binary rubrics or other required definitions are missing. Partial role matrices remain
 clearly labelled drafts. Historical results remain external source records without invented current
-rubric equivalence, participant accounts or independent confirmation.
+rubric equivalence or participant accounts. Recording alone establishes no independent confirmation.
+
+## Independent baseline confirmation
+
+From a dated, recorded assessment, an employee with private history access shares one source skill.
+Growth snapshots the source name and reference, date, original labels and selected skill narrative.
+The source text, other skill rows, conclusions, notes and experience claims remain private. Use the
+recorded source's optimistic version when sharing. A source correction invalidates outstanding
+shares. Previously confirmed shares preserve their snapshot.
+
+The reviewer must have active organization membership, be the employee's currently assigned HR
+reviewer and hold `growth.review.confirm-historical-baseline`. A reviewer cannot be the subject or
+the requester. Growth audits the request and confirmation. Confirmation pins a published rubric
+revision and supported full level. It does not infer point findings or credit experience.
+
+Personnel reads the recognized level and minimal historical provenance through
+`IConfirmedSkillLevels`. Explicit native review confirmations and withdrawals take precedence.
+Among historical decisions for the same skill, the latest original assessment date takes precedence,
+then confirmation time and request ID.
