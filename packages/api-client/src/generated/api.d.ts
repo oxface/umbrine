@@ -6900,6 +6900,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/organizations/{organizationSlug}/employee/notifications/probation/read': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations['ReadMyProbationNotification'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/organizations/{organizationSlug}/employee/notifications/growth': {
     parameters: {
       query?: never;
@@ -9973,8 +9989,9 @@ export interface components {
       preparation?: null | components['schemas']['ReviewPreparationInboxSummary'];
     };
     EmployeeNotification: {
-      growth: null | components['schemas']['GrowthNotification'];
-      leave: null | components['schemas']['LeaveNotification'];
+      growth?: null | components['schemas']['GrowthNotification'];
+      leave?: null | components['schemas']['LeaveNotification'];
+      probation?: null | components['schemas']['ProbationNotification'];
     };
     EndPersonAffiliation: {
       /** Format: date */
@@ -13279,6 +13296,26 @@ export interface components {
       userId: string;
       name: string;
     };
+    ProbationNotification: {
+      key: components['schemas']['ProbationNotificationKey'];
+      personName: string;
+      /** Format: date */
+      endOn: null | string;
+      /** Format: date-time */
+      activityAt: null | string;
+      /** @default false */
+      isRead: boolean;
+    };
+    ProbationNotificationKey: {
+      kind: components['schemas']['ProbationNotificationKind'];
+      /** Format: uuid */
+      caseId: string;
+      /** Format: int64 */
+      occurrence: number | string;
+    };
+    /** @enum {unknown} */
+    ProbationNotificationKind:
+      'EndApproaching' | 'DecisionReady' | 'Extended' | 'Cancelled' | 'DecisionRecorded';
     /** @enum {unknown} */
     ProbationOutcome: 'Successful' | 'Unsuccessful' | null;
     ProbationPlan: {
@@ -50648,6 +50685,66 @@ export interface operations {
       };
       /** @description Forbidden */
       403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ReadMyProbationNotification: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ProbationNotificationKey'];
+      };
+    };
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
         headers: {
           [name: string]: unknown;
         };

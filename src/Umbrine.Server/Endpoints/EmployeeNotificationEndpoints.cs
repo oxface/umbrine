@@ -19,12 +19,14 @@ internal static class EmployeeNotificationEndpoints
                     int? pageSize,
                     IMyGrowthNotifications growth,
                     IMyLeaveNotifications leave,
+                    IMyProbationNotifications probation,
                     CancellationToken cancellationToken
                 ) =>
                     EmployeeNotifications.ListAsync(
                         new PageRequest(pageIndex ?? 0, pageSize ?? 25),
                         growth,
                         leave,
+                        probation,
                         cancellationToken
                     )
             )
@@ -32,6 +34,23 @@ internal static class EmployeeNotificationEndpoints
 
         MapGrowth(notifications.MapGroup("/growth"));
         MapLeave(notifications.MapGroup("/leave"));
+        notifications
+            .MapPut(
+                "/probation/read",
+                async (
+                    string organizationSlug,
+                    ProbationNotificationKey request,
+                    IMyProbationNotifications service,
+                    CancellationToken cancellationToken
+                ) =>
+                {
+                    await service.MarkReadAsync(request, cancellationToken);
+                    return TypedResults.NoContent();
+                }
+            )
+            .AddEndpointFilter<ValidateAntiforgery>()
+            .ProducesProblem(404)
+            .WithName("ReadMyProbationNotification");
     }
 
     private static void MapGrowth(RouteGroupBuilder notifications)

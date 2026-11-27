@@ -168,7 +168,7 @@ internal sealed partial class Probations
         if (row.State != ProbationState.Active)
             throw new PersonnelConflictException();
 
-        var (reviewId, state) = await FindSupportingReviewAsync(row, cancellationToken);
+        var (reviewId, state, _) = await FindSupportingReviewAsync(row, cancellationToken);
         if (state is null or PerformanceReviewState.Cancelled)
         {
             if (row.Version != request.ExpectedVersion)
@@ -268,7 +268,7 @@ internal sealed partial class Probations
         ChangeCaseAsync(
             id,
             request.ExpectedVersion,
-            "probation.extended",
+            ExtendedAction,
             (row, subject, actor) =>
             {
                 EnsureAssignedHr(actor, subject, ProbationPermissions.Extend);
@@ -304,7 +304,7 @@ internal sealed partial class Probations
         ChangeCaseAsync(
             id,
             request.ExpectedVersion,
-            "probation.cancelled",
+            CancelledAction,
             (row, subject, actor) =>
             {
                 EnsureAssignedHr(actor, subject, ProbationPermissions.Cancel);
@@ -327,7 +327,7 @@ internal sealed partial class Probations
         ChangeCaseAsync(
             id,
             request.ExpectedVersion,
-            "probation.decided",
+            DecidedAction,
             async (row, subject, actor) =>
             {
                 EnsureAssignedHr(actor, subject, ProbationPermissions.Decide);
@@ -369,7 +369,16 @@ internal sealed partial class Probations
 
         var history = await changeAsync(row, subject, actor);
         row.Version++;
-        StageAudit("probation-case", row.Id, action, history with { Version = row.Version });
+        StageAudit(
+            "probation-case",
+            row.Id,
+            action,
+            history with
+            {
+                Version = row.Version,
+                NotifyEmployee = action is ExtendedAction or CancelledAction or DecidedAction,
+            }
+        );
         await SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return await GetDetailAsync(row, subject, actor, cancellationToken);

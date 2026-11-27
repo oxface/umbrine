@@ -6,6 +6,7 @@ using Umbrine.Personnel.Absence;
 using Umbrine.Personnel.Affiliations;
 using Umbrine.Personnel.Checklists;
 using Umbrine.Personnel.Checklists.Drafting;
+using Umbrine.Personnel.Notifications;
 using Umbrine.Personnel.ReportingLines;
 using Umbrine.Personnel.Technology;
 
@@ -22,8 +23,8 @@ public sealed class PersonnelDbContext(
         Set<TechnologyExperienceEntry>();
     internal DbSet<PersonRow> People => Set<PersonRow>();
     internal DbSet<AbsenceRecord> Absences => Set<AbsenceRecord>();
-    internal DbSet<LeaveNotificationReceipt> LeaveNotificationReceipts =>
-        Set<LeaveNotificationReceipt>();
+    internal DbSet<WorkflowNotificationReceipt> WorkflowNotificationReceipts =>
+        Set<WorkflowNotificationReceipt>();
     internal DbSet<PersonRoleAssignmentRow> RoleAssignments => Set<PersonRoleAssignmentRow>();
     internal DbSet<PersonAffiliationTimeline> AffiliationTimelines =>
         Set<PersonAffiliationTimeline>();
@@ -130,9 +131,9 @@ public sealed class PersonnelDbContext(
                 () => RequiredOrganization,
                 "OrganizationScope"
             );
-        modelBuilder.ApplyConfiguration(new LeaveNotificationReceiptConfiguration());
+        modelBuilder.ApplyConfiguration(new WorkflowNotificationReceiptConfiguration());
         modelBuilder
-            .Entity<LeaveNotificationReceipt>()
+            .Entity<WorkflowNotificationReceipt>()
             .HasTenantOwnership(
                 row => row.OrganizationId,
                 () => RequiredOrganization,

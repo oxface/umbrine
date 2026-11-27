@@ -20,8 +20,9 @@ Use Umbrine-managed delivery from an Umbrine-owned domain, clearly identifying U
 
 Growth and Personnel notification email runs in the customer server and rechecks the schedule,
 assignment or published decision under the recipient's organization and permissions. Enable it with
-`ReviewReminderEmail:Enabled`. Set `ReviewReminderEmail:GrowthOrigin` and
-`ReviewReminderEmail:EmployeeOrigin` to the public HTTPS portal origins. Configure the managed relay
+`ReviewReminderEmail:Enabled`. Set `ReviewReminderEmail:GrowthOrigin`,
+`ReviewReminderEmail:EmployeeOrigin` and `ReviewReminderEmail:PersonnelOrigin` to the public HTTPS
+portal origins. Configure the managed relay
 with the same `Email:SmtpHost`, `Email:SmtpPort`, `Email:RequireStartTls`, `Email:FromAddress`
 and optional credential settings as the invitation worker. The default scan interval is five minutes. The local and E2E AppHosts supply Mailpit
 automatically. Accounts pick up their verified address at their next OpenID Connect sign-in.
@@ -36,12 +37,17 @@ database lease coordinates server replicas and SMTP failures become eligible for
 An attempt whose SMTP acceptance precedes a lost database acknowledgement may be repeated using
 the same message ID. Messages omit review findings and link to the portal that owns the work.
 
-Personnel stores planned leave delivery receipts in its own schema. Pending requests are derived
+Personnel stores read and delivery receipts for planned leave and probation in its own schema.
+The shared receipt table preserves existing leave read and email state during upgrade. Pending requests are derived
 from current eligible assignments. Every coverage replacement advances the coverage assignment,
 while approval notices stay tied to the request. Decision notices use the recorded outcome
 version, so enabling the slice does not email historical outcomes. Cancellation clears the
 requester's earlier notice. Messages link to the Employee portal without leave descriptions
 or decision notes.
+
+Probation reminder occurrences use the target end date. Decision readiness follows the live
+supporting review status. Employee milestone notices use transactionally recorded Personnel
+case history. Emails link to the Personnel portal and leave reasons, notes and outcomes on the case.
 
 **Web findings, reviewed 15 October 2026:**
 

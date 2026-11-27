@@ -19,7 +19,8 @@ internal sealed partial class Probations(
     IPersonnelResponsibilities responsibilities,
     IJobProfileDirectory profiles,
     ISupportingPerformanceReviews supportingReviews,
-    TimeProvider clock
+    TimeProvider clock,
+    IOrganizationAccess organizations
 ) : IProbations
 {
     private sealed record Actor(Guid Id, string Name, IReadOnlyCollection<string> Grants)
@@ -58,7 +59,8 @@ internal sealed partial class Probations(
         ProbationCaseSetup? Setup = null,
         ProbationPreset? AppliedPreset = null,
         Guid? ReviewId = null,
-        Guid? ReplacedReviewId = null
+        Guid? ReplacedReviewId = null,
+        bool NotifyEmployee = false
     );
 
     private IQueryable<PersonRow> RecordedPeople =>
@@ -112,7 +114,7 @@ internal sealed partial class Probations(
         var active = row.State == ProbationState.Active;
         var setup = row.ReadSetup();
         var review = setup.Plan.Review;
-        var (reviewId, reviewState) = await FindSupportingReviewAsync(row, cancellationToken);
+        var (reviewId, reviewState, _) = await FindSupportingReviewAsync(row, cancellationToken);
         var canEditSetup = active && actor.Has(ProbationPermissions.Prepare);
         var canEditReview = canEditSetup && reviewState is null or PerformanceReviewState.Cancelled;
         var mentor = setup.MentorUserId is { } mentorId
@@ -203,30 +205,31 @@ internal sealed partial class Probations(
         CancellationToken cancellationToken
     ) => (await FindSupportingReviewAsync(row, cancellationToken)).State;
 
-    private async Task<(Guid Id, PerformanceReviewState? State)> FindSupportingReviewAsync(
-        ProbationCaseRow row,
-        CancellationToken cancellationToken
-    )
+    private async Task<(
+        Guid Id,
+        PerformanceReviewState? State,
+        DateTimeOffset? ClosedAt
+    )> FindSupportingReviewAsync(ProbationCaseRow row, CancellationToken cancellationToken)
     {
         var reviewId = row.SupportingReviewId ?? NextReviewId(row.Id);
-        var state = await supportingReviews.FindStateAsync(
+        var state = await supportingReviews.FindStatusAsync(
             reviewId,
             row.PersonId,
             cancellationToken
         );
-        if (state == PerformanceReviewState.Cancelled)
+        if (state?.State == PerformanceReviewState.Cancelled)
         {
             var replacementId = NextReviewId(reviewId);
-            var replacement = await supportingReviews.FindStateAsync(
+            var replacement = await supportingReviews.FindStatusAsync(
                 replacementId,
                 row.PersonId,
                 cancellationToken
             );
             if (replacement is not null)
-                return (replacementId, replacement);
+                return (replacementId, replacement.State, replacement.ClosedAt);
         }
 
-        return (reviewId, state);
+        return (reviewId, state?.State, state?.ClosedAt);
     }
 
     // A retry can locate the Growth draft if Growth commits before Personnel records the link.

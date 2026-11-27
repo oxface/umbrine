@@ -240,6 +240,16 @@ public sealed partial class GrowthPerformanceReviewTests
         Assert.Equal(ProbationState.Active, awaiting.Case.State);
         Assert.Null(awaiting.Case.Outcome);
         Assert.Equal(handoffs[0].Version, awaiting.Version);
+        var hrNotices = hr.GetRequiredService<IMyProbationNotifications>();
+        var employeeNotices = employee.GetRequiredService<IMyProbationNotifications>();
+        var readyNotice = Assert.Single(await hrNotices.ListCurrentAsync(Token));
+        Assert.Equal(ProbationNotificationKind.DecisionReady, readyNotice.Key.Kind);
+        Assert.Equal(item.Case.Id, readyNotice.Key.CaseId);
+        Assert.NotNull(readyNotice.ActivityAt);
+        Assert.Empty(await employeeNotices.ListCurrentAsync(Token));
+        await Assert.ThrowsAsync<ProbationNotFoundException>(() =>
+            employeeNotices.MarkReadAsync(readyNotice.Key, Token)
+        );
 
         var extended = await cases.ExtendAsync(
             item.Case.Id,
@@ -250,11 +260,17 @@ public sealed partial class GrowthPerformanceReviewTests
         var employeeExtension = await ownCases.GetAsync(item.Case.Id, Token);
         Assert.Equal(new(2026, 12, 31), employeeExtension.Case.EndOn);
         Assert.Equal("Additional practice", employeeExtension.History[^1].Note);
+        var extensionNotice = Assert.Single(await employeeNotices.ListCurrentAsync(Token));
+        Assert.Equal(ProbationNotificationKind.Extended, extensionNotice.Key.Kind);
+        Assert.Equal(extended.Case.EndOn, extensionNotice.EndOn);
+        Assert.Equal(readyNotice.Key, Assert.Single(await hrNotices.ListCurrentAsync(Token)).Key);
+
         Assert.Equal(review.Version, (await growth.GetAsync(review.Id, Token)).Version);
 
         // The outcome requires Personnel authority and assignment even if Growth was approved.
         var grants = hr.GetRequiredService<IBusinessPermissions>();
         await grants.ChangeAsync(s.Hr, new(ProbationPermissions.Decide, false, 1), Token);
+        Assert.Empty(await hrNotices.ListCurrentAsync(Token));
         await Assert.ThrowsAsync<AccessDeniedException>(() =>
             cases.DecideAsync(
                 item.Case.Id,
@@ -271,6 +287,12 @@ public sealed partial class GrowthPerformanceReviewTests
         );
         Assert.Equal(ProbationState.Completed, done.Case.State);
         Assert.False(done.AwaitingPersonnelDecision);
+        Assert.Empty(await hrNotices.ListCurrentAsync(Token));
+        var outcomeNotice = Assert.Single(
+            await employeeNotices.ListCurrentAsync(Token),
+            x => x.Key.Kind == ProbationNotificationKind.DecisionRecorded
+        );
+        Assert.Equal(item.Case.Id, outcomeNotice.Key.CaseId);
         Assert.Equal(
             ProbationOutcome.Successful,
             (await ownCases.GetAsync(item.Case.Id, Token)).Case.Outcome
@@ -378,6 +400,11 @@ public sealed partial class GrowthPerformanceReviewTests
         await using var employee = fixture.Services(s.Employee, s.Organization);
         var own = employee.GetRequiredService<IProbations>();
         Assert.False((await own.GetAsync(item.Case.Id, Token)).CanContribute);
+        var employeeNotices = employee.GetRequiredService<IMyProbationNotifications>();
+        Assert.Contains(
+            await employeeNotices.ListCurrentAsync(Token),
+            x => x.Key.Kind == ProbationNotificationKind.Cancelled
+        );
         await people.UnlinkAccountAsync(
             person.Slug,
             new("Account reassigned", person.Version),

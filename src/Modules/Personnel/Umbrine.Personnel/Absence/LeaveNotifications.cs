@@ -1,9 +1,8 @@
-using System.Security.Cryptography;
-using System.Text;
 using Gloaming.Auditing.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Umbrine.Contracts;
 using Umbrine.Personnel.Contracts;
+using Umbrine.Personnel.Notifications;
 using Umbrine.Personnel.Persistence;
 
 namespace Umbrine.Personnel.Absence;
@@ -11,7 +10,7 @@ namespace Umbrine.Personnel.Absence;
 internal sealed class LeaveNotifications(
     PersonnelAbsences absences,
     PersonnelDbContext db,
-    TimeProvider clock
+    WorkflowNotificationReceipts receipts
 ) : IMyLeaveNotifications, ILeaveNotificationEmailDelivery
 {
     public async Task<PagedResult<LeaveNotification>> ListAsync(
@@ -88,14 +87,8 @@ internal sealed class LeaveNotifications(
         CancellationToken cancellationToken
     )
     {
-        var receipts = await ReceiptsForAsync(userId, rows, cancellationToken);
-        return rows.Select(row =>
-                row with
-                {
-                    IsRead = receipts.GetValueOrDefault(row.Key)?.ReadAt != null,
-                }
-            )
-            .ToArray();
+        var read = await receipts.ReadKeysAsync(userId, rows.Select(ReceiptKey), cancellationToken);
+        return rows.Select(row => row with { IsRead = read.Contains(ReceiptKey(row)) }).ToArray();
     }
 
     public async Task MarkReadAsync(LeaveNotificationKey key, CancellationToken cancellationToken)
@@ -107,13 +100,7 @@ internal sealed class LeaveNotifications(
         if (!items.Any(item => item.Key == key))
             throw new AbsenceNotFoundException();
 
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        await LockAsync(userId, key, cancellationToken);
-        var receipt = await LoadReceiptAsync(userId, key, cancellationToken);
-        receipt.MarkRead(clock.GetUtcNow());
-        await db.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
-        db.Entry(receipt).State = EntityState.Detached;
+        await receipts.MarkReadAsync("leave", userId, ReceiptKey(key), cancellationToken);
     }
 
     public async Task DeliverAsync(
@@ -122,122 +109,32 @@ internal sealed class LeaveNotifications(
     )
     {
         var (userId, items) = await absences.CurrentNotificationsAsync(cancellationToken);
-        var receipts = await ReceiptsForAsync(userId, items, cancellationToken);
-        foreach (var item in items)
-        {
-            if (receipts.GetValueOrDefault(item.Key)?.EmailedAt != null)
-                continue;
-
-            var lease = await ClaimEmailAsync(userId, item.Key, cancellationToken);
-            if (lease is null)
-                continue;
-
-            var (_, current) = await absences.CurrentNotificationsAsync(
-                cancellationToken,
-                item.Key.AbsenceId
-            );
-            var notice = current.SingleOrDefault(row => row.Key == item.Key);
-            if (notice is null)
-                continue;
-
-            var messageId = Convert.ToHexStringLower(
-                SHA256.HashData(Encoding.UTF8.GetBytes(DeliveryKey(userId, item.Key)))
-            );
-            if (await send(messageId, notice, cancellationToken))
-                await CompleteEmailAsync(userId, item.Key, lease.Value, cancellationToken);
-        }
-    }
-
-    private async Task<Dictionary<LeaveNotificationKey, LeaveNotificationReceipt>> ReceiptsForAsync(
-        Guid userId,
-        IReadOnlyCollection<LeaveNotification> notices,
-        CancellationToken cancellationToken
-    )
-    {
-        if (notices.Count == 0)
-            return [];
-
-        var ids = notices.Select(notice => notice.Key.AbsenceId).Distinct().ToArray();
-        var rows = await db
-            .LeaveNotificationReceipts.AsNoTracking()
-            .Where(row => row.RecipientId == userId && ids.Contains(row.AbsenceId))
-            .ToArrayAsync(cancellationToken);
-        return rows.ToDictionary(row => row.Key);
-    }
-
-    private async Task<Guid?> ClaimEmailAsync(
-        Guid userId,
-        LeaveNotificationKey key,
-        CancellationToken cancellationToken
-    )
-    {
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        await LockAsync(userId, key, cancellationToken);
-        var receipt = await LoadReceiptAsync(userId, key, cancellationToken);
-        var lease = receipt.TryClaimEmail(clock.GetUtcNow());
-        if (lease is not null)
-        {
-            await db.SaveChangesAsync(cancellationToken);
-            await transaction.CommitAsync(cancellationToken);
-        }
-
-        db.Entry(receipt).State = EntityState.Detached;
-        return lease;
-    }
-
-    private Task<int> CompleteEmailAsync(
-        Guid userId,
-        LeaveNotificationKey key,
-        Guid leaseId,
-        CancellationToken cancellationToken
-    )
-    {
-        var sentAt = clock.GetUtcNow();
-        return ReceiptQuery(userId, key)
-            .Where(row => row.EmailLeaseId == leaseId)
-            .ExecuteUpdateAsync(
-                update =>
-                    update
-                        .SetProperty(row => row.EmailedAt, sentAt)
-                        .SetProperty(row => row.EmailLeaseId, (Guid?)null)
-                        .SetProperty(row => row.EmailLeaseUntil, (DateTimeOffset?)null),
-                cancellationToken
-            );
-    }
-
-    private Task<int> LockAsync(
-        Guid userId,
-        LeaveNotificationKey key,
-        CancellationToken cancellationToken
-    ) =>
-        db.Database.ExecuteSqlInterpolatedAsync(
-            $"SELECT pg_advisory_xact_lock(hashtextextended({DeliveryKey(userId, key)}, 0))",
+        await receipts.DeliverAsync(
+            "leave",
+            userId,
+            items,
+            ReceiptKey,
+            FindCurrentAsync,
+            send,
             cancellationToken
         );
+    }
 
-    private string DeliveryKey(Guid userId, LeaveNotificationKey key) =>
-        FormattableString.Invariant(
-            $"leave.{db.RequiredOrganization:N}.{userId:N}.{key.AbsenceId:N}.{key.Kind}.{key.Occurrence}"
-        );
-
-    private IQueryable<LeaveNotificationReceipt> ReceiptQuery(
-        Guid userId,
-        LeaveNotificationKey key
-    ) =>
-        db.LeaveNotificationReceipts.Where(row =>
-            row.RecipientId == userId
-            && row.AbsenceId == key.AbsenceId
-            && row.Kind == key.Kind
-            && row.Occurrence == key.Occurrence
-        );
-
-    private async Task<LeaveNotificationReceipt> LoadReceiptAsync(
-        Guid userId,
-        LeaveNotificationKey key,
+    private async Task<LeaveNotification?> FindCurrentAsync(
+        LeaveNotification notice,
         CancellationToken cancellationToken
-    ) =>
-        await ReceiptQuery(userId, key).SingleOrDefaultAsync(cancellationToken)
-        ?? db.LeaveNotificationReceipts.Add(
-            new(db.RequiredOrganization, userId, key.AbsenceId, key.Kind, key.Occurrence)
-        ).Entity;
+    )
+    {
+        var (_, current) = await absences.CurrentNotificationsAsync(
+            cancellationToken,
+            notice.Key.AbsenceId
+        );
+        return current.SingleOrDefault(row => row.Key == notice.Key);
+    }
+
+    private static WorkflowNotificationKey ReceiptKey(LeaveNotification notice) =>
+        ReceiptKey(notice.Key);
+
+    private static WorkflowNotificationKey ReceiptKey(LeaveNotificationKey key) =>
+        new(key.AbsenceId, key.Kind.ToString(), key.Occurrence);
 }

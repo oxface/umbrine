@@ -7,6 +7,7 @@ import { CollectionPagination } from '@umbrine/ui/components/collection-paginati
 import { QueryContent } from '@umbrine/ui/components/query-content';
 import { GrowthNotificationRow } from './GrowthNotificationRow';
 import { LeaveNotificationRow } from './LeaveNotificationRow';
+import { ProbationNotificationRow } from './ProbationNotificationRow';
 import {
   employeeNotificationsKey,
   listNotifications,
@@ -61,6 +62,17 @@ export function NotificationList({ organizationSlug }: { organizationSlug: strin
                     <LeaveNotificationRow
                       key={`leave:${kind}:${absenceId}:${occurrence}`}
                       item={item.leave}
+                      {...props}
+                    />
+                  );
+                }
+
+                if (item.probation) {
+                  const { kind, caseId, occurrence } = item.probation.key;
+                  return (
+                    <ProbationNotificationRow
+                      key={`probation:${kind}:${caseId}:${occurrence}`}
+                      item={item.probation}
                       {...props}
                     />
                   );

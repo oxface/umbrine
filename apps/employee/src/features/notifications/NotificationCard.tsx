@@ -18,7 +18,7 @@ export function NotificationCard({
   activityAt?: string | null;
   label: string;
   title: string;
-  action: { href: string; label: string };
+  action?: { href: string; label: string };
   isRead: boolean;
   onRead: () => void;
   saving: boolean;
@@ -51,9 +51,11 @@ export function NotificationCard({
         </div>
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-2">
-        <a className={buttonVariants({ size: 'sm' })} href={action.href}>
-          {action.label}
-        </a>
+        {action && (
+          <a className={buttonVariants({ size: 'sm' })} href={action.href}>
+            {action.label}
+          </a>
+        )}
         {!isRead && (
           <Button variant="outline" size="sm" onClick={onRead} disabled={saving}>
             {t(($) => $.markNotificationRead)}

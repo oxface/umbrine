@@ -117,6 +117,7 @@ public static class UmbrineTopology
             server,
             organizationPortal,
             growthPortal,
+            personnelPortal,
             employeePortal,
             profile
         );
