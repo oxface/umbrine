@@ -56,6 +56,7 @@ internal sealed class NotificationAudience(
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         var now = clock.GetUtcNow();
+        var disabled = WorkflowEmailPreferences.EmailDisabledUsers(db, organizationId);
         return await (
             from member in db.Memberships.AsNoTracking().ActiveAt(now)
             join account in db.Accounts.AsNoTracking() on member.UserId equals account.Id
@@ -63,6 +64,7 @@ internal sealed class NotificationAudience(
                 member.OrganizationId == organizationId
                 && member.UserId.CompareTo(afterUserId) > 0
                 && account.VerifiedNotificationEmail != null
+                && !disabled.Contains(account.Id)
             orderby member.UserId
             select new NotificationRecipient(member.UserId)
         )
@@ -71,15 +73,24 @@ internal sealed class NotificationAudience(
     }
 
     public async Task<string?> FindVerifiedEmailAsync(
+        Guid organizationId,
         Guid userId,
         CancellationToken cancellationToken
     )
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        return await db
-            .Accounts.AsNoTracking()
-            .Where(x => x.Id == userId)
-            .Select(x => x.VerifiedNotificationEmail)
-            .SingleOrDefaultAsync(cancellationToken);
+        var disabled = WorkflowEmailPreferences.EmailDisabledUsers(db, organizationId);
+        var suspended = db.SuspendedOrganizations();
+        var active = db.Memberships.AsNoTracking().ActiveAt(clock.GetUtcNow());
+        return await (
+            from member in active
+            join account in db.Accounts.AsNoTracking() on member.UserId equals account.Id
+            where
+                member.OrganizationId == organizationId
+                && member.UserId == userId
+                && !suspended.Contains(organizationId)
+                && !disabled.Contains(userId)
+            select account.VerifiedNotificationEmail
+        ).SingleOrDefaultAsync(cancellationToken);
     }
 }

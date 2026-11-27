@@ -73,6 +73,10 @@ Hiring notifies assigned opening coordinators and reviewers, shared interviewers
 left, and assigned decision-makers when the current stage or corrected evidence needs a decision.
 Links open the relevant Hiring workspace. Candidate details and feedback remain inside Hiring.
 
+Each member can turn off workflow email for the selected organization under **Employee → Notifications**.
+The in-app feed and business tasks remain available, and organization invitations use their separate
+delivery channel. Email is enabled by default.
+
 ### V1 rollout
 
 | Wave | Notification coverage |
@@ -84,7 +88,7 @@ Links open the relevant Hiring workspace. Candidate details and feedback remain 
 | Delivery controls | Follow-up timing, channel preferences, and the operational evidence needed to verify delivery and resolve failures. |
 
 Send from an Umbrine-owned domain, identify the relevant organization, and use the existing managed
-relay. Channel preferences, timing and grouping will follow the owning workflow. [Delivery operations](../architecture/03-operations.md#notification-delivery)
+relay. The owning workflow controls timing, grouping and relevance. [Delivery operations](../architecture/03-operations.md#notification-delivery)
 
 ## External reference context
 
@@ -98,4 +102,4 @@ The approval-policy examples remain future reference. Current leave behavior is 
 
 ## Open questions
 
-Concrete inbox lifecycle/presentation, issue-refresh mechanisms, module-specific eligibility and any configurable assignment policy await design. Per-workflow delivery preferences, reminder timing, limits and configuration ownership remain open. Shared queues, group claiming, ad hoc tasks, escalation processes and reminder-rule builders are deferred.
+Concrete inbox lifecycle/presentation, issue-refresh mechanisms, module-specific eligibility and any configurable assignment policy await design. More granular per-workflow preferences and escalation rules remain open. Shared queues, group claiming, ad hoc tasks, escalation processes and reminder-rule builders are deferred.

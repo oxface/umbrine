@@ -91,6 +91,11 @@ export default {
   hiringCorrectionReviewNotice: 'Hiring decision needs re-review',
   hiringNotificationSource: 'Hiring',
   openHiringDetails: 'Open Hiring details',
+  workflowEmailPreference: 'Email me workflow notifications',
+  workflowEmailPreferenceLoading: 'Loading email preference…',
+  workflowEmailPreferenceSaved: 'Email preference saved.',
+  workflowEmailPreferenceExplanation:
+    'This setting applies to this organization. Notifications remain available here.',
   workflowUpdate: 'Workflow update',
   projectsNotificationSource: 'Projects',
   openExpertInvitation: 'Open expert invitation',

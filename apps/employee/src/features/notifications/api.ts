@@ -10,6 +10,16 @@ export type LeaveNotification = components['schemas']['LeaveNotification'];
 
 const notifications = '/api/organizations/{organizationSlug}/employee/notifications';
 
+export const workflowEmailPreferences = {
+  get: (organizationSlug: string) =>
+    client.GET(`${notifications}/preferences`, { params: parameters(organizationSlug) }),
+  save: (organizationSlug: string, emailEnabled: boolean) =>
+    client.PUT(`${notifications}/preferences`, {
+      params: parameters(organizationSlug),
+      body: { emailEnabled },
+    }),
+};
+
 export const employeeNotificationsKey = (userId: string, organizationSlug: string) =>
   ['employee-notifications', userId, organizationSlug] as const;
 

@@ -18,14 +18,14 @@ Local Aspire should orchestrate Keycloak, PostgreSQL, Azurite, native Kafka and 
 
 Use Umbrine-managed delivery from an Umbrine-owned domain, clearly identifying Umbrine and the relevant organization. No provider is selected. [Notification behavior](../platform/02-personal-work.md#notifications-and-reminders) owns event/read/reminder semantics. Per-organization SMTP, customer-domain onboarding and From-address configuration are outside planned scope.
 
-Growth and Personnel notification email runs in the customer server and rechecks the schedule,
-assignment or published decision under the recipient's organization and permissions. Enable it with
-`ReviewReminderEmail:Enabled`. Set `ReviewReminderEmail:GrowthOrigin`,
-`ReviewReminderEmail:EmployeeOrigin` and `ReviewReminderEmail:PersonnelOrigin` to the public HTTPS
-portal origins. Configure the managed relay
-with the same `Email:SmtpHost`, `Email:SmtpPort`, `Email:RequireStartTls`, `Email:FromAddress`
-and optional credential settings as the invitation worker. The default scan interval is five minutes. The local and E2E AppHosts supply Mailpit
-automatically. Accounts pick up their verified address at their next OpenID Connect sign-in.
+Workflow notification email runs in the customer server and rechecks the schedule, active assignment
+or published decision under the recipient's organization and permissions. Enable it with
+`ReviewReminderEmail:Enabled`. Under that section, set `EmployeeOrigin`, `GrowthOrigin`,
+`PersonnelOrigin`, `ProjectsOrigin`, `HiringOrigin` and `OrganizationOrigin` to the public
+HTTPS portal origins. Configure the managed relay with `Email:SmtpHost`, `Email:SmtpPort`,
+`Email:RequireStartTls`, `Email:FromAddress` and any SMTP credentials. The default scan interval
+is five minutes. Local and E2E AppHosts supply Mailpit. Accounts pick up their verified
+address at their next OpenID Connect sign-in.
 
 Growth stores a delivery receipt per organization, recipient and notification occurrence. A review
 target date identifies a preparation reminder. An assessment assignment or returned submission
@@ -52,6 +52,18 @@ case history. Emails link to the Personnel portal and leave reasons, notes and o
 Checklist notification delivery uses live assignee admission and pending work. Starting a checklist
 or reopening an automatic onboarding activity records a new assignment occurrence. Emails link
 through the Employee portal to the exact pending activity and leave activity details in Umbrine.
+
+Projects, Time Reporting, Hiring and Handbook derive notice occurrences from their current
+business records. Access stores the shared read flag, active send lease and relay acknowledgement
+for each occurrence. The sender checks verified email, organization membership and the recipient's
+organization-specific email preference before each send. Each source controls when an assignment
+or reminder clears. A source error does not pause delivery for other sources.
+
+Use the stable delivery ID in the SMTP acknowledgement and failure logs to correlate retries with
+the relay. Acknowledgement means the relay accepted the message. The same delivery ID is reused
+if an attempt needs retrying. Check for deferred-source warnings if messages never reach the relay.
+Logs omit recipient addresses and business contents. Local verification can also use the Mailpit
+inbox, where the message link can be exercised with the intended recipient's account.
 
 **Web findings, reviewed 15 October 2026:**
 

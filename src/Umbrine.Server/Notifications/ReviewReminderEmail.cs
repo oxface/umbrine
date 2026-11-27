@@ -111,7 +111,11 @@ internal sealed partial class ReviewReminderEmail(
                 growth.DeliverAsync(
                     async (message, token) =>
                     {
-                        var address = await audience.FindVerifiedEmailAsync(recipientId, token);
+                        var address = await audience.FindVerifiedEmailAsync(
+                            organization.Id,
+                            recipientId,
+                            token
+                        );
                         return address is not null
                             && await SendAsync(
                                 sender,
@@ -131,7 +135,11 @@ internal sealed partial class ReviewReminderEmail(
                 leave.DeliverAsync(
                     async (messageId, notice, token) =>
                     {
-                        var address = await audience.FindVerifiedEmailAsync(recipientId, token);
+                        var address = await audience.FindVerifiedEmailAsync(
+                            organization.Id,
+                            recipientId,
+                            token
+                        );
                         return address is not null
                             && await LeaveNotificationEmail.SendAsync(
                                 sender,
@@ -152,7 +160,11 @@ internal sealed partial class ReviewReminderEmail(
                 probation.DeliverAsync(
                     async (messageId, notice, token) =>
                     {
-                        var address = await audience.FindVerifiedEmailAsync(recipientId, token);
+                        var address = await audience.FindVerifiedEmailAsync(
+                            organization.Id,
+                            recipientId,
+                            token
+                        );
                         return address is not null
                             && await ProbationNotificationEmail.SendAsync(
                                 sender,
@@ -173,7 +185,11 @@ internal sealed partial class ReviewReminderEmail(
                 checklists.DeliverAsync(
                     async (messageId, notice, token) =>
                     {
-                        var address = await audience.FindVerifiedEmailAsync(recipientId, token);
+                        var address = await audience.FindVerifiedEmailAsync(
+                            organization.Id,
+                            recipientId,
+                            token
+                        );
                         return address is not null
                             && await ChecklistNotificationEmail.SendAsync(
                                 sender,

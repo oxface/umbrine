@@ -7,9 +7,10 @@ namespace Umbrine.Server.Notifications;
 
 internal sealed record EmployeeWorkflowNotice(WorkflowNotice Notice, bool IsRead);
 
-internal sealed class WorkflowNotices(
+internal sealed partial class WorkflowNotices(
     IEnumerable<IWorkflowNoticeSource> sources,
-    IWorkflowNoticeReceipts receipts
+    IWorkflowNoticeReceipts receipts,
+    ILogger<WorkflowNotices> logger
 )
 {
     internal async Task<IReadOnlyList<EmployeeWorkflowNotice>> ListAsync(
@@ -54,39 +55,76 @@ internal sealed class WorkflowNotices(
     {
         foreach (var source in sources)
         {
-            var notices = await source.ListCurrentAsync(cancellationToken);
-            var stored = await LoadReceiptsAsync(notices, cancellationToken);
-            foreach (var item in notices)
+            try
             {
-                if (stored.TryGetValue(item.Key, out var receipt) && receipt.WasEmailed)
-                    continue;
-
-                var lease = await receipts.ClaimEmailAsync(item.Key, cancellationToken);
-                if (lease is null)
-                    continue;
-
-                var current = (await source.ListCurrentAsync(cancellationToken)).SingleOrDefault(
-                    notice => notice.Key == item.Key
-                );
-                if (current is null)
-                    continue;
-
-                var address = await audience.FindVerifiedEmailAsync(recipientId, cancellationToken);
-                if (address is null)
-                    return;
-
-                var sent = await SendAsync(
+                await DeliverSourceAsync(
+                    source,
                     sender,
                     options,
                     organization,
                     recipientId,
-                    address,
-                    current,
+                    audience,
                     cancellationToken
                 );
-                if (sent)
-                    await receipts.CompleteEmailAsync(item.Key, lease.Value, cancellationToken);
             }
+            catch (AccessDeniedException)
+            {
+                // Admission was lost during the scan.
+                return;
+            }
+            catch (Exception error) when (!cancellationToken.IsCancellationRequested)
+            {
+                SourceFailed(logger, source.GetType().Name, organization.Id, error.GetType().Name);
+            }
+        }
+    }
+
+    private async Task DeliverSourceAsync(
+        IWorkflowNoticeSource source,
+        ManagedEmailSender sender,
+        ReviewReminderEmailOptions options,
+        NotificationOrganization organization,
+        Guid recipientId,
+        INotificationAudience audience,
+        CancellationToken cancellationToken
+    )
+    {
+        var notices = await source.ListCurrentAsync(cancellationToken);
+        var stored = await LoadReceiptsAsync(notices, cancellationToken);
+        foreach (var item in notices)
+        {
+            if (stored.TryGetValue(item.Key, out var receipt) && receipt.WasEmailed)
+                continue;
+
+            var lease = await receipts.ClaimEmailAsync(item.Key, cancellationToken);
+            if (lease is null)
+                continue;
+
+            var current = (await source.ListCurrentAsync(cancellationToken)).SingleOrDefault(
+                notice => notice.Key == item.Key
+            );
+            if (current is null)
+                continue;
+
+            var address = await audience.FindVerifiedEmailAsync(
+                organization.Id,
+                recipientId,
+                cancellationToken
+            );
+            if (address is null)
+                return;
+
+            var sent = await SendAsync(
+                sender,
+                options,
+                organization,
+                recipientId,
+                address,
+                current,
+                cancellationToken
+            );
+            if (sent)
+                await receipts.CompleteEmailAsync(item.Key, lease.Value, cancellationToken);
         }
     }
 
@@ -186,4 +224,15 @@ internal sealed class WorkflowNotices(
             cancellationToken
         );
     }
+
+    [LoggerMessage(
+        Level = LogLevel.Warning,
+        Message = "Notification source {Source} for organization {OrganizationId} was deferred ({FailureType})."
+    )]
+    private static partial void SourceFailed(
+        ILogger logger,
+        string source,
+        Guid organizationId,
+        string failureType
+    );
 }

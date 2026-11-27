@@ -38,6 +38,7 @@ internal static class EmployeeNotificationEndpoints
             )
             .WithName("ListMyEmployeeNotifications");
 
+        MapPreferences(notifications.MapGroup("/preferences"));
         MapGrowth(notifications.MapGroup("/growth"));
         MapLeave(notifications.MapGroup("/leave"));
         MapChecklist(notifications.MapGroup("/checklists"));
@@ -75,6 +76,32 @@ internal static class EmployeeNotificationEndpoints
             .AddEndpointFilter<ValidateAntiforgery>()
             .ProducesProblem(404)
             .WithName("ReadMyProbationNotification");
+    }
+
+    private static void MapPreferences(RouteGroupBuilder preferences)
+    {
+        preferences
+            .MapGet(
+                "",
+                (
+                    string organizationSlug,
+                    IWorkflowEmailPreferences service,
+                    CancellationToken cancellationToken
+                ) => service.GetAsync(cancellationToken)
+            )
+            .WithName("GetWorkflowEmailPreference");
+        preferences
+            .MapPut(
+                "",
+                (
+                    string organizationSlug,
+                    WorkflowEmailPreference request,
+                    IWorkflowEmailPreferences service,
+                    CancellationToken cancellationToken
+                ) => service.SaveAsync(request, cancellationToken)
+            )
+            .AddEndpointFilter<ValidateAntiforgery>()
+            .WithName("SaveWorkflowEmailPreference");
     }
 
     private static void MapChecklist(RouteGroupBuilder notifications)

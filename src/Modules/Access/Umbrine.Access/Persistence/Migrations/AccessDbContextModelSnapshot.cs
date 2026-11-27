@@ -546,6 +546,22 @@ namespace Umbrine.Access.Persistence.Migrations
                     b.ToTable("organizations", "access");
                 });
 
+            modelBuilder.Entity("Umbrine.Access.Persistence.WorkflowEmailPreferenceRow", b =>
+                {
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("EmailEnabled")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("OrganizationId", "UserId");
+
+                    b.ToTable("workflow_email_preferences", "access");
+                });
+
             modelBuilder.Entity("Umbrine.Access.Persistence.WorkflowNoticeReceiptRow", b =>
                 {
                     b.Property<Guid>("OrganizationId")
