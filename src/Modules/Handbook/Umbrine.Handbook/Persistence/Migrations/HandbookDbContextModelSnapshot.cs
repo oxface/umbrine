@@ -143,6 +143,9 @@ namespace Umbrine.Handbook.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
+                    b.Property<DateTimeOffset?>("PublishedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<long?>("PublishedVersion")
                         .HasColumnType("bigint");
 

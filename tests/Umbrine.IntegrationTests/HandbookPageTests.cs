@@ -42,6 +42,9 @@ public sealed class HandbookPageTests(FoundationFixture fixture)
         Assert.Empty(await published.ListAsync(Token));
         var initial = await drafts.CreateAsync(new("leave", "", "", 10, ""), Token);
         Assert.Null(initial.PublishedVersion);
+        Assert.Empty(
+            await WorkflowNoticeAssertions.ListWorkflowNoticesAsync(readerScope, "handbook.", Token)
+        );
         await Assert.ThrowsAsync<HandbookPageNotFoundException>(() =>
             published.GetAsync(initial.Slug, Token)
         );
@@ -74,6 +77,13 @@ public sealed class HandbookPageTests(FoundationFixture fixture)
             .GetRequiredService<IHandbookAuthoring>()
             .PublishAsync(saved.Slug, saved.Version, Token);
         Assert.Equal(first.Version, first.PublishedVersion);
+        var notice = Assert.Single(
+            await WorkflowNoticeAssertions.ListWorkflowNoticesAsync(readerScope, "handbook.", Token)
+        );
+        Assert.Equal("handbook.published", notice.Key.Kind);
+        Assert.Equal(first.Version, notice.Key.Occurrence);
+        Assert.Equal("/handbook/pages/leave", notice.Path);
+        Assert.Equal("Leave", notice.Title);
         var summary = Assert.Single(await published.ListAsync(Token));
         Assert.Equal(new HandbookPageSummary("leave", "Leave", "Policies", 20), summary);
         Assert.Equal(source, (await published.GetAsync(first.Slug, Token)).Markdown);
@@ -87,6 +97,16 @@ public sealed class HandbookPageTests(FoundationFixture fixture)
                 Token
             );
         Assert.Equal(first.PublishedVersion, newDraft.PublishedVersion);
+        Assert.Equal(
+            notice,
+            Assert.Single(
+                await WorkflowNoticeAssertions.ListWorkflowNoticesAsync(
+                    readerScope,
+                    "handbook.",
+                    Token
+                )
+            )
+        );
         Assert.Equal(summary, Assert.Single(await published.ListAsync(Token)));
         Assert.Equal(source, (await published.GetAsync(first.Slug, Token)).Markdown);
 
@@ -95,6 +115,11 @@ public sealed class HandbookPageTests(FoundationFixture fixture)
             .GetRequiredService<IHandbookAuthoring>()
             .PublishAsync(newDraft.Slug, newDraft.Version, Token);
         Assert.Equal(updated.Version, updated.PublishedVersion);
+        var replacement = Assert.Single(
+            await WorkflowNoticeAssertions.ListWorkflowNoticesAsync(readerScope, "handbook.", Token)
+        );
+        Assert.Equal(updated.Version, replacement.Key.Occurrence);
+        Assert.Equal("Leave in 2027", replacement.Title);
         Assert.Equal(
             new PublishedHandbookPage(
                 "leave",

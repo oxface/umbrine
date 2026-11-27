@@ -24,6 +24,7 @@ export function WorkflowNotificationRow({
   const locale = useLocale();
   const { notice, isRead } = item;
   const labels: Record<string, string> = {
+    'handbook.published': t(($) => $.handbookPublicationNotice),
     'expert.invited': t(($) => $.expertInvitationNotice),
     'expert.accepted': t(($) => $.expertAcceptedNotice),
     'expert.declined': t(($) => $.expertDeclinedNotice),
@@ -46,12 +47,22 @@ export function WorkflowNotificationRow({
     'time.monthly-deadline': t(($) => $.monthlyReportingNotice),
     'time.month-closed': t(($) => $.reportingMonthClosedNotice),
   };
+  const handbook = notice.key.kind === 'handbook.published';
   const timeReporting = notice.key.kind.startsWith('time.');
   const label = labels[notice.key.kind] ?? t(($) => $.workflowUpdate);
   const origin = origins[notice.portal]?.replace(/\/+$/, '') ?? '';
   return (
     <NotificationCard
-      source={t(($) => $[timeReporting ? 'timeNotificationSource' : 'projectsNotificationSource'])}
+      source={t(
+        ($) =>
+          $[
+            handbook
+              ? 'handbook.title'
+              : timeReporting
+                ? 'timeNotificationSource'
+                : 'projectsNotificationSource'
+          ],
+      )}
       activityAt={notice.activityAt}
       label={label}
       title={notice.title}
@@ -60,13 +71,15 @@ export function WorkflowNotificationRow({
         label: t(
           ($) =>
             $[
-              notice.key.kind === 'expert.invited'
-                ? 'openExpertInvitation'
-                : notice.key.kind.startsWith('assignment.')
-                  ? 'openAssignmentRequest'
-                  : timeReporting
-                    ? 'openTimeReportingNotice'
-                    : 'openExpertRequest'
+              handbook
+                ? 'openPublishedHandbookPage'
+                : notice.key.kind === 'expert.invited'
+                  ? 'openExpertInvitation'
+                  : notice.key.kind.startsWith('assignment.')
+                    ? 'openAssignmentRequest'
+                    : timeReporting
+                      ? 'openTimeReportingNotice'
+                      : 'openExpertRequest'
             ],
         ),
       }}

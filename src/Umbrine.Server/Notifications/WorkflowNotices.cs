@@ -133,6 +133,7 @@ internal sealed class WorkflowNotices(
         };
         var subject = notice.Key.Kind switch
         {
+            "handbook.published" => "Handbook page published",
             "expert.invited" => "Expert invitation received",
             "expert.accepted" => "Expert invitation accepted",
             "expert.declined" => "Expert invitation declined",

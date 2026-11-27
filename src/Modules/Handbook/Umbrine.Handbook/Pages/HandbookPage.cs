@@ -15,6 +15,7 @@ internal sealed partial class HandbookPage
     public HandbookPageContent Draft { get; private set; } = null!;
     public HandbookPageContent? Published { get; private set; }
     public long Version { get; private set; } = 1;
+    public DateTimeOffset? PublishedAt { get; private set; }
     public long? PublishedVersion { get; private set; }
 
     internal static HandbookPage Create(
@@ -47,7 +48,7 @@ internal sealed partial class HandbookPage
         return true;
     }
 
-    internal bool Publish(long expectedVersion)
+    internal bool Publish(long expectedVersion, DateTimeOffset now)
     {
         RequireVersion(expectedVersion);
         Draft.RequirePublicationContent();
@@ -55,6 +56,7 @@ internal sealed partial class HandbookPage
             return false;
 
         Published = Draft.Snapshot();
+        PublishedAt = now;
         Version++;
         PublishedVersion = Version;
         return true;
