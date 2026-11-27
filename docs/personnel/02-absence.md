@@ -12,6 +12,20 @@ colleagues who can cover and members with effective leave-approval permission. T
 For planned leave, entering the dates reveals eligible project managers and the matching projects. Select a suggestion or use the full approver picker. [Time Reporting reconciles changes to closed months](../time-reporting/03-reported-work-implementation.md#closed-month-absence-reconciliation). Submitted leave
 and reported sickness supply [hours in Time Reporting](../time-reporting/03-reported-work-implementation.md#absence-entries-in-open-months).
 
+## Personal availability
+
+Under **Leave → Calendar**, the employee sees pending leave, confirmed leave and reported sickness
+against the organization working calendar. Cancelled and rejected requests disappear from the
+calendar. An open-ended sickness report is shown through the current organization date, or on its
+start date if it starts later, until a recorded end date replaces that display boundary.
+
+An active member with **View coworker availability** can choose an active colleague with a linked
+Personnel profile. The coworker view shows date ranges within the selected month, whether the
+absence is pending or unavailable, and whether it covers part of the day. It omits the absence
+category, hours, pay classification, descriptions and decision details. The permission does not
+grant access to absence records or approval actions. Date-only periods stay on the same date for
+all viewers.
+
 ## Absence requests and coverage
 
 The initial scope is recording absence dates and hour quantities and coordinating requests, without finance, leave balances, entitlement allocation, accrual or carryover calculations. Include paid and unpaid time off, retaining the relevant absence category and paid/unpaid designation for reporting. Different organizations may grant annual allowances, accrue entitlement continuously or use other policies. Revisit balance management when a concrete implementation need justifies it; do not design a policy engine now.

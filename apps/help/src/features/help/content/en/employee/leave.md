@@ -41,6 +41,18 @@ and full days or hours on one day. Leave the end date blank if the sickness is o
 record later and choose **Correct sickness report** to amend it or record the end date.
 Sickness is recorded immediately and has no planned-leave approval or coverage step.
 
+## Check availability on the calendar {#calendar}
+
+Open **Leave → Calendar** and use the month arrows or **Today**. Your calendar shows working
+days and holidays, pending and confirmed leave, and reported sickness. Cancelled and rejected
+leave disappears from the calendar. The list beside the month shows dates and hours for your own
+partial-day absences.
+
+If you have **View coworker availability**, use **Calendar for** to choose a colleague with a
+linked Personnel profile. You can see dates, pending or unavailable status, and whether an
+absence covers part of the day. The colleague's absence type, exact hours and record details
+are private.
+
 ## See absence in Time reporting {#reporting}
 
 The person’s own time report shows mapped absence days. A submitted leave row starts **Pending**

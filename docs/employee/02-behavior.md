@@ -69,6 +69,10 @@ to eligible approvers and covering colleagues regardless of that link. Approvers
 colleagues respond separately. You can replace a colleague who declines coverage and cancel
 future pending or confirmed leave. [Personnel absence](../personnel/02-absence.md) owns the rules.
 
+**Calendar** shows your leave and sickness alongside the organization working days and holidays.
+Members granted **View coworker availability** can choose a colleague and see their availability
+without the underlying reasons. [Personnel owns the calendar readership rules](../personnel/02-absence.md#personal-availability).
+
 ## Handbook
 
 Handbook names a page set within Employee Portal. Umbrine provides the application's overall layout/navigation and supported entry types; each customer organization supplies the content. Organizations can create sections and arrange/reorder pages within Handbook. Entries may be hosted pages, curated external links or document references. Benefits, policies and practical guidance are examples rather than a universal mandatory content set. The earlier standalone document-library deferral remains in place; this is not a general document-management system or SharePoint replacement.

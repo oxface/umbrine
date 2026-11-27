@@ -10,6 +10,7 @@ import { RecordPanel } from '@umbrine/ui/components/record-panel';
 import { RecordTabs } from '@umbrine/ui/components/record-tabs';
 import { SaveStatus } from '@umbrine/ui/components/save-status';
 import { AbsenceEditor } from './AbsenceEditor';
+import { AvailabilityCalendarView } from './availability/AvailabilityCalendarView';
 import { AssignedLeave } from './AssignedLeave';
 import { CancelledLeaveDetails } from './CancelledLeaveDetails';
 import { LeaveList } from './LeaveList';
@@ -138,9 +139,16 @@ function LeaveWorkspace({
             ),
           },
           {
+            value: 'calendar',
+            label: t(($) => $.calendar),
+            content: (
+              <AvailabilityCalendarView organizationSlug={organizationSlug} workspace={workspace} />
+            ),
+          },
+          {
             value: 'assigned',
             label: t(($) => $.assignedActions),
-            count: assigned.length,
+            count: assigned.length || undefined,
             content: (
               <LeaveList
                 rows={assigned}
