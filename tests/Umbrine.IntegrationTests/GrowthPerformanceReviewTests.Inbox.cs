@@ -24,10 +24,10 @@ public sealed partial class GrowthPerformanceReviewTests
 
         await using var employee = fixture.Services(s.Employee, s.Organization);
         await using var assessor = fixture.Services(s.First, s.Organization);
-        var employeeNotices = employee.GetRequiredService<IMyReviewNotifications>();
-        var assessorNotices = assessor.GetRequiredService<IMyReviewNotifications>();
+        var employeeNotices = employee.GetRequiredService<IMyGrowthNotifications>();
+        var assessorNotices = assessor.GetRequiredService<IMyGrowthNotifications>();
         var selfNotice = Assert.Single((await employeeNotices.ListAsync(new(), Token)).Items);
-        Assert.Equal(ReviewNotificationKind.AssessmentAssigned, selfNotice.Key.Kind);
+        Assert.Equal(GrowthNotificationKind.AssessmentAssigned, selfNotice.Key.Kind);
         Assert.Equal(self.Id, selfNotice.Key.SubjectId);
         Assert.Empty((await assessorNotices.ListAsync(new(), Token)).Items);
         await Assert.ThrowsAsync<GrowthNotFoundException>(() =>
@@ -45,7 +45,7 @@ public sealed partial class GrowthPerformanceReviewTests
         Assert.Empty((await InboxAsync(s, s.Employee)).Items);
         Assert.Empty((await employeeNotices.ListAsync(new(), Token)).Items);
         var firstNotice = Assert.Single((await assessorNotices.ListAsync(new(), Token)).Items);
-        Assert.Equal(ReviewNotificationKind.AssessmentAssigned, firstNotice.Key.Kind);
+        Assert.Equal(GrowthNotificationKind.AssessmentAssigned, firstNotice.Key.Kind);
         Assert.Equal(first.Id, firstNotice.Key.SubjectId);
         await assessorNotices.MarkReadAsync(firstNotice.Key, Token);
         var firstItem = Assert.Single((await InboxAsync(s, s.First)).Items);
@@ -82,12 +82,12 @@ public sealed partial class GrowthPerformanceReviewTests
         Assert.True(returned.Assessment!.NeedsRevision);
         Assert.Equal(1, returned.Assessment.SkillCount);
         var returnNotice = Assert.Single((await assessorNotices.ListAsync(new(), Token)).Items);
-        Assert.Equal(ReviewNotificationKind.AssessmentReturned, returnNotice.Key.Kind);
+        Assert.Equal(GrowthNotificationKind.AssessmentReturned, returnNotice.Key.Kind);
         Assert.Equal(first.Id, returnNotice.Key.SubjectId);
         Assert.False(returnNotice.IsRead);
-        var sent = new List<ReviewNotificationEmail>();
+        var sent = new List<GrowthNotificationEmail>();
         await assessor
-            .GetRequiredService<IReviewNotificationEmailDelivery>()
+            .GetRequiredService<IGrowthNotificationEmailDelivery>()
             .DeliverAsync(
                 (message, _) =>
                 {

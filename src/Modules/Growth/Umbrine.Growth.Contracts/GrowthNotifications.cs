@@ -1,0 +1,66 @@
+using System.Text.Json.Serialization;
+using Umbrine.Contracts;
+
+namespace Umbrine.Growth.Contracts;
+
+[JsonConverter(typeof(JsonStringEnumConverter<GrowthNotificationKind>))]
+public enum GrowthNotificationKind
+{
+    PreparationDue = 1,
+    AssessmentAssigned = 2,
+    AssessmentReturned = 3,
+    ConsolidationAssigned = 4,
+    ApprovalRequested = 5,
+    ReviewRequestReceived = 6,
+    ReviewRequestInPreparation = 7,
+    ReviewRequestDeclined = 8,
+    ReviewRequestCancelled = 9,
+    ResultReleased = 10,
+    ObjectiveAgreementRequested = 11,
+    ObjectiveClaimSubmitted = 12,
+    ObjectiveAgreementReturned = 13,
+    ObjectiveClaimReturned = 14,
+}
+
+public sealed record GrowthNotificationKey(
+    GrowthNotificationKind Kind,
+    Guid SubjectId,
+    string Occurrence
+);
+
+public sealed record GrowthNotification(
+    GrowthNotificationKey Key,
+    string PersonName,
+    DateOnly? DueOn,
+    ReviewPreparationInboxSummary? Preparation,
+    ReviewAssessmentNotification? Assessment,
+    Guid? ReviewId = null,
+    ObjectiveNotification? Objective = null,
+    bool IsRead = false
+);
+
+public sealed record ObjectiveNotification(string Slug, string Title);
+
+public sealed record ReviewAssessmentNotification(Guid ReviewId, string StageName);
+
+/// <summary>Reads and acknowledges authorized Growth notifications for the current member.</summary>
+public interface IMyGrowthNotifications
+{
+    Task<PagedResult<GrowthNotification>> ListAsync(
+        PageRequest page,
+        CancellationToken cancellationToken
+    );
+
+    Task MarkReadAsync(GrowthNotificationKey key, CancellationToken cancellationToken);
+}
+
+/// <summary>Delivers current notices in the recipient's admitted organization context.</summary>
+public interface IGrowthNotificationEmailDelivery
+{
+    Task DeliverAsync(
+        Func<GrowthNotificationEmail, CancellationToken, Task<bool>> send,
+        CancellationToken cancellationToken
+    );
+}
+
+public sealed record GrowthNotificationEmail(string MessageId, GrowthNotification Notice);

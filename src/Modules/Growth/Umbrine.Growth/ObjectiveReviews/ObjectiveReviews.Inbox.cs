@@ -9,6 +9,40 @@ internal sealed partial class ObjectiveReviews
         CancellationToken cancellationToken
     )
     {
+        var work = await PendingObjectiveWorkAsync(
+            includeAgreementReturns: false,
+            cancellationToken
+        );
+        return work.Select(row => new GrowthInboxRow
+        {
+            Id = row.Objective.Id,
+            Action =
+                row.Objective.PendingCancellationId != null
+                    ? GrowthInboxAction.ReviewObjectiveCancellation
+                : row.Review.Status == ObjectiveReviewStatus.AgreementPending
+                    ? GrowthInboxAction.ReviewAgreement
+                : row.Review.Status == ObjectiveReviewStatus.ClaimPending
+                    ? GrowthInboxAction.ReviewClaim
+                : GrowthInboxAction.ReviseClaim,
+            PersonId = row.Roadmap.PersonId,
+            Title = row.Objective.Content.Title,
+            ObjectiveSlug = row.Objective.Slug,
+            ReviewId = null,
+            DisplayName = "",
+            StageName = "",
+            NeedsRevision = false,
+            SubmissionId = null,
+            DueOn = null,
+            SkillCount = 0,
+            RecordedCount = 0,
+        });
+    }
+
+    private async Task<IQueryable<ObjectiveInboxWork>> PendingObjectiveWorkAsync(
+        bool includeAgreementReturns,
+        CancellationToken cancellationToken
+    )
+    {
         var grants = await permissions.ListMineAsync(cancellationToken);
         var canOwn = grants.Contains(GrowthPermissions.ManageOwnRoadmap);
         var canApprove = grants.Contains(GrowthPermissions.ApproveAssignedObjectives);
@@ -40,31 +74,27 @@ internal sealed partial class ObjectiveReviews
                         canOwn
                         && roadmap.PersonId == personId
                         && objective.PendingCancellationId == null
-                        && review.Status == ObjectiveReviewStatus.ClaimReturned
+                        && (
+                            review.Status == ObjectiveReviewStatus.ClaimReturned
+                            || (
+                                includeAgreementReturns
+                                && review.Status == ObjectiveReviewStatus.AgreementReturned
+                            )
+                        )
                     )
                 )
-            select new GrowthInboxRow
+            select new ObjectiveInboxWork
             {
-                Id = objective.Id,
-                Action =
-                    objective.PendingCancellationId != null
-                        ? GrowthInboxAction.ReviewObjectiveCancellation
-                    : review.Status == ObjectiveReviewStatus.AgreementPending
-                        ? GrowthInboxAction.ReviewAgreement
-                    : review.Status == ObjectiveReviewStatus.ClaimPending
-                        ? GrowthInboxAction.ReviewClaim
-                    : GrowthInboxAction.ReviseClaim,
-                PersonId = roadmap.PersonId,
-                Title = objective.Content.Title,
-                ObjectiveSlug = objective.Slug,
-                ReviewId = null,
-                DisplayName = "",
-                StageName = "",
-                NeedsRevision = false,
-                SubmissionId = null,
-                DueOn = null,
-                SkillCount = 0,
-                RecordedCount = 0,
+                Objective = objective,
+                Roadmap = roadmap,
+                Review = review,
             };
+    }
+
+    private sealed class ObjectiveInboxWork
+    {
+        public required Roadmaps.RoadmapObjective Objective { get; init; }
+        public required Roadmaps.Roadmap Roadmap { get; init; }
+        public required ObjectiveReview Review { get; init; }
     }
 }

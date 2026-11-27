@@ -131,12 +131,12 @@ public static class GrowthRegistration
             provider.GetRequiredService<ObjectiveReviews.ObjectiveReviews>()
         );
         services.AddScoped<IMyGrowthInbox, GrowthInbox>();
-        services.AddScoped<PerformanceReviews.ReviewNotifications>();
-        services.AddScoped<IMyReviewNotifications>(sp =>
-            sp.GetRequiredService<PerformanceReviews.ReviewNotifications>()
+        services.AddScoped<GrowthNotifications>();
+        services.AddScoped<IMyGrowthNotifications>(sp =>
+            sp.GetRequiredService<GrowthNotifications>()
         );
-        services.AddScoped<IReviewNotificationEmailDelivery>(sp =>
-            sp.GetRequiredService<PerformanceReviews.ReviewNotifications>()
+        services.AddScoped<IGrowthNotificationEmailDelivery>(sp =>
+            sp.GetRequiredService<GrowthNotifications>()
         );
         services.AddScoped<ParticipantDirectory>();
         services.AddScoped<IMentoringAssignments, MentoringAssignments>();

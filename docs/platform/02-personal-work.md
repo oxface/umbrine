@@ -38,6 +38,10 @@ their decisions, and released results. They use **Employee → Notifications** a
 recipient and the specific occurrence. Review preparation uses the assigned HR member's live
 schedule. Assessment work becomes eligible as its stage opens. [Growth review rules](../growth/02-reviews.md#assessment-stages)
 
+Growth objective notices cover agreement requests, submitted completion claims, and agreements or
+claims returned for revision. Eligibility follows the current objective and assessor assignment.
+[Objective handoffs](../growth/02-development.md#inbox-handoffs)
+
 ### V1 rollout
 
 | Wave | Notification coverage |

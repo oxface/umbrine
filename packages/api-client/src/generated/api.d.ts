@@ -6884,14 +6884,14 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/organizations/{organizationSlug}/employee/notifications/performance-reviews': {
+  '/api/organizations/{organizationSlug}/employee/notifications/growth': {
     parameters: {
       query?: never;
       header?: never;
       path?: never;
       cookie?: never;
     };
-    get: operations['ListMyReviewNotifications'];
+    get: operations['ListMyGrowthNotifications'];
     put?: never;
     post?: never;
     delete?: never;
@@ -6900,7 +6900,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/organizations/{organizationSlug}/employee/notifications/performance-reviews/read': {
+  '/api/organizations/{organizationSlug}/employee/notifications/growth/read': {
     parameters: {
       query?: never;
       header?: never;
@@ -6908,7 +6908,7 @@ export interface paths {
       cookie?: never;
     };
     get?: never;
-    put: operations['ReadMyReviewNotification'];
+    put: operations['ReadMyGrowthNotification'];
     post?: never;
     delete?: never;
     options?: never;
@@ -10323,6 +10323,41 @@ export interface components {
       schemaVersion: number | string;
       details: components['schemas']['JsonElement'];
     };
+    GrowthNotification: {
+      key: components['schemas']['GrowthNotificationKey'];
+      personName: string;
+      /** Format: date */
+      dueOn: null | string;
+      preparation: null | components['schemas']['ReviewPreparationInboxSummary'];
+      assessment: null | components['schemas']['ReviewAssessmentNotification'];
+      /** Format: uuid */
+      reviewId?: null | string;
+      objective?: null | components['schemas']['ObjectiveNotification'];
+      /** @default false */
+      isRead: boolean;
+    };
+    GrowthNotificationKey: {
+      kind: components['schemas']['GrowthNotificationKind'];
+      /** Format: uuid */
+      subjectId: string;
+      occurrence: string;
+    };
+    /** @enum {unknown} */
+    GrowthNotificationKind:
+      | 'PreparationDue'
+      | 'AssessmentAssigned'
+      | 'AssessmentReturned'
+      | 'ConsolidationAssigned'
+      | 'ApprovalRequested'
+      | 'ReviewRequestReceived'
+      | 'ReviewRequestInPreparation'
+      | 'ReviewRequestDeclined'
+      | 'ReviewRequestCancelled'
+      | 'ResultReleased'
+      | 'ObjectiveAgreementRequested'
+      | 'ObjectiveClaimSubmitted'
+      | 'ObjectiveAgreementReturned'
+      | 'ObjectiveClaimReturned';
     GrowthPlanningProposal: {
       baselines: components['schemas']['GrowthBaselineProposal'][];
       objectives: components['schemas']['RoadmapObjectiveDraft'][];
@@ -11545,6 +11580,10 @@ export interface components {
     };
     /** @enum {unknown} */
     ObjectiveFindingOutcome: 'Demonstrated' | 'Gap' | 'NotAssessed';
+    ObjectiveNotification: {
+      slug: string;
+      title: string;
+    };
     ObjectivePlanProposal: {
       title: string;
       activities: string;
@@ -12162,6 +12201,15 @@ export interface components {
       /** Format: int32 */
       totalCount: number | string;
     };
+    PagedResultOfGrowthNotification: {
+      items: components['schemas']['GrowthNotification'][];
+      /** Format: int32 */
+      pageIndex: number | string;
+      /** Format: int32 */
+      pageSize: number | string;
+      /** Format: int32 */
+      totalCount: number | string;
+    };
     PagedResultOfHistoricalAssessmentHistoryEntry: {
       items: components['schemas']['HistoricalAssessmentHistoryEntry'][];
       /** Format: int32 */
@@ -12461,15 +12509,6 @@ export interface components {
     };
     PagedResultOfProjectReviewOverviewRow: {
       items: components['schemas']['ProjectReviewOverviewRow'][];
-      /** Format: int32 */
-      pageIndex: number | string;
-      /** Format: int32 */
-      pageSize: number | string;
-      /** Format: int32 */
-      totalCount: number | string;
-    };
-    PagedResultOfReviewNotification: {
-      items: components['schemas']['ReviewNotification'][];
       /** Format: int32 */
       pageIndex: number | string;
       /** Format: int32 */
@@ -14077,36 +14116,6 @@ export interface components {
       /** Format: int32 */
       dailyCapacity: number | string;
     };
-    ReviewNotification: {
-      key: components['schemas']['ReviewNotificationKey'];
-      personName: string;
-      /** Format: date */
-      dueOn: null | string;
-      preparation: null | components['schemas']['ReviewPreparationInboxSummary'];
-      assessment: null | components['schemas']['ReviewAssessmentNotification'];
-      /** Format: uuid */
-      reviewId?: null | string;
-      /** @default false */
-      isRead: boolean;
-    };
-    ReviewNotificationKey: {
-      kind: components['schemas']['ReviewNotificationKind'];
-      /** Format: uuid */
-      subjectId: string;
-      occurrence: string;
-    };
-    /** @enum {unknown} */
-    ReviewNotificationKind:
-      | 'PreparationDue'
-      | 'AssessmentAssigned'
-      | 'AssessmentReturned'
-      | 'ConsolidationAssigned'
-      | 'ApprovalRequested'
-      | 'ReviewRequestReceived'
-      | 'ReviewRequestInPreparation'
-      | 'ReviewRequestDeclined'
-      | 'ReviewRequestCancelled'
-      | 'ResultReleased';
     ReviewParticipant: {
       /** Format: uuid */
       id: string;
@@ -50504,7 +50513,7 @@ export interface operations {
       };
     };
   };
-  ListMyReviewNotifications: {
+  ListMyGrowthNotifications: {
     parameters: {
       query?: {
         pageIndex?: number | string;
@@ -50524,7 +50533,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['PagedResultOfReviewNotification'];
+          'application/json': components['schemas']['PagedResultOfGrowthNotification'];
         };
       };
       /** @description Unauthorized */
@@ -50556,7 +50565,7 @@ export interface operations {
       };
     };
   };
-  ReadMyReviewNotification: {
+  ReadMyGrowthNotification: {
     parameters: {
       query?: never;
       header?: never;
@@ -50567,7 +50576,7 @@ export interface operations {
     };
     requestBody: {
       content: {
-        'application/json': components['schemas']['ReviewNotificationKey'];
+        'application/json': components['schemas']['GrowthNotificationKey'];
       };
     };
     responses: {

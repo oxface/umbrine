@@ -28,3 +28,8 @@ export function reviewResultLink(organizationSlug: string, reviewId: string) {
 export function assignedReviewRequestsLink(organizationSlug: string) {
   return `${growthOrganizationPath(organizationSlug)}/performance-reviews?section=requests`;
 }
+
+export function growthObjectiveLink(organizationSlug: string, objectiveSlug: string, own = false) {
+  const path = `${growthOrganizationPath(organizationSlug)}/reviews/${encodeURIComponent(objectiveSlug)}`;
+  return own ? `${path}?own=true` : path;
+}

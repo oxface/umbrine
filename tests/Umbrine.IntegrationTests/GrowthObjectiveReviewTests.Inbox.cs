@@ -69,6 +69,9 @@ public sealed partial class GrowthObjectiveReviewTests
         var setup = await SetupAsync();
         var submission = await SubmitAsync(setup, await AgreeAsync(setup), "Pending completion");
         await AssertInboxActionAsync(setup, setup.Reviewer, GrowthInboxAction.ReviewClaim);
+        await using var noticeSession = fixture.Services(setup.Reviewer, setup.Organization.Id);
+        var notices = noticeSession.GetRequiredService<IMyGrowthNotifications>();
+        Assert.Single((await notices.ListAsync(new(), Token)).Items);
 
         await using var coordinator = fixture.Services(setup.Owner, setup.Organization.Id);
         await coordinator
@@ -76,6 +79,7 @@ public sealed partial class GrowthObjectiveReviewTests
             .ChangeMemberAsync(setup.Role.Slug, setup.Reviewer, new(false, 1), Token);
 
         Assert.Empty((await InboxAsync(setup, setup.Reviewer)).Items);
+        Assert.Empty((await notices.ListAsync(new(), Token)).Items);
         await using var reviewer = fixture.Services(setup.Reviewer, setup.Organization.Id);
         await Assert.ThrowsAsync<AccessDeniedException>(() =>
             reviewer

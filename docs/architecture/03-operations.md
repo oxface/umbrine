@@ -18,7 +18,7 @@ Local Aspire should orchestrate Keycloak, PostgreSQL, Azurite, native Kafka and 
 
 Use Umbrine-managed delivery from an Umbrine-owned domain, clearly identifying Umbrine and the relevant organization. No provider is selected. [Notification behavior](../platform/02-personal-work.md#notifications-and-reminders) owns event/read/reminder semantics. Per-organization SMTP, customer-domain onboarding and From-address configuration are outside planned scope.
 
-Performance review email runs in the customer server and rechecks the schedule, assignment or
+Growth notification email runs in the customer server and rechecks the schedule, assignment or
 published decision under the recipient's organization and permissions. Enable it with
 `ReviewReminderEmail:Enabled`. Set `ReviewReminderEmail:GrowthOrigin` and
 `ReviewReminderEmail:EmployeeOrigin` to the public HTTPS portal origins. Configure the managed relay
@@ -28,7 +28,8 @@ automatically. Accounts pick up their verified address at their next OpenID Conn
 
 Growth stores a delivery receipt per organization, recipient and notification occurrence. A review
 target date identifies a preparation reminder. An assessment assignment or returned submission
-identifies assessment work. Entering consolidation or approval starts a new decision handoff.
+identifies assessment work. Objective notices use the agreement request, claim submission, or return
+decision identifier. Entering consolidation or approval starts a new decision handoff.
 Employee request decisions and approved results are published in the same transaction as the
 business change, so enabling this slice does not email historical outcomes. A short
 database lease coordinates server replicas and SMTP failures become eligible for a later scan.

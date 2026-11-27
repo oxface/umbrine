@@ -9,7 +9,7 @@ internal static class EmployeeNotificationEndpoints
     internal static void Map(RouteGroupBuilder organization)
     {
         var notifications = organization
-            .MapGroup("/employee/notifications/performance-reviews")
+            .MapGroup("/employee/notifications/growth")
             .WithTags("Employee");
         notifications
             .MapGet(
@@ -18,7 +18,7 @@ internal static class EmployeeNotificationEndpoints
                     string organizationSlug,
                     int? pageIndex,
                     int? pageSize,
-                    IMyReviewNotifications service,
+                    IMyGrowthNotifications service,
                     CancellationToken cancellationToken
                 ) =>
                     service.ListAsync(
@@ -26,15 +26,15 @@ internal static class EmployeeNotificationEndpoints
                         cancellationToken
                     )
             )
-            .WithName("ListMyReviewNotifications");
+            .WithName("ListMyGrowthNotifications");
 
         notifications
             .MapPut(
                 "/read",
                 async (
                     string organizationSlug,
-                    ReviewNotificationKey request,
-                    IMyReviewNotifications service,
+                    GrowthNotificationKey request,
+                    IMyGrowthNotifications service,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -44,6 +44,6 @@ internal static class EmployeeNotificationEndpoints
             )
             .AddEndpointFilter<ValidateAntiforgery>()
             .ProducesProblem(404)
-            .WithName("ReadMyReviewNotification");
+            .WithName("ReadMyGrowthNotification");
     }
 }
