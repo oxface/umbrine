@@ -4,7 +4,10 @@ import { PerformanceReviewView } from '@/features/performance-reviews/Performanc
 export const Route = createFileRoute(
   '/_authenticated/organizations/$organizationSlug/performance-reviews/$reviewId',
 )({
-  validateSearch: (search: Record<string, unknown>): { participantId?: string } => ({
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { participantId?: string; section?: 'result' } => ({
+    section: search.section === 'result' ? 'result' : undefined,
     participantId:
       typeof search.participantId === 'string' &&
       /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(search.participantId)
@@ -16,12 +19,13 @@ export const Route = createFileRoute(
 
 function Page() {
   const { organizationSlug, reviewId } = Route.useParams();
-  const { participantId } = Route.useSearch();
+  const { participantId, section } = Route.useSearch();
   return (
     <PerformanceReviewView
       organizationSlug={organizationSlug}
       reviewId={reviewId}
       participantId={participantId}
+      resultRequested={section === 'result'}
     />
   );
 }

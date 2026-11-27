@@ -20,15 +20,36 @@ Definition validation and live-process validation are distinct. A template may l
 
 ## Notifications and reminders
 
-Start with in-app notifications and email. The inbox represents pending work; notifications draw attention to events and actions, and marking a notification read does not complete its business action. Relevant initial scenarios include invitations and newly assigned actions; exact event coverage and delivery preferences remain to be designed. Teams and other external channels are deferred.
+The Employee Inbox represents pending work. In-app notifications call attention to new work,
+deadlines, decisions and relevant changes. Marking a notification read leaves the business action
+pending. Email is appropriate when someone needs to act, a deadline is approaching, or a decision
+changes what they can do. The relevant business record remains the source of detail in Umbrine.
 
-Include reminders for pending work in the initial direction. The responsible module determines whether the underlying action is still relevant. Reminders must stop when it is completed, cancelled or no longer assigned to that recipient. Performance review preparation uses the assigned HR member's live Growth schedule. The Employee
-Notifications page shows due or overdue work and retains read state for each recipient, employee and
-review target date while the reminder is active. Managed email sends once per target and recipient
-during normal delivery. A draft, a disabled cadence or loss of eligibility hides the reminder and
-stops new attempts. Timing and frequency for other events remain open.
+The responsible module decides when work is actionable and who may see it. An active notice clears
+and further reminders stop on submission, cancellation, reassignment or loss of access. A newly
+assigned recipient can receive their own notice. Use a single email for each assignment or return,
+with separate reminder timing where the owning workflow needs it. Distinct decision notices may
+remain available after a task has cleared. Email links recheck current access, and message bodies
+omit assessment feedback, reasons for sickness and other restricted detail.
 
-Send notifications from an Umbrine-owned domain, clearly identifying Umbrine as the sender and the relevant organization in the message. This is preferred over a customer-domain sender that may still appear external to recipients. Customer-specific SMTP, sender domains and From-address configuration are outside the planned scope; revisit only if a concrete customer requirement justifies it. See [notification delivery](../architecture/03-operations.md#notification-delivery) for supporting evidence and technical constraints.
+Account invitations already use managed email. Performance review notifications cover preparation
+deadlines, new and returned assessments, consolidation and approval handoffs, review requests and
+their decisions, and released results. They use **Employee → Notifications** and managed email. Read state belongs to the
+recipient and the specific occurrence. Review preparation uses the assigned HR member's live
+schedule. Assessment work becomes eligible as its stage opens. [Growth review rules](../growth/02-reviews.md#assessment-stages)
+
+### V1 rollout
+
+| Wave | Notification coverage |
+| --- | --- |
+| Performance reviews | Preparation due, open or returned assessment work, consolidation and approval assignments, review requests and decisions, and released results. |
+| Growth development and Personnel | Objective agreement, claims and revisions. Leave approval and coverage requests, leave decisions, probation and assigned onboarding or offboarding activities. |
+| Projects and Time Reporting | Expert invitations and responses, assignment requests and decisions, time and overtime reviews, corrections, reporting deadlines and closure changes. |
+| Hiring and organization | Assigned opening or interview work, feedback or decision handoffs, and Handbook publication for the appropriate readership. Account invitations use the existing managed email path. |
+| Delivery controls | Follow-up timing, channel preferences, and the operational evidence needed to verify delivery and resolve failures. |
+
+Send from an Umbrine-owned domain, identify the relevant organization, and use the existing managed
+relay. Channel preferences, timing and grouping will follow the owning workflow. [Delivery operations](../architecture/03-operations.md#notification-delivery)
 
 ## External reference context
 
@@ -42,4 +63,4 @@ The approval-policy examples remain future reference. Current leave behavior is 
 
 ## Open questions
 
-Concrete inbox lifecycle/presentation, issue-refresh mechanisms, module-specific eligibility and any configurable assignment policy await design. Notification event coverage, preferences, reminder timing/frequency/limits and configuration ownership remain open. Shared queues, group claiming, ad hoc tasks, escalation processes and reminder-rule builders are deferred.
+Concrete inbox lifecycle/presentation, issue-refresh mechanisms, module-specific eligibility and any configurable assignment policy await design. Per-workflow delivery preferences, reminder timing, limits and configuration ownership remain open. Shared queues, group claiming, ad hoc tasks, escalation processes and reminder-rule builders are deferred.

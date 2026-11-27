@@ -39,7 +39,7 @@ internal sealed partial class PerformanceReviews
             row.SourceVersion != sourceVersion
             && row.State == PerformanceReviewState.AwaitingApproval
         )
-            row.State = PerformanceReviewState.Consolidating;
+            row.MoveTo(PerformanceReviewState.Consolidating);
         row.Version++;
         var detail = await PersistAsync(
             row,

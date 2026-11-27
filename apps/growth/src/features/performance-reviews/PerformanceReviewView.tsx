@@ -25,10 +25,12 @@ export function PerformanceReviewView({
   organizationSlug,
   reviewId,
   participantId,
+  resultRequested,
 }: {
   organizationSlug: string;
   reviewId: string;
   participantId?: string;
+  resultRequested?: boolean;
 }) {
   const { user } = useAccount();
   const { t } = useTranslation('performanceReviews');
@@ -61,6 +63,7 @@ export function PerformanceReviewView({
           <ReviewWorkspace
             key={`${user.id}:${organizationSlug}:${review.id}:${participantId ?? ''}`}
             participantId={participantId}
+            resultRequested={resultRequested}
             organizationSlug={organizationSlug}
             review={review}
             userId={user.id}
@@ -75,16 +78,18 @@ function ReviewWorkspace({
   review,
   userId,
   participantId,
+  resultRequested,
 }: {
   organizationSlug: string;
   review: Review;
   userId: string;
   participantId?: string;
+  resultRequested?: boolean;
 }) {
   const { t } = useTranslation('performanceReviews');
   const defaultSection = participantId
     ? 'assessments'
-    : review.state === 'Closed'
+    : review.consolidation && (review.state === 'Closed' || resultRequested)
       ? 'result'
       : review.canPrepare
         ? 'setup'

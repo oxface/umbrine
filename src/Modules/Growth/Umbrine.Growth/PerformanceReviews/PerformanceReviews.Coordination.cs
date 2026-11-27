@@ -41,8 +41,7 @@ internal sealed partial class PerformanceReviews
         foreach (var coordinator in request.CoordinatorUserIds)
             if (await members.FindAsync(coordinator, cancellationToken) is not { IsActive: true })
                 throw new GrowthValidationException("growth.review.member-unavailable");
-        row.ConsolidatorUserId = request.ConsolidatorUserId;
-        row.ApproverUserId = request.ApproverUserId;
+        row.AssignDecisionMakers(request.ConsolidatorUserId, request.ApproverUserId);
         row.CoordinatorUserIds = request.CoordinatorUserIds.Distinct().ToArray();
         row.Version++;
         audit.Stage(
@@ -149,7 +148,7 @@ internal sealed partial class PerformanceReviews
         if (row.State == PerformanceReviewState.Assessing)
             Advance(row);
         else if (row.State == PerformanceReviewState.AwaitingApproval)
-            row.State = PerformanceReviewState.Consolidating;
+            row.MoveTo(PerformanceReviewState.Consolidating);
         row.Version++;
         var detail = await PersistAsync(
             row,
@@ -257,7 +256,7 @@ internal sealed partial class PerformanceReviews
         if (row.State != PerformanceReviewState.Draft && affected.Length > 0)
             Reopen(row, affected, revisionSkills);
         else if (row.State == PerformanceReviewState.AwaitingApproval)
-            row.State = PerformanceReviewState.Consolidating;
+            row.MoveTo(PerformanceReviewState.Consolidating);
         foreach (var finding in row.Findings.Where(x => changed.Contains(x.SkillSlug)).ToArray())
             row.Findings.Remove(finding);
         row.SourceVersion++;

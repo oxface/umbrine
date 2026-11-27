@@ -73,6 +73,7 @@ internal sealed class GrowthInboxRow
     public string DisplayName { get; init; } = "";
     public string StageName { get; init; } = "";
     public bool NeedsRevision { get; init; }
+    public Guid? SubmissionId { get; init; }
     public DateOnly? DueOn { get; init; }
     public int SkillCount { get; init; }
     public int RecordedCount { get; init; }

@@ -127,6 +127,7 @@ internal sealed partial class PerformanceReviews
         var review = await StagePreparationAsync(reviewId, person, user, name, cancellationToken);
         review.EmployeePreparationPrivate = true;
         StageRequestEvent(row, "review-request.preparation-started");
+        PublishRequestNotice(row, ReviewNotificationKind.ReviewRequestInPreparation);
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return review.Id;
@@ -144,6 +145,7 @@ internal sealed partial class PerformanceReviews
         await RequireRequestAssignmentAsync(row, user, cancellationToken);
         row.Decline(request.Reason);
         StageRequestEvent(row, "review-request.declined");
+        PublishRequestNotice(row, ReviewNotificationKind.ReviewRequestDeclined);
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return RequestSummary(row);

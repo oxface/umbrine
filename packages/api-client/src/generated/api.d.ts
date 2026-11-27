@@ -6884,14 +6884,14 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/organizations/{organizationSlug}/employee/notifications/review-preparation': {
+  '/api/organizations/{organizationSlug}/employee/notifications/performance-reviews': {
     parameters: {
       query?: never;
       header?: never;
       path?: never;
       cookie?: never;
     };
-    get: operations['ListMyReviewPreparationNotifications'];
+    get: operations['ListMyReviewNotifications'];
     put?: never;
     post?: never;
     delete?: never;
@@ -6900,7 +6900,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/organizations/{organizationSlug}/employee/notifications/review-preparation/read': {
+  '/api/organizations/{organizationSlug}/employee/notifications/performance-reviews/read': {
     parameters: {
       query?: never;
       header?: never;
@@ -6908,7 +6908,7 @@ export interface paths {
       cookie?: never;
     };
     get?: never;
-    put: operations['ReadMyReviewPreparationNotification'];
+    put: operations['ReadMyReviewNotification'];
     post?: never;
     delete?: never;
     options?: never;
@@ -12468,8 +12468,8 @@ export interface components {
       /** Format: int32 */
       totalCount: number | string;
     };
-    PagedResultOfReviewPreparationNotification: {
-      items: components['schemas']['ReviewPreparationNotification'][];
+    PagedResultOfReviewNotification: {
+      items: components['schemas']['ReviewNotification'][];
       /** Format: int32 */
       pageIndex: number | string;
       /** Format: int32 */
@@ -13482,12 +13482,6 @@ export interface components {
       key: string;
       label: string;
     };
-    ReadReviewPreparationNotification: {
-      /** Format: uuid */
-      personId: string;
-      /** Format: date */
-      targetOn: string;
-    };
     RecordEmploymentEnd: {
       /** Format: date */
       endOn: string;
@@ -13868,6 +13862,11 @@ export interface components {
       /** Format: int64 */
       expectedVersion: number | string;
     };
+    ReviewAssessmentNotification: {
+      /** Format: uuid */
+      reviewId: string;
+      stageName: string;
+    };
     ReviewAssessorCoverage: {
       skills: components['schemas']['ReviewCapabilitySkill'][];
       matches: components['schemas']['ReviewAssessorMatch'][];
@@ -14078,6 +14077,36 @@ export interface components {
       /** Format: int32 */
       dailyCapacity: number | string;
     };
+    ReviewNotification: {
+      key: components['schemas']['ReviewNotificationKey'];
+      personName: string;
+      /** Format: date */
+      dueOn: null | string;
+      preparation: null | components['schemas']['ReviewPreparationInboxSummary'];
+      assessment: null | components['schemas']['ReviewAssessmentNotification'];
+      /** Format: uuid */
+      reviewId?: null | string;
+      /** @default false */
+      isRead: boolean;
+    };
+    ReviewNotificationKey: {
+      kind: components['schemas']['ReviewNotificationKind'];
+      /** Format: uuid */
+      subjectId: string;
+      occurrence: string;
+    };
+    /** @enum {unknown} */
+    ReviewNotificationKind:
+      | 'PreparationDue'
+      | 'AssessmentAssigned'
+      | 'AssessmentReturned'
+      | 'ConsolidationAssigned'
+      | 'ApprovalRequested'
+      | 'ReviewRequestReceived'
+      | 'ReviewRequestInPreparation'
+      | 'ReviewRequestDeclined'
+      | 'ReviewRequestCancelled'
+      | 'ResultReleased';
     ReviewParticipant: {
       /** Format: uuid */
       id: string;
@@ -14137,13 +14166,6 @@ export interface components {
       /** Format: date */
       targetOn: string;
       isOverdue: boolean;
-    };
-    ReviewPreparationNotification: {
-      /** Format: uuid */
-      personId: string;
-      personName: string;
-      preparation: components['schemas']['ReviewPreparationInboxSummary'];
-      isRead: boolean;
     };
     ReviewProcessEntry: {
       /** Format: uuid */
@@ -50482,7 +50504,7 @@ export interface operations {
       };
     };
   };
-  ListMyReviewPreparationNotifications: {
+  ListMyReviewNotifications: {
     parameters: {
       query?: {
         pageIndex?: number | string;
@@ -50502,7 +50524,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['PagedResultOfReviewPreparationNotification'];
+          'application/json': components['schemas']['PagedResultOfReviewNotification'];
         };
       };
       /** @description Unauthorized */
@@ -50534,7 +50556,7 @@ export interface operations {
       };
     };
   };
-  ReadMyReviewPreparationNotification: {
+  ReadMyReviewNotification: {
     parameters: {
       query?: never;
       header?: never;
@@ -50545,7 +50567,7 @@ export interface operations {
     };
     requestBody: {
       content: {
-        'application/json': components['schemas']['ReadReviewPreparationNotification'];
+        'application/json': components['schemas']['ReviewNotificationKey'];
       };
     };
     responses: {

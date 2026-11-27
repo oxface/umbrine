@@ -1,0 +1,225 @@
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
+using Microsoft.EntityFrameworkCore;
+using Umbrine.Contracts;
+using Umbrine.Growth.Contracts;
+using Umbrine.Growth.Persistence;
+
+namespace Umbrine.Growth.PerformanceReviews;
+
+internal sealed class ReviewNotifications(
+    PerformanceReviews reviews,
+    GrowthDbContext db,
+    TimeProvider clock
+) : IMyReviewNotifications, IReviewNotificationEmailDelivery
+{
+    public async Task<PagedResult<ReviewNotification>> ListAsync(
+        PageRequest page,
+        CancellationToken cancellationToken
+    )
+    {
+        var (userId, items) = await CurrentAsync(cancellationToken);
+        var rows = items.Skip(page.Offset).Take(page.PageSize).ToArray();
+        if (rows.Length == 0)
+            return new([], page.PageIndex, page.PageSize, items.Count);
+
+        var receipts = await ReceiptsForAsync(userId, rows, cancellationToken);
+        return new(
+            rows.Select(row =>
+                    row with
+                    {
+                        IsRead =
+                            receipts.GetValueOrDefault(ReceiptKey.From(row.Key))?.ReadAt != null,
+                    }
+                )
+                .ToArray(),
+            page.PageIndex,
+            page.PageSize,
+            items.Count
+        );
+    }
+
+    public async Task MarkReadAsync(ReviewNotificationKey key, CancellationToken cancellationToken)
+    {
+        var (userId, items) = await CurrentAsync(cancellationToken);
+        if (!items.Any(item => item.Key == key))
+            throw new GrowthNotFoundException();
+
+        var receiptKey = ReceiptKey.From(key);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await LockAsync(userId, receiptKey, cancellationToken);
+        var receipt = await LoadReceiptAsync(userId, receiptKey, cancellationToken);
+        receipt.MarkRead(clock.GetUtcNow());
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        db.Entry(receipt).State = EntityState.Detached;
+    }
+
+    public async Task DeliverAsync(
+        Func<ReviewNotificationEmail, CancellationToken, Task<bool>> send,
+        CancellationToken cancellationToken
+    )
+    {
+        var (userId, items) = await CurrentAsync(cancellationToken);
+        if (items.Count == 0)
+            return;
+
+        var receipts = await ReceiptsForAsync(userId, items, cancellationToken);
+        foreach (var item in items)
+        {
+            var key = ReceiptKey.From(item.Key);
+            if (receipts.GetValueOrDefault(key)?.EmailedAt != null)
+                continue;
+
+            var lease = await ClaimEmailAsync(userId, key, cancellationToken);
+            if (lease is null)
+                continue;
+
+            // Recheck assignment, permissions and stage before handing off to SMTP.
+            var (_, current) = await CurrentAsync(cancellationToken);
+            var notice = current.SingleOrDefault(row => row.Key == item.Key);
+            if (notice is null)
+                continue;
+
+            var occurrence = Encoding.UTF8.GetBytes(OccurrenceKey(userId, key));
+            var messageId = Convert.ToHexStringLower(SHA256.HashData(occurrence));
+            if (!await send(new(messageId, notice), cancellationToken))
+                continue;
+
+            await CompleteEmailAsync(userId, key, lease.Value, cancellationToken);
+        }
+    }
+
+    private async Task<(Guid UserId, IReadOnlyList<ReviewNotification> Items)> CurrentAsync(
+        CancellationToken cancellationToken
+    )
+    {
+        var (userId, preparation) = await reviews.CurrentPreparationRemindersAsync(
+            cancellationToken
+        );
+        var assignments = await (await reviews.PendingInboxWorkAsync(cancellationToken))
+            .OrderBy(item => item.DueOn == null)
+            .ThenBy(item => item.DueOn)
+            .ThenBy(item => item.Id)
+            .ToArrayAsync(cancellationToken);
+
+        var reminders = preparation.Select(item =>
+        {
+            var due = item.Preparation!;
+            return new ReviewNotification(
+                new(
+                    ReviewNotificationKind.PreparationDue,
+                    item.Id,
+                    due.TargetOn.ToString("yyyyMMdd", CultureInfo.InvariantCulture)
+                ),
+                item.Title,
+                due.TargetOn,
+                due,
+                null
+            );
+        });
+        var contributions = assignments.Select(item => new ReviewNotification(
+            new(
+                item.NeedsRevision
+                    ? ReviewNotificationKind.AssessmentReturned
+                    : ReviewNotificationKind.AssessmentAssigned,
+                item.Id,
+                (item.SubmissionId ?? Guid.Empty).ToString("N")
+            ),
+            item.DisplayName,
+            item.DueOn,
+            null,
+            new(item.ReviewId!.Value, item.StageName)
+        ));
+        var decisions = await reviews.DecisionNoticesAsync(userId, cancellationToken);
+        return (userId, [.. reminders, .. contributions, .. decisions]);
+    }
+
+    private async Task<Dictionary<ReceiptKey, ReviewNotificationReceipt>> ReceiptsForAsync(
+        Guid userId,
+        IReadOnlyCollection<ReviewNotification> notices,
+        CancellationToken cancellationToken
+    )
+    {
+        var ids = notices.Select(notice => notice.Key.SubjectId).Distinct().ToArray();
+        var rows = await db
+            .ReviewNotificationReceipts.AsNoTracking()
+            .Where(row => row.RecipientId == userId && ids.Contains(row.SubjectId))
+            .ToArrayAsync(cancellationToken);
+        return rows.ToDictionary(row => new ReceiptKey(row.Kind, row.SubjectId, row.Occurrence));
+    }
+
+    private async Task<Guid?> ClaimEmailAsync(
+        Guid userId,
+        ReceiptKey key,
+        CancellationToken cancellationToken
+    )
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await LockAsync(userId, key, cancellationToken);
+        var receipt = await LoadReceiptAsync(userId, key, cancellationToken);
+        var lease = receipt.TryClaimEmail(clock.GetUtcNow(), TimeSpan.FromMinutes(1));
+        if (lease is not null)
+        {
+            await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+        }
+
+        db.Entry(receipt).State = EntityState.Detached;
+        return lease;
+    }
+
+    private Task<int> CompleteEmailAsync(
+        Guid userId,
+        ReceiptKey key,
+        Guid leaseId,
+        CancellationToken cancellationToken
+    )
+    {
+        var sentAt = clock.GetUtcNow();
+        return ReceiptQuery(userId, key)
+            .Where(row => row.EmailLeaseId == leaseId)
+            .ExecuteUpdateAsync(
+                update =>
+                    update
+                        .SetProperty(row => row.EmailedAt, sentAt)
+                        .SetProperty(row => row.EmailLeaseId, (Guid?)null)
+                        .SetProperty(row => row.EmailLeaseUntil, (DateTimeOffset?)null),
+                cancellationToken
+            );
+    }
+
+    private Task<int> LockAsync(Guid userId, ReceiptKey key, CancellationToken cancellationToken) =>
+        db.Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT pg_advisory_xact_lock(hashtextextended({OccurrenceKey(userId, key)}, 0))",
+            cancellationToken
+        );
+
+    private string OccurrenceKey(Guid userId, ReceiptKey key) =>
+        $"{key.Kind}.{db.RequiredOrganization:N}.{userId:N}.{key.SubjectId:N}.{key.Occurrence}";
+
+    private IQueryable<ReviewNotificationReceipt> ReceiptQuery(Guid userId, ReceiptKey key) =>
+        db.ReviewNotificationReceipts.Where(row =>
+            row.RecipientId == userId
+            && row.Kind == key.Kind
+            && row.SubjectId == key.SubjectId
+            && row.Occurrence == key.Occurrence
+        );
+
+    private async Task<ReviewNotificationReceipt> LoadReceiptAsync(
+        Guid userId,
+        ReceiptKey key,
+        CancellationToken cancellationToken
+    ) =>
+        await ReceiptQuery(userId, key).SingleOrDefaultAsync(cancellationToken)
+        ?? db.ReviewNotificationReceipts.Add(
+            new(db.RequiredOrganization, userId, key.Kind, key.SubjectId, key.Occurrence)
+        ).Entity;
+
+    private readonly record struct ReceiptKey(string Kind, Guid SubjectId, string Occurrence)
+    {
+        internal static ReceiptKey From(ReviewNotificationKey key) =>
+            new(ReviewNoticeKinds.StorageKind(key.Kind), key.SubjectId, key.Occurrence);
+    }
+}

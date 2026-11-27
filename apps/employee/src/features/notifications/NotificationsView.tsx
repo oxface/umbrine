@@ -6,8 +6,13 @@ import { Badge } from '@umbrine/ui/components/badge';
 import { Button, buttonVariants } from '@umbrine/ui/components/button';
 import { CollectionPagination } from '@umbrine/ui/components/collection-pagination';
 import { QueryContent } from '@umbrine/ui/components/query-content';
-import { reviewScheduleLink } from '@/app/growth-links';
-import { listNotifications, markNotificationRead, type ReviewPreparationNotification } from './api';
+import {
+  assignedReviewRequestsLink,
+  reviewAssessmentLink,
+  reviewResultLink,
+  reviewScheduleLink,
+} from '@/app/growth-links';
+import { listNotifications, markNotificationRead, type ReviewNotification } from './api';
 
 export function NotificationsView({ organizationSlug }: { organizationSlug: string }) {
   const { t } = useTranslation('employee');
@@ -23,8 +28,7 @@ export function NotificationsView({ organizationSlug }: { organizationSlug: stri
     meta: { errorDisplay: 'inline' },
   });
   const markRead = useMutation({
-    mutationFn: (item: ReviewPreparationNotification) =>
-      markNotificationRead(organizationSlug, item),
+    mutationFn: (item: ReviewNotification) => markNotificationRead(organizationSlug, item),
     onSettled: () => client.invalidateQueries({ queryKey: key }),
   });
 
@@ -40,7 +44,7 @@ export function NotificationsView({ organizationSlug }: { organizationSlug: stri
               <ul className="m-0 grid list-none gap-3 p-0">
                 {data.items.map((item) => (
                   <NotificationRow
-                    key={`${item.personId}:${item.preparation.targetOn}`}
+                    key={`${item.key.kind}:${item.key.subjectId}:${item.key.occurrence}`}
                     item={item}
                     organizationSlug={organizationSlug}
                     onRead={() => markRead.mutate(item)}
@@ -87,7 +91,7 @@ function NotificationRow({
   onRead,
   saving,
 }: {
-  item: ReviewPreparationNotification;
+  item: ReviewNotification;
   organizationSlug: string;
   onRead: () => void;
   saving: boolean;
@@ -95,36 +99,74 @@ function NotificationRow({
   const { t } = useTranslation('employee');
   const { t: reviews } = useTranslation('performanceReviews');
   const locale = useLocale();
-  const { targetOn, isOverdue, personSlug } = item.preparation;
-  const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(
-    new Date(targetOn),
-  );
+  const { preparation, assessment, dueOn, key } = item;
+  const date = dueOn
+    ? new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(
+        new Date(dueOn),
+      )
+    : null;
+  const copy = {
+    PreparationDue: t(($) => $.PreparePerformanceReview),
+    AssessmentAssigned: t(($) => $.assessmentAssigned),
+    AssessmentReturned: t(($) => $.assessmentReturned),
+    ConsolidationAssigned: t(($) => $.consolidationAssigned),
+    ApprovalRequested: t(($) => $.reviewApprovalRequested),
+    ReviewRequestReceived: t(($) => $.reviewRequestReceived),
+    ReviewRequestInPreparation: t(($) => $.reviewRequestInPreparation),
+    ReviewRequestDeclined: t(($) => $.reviewRequestDeclined),
+    ReviewRequestCancelled: t(($) => $.reviewRequestCancelled),
+    ResultReleased: t(($) => $.reviewResultReleased),
+  };
+  const action = preparation
+    ? {
+        href: reviewScheduleLink(organizationSlug, preparation.personSlug),
+        label: reviews(($) => $.openReviewSchedule),
+      }
+    : assessment
+      ? {
+          href: reviewAssessmentLink(organizationSlug, assessment.reviewId, key.subjectId),
+          label: t(($) => $.resumeAssessment),
+        }
+      : item.reviewId
+        ? {
+            href: reviewResultLink(organizationSlug, item.reviewId),
+            label: t(($) => $.openReviewResult),
+          }
+        : key.kind === 'ReviewRequestReceived'
+          ? {
+              href: assignedReviewRequestsLink(organizationSlug),
+              label: t(($) => $.openAssignedReviewRequests),
+            }
+          : {
+              href: `/organizations/${encodeURIComponent(organizationSlug)}/performance-reviews`,
+              label: t(($) => $.openYourReviewRequests),
+            };
 
   return (
     <li className="grid gap-4 rounded-xl border border-border bg-card p-4 sm:flex sm:items-center sm:justify-between">
       <div className="min-w-0 space-y-1 wrap-break-word">
-        <p className="m-0 text-sm font-medium text-primary">
-          {t(($) => $.PreparePerformanceReview)}
-        </p>
+        <p className="m-0 text-sm font-medium text-primary">{copy[key.kind]}</p>
         <h2 className="m-0 text-base font-semibold">{item.personName}</h2>
-        <p className="m-0 text-sm text-muted-foreground">
-          {t(($) => $.notificationReviewTarget, { date })}
-        </p>
+        {assessment && <p className="m-0 text-sm text-muted-foreground">{assessment.stageName}</p>}
+        {date && (
+          <p className="m-0 text-sm text-muted-foreground">
+            {t(($) => $[preparation ? 'notificationReviewTarget' : 'assessmentDue'], { date })}
+          </p>
+        )}
         <div className="mt-2 flex flex-wrap gap-2" aria-live="polite">
-          <Badge variant={isOverdue ? 'destructive' : 'secondary'}>
-            {reviews(($) => $[isOverdue ? 'Overdue' : 'PreparationDue'])}
-          </Badge>
+          {preparation && (
+            <Badge variant={preparation.isOverdue ? 'destructive' : 'secondary'}>
+              {reviews(($) => $[preparation.isOverdue ? 'Overdue' : 'PreparationDue'])}
+            </Badge>
+          )}
           <Badge variant={item.isRead ? 'outline' : 'default'}>
             {t(($) => $[item.isRead ? 'notificationRead' : 'notificationUnread'])}
           </Badge>
         </div>
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-2">
-        <a
-          className={buttonVariants({ size: 'sm' })}
-          href={reviewScheduleLink(organizationSlug, personSlug)}
-        >
-          {reviews(($) => $.openReviewSchedule)}
+        <a className={buttonVariants({ size: 'sm' })} href={action.href}>
+          {action.label}
         </a>
         {!item.isRead && (
           <Button variant="outline" size="sm" onClick={onRead} disabled={saving}>

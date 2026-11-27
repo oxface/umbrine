@@ -17,7 +17,8 @@ public interface INotificationAudience
 
     Task<IReadOnlyList<NotificationRecipient>> ListRecipientsAsync(
         Guid organizationId,
-        string permission,
+        Guid afterUserId,
+        int limit,
         CancellationToken cancellationToken
     );
 

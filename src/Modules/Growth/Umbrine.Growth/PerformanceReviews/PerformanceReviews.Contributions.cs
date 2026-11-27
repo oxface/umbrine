@@ -235,7 +235,7 @@ internal sealed partial class PerformanceReviews
             row.Version++;
             if (row.ActiveStage == row.Stages.Max(x => x.Position))
             {
-                row.State = PerformanceReviewState.Consolidating;
+                row.MoveTo(PerformanceReviewState.Consolidating);
                 return;
             }
 

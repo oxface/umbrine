@@ -61,6 +61,7 @@ internal sealed partial class ObjectiveReviews
                 DisplayName = "",
                 StageName = "",
                 NeedsRevision = false,
+                SubmissionId = null,
                 DueOn = null,
                 SkillCount = 0,
                 RecordedCount = 0,

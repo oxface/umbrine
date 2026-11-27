@@ -11,7 +11,7 @@ internal sealed class PerformanceReview
     public string PersonSlug { get; set; } = "";
     public string PersonName { get; set; } = "";
     public long Version { get; set; } = 1;
-    public PerformanceReviewState State { get; set; } = PerformanceReviewState.Draft;
+    public PerformanceReviewState State { get; private set; } = PerformanceReviewState.Draft;
     public string Title { get; set; } = "";
     public string Reason { get; set; } = "";
     public bool IsPartial { get; set; }
@@ -30,12 +30,38 @@ internal sealed class PerformanceReview
     public DateTimeOffset? ClosedAt { get; set; }
     public long SourceVersion { get; set; }
     public long ConsolidationVersion { get; set; }
+    public long DecisionWorkVersion { get; private set; }
     public string OverallConclusion { get; set; } = "";
     public string ConsolidationInputStamp { get; set; } = "";
     public List<ReviewStageRow> Stages { get; set; } = [];
     public List<ReviewParticipantRow> Participants { get; set; } = [];
     public List<ReviewScopeRow> Skills { get; set; } = [];
     public List<ReviewConsolidatedFindingRow> Findings { get; set; } = [];
+
+    internal void MoveTo(PerformanceReviewState state)
+    {
+        if (
+            state != State
+            && state
+                is PerformanceReviewState.Consolidating
+                    or PerformanceReviewState.AwaitingApproval
+        )
+            DecisionWorkVersion++;
+
+        State = state;
+    }
+
+    internal void AssignDecisionMakers(Guid consolidator, Guid approver)
+    {
+        if (
+            (State == PerformanceReviewState.Consolidating && ConsolidatorUserId != consolidator)
+            || (State == PerformanceReviewState.AwaitingApproval && ApproverUserId != approver)
+        )
+            DecisionWorkVersion++;
+
+        ConsolidatorUserId = consolidator;
+        ApproverUserId = approver;
+    }
 
     internal void EnsureVersion(long expected)
     {

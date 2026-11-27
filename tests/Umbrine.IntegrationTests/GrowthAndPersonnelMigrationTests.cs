@@ -152,6 +152,67 @@ public sealed class GrowthAndPersonnelMigrationTests(FoundationFixture fixture)
         }
     }
 
+    [Fact]
+    public async Task Unit_ReviewNotificationMigration_PreparationReadAndDeliveryStateSurvivesUpgrade()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var databaseName = "umbrine_notice_migration_" + Guid.NewGuid().ToString("N");
+        await using var admin = new NpgsqlConnection(fixture.SetupConnectionString);
+        await admin.OpenAsync(cancellationToken);
+        await using (var create = new NpgsqlCommand($"CREATE DATABASE \"{databaseName}\"", admin))
+            await create.ExecuteNonQueryAsync(cancellationToken);
+
+        try
+        {
+            var organization = Guid.NewGuid();
+            var recipient = Guid.NewGuid();
+            var subject = Guid.NewGuid();
+            await using var services = fixture.Services(recipient, organization);
+            var db = services.GetRequiredService<GrowthDbContext>();
+            db.Database.SetConnectionString(
+                new NpgsqlConnectionStringBuilder(fixture.SetupConnectionString)
+                {
+                    Database = databaseName,
+                }.ConnectionString
+            );
+            var migrator = db.GetService<IMigrator>();
+            const string previous = "20261127113026_ReviewPreparationReceipts";
+            await migrator.MigrateAsync(previous, cancellationToken);
+            var readAt = new DateTimeOffset(2026, 11, 26, 12, 0, 0, TimeSpan.Zero);
+            var sentAt = readAt.AddMinutes(5);
+            await db.Database.ExecuteSqlInterpolatedAsync(
+                $"""
+                INSERT INTO growth.review_preparation_receipts
+                    ("OrganizationId", "RecipientId", "PersonId", "TargetOn", "ReadAt", "EmailedAt")
+                VALUES ({organization}, {recipient}, {subject}, DATE '2026-11-26', {readAt}, {sentAt});
+                """,
+                cancellationToken
+            );
+
+            await migrator.MigrateAsync(cancellationToken: cancellationToken);
+            var retained = await db
+                .Database.SqlQuery<long>(
+                    $"""
+                    SELECT count(*) AS "Value" FROM growth.review_notification_receipts
+                    WHERE "OrganizationId" = {organization} AND "RecipientId" = {recipient}
+                      AND "SubjectId" = {subject} AND "Kind" = 'review-preparation'
+                      AND "Occurrence" = '20261126' AND "ReadAt" = {readAt} AND "EmailedAt" = {sentAt}
+                    """
+                )
+                .SingleAsync(cancellationToken);
+            Assert.Equal(1L, retained);
+            Assert.False(db.Database.HasPendingModelChanges());
+        }
+        finally
+        {
+            await using var drop = new NpgsqlCommand(
+                $"DROP DATABASE \"{databaseName}\" WITH (FORCE)",
+                admin
+            );
+            await drop.ExecuteNonQueryAsync(CancellationToken.None);
+        }
+    }
+
     private static async Task AssertProjectionAsync(
         DbContext db,
         bool experience,

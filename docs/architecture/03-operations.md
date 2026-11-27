@@ -18,18 +18,22 @@ Local Aspire should orchestrate Keycloak, PostgreSQL, Azurite, native Kafka and 
 
 Use Umbrine-managed delivery from an Umbrine-owned domain, clearly identifying Umbrine and the relevant organization. No provider is selected. [Notification behavior](../platform/02-personal-work.md#notifications-and-reminders) owns event/read/reminder semantics. Per-organization SMTP, customer-domain onboarding and From-address configuration are outside planned scope.
 
-Performance review preparation email runs in the customer server because it must recheck the live
-Growth schedule under the recipient's organization and permissions. Enable it with
-`ReviewReminderEmail:Enabled`, set `ReviewReminderEmail:GrowthOrigin` to the public HTTPS Growth
-portal origin, and configure the managed relay with the same `Email:SmtpHost`, `Email:SmtpPort`,
-`Email:RequireStartTls`, `Email:FromAddress` and optional credential settings as the invitation
-worker. The default scan interval is five minutes. The local and E2E AppHosts supply Mailpit
+Performance review email runs in the customer server and rechecks the schedule, assignment or
+published decision under the recipient's organization and permissions. Enable it with
+`ReviewReminderEmail:Enabled`. Set `ReviewReminderEmail:GrowthOrigin` and
+`ReviewReminderEmail:EmployeeOrigin` to the public HTTPS portal origins. Configure the managed relay
+with the same `Email:SmtpHost`, `Email:SmtpPort`, `Email:RequireStartTls`, `Email:FromAddress`
+and optional credential settings as the invitation worker. The default scan interval is five minutes. The local and E2E AppHosts supply Mailpit
 automatically. Accounts pick up their verified address at their next OpenID Connect sign-in.
 
-Growth stores a delivery receipt per organization, recipient, employee and target date. A short
+Growth stores a delivery receipt per organization, recipient and notification occurrence. A review
+target date identifies a preparation reminder. An assessment assignment or returned submission
+identifies assessment work. Entering consolidation or approval starts a new decision handoff.
+Employee request decisions and approved results are published in the same transaction as the
+business change, so enabling this slice does not email historical outcomes. A short
 database lease coordinates server replicas and SMTP failures become eligible for a later scan.
 An attempt whose SMTP acceptance precedes a lost database acknowledgement may be repeated using
-the same message ID. Messages omit review findings and link back to Growth for live authorization.
+the same message ID. Messages omit review findings and link to the portal that owns the work.
 
 **Web findings, reviewed 15 October 2026:**
 

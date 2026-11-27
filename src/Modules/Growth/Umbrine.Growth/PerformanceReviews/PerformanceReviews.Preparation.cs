@@ -390,7 +390,7 @@ internal sealed partial class PerformanceReviews
         )
             throw new GrowthValidationException("growth.review.already-active");
         await AssembleSourcesAsync(row, access, cancellationToken);
-        row.State = PerformanceReviewState.Assessing;
+        row.MoveTo(PerformanceReviewState.Assessing);
         row.EmployeePreparationPrivate = false;
         row.ActiveStage = 0;
         row.Version++;
