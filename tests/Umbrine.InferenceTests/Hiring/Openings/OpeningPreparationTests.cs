@@ -34,18 +34,23 @@ public sealed class OpeningPreparationTests
         var person = Guid.NewGuid();
         var row = OpeningPreparation.Create(Guid.NewGuid(), Guid.NewGuid());
         Assert.Equal(OpeningPreparationStatus.NotReviewed, row.Status("a"));
-        row.AssignTeam(new(0, person, person));
         var at = new DateTimeOffset(2026, 11, 3, 10, 0, 0, TimeSpan.Zero);
+        row.AssignTeam(new(0, person, person), at.AddHours(-1));
+        Assert.Equal(at.AddHours(-1), row.CoordinatorAssignedAt);
+        Assert.Equal(at.AddHours(-1), row.ReviewerAssignedAt);
+
         row.RecordReview(person, Guid.NewGuid(), "Reviewer", "a", " Reviewed ", at);
         Assert.Equal(OpeningPreparationStatus.Reviewed, row.Status("a"));
         Assert.Equal(OpeningPreparationStatus.ChangedSinceReview, row.Status("b"));
         Assert.Equal(OpeningPreparationStatus.Reviewed, row.Status("a"));
-        row.AssignTeam(new(row.Version, null, Guid.NewGuid()));
+        row.AssignTeam(new(row.Version, null, Guid.NewGuid()), at.AddHours(1));
+        Assert.Null(row.CoordinatorAssignedAt);
+        Assert.Equal(at.AddHours(1), row.ReviewerAssignedAt);
         Assert.Equal(OpeningPreparationStatus.ChangedSinceReview, row.Status("a"));
         Assert.Equal(person, row.ReviewedByPersonId);
         Assert.Equal(at, row.ReviewedAt);
         Assert.Equal("Reviewed", row.ReviewComment);
-        Assert.Throws<HiringConflictException>(() => row.AssignTeam(new(0, null, null)));
+        Assert.Throws<HiringConflictException>(() => row.AssignTeam(new(0, null, null), at));
     }
 
     [Theory]

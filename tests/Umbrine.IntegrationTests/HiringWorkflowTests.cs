@@ -520,6 +520,15 @@ public sealed class HiringWorkflowTests(FoundationFixture fixture)
         current = (await pipeline.GetAsync(data.CaseSlug, Token))!;
         Assert.Equal(session.Slug, Assert.Single(current.Assessments).SessionSlug);
         var sharedSessions = assessor.GetRequiredService<IInterviewSessions>();
+        var assignedNotice = Assert.Single(
+            await WorkflowNoticeAssertions.ListWorkflowNoticesAsync(
+                assessor,
+                "hiring.interview",
+                Token
+            )
+        );
+        Assert.Equal("hiring.interview-assigned", assignedNotice.Key.Kind);
+        Assert.Equal($"/interviews/{session.Slug}", assignedNotice.Path);
         await Assert.ThrowsAsync<HiringValidationException>(() =>
             pipeline.AssignAsync(
                 data.CaseSlug,
@@ -561,6 +570,21 @@ public sealed class HiringWorkflowTests(FoundationFixture fixture)
 
         await PublishAsync(assessor, "Independent panel result");
         var ready = (await assignedPipeline.GetAsync(data.CaseSlug, Token))!;
+        Assert.Empty(
+            await WorkflowNoticeAssertions.ListWorkflowNoticesAsync(
+                assessor,
+                "hiring.interview",
+                Token
+            )
+        );
+        var decisionNotice = Assert.Single(
+            await WorkflowNoticeAssertions.ListWorkflowNoticesAsync(
+                assessor,
+                "hiring.decision-requested",
+                Token
+            )
+        );
+        Assert.Equal($"/considerations/{data.CaseSlug}?tab=pipeline", decisionNotice.Path);
         Assert.Equal(2, ready.Reports.Count);
         var visibleFinding = Assert.Single(
             ready.Reports.Single(x => x.PublicationId == first).Findings

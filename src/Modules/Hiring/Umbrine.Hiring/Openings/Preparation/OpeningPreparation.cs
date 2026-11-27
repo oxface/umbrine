@@ -10,6 +10,8 @@ internal sealed class OpeningPreparation
     public long Version { get; private set; }
     public Guid? CoordinatorPersonId { get; private set; }
     public Guid? ReviewerPersonId { get; private set; }
+    public DateTimeOffset? CoordinatorAssignedAt { get; private set; }
+    public DateTimeOffset? ReviewerAssignedAt { get; private set; }
     public Guid? ReviewedByPersonId { get; private set; }
     public Guid? ReviewedByUserId { get; private set; }
     public string ReviewedByName { get; private set; } = "";
@@ -26,11 +28,17 @@ internal sealed class OpeningPreparation
             throw new HiringConflictException();
     }
 
-    internal void AssignTeam(SaveOpeningTeam request)
+    internal void AssignTeam(SaveOpeningTeam request, DateTimeOffset now)
     {
         EnsureVersionMatches(request.ExpectedVersion);
         if (request.CoordinatorPersonId == Guid.Empty || request.ReviewerPersonId == Guid.Empty)
             throw new HiringValidationException("hiring.preparation.person-unavailable");
+        if (CoordinatorPersonId != request.CoordinatorPersonId)
+            CoordinatorAssignedAt = request.CoordinatorPersonId.HasValue ? now : null;
+
+        if (ReviewerPersonId != request.ReviewerPersonId)
+            ReviewerAssignedAt = request.ReviewerPersonId.HasValue ? now : null;
+
         CoordinatorPersonId = request.CoordinatorPersonId;
         ReviewerPersonId = request.ReviewerPersonId;
         Version++;

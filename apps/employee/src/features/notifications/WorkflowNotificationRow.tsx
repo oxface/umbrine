@@ -9,6 +9,53 @@ const origins = {
   Hiring: import.meta.env.VITE_HIRING_ORIGIN as string | undefined,
 };
 
+const labelKeys = {
+  'hiring.opening-review': 'hiringOpeningReviewNotice',
+  'hiring.opening-prepare': 'hiringOpeningPrepareNotice',
+  'hiring.opening-reviewed': 'hiringOpeningReviewedNotice',
+  'hiring.interview-assigned': 'hiringInterviewAssignedNotice',
+  'hiring.feedback-requested': 'hiringFeedbackRequestedNotice',
+  'hiring.decision-requested': 'hiringDecisionRequestedNotice',
+  'hiring.decision-ready': 'hiringDecisionReadyNotice',
+  'hiring.correction-review': 'hiringCorrectionReviewNotice',
+  'handbook.published': 'handbookPublicationNotice',
+  'expert.invited': 'expertInvitationNotice',
+  'expert.accepted': 'expertAcceptedNotice',
+  'expert.declined': 'expertDeclinedNotice',
+  'assignment.requested': 'assignmentRequestedNotice',
+  'assignment.approved': 'assignmentApprovedNotice',
+  'assignment.declined': 'assignmentDeclinedNotice',
+  'time.review': 'timeReviewNotice',
+  'time.approved': 'timeApprovedNotice',
+  'time.returned': 'timeReturnedNotice',
+  'time.correction-review': 'timeCorrectionReviewNotice',
+  'time.correction-approved': 'timeCorrectionApprovedNotice',
+  'time.correction-returned': 'timeCorrectionReturnedNotice',
+  'time.advance-overtime-review': 'advanceOvertimeReviewNotice',
+  'time.overtime-review': 'overtimeReviewNotice',
+  'time.overtime-approved': 'overtimeApprovedNotice',
+  'time.overtime-refused': 'overtimeRefusedNotice',
+  'time.absence-adjustment-review': 'absenceAdjustmentReviewNotice',
+  'time.absence-adjustment-applied': 'absenceAdjustmentAppliedNotice',
+  'time.weekly-deadline': 'weeklyReportingNotice',
+  'time.monthly-deadline': 'monthlyReportingNotice',
+  'time.month-closed': 'reportingMonthClosedNotice',
+} as const;
+
+type NoticeLabel = (typeof labelKeys)[keyof typeof labelKeys];
+const labels: Partial<Record<string, NoticeLabel>> = labelKeys;
+
+const groups = {
+  expert: { source: 'projectsNotificationSource', action: 'openExpertRequest' },
+  assignment: { source: 'projectsNotificationSource', action: 'openAssignmentRequest' },
+  time: { source: 'timeNotificationSource', action: 'openTimeReportingNotice' },
+  hiring: { source: 'hiringNotificationSource', action: 'openHiringDetails' },
+  handbook: { source: 'handbook.title', action: 'openPublishedHandbookPage' },
+} as const;
+
+type NoticeGroup = (typeof groups)[keyof typeof groups];
+const noticeGroups: Partial<Record<string, NoticeGroup>> = groups;
+
 export function WorkflowNotificationRow({
   item,
   organizationSlug,
@@ -23,65 +70,20 @@ export function WorkflowNotificationRow({
   const { t } = useTranslation('employee');
   const locale = useLocale();
   const { notice, isRead } = item;
-  const labels: Record<string, string> = {
-    'handbook.published': t(($) => $.handbookPublicationNotice),
-    'expert.invited': t(($) => $.expertInvitationNotice),
-    'expert.accepted': t(($) => $.expertAcceptedNotice),
-    'expert.declined': t(($) => $.expertDeclinedNotice),
-    'assignment.requested': t(($) => $.assignmentRequestedNotice),
-    'assignment.approved': t(($) => $.assignmentApprovedNotice),
-    'assignment.declined': t(($) => $.assignmentDeclinedNotice),
-    'time.review': t(($) => $.timeReviewNotice),
-    'time.approved': t(($) => $.timeApprovedNotice),
-    'time.returned': t(($) => $.timeReturnedNotice),
-    'time.correction-review': t(($) => $.timeCorrectionReviewNotice),
-    'time.correction-approved': t(($) => $.timeCorrectionApprovedNotice),
-    'time.correction-returned': t(($) => $.timeCorrectionReturnedNotice),
-    'time.advance-overtime-review': t(($) => $.advanceOvertimeReviewNotice),
-    'time.overtime-review': t(($) => $.overtimeReviewNotice),
-    'time.overtime-approved': t(($) => $.overtimeApprovedNotice),
-    'time.overtime-refused': t(($) => $.overtimeRefusedNotice),
-    'time.absence-adjustment-review': t(($) => $.absenceAdjustmentReviewNotice),
-    'time.absence-adjustment-applied': t(($) => $.absenceAdjustmentAppliedNotice),
-    'time.weekly-deadline': t(($) => $.weeklyReportingNotice),
-    'time.monthly-deadline': t(($) => $.monthlyReportingNotice),
-    'time.month-closed': t(($) => $.reportingMonthClosedNotice),
-  };
-  const handbook = notice.key.kind === 'handbook.published';
-  const timeReporting = notice.key.kind.startsWith('time.');
-  const label = labels[notice.key.kind] ?? t(($) => $.workflowUpdate);
+  const kind = notice.key.kind;
+  const group = noticeGroups[kind.split('.')[0] ?? ''] ?? groups.expert;
+  const label = t(($) => $[labels[kind] ?? 'workflowUpdate']);
+  const action = kind === 'expert.invited' ? 'openExpertInvitation' : group.action;
   const origin = origins[notice.portal]?.replace(/\/+$/, '') ?? '';
   return (
     <NotificationCard
-      source={t(
-        ($) =>
-          $[
-            handbook
-              ? 'handbook.title'
-              : timeReporting
-                ? 'timeNotificationSource'
-                : 'projectsNotificationSource'
-          ],
-      )}
+      source={t(($) => $[group.source])}
       activityAt={notice.activityAt}
       label={label}
       title={notice.title}
       action={{
         href: `${origin}/organizations/${encodeURIComponent(organizationSlug)}${notice.path}`,
-        label: t(
-          ($) =>
-            $[
-              handbook
-                ? 'openPublishedHandbookPage'
-                : notice.key.kind === 'expert.invited'
-                  ? 'openExpertInvitation'
-                  : notice.key.kind.startsWith('assignment.')
-                    ? 'openAssignmentRequest'
-                    : timeReporting
-                      ? 'openTimeReportingNotice'
-                      : 'openExpertRequest'
-            ],
-        ),
+        label: t(($) => $[action]),
       }}
       isRead={isRead}
       onRead={onRead}

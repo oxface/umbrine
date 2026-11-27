@@ -169,14 +169,14 @@ internal sealed class InterviewSession
         Version++;
     }
 
-    internal void SetSharing(Guid personId, Guid? userId, long expectedVersion)
+    internal void SetSharing(Guid personId, Guid? userId, long expectedVersion, DateTimeOffset now)
     {
         if (Version != expectedVersion)
             throw new HiringConflictException();
         var participant =
             participants.SingleOrDefault(x => x.PersonId == personId)
             ?? throw new HiringValidationException("hiring.interview.participant-invalid");
-        participant.SetSharedAccount(userId);
+        participant.SetSharedAccount(userId, now);
         Version++;
     }
 }
@@ -188,6 +188,7 @@ internal sealed class SessionParticipant
     public Guid PersonId { get; private set; }
     public string DisplayName { get; private set; } = "";
     public Guid? SharedUserId { get; private set; }
+    public DateTimeOffset? SharedAt { get; private set; }
 
     internal static SessionParticipant Create(
         InterviewSession session,
@@ -202,7 +203,14 @@ internal sealed class SessionParticipant
             DisplayName = name,
         };
 
-    internal void SetSharedAccount(Guid? userId) => SharedUserId = userId;
+    internal void SetSharedAccount(Guid? userId, DateTimeOffset now)
+    {
+        if (SharedUserId == userId)
+            return;
+
+        SharedUserId = userId;
+        SharedAt = userId.HasValue ? now : null;
+    }
 }
 
 internal sealed class SessionSection

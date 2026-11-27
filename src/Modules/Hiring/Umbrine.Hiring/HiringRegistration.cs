@@ -57,6 +57,7 @@ public static class HiringRegistration
         services.AddScoped<InterviewReports>();
         services.AddScoped<IHiringWorkflowPlans, HiringWorkflowPlans>();
         services.AddScoped<IHiringPipeline, HiringPipeline>();
+        services.AddScoped<IWorkflowNoticeSource, HiringNotices>();
         services.AddScoped<WorkflowInterviewActivity>();
         services.AddScoped<WorkflowReportVisibility>();
         services.AddScoped<WorkflowCorrections>();

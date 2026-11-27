@@ -251,8 +251,16 @@ public sealed class OpeningPreparationTests(FoundationFixture fixture)
         await using var reviewer = fixture.Services(data.Owner, data.Organization);
         var reviews = reviewer.GetRequiredService<IOpeningPreparationService>();
         Assert.True((await reviews.GetAsync(data.Opening.Slug, Token)).CanReview);
+        var notice = Assert.Single(
+            await WorkflowNoticeAssertions.ListWorkflowNoticesAsync(reviewer, "hiring.", Token)
+        );
+        Assert.Equal("hiring.opening-review", notice.Key.Kind);
+        Assert.Equal($"/openings/{data.Opening.Slug}?tab=preparation", notice.Path);
         var reviewed = await reviews.RecordReviewAsync(data.Opening.Slug, Request(assigned), Token);
         Assert.Equal(OpeningPreparationStatus.Reviewed, reviewed.Status);
+        Assert.Empty(
+            await WorkflowNoticeAssertions.ListWorkflowNoticesAsync(reviewer, "hiring.", Token)
+        );
         await Assert.ThrowsAsync<AccessDeniedException>(() =>
             reviews.SaveTeamAsync(data.Opening.Slug, new(reviewed.Version, null, null), Token)
         );

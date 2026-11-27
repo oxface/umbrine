@@ -22,7 +22,7 @@ namespace Umbrine.Hiring.Persistence.Migrations
                 .HasDefaultSchema("hiring")
                 .HasAnnotation("Gloaming:Requires:audit", true)
                 .HasAnnotation("Gloaming:Requires:tenant-ownership", true)
-                .HasAnnotation("ProductVersion", "10.0.14")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -1858,6 +1858,9 @@ namespace Umbrine.Hiring.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<DateTimeOffset?>("SharedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<Guid?>("SharedUserId")
                         .HasColumnType("uuid");
 
@@ -2422,6 +2425,9 @@ namespace Umbrine.Hiring.Persistence.Migrations
                     b.Property<Guid>("OpeningId")
                         .HasColumnType("uuid");
 
+                    b.Property<DateTimeOffset?>("CoordinatorAssignedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<Guid?>("CoordinatorPersonId")
                         .HasColumnType("uuid");
 
@@ -2447,6 +2453,9 @@ namespace Umbrine.Hiring.Persistence.Migrations
                     b.Property<string>("ReviewedFingerprint")
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
+
+                    b.Property<DateTimeOffset?>("ReviewerAssignedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<Guid?>("ReviewerPersonId")
                         .HasColumnType("uuid");
