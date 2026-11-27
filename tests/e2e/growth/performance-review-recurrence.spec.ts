@@ -181,7 +181,7 @@ test('Assigned HR sets a first review target and prepares it from the Inbox remi
     const employeeSession = await body<{ csrfToken: string }>(
       await employee.request.get(employeeOrigin + '/api/session'),
     );
-    const notificationsApi = `${api}/employee/notifications/performance-reviews`;
+    const notificationsApi = `${api}/employee/notifications/growth`;
     const acknowledgement = {
       kind: 'PreparationDue',
       subjectId: person.id,

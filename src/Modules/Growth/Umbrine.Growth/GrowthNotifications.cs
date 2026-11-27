@@ -4,17 +4,19 @@ using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Umbrine.Contracts;
 using Umbrine.Growth.Contracts;
+using Umbrine.Growth.PerformanceReviews;
 using Umbrine.Growth.Persistence;
 
-namespace Umbrine.Growth.PerformanceReviews;
+namespace Umbrine.Growth;
 
-internal sealed class ReviewNotifications(
-    PerformanceReviews reviews,
+internal sealed class GrowthNotifications(
+    PerformanceReviews.PerformanceReviews reviews,
+    ObjectiveReviews.ObjectiveReviews objectives,
     GrowthDbContext db,
     TimeProvider clock
-) : IMyReviewNotifications, IReviewNotificationEmailDelivery
+) : IMyGrowthNotifications, IGrowthNotificationEmailDelivery
 {
-    public async Task<PagedResult<ReviewNotification>> ListAsync(
+    public async Task<PagedResult<GrowthNotification>> ListAsync(
         PageRequest page,
         CancellationToken cancellationToken
     )
@@ -40,7 +42,7 @@ internal sealed class ReviewNotifications(
         );
     }
 
-    public async Task MarkReadAsync(ReviewNotificationKey key, CancellationToken cancellationToken)
+    public async Task MarkReadAsync(GrowthNotificationKey key, CancellationToken cancellationToken)
     {
         var (userId, items) = await CurrentAsync(cancellationToken);
         if (!items.Any(item => item.Key == key))
@@ -57,7 +59,7 @@ internal sealed class ReviewNotifications(
     }
 
     public async Task DeliverAsync(
-        Func<ReviewNotificationEmail, CancellationToken, Task<bool>> send,
+        Func<GrowthNotificationEmail, CancellationToken, Task<bool>> send,
         CancellationToken cancellationToken
     )
     {
@@ -91,7 +93,7 @@ internal sealed class ReviewNotifications(
         }
     }
 
-    private async Task<(Guid UserId, IReadOnlyList<ReviewNotification> Items)> CurrentAsync(
+    private async Task<(Guid UserId, IReadOnlyList<GrowthNotification> Items)> CurrentAsync(
         CancellationToken cancellationToken
     )
     {
@@ -107,9 +109,9 @@ internal sealed class ReviewNotifications(
         var reminders = preparation.Select(item =>
         {
             var due = item.Preparation!;
-            return new ReviewNotification(
+            return new GrowthNotification(
                 new(
-                    ReviewNotificationKind.PreparationDue,
+                    GrowthNotificationKind.PreparationDue,
                     item.Id,
                     due.TargetOn.ToString("yyyyMMdd", CultureInfo.InvariantCulture)
                 ),
@@ -119,11 +121,11 @@ internal sealed class ReviewNotifications(
                 null
             );
         });
-        var contributions = assignments.Select(item => new ReviewNotification(
+        var contributions = assignments.Select(item => new GrowthNotification(
             new(
                 item.NeedsRevision
-                    ? ReviewNotificationKind.AssessmentReturned
-                    : ReviewNotificationKind.AssessmentAssigned,
+                    ? GrowthNotificationKind.AssessmentReturned
+                    : GrowthNotificationKind.AssessmentAssigned,
                 item.Id,
                 (item.SubmissionId ?? Guid.Empty).ToString("N")
             ),
@@ -133,12 +135,13 @@ internal sealed class ReviewNotifications(
             new(item.ReviewId!.Value, item.StageName)
         ));
         var decisions = await reviews.DecisionNoticesAsync(userId, cancellationToken);
-        return (userId, [.. reminders, .. contributions, .. decisions]);
+        var objectiveNotices = await objectives.CurrentNotificationsAsync(cancellationToken);
+        return (userId, [.. reminders, .. contributions, .. decisions, .. objectiveNotices]);
     }
 
     private async Task<Dictionary<ReceiptKey, ReviewNotificationReceipt>> ReceiptsForAsync(
         Guid userId,
-        IReadOnlyCollection<ReviewNotification> notices,
+        IReadOnlyCollection<GrowthNotification> notices,
         CancellationToken cancellationToken
     )
     {
@@ -219,7 +222,7 @@ internal sealed class ReviewNotifications(
 
     private readonly record struct ReceiptKey(string Kind, Guid SubjectId, string Occurrence)
     {
-        internal static ReceiptKey From(ReviewNotificationKey key) =>
-            new(ReviewNoticeKinds.StorageKind(key.Kind), key.SubjectId, key.Occurrence);
+        internal static ReceiptKey From(GrowthNotificationKey key) =>
+            new(GrowthNoticeKinds.StorageKind(key.Kind), key.SubjectId, key.Occurrence);
     }
 }

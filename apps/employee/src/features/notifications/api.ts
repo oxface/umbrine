@@ -1,9 +1,9 @@
 import { client, parameters } from '@umbrine/api-client';
 import type { components } from '@umbrine/api-client/schema';
 
-export type ReviewNotification = components['schemas']['ReviewNotification'];
+export type GrowthNotification = components['schemas']['GrowthNotification'];
 
-const reviews = '/api/organizations/{organizationSlug}/employee/notifications/performance-reviews';
+const reviews = '/api/organizations/{organizationSlug}/employee/notifications/growth';
 
 export function listNotifications(organizationSlug: string, pageIndex: number, pageSize: number) {
   return client.GET(reviews, {
@@ -11,7 +11,7 @@ export function listNotifications(organizationSlug: string, pageIndex: number, p
   });
 }
 
-export function markNotificationRead(organizationSlug: string, notification: ReviewNotification) {
+export function markNotificationRead(organizationSlug: string, notification: GrowthNotification) {
   return client.PUT(`${reviews}/read`, {
     params: parameters(organizationSlug),
     body: notification.key,

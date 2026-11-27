@@ -7,7 +7,7 @@ namespace Umbrine.Growth.PerformanceReviews;
 internal sealed partial class PerformanceReviews
 {
     // Use the same subject, role and grant checks as the operations opened by these notices.
-    internal async Task<IReadOnlyList<ReviewNotification>> DecisionNoticesAsync(
+    internal async Task<IReadOnlyList<GrowthNotification>> DecisionNoticesAsync(
         Guid userId,
         CancellationToken cancellationToken
     )
@@ -49,11 +49,11 @@ internal sealed partial class PerformanceReviews
             })
             .ToArrayAsync(cancellationToken);
         var notices = decisions
-            .Select(row => new ReviewNotification(
+            .Select(row => new GrowthNotification(
                 new(
                     row.State == PerformanceReviewState.Consolidating
-                        ? ReviewNotificationKind.ConsolidationAssigned
-                        : ReviewNotificationKind.ApprovalRequested,
+                        ? GrowthNotificationKind.ConsolidationAssigned
+                        : GrowthNotificationKind.ApprovalRequested,
                     row.Id,
                     row.DecisionWorkVersion.ToString(CultureInfo.InvariantCulture)
                 ),
@@ -83,8 +83,8 @@ internal sealed partial class PerformanceReviews
                 .Select(row => new { row.Id, row.EmployeeName })
                 .ToArrayAsync(cancellationToken);
             notices.AddRange(
-                pending.Select(row => new ReviewNotification(
-                    new(ReviewNotificationKind.ReviewRequestReceived, row.Id, "1"),
+                pending.Select(row => new GrowthNotification(
+                    new(GrowthNotificationKind.ReviewRequestReceived, row.Id, "1"),
                     row.EmployeeName,
                     null,
                     null,
@@ -106,7 +106,7 @@ internal sealed partial class PerformanceReviews
         return notices;
     }
 
-    private async Task<IReadOnlyList<ReviewNotification>> PublishedNoticesAsync(
+    private async Task<IReadOnlyList<GrowthNotification>> PublishedNoticesAsync(
         Guid userId,
         Guid personId,
         bool canViewResult,
@@ -124,9 +124,9 @@ internal sealed partial class PerformanceReviews
                 request.RequestedBy == userId
                 && request.PersonId == personId
                 && (
-                    receipt.Kind == ReviewNoticeKinds.RequestInPreparation
-                    || receipt.Kind == ReviewNoticeKinds.RequestDeclined
-                    || receipt.Kind == ReviewNoticeKinds.RequestCancelled
+                    receipt.Kind == GrowthNoticeKinds.RequestInPreparation
+                    || receipt.Kind == GrowthNoticeKinds.RequestDeclined
+                    || receipt.Kind == GrowthNoticeKinds.RequestCancelled
                 )
             select new
             {
@@ -140,7 +140,7 @@ internal sealed partial class PerformanceReviews
             join review in db.PerformanceReviews.AsNoTracking().IgnoreAutoIncludes()
                 on receipt.SubjectId equals review.Id
             where
-                receipt.Kind == ReviewNoticeKinds.ResultReleased
+                receipt.Kind == GrowthNoticeKinds.ResultReleased
                 && canViewResult
                 && review.PersonId == personId
                 && review.State == PerformanceReviewState.Closed
@@ -157,20 +157,20 @@ internal sealed partial class PerformanceReviews
             .ThenBy(row => row.SubjectId)
             .ThenBy(row => row.Kind)
             .ToArrayAsync(cancellationToken);
-        return rows.Select(row => new ReviewNotification(
-                new(ReviewNoticeKinds.PublishedKind(row.Kind), row.SubjectId, "1"),
+        return rows.Select(row => new GrowthNotification(
+                new(GrowthNoticeKinds.PublishedKind(row.Kind), row.SubjectId, "1"),
                 row.PersonName,
                 null,
                 null,
                 null,
-                ReviewId: row.Kind == ReviewNoticeKinds.ResultReleased ? row.SubjectId : null
+                ReviewId: row.Kind == GrowthNoticeKinds.ResultReleased ? row.SubjectId : null
             ))
             .ToArray();
     }
 
     private void PublishRequestNotice(
         PerformanceReviewRequest request,
-        ReviewNotificationKind kind
+        GrowthNotificationKind kind
     ) => PublishNotice(request.RequestedBy, kind, request.Id);
 
     private async Task PublishCancelledRequestNoticeAsync(
@@ -182,7 +182,7 @@ internal sealed partial class PerformanceReviews
             .PerformanceReviewRequests.AsNoTracking()
             .SingleOrDefaultAsync(row => row.ReviewId == reviewId, cancellationToken);
         if (request is not null)
-            PublishRequestNotice(request, ReviewNotificationKind.ReviewRequestCancelled);
+            PublishRequestNotice(request, GrowthNotificationKind.ReviewRequestCancelled);
     }
 
     private async Task PublishReviewResultNoticeAsync(
@@ -194,16 +194,16 @@ internal sealed partial class PerformanceReviews
             item.Id == review.PersonId
         );
         if (person is { IsAvailable: true, UserId: { } userId })
-            PublishNotice(userId, ReviewNotificationKind.ResultReleased, review.Id);
+            PublishNotice(userId, GrowthNotificationKind.ResultReleased, review.Id);
     }
 
     // The review operation commits the notice alongside the business state.
-    private void PublishNotice(Guid userId, ReviewNotificationKind kind, Guid subjectId) =>
+    private void PublishNotice(Guid userId, GrowthNotificationKind kind, Guid subjectId) =>
         db.ReviewNotificationReceipts.Add(
             new(
                 db.RequiredOrganization,
                 userId,
-                ReviewNoticeKinds.StorageKind(kind),
+                GrowthNoticeKinds.StorageKind(kind),
                 subjectId,
                 "1"
             )

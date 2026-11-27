@@ -89,7 +89,7 @@ internal sealed partial class ReviewReminderEmail(
 
         try
         {
-            var delivery = services.GetRequiredService<IReviewNotificationEmailDelivery>();
+            var delivery = services.GetRequiredService<IGrowthNotificationEmailDelivery>();
             var audience = services.GetRequiredService<INotificationAudience>();
             var sender = services.GetRequiredService<ManagedEmailSender>();
             await delivery.DeliverAsync(
@@ -122,86 +122,25 @@ internal sealed partial class ReviewReminderEmail(
         ReviewReminderEmailOptions settings,
         NotificationOrganization organization,
         string address,
-        ReviewNotificationEmail message,
+        GrowthNotificationEmail message,
         CancellationToken cancellationToken
     )
     {
         var root = $"/organizations/{Uri.EscapeDataString(organization.Slug)}/performance-reviews";
         var notice = message.Notice;
         var resultPath = $"{root}/{notice.ReviewId:D}?section=result";
-        var (subject, description, action, path) = notice.Key.Kind switch
-        {
-            ReviewNotificationKind.PreparationDue => (
-                "Performance review preparation due",
-                "A performance review is ready for you to prepare",
-                "Open the review schedule in Umbrine",
-                $"{root}?section=schedule&person={Uri.EscapeDataString(notice.Preparation!.PersonSlug)}"
-            ),
-            ReviewNotificationKind.AssessmentAssigned => (
-                "Performance review assessment assigned",
-                "A performance review assessment is ready for your contribution",
-                "Open your assessment in Umbrine",
-                $"{root}/{notice.Assessment!.ReviewId:D}?participantId={notice.Key.SubjectId:D}"
-            ),
-            ReviewNotificationKind.AssessmentReturned => (
-                "Performance review assessment returned",
-                "Your performance review assessment has been returned for revision",
-                "Open your assessment in Umbrine",
-                $"{root}/{notice.Assessment!.ReviewId:D}?participantId={notice.Key.SubjectId:D}"
-            ),
-            ReviewNotificationKind.ConsolidationAssigned => (
-                "Performance review needs consolidation",
-                "A performance review is ready for you to consolidate",
-                "Open the review result in Umbrine",
-                resultPath
-            ),
-            ReviewNotificationKind.ApprovalRequested => (
-                "Performance review needs approval",
-                "A performance review result is ready for your decision",
-                "Open the review result in Umbrine",
-                resultPath
-            ),
-            ReviewNotificationKind.ReviewRequestReceived => (
-                "Performance review requested",
-                "An employee assigned to you has requested a performance review",
-                "Open assigned requests in Umbrine",
-                $"{root}?section=requests"
-            ),
-            ReviewNotificationKind.ReviewRequestInPreparation => (
-                "Performance review request is in preparation",
-                "HR is preparing your requested performance review",
-                "Open your review requests in Umbrine",
-                root
-            ),
-            ReviewNotificationKind.ReviewRequestDeclined => (
-                "Performance review request declined",
-                "HR has declined your performance review request",
-                "Open your review requests in Umbrine",
-                root
-            ),
-            ReviewNotificationKind.ReviewRequestCancelled => (
-                "Requested performance review cancelled",
-                "The performance review linked to your request has been cancelled",
-                "Open your review requests in Umbrine",
-                root
-            ),
-            ReviewNotificationKind.ResultReleased => (
-                "Performance review result released",
-                "Your approved performance review result is available",
-                "Open your review result in Umbrine",
-                resultPath
-            ),
-            _ => throw new ArgumentOutOfRangeException(nameof(message)),
-        };
+        var (subject, description, action, path) = notice.Objective is { } objective
+            ? ObjectiveNotificationEmail.For(notice.Key.Kind, objective.Slug, organization.Slug)
+            : ReviewMessage(notice, root, resultPath);
         var origin = notice.Key.Kind
-            is ReviewNotificationKind.ReviewRequestInPreparation
-                or ReviewNotificationKind.ReviewRequestDeclined
-                or ReviewNotificationKind.ReviewRequestCancelled
+            is GrowthNotificationKind.ReviewRequestInPreparation
+                or GrowthNotificationKind.ReviewRequestDeclined
+                or GrowthNotificationKind.ReviewRequestCancelled
             ? settings.EmployeeOrigin
             : settings.GrowthOrigin;
         var link = new Uri(new Uri(origin), path);
         var dateLabel =
-            notice.Key.Kind == ReviewNotificationKind.PreparationDue ? "Review target" : "Due date";
+            notice.Key.Kind == GrowthNotificationKind.PreparationDue ? "Review target" : "Due date";
         var dateLine = notice.DueOn is { } due
             ? FormattableString.Invariant($"\n\n{dateLabel}: {due:yyyy-MM-dd}")
             : "";
@@ -219,9 +158,79 @@ internal sealed partial class ReviewReminderEmail(
         );
     }
 
+    private static (string Subject, string Description, string Action, string Path) ReviewMessage(
+        GrowthNotification notice,
+        string root,
+        string resultPath
+    ) =>
+        notice.Key.Kind switch
+        {
+            GrowthNotificationKind.PreparationDue => (
+                "Performance review preparation due",
+                "A performance review is ready for you to prepare",
+                "Open the review schedule in Umbrine",
+                $"{root}?section=schedule&person={Uri.EscapeDataString(notice.Preparation!.PersonSlug)}"
+            ),
+            GrowthNotificationKind.AssessmentAssigned => (
+                "Performance review assessment assigned",
+                "A performance review assessment is ready for your contribution",
+                "Open your assessment in Umbrine",
+                $"{root}/{notice.Assessment!.ReviewId:D}?participantId={notice.Key.SubjectId:D}"
+            ),
+            GrowthNotificationKind.AssessmentReturned => (
+                "Performance review assessment returned",
+                "Your performance review assessment has been returned for revision",
+                "Open your assessment in Umbrine",
+                $"{root}/{notice.Assessment!.ReviewId:D}?participantId={notice.Key.SubjectId:D}"
+            ),
+            GrowthNotificationKind.ConsolidationAssigned => (
+                "Performance review needs consolidation",
+                "A performance review is ready for you to consolidate",
+                "Open the review result in Umbrine",
+                resultPath
+            ),
+            GrowthNotificationKind.ApprovalRequested => (
+                "Performance review needs approval",
+                "A performance review result is ready for your decision",
+                "Open the review result in Umbrine",
+                resultPath
+            ),
+            GrowthNotificationKind.ReviewRequestReceived => (
+                "Performance review requested",
+                "An employee assigned to you has requested a performance review",
+                "Open assigned requests in Umbrine",
+                $"{root}?section=requests"
+            ),
+            GrowthNotificationKind.ReviewRequestInPreparation => (
+                "Performance review request is in preparation",
+                "HR is preparing your requested performance review",
+                "Open your review requests in Umbrine",
+                root
+            ),
+            GrowthNotificationKind.ReviewRequestDeclined => (
+                "Performance review request declined",
+                "HR has declined your performance review request",
+                "Open your review requests in Umbrine",
+                root
+            ),
+            GrowthNotificationKind.ReviewRequestCancelled => (
+                "Requested performance review cancelled",
+                "The performance review linked to your request has been cancelled",
+                "Open your review requests in Umbrine",
+                root
+            ),
+            GrowthNotificationKind.ResultReleased => (
+                "Performance review result released",
+                "Your approved performance review result is available",
+                "Open your review result in Umbrine",
+                resultPath
+            ),
+            _ => throw new ArgumentOutOfRangeException(nameof(notice)),
+        };
+
     [LoggerMessage(
         Level = LogLevel.Warning,
-        Message = "Performance review notification scan failed ({FailureType}). Retrying at the next scan."
+        Message = "Growth notification scan failed ({FailureType}). Retrying at the next scan."
     )]
     private static partial void ScanFailed(ILogger logger, string failureType);
 }

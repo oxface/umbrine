@@ -203,7 +203,12 @@ Use the [shared personal-work conventions](../platform/02-personal-work.md) for 
 | Employee requests cancellation | An assigned eligible assessor reviews the cancellation request. |
 | Objective approver returns a claim | The employee follows up on the returned work and prepares resubmission. |
 
-Notify the recipient through the agreed in-app and email channels. Saving or autosaving a draft does not trigger these handoffs. Growth owns the underlying work and current-state checks; inbox presentation does not grant authorization or complete the action. Detailed presentation, delivery preferences and reminder timing remain focused design under the shared conventions.
+Agreement requests and completion submissions send a notice to each eligible assigned assessor.
+A returned agreement or completion claim sends a notice to the employee. These notices appear in
+**Employee → Notifications** and arrive by managed email for accounts with verified sign-in
+addresses. Each links to the relevant Growth workspace. Saving a draft preserves the current
+notice. A resubmission starts a new one, and a decision or loss of eligibility clears obsolete work.
+Email omits the submitted material and decision explanation. [Shared notification rules](../platform/02-personal-work.md#notifications-and-reminders)
 
 ## Assessment reuse
 

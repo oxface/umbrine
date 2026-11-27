@@ -2,6 +2,11 @@
 
 Agree what an objective should accomplish, then submit the completed work for a human decision.
 
+**Employee → Notifications** shows agreement requests and submitted completion claims for the
+assigned assessor. Employees see a notice when an agreement or claim is returned. Each notice
+links to the objective in Growth. Umbrine also emails the recipient when managed delivery is
+enabled and their sign-in address is verified.
+
 ## Set up assessors {#assignment}
 
 A coordinator assigns assessors once in **Mentoring → Manage → Roadmap assessors**. Select the roadmap by date and status, then choose an eligible person and **Assign**. The employee sees their assessors under **My roadmap → Participants** and in an objective's **Assessment** tab.

@@ -19,13 +19,13 @@ public sealed partial class GrowthPerformanceReviewTests
         var assigned = hr.GetRequiredService<IPerformanceReviewRequests>();
         var reviews = hr.GetRequiredService<IPerformanceReviews>();
         var page = new PageRequest(0, 25);
-        var employeeNotices = employee.GetRequiredService<IMyReviewNotifications>();
-        var hrNotices = hr.GetRequiredService<IMyReviewNotifications>();
+        var employeeNotices = employee.GetRequiredService<IMyGrowthNotifications>();
+        var hrNotices = hr.GetRequiredService<IMyGrowthNotifications>();
 
         var request = await own.SubmitAsync(new("  Review recent delivery work.  "), Token);
         Assert.Equal(PerformanceReviewRequestStatus.AwaitingHr, request.Status);
         Assert.Equal(
-            ReviewNotificationKind.ReviewRequestReceived,
+            GrowthNotificationKind.ReviewRequestReceived,
             Assert.Single((await hrNotices.ListAsync(page, Token)).Items).Key.Kind
         );
         Assert.Empty((await employeeNotices.ListAsync(page, Token)).Items);
@@ -52,7 +52,7 @@ public sealed partial class GrowthPerformanceReviewTests
         Assert.Equal(drafts[0], drafts[1]);
         Assert.Empty((await hrNotices.ListAsync(page, Token)).Items);
         Assert.Equal(
-            ReviewNotificationKind.ReviewRequestInPreparation,
+            GrowthNotificationKind.ReviewRequestInPreparation,
             Assert.Single((await employeeNotices.ListAsync(page, Token)).Items).Key.Kind
         );
         Assert.Single((await reviews.ListAsync(page, Token)).Items);
@@ -94,7 +94,7 @@ public sealed partial class GrowthPerformanceReviewTests
         Assert.Contains(
             (await employeeNotices.ListAsync(page, Token)).Items,
             notice =>
-                notice.Key.Kind == ReviewNotificationKind.ReviewRequestCancelled
+                notice.Key.Kind == GrowthNotificationKind.ReviewRequestCancelled
                 && notice.Key.SubjectId == request.Id
         );
         var history = await own.ListOwnAsync(page, Token);
@@ -119,10 +119,10 @@ public sealed partial class GrowthPerformanceReviewTests
         var own = employee.GetRequiredService<IPerformanceReviewRequests>();
         var assigned = hr.GetRequiredService<IPerformanceReviewRequests>();
         var other = unassigned.GetRequiredService<IPerformanceReviewRequests>();
-        var otherNotices = unassigned.GetRequiredService<IMyReviewNotifications>();
+        var otherNotices = unassigned.GetRequiredService<IMyGrowthNotifications>();
         var page = new PageRequest(0, 25);
-        var employeeNotices = employee.GetRequiredService<IMyReviewNotifications>();
-        var hrNotices = hr.GetRequiredService<IMyReviewNotifications>();
+        var employeeNotices = employee.GetRequiredService<IMyGrowthNotifications>();
+        var hrNotices = hr.GetRequiredService<IMyGrowthNotifications>();
         var grants = hr.GetRequiredService<IBusinessPermissions>();
         await grants.ChangeAsync(
             setup.First,
@@ -179,7 +179,7 @@ public sealed partial class GrowthPerformanceReviewTests
         Assert.Equal("Revisit after the current assignment.", response.DecisionReason);
         Assert.Empty((await otherNotices.ListAsync(page, Token)).Items);
         Assert.Equal(
-            ReviewNotificationKind.ReviewRequestDeclined,
+            GrowthNotificationKind.ReviewRequestDeclined,
             Assert.Single((await employeeNotices.ListAsync(page, Token)).Items).Key.Kind
         );
 

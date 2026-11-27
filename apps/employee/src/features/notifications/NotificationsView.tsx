@@ -8,11 +8,12 @@ import { CollectionPagination } from '@umbrine/ui/components/collection-paginati
 import { QueryContent } from '@umbrine/ui/components/query-content';
 import {
   assignedReviewRequestsLink,
+  growthObjectiveLink,
   reviewAssessmentLink,
   reviewResultLink,
   reviewScheduleLink,
 } from '@/app/growth-links';
-import { listNotifications, markNotificationRead, type ReviewNotification } from './api';
+import { listNotifications, markNotificationRead, type GrowthNotification } from './api';
 
 export function NotificationsView({ organizationSlug }: { organizationSlug: string }) {
   const { t } = useTranslation('employee');
@@ -28,7 +29,7 @@ export function NotificationsView({ organizationSlug }: { organizationSlug: stri
     meta: { errorDisplay: 'inline' },
   });
   const markRead = useMutation({
-    mutationFn: (item: ReviewNotification) => markNotificationRead(organizationSlug, item),
+    mutationFn: (item: GrowthNotification) => markNotificationRead(organizationSlug, item),
     onSettled: () => client.invalidateQueries({ queryKey: key }),
   });
 
@@ -91,7 +92,7 @@ function NotificationRow({
   onRead,
   saving,
 }: {
-  item: ReviewNotification;
+  item: GrowthNotification;
   organizationSlug: string;
   onRead: () => void;
   saving: boolean;
@@ -99,7 +100,7 @@ function NotificationRow({
   const { t } = useTranslation('employee');
   const { t: reviews } = useTranslation('performanceReviews');
   const locale = useLocale();
-  const { preparation, assessment, dueOn, key } = item;
+  const { preparation, assessment, objective, dueOn, key } = item;
   const date = dueOn
     ? new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(
         new Date(dueOn),
@@ -116,37 +117,49 @@ function NotificationRow({
     ReviewRequestDeclined: t(($) => $.reviewRequestDeclined),
     ReviewRequestCancelled: t(($) => $.reviewRequestCancelled),
     ResultReleased: t(($) => $.reviewResultReleased),
+    ObjectiveAgreementRequested: t(($) => $.ReviewAgreement),
+    ObjectiveClaimSubmitted: t(($) => $.ReviewClaim),
+    ObjectiveAgreementReturned: t(($) => $.objectiveAgreementReturned),
+    ObjectiveClaimReturned: t(($) => $.ReviseClaim),
   };
-  const action = preparation
+  const ownObjective =
+    key.kind === 'ObjectiveAgreementReturned' || key.kind === 'ObjectiveClaimReturned';
+  const action = objective
     ? {
-        href: reviewScheduleLink(organizationSlug, preparation.personSlug),
-        label: reviews(($) => $.openReviewSchedule),
+        href: growthObjectiveLink(organizationSlug, objective.slug, ownObjective),
+        label: t(($) => $[ownObjective ? 'openReturnedObjective' : 'openObjectiveReview']),
       }
-    : assessment
+    : preparation
       ? {
-          href: reviewAssessmentLink(organizationSlug, assessment.reviewId, key.subjectId),
-          label: t(($) => $.resumeAssessment),
+          href: reviewScheduleLink(organizationSlug, preparation.personSlug),
+          label: reviews(($) => $.openReviewSchedule),
         }
-      : item.reviewId
+      : assessment
         ? {
-            href: reviewResultLink(organizationSlug, item.reviewId),
-            label: t(($) => $.openReviewResult),
+            href: reviewAssessmentLink(organizationSlug, assessment.reviewId, key.subjectId),
+            label: t(($) => $.resumeAssessment),
           }
-        : key.kind === 'ReviewRequestReceived'
+        : item.reviewId
           ? {
-              href: assignedReviewRequestsLink(organizationSlug),
-              label: t(($) => $.openAssignedReviewRequests),
+              href: reviewResultLink(organizationSlug, item.reviewId),
+              label: t(($) => $.openReviewResult),
             }
-          : {
-              href: `/organizations/${encodeURIComponent(organizationSlug)}/performance-reviews`,
-              label: t(($) => $.openYourReviewRequests),
-            };
+          : key.kind === 'ReviewRequestReceived'
+            ? {
+                href: assignedReviewRequestsLink(organizationSlug),
+                label: t(($) => $.openAssignedReviewRequests),
+              }
+            : {
+                href: `/organizations/${encodeURIComponent(organizationSlug)}/performance-reviews`,
+                label: t(($) => $.openYourReviewRequests),
+              };
 
   return (
     <li className="grid gap-4 rounded-xl border border-border bg-card p-4 sm:flex sm:items-center sm:justify-between">
       <div className="min-w-0 space-y-1 wrap-break-word">
         <p className="m-0 text-sm font-medium text-primary">{copy[key.kind]}</p>
-        <h2 className="m-0 text-base font-semibold">{item.personName}</h2>
+        <h2 className="m-0 text-base font-semibold">{objective?.title ?? item.personName}</h2>
+        {objective && <p className="m-0 text-sm text-muted-foreground">{item.personName}</p>}
         {assessment && <p className="m-0 text-sm text-muted-foreground">{assessment.stageName}</p>}
         {date && (
           <p className="m-0 text-sm text-muted-foreground">

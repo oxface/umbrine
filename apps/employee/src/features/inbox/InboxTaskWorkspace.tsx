@@ -2,7 +2,7 @@ import type { Ref } from 'react';
 import { useTranslation } from '@umbrine/i18n';
 import { Button } from '@umbrine/ui/components/button';
 import type { InboxItem } from './inbox-item';
-import { growthOrganizationPath } from '@/app/growth-links';
+import { growthObjectiveLink } from '@/app/growth-links';
 import { useInboxTaskLabels } from './inbox-presentation';
 import { InboxAssessmentTask } from './InboxAssessmentTask';
 import { InboxChecklistTask } from './InboxChecklistTask';
@@ -54,7 +54,11 @@ export function InboxTaskWorkspace({
         {item?.kind === 'objective' && (
           <a
             className="text-sm font-medium text-primary hover:underline"
-            href={`${growthOrganizationPath(organizationSlug)}/reviews/${encodeURIComponent(item.objectiveSlug)}${item.action === 'ReviseClaim' ? '?own=true' : ''}`}
+            href={growthObjectiveLink(
+              organizationSlug,
+              item.objectiveSlug,
+              item.action === 'ReviseClaim',
+            )}
             target="_blank"
             rel="noopener"
           >

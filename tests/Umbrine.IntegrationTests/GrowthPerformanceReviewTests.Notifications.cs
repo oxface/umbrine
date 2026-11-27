@@ -29,19 +29,19 @@ public sealed partial class GrowthPerformanceReviewTests
         var targetOn = new DateOnly(2030, 3, 1);
         await schedule.SaveFirstTargetAsync(setup.Person.Slug, new(targetOn, 0), Token);
 
-        var notifications = hr.GetRequiredService<IMyReviewNotifications>();
+        var notifications = hr.GetRequiredService<IMyGrowthNotifications>();
         var notification = Assert.Single((await notifications.ListAsync(new(), Token)).Items);
         Assert.False(notification.IsRead);
         var key = notification.Key;
-        Assert.Equal(ReviewNotificationKind.PreparationDue, key.Kind);
+        Assert.Equal(GrowthNotificationKind.PreparationDue, key.Kind);
         Assert.Equal(targetOn, notification.DueOn);
         await Assert.ThrowsAsync<GrowthNotFoundException>(() =>
-            employee.GetRequiredService<IMyReviewNotifications>().MarkReadAsync(key, Token)
+            employee.GetRequiredService<IMyGrowthNotifications>().MarkReadAsync(key, Token)
         );
 
-        var first = hr.GetRequiredService<IReviewNotificationEmailDelivery>();
-        var second = replica.GetRequiredService<IReviewNotificationEmailDelivery>();
-        var attempts = new List<ReviewNotificationEmail>();
+        var first = hr.GetRequiredService<IGrowthNotificationEmailDelivery>();
+        var second = replica.GetRequiredService<IGrowthNotificationEmailDelivery>();
+        var attempts = new List<GrowthNotificationEmail>();
         await first.DeliverAsync(
             (email, _) =>
             {
@@ -51,7 +51,7 @@ public sealed partial class GrowthPerformanceReviewTests
             Token
         );
 
-        Task<bool> Accept(ReviewNotificationEmail email, CancellationToken cancellationToken)
+        Task<bool> Accept(GrowthNotificationEmail email, CancellationToken cancellationToken)
         {
             lock (attempts)
                 attempts.Add(email);
@@ -93,10 +93,10 @@ public sealed partial class GrowthPerformanceReviewTests
         await using var hr = fixture.Services(setup.Hr, setup.Organization);
         await using var employee = fixture.Services(setup.Employee, setup.Organization);
         var decisions = hr.GetRequiredService<IPerformanceReviews>();
-        var assigned = hr.GetRequiredService<IMyReviewNotifications>();
-        var personal = employee.GetRequiredService<IMyReviewNotifications>();
+        var assigned = hr.GetRequiredService<IMyGrowthNotifications>();
+        var personal = employee.GetRequiredService<IMyGrowthNotifications>();
         var initial = Assert.Single((await assigned.ListAsync(new(), Token)).Items);
-        Assert.Equal(ReviewNotificationKind.ConsolidationAssigned, initial.Key.Kind);
+        Assert.Equal(GrowthNotificationKind.ConsolidationAssigned, initial.Key.Kind);
         await assigned.MarkReadAsync(initial.Key, Token);
 
         review = await decisions.GetAsync(review.Id, Token);
@@ -115,7 +115,7 @@ public sealed partial class GrowthPerformanceReviewTests
             Token
         );
         var approval = Assert.Single((await assigned.ListAsync(new(), Token)).Items);
-        Assert.Equal(ReviewNotificationKind.ApprovalRequested, approval.Key.Kind);
+        Assert.Equal(GrowthNotificationKind.ApprovalRequested, approval.Key.Kind);
         Assert.Empty((await personal.ListAsync(new(), Token)).Items);
         await Assert.ThrowsAsync<GrowthNotFoundException>(() =>
             personal.MarkReadAsync(approval.Key, Token)
@@ -127,7 +127,7 @@ public sealed partial class GrowthPerformanceReviewTests
             Token
         );
         var revision = Assert.Single((await assigned.ListAsync(new(), Token)).Items);
-        Assert.Equal(ReviewNotificationKind.ConsolidationAssigned, revision.Key.Kind);
+        Assert.Equal(GrowthNotificationKind.ConsolidationAssigned, revision.Key.Kind);
         Assert.NotEqual(initial.Key, revision.Key);
         Assert.False(revision.IsRead);
 
@@ -148,7 +148,7 @@ public sealed partial class GrowthPerformanceReviewTests
 
         Assert.Empty((await assigned.ListAsync(new(), Token)).Items);
         var result = Assert.Single((await personal.ListAsync(new(), Token)).Items);
-        Assert.Equal(ReviewNotificationKind.ResultReleased, result.Key.Kind);
+        Assert.Equal(GrowthNotificationKind.ResultReleased, result.Key.Kind);
         Assert.Equal(review.Id, result.ReviewId);
         await personal.MarkReadAsync(result.Key, Token);
         Assert.True(Assert.Single((await personal.ListAsync(new(), Token)).Items).IsRead);
