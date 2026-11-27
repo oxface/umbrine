@@ -6,6 +6,7 @@ public static class AbsencePermissions
 {
     public const string Approve = "personnel.absence.approve";
     public const string Coordinate = "personnel.absence.coordinate";
+    public const string ViewAvailability = "personnel.absence.view-availability";
 }
 
 [JsonConverter(typeof(JsonStringEnumConverter<AbsenceKind>))]
@@ -95,6 +96,18 @@ public interface IPersonnelAbsences
         Guid[] personIds,
         DateOnly startsOn,
         DateOnly endsOn,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Lists active linked colleagues when the caller has the availability permission.</summary>
+    Task<IReadOnlyList<AvailabilityColleague>> ListAvailabilityColleaguesAsync(
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Lists date-only availability for an active linked colleague in the requested month.</summary>
+    Task<IReadOnlyList<ColleagueAvailabilityPeriod>> ListColleagueAvailabilityAsync(
+        Guid personId,
+        DateOnly month,
         CancellationToken cancellationToken
     );
 

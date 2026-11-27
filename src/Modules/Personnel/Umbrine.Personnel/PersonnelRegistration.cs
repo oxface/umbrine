@@ -46,6 +46,9 @@ public static class PersonnelRegistration
 
         services.AddSingleton(new BusinessPermissionDefinition(AbsencePermissions.Approve));
         services.AddSingleton(new BusinessPermissionDefinition(AbsencePermissions.Coordinate));
+        services.AddSingleton(
+            new BusinessPermissionDefinition(AbsencePermissions.ViewAvailability)
+        );
         services.AddScoped<PersonnelAbsences>();
         services.AddScoped<IPersonnelAbsences>(provider =>
             provider.GetRequiredService<PersonnelAbsences>()

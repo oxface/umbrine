@@ -1,14 +1,17 @@
-import { useQuery } from '@tanstack/react-query';
 import { GlobeIcon } from 'lucide-react';
-import { useAccount } from '@umbrine/auth';
 import { useLocale, useTranslation } from '@umbrine/i18n';
 import { Button } from '@umbrine/ui/components/button';
 import { PageLayout } from '@umbrine/ui/components/page-layout';
 import { QueryContent } from '@umbrine/ui/components/query-content';
-import { loadWorkingCalendar, type WorkingCalendar } from './api';
-import { CalendarMonth, dayStyles } from './CalendarMonth';
-import { calendarMonths, organizationYear, type CalendarDayKind } from './calendar-year';
-import './calendar-colors.css';
+import type { WorkingCalendar } from '../../working-calendar/api';
+import { useWorkingCalendar } from '../../working-calendar/useWorkingCalendar';
+import { dayStyles } from '../../working-calendar/day-styles';
+import { CalendarMonth } from './CalendarMonth';
+import {
+  calendarMonths,
+  organizationYear,
+  type CalendarDayKind,
+} from '../../working-calendar/calendar-dates';
 
 export function YearCalendarView({
   organizationSlug,
@@ -19,13 +22,8 @@ export function YearCalendarView({
   requestedYear: number | undefined;
   onYearSelect: (year: number) => void;
 }) {
-  const { user } = useAccount();
   const { t } = useTranslation('employee');
-  const calendar = useQuery({
-    queryKey: ['working-calendar', user.id, organizationSlug],
-    queryFn: () => loadWorkingCalendar(organizationSlug),
-    meta: { errorDisplay: 'inline' },
-  });
+  const calendar = useWorkingCalendar(organizationSlug);
 
   return (
     <PageLayout>
@@ -89,7 +87,7 @@ function SavedYearCalendar({
 
   return (
     <section
-      className="handbook-calendar space-y-4"
+      className="working-calendar space-y-4"
       aria-label={t(($) => $['handbook.calendar.calendarYear'], { year })}
     >
       <div className="flex flex-wrap items-center justify-between gap-4">

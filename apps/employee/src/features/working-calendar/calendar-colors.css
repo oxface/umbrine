@@ -1,11 +1,11 @@
-.handbook-calendar {
+.working-calendar {
   --calendar-holiday-on-day-off: #ffdc92;
   --calendar-holiday-on-day-off-text: #452704;
   --calendar-observed-holiday: #176c63;
   --calendar-observed-holiday-text: #ffffff;
 }
 
-.dark .handbook-calendar {
+.dark .working-calendar {
   --calendar-holiday-on-day-off: #f9ce78;
   --calendar-holiday-on-day-off-text: #392100;
   --calendar-observed-holiday: #79d6c1;

@@ -164,6 +164,8 @@ export function permissionLabel(key: string, locale = i18n.language) {
       return translate(($) => $['permission.personnel.absence.approve']);
     case 'personnel.absence.coordinate':
       return translate(($) => $['permission.personnel.absence.coordinate']);
+    case 'personnel.absence.view-availability':
+      return translate(($) => $['permission.personnel.absence.view-availability']);
     case 'personnel.probation.prepare':
       return translate(($) => $['permission.personnel.probation.prepare']);
     case 'personnel.probation.decide':

@@ -96,8 +96,40 @@ internal static class AbsenceEndpoints
             .ProducesProblem(400)
             .ProducesProblem(409)
             .ProducesProblem(422);
+        MapAvailability(records);
         MapRecording(personWrites, writes);
         MapDecisions(writes);
+    }
+
+    private static void MapAvailability(RouteGroupBuilder records)
+    {
+        var colleagues = records.MapGroup("/availability/colleagues");
+        colleagues
+            .MapGet(
+                "",
+                (
+                    string organizationSlug,
+                    IPersonnelAbsences service,
+                    CancellationToken cancellationToken
+                ) => service.ListAvailabilityColleaguesAsync(cancellationToken)
+            )
+            .WithName("ListAvailabilityColleagues")
+            .Produces(StatusCodes.Status307TemporaryRedirect);
+        colleagues
+            .MapGet(
+                "/{personId:guid}",
+                (
+                    string organizationSlug,
+                    Guid personId,
+                    DateOnly month,
+                    IPersonnelAbsences service,
+                    CancellationToken cancellationToken
+                ) => service.ListColleagueAvailabilityAsync(personId, month, cancellationToken)
+            )
+            .WithName("ListColleagueAvailability")
+            .Produces(StatusCodes.Status307TemporaryRedirect)
+            .ProducesProblem(403)
+            .ProducesProblem(422);
     }
 
     private static void MapRecording(RouteGroupBuilder personWrites, RouteGroupBuilder writes)

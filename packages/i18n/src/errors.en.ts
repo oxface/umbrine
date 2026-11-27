@@ -475,6 +475,7 @@ export default {
   'personnel.absence.description-too-long': 'Enter a description of up to 1,000 characters.',
   'personnel.absence.period-invalid':
     'Enter valid dates. An hourly absence must be on one date and between 0 and 24 hours.',
+  'personnel.absence.availability-month-invalid': 'Choose a calendar month.',
   'personnel.absence.approvers-invalid': 'Choose at least one eligible leave approver.',
   'personnel.absence.coverer-invalid': 'Choose another active covering colleague.',
   'personnel.absence.decision-description-too-long':

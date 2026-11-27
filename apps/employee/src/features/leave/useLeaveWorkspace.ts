@@ -5,7 +5,7 @@ import { timeReportingQueryKey } from '@umbrine/time-reporting-work';
 import { employeeNotificationsKey } from '../notifications/api';
 import { leaveApi, type AbsenceDetail } from './api';
 
-function useLeaveKey(organizationSlug: string) {
+export function useLeaveKey(organizationSlug: string) {
   const { user } = useAccount();
   return ['leave', user.id, organizationSlug] as const;
 }
