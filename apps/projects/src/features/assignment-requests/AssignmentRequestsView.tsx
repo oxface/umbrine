@@ -13,12 +13,23 @@ import type { AssignmentRequest } from './api';
 import { AssignmentRequestDecision } from './AssignmentRequestDecision';
 import { useAssignmentRequests } from './useAssignmentRequests';
 
-export function AssignmentRequestsView({ organizationSlug }: { organizationSlug: string }) {
+export function AssignmentRequestsView({
+  organizationSlug,
+  requestedId,
+  onClearRequest,
+}: {
+  organizationSlug: string;
+  requestedId?: string;
+  onClearRequest: () => void;
+}) {
   const { t } = useTranslation('projects');
   const { canManageAssignments } = projectAccess(useProjectPermissions(organizationSlug));
   const requests = useAssignmentRequests(organizationSlug, canManageAssignments);
   const people = useAssignmentCandidates(organizationSlug, canManageAssignments);
-  const [selected, setSelected] = useState<AssignmentRequest>();
+  const [selectedId, setSelectedId] = useState<string>();
+  const selected = requests.data?.find(
+    (request) => request.id === (selectedId ?? requestedId) && request.status === 'Pending',
+  );
   const names = new Map(people.data?.map((person) => [person.id, person.displayName]));
   const personName = (request: AssignmentRequest) =>
     names.get(request.personId) ?? t(($) => $.unavailablePerson);
@@ -55,7 +66,7 @@ export function AssignmentRequestsView({ organizationSlug }: { organizationSlug:
           size="sm"
           variant="outline"
           aria-label={t(($) => $.reviewNamedAssignmentRequest, { name: personName(row.original) })}
-          onClick={() => setSelected(row.original)}
+          onClick={() => setSelectedId(row.original.id)}
         >
           {t(($) => $.reviewAssignmentRequest)}
         </Button>
@@ -112,7 +123,10 @@ export function AssignmentRequestsView({ organizationSlug }: { organizationSlug:
           request={selected}
           requester={personName(selected)}
           organizationSlug={organizationSlug}
-          onClose={() => setSelected(undefined)}
+          onClose={() => {
+            setSelectedId(undefined);
+            if (requestedId) onClearRequest();
+          }}
         />
       )}
     </PageLayout>

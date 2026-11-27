@@ -91,7 +91,7 @@ internal sealed class ProjectAssignmentRequestOperations(
             new(item.PersonId, request.Responsibility, item.WorkDate, item.WorkDate),
             cancellationToken
         );
-        item.Assign(assignment);
+        item.Assign(assignment, clock.GetUtcNow());
         history.Stage("projects.assignment.created", "assignment", assignment.Id, assignment);
         var result = await SaveAsync(
             item,
@@ -110,7 +110,7 @@ internal sealed class ProjectAssignmentRequestOperations(
     {
         await EnsureCanManageAsync(cancellationToken);
         var item = await LoadAsync(db.AssignmentRequests, id, cancellationToken);
-        item.Decline(request.Reason);
+        item.Decline(request.Reason, clock.GetUtcNow());
         return await SaveAsync(item, "projects.assignment-request.declined", cancellationToken);
     }
 

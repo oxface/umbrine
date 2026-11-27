@@ -34,7 +34,7 @@ public static class ProjectsDatabaseSetup
             GRANT SELECT, INSERT ON projects.assignments TO umbrine_customer;
             GRANT UPDATE ("Responsibility", "EndsOn") ON projects.assignments TO umbrine_customer;
             GRANT SELECT, INSERT ON projects.assignment_requests TO umbrine_customer;
-            GRANT UPDATE ("Status", "ProjectId", "AssignmentId", "DecisionNote")
+            GRANT UPDATE ("Status", "ProjectId", "AssignmentId", "DecisionNote", "DecidedAt")
                 ON projects.assignment_requests TO umbrine_customer;
             GRANT SELECT, INSERT ON projects.expert_requests, projects.expert_invitations TO umbrine_customer;
             GRANT SELECT, INSERT ON projects.expert_interests TO umbrine_customer;

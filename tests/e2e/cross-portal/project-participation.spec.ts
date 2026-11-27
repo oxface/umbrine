@@ -3,6 +3,7 @@ import { employeeOrigin, projectsOrigin } from '../environment';
 import { expect, newAppContext, test, type Locator, type Page } from '../fixtures';
 import { register } from '../identity';
 import { expectNoHorizontalOverflow } from '../layout';
+import { readMail } from '../mail';
 import { createOrganization } from '../organizations';
 import { chooseOption, expectSaved, expectScreen } from '../readiness';
 
@@ -171,15 +172,26 @@ test('team and requested assignments remain reportable through independent proje
     await expect(request).toBeHidden();
     await expect(employee.getByText('Pending', { exact: true })).toBeVisible();
 
-    const queueUrl = `${projectsArea}/assignment-requests`;
-    await page.goto(queueUrl);
-    const review = page.getByRole('button', {
-      name: 'Review request from Riley Chen',
-      exact: true,
+    const notificationsUrl = `${employeeOrigin}/organizations/${slug}/notifications`;
+    await page.goto(notificationsUrl);
+    const requestNotice = page.getByRole('link', { name: 'Open assignment request', exact: true });
+    await expectScreen(page, notificationsUrl, requestNotice);
+    const queueLink = await requestNotice.getAttribute('href');
+    expect(queueLink).toMatch(/\/assignment-requests\?request=[a-f0-9-]{36}$/);
+    const requestMail = await readMail(
+      page,
+      `${ownerUsername}@example.test`,
+      /^Project assignment requested$/,
+      queueLink!,
+    );
+    expect(requestMail.Text).not.toContain('Interviewed a candidate');
+    await page.screenshot({
+      path: testInfo.outputPath('assignment-request-notification.png'),
+      animations: 'disabled',
     });
-    await expectScreen(page, queueUrl, review);
-    await review.click();
+    await requestNotice.click();
     const decision = page.getByRole('dialog', { name: 'Review request', exact: true });
+    await expectScreen(page, /\/assignment-requests/, decision);
     await choose(decision.getByRole('combobox', { name: 'Project name', exact: true }), 'Atlas');
     await decision.getByLabel('Project responsibility', { exact: true }).fill('Interview');
     await page.screenshot({ path: testInfo.outputPath('coordinator-assignment-request.png') });
@@ -192,9 +204,24 @@ test('team and requested assignments remain reportable through independent proje
         .getByText('Assigned', { exact: true }),
     ).toBeVisible();
 
-    await employee.reload();
+    await employee.goto(notificationsUrl);
+    const decisionLink = employee.getByRole('link', {
+      name: 'Open assignment request',
+      exact: true,
+    });
+    await expectScreen(employee, notificationsUrl, decisionLink);
+    await expect(
+      employee.getByText('Project assignment request approved', { exact: true }),
+    ).toBeVisible();
+    const decisionHref = await decisionLink.getAttribute('href');
+    await readMail(employee, email, /^Project assignment request approved$/, decisionHref!);
+    await employee.screenshot({
+      path: testInfo.outputPath('assignment-decision-notification.png'),
+      animations: 'disabled',
+    });
+    await decisionLink.click();
     await expectScreen(employee, /\/time-reporting/, requests);
-    await requests.click();
+    await expect(requests).toHaveAttribute('aria-selected', 'true');
     await expect(employee.getByText('Assigned', { exact: true })).toBeVisible();
     await employee.getByRole('tab', { name: 'My time', exact: true }).click();
     await employee.getByRole('button', { name: 'New time entry', exact: true }).click();

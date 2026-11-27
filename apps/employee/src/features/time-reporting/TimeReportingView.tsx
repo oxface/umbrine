@@ -15,10 +15,12 @@ import { MyOvertimeWeek } from './MyOvertimeWeek';
 export function TimeReportingView({
   organizationSlug,
   requestedMonth,
+  initialSection,
   onMonthChange,
 }: {
   organizationSlug: string;
   requestedMonth?: string;
+  initialSection?: string;
   onMonthChange: (month: string) => void;
 }) {
   const { t } = useTranslation('timeReporting');
@@ -37,6 +39,8 @@ export function TimeReportingView({
             <ReportingMonthPicker month={period.month} onMonthChange={onMonthChange} />
             {period.personId ? (
               <RecordTabs
+                key={initialSection}
+                defaultValue={initialSection}
                 label={t(($) => $.title)}
                 items={[
                   {

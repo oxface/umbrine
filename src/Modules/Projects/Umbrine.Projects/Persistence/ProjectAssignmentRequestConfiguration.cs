@@ -28,5 +28,6 @@ internal sealed class ProjectAssignmentRequestConfiguration
             .WithMany()
             .HasForeignKey(item => new { item.OrganizationId, item.AssignmentId })
             .OnDelete(DeleteBehavior.Restrict);
+        builder.Property(row => row.DecidedAt);
     }
 }

@@ -135,6 +135,9 @@ internal sealed class WorkflowNotices(
             "expert.invited" => "Expert invitation received",
             "expert.accepted" => "Expert invitation accepted",
             "expert.declined" => "Expert invitation declined",
+            "assignment.requested" => "Project assignment requested",
+            "assignment.approved" => "Project assignment request approved",
+            "assignment.declined" => "Project assignment request declined",
             _ => throw new ArgumentOutOfRangeException(nameof(notice)),
         };
         var link = new Uri(

@@ -115,6 +115,9 @@ namespace Umbrine.Projects.Persistence.Migrations
                     b.Property<Guid?>("AssignmentId")
                         .HasColumnType("uuid");
 
+                    b.Property<DateTimeOffset?>("DecidedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("DecisionNote")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");

@@ -160,6 +160,9 @@ public sealed class ProjectParticipationTests(FoundationFixture fixture)
         var date = new DateOnly(2035, 1, 3);
         var pending = await requests.RequestAsync(new(date, "Interviewed a candidate"), Token);
         Assert.Equal(AssignmentRequestStatus.Pending, pending.Status);
+        Assert.Empty(
+            await WorkflowNoticeAssertions.ListWorkflowNoticesAsync(scope, "assignment.", Token)
+        );
         Assert.Empty(await assignments.ListMyProjectsForDateAsync(date, Token));
         await Assert.ThrowsAsync<AccessDeniedException>(() => requests.ListQueueAsync(Token));
         await Assert.ThrowsAsync<AccessDeniedException>(() =>
@@ -174,6 +177,10 @@ public sealed class ProjectParticipationTests(FoundationFixture fixture)
         Assert.Equal(pending.Id, Assert.Single(await requests.ListQueueAsync(Token)).Id);
         var assigned = await requests.ApproveAsync(pending.Id, new(project.Id, "Interview"), Token);
         Assert.Equal(AssignmentRequestStatus.Assigned, assigned.Status);
+        var approvalNotice = Assert.Single(
+            await WorkflowNoticeAssertions.ListWorkflowNoticesAsync(scope, "assignment.", Token)
+        );
+        Assert.Equal(new WorkflowNoticeKey("assignment.approved", assigned.Id), approvalNotice.Key);
         Assert.Equal(project.Id, assigned.ProjectId);
         Assert.Equal(
             assigned.AssignmentId,
@@ -202,5 +209,15 @@ public sealed class ProjectParticipationTests(FoundationFixture fixture)
         withdrawn = await requests.WithdrawAsync(withdrawn.Id, Token);
         Assert.Equal(AssignmentRequestStatus.Withdrawn, withdrawn.Status);
         Assert.Equal(3, (await requests.ListMineAsync(Token)).Count);
+        var notices = await WorkflowNoticeAssertions.ListWorkflowNoticesAsync(
+            scope,
+            "assignment.",
+            Token
+        );
+        Assert.Contains(
+            notices,
+            item => item.Key == new WorkflowNoticeKey("assignment.declined", declined.Id)
+        );
+        Assert.DoesNotContain(notices, item => item.Key.SubjectId == withdrawn.Id);
     }
 }

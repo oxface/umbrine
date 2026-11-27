@@ -15,6 +15,7 @@ internal sealed class ProjectAssignmentRequest
     internal AssignmentRequestStatus Status { get; private set; } = AssignmentRequestStatus.Pending;
     internal Guid? ProjectId { get; private set; }
     internal Guid? AssignmentId { get; private set; }
+    internal DateTimeOffset? DecidedAt { get; private set; }
     internal string? DecisionNote { get; private set; }
 
     internal static ProjectAssignmentRequest Create(
@@ -47,7 +48,7 @@ internal sealed class ProjectAssignmentRequest
             throw new AssignmentRequestConflictException();
     }
 
-    internal void Assign(ProjectAssignment assignment)
+    internal void Assign(ProjectAssignment assignment, DateTimeOffset now)
     {
         EnsurePending();
         if (
@@ -60,15 +61,17 @@ internal sealed class ProjectAssignmentRequest
             );
 
         Status = AssignmentRequestStatus.Assigned;
+        DecidedAt = now;
         ProjectId = assignment.ProjectId;
         AssignmentId = assignment.Id;
     }
 
-    internal void Decline(string? reason)
+    internal void Decline(string? reason, DateTimeOffset now)
     {
         EnsurePending();
         DecisionNote = RequireText(reason, "projects.assignment-request.reason-invalid");
         Status = AssignmentRequestStatus.Declined;
+        DecidedAt = now;
     }
 
     internal void Withdraw()
