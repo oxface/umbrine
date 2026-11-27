@@ -22,7 +22,7 @@ namespace Umbrine.Handbook.Persistence.Migrations
                 .HasDefaultSchema("handbook")
                 .HasAnnotation("Gloaming:Requires:audit", true)
                 .HasAnnotation("Gloaming:Requires:tenant-ownership", true)
-                .HasAnnotation("ProductVersion", "10.0.14")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -101,6 +101,37 @@ namespace Umbrine.Handbook.Persistence.Migrations
                     b.ToTable("history", "handbook");
 
                     b.HasAnnotation("Gloaming:Audit", true);
+                });
+
+            modelBuilder.Entity("Umbrine.Handbook.Drafting.HandbookDraftConversationRow", b =>
+                {
+                    b.Property<Guid>("OrganizationId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PageId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasColumnType("json");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.HasKey("OrganizationId", "PageId", "OwnerId")
+                        .HasName("pk_handbook_draft_conversations");
+
+                    b.ToTable("draft_conversations", "handbook");
+
+                    b
+                        .HasAnnotation("Gloaming:TenantContextMember", "Umbrine.Handbook.Persistence.HandbookDbContext, Umbrine.Handbook, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null|Property|RequiredOrganization")
+                        .HasAnnotation("Gloaming:TenantOwnershipFilter", "OrganizationScope")
+                        .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
                 });
 
             modelBuilder.Entity("Umbrine.Handbook.Pages.HandbookPage", b =>
@@ -187,6 +218,15 @@ namespace Umbrine.Handbook.Persistence.Migrations
                         .HasAnnotation("Gloaming:TenantContextMember", "Umbrine.Handbook.Persistence.HandbookDbContext, Umbrine.Handbook, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null|Property|RequiredOrganization")
                         .HasAnnotation("Gloaming:TenantOwnershipFilter", "OrganizationScope")
                         .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
+                });
+
+            modelBuilder.Entity("Umbrine.Handbook.Drafting.HandbookDraftConversationRow", b =>
+                {
+                    b.HasOne("Umbrine.Handbook.Pages.HandbookPage", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId", "PageId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 #pragma warning restore 612, 618
         }

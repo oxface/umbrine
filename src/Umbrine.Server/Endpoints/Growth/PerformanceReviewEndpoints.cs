@@ -8,6 +8,8 @@ internal static class PerformanceReviewEndpoints
 {
     internal static void Map(RouteGroupBuilder group)
     {
+        PerformanceReviewRecurrenceEndpoints.Map(group.MapGroup("/recurrence"));
+        PerformanceReviewRequestEndpoints.Map(group.MapGroup("/requests"));
         PerformanceReviewAssistanceEndpoints.Map(group.MapGroup("/{id:guid}/assistance"));
         group
             .MapGet(

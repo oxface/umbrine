@@ -14,7 +14,13 @@ internal sealed partial class OrganizationStructure
     public long Version { get; private set; }
     public IReadOnlyList<OrganizationStructureDefinition> Definitions => definitions;
 
-    internal OrganizationStructureChangedV1 Create(CreateStructureDefinition request)
+    internal OrganizationStructureChangedV1 Create(CreateStructureDefinition request) =>
+        CreateDefinition(request, null);
+
+    private OrganizationStructureChangedV1 CreateDefinition(
+        CreateStructureDefinition request,
+        string? importSourceKey
+    )
     {
         EnsureVersion(request.ExpectedVersion);
         if (!Enum.IsDefined(request.Kind))
@@ -28,7 +34,8 @@ internal sealed partial class OrganizationStructure
             id,
             request.Kind,
             name,
-            request.ParentId
+            request.ParentId,
+            importSourceKey
         );
         definitions.Add(definition);
         Version++;

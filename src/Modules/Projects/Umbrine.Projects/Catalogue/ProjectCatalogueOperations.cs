@@ -11,8 +11,9 @@ internal sealed partial class ProjectCatalogueOperations(
     IBusinessPermissions permissions,
     IPersonnelDirectory personnel,
     IOrganizationStructure organizationStructure,
-    ProjectHistory history
-) : IProjectCatalogue
+    ProjectHistory history,
+    TimeProvider clock
+) : IProjectCatalogue, IProjectLifecycle
 {
     public async Task<ProjectCatalogue> GetCatalogueAsync(CancellationToken cancellationToken)
     {
@@ -22,7 +23,7 @@ internal sealed partial class ProjectCatalogueOperations(
             .CustomerAccounts.AsNoTracking()
             .OrderBy(account => account.Name)
             .ThenBy(account => account.Id)
-            .Select(account => new CustomerAccount(account.Id, account.Name))
+            .Select(account => new CustomerAccount(account.Id, account.Name, account.ClosedAt))
             .ToArrayAsync(cancellationToken);
         var projects = await ProjectQueries.LoadAsync(db.Projects, cancellationToken);
 
@@ -66,14 +67,15 @@ internal sealed partial class ProjectCatalogueOperations(
             request.Name,
             request.CustomerAccountId
         );
-        if (
-            project.CustomerAccountId is { } accountId
-            && !await db.CustomerAccounts.AnyAsync(
-                account => account.Id == accountId,
-                cancellationToken
-            )
-        )
-            throw new ProjectNotFoundException();
+        await using var transaction = await ProjectParticipationTransaction.BeginAsync(
+            db,
+            cancellationToken
+        );
+        if (project.CustomerAccountId is { } accountId)
+        {
+            var account = await LoadCustomerAccountAsync(accountId, cancellationToken);
+            account.EnsureOpen();
+        }
 
         db.Projects.Add(project);
 
@@ -85,6 +87,7 @@ internal sealed partial class ProjectCatalogueOperations(
             result,
             cancellationToken
         );
+        await transaction.CommitAsync(cancellationToken);
 
         return result;
     }

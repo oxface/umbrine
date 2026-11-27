@@ -2,6 +2,7 @@ using Gloaming.Auditing.EntityFrameworkCore;
 using Gloaming.Persistence.EntityFrameworkCore;
 using Gloaming.Tenancy;
 using Microsoft.EntityFrameworkCore;
+using Umbrine.Projects.AssignmentRequests;
 using Umbrine.Projects.Assignments;
 using Umbrine.Projects.Catalogue;
 using Umbrine.Projects.ExpertRequests;
@@ -21,6 +22,7 @@ public sealed class ProjectsDbContext(
     internal DbSet<CustomerAccountRecord> CustomerAccounts => Set<CustomerAccountRecord>();
     internal DbSet<ProjectDefinition> Projects => Set<ProjectDefinition>();
     internal DbSet<ReportingArticle> Articles => Set<ReportingArticle>();
+    internal DbSet<ProjectAssignmentRequest> AssignmentRequests => Set<ProjectAssignmentRequest>();
     internal DbSet<Assignment> Assignments => Set<Assignment>();
     internal DbSet<ExpertRequest> ExpertRequests => Set<ExpertRequest>();
     internal DbSet<ExpertInvitation> ExpertInvitations => Set<ExpertInvitation>();
@@ -35,6 +37,14 @@ public sealed class ProjectsDbContext(
         modelBuilder.ApplyConfiguration(new ProjectConfiguration());
         modelBuilder.ApplyConfiguration(new ReportingArticleConfiguration());
         modelBuilder.ApplyConfiguration(new AssignmentConfiguration());
+        modelBuilder.ApplyConfiguration(new ProjectAssignmentRequestConfiguration());
+        modelBuilder
+            .Entity<ProjectAssignmentRequest>()
+            .HasTenantOwnership(
+                item => item.OrganizationId,
+                () => OrganizationId,
+                "OrganizationScope"
+            );
         modelBuilder.ApplyConfiguration(new ExpertRequestConfiguration());
         modelBuilder.ApplyConfiguration(new ExpertInvitationConfiguration());
         modelBuilder.ApplyConfiguration(new ExpertInterestConfiguration());

@@ -15,6 +15,7 @@ import { Route as AuthenticatedOrganizationsOrganizationSlugHandbookRouteImport 
 import { Route as AuthenticatedOrganizationsOrganizationSlugInboxRouteImport } from './routes/_authenticated/organizations/$organizationSlug/inbox'
 import { Route as AuthenticatedOrganizationsOrganizationSlugLeaveRouteImport } from './routes/_authenticated/organizations/$organizationSlug/leave'
 import { Route as AuthenticatedOrganizationsOrganizationSlugOpportunitiesRouteImport } from './routes/_authenticated/organizations/$organizationSlug/opportunities'
+import { Route as AuthenticatedOrganizationsOrganizationSlugPerformanceReviewsRouteImport } from './routes/_authenticated/organizations/$organizationSlug/performance-reviews'
 import { Route as AuthenticatedOrganizationsOrganizationSlugTechnologyExperienceRouteImport } from './routes/_authenticated/organizations/$organizationSlug/technology-experience'
 import { Route as AuthenticatedOrganizationsOrganizationSlugTimeReportingRouteImport } from './routes/_authenticated/organizations/$organizationSlug/time-reporting'
 import { Route as AuthenticatedOrganizationsOrganizationSlugHandbookIndexRouteImport } from './routes/_authenticated/organizations/$organizationSlug/handbook/index'
@@ -55,6 +56,14 @@ const AuthenticatedOrganizationsOrganizationSlugOpportunitiesRoute =
     path: '/organizations/$organizationSlug/opportunities',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedOrganizationsOrganizationSlugPerformanceReviewsRoute =
+  AuthenticatedOrganizationsOrganizationSlugPerformanceReviewsRouteImport.update(
+    {
+      id: '/organizations/$organizationSlug/performance-reviews',
+      path: '/organizations/$organizationSlug/performance-reviews',
+      getParentRoute: () => AuthenticatedRoute,
+    } as any,
+  )
 const AuthenticatedOrganizationsOrganizationSlugTechnologyExperienceRoute =
   AuthenticatedOrganizationsOrganizationSlugTechnologyExperienceRouteImport.update(
     {
@@ -108,6 +117,7 @@ export interface FileRoutesByFullPath {
   '/organizations/$organizationSlug/inbox': typeof AuthenticatedOrganizationsOrganizationSlugInboxRoute
   '/organizations/$organizationSlug/leave': typeof AuthenticatedOrganizationsOrganizationSlugLeaveRoute
   '/organizations/$organizationSlug/opportunities': typeof AuthenticatedOrganizationsOrganizationSlugOpportunitiesRoute
+  '/organizations/$organizationSlug/performance-reviews': typeof AuthenticatedOrganizationsOrganizationSlugPerformanceReviewsRoute
   '/organizations/$organizationSlug/technology-experience': typeof AuthenticatedOrganizationsOrganizationSlugTechnologyExperienceRoute
   '/organizations/$organizationSlug/time-reporting': typeof AuthenticatedOrganizationsOrganizationSlugTimeReportingRoute
   '/organizations/$organizationSlug/handbook/calendar': typeof AuthenticatedOrganizationsOrganizationSlugHandbookCalendarRoute
@@ -120,6 +130,7 @@ export interface FileRoutesByTo {
   '/organizations/$organizationSlug/inbox': typeof AuthenticatedOrganizationsOrganizationSlugInboxRoute
   '/organizations/$organizationSlug/leave': typeof AuthenticatedOrganizationsOrganizationSlugLeaveRoute
   '/organizations/$organizationSlug/opportunities': typeof AuthenticatedOrganizationsOrganizationSlugOpportunitiesRoute
+  '/organizations/$organizationSlug/performance-reviews': typeof AuthenticatedOrganizationsOrganizationSlugPerformanceReviewsRoute
   '/organizations/$organizationSlug/technology-experience': typeof AuthenticatedOrganizationsOrganizationSlugTechnologyExperienceRoute
   '/organizations/$organizationSlug/time-reporting': typeof AuthenticatedOrganizationsOrganizationSlugTimeReportingRoute
   '/organizations/$organizationSlug/handbook/calendar': typeof AuthenticatedOrganizationsOrganizationSlugHandbookCalendarRoute
@@ -135,6 +146,7 @@ export interface FileRoutesById {
   '/_authenticated/organizations/$organizationSlug/inbox': typeof AuthenticatedOrganizationsOrganizationSlugInboxRoute
   '/_authenticated/organizations/$organizationSlug/leave': typeof AuthenticatedOrganizationsOrganizationSlugLeaveRoute
   '/_authenticated/organizations/$organizationSlug/opportunities': typeof AuthenticatedOrganizationsOrganizationSlugOpportunitiesRoute
+  '/_authenticated/organizations/$organizationSlug/performance-reviews': typeof AuthenticatedOrganizationsOrganizationSlugPerformanceReviewsRoute
   '/_authenticated/organizations/$organizationSlug/technology-experience': typeof AuthenticatedOrganizationsOrganizationSlugTechnologyExperienceRoute
   '/_authenticated/organizations/$organizationSlug/time-reporting': typeof AuthenticatedOrganizationsOrganizationSlugTimeReportingRoute
   '/_authenticated/organizations/$organizationSlug/handbook/calendar': typeof AuthenticatedOrganizationsOrganizationSlugHandbookCalendarRoute
@@ -150,6 +162,7 @@ export interface FileRouteTypes {
     | '/organizations/$organizationSlug/inbox'
     | '/organizations/$organizationSlug/leave'
     | '/organizations/$organizationSlug/opportunities'
+    | '/organizations/$organizationSlug/performance-reviews'
     | '/organizations/$organizationSlug/technology-experience'
     | '/organizations/$organizationSlug/time-reporting'
     | '/organizations/$organizationSlug/handbook/calendar'
@@ -162,6 +175,7 @@ export interface FileRouteTypes {
     | '/organizations/$organizationSlug/inbox'
     | '/organizations/$organizationSlug/leave'
     | '/organizations/$organizationSlug/opportunities'
+    | '/organizations/$organizationSlug/performance-reviews'
     | '/organizations/$organizationSlug/technology-experience'
     | '/organizations/$organizationSlug/time-reporting'
     | '/organizations/$organizationSlug/handbook/calendar'
@@ -176,6 +190,7 @@ export interface FileRouteTypes {
     | '/_authenticated/organizations/$organizationSlug/inbox'
     | '/_authenticated/organizations/$organizationSlug/leave'
     | '/_authenticated/organizations/$organizationSlug/opportunities'
+    | '/_authenticated/organizations/$organizationSlug/performance-reviews'
     | '/_authenticated/organizations/$organizationSlug/technology-experience'
     | '/_authenticated/organizations/$organizationSlug/time-reporting'
     | '/_authenticated/organizations/$organizationSlug/handbook/calendar'
@@ -231,6 +246,13 @@ declare module '@tanstack/react-router' {
       path: '/organizations/$organizationSlug/opportunities'
       fullPath: '/organizations/$organizationSlug/opportunities'
       preLoaderRoute: typeof AuthenticatedOrganizationsOrganizationSlugOpportunitiesRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/organizations/$organizationSlug/performance-reviews': {
+      id: '/_authenticated/organizations/$organizationSlug/performance-reviews'
+      path: '/organizations/$organizationSlug/performance-reviews'
+      fullPath: '/organizations/$organizationSlug/performance-reviews'
+      preLoaderRoute: typeof AuthenticatedOrganizationsOrganizationSlugPerformanceReviewsRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/organizations/$organizationSlug/technology-experience': {
@@ -307,6 +329,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedOrganizationsOrganizationSlugInboxRoute: typeof AuthenticatedOrganizationsOrganizationSlugInboxRoute
   AuthenticatedOrganizationsOrganizationSlugLeaveRoute: typeof AuthenticatedOrganizationsOrganizationSlugLeaveRoute
   AuthenticatedOrganizationsOrganizationSlugOpportunitiesRoute: typeof AuthenticatedOrganizationsOrganizationSlugOpportunitiesRoute
+  AuthenticatedOrganizationsOrganizationSlugPerformanceReviewsRoute: typeof AuthenticatedOrganizationsOrganizationSlugPerformanceReviewsRoute
   AuthenticatedOrganizationsOrganizationSlugTechnologyExperienceRoute: typeof AuthenticatedOrganizationsOrganizationSlugTechnologyExperienceRoute
   AuthenticatedOrganizationsOrganizationSlugTimeReportingRoute: typeof AuthenticatedOrganizationsOrganizationSlugTimeReportingRoute
 }
@@ -320,6 +343,8 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
     AuthenticatedOrganizationsOrganizationSlugLeaveRoute,
   AuthenticatedOrganizationsOrganizationSlugOpportunitiesRoute:
     AuthenticatedOrganizationsOrganizationSlugOpportunitiesRoute,
+  AuthenticatedOrganizationsOrganizationSlugPerformanceReviewsRoute:
+    AuthenticatedOrganizationsOrganizationSlugPerformanceReviewsRoute,
   AuthenticatedOrganizationsOrganizationSlugTechnologyExperienceRoute:
     AuthenticatedOrganizationsOrganizationSlugTechnologyExperienceRoute,
   AuthenticatedOrganizationsOrganizationSlugTimeReportingRoute:

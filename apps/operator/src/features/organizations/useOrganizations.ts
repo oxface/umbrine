@@ -1,3 +1,4 @@
+import { createElement } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTable, type ColumnDef } from '@tanstack/react-table';
 import { operatorClient } from '@umbrine/api-client/operator';
@@ -5,6 +6,7 @@ import type { components } from '@umbrine/api-client/operator-schema';
 import { collectionTableFeatures } from '@umbrine/ui/lib/collection-table';
 import { useServerCollection } from '@umbrine/ui/hooks/use-server-collection';
 import { useTranslation } from '@umbrine/i18n';
+import { OrganizationStatusBadge } from './OrganizationStatusBadge';
 type Organization = components['schemas']['OperationsOrganization'];
 
 export function useOrganizations() {
@@ -19,6 +21,18 @@ export function useOrganizations() {
   const columns: ColumnDef<typeof collectionTableFeatures, Organization>[] = [
     { id: 'name', accessorFn: (row) => row.name, header: t(($) => $.name), enableSorting: false },
     { id: 'slug', accessorFn: (row) => row.slug, header: t(($) => $.slug), enableSorting: false },
+    {
+      id: 'kind',
+      accessorFn: (row) => t(($) => $[row.isDemo ? 'demo' : 'regular']),
+      header: t(($) => $.organizationKind),
+      enableSorting: false,
+    },
+    {
+      id: 'availability',
+      header: t(($) => $.availability),
+      enableSorting: false,
+      cell: ({ row }) => createElement(OrganizationStatusBadge, { active: row.original.isActive }),
+    },
   ];
   const table = useTable({
     features: collectionTableFeatures,

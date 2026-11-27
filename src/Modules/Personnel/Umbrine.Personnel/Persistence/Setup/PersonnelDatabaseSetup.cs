@@ -30,10 +30,10 @@ public static class PersonnelDatabaseSetup
             GRANT SELECT, INSERT, UPDATE ON personnel.absences TO umbrine_customer;
             GRANT SELECT, INSERT ON personnel.affiliation_timelines, personnel.affiliations TO umbrine_customer;
             GRANT UPDATE ("Version") ON personnel.affiliation_timelines TO umbrine_customer;
-            GRANT UPDATE ("EndsOn", "CancelledAt") ON personnel.affiliations TO umbrine_customer;
+            GRANT UPDATE ("DefinitionId", "EndsOn", "CancelledAt") ON personnel.affiliations TO umbrine_customer;
             GRANT SELECT, INSERT ON personnel.reporting_timelines, personnel.reporting_lines TO umbrine_customer;
             GRANT UPDATE ("Version") ON personnel.reporting_timelines TO umbrine_customer;
-            GRANT UPDATE ("EndsOn", "CancelledAt") ON personnel.reporting_lines TO umbrine_customer;
+            GRANT UPDATE ("ManagerId", "EndsOn", "CancelledAt") ON personnel.reporting_lines TO umbrine_customer;
             GRANT SELECT, INSERT, UPDATE ON personnel.onboarding_presets, personnel.onboarding_cases TO umbrine_customer;
             GRANT SELECT, INSERT, UPDATE, DELETE ON personnel.onboarding_activities, personnel.checklist_preset_activities TO umbrine_customer;
             GRANT SELECT, INSERT, UPDATE ON personnel.checklist_draft_conversations TO umbrine_customer;

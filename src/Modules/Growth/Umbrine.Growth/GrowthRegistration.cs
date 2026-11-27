@@ -58,6 +58,7 @@ public static class GrowthRegistration
             var permission in new[]
             {
                 PerformanceReviewPermissions.Prepare,
+                PerformanceReviewPermissions.ConfigureRecurrence,
                 PerformanceReviewPermissions.Contribute,
                 PerformanceReviewPermissions.Consolidate,
                 PerformanceReviewPermissions.Approve,
@@ -79,6 +80,15 @@ public static class GrowthRegistration
             provider.GetRequiredService<PerformanceReviews.PerformanceReviews>()
         );
         services.AddScoped<IPerformanceReviews>(provider =>
+            provider.GetRequiredService<PerformanceReviews.PerformanceReviews>()
+        );
+        services.AddScoped<IPerformanceReviewRequests>(provider =>
+            provider.GetRequiredService<PerformanceReviews.PerformanceReviews>()
+        );
+        services.AddScoped<IPerformanceReviewRecurrence>(provider =>
+            provider.GetRequiredService<PerformanceReviews.PerformanceReviews>()
+        );
+        services.AddScoped<IPerformanceReviewMeetings>(provider =>
             provider.GetRequiredService<PerformanceReviews.PerformanceReviews>()
         );
         services.AddScoped<ISupportingPerformanceReviews>(provider =>

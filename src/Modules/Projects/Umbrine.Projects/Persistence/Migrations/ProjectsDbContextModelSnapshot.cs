@@ -103,6 +103,57 @@ namespace Umbrine.Projects.Persistence.Migrations
                     b.HasAnnotation("Gloaming:Audit", true);
                 });
 
+            modelBuilder.Entity("Umbrine.Projects.AssignmentRequests.ProjectAssignmentRequest", b =>
+                {
+                    b.Property<Guid>("OrganizationId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("AssignmentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("DecisionNote")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<Guid>("PersonId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ProjectId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("RequestedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Status")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly>("WorkDate")
+                        .HasColumnType("date");
+
+                    b.HasKey("OrganizationId", "Id");
+
+                    b.HasIndex("OrganizationId", "AssignmentId");
+
+                    b.HasIndex("OrganizationId", "PersonId", "RequestedAt");
+
+                    b.ToTable("assignment_requests", "projects");
+
+                    b
+                        .HasAnnotation("Gloaming:TenantContextMember", "Umbrine.Projects.Persistence.ProjectsDbContext, Umbrine.Projects, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null|Property|OrganizationId")
+                        .HasAnnotation("Gloaming:TenantOwnershipFilter", "OrganizationScope")
+                        .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
+                });
+
             modelBuilder.Entity("Umbrine.Projects.Assignments.Assignment", b =>
                 {
                     b.Property<Guid>("OrganizationId")
@@ -111,6 +162,11 @@ namespace Umbrine.Projects.Persistence.Migrations
 
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
+
+                    b.Property<string>("ImportSourceKey")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .UseCollation("C");
 
                     b.Property<Guid>("PersonId")
                         .HasColumnType("uuid");
@@ -139,6 +195,10 @@ namespace Umbrine.Projects.Persistence.Migrations
 
                     b.HasKey("OrganizationId", "Id");
 
+                    b.HasIndex("OrganizationId", "ImportSourceKey")
+                        .IsUnique()
+                        .HasDatabaseName("ux_assignments_import_source_key");
+
                     b.HasIndex("OrganizationId", "ProjectId");
 
                     b.ToTable("assignments", "projects", t =>
@@ -161,6 +221,15 @@ namespace Umbrine.Projects.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
+                    b.Property<DateTimeOffset?>("ClosedAt")
+                        .IsConcurrencyToken()
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ImportSourceKey")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .UseCollation("C");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -174,6 +243,10 @@ namespace Umbrine.Projects.Persistence.Migrations
                         .HasColumnType("uuid");
 
                     b.HasKey("OrganizationId", "Id");
+
+                    b.HasIndex("OrganizationId", "ImportSourceKey")
+                        .IsUnique()
+                        .HasDatabaseName("ux_customer_accounts_import_source_key");
 
                     b.HasIndex("OrganizationId", "OwningDepartmentId");
 
@@ -198,8 +271,20 @@ namespace Umbrine.Projects.Persistence.Migrations
                         .IsConcurrencyToken()
                         .HasColumnType("bigint");
 
+                    b.Property<string>("CancellationReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
                     b.Property<Guid?>("CustomerAccountId")
                         .HasColumnType("uuid");
+
+                    b.Property<DateOnly?>("EndedOn")
+                        .HasColumnType("date");
+
+                    b.Property<string>("ImportSourceKey")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .UseCollation("C");
 
                     b.Property<Guid?>("ManagerPersonId")
                         .IsConcurrencyToken()
@@ -222,6 +307,12 @@ namespace Umbrine.Projects.Persistence.Migrations
                     b.Property<Guid?>("OwningDepartmentId")
                         .HasColumnType("uuid");
 
+                    b.Property<int>("Status")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1);
+
                     b.Property<Guid?>("TimeReportReviewerPersonId")
                         .IsConcurrencyToken()
                         .HasColumnType("uuid");
@@ -233,6 +324,10 @@ namespace Umbrine.Projects.Persistence.Migrations
                     b.HasKey("OrganizationId", "Id");
 
                     b.HasIndex("OrganizationId", "CustomerAccountId");
+
+                    b.HasIndex("OrganizationId", "ImportSourceKey")
+                        .IsUnique()
+                        .HasDatabaseName("ux_projects_import_source_key");
 
                     b.HasIndex("OrganizationId", "OvertimeApproverPersonId");
 
@@ -535,6 +630,14 @@ namespace Umbrine.Projects.Persistence.Migrations
                         .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
                 });
 
+            modelBuilder.Entity("Umbrine.Projects.AssignmentRequests.ProjectAssignmentRequest", b =>
+                {
+                    b.HasOne("Umbrine.Projects.Assignments.Assignment", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId", "AssignmentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
             modelBuilder.Entity("Umbrine.Projects.Assignments.Assignment", b =>
                 {
                     b.HasOne("Umbrine.Projects.Catalogue.ProjectDefinition", null)
@@ -619,6 +722,7 @@ namespace Umbrine.Projects.Persistence.Migrations
 
                     b.Navigation("Responses");
                 });
+
             modelBuilder.Entity("Umbrine.Projects.Teams.Team", b =>
                 {
                     b.Navigation("Members");

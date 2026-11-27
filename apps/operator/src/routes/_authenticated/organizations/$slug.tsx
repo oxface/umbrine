@@ -2,7 +2,11 @@ import { createFileRoute } from '@tanstack/react-router';
 import { AllowanceView } from '@/features/allowances/AllowanceView';
 export const Route = createFileRoute('/_authenticated/organizations/$slug')({
   validateSearch: (search: Record<string, unknown>): { tab?: string } => ({
-    tab: search.tab === 'history' ? 'history' : undefined,
+    tab:
+      typeof search.tab === 'string' &&
+      ['history', 'availability', 'capabilities', 'inference-runs', 'support'].includes(search.tab)
+        ? search.tab
+        : undefined,
   }),
   component: Page,
 });

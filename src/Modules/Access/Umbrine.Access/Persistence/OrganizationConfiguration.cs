@@ -36,6 +36,8 @@ internal sealed class OrganizationConfiguration : IEntityTypeConfiguration<Organ
             )
             .HasColumnType("jsonb")
             .HasDefaultValueSql("'[]'::jsonb");
+        builder.Property(x => x.IsDemo).HasDefaultValue(false);
+        builder.Property(x => x.ExpertPublishingEnabled).HasDefaultValue(true);
         builder.Property(x => x.Version).IsConcurrencyToken();
     }
 }

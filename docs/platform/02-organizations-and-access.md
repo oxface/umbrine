@@ -99,6 +99,15 @@ A consistently available Umbrine core remains a simplification candidate. Its co
 
 The [availability decision](adr/0001-independent-availability-controls.md) records this separation. Exact core contents, dependencies and commercial bundles remain open.
 
+## Workforce organization availability
+
+[Workforce activation and suspension](../operator/02-behavior.md#organization-activation-and-suspension)
+control customer admission to an entire organization. Suspension applies to the next admission,
+including an organization alias or pending invitation. Global account functions and admission to
+other organizations continue. Activation again evaluates the original membership and its effective
+suspension cutoff. Organization availability does not change individual memberships or AI
+allowance.
+
 ## Capability wind-down and retention
 
 Planned capability deactivation has a deadline. During wind-down, historical data remains read-only, no new independent records/processes may be started, and existing active work can be processed until the deadline. Data and actions needed to complete an existing process, such as a remaining assessment contribution or approval, are permitted. The owning module defines which operations belong to finishing current work. Existing resource permissions and inference allowances still apply.

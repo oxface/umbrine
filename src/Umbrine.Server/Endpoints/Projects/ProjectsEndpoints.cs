@@ -53,12 +53,28 @@ internal static partial class ProjectsEndpoints
             .ProducesProblem(409);
         MapReportingReads(projects);
         MapWrites(writes);
+        BaselineImportEndpoints.MapProjects(writes);
         MapReportingWrites(writes);
         MapOwnership(projects, writes);
         MapExpertRequests(projects, writes);
         ExpertOpportunityEndpoints.MapCoordinator(writes);
         ExpertOpportunityEndpoints.MapEmployee(organization);
         MapTeams(projects, writes);
+        MapProjectLifecycle(projects, writes);
+        MapAssignmentRequests(organization, projects, writes);
+        writes
+            .MapPost(
+                "/{projectId:guid}/assignments/team",
+                (
+                    string organizationSlug,
+                    Guid projectId,
+                    AssignProjectTeamMembers request,
+                    IProjectAssignments service,
+                    CancellationToken cancellationToken
+                ) => service.AssignTeamMembersAsync(projectId, request, cancellationToken)
+            )
+            .WithName("AssignProjectTeamMembers")
+            .ProducesProblem(409);
     }
 
     private static void MapReads(RouteGroupBuilder projects)
@@ -198,12 +214,15 @@ internal static partial class ProjectsEndpoints
                 ProjectArticleConflictException => (409, "projects.article.conflict"),
                 ProjectManagerConflictException
                 or ExpertRequestConflictException
-                or ProjectTeamConflictException => (409, "record.conflict"),
+                or ProjectTeamConflictException
+                or ProjectImportConflictException => (409, "record.conflict"),
                 ProjectReviewerConflictException => (409, "projects.reviewer.conflict"),
                 ProjectOvertimeApproverConflictException => (
                     409,
                     "projects.overtime-approver.conflict"
                 ),
+                ProjectLifecycleConflictException => (409, "projects.project.ending-conflict"),
+                AssignmentRequestConflictException => (409, "projects.assignment-request.conflict"),
                 ProjectConflictException => (409, "projects.assignment.already-ended"),
                 _ => null,
             };

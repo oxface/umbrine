@@ -32,6 +32,7 @@ internal sealed partial class PerformanceReviews
             return setup.Id;
         }
 
+        await LockReviewPersonAsync(person.Id, cancellationToken);
         var row = await CreateReviewHeaderAsync(setup.Id, person, cancellationToken);
         row.EmployeePreparationPrivate = true;
         var profile =

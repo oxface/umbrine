@@ -11,6 +11,7 @@ public enum GrowthInboxAction
     ReviseClaim = 3,
     AssessPerformance = 4,
     ReviewObjectiveCancellation = 5,
+    PreparePerformanceReview = 6,
 }
 
 public sealed record GrowthInboxItem(
@@ -19,7 +20,8 @@ public sealed record GrowthInboxItem(
     string Title,
     string DisplayName,
     string? ObjectiveSlug,
-    AssessmentInboxSummary? Assessment
+    AssessmentInboxSummary? Assessment,
+    ReviewPreparationInboxSummary? Preparation = null
 );
 
 public sealed record AssessmentInboxSummary(

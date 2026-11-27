@@ -10,7 +10,8 @@ public sealed record OrganizationSummary(
     string Slug,
     long Version,
     bool CanAdminister,
-    bool CanManageBusinessGrants
+    bool CanManageBusinessGrants,
+    bool IsDemo = false
 );
 
 public sealed record OrganizationAdmission(Guid Id, string Slug);
@@ -56,6 +57,9 @@ public interface IOrganizationAccess
 {
     Task<IReadOnlyList<OrganizationSummary>> ListAsync(CancellationToken cancellationToken);
     Task<OrganizationSummary> CreateAsync(string name, CancellationToken cancellationToken);
+
+    /// <summary>Creates a separate demo organization with sample calendar data and no implicit funding.</summary>
+    Task<OrganizationSummary> CreateDemoAsync(string name, CancellationToken cancellationToken);
     Task<OrganizationAdmission?> ResolveAdmissionAsync(
         string address,
         CancellationToken cancellationToken

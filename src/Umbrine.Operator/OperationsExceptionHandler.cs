@@ -23,6 +23,9 @@ internal sealed class OperationsExceptionHandler(IProblemDetailsService problems
                 "allowance-conflict"
             ),
             AllowancePolicyValidationException => (422, "invalid-allowance"),
+            OrganizationAvailabilityConflictException => (409, "organization.availability.stale"),
+            OperatorWriteConflictException => (409, "record.conflict"),
+            SupportSessionNotFoundException => (404, "support.session-not-found"),
             InvalidPageException => (422, "collection.page.invalid"),
             AccessValidationException validation => (422, validation.Code),
             AntiforgeryValidationException => (400, "request.csrf"),

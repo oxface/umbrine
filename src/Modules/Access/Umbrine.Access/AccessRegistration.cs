@@ -2,7 +2,9 @@ using Gloaming.Messaging.EntityFrameworkCore;
 using Gloaming.Messaging.EntityFrameworkCore.Postgres;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Umbrine.Access.Availability;
 using Umbrine.Access.Contracts;
+using Umbrine.Access.Operations;
 using Umbrine.Access.Persistence;
 using Umbrine.Access.Structure;
 
@@ -15,8 +17,18 @@ public static class AccessRegistration
         string connectionString
     )
     {
-        services.AddAccessPersistence(connectionString);
+        services.AddDbContextFactory<OrganizationAvailabilityDbContext>(options =>
+            OrganizationAvailabilityDbContext.ConfigureOptions(options, connectionString)
+        );
+        services.AddSingleton(TimeProvider.System);
+        services.AddScoped<
+            IOrganizationAvailabilityAdministration,
+            OrganizationAvailabilityAdministration
+        >();
         services.AddScoped<IOrganizationOperationsDirectory, OrganizationOperationsDirectory>();
+        AddOperationsPersistence(services, connectionString);
+        services.AddScoped<IExpertPublishingAdministration, ExpertPublishingAdministration>();
+        services.AddScoped<ISupportOperations, SupportOperations>();
         return services;
     }
 
@@ -54,8 +66,18 @@ public static class AccessRegistration
         services.AddScoped<IAccountDirectory, AccountDirectory>();
         services.AddScoped<IOrganizationInvitations, OrganizationInvitations>();
         services.AddScoped<IOrganizationAccess, OrganizationAccess>();
+        AddOperationsPersistence(services, connectionString);
+        services.AddScoped<IExpertPublishingAccess, ExpertPublishingAccess>();
+        services.AddScoped<ISupportAuthorization, SupportAuthorization>();
+        services.AddSingleton(new BusinessPermissionDefinition(SupportPermissions.Approve));
         services.AddScoped<OrganizationStructureOperations>();
         services.AddScoped<IOrganizationStructure>(p =>
+            p.GetRequiredService<OrganizationStructureOperations>()
+        );
+        services.AddScoped<IOrganizationStructureBaselineImport>(p =>
+            p.GetRequiredService<OrganizationStructureOperations>()
+        );
+        services.AddScoped<IImportedStructureDefinitions>(p =>
             p.GetRequiredService<OrganizationStructureOperations>()
         );
         services.AddScoped<IOrganizationUnitLeads>(p =>
@@ -85,6 +107,14 @@ public static class AccessRegistration
         services.AddSingleton(TimeProvider.System);
         return services;
     }
+
+    private static void AddOperationsPersistence(
+        IServiceCollection services,
+        string connectionString
+    ) =>
+        services.AddDbContextFactory<OrganizationOperationsDbContext>(options =>
+            OrganizationOperationsDbContext.Configure(options, connectionString)
+        );
 
     public static IServiceCollection AddAccessDelivery(
         this IServiceCollection services,

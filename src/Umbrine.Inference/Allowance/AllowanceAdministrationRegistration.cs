@@ -18,6 +18,7 @@ public static class AllowanceAdministrationRegistration
         );
         services.AddSingleton(TimeProvider.System);
         services.AddScoped<IAllowanceAdministration, AllowanceAdministration>();
+        services.AddScoped<IInferenceRunDirectory, InferenceRunDirectory>();
         return services;
     }
 }

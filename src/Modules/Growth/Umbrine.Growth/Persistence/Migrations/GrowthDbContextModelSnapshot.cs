@@ -1899,6 +1899,32 @@ namespace Umbrine.Growth.Persistence.Migrations
                         .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
                 });
 
+            modelBuilder.Entity("Umbrine.Growth.PerformanceReviews.FirstReviewTarget", b =>
+                {
+                    b.Property<Guid>("OrganizationId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PersonId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly?>("TargetOn")
+                        .HasColumnType("date");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.HasKey("OrganizationId", "PersonId");
+
+                    b.ToTable("first_review_targets", "growth");
+
+                    b
+                        .HasAnnotation("Gloaming:TenantContextMember", "Umbrine.Growth.Persistence.GrowthDbContext, Umbrine.Growth, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null|Property|RequiredOrganization")
+                        .HasAnnotation("Gloaming:TenantOwnershipFilter", "OrganizationScope")
+                        .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
+                });
+
             modelBuilder.Entity("Umbrine.Growth.PerformanceReviews.PerformanceReview", b =>
                 {
                     b.Property<Guid>("OrganizationId")
@@ -2004,6 +2030,91 @@ namespace Umbrine.Growth.Persistence.Migrations
                     b.HasIndex("OrganizationId", "PersonId", "State");
 
                     b.ToTable("performance_reviews", "growth");
+
+                    b
+                        .HasAnnotation("Gloaming:TenantContextMember", "Umbrine.Growth.Persistence.GrowthDbContext, Umbrine.Growth, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null|Property|RequiredOrganization")
+                        .HasAnnotation("Gloaming:TenantOwnershipFilter", "OrganizationScope")
+                        .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
+                });
+
+            modelBuilder.Entity("Umbrine.Growth.PerformanceReviews.PerformanceReviewRequest", b =>
+                {
+                    b.Property<Guid>("OrganizationId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("DecisionReason")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<string>("EmployeeName")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("Note")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<Guid>("PersonId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("RequestedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("RequestedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ReviewId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.HasKey("OrganizationId", "Id");
+
+                    b.HasIndex("OrganizationId", "ReviewId")
+                        .IsUnique();
+
+                    b.HasIndex("OrganizationId", "PersonId", "RequestedAt");
+
+                    b.ToTable("performance_review_requests", "growth");
+
+                    b
+                        .HasAnnotation("Gloaming:TenantContextMember", "Umbrine.Growth.Persistence.GrowthDbContext, Umbrine.Growth, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null|Property|RequiredOrganization")
+                        .HasAnnotation("Gloaming:TenantOwnershipFilter", "OrganizationScope")
+                        .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
+                });
+
+            modelBuilder.Entity("Umbrine.Growth.PerformanceReviews.ReviewCadenceChoice", b =>
+                {
+                    b.Property<Guid>("OrganizationId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PersonId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("AssignmentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.HasKey("OrganizationId", "PersonId");
+
+                    b.ToTable("review_cadence_choices", "growth");
 
                     b
                         .HasAnnotation("Gloaming:TenantContextMember", "Umbrine.Growth.Persistence.GrowthDbContext, Umbrine.Growth, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null|Property|RequiredOrganization")
@@ -2273,6 +2384,37 @@ namespace Umbrine.Growth.Persistence.Migrations
                         .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
                 });
 
+            modelBuilder.Entity("Umbrine.Growth.PerformanceReviews.ReviewMeetingPlan", b =>
+                {
+                    b.Property<Guid>("OrganizationId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PersonId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly?>("PlannedOn")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("PlannerUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.HasKey("OrganizationId", "PersonId");
+
+                    b.HasIndex("OrganizationId", "PlannerUserId", "PlannedOn");
+
+                    b.ToTable("review_meeting_plans", "growth");
+
+                    b
+                        .HasAnnotation("Gloaming:TenantContextMember", "Umbrine.Growth.Persistence.GrowthDbContext, Umbrine.Growth, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null|Property|RequiredOrganization")
+                        .HasAnnotation("Gloaming:TenantOwnershipFilter", "OrganizationScope")
+                        .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
+                });
+
             modelBuilder.Entity("Umbrine.Growth.PerformanceReviews.ReviewParticipantRow", b =>
                 {
                     b.Property<Guid>("OrganizationId")
@@ -2338,6 +2480,41 @@ namespace Umbrine.Growth.Persistence.Migrations
                     b.HasIndex("OrganizationId", "ReviewId", "UserId");
 
                     b.ToTable("review_participants", "growth");
+
+                    b
+                        .HasAnnotation("Gloaming:TenantContextMember", "Umbrine.Growth.Persistence.GrowthDbContext, Umbrine.Growth, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null|Property|RequiredOrganization")
+                        .HasAnnotation("Gloaming:TenantOwnershipFilter", "OrganizationScope")
+                        .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
+                });
+
+            modelBuilder.Entity("Umbrine.Growth.PerformanceReviews.ReviewRecurrenceSettings", b =>
+                {
+                    b.Property<Guid>("OrganizationId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("CareerLevelsJson")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("jsonb")
+                        .HasDefaultValueSql("'[]'::jsonb");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("IntervalMonths")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("PreparationLeadMonths")
+                        .HasColumnType("integer");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.HasKey("OrganizationId");
+
+                    b.ToTable("review_recurrence_settings", "growth");
 
                     b
                         .HasAnnotation("Gloaming:TenantContextMember", "Umbrine.Growth.Persistence.GrowthDbContext, Umbrine.Growth, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null|Property|RequiredOrganization")
@@ -3108,6 +3285,16 @@ namespace Umbrine.Growth.Persistence.Migrations
                         .HasForeignKey("OrganizationId", "ReviewId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Umbrine.Growth.PerformanceReviews.PerformanceReviewRequest", b =>
+                {
+                    b.HasOne("Umbrine.Growth.PerformanceReviews.PerformanceReview", "Review")
+                        .WithOne()
+                        .HasForeignKey("Umbrine.Growth.PerformanceReviews.PerformanceReviewRequest", "OrganizationId", "ReviewId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Review");
                 });
 
             modelBuilder.Entity("Umbrine.Growth.PerformanceReviews.ReviewConsolidatedFindingRow", b =>

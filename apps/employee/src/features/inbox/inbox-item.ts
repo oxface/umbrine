@@ -25,6 +25,12 @@ export type AssessmentInboxItem = ItemSummary & {
   assessment: NonNullable<InboxRecord['assessment']>;
 };
 
+export type ReviewPreparationInboxItem = ItemSummary & {
+  kind: 'review-preparation';
+  action: 'PreparePerformanceReview';
+  preparation: NonNullable<InboxRecord['preparation']>;
+};
+
 export type ExpertInboxItem = ItemSummary & {
   kind: 'expert';
   action: 'AnswerExpertRequest';
@@ -44,6 +50,7 @@ export type InboxItem =
   | LeaveInboxItem
   | ObjectiveInboxItem
   | AssessmentInboxItem
+  | ReviewPreparationInboxItem
   | (ItemSummary & { kind: 'unavailable'; action: InboxAction });
 
 export function toInboxItem(record: InboxRecord): InboxItem {
@@ -54,6 +61,7 @@ export function toInboxItem(record: InboxRecord): InboxItem {
     action,
     leave,
     assessment,
+    preparation,
     objectiveSlug,
     expert,
     onboarding,
@@ -97,6 +105,9 @@ export function toInboxItem(record: InboxRecord): InboxItem {
     case 'ReviewClaim':
     case 'ReviseClaim':
       if (objectiveSlug) return { ...summary, kind: 'objective', action, objectiveSlug };
+      break;
+    case 'PreparePerformanceReview':
+      if (preparation) return { ...summary, kind: 'review-preparation', action, preparation };
       break;
     case 'AssessPerformance':
       if (assessment) return { ...summary, kind: 'assessment', action, assessment };

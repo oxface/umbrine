@@ -487,7 +487,10 @@
         }
       },
       "umbrine.projects.contracts": {
-        "type": "Project"
+        "type": "Project",
+        "dependencies": {
+          "Umbrine.Contracts": "[1.0.0, )"
+        }
       },
       "umbrine.timereporting.contracts": {
         "type": "Project",

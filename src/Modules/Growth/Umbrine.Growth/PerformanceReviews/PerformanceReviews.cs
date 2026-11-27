@@ -16,6 +16,7 @@ internal sealed partial class PerformanceReviews(
     GrowthDbContext db,
     IBusinessPermissions permissions,
     IOrganizationMemberDirectory members,
+    IOrganizationAccess organizations,
     IBusinessResponsibilityReadiness readiness,
     IPersonnelDirectory people,
     IPersonnelResponsibilities responsibilities,
@@ -30,7 +31,13 @@ internal sealed partial class PerformanceReviews(
     Assistance.ReviewDraftRunner draftRunner,
     Umbrine.Inference.IInferenceChatClients inferenceClients,
     Umbrine.Inference.Allowance.IInferenceAllowance allowance
-) : IPerformanceReviews, IConfirmedSkillLevels, ISupportingPerformanceReviews
+)
+    : IPerformanceReviews,
+        IPerformanceReviewRequests,
+        IPerformanceReviewRecurrence,
+        IPerformanceReviewMeetings,
+        IConfirmedSkillLevels,
+        ISupportingPerformanceReviews
 {
     private sealed record Admission(
         Guid UserId,
@@ -277,12 +284,29 @@ internal sealed partial class PerformanceReviews(
     {
         var (user, name) = await ActorAsync(cancellationToken);
         var person = await GetPreparationSubjectAsync(request.PersonSlug, user, cancellationToken);
-        var row = await CreateReviewHeaderAsync(
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await LockReviewPersonAsync(person.Id, cancellationToken);
+        var row = await StagePreparationAsync(
             Guid.CreateVersion7(clock.GetUtcNow()),
             person,
+            user,
+            name,
             cancellationToken
         );
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return await DetailAsync(row, await AdmitAsync(row, cancellationToken), cancellationToken);
+    }
+
+    private async Task<PerformanceReview> StagePreparationAsync(
+        Guid id,
+        PersonnelDirectoryEntry person,
+        Guid user,
+        string name,
+        CancellationToken cancellationToken
+    )
+    {
+        var row = await CreateReviewHeaderAsync(id, person, cancellationToken);
         if (person.UserId is { } employeeUser)
         {
             row.Stages.Add(
@@ -322,9 +346,7 @@ internal sealed partial class PerformanceReviews(
         );
         db.PerformanceReviews.Add(row);
         StageEvent(row, user, name, "review.prepared", "");
-        await db.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
-        return await DetailAsync(row, await AdmitAsync(row, cancellationToken), cancellationToken);
+        return row;
     }
 
     private async Task<PersonnelDirectoryEntry> GetPreparationSubjectAsync(

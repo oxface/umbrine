@@ -11,11 +11,15 @@ internal sealed class ReportingLineGraph(IEnumerable<PersonReportingLine> otherL
     internal bool WouldCreateCycle(Guid personId, Guid managerId, ReportingLineDates dates)
     {
         var pending = new Stack<(Guid ManagerId, ReportingLineDates Dates)>();
+        var examined = new HashSet<(Guid ManagerId, ReportingLineDates Dates)>();
         pending.Push((managerId, dates));
         while (pending.TryPop(out var step))
         {
             if (step.ManagerId == personId)
                 return true;
+
+            if (!examined.Add(step))
+                continue;
 
             foreach (var next in byPerson[step.ManagerId])
             {

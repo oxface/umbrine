@@ -69,8 +69,25 @@ on one project produce one eligible project. The tenant-scoped Time Reporting di
 the same attribution and the current reviewer configuration. Time Reporting authorizes submission
 and review and retains ownership of the work records.
 
-## Remaining v1 work
+## Bulk assignment, occasional work, and project endings
 
-The [agreed Projects behavior](02-behavior.md) also covers bulk assignment
-from team rosters, employee assignment requests, and project completion or cancellation with
-account closure as a separate decision. Those workflows require further increments.
+The **Assignments** tab can apply shared responsibility and dates to selected members of a linked
+team. Projects validates the current roster and creates ordinary assignments and their audit
+entries in one transaction. The workspace in **Projects → Assignment requests** routes employee
+requests to assignment managers. Approval creates a one-day assignment. Employees send,
+track, or withdraw their own requests from **Employee → Time reporting → Assignment requests**.
+
+Complete or cancel a project from **General**, review the affected assignment endings, then
+confirm. Completion and cancellation retain distinct states, and cancellation records its reason.
+Closing a customer account is separate and requires all its projects to have ended. Tenant-scoped
+participation writes serialize with project and account endings. Existing project, assignment, and
+reporting history stays readable. See the [Projects acceptance cases](02-behavior.md#business-acceptance-cases).
+
+## Baseline CSV imports
+
+Projects owns source-key mappings, permission checks and audit history for [the three CSV
+templates](../platform/02-data-and-content.md#projects-templates). It resolves recorded
+Personnel profiles by source key through the Personnel contract. One confirmed file is
+committed under the project-participation lock so imports and lifecycle writes enforce the
+same active-project and open-account rules. Existing project and assignment identities stay
+stable on supported corrections.

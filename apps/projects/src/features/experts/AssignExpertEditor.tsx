@@ -23,13 +23,16 @@ export function AssignExpertEditor({
 }) {
   const { t } = useTranslation('projects');
   const catalogue = useProjectCatalogue(organizationSlug);
+  const activeProjects = (catalogue.data?.projects ?? []).filter(
+    (project) => !project.status || project.status === 'Active',
+  );
   const save = useExpertRequestMutation(organizationSlug, (projectId: string) =>
     expertsApi.assign(organizationSlug, requestId, invitation.id, projectId),
   );
   const form = useForm({
     defaultValues: { projectId: '' },
     onSubmit: async ({ value }) => {
-      if (!catalogue.data?.projects.some((project) => project.id === value.projectId)) return;
+      if (!activeProjects.some((project) => project.id === value.projectId)) return;
       try {
         await save.mutateAsync(value.projectId);
         form.reset();
@@ -50,8 +53,8 @@ export function AssignExpertEditor({
       onClose={onClose}
     >
       <QueryContent state={catalogue} loading={t(($) => $.loadingProjects)}>
-        {({ projects }) =>
-          projects.length === 0 ? (
+        {() =>
+          activeProjects.length === 0 ? (
             <p>{t(($) => $.noProjectsForExpert)}</p>
           ) : (
             <form
@@ -65,7 +68,7 @@ export function AssignExpertEditor({
                 {(field) => (
                   <FieldSelect
                     label={t(($) => $.projectName)}
-                    options={projects.map((project) => ({
+                    options={activeProjects.map((project) => ({
                       value: project.id,
                       label: project.name,
                     }))}

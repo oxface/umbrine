@@ -66,5 +66,6 @@ internal static class OrganizationStructureEndpoints
             .Produces(StatusCodes.Status307TemporaryRedirect);
 
         OrganizationUnitLeadEndpoints.Map(structure, writes);
+        BaselineImportEndpoints.MapStructure(structure);
     }
 }

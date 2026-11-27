@@ -57,6 +57,13 @@ public sealed partial class GrowthDbContext(
         Set<ObjectiveAssistanceResultRow>();
 
     internal DbSet<PerformanceReview> PerformanceReviews => Set<PerformanceReview>();
+    internal DbSet<ReviewRecurrenceSettings> ReviewRecurrenceSettings =>
+        Set<ReviewRecurrenceSettings>();
+    internal DbSet<FirstReviewTarget> FirstReviewTargets => Set<FirstReviewTarget>();
+    internal DbSet<ReviewCadenceChoice> ReviewCadenceChoices => Set<ReviewCadenceChoice>();
+    internal DbSet<ReviewMeetingPlan> ReviewMeetingPlans => Set<ReviewMeetingPlan>();
+    internal DbSet<PerformanceReviewRequest> PerformanceReviewRequests =>
+        Set<PerformanceReviewRequest>();
     internal DbSet<ReviewParticipantRow> ReviewParticipants => Set<ReviewParticipantRow>();
     internal DbSet<ReviewDraftConversationRow> ReviewDraftConversations =>
         Set<ReviewDraftConversationRow>();
@@ -335,6 +342,41 @@ public sealed partial class GrowthDbContext(
             );
         modelBuilder
             .Entity<ObjectiveAssistanceResultRow>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<ReviewRecurrenceSettings>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<ReviewCadenceChoice>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<ReviewMeetingPlan>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<FirstReviewTarget>()
+            .HasTenantOwnership(
+                x => x.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
+        modelBuilder
+            .Entity<PerformanceReviewRequest>()
             .HasTenantOwnership(
                 x => x.OrganizationId,
                 () => RequiredOrganization,

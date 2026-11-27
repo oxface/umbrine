@@ -1,4 +1,17 @@
 export default {
+  'peopleView.importMenu': 'Import CSV',
+  'peopleView.importAffiliations': 'Import affiliations from CSV',
+  'peopleView.importManagers': 'Import manager assignments from CSV',
+  'peopleView.importAffiliationsDescription':
+    'Use people and structure source keys to import dated unit or location affiliations.',
+  'peopleView.importManagersDescription':
+    'Use people source keys to import dated direct-manager assignments.',
+  'personHistory.affiliationImported': 'Affiliation imported from CSV',
+  'personHistory.managerImported': 'Manager assignment imported from CSV',
+  'peopleView.importCsv': 'Import people from CSV',
+  'peopleView.importDescription': 'Create or update recorded profiles using a stable source key.',
+  'personHistory.person.profile-imported.v1': 'Profile imported from CSV',
+  'personHistory.importSourceKey': 'Source key {{sourceKey}}',
   'personHistory.joiningDateChanged': 'Joining date changed',
   'personHistory.endDateChanged': 'Last day of employment changed',
   'personHistory.employmentRecorded': 'Confirmed employment recorded',

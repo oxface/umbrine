@@ -50,6 +50,17 @@ appears for each invited employee. Open it to see the requester, dates and descr
 or decline. Responding clears the action. A coordinator uses Projects to record any associated
 dated assignment after acceptance.
 
+When regular review preparation is due, assigned HR with preparation permission sees a reminder
+in Inbox. It links to the employee's schedule in Growth and clears when a review draft exists.
+[Growth owns the timing and eligibility rules](../growth/02-reviews.md#regular-review-recurrence).
+
+## Performance reviews
+
+Open **Performance reviews → Request a review** to send a request to your assigned HR, with
+an optional note. You can withdraw it while it awaits HR or check its status once HR begins
+preparing a review. If HR declines, open the request to read the reason.
+[Growth](../growth/02-reviews.md#requests-preparation-and-initiation) owns preparation and initiation.
+
 ## Leave
 
 Open **Leave** to request planned leave, report or correct sickness, and view your absence status.

@@ -27,6 +27,7 @@ const groupLabels = [
   ['hiring.opening-types', 'permissionGroup.openingTypes'],
   ['hiring.openings', 'permissionGroup.openings'],
   ['organization.structure', 'permissionGroup.structure'],
+  ['organization.support', 'permissionGroup.supportAccess'],
   ['personnel.absence', 'permissionGroup.absence'],
   ['personnel.people', 'permissionGroup.people'],
   ['personnel.people.assign-hr', 'permissionGroup.responsibility'],

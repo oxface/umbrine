@@ -13,6 +13,11 @@ internal sealed class OrganizationStructureDefinitionConfiguration
         builder.HasKey(row => new { row.OrganizationId, row.Id });
         builder.Property(row => row.Id).ValueGeneratedNever();
         builder.Property(row => row.Name).HasMaxLength(120);
+        builder.Property(row => row.ImportSourceKey).HasMaxLength(80).UseCollation("C");
+        builder
+            .HasIndex(row => new { row.OrganizationId, row.ImportSourceKey })
+            .IsUnique()
+            .HasDatabaseName("ux_structure_definitions_import_source_key");
         builder
             .HasOne<OrganizationStructureDefinition>()
             .WithMany()

@@ -1,4 +1,53 @@
 export default {
+  'import.project-dataset-invalid': 'Choose a supported Projects CSV template.',
+  'import.project-account-missing': 'Use the source key of an imported customer account.',
+  'import.project-account-changed':
+    'Keep the original customer account for this project source key.',
+  'import.assignment-project-missing': 'Use the source key of an imported project.',
+  'import.assignment-person-missing': 'Use the source key of an imported Personnel profile.',
+  'import.project-assignment-identity-changed':
+    'Keep the original project, person, and start date for this assignment source key.',
+  'import.relationship-date-format':
+    'Enter dates as YYYY-MM-DD. Leave the end date blank for an open period.',
+  'import.relationship-person-missing': 'Use the source key of an imported Personnel profile.',
+  'import.relationship-definition-missing':
+    'Use the source key of an active imported unit or location.',
+  'import.relationship-manager-overlap': 'This period overlaps another direct-manager assignment.',
+  'import.relationship-manager-missing':
+    'Use the source key of an imported manager’s Personnel profile.',
+  'import.relationship-identity-changed':
+    'Keep the original person, start date, and affiliation kind for this key. Cancelled periods cannot be updated.',
+  'import.relationship-handover':
+    'This period is part of a recorded handover. Resolve the handover in Personnel first.',
+  'import.file-too-large': 'This CSV exceeds the import size limit.',
+  'import.malformed-csv': 'Check the CSV quoting and remove invalid characters.',
+  'import.header-invalid': 'Use the columns from the provided CSV template.',
+  'import.too-many-rows': 'Split the file into imports of up to 250 data rows.',
+  'import.column-count': 'This row has a different number of columns from the template.',
+  'import.source-key-invalid':
+    'Use a source key with 1–80 letters, numbers, dots, dashes, or underscores.',
+  'import.source-key-duplicate': 'This source key appears earlier in the file.',
+  'import.no-rows': 'Add at least one data row under the header.',
+  'import.person-unapplied-draft': 'Review or apply this profile’s draft before importing changes.',
+  'import.structure-archived': 'This source key belongs to an archived definition.',
+  'import.structure-kind-changed': 'A repeat import must keep the definition’s original kind.',
+  'import.structure-parent-missing':
+    'Use an active parent’s source key and place new parents before their children.',
+  'operator.reason-required': 'Enter a reason of up to 500 characters.',
+  'organization.expert-publishing-unavailable':
+    'New expert opportunities are restricted by the current organization, entitlement, or rollout settings.',
+  'support.duration-invalid': 'Choose an access duration of 15, 30, or 60 minutes.',
+  'support.scope-invalid': 'Choose a published Handbook page and an active organization member.',
+  'support.session-not-found':
+    'This support session is unavailable. Refresh the list to check its status.',
+  'handbook.assistant.notes-invalid':
+    'Enter policy notes or refinement instructions of up to 12,000 characters.',
+  'handbook.assistant.input-too-large':
+    'Shorten the Markdown or instructions before generating a proposal.',
+  'handbook.assistant.turn-limit': 'This conversation has reached its drafting limit.',
+  'handbook.assistant.unavailable':
+    'The drafting assistant could not prepare a proposal. Try again or continue editing.',
+
   'personnel.technology.invalid':
     'Enter one to eight technologies, an activity and a last-used date up to today.',
   'personnel.technology.profile-required':
@@ -69,6 +118,27 @@ export default {
   'growth.review.member-unavailable': 'Choose an active organization member.',
   'growth.review.participant-not-ready':
     'Check the participant\u2019s active membership, review permission and stage assignment.',
+  'growth.review-recurrence.invalid-levels':
+    'Enter each career level once, using a name of up to 100 characters.',
+  'growth.review-recurrence.assignment-unavailable':
+    'Choose an active Personnel job assignment for this employee.',
+  'growth.review-meetings.invalid-selection': 'Select between 1 and 100 different employees.',
+  'growth.review-meetings.invalid-window':
+    'Choose a range of up to 366 days starting today or later, and a capacity of 1 to 50 meetings per day.',
+  'growth.review-meetings.working-day-required':
+    'Each meeting date must be a working day in the planning range.',
+  'growth.review-meetings.capacity':
+    'These dates exceed your daily meeting capacity. Adjust the dates or refresh the preview.',
+  'growth.review-recurrence.invalid-timing':
+    'Use an interval of 1 to 120 months and a preparation lead between zero and the review interval.',
+  'growth.review-recurrence.disabled':
+    'Regular review scheduling is turned off for this organization.',
+  'growth.review-recurrence.already-closed': 'An approved review now sets the next target.',
+  'growth.review-recurrence.first-target-required':
+    'Set a review target or plan a meeting date to prepare this review.',
+  'growth.review-request.already-open': 'A performance review request is already open.',
+  'growth.review-request.note-too-long': 'Enter a note of 2,000 characters or fewer.',
+  'growth.review-request.decline-reason': 'Enter a reason of 1 to 2,000 characters.',
   'growth.review.person-unavailable': 'The applied employee record is unavailable.',
   'growth.review.point-outside-scope': 'Choose requirements from the selected published rubric.',
   'growth.review.preparation-incomplete':
@@ -246,6 +316,9 @@ export default {
   'hiring.opening-type.dependencies':
     'Publish all selected criterion revisions before publishing this opening type.',
 
+  'organization.availability.reason-required': 'Enter a reason of up to 500 characters.',
+  'organization.availability.stale':
+    'This organization’s availability changed since you opened it. Reload before trying again.',
   'allowance-conflict': 'This allowance changed since you opened it. Reload before trying again.',
   'invalid-allowance': 'Check the allowance values and provide a reason.',
   'hiring.scale.invalid': 'Use 2–10 levels with distinct keys and nonempty labels.',
@@ -474,6 +547,23 @@ export default {
   'projects.assignment.responsibility-invalid': 'Enter a responsibility of up to 200 characters.',
   'projects.assignment.date-range-invalid': 'The end date must be on or after the start date.',
   'projects.assignment.already-ended': 'An end date has already been recorded for this assignment.',
+  'projects.team.assignment-selection-invalid': 'Select between 1 and 200 distinct team members.',
+  'projects.project.ended': 'This project has ended.',
+  'projects.project.end-date-invalid': 'Enter a valid project end date.',
+  'projects.project.end-before-assignment':
+    'Choose a date on or after the start of every affected assignment.',
+  'projects.project.cancellation-reason-invalid':
+    'Enter a cancellation reason of up to 500 characters.',
+  'projects.project.ending-conflict':
+    'The project or its assignments changed. Review the assignment endings again.',
+  'projects.customer-account.closed': 'This customer account is closed.',
+  'projects.customer-account.active-projects':
+    'Resolve all active projects before closing this account.',
+  'projects.assignment-request.date-invalid': 'Enter a valid work date.',
+  'projects.assignment-request.description-invalid': 'Describe the work in up to 500 characters.',
+  'projects.assignment-request.reason-invalid': 'Enter a reason of up to 500 characters.',
+  'projects.assignment-request.conflict':
+    'This request was already decided. Refresh the list to see its current state.',
   'time-reporting.coverage.period-invalid': 'Choose a reporting week or month.',
   'time-reporting.coverage.issue-invalid': 'Choose an approval oversight filter.',
   'time-reporting.assistant.conflict':

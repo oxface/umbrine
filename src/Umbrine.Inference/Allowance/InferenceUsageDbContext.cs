@@ -33,6 +33,7 @@ public sealed class InferenceUsageDbContext(DbContextOptions<InferenceUsageDbCon
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfiguration(new InferenceUsageConfiguration());
+        modelBuilder.ApplyConfiguration(new InferenceRunConfiguration());
         modelBuilder.ApplyConfiguration(new InferenceLimitConfiguration());
         modelBuilder
             .ConfigureAudit("inference", "history")
@@ -92,7 +93,7 @@ public static class InferenceDatabaseSetup
         await using var connection = new NpgsqlConnection(setupConnectionString);
         await connection.OpenAsync(token);
         await using var grants = new NpgsqlCommand(
-            "GRANT USAGE ON SCHEMA inference TO umbrine_customer; GRANT SELECT, INSERT, UPDATE ON inference.usage TO umbrine_customer; GRANT SELECT ON inference.limits TO umbrine_customer;",
+            """GRANT USAGE ON SCHEMA inference TO umbrine_customer; GRANT SELECT, INSERT, UPDATE ON inference.usage TO umbrine_customer; GRANT SELECT ON inference.limits TO umbrine_customer; GRANT SELECT, INSERT ON inference.runs TO umbrine_customer; GRANT UPDATE ("FinishedAt", "Status", "ReportedTokens") ON inference.runs TO umbrine_customer;""",
             connection
         );
         await grants.ExecuteNonQueryAsync(token);
@@ -106,7 +107,7 @@ public static class InferenceDatabaseSetup
         await using var connection = new NpgsqlConnection(setupConnectionString);
         await connection.OpenAsync(token);
         await using var grants = new NpgsqlCommand(
-            "GRANT USAGE ON SCHEMA inference TO umbrine_operator; GRANT SELECT, INSERT, UPDATE ON inference.limits TO umbrine_operator; GRANT SELECT ON inference.usage TO umbrine_operator; GRANT SELECT, INSERT ON inference.history TO umbrine_operator;",
+            "GRANT USAGE ON SCHEMA inference TO umbrine_operator; GRANT SELECT, INSERT, UPDATE ON inference.limits TO umbrine_operator; GRANT SELECT ON inference.usage, inference.runs TO umbrine_operator; GRANT SELECT, INSERT ON inference.history TO umbrine_operator;",
             connection
         );
         await grants.ExecuteNonQueryAsync(token);

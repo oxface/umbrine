@@ -104,7 +104,16 @@ Editors can type, paste, or import a Markdown file and preview the draft before 
 Managing drafts and publishing pages require separate business permissions. Employee Portal
 shows the last published version.
 
-AI-assisted Handbook drafting is required for the [first deployed release](../release-scope.md#required-ai-workflows). Editors can turn supplied policy notes into editable page drafts under the [shared AI rules](../platform/02-ai-assistance.md). Authorized people review the prepared content and explicitly publish it through the normal publication process.
+With **Manage Handbook drafts**, open **Draft with AI** in the Markdown editor. Send policy
+notes to generate a page body, review the rendered proposal, and send refinement notes as needed.
+The assistant uses the current editor text as context, including unsaved Markdown. The editor can
+return to their latest proposal and submitted instructions in a later session. The conversation
+is private to that editor and page, under the [shared AI rules](../platform/02-ai-assistance.md).
+
+**Use in draft** puts the proposed Markdown into the editable field. If the page version or
+editor Markdown has changed, generate a new proposal against the current draft. Edit and save
+with the ordinary Handbook controls. A publisher reviews the saved page and uses **Publish page**
+to make that revision visible in Employee Portal.
 
 Use drafts and explicit publication. Someone with publication permission can publish directly, without a separate approval workflow initially. Saving or autosaving a draft does not change the published Handbook. The [shared draft rules](../platform/02-shared-conventions.md#drafts-and-validation) govern incomplete content and transition-time validation.
 

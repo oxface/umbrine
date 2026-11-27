@@ -39,6 +39,8 @@ export function HandbookDraftView({
                   <Badge variant="secondary">{t(($) => $[publicationState(page)])}</Badge>
                 </div>
                 <HandbookDraftEditor
+                  key={`${organizationSlug}/${pageSlug}`}
+                  organizationSlug={organizationSlug}
                   page={page}
                   canManageDrafts={canManageDrafts}
                   canPublish={canPublish}

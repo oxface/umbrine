@@ -11,7 +11,8 @@ internal sealed class OrganizationStructureDefinition
         Guid id,
         StructureDefinitionKind kind,
         string name,
-        Guid? parentId
+        Guid? parentId,
+        string? importSourceKey
     )
     {
         OrganizationId = organizationId;
@@ -19,12 +20,14 @@ internal sealed class OrganizationStructureDefinition
         Kind = kind;
         Name = name;
         ParentId = parentId;
+        ImportSourceKey = importSourceKey;
     }
 
     public Guid OrganizationId { get; private set; }
     public Guid Id { get; private set; }
     public StructureDefinitionKind Kind { get; private set; }
     public string Name { get; private set; } = null!;
+    public string? ImportSourceKey { get; private set; }
     public Guid? ParentId { get; private set; }
     public DateTimeOffset? ArchivedAt { get; private set; }
 

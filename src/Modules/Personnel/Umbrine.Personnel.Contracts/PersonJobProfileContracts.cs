@@ -72,4 +72,13 @@ public interface IPersonJobProfileDirectory
         DateOnly effectiveOn,
         CancellationToken cancellationToken
     );
+
+    /// <summary>Returns effective assignments for admitted business consumers processing an authorized roster.</summary>
+    Task<
+        IReadOnlyDictionary<Guid, IReadOnlyList<PersonJobProfileAssignment>>
+    > CurrentForPeopleAsync(
+        Guid[] personIds,
+        DateOnly effectiveOn,
+        CancellationToken cancellationToken
+    );
 }

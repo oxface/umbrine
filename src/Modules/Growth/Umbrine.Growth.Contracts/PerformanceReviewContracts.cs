@@ -6,6 +6,7 @@ namespace Umbrine.Growth.Contracts;
 public static class PerformanceReviewPermissions
 {
     public const string Prepare = "growth.review.prepare";
+    public const string ConfigureRecurrence = "growth.review.recurrence.configure";
     public const string Contribute = "growth.review.contribute";
     public const string Consolidate = "growth.review.consolidate";
     public const string Approve = "growth.review.approve";

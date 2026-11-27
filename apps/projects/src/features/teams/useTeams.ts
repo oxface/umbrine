@@ -20,10 +20,11 @@ export function useTeams(organizationSlug: string, enabled = true) {
   });
 }
 
-export function useTeam(organizationSlug: string, teamId: string) {
+export function useTeam(organizationSlug: string, teamId: string, enabled = true) {
   return useQuery({
     queryKey: [...useTeamsKey(organizationSlug), 'detail', teamId],
     queryFn: () => teamsApi.get(organizationSlug, teamId),
+    enabled,
     retry: false,
     meta: inlineErrors,
   });

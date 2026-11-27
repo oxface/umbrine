@@ -15,6 +15,7 @@ import { ProjectAssignments } from './ProjectAssignments';
 import { ProjectReviewer } from './ProjectReviewer';
 import { ProjectOvertimeApprover } from './ProjectOvertimeApprover';
 import { DepartmentOwnershipPanel } from './DepartmentOwnershipPanel';
+import { ProjectLifecyclePanel } from './ProjectLifecyclePanel';
 import { ProjectManager } from './ProjectManager';
 import { ProjectNameEditor } from './ProjectNameEditor';
 import { useProjectCatalogue } from './useProjectCatalogue';
@@ -49,6 +50,7 @@ export function ProjectView({
           const project = projects.find((item) => item.id === projectId.toLowerCase());
           if (!project) return <h1 className="m-0">{t(($) => $.projectNotFound)}</h1>;
 
+          const active = !project.status || project.status === 'Active';
           const customer = customerAccounts.find((item) => item.id === project.customerAccountId);
           const items: ComponentProps<typeof RecordTabs>['items'] = [
             {
@@ -93,6 +95,11 @@ export function ProjectView({
                       </dd>
                     </div>
                   </dl>
+                  <ProjectLifecyclePanel
+                    organizationSlug={organizationSlug}
+                    project={project}
+                    canEnd={canManageCatalogue && canManageAssignments}
+                  />
                   <DepartmentOwnershipPanel
                     organizationSlug={organizationSlug}
                     kind="project"
@@ -111,7 +118,11 @@ export function ProjectView({
               value: 'assignments',
               label: t(($) => $.assignments),
               content: (
-                <ProjectAssignments organizationSlug={organizationSlug} projectId={project.id} />
+                <ProjectAssignments
+                  organizationSlug={organizationSlug}
+                  projectId={project.id}
+                  canAdd={active}
+                />
               ),
             });
           }
@@ -123,7 +134,7 @@ export function ProjectView({
               <ProjectTeamLinks
                 organizationSlug={organizationSlug}
                 projectId={project.id}
-                canManage={canManageAssignments}
+                canManage={canManageAssignments && active}
               />
             ),
           });

@@ -719,7 +719,8 @@
           "Microsoft.EntityFrameworkCore.Relational": "[10.0.15, 10.0.15]",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.3, 10.0.3]",
           "Umbrine.Access.Contracts": "[1.0.0, )",
-          "Umbrine.Handbook.Contracts": "[1.0.0, )"
+          "Umbrine.Handbook.Contracts": "[1.0.0, )",
+          "Umbrine.Inference": "[1.0.0, )"
         }
       },
       "umbrine.handbook.contracts": {
@@ -811,7 +812,10 @@
         }
       },
       "umbrine.projects.contracts": {
-        "type": "Project"
+        "type": "Project",
+        "dependencies": {
+          "Umbrine.Contracts": "[1.0.0, )"
+        }
       },
       "umbrine.server": {
         "type": "Project",

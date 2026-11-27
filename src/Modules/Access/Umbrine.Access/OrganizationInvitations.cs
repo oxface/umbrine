@@ -7,6 +7,7 @@ using Gloaming.Messaging;
 using Gloaming.Messaging.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using Umbrine.Access.Availability;
 using Umbrine.Access.Contracts;
 using Umbrine.Access.Persistence;
 
@@ -150,6 +151,7 @@ internal sealed class OrganizationInvitations(
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         var invitation = await FindAsync(db, token, false, cancellationToken);
         RequireRecipient(invitation, user);
+        await RequireOrganizationAvailableAsync(db, invitation.OrganizationId, cancellationToken);
         return await PreviewAsync(db, invitation, user, cancellationToken);
     }
 
@@ -164,6 +166,7 @@ internal sealed class OrganizationInvitations(
         // Serialize acceptance/revocation so replay cannot duplicate membership or restore access.
         var invitation = await FindAsync(db, token, true, cancellationToken);
         RequireRecipient(invitation, user);
+        await RequireOrganizationAvailableAsync(db, invitation.OrganizationId, cancellationToken);
         if (invitation.AcceptedBy is not null)
             return await PreviewAsync(db, invitation, user, cancellationToken);
         if (Status(invitation) != "Pending")
@@ -203,6 +206,16 @@ internal sealed class OrganizationInvitations(
         await SaveAsync(db, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return await PreviewAsync(db, invitation, user, cancellationToken);
+    }
+
+    private static async Task RequireOrganizationAvailableAsync(
+        AccessDbContext db,
+        Guid organizationId,
+        CancellationToken cancellationToken
+    )
+    {
+        if (await db.SuspendedOrganizations().ContainsAsync(organizationId, cancellationToken))
+            throw new AccessDeniedException();
     }
 
     private static async Task<InvitationRow> FindAsync(

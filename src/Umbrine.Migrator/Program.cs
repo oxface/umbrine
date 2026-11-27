@@ -60,6 +60,7 @@ if (operatorRole)
 {
     await AccessDatabaseSetup.ProvisionOperatorAsync(setup, CancellationToken.None);
     await InferenceDatabaseSetup.ProvisionOperatorAsync(setup, CancellationToken.None);
+    await HandbookDatabaseSetup.ProvisionOperatorAsync(setup, CancellationToken.None);
 }
 
 if (builder.Configuration.GetConnectionString("DataProtection") is { Length: > 0 } storage)

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { PlusIcon } from 'lucide-react';
+import { FileUpIcon, PlusIcon } from 'lucide-react';
 import { useTranslation } from '@umbrine/i18n';
 import { Button } from '@umbrine/ui/components/button';
 import { Card, CardContent } from '@umbrine/ui/components/card';
@@ -16,6 +16,7 @@ import {
 } from './api';
 import { StructureDefinitionsTable } from './StructureDefinitionsTable';
 import { StructureEditor } from './StructureEditor';
+import { StructureImportPanel } from './StructureImportPanel';
 import { StructureTree } from './StructureTree';
 import { UnitManagementPanel } from './UnitManagementPanel';
 import { UnitLeadPanel } from './UnitLeadPanel';
@@ -88,6 +89,7 @@ function StructureCollection({
   const { t } = useTranslation('organization');
   const [status, setStatus] = useState('all');
   const [editor, setEditor] = useState<Editor>();
+  const [importOpen, setImportOpen] = useState(false);
   const [saved, setSaved] = useState(false);
   const locations = mode === 'locations';
   const tree = mode === 'tree';
@@ -132,13 +134,16 @@ function StructureCollection({
               />
             )}
             {canManage && (
-              <Button
-                className="ms-auto"
-                onClick={() => open({ kind: locations ? 'Location' : 'Department' })}
-              >
-                <PlusIcon aria-hidden="true" />
-                {t(($) => $[locations ? 'structure.addLocation' : 'structure.addUnit'])}
-              </Button>
+              <div className="ms-auto flex flex-wrap gap-2">
+                <Button variant="outline" onClick={() => setImportOpen(true)}>
+                  <FileUpIcon aria-hidden="true" />
+                  {t(($) => $['structure.importCsv'])}
+                </Button>
+                <Button onClick={() => open({ kind: locations ? 'Location' : 'Department' })}>
+                  <PlusIcon aria-hidden="true" />
+                  {t(($) => $[locations ? 'structure.addLocation' : 'structure.addUnit'])}
+                </Button>
+              </div>
             )}
           </CollectionToolbar>
         )}
@@ -154,6 +159,12 @@ function StructureCollection({
           />
         ) : (
           <p className="m-0 text-sm text-muted-foreground">{t(($) => $['structure.empty'])}</p>
+        )}
+        {importOpen && canManage && (
+          <StructureImportPanel
+            organizationSlug={organizationSlug}
+            onClose={() => setImportOpen(false)}
+          />
         )}
         {editor && (canManage || editor.definition) && (
           <StructureEditor

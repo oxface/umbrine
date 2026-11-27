@@ -59,6 +59,7 @@ export default {
   ReviewClaim: 'Review completion claim',
   ReviseClaim: 'Revise returned claim',
   AssessPerformance: 'Performance assessment',
+  PreparePerformanceReview: 'Prepare performance review',
   AnswerExpertRequest: 'Respond to expert request',
   ApproveLeave: 'Decide leave request',
   CompleteOnboardingActivity: 'Onboarding activity',

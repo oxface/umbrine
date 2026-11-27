@@ -1,12 +1,13 @@
 using Microsoft.EntityFrameworkCore;
+using Umbrine.Access.Availability;
 using Umbrine.Access.Contracts;
-using Umbrine.Access.Persistence;
 using Umbrine.Contracts;
 
 namespace Umbrine.Access;
 
-internal sealed class OrganizationOperationsDirectory(IDbContextFactory<AccessDbContext> contexts)
-    : IOrganizationOperationsDirectory
+internal sealed class OrganizationOperationsDirectory(
+    IDbContextFactory<OrganizationAvailabilityDbContext> contexts
+) : IOrganizationOperationsDirectory
 {
     public async Task<PagedResult<OperationsOrganization>> ListAsync(
         string? search,
@@ -42,7 +43,13 @@ internal sealed class OrganizationOperationsDirectory(IDbContextFactory<AccessDb
             .ThenBy(x => x.Id)
             .Skip(offset)
             .Take(page.PageSize)
-            .Select(x => new OperationsOrganization(x.Id, x.Name, x.Slug))
+            .Select(x => new OperationsOrganization(
+                x.Id,
+                x.Name,
+                x.Slug,
+                !db.Availability.Any(state => state.OrganizationId == x.Id && !state.IsActive),
+                x.IsDemo
+            ))
             .ToArrayAsync(token);
         return new(items, page.PageIndex, page.PageSize, count);
     }
@@ -53,7 +60,13 @@ internal sealed class OrganizationOperationsDirectory(IDbContextFactory<AccessDb
         return await db
             .Organizations.AsNoTracking()
             .Where(x => x.Slug == slug)
-            .Select(x => new OperationsOrganization(x.Id, x.Name, x.Slug))
+            .Select(x => new OperationsOrganization(
+                x.Id,
+                x.Name,
+                x.Slug,
+                !db.Availability.Any(state => state.OrganizationId == x.Id && !state.IsActive),
+                x.IsDemo
+            ))
             .SingleOrDefaultAsync(token);
     }
 }

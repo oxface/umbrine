@@ -1,6 +1,6 @@
 # Operator behavior
 
-The administration/inspection and read-only customer-support workflows below form the [required first-release Operator baseline](../release-scope.md#agreed-additional-workflows). Detailed controls and session mechanics remain focused design.
+The administration/inspection and read-only customer-support workflows below form the [required first-release Operator baseline](../release-scope.md#agreed-additional-workflows). The implemented controls start with expert opportunity publication and scoped Handbook support.
 
 ## Administration and inspection
 
@@ -8,7 +8,22 @@ Operator manages organizations/demos, commercial entitlements, inference allowan
 
 Operator also controls organization-level eligibility for previews and gradual capability release, separately from customer activation, commercial terms, individual permissions and inference funding. Start with simple explicit controls; no general feature-management engine is selected. Application/infrastructure deployment remains in the deployment workflow rather than becoming an Operator feature merely because rollout eligibility is administered there.
 
-The [platform controls](../platform/02-organizations-and-access.md) define the independent activation, entitlement, rollout, permission and funding concepts. Demo organizations cannot become regular organizations and receive no automatic inference allowance. Customer trials use explicit founder/Operator grants.
+The [platform controls](../platform/02-organizations-and-access.md) define the independent activation, entitlement, rollout, permission and funding concepts. Create a demo with **Create as a demo organization** in Organization. The organization starts with
+sample holidays and a permanent **Demo** designation. Workforce can manage its availability, rollout,
+entitlement, and allowance from the same directory and detail views as regular organizations. The
+initial AI allowance is zero. An authorized staff member grants a trial separately.
+
+Under **Capabilities** in Workforce, grant entitlement and set rollout eligibility for publishing
+new expert opportunities. Each value is independent of the Organization admin’s own **Enable new
+opportunity publication** setting and inference funding. Publication requires all three settings and
+the coordinator’s existing business permission. Existing published opportunities remain available
+for follow-up. Workforce saves changes with a reason and records before/after values and actor in
+the control history. Existing workspaces begin with all three settings enabled.
+
+**Inference runs** lists admitted provider calls in the last 30 days with start and finish times,
+outcome, reserved tokens, and provider-reported token counts when available. Failure records contain
+status and timing. The allowance Overview continues to show monthly reserved usage. Requests
+refused by the allowance policy never start a provider call.
 
 ## Production prerequisite: organization and inference administration
 
@@ -23,7 +38,22 @@ a free product still needs explicit inference funding controls.
 The current [criterion implementation](../hiring/03-criterion-authoring-implementation.md#inference-configuration-and-allowances)
 persists policy ceilings and usage reservations separately. The customer Server can read ceilings
 and reserve usage but cannot change policy. The [workforce portal](03-first-administration-slice.md) now manages explicit grants and their audit history. Changes are read
-without a deployment, preserving global and organization limits together. The remaining organization/support controls are later Operator work.
+without a deployment, preserving global and organization limits together.
+
+### Organization activation and suspension
+
+In **Organizations**, open an organization and choose **Availability**. Existing and newly created
+organizations start active. Workforce staff with the separate organization availability permission
+can suspend customer access immediately or activate a suspended organization. Both changes require
+a reason and appear in the workforce audit history with the actor, time and previous and updated
+status. If another operator changes the status while the action is open, reload and review it
+before making a new decision.
+
+Suspension removes the organization from the customer's organization picker and denies new
+protected requests and invitation admission, including from previously signed-in members. Other
+organizations and global account access continue. Activating it restores normal admission for
+eligible members. Membership state, business records and AI allowance remain independent. Planned
+closure and capability wind-down follow their own [lifecycle](../platform/02-organizations-and-access.md#capability-wind-down-and-retention).
 
 Allowance is granted directly by staff for now. A customer allowance-request/review workflow is
 optional future scope, not a production prerequisite. Subscription tiers may later supply
@@ -37,13 +67,21 @@ support baseline remains distinct.
 
 ## Customer support
 
-Routine Operator access is for operational metadata. Private customer business content requires explicit customer authorization. The customer designates who may approve support access and the business-data scope each approver can authorize. This authority is separate from technical membership and capability administration.
+Workforce staff with **Manage support** can request access with a reason. The request lasts 24 hours.
+A member with **Approve and revoke customer support access** selects one published Handbook page,
+an active effective member, and a duration of 15, 30, or 60 minutes in **Organization → Support
+access**. Approval is tied to the currently published revision.
 
-Support access uses scoped, time-limited, revocable sessions with read-only access as the default. Exact duration limits, revocation mechanics and any write access require focused design.
+The requesting staff account opens the **Open approved page** view in Workforce. The backend
+checks the recorded scope, the current memberships, organization availability, expiry and
+revocation on each read. A later published revision needs a new approval. The support view
+renders the approved content read-only, and the customer **Support read history** records
+the actual workforce operator, the effective member, the authorizer, and the published revision.
+An authorized customer can revoke pending or approved requests from the same screen.
 
-An approved support session can offer "view as this user" to reproduce a selected customer user's permitted view. The effective view is limited by both that user's permissions and the customer-approved support scope, under the session's read-only default. Preserve the actual Umbrine operator identity in audit and distinguish it from the effective customer user and the person who authorized support. Credential sharing or silent reuse of a customer's existing login session is not the support mechanism.
-
-The separate host/authentication arrangement and distinction between actor identity and authority are recorded in [Operator architecture](../architecture/03-identity-and-isolation.md#operator-and-support).
+The [identity architecture](../architecture/03-identity-and-isolation.md#operator-and-support)
+owns the separate host and workforce identity boundary. Additional content scope requires the
+owning module's resource permissions and a scoped reader.
 
 ## Business acceptance cases
 
@@ -62,4 +100,4 @@ These cases apply the required Operator baseline to observable outcomes for late
 
 ## Open questions
 
-The scoped "view as this user" capability is agreed. Detailed permissions for customer-designated support approvers, session scope/duration limits, revocation mechanics, effective-user implementation and any write access need focused design. Commercial terms, exact controls, operational views and permission ownership are not fully specified. No broad impersonation or feature-management framework is selected.
+Additional content scopes, broader commercial terms, and retention for inference call metadata remain focused design. Production workforce directory setup and cloud rehearsal remain open.

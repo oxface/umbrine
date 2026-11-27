@@ -245,6 +245,10 @@ public sealed class OperatorAllowanceTests(FoundationFixture fixture)
             {
                 "SELECT * FROM access.accounts",
                 "SELECT * FROM access.memberships",
+                "SELECT * FROM access.history",
+                "UPDATE access.organizations SET \"Name\" = 'changed'",
+                "DELETE FROM access.organization_availability_history",
+                "UPDATE access.organization_availability_history SET action = 'hidden'",
                 "SELECT * FROM personnel.people",
                 "SELECT * FROM hiring.criteria",
                 "SELECT * FROM hiring.criterion_conversations",

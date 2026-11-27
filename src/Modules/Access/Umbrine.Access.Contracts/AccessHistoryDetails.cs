@@ -17,6 +17,7 @@ namespace Umbrine.Access.Contracts;
     "organization.working-calendar-changed.v2"
 )]
 [JsonDerivedType(typeof(OrganizationStructureChangedV1), "organization.structure-changed.v1")]
+[JsonDerivedType(typeof(OrganizationStructureImportedV1), "organization.structure-imported.v1")]
 [JsonDerivedType(typeof(OrganizationUnitLeadChangedV1), "organization.unit-lead-changed.v1")]
 [JsonDerivedType(typeof(MembershipCreatedV1), "membership.created.v1")]
 [JsonDerivedType(typeof(MembershipSuspendedV1), "membership.suspended.v1")]

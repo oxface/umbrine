@@ -19,6 +19,8 @@ import { ReportingCoverageWorkspace } from '../time-reporting/ReportingCoverageW
 import type { PeopleCoverageLocation } from '../time-reporting/ReportingCoveragePanel';
 import { ReportingSettingsPanel } from '../time-reporting/ReportingSettingsPanel';
 import { useOrganization } from './useOrganization';
+import { CustomerCapabilityPanel } from '../operations/CustomerCapabilityPanel';
+import { CustomerSupportPanel } from '../operations/CustomerSupportPanel';
 
 export function OrganizationView({
   organizationSlug,
@@ -113,6 +115,28 @@ export function OrganizationView({
         </div>
       ),
     });
+  if (data.canAdminister)
+    items.push({
+      value: 'capabilities',
+      label: t(($) => $['capabilities.title']),
+      content: (
+        <CustomerCapabilityPanel
+          organizationSlug={organizationSlug}
+          visible={selectedTab === 'capabilities'}
+        />
+      ),
+    });
+  if (permissions.includes('organization.support.approve'))
+    items.push({
+      value: 'support',
+      label: t(($) => $['support.title']),
+      content: (
+        <CustomerSupportPanel
+          organizationSlug={organizationSlug}
+          visible={selectedTab === 'support'}
+        />
+      ),
+    });
   if (data.canManageBusinessGrants)
     items.push({
       value: 'permissions',
@@ -164,11 +188,14 @@ export function OrganizationView({
             {t(($) => $['organizationView.manageYourOrganizationSSettingsAndAccess'])}
           </p>
         </div>
-        <Badge variant="secondary">
-          {data.canAdminister
-            ? t(($) => $['organizationView.administrator'])
-            : t(($) => $['organizationView.member'])}
-        </Badge>
+        <div className="flex flex-wrap gap-2">
+          {data.isDemo && <Badge variant="outline">{t(($) => $['organizationsView.demo'])}</Badge>}
+          <Badge variant="secondary">
+            {data.canAdminister
+              ? t(($) => $['organizationView.administrator'])
+              : t(($) => $['organizationView.member'])}
+          </Badge>
+        </div>
       </div>
       <RecordTabs
         keepMounted

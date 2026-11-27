@@ -132,11 +132,26 @@ proposals, coverage report attachment/freshness, approved XP and next-review reu
 Bounded live coverage evaluations and judge calibration exercise written-support quality; they do
 not establish the usefulness of every assistant workflow. Real-company acceptance remains pending.
 
-Employee review requests, recurrence/reminder delivery, broader Employee inbox integration,
-project ingestion and independent confirmation of historical starting levels remain separate.
+Employee requests are stored as Growth aggregates. Their admission checks the caller's active
+linked Personnel profile. The HR queue and its actions use current Personnel HR responsibility and
+the existing review preparation permission. Preparing a request writes the link and the ordinary
+draft in the same transaction. The request tracks the linked review's state, while the note and
+decline reason remain available only to the requesting employee and assigned HR with preparation
+permission.
+
+Growth persists versioned organization recurrence settings, career-level rules, the first target and
+the selected cadence assignment. A tenant-scoped Personnel directory batch returns effective job
+assignments for the admitted roster. The schedule projects the latest approved closure in the
+organization time zone, including when recurrence is disabled. It derives reminders from current
+assignment and preparation permission on Inbox reads.
+
+Meeting planning persists calendar dates separately. A batch revalidates working days, versions,
+permissions and coordinator capacity at save. Organization and person locks coordinate capacity
+and draft or closure changes. Approval retires the meeting plan while preserving audit history.
+Email delivery, broader Employee Inbox coverage, project ingestion and independent confirmation of
+historical starting levels remain separate.
 [Personnel probation](../personnel/03-probation-implementation.md) prepares one ordinary supporting
 draft using Growth's preparation validation. Its later actions use the existing workspace and
 permissions. Personnel reads the matching review's lifecycle state to admit a separate HR decision.
-Approved closure dates are retained for
-future recurrence. Migrations are module-owned; fresh disposable-database checks do not apply them
+Approved closure dates are retained as recurrence anchors. Migrations are module-owned; fresh disposable-database checks do not apply them
 to a running persistent developer database.

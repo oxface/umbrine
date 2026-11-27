@@ -239,6 +239,97 @@ public sealed class HandbookPageTests(FoundationFixture fixture)
         Assert.Equal("# Policy", page!.Markdown);
     }
 
+    [Fact]
+    public async Task HandbookAssistant_ResumesPrivateProposalAndRejectsStaleVersion_PreservesPageDraft()
+    {
+        var (owner, organization) = await CreateOrganizationAsync();
+        await using var administration = fixture.Services(owner, organization.Id);
+        var colleague = await AdmitMemberAsync(administration);
+        var publisher = await AdmitMemberAsync(administration);
+        var grants = administration.GetRequiredService<IBusinessPermissions>();
+        await grants.ChangeAsync(owner, new(HandbookPermissions.ManageDrafts, true, 0), Token);
+        await grants.ChangeAsync(colleague, new(HandbookPermissions.ManageDrafts, true, 0), Token);
+        await grants.ChangeAsync(publisher, new(HandbookPermissions.Publish, true, 0), Token);
+        await fixture.SetInferenceLimit(organization.Id.ToString("D"), 1000, 100000000);
+
+        var authoring = administration.GetRequiredService<IHandbookAuthoring>();
+        var draft = await authoring.CreateAsync(
+            new("remote-work", "Remote work", "Workplace", 10, "Existing business draft."),
+            Token
+        );
+        var request = new DraftHandbookMarkdown(
+            "Private policy notes. Employees may work remotely twice a week.",
+            "Unsaved changes in the editor.",
+            draft.Version,
+            0
+        );
+        var assistant = administration.GetRequiredService<IHandbookDraftAssistant>();
+        var first = Assert.IsType<HandbookDraftConversation>(
+            (await assistant.SendAsync(draft.Slug, request, Token)).Conversation
+        );
+        Assert.Contains("Plan your remote days", first.ProposedMarkdown);
+        Assert.Equal(request.EditorMarkdown, first.EditorMarkdown);
+        Assert.Equal(draft, await authoring.GetAsync(draft.Slug, Token));
+        Assert.Empty(await administration.GetRequiredService<IHandbookReader>().ListAsync(Token));
+
+        await using var colleagueScope = fixture.Services(colleague, organization.Id);
+        Assert.Null(
+            (
+                await colleagueScope
+                    .GetRequiredService<IHandbookDraftAssistant>()
+                    .GetAsync(draft.Slug, Token)
+            ).Conversation
+        );
+        await using var publisherScope = fixture.Services(publisher, organization.Id);
+        await Assert.ThrowsAsync<AccessDeniedException>(() =>
+            publisherScope.GetRequiredService<IHandbookDraftAssistant>().GetAsync(draft.Slug, Token)
+        );
+
+        await using var authorScope = fixture.Services(owner, organization.Id);
+        var resumed = authorScope.GetRequiredService<IHandbookDraftAssistant>();
+        var stored = Assert.IsType<HandbookDraftConversation>(
+            (await resumed.GetAsync(draft.Slug, Token)).Conversation
+        );
+        Assert.Equal(request.Instruction, Assert.Single(stored.Instructions));
+        await Assert.ThrowsAsync<HandbookConflictException>(() =>
+            resumed.SendAsync(draft.Slug, request, Token)
+        );
+        var refined = Assert.IsType<HandbookDraftConversation>(
+            (
+                await resumed.SendAsync(
+                    draft.Slug,
+                    request with
+                    {
+                        ExpectedConversationVersion = stored.Version,
+                        Instruction = "Use a checklist.",
+                    },
+                    Token
+                )
+            ).Conversation
+        );
+        Assert.Contains("Before working remotely", refined.ProposedMarkdown);
+        Assert.Equal(2, refined.Instructions.Count);
+
+        var updated = await authoring.SaveDraftAsync(
+            draft.Slug,
+            new(draft.Title, draft.Section, draft.Position, "A new saved draft.", draft.Version),
+            Token
+        );
+        var calls = fixture.InferenceClients.Calls;
+        await Assert.ThrowsAsync<HandbookConflictException>(() =>
+            resumed.SendAsync(
+                draft.Slug,
+                request with
+                {
+                    ExpectedConversationVersion = refined.Version,
+                },
+                Token
+            )
+        );
+        Assert.Equal(calls, fixture.InferenceClients.Calls);
+        Assert.Equal(updated, await authoring.GetAsync(draft.Slug, Token));
+    }
+
     private async Task<(Guid Owner, OrganizationSummary Organization)> CreateOrganizationAsync(
         string? subject = null
     )

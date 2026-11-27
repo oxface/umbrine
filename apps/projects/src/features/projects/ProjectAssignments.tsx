@@ -1,4 +1,4 @@
-import { CalendarCheckIcon, PlusIcon } from 'lucide-react';
+import { CalendarCheckIcon, PlusIcon, UsersIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from '@umbrine/i18n';
 import { ActionsMenu } from '@umbrine/ui/components/actions-menu';
@@ -8,6 +8,8 @@ import { QueryContent } from '@umbrine/ui/components/query-content';
 import type { ProjectAssignment } from './api';
 import { candidateOptions } from './candidate-options';
 import { EndAssignment } from './EndAssignment';
+import { useTeamsForProject } from '../teams/useTeams';
+import { NewTeamAssignments } from './NewTeamAssignments';
 import { NewAssignment } from './NewAssignment';
 import { ProjectCollection, type ProjectColumn } from './ProjectCollection';
 import { useAssignmentCandidates, useProjectAssignments } from './useProjectAssignments';
@@ -15,15 +17,21 @@ import { useAssignmentCandidates, useProjectAssignments } from './useProjectAssi
 export function ProjectAssignments({
   organizationSlug,
   projectId,
+  canAdd,
 }: {
   organizationSlug: string;
   projectId: string;
+  canAdd: boolean;
 }) {
   const { t } = useTranslation('projects');
   const assignments = useProjectAssignments(organizationSlug, projectId);
   const candidates = useAssignmentCandidates(organizationSlug);
-  const [panel, setPanel] = useState<'new' | ProjectAssignment | null>(null);
-  const [outcome, setOutcome] = useState<'assignmentAdded' | 'assignmentEnded' | null>(null);
+  const teams = useTeamsForProject(organizationSlug, projectId);
+  const linkedTeams = teams.data ?? [];
+  const [panel, setPanel] = useState<'new' | 'team' | ProjectAssignment | null>(null);
+  const [outcome, setOutcome] = useState<
+    'assignmentAdded' | 'assignmentEnded' | 'teamAssignmentsAdded' | null
+  >(null);
 
   const people = candidates.isError ? [] : (candidates.data ?? []);
   const options = candidateOptions(people, ({ displayName, slug }) =>
@@ -110,17 +118,31 @@ export function ProjectAssignments({
               empty={t(($) => $.noAssignments)}
               recordLabel={personName}
               command={
-                people.length > 0 &&
-                !assignments.isError && (
-                  <Button
-                    onClick={() => {
-                      setOutcome(null);
-                      setPanel('new');
-                    }}
-                  >
-                    <PlusIcon aria-hidden="true" />
-                    {t(($) => $.newAssignment)}
-                  </Button>
+                canAdd &&
+                people.length > 0 && (
+                  <>
+                    {linkedTeams.length > 0 && (
+                      <Button
+                        variant="outline"
+                        onClick={() => {
+                          setOutcome(null);
+                          setPanel('team');
+                        }}
+                      >
+                        <UsersIcon aria-hidden="true" />
+                        {t(($) => $.assignTeamMembers)}
+                      </Button>
+                    )}
+                    <Button
+                      onClick={() => {
+                        setOutcome(null);
+                        setPanel('new');
+                      }}
+                    >
+                      <PlusIcon aria-hidden="true" />
+                      {t(($) => $.newAssignment)}
+                    </Button>
+                  </>
                 )
               }
             />
@@ -136,7 +158,19 @@ export function ProjectAssignments({
                 }}
               />
             )}
-            {panel && panel !== 'new' && (
+            {panel === 'team' && canAdd && (
+              <NewTeamAssignments
+                organizationSlug={organizationSlug}
+                projectId={projectId}
+                teams={linkedTeams}
+                onClose={() => setPanel(null)}
+                onCreated={() => {
+                  setOutcome('teamAssignmentsAdded');
+                  setPanel(null);
+                }}
+              />
+            )}
+            {panel && panel !== 'new' && panel !== 'team' && (
               <EndAssignment
                 organizationSlug={organizationSlug}
                 projectId={projectId}

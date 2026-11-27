@@ -8,6 +8,7 @@ import {
 import { PageLayout } from '@umbrine/ui/components/page-layout';
 import { QueryContent } from '@umbrine/ui/components/query-content';
 import { RecordTabs } from '@umbrine/ui/components/record-tabs';
+import { MyAssignmentRequests } from './assignment-requests/MyAssignmentRequests';
 import { MyTimeEntries } from './MyTimeEntries';
 import { MyOvertimeWeek } from './MyOvertimeWeek';
 
@@ -21,6 +22,7 @@ export function TimeReportingView({
   onMonthChange: (month: string) => void;
 }) {
   const { t } = useTranslation('timeReporting');
+  const { t: projects } = useTranslation('projects');
   const reportingMonth = useReportingMonth(organizationSlug, requestedMonth);
 
   return (
@@ -46,6 +48,16 @@ export function TimeReportingView({
                         organizationSlug={organizationSlug}
                         period={period}
                         onMonthChange={onMonthChange}
+                      />
+                    ),
+                  },
+                  {
+                    value: 'assignment-requests',
+                    label: projects(($) => $.assignmentRequests),
+                    content: (
+                      <MyAssignmentRequests
+                        organizationSlug={organizationSlug}
+                        initialDate={workDateInReportingMonth(period.month, period.today)}
                       />
                     ),
                   },

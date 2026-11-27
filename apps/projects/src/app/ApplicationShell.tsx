@@ -23,10 +23,15 @@ const expertRequest = getRouteApi(
   '/_authenticated/organizations/$organizationSlug_/expert-requests/$requestId',
 );
 
+const assignmentRequests = getRouteApi(
+  '/_authenticated/organizations/$organizationSlug_/assignment-requests',
+);
+
 const sections = new Map<string, string>([
   [accounts.id, 'customer-accounts'],
   [account.id, 'customer-accounts'],
   [reviews.id, 'reviews'],
+  [assignmentRequests.id, 'assignment-requests'],
   [expertRequests.id, 'expert-requests'],
   [newExpertRequest.id, 'expert-requests'],
   [expertRequest.id, 'expert-requests'],

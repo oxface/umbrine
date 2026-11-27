@@ -5,6 +5,7 @@ import { ContextHelp } from '@umbrine/app-shell/help';
 import { PageLayout } from '@umbrine/ui/components/page-layout';
 import { QueryContent } from '@umbrine/ui/components/query-content';
 import { RecordTabs, type RecordSectionControl } from '@umbrine/ui/components/record-tabs';
+import { CustomerAccountClosure } from './CustomerAccountClosure';
 import { DepartmentOwnershipPanel } from './DepartmentOwnershipPanel';
 import { projectAccess } from './project-access';
 import { useProjectPermissions } from './useProjectPermissions';
@@ -41,6 +42,12 @@ export function CustomerAccountView({
           );
           if (!account) return <h1 className="m-0">{t(($) => $.customerAccountNotFound)}</h1>;
 
+          const activeProjects = records.projects.filter(
+            (project) =>
+              project.customerAccountId === account.id &&
+              (!project.status || project.status === 'Active'),
+          ).length;
+
           return (
             <div className="space-y-6">
               <div className="flex min-w-0 items-start gap-2">
@@ -66,6 +73,13 @@ export function CustomerAccountView({
                           </dt>
                           <dd className="m-0 font-medium wrap-break-word">{account.name}</dd>
                         </dl>
+                        <CustomerAccountClosure
+                          organizationSlug={organizationSlug}
+                          accountId={account.id}
+                          closedAt={account.closedAt}
+                          canManage={canManageCatalogue}
+                          activeProjects={activeProjects}
+                        />
                         <DepartmentOwnershipPanel
                           organizationSlug={organizationSlug}
                           kind="customer-account"

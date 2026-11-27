@@ -2,6 +2,7 @@ using Gloaming.ActorIdentity;
 using Microsoft.EntityFrameworkCore;
 using Umbrine.Access.Contracts;
 using Umbrine.Personnel.Contracts;
+using Umbrine.Projects.Catalogue;
 using Umbrine.Projects.Contracts;
 using Umbrine.Projects.Persistence;
 
@@ -55,6 +56,10 @@ internal sealed class ProjectAssignmentOperations(
         CancellationToken cancellationToken
     )
     {
+        await using var transaction = await ProjectParticipationTransaction.BeginAsync(
+            db,
+            cancellationToken
+        );
         var result = await StageAssignmentAsync(projectId, request, cancellationToken);
         await history.SaveAsync(
             "projects.assignment.created",
@@ -63,11 +68,61 @@ internal sealed class ProjectAssignmentOperations(
             result,
             cancellationToken
         );
+        await transaction.CommitAsync(cancellationToken);
 
         return result;
     }
 
-    /// <summary>Stages an authorized ordinary assignment. The caller audits and commits it.</summary>
+    public async Task<IReadOnlyList<ProjectAssignment>> AssignTeamMembersAsync(
+        Guid projectId,
+        AssignProjectTeamMembers request,
+        CancellationToken cancellationToken
+    )
+    {
+        await EnsureCanManageAssignmentsAsync(cancellationToken);
+        var people = request.PersonIds;
+        if (
+            people is null
+            || people.Count is 0 or > 200
+            || people.Distinct().Count() != people.Count
+        )
+            throw new ProjectValidationException("projects.team.assignment-selection-invalid");
+
+        await using var transaction = await ProjectParticipationTransaction.BeginAsync(
+            db,
+            cancellationToken
+        );
+        var project = await LoadProjectAsync(projectId, cancellationToken);
+        project.EnsureActive();
+        var team =
+            await db
+                .Teams.AsNoTracking()
+                .Include(item => item.Members)
+                .SingleOrDefaultAsync(
+                    item =>
+                        item.Id == request.TeamId
+                        && item.ProjectLinks.Any(link => link.ProjectId == projectId),
+                    cancellationToken
+                )
+            ?? throw new ProjectNotFoundException();
+        team.EnsureRosterContains(people);
+        var assignments = await StageAssignmentsAsync(
+            projectId,
+            people,
+            request.Responsibility,
+            AssignmentPeriod.Create(request.StartsOn, request.EndsOn),
+            cancellationToken
+        );
+
+        foreach (var assignment in assignments)
+            history.Stage("projects.assignment.created", "assignment", assignment.Id, assignment);
+
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return assignments;
+    }
+
+    /// <summary>Stages an authorized ordinary assignment inside the caller's participation transaction.</summary>
     internal async Task<ProjectAssignment> StageAssignmentAsync(
         Guid projectId,
         CreateProjectAssignment request,
@@ -75,26 +130,47 @@ internal sealed class ProjectAssignmentOperations(
     )
     {
         await EnsureCanManageAssignmentsAsync(cancellationToken);
-        var assignment = Assignment.Create(
-            db.OrganizationId,
-            Guid.CreateVersion7(),
+        var project = await LoadProjectAsync(projectId, cancellationToken);
+        project.EnsureActive();
+        var assignments = await StageAssignmentsAsync(
             projectId,
-            request.PersonId,
+            [request.PersonId],
+            request.Responsibility,
             AssignmentPeriod.Create(request.StartsOn, request.EndsOn),
-            request.Responsibility
+            cancellationToken
         );
+        return assignments[0];
+    }
 
-        await EnsureProjectExistsAsync(projectId, cancellationToken);
-        if (
-            !(await personnel.ListAsync(cancellationToken)).Any(person =>
-                person.Id == request.PersonId
-            )
-        )
+    private async Task<ProjectAssignment[]> StageAssignmentsAsync(
+        Guid projectId,
+        IReadOnlyList<Guid> personIds,
+        string responsibility,
+        AssignmentPeriod period,
+        CancellationToken cancellationToken
+    )
+    {
+        var applied = (await personnel.ListAsync(cancellationToken))
+            .Select(person => person.Id)
+            .ToHashSet();
+        if (!personIds.All(applied.Contains))
             throw new ProjectNotFoundException();
 
-        db.Assignments.Add(assignment);
+        var assignments = personIds
+            .Select(personId =>
+                Assignment.Create(
+                    db.OrganizationId,
+                    Guid.CreateVersion7(),
+                    projectId,
+                    personId,
+                    period,
+                    responsibility
+                )
+            )
+            .ToArray();
+        db.Assignments.AddRange(assignments);
 
-        return ToAssignment(assignment);
+        return assignments.Select(ToAssignment).ToArray();
     }
 
     public async Task<ProjectAssignment> EndAssignmentAsync(
@@ -105,6 +181,10 @@ internal sealed class ProjectAssignmentOperations(
     )
     {
         await EnsureCanManageAssignmentsAsync(cancellationToken);
+        await using var transaction = await ProjectParticipationTransaction.BeginAsync(
+            db,
+            cancellationToken
+        );
         var assignment =
             await db.Assignments.SingleOrDefaultAsync(
                 record => record.Id == assignmentId && record.ProjectId == projectId,
@@ -123,6 +203,7 @@ internal sealed class ProjectAssignmentOperations(
                 result,
                 cancellationToken
             );
+            await transaction.CommitAsync(cancellationToken);
         }
         catch (DbUpdateConcurrencyException)
         {
@@ -203,6 +284,15 @@ internal sealed class ProjectAssignmentOperations(
         if (!await db.Projects.AnyAsync(project => project.Id == projectId, cancellationToken))
             throw new ProjectNotFoundException();
     }
+
+    private async Task<ProjectDefinition> LoadProjectAsync(
+        Guid projectId,
+        CancellationToken cancellationToken
+    ) =>
+        await db
+            .Projects.AsNoTracking()
+            .SingleOrDefaultAsync(project => project.Id == projectId, cancellationToken)
+        ?? throw new ProjectNotFoundException();
 
     private static ProjectAssignment ToAssignment(Assignment assignment) =>
         new(

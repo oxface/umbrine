@@ -10,6 +10,15 @@
       },
       {
         "name": "umbrine.allowances.manage"
+      },
+      {
+        "name": "umbrine.organizations.manage-availability"
+      },
+      {
+        "name": "umbrine.capabilities.manage"
+      },
+      {
+        "name": "umbrine.support.manage"
       }
     ]
   },
@@ -52,7 +61,13 @@
       "enabled": true,
       "firstName": "Workforce",
       "lastName": "Administrator",
-      "realmRoles": ["umbrine.operations", "umbrine.allowances.manage"],
+      "realmRoles": [
+        "umbrine.operations",
+        "umbrine.allowances.manage",
+        "umbrine.organizations.manage-availability",
+        "umbrine.capabilities.manage",
+        "umbrine.support.manage"
+      ],
       "credentials": [
         {
           "type": "password",

@@ -7,7 +7,7 @@ public static class ProjectPermissions
     public const string ManageExpertRequests = "projects.expert-requests.manage";
 }
 
-public sealed record CustomerAccount(Guid Id, string Name);
+public sealed record CustomerAccount(Guid Id, string Name, DateTimeOffset? ClosedAt = null);
 
 public sealed record ProjectArticle(Guid Id, string Name);
 
@@ -15,7 +15,10 @@ public sealed record Project(
     Guid Id,
     string Name,
     Guid? CustomerAccountId,
-    IReadOnlyList<ProjectArticle> Articles
+    IReadOnlyList<ProjectArticle> Articles,
+    ProjectStatus Status = ProjectStatus.Active,
+    DateOnly? EndedOn = null,
+    string? CancellationReason = null
 );
 
 public sealed record ProjectCatalogue(
@@ -59,6 +62,14 @@ public sealed record ProjectAssignmentCandidate(Guid Id, string DisplayName, str
 
 public sealed record CreateProjectAssignment(
     Guid PersonId,
+    string Responsibility,
+    DateOnly StartsOn,
+    DateOnly? EndsOn
+);
+
+public sealed record AssignProjectTeamMembers(
+    Guid TeamId,
+    IReadOnlyList<Guid> PersonIds,
     string Responsibility,
     DateOnly StartsOn,
     DateOnly? EndsOn
@@ -201,7 +212,14 @@ public interface IProjectAssignments
         CancellationToken cancellationToken
     );
 
-    /// <summary>Ends an open assignment on an inclusive date, retaining its participation history.</summary>
+    /// <summary>Creates ordinary assignments for the selected members of a linked team in one write.</summary>
+    Task<IReadOnlyList<ProjectAssignment>> AssignTeamMembersAsync(
+        Guid projectId,
+        AssignProjectTeamMembers request,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Ends an open assignment without removing its attribution history.</summary>
     Task<ProjectAssignment> EndAssignmentAsync(
         Guid projectId,
         Guid assignmentId,

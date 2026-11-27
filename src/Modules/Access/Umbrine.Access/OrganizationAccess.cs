@@ -2,6 +2,7 @@ using Gloaming.ActorIdentity;
 using Gloaming.Auditing.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using Umbrine.Access.Availability;
 using Umbrine.Access.Contracts;
 using Umbrine.Access.Persistence;
 
@@ -20,11 +21,12 @@ internal sealed partial class OrganizationAccess(
     {
         var user = authorization.UserId;
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        var suspended = db.SuspendedOrganizations();
         return await (
             from membership in db.Memberships.AsNoTracking().ActiveAt(clock.GetUtcNow())
             join organization in db.Organizations.AsNoTracking()
                 on membership.OrganizationId equals organization.Id
-            where membership.UserId == user
+            where membership.UserId == user && !suspended.Contains(organization.Id)
             orderby organization.Name, organization.Id
             select new OrganizationSummary(
                 organization.Id,
@@ -32,13 +34,25 @@ internal sealed partial class OrganizationAccess(
                 organization.Slug,
                 organization.Version,
                 membership.CanAdminister,
-                membership.CanManageBusinessGrants
+                membership.CanManageBusinessGrants,
+                organization.IsDemo
             )
         ).ToArrayAsync(cancellationToken);
     }
 
-    public async Task<OrganizationSummary> CreateAsync(
+    public Task<OrganizationSummary> CreateAsync(
         string name,
+        CancellationToken cancellationToken
+    ) => CreateOrganizationAsync(name, isDemo: false, cancellationToken);
+
+    public Task<OrganizationSummary> CreateDemoAsync(
+        string name,
+        CancellationToken cancellationToken
+    ) => CreateOrganizationAsync(name, isDemo: true, cancellationToken);
+
+    private async Task<OrganizationSummary> CreateOrganizationAsync(
+        string name,
+        bool isDemo,
         CancellationToken cancellationToken
     )
     {
@@ -56,7 +70,11 @@ internal sealed partial class OrganizationAccess(
                 Id = Guid.CreateVersion7(),
                 Name = name,
                 Slug = attempt == 0 ? baseSlug : OrganizationSlug.WithSuffix(baseSlug),
+                IsDemo = isDemo,
             };
+            if (isDemo)
+                organization.SeedDemoCalendar(clock.GetUtcNow().Year);
+
             var membership = new MembershipRow
             {
                 OrganizationId = organization.Id,
@@ -121,10 +139,12 @@ internal sealed partial class OrganizationAccess(
         if (slug is null)
             return null;
 
+        var suspended = db.SuspendedOrganizations();
         var organizations = db
             .Organizations.AsNoTracking()
             .Where(x =>
                 db.OrganizationAddresses.Any(a => a.Slug == slug && a.OrganizationId == x.Id)
+                && !suspended.Contains(x.Id)
             );
 
         return await (
@@ -260,7 +280,8 @@ internal sealed partial class OrganizationAccess(
             organization.Slug,
             organization.Version,
             member.CanAdminister,
-            member.CanManageBusinessGrants
+            member.CanManageBusinessGrants,
+            organization.IsDemo
         );
 
     private static string ValidName(string name)

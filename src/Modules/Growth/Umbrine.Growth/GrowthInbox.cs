@@ -16,6 +16,8 @@ internal sealed class GrowthInbox(
         CancellationToken cancellationToken
     )
     {
+        var reminders = await reviews.PreparationRemindersAsync(cancellationToken);
+        var reminderItems = reminders.Skip(page.Offset).Take(page.PageSize).ToArray();
         var pendingObjectives = await objectives.PendingInboxWorkAsync(cancellationToken);
         var pendingAssessments = await reviews.PendingInboxWorkAsync(cancellationToken);
         var pending = pendingObjectives.Concat(pendingAssessments);
@@ -23,8 +25,8 @@ internal sealed class GrowthInbox(
         var rows = await pending
             .OrderByDescending(x => x.Id)
             .ThenBy(x => x.Action)
-            .Skip(page.Offset)
-            .Take(page.PageSize)
+            .Skip(Math.Max(0, page.Offset - reminders.Count))
+            .Take(page.PageSize - reminderItems.Length)
             .ToArrayAsync(cancellationToken);
         var directory = rows.Any(x => x.ObjectiveSlug != null)
             ? (await people.ListAsync(cancellationToken)).ToDictionary(x => x.Id)
@@ -50,7 +52,12 @@ internal sealed class GrowthInbox(
                     : null
             ))
             .ToArray();
-        return new(items, page.PageIndex, page.PageSize, count);
+        return new(
+            [.. reminderItems, .. items],
+            page.PageIndex,
+            page.PageSize,
+            count + reminders.Count
+        );
     }
 }
 

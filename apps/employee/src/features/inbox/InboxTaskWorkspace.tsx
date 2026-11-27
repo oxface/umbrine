@@ -7,6 +7,7 @@ import { InboxAssessmentTask } from './InboxAssessmentTask';
 import { InboxChecklistTask } from './InboxChecklistTask';
 import { InboxExpertTask } from './InboxExpertTask';
 import { InboxLeaveTask } from './InboxLeaveTask';
+import { InboxReviewPreparationTask } from './InboxReviewPreparationTask';
 import { InboxObjectiveTask } from './InboxObjectiveTask';
 import { UnavailableTask } from './UnavailableTask';
 import type { InboxOutcome } from './useInbox';
@@ -95,6 +96,8 @@ function InboxTaskContent({ organizationSlug, item, refreshInbox, onResolved }: 
           onResolved={(review) => onResolved(item, { kind: 'growth', status: review.status })}
         />
       );
+    case 'review-preparation':
+      return <InboxReviewPreparationTask organizationSlug={organizationSlug} item={item} />;
     case 'assessment':
       return <InboxAssessmentTask organizationSlug={organizationSlug} item={item} />;
     case 'checklist':

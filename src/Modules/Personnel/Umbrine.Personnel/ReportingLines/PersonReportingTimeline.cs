@@ -2,7 +2,7 @@ using Umbrine.Personnel.Contracts;
 
 namespace Umbrine.Personnel.ReportingLines;
 
-internal sealed class PersonReportingTimeline
+internal sealed partial class PersonReportingTimeline
 {
     private readonly List<PersonReportingLine> periods = [];
 

@@ -47,6 +47,9 @@ internal static class OperationsEndpoints
                     new StaffSession(
                         context.User.FindFirstValue("name") ?? context.User.FindFirstValue("sub")!,
                         context.User.HasClaim("roles", "umbrine.allowances.manage"),
+                        context.User.HasClaim("roles", StaffAuthentication.AvailabilityRole),
+                        context.User.HasClaim("roles", StaffAuthentication.CapabilitiesRole),
+                        context.User.HasClaim("roles", StaffAuthentication.SupportRole),
                         antiforgery.GetAndStoreTokens(context).RequestToken!
                     )
             )
@@ -178,6 +181,8 @@ internal static class OperationsEndpoints
                     )
             )
             .WithName("GetOrganizationAllowanceHistory");
+        OrganizationAvailabilityEndpoints.Map(organization);
+        OperatorV1Endpoints.Map(organization);
     }
 
     private static string Scope(HttpContext context) =>
@@ -190,7 +195,14 @@ internal static class OperationsEndpoints
             user.FindFirstValue("name") ?? user.FindFirstValue("sub")!
         );
 
-    internal sealed record StaffSession(string Name, bool CanManageAllowances, string CsrfToken);
+    internal sealed record StaffSession(
+        string Name,
+        bool CanManageAllowances,
+        bool CanManageOrganizationAvailability,
+        bool CanManageCapabilities,
+        bool CanManageSupport,
+        string CsrfToken
+    );
 }
 
 internal sealed class ValidateStaffAntiforgery(IAntiforgery antiforgery) : IEndpointFilter

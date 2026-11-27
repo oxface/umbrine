@@ -86,14 +86,18 @@ public static class PersonnelRegistration
             new BusinessPermissionDefinition(OffboardingPermissions.MaintainPresets)
         );
         services.AddScoped<IPeople>(p => p.GetRequiredService<People>());
+        services.AddScoped<IPersonnelBaselineImport>(p => p.GetRequiredService<People>());
         services.AddScoped<IPersonEmployment>(p => p.GetRequiredService<People>());
         services.AddScoped<IConfirmedHireEmployment>(p => p.GetRequiredService<People>());
         services.AddScoped<IPersonJobProfiles>(p => p.GetRequiredService<People>());
         services.AddScoped<IPersonReportingLines>(p => p.GetRequiredService<People>());
         services.AddScoped<IPersonAffiliations>(p => p.GetRequiredService<People>());
+        services.AddScoped<IPersonnelAffiliationImport>(p => p.GetRequiredService<People>());
+        services.AddScoped<IPersonnelManagerImport>(p => p.GetRequiredService<People>());
         services.AddScoped<IOrganizationStructureRetirementCheck, AffiliationRetirementCheck>();
         services.AddScoped<IPersonJobProfileDirectory, PersonJobProfileDirectory>();
         services.AddScoped<IPersonnelDirectory, PersonnelDirectory>();
+        services.AddScoped<IImportedPersonnelProfiles, PersonnelDirectory>();
         services.AddScoped<TechnologyExperienceService>();
         services.AddScoped<IMyTechnologyExperience>(provider =>
             provider.GetRequiredService<TechnologyExperienceService>()
