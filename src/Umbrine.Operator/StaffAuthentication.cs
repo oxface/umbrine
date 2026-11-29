@@ -33,6 +33,19 @@ internal static class StaffAuthentication
                 options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
                 options.Cookie.HttpOnly = true;
                 options.Cookie.SameSite = SameSiteMode.Lax;
+                options.ExpireTimeSpan = TimeSpan.FromMinutes(30);
+                options.SlidingExpiration = false;
+                options.Events.OnValidatePrincipal = context =>
+                {
+                    var now = (context.Options.TimeProvider ?? TimeProvider.System).GetUtcNow();
+                    if (
+                        context.Properties.IssuedUtc is not { } issuedAt
+                        || now - issuedAt >= context.Options.ExpireTimeSpan
+                    )
+                        context.RejectPrincipal();
+
+                    return Task.CompletedTask;
+                };
                 options.Events.OnRedirectToLogin = context =>
                 {
                     context.Response.StatusCode = StatusCodes.Status401Unauthorized;
