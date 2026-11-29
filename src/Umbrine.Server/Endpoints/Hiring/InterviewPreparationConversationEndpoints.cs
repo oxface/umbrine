@@ -1,4 +1,5 @@
 using Umbrine.Hiring.Contracts.Considerations.Preparation;
+using Umbrine.Server.Inference;
 
 namespace Umbrine.Server.Endpoints.Hiring;
 
@@ -51,6 +52,8 @@ internal static class InterviewPreparationConversationEndpoints
                         activityKey
                     )
             )
+            .RequireRateLimiting(InferenceRegistration.ConcurrencyPolicy)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests)
             .WithName("GenerateInterviewPreparationProposal");
         writes
             .MapPost(
@@ -72,6 +75,8 @@ internal static class InterviewPreparationConversationEndpoints
                         activityKey
                     )
             )
+            .RequireRateLimiting(InferenceRegistration.ConcurrencyPolicy)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests)
             .WithName("RefineInterviewPreparationProposal");
         writes
             .MapPost(

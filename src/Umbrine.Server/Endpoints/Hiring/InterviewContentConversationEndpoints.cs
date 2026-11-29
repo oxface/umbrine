@@ -1,4 +1,5 @@
 using Umbrine.Hiring.Contracts.InterviewContent;
+using Umbrine.Server.Inference;
 
 namespace Umbrine.Server.Endpoints.Hiring;
 
@@ -38,6 +39,8 @@ internal static class InterviewContentConversationEndpoints
                     CancellationToken cancellationToken
                 ) => service.GenerateProposalAsync(itemSlug, request, cancellationToken)
             )
+            .RequireRateLimiting(InferenceRegistration.ConcurrencyPolicy)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests)
             .WithName("GenerateInterviewContentProposal");
         writes
             .MapPost(
@@ -57,6 +60,8 @@ internal static class InterviewContentConversationEndpoints
                         cancellationToken
                     )
             )
+            .RequireRateLimiting(InferenceRegistration.ConcurrencyPolicy)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests)
             .WithName("RefineInterviewContentProposal");
         writes
             .MapPost(

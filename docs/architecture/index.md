@@ -37,6 +37,7 @@ scope. Completed coordination and investigation records are retained in Git rath
 - [0008: Use public slugs while retaining stable internal identities](adr/0008-public-slugs-and-stable-identities.md)
 - [0009: Use Microsoft Agent Framework for AI execution and workflows](adr/0009-use-microsoft-agent-framework.md)
 - [0010: Separate release identity from persisted compatibility and concurrency](adr/0010-independent-release-and-persistence-versions.md)
+- [0011: Bound request-driven inference before module transactions](adr/0011-bound-request-driven-inference-before-transactions.md)
 
 Each ADR identifies when the decision was recorded and whether its rationale is retrospective
 or directly agreed. Accepted records describe intended design, with implementation and validation

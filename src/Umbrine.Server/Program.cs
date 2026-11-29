@@ -71,6 +71,7 @@ app.UseHttpsRedirection();
 app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 app.UseHttpActorContext();
 app.UseHttpTenantContext();
 

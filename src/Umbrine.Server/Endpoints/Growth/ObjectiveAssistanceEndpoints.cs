@@ -1,5 +1,6 @@
 using Umbrine.Growth.Contracts;
 using Umbrine.Server.Http;
+using Umbrine.Server.Inference;
 
 namespace Umbrine.Server.Endpoints.Growth;
 
@@ -73,6 +74,8 @@ internal static class ObjectiveAssistanceEndpoints
                 ) => service.GenerateAsync(objectiveSlug, kind, request, cancellationToken)
             )
             .AddEndpointFilter<ValidateAntiforgery>()
+            .RequireRateLimiting(InferenceRegistration.ConcurrencyPolicy)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests)
             .WithName("GenerateMyGrowthObjectiveAssistance");
         group
             .MapPost(
@@ -87,6 +90,8 @@ internal static class ObjectiveAssistanceEndpoints
                 ) => service.RefineAsync(objectiveSlug, conversationId, request, cancellationToken)
             )
             .AddEndpointFilter<ValidateAntiforgery>()
+            .RequireRateLimiting(InferenceRegistration.ConcurrencyPolicy)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests)
             .WithName("RefineMyGrowthObjectiveAssistance");
         group
             .MapPost(
@@ -171,6 +176,8 @@ internal static class ObjectiveAssistanceEndpoints
                 ) => service.GenerateAsync(objectiveSlug, request, cancellationToken)
             )
             .AddEndpointFilter<ValidateAntiforgery>()
+            .RequireRateLimiting(InferenceRegistration.ConcurrencyPolicy)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests)
             .WithName("GenerateAssignedGrowthObjectiveAssistance");
         group
             .MapPost(
@@ -185,6 +192,8 @@ internal static class ObjectiveAssistanceEndpoints
                 ) => service.RefineAsync(objectiveSlug, conversationId, request, cancellationToken)
             )
             .AddEndpointFilter<ValidateAntiforgery>()
+            .RequireRateLimiting(InferenceRegistration.ConcurrencyPolicy)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests)
             .WithName("RefineAssignedGrowthObjectiveAssistance");
         group
             .MapPost(

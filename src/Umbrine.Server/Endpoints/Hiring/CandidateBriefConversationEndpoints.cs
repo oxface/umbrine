@@ -1,4 +1,5 @@
 using Umbrine.Hiring.Contracts.Considerations.Briefs;
+using Umbrine.Server.Inference;
 
 namespace Umbrine.Server.Endpoints.Hiring;
 
@@ -38,6 +39,8 @@ internal static class CandidateBriefConversationEndpoints
                     CancellationToken cancellationToken
                 ) => service.GenerateProposalAsync(considerationSlug, request, cancellationToken)
             )
+            .RequireRateLimiting(InferenceRegistration.ConcurrencyPolicy)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests)
             .WithName("GenerateCandidateBriefProposal");
         writes
             .MapPost(
@@ -57,6 +60,8 @@ internal static class CandidateBriefConversationEndpoints
                         cancellationToken
                     )
             )
+            .RequireRateLimiting(InferenceRegistration.ConcurrencyPolicy)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests)
             .WithName("RefineCandidateBriefProposal");
         writes
             .MapPost(

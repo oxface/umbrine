@@ -1,5 +1,6 @@
 using Umbrine.Growth.Contracts;
 using Umbrine.Server.Http;
+using Umbrine.Server.Inference;
 
 namespace Umbrine.Server.Endpoints.Growth;
 
@@ -54,6 +55,8 @@ internal static class PlanningAssistanceEndpoints
                     CancellationToken cancellationToken
                 ) => service.GenerateAsync(request, cancellationToken)
             )
+            .RequireRateLimiting(InferenceRegistration.ConcurrencyPolicy)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests)
             .WithName("GenerateGrowthPlanningDraft");
         writes
             .MapPost(
@@ -66,6 +69,8 @@ internal static class PlanningAssistanceEndpoints
                     CancellationToken cancellationToken
                 ) => service.RefineAsync(conversationId, request, cancellationToken)
             )
+            .RequireRateLimiting(InferenceRegistration.ConcurrencyPolicy)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests)
             .WithName("RefineGrowthPlanningDraft");
         writes
             .MapPost(

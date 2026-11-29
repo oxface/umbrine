@@ -1,4 +1,5 @@
 using Umbrine.Personnel.Contracts;
+using Umbrine.Server.Inference;
 
 namespace Umbrine.Server.Endpoints.Personnel;
 
@@ -35,6 +36,7 @@ internal static class ChecklistDraftAssistantEndpoints
                         token
                     )
             )
+            .RequireRateLimiting(InferenceRegistration.ConcurrencyPolicy)
             .WithName("SendOnboardingDraftInstruction")
             .ProducesProblem(429)
             .ProducesProblem(503);
@@ -71,6 +73,7 @@ internal static class ChecklistDraftAssistantEndpoints
                         token
                     )
             )
+            .RequireRateLimiting(InferenceRegistration.ConcurrencyPolicy)
             .WithName("SendOffboardingDraftInstruction")
             .ProducesProblem(429)
             .ProducesProblem(503);

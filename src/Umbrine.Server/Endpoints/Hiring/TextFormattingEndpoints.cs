@@ -1,5 +1,6 @@
 using Umbrine.Contracts;
 using Umbrine.Hiring.Contracts.Authoring;
+using Umbrine.Server.Inference;
 
 namespace Umbrine.Server.Endpoints.Hiring;
 
@@ -17,6 +18,8 @@ internal static class TextFormattingEndpoints
                     CancellationToken cancellationToken
                 ) => service.FormatCandidateTextAsync(candidateSlug, request, cancellationToken)
             )
+            .RequireRateLimiting(InferenceRegistration.ConcurrencyPolicy)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests)
             .WithName("FormatCandidateText");
 
     internal static void MapConsiderations(RouteGroupBuilder writes) =>
@@ -36,6 +39,8 @@ internal static class TextFormattingEndpoints
                         cancellationToken
                     )
             )
+            .RequireRateLimiting(InferenceRegistration.ConcurrencyPolicy)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests)
             .WithName("FormatConsiderationText");
 
     internal static void MapOpenings(RouteGroupBuilder writes) =>
@@ -50,5 +55,7 @@ internal static class TextFormattingEndpoints
                     CancellationToken cancellationToken
                 ) => service.FormatOpeningTextAsync(openingSlug, request, cancellationToken)
             )
+            .RequireRateLimiting(InferenceRegistration.ConcurrencyPolicy)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests)
             .WithName("FormatOpeningText");
 }

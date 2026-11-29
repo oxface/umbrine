@@ -1,4 +1,5 @@
 using Umbrine.Hiring.Contracts.Openings;
+using Umbrine.Server.Inference;
 
 namespace Umbrine.Server.Endpoints.Hiring;
 
@@ -38,6 +39,8 @@ internal static class OpeningConversationEndpoints
                     CancellationToken cancellationToken
                 ) => service.GenerateProposalAsync(openingSlug, request, cancellationToken)
             )
+            .RequireRateLimiting(InferenceRegistration.ConcurrencyPolicy)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests)
             .WithName("GenerateOpeningProposal");
         writes
             .MapPost(
@@ -57,6 +60,8 @@ internal static class OpeningConversationEndpoints
                         cancellationToken
                     )
             )
+            .RequireRateLimiting(InferenceRegistration.ConcurrencyPolicy)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests)
             .WithName("RefineOpeningProposal");
         writes
             .MapPost(
