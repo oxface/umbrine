@@ -38,7 +38,6 @@
       "{workspaceRoot}/src/**/*",
       "{workspaceRoot}/tests/Umbrine.BrowserTests/**/*",
       "{workspaceRoot}/tests/Support/**/*",
-      "{workspaceRoot}/vendor/**/*",
       "{workspaceRoot}/tests/e2e/*"
     ],
     "default": ["{projectRoot}/**/*", "!{projectRoot}/src/routeTree.gen.ts", "workspace"],
@@ -49,12 +48,17 @@
         "includeIgnored": true
       },
       "{workspaceRoot}/eng/ci/frontend-environment.mjs",
+      "{workspaceRoot}/eng/build-info.ts",
       {
         "runtime": "node eng/ci/frontend-environment.mjs"
+      },
+      {
+        "runtime": "node eng/build-info.ts"
       }
     ],
     "workspace": [
       "{workspaceRoot}/package.json",
+      "{workspaceRoot}/Version.props",
       "{workspaceRoot}/pnpm-lock.yaml",
       "{workspaceRoot}/pnpm-workspace.yaml",
       "{workspaceRoot}/nx.json",

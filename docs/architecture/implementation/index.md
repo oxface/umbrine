@@ -9,7 +9,8 @@ Production and pending business behavior require their own evidence.
 | Document | Read for |
 | --- | --- |
 | [03-foundation-implementation.md](03-foundation-implementation.md) | Source ownership, local setup, immutable package distribution, development tooling and verification commands |
-| [03-gloaming-adoption.md](03-gloaming-adoption.md) | Pre-0.1 package publication/adoption, consumer verification and reusable mechanism candidates |
+| [03-gloaming-adoption.md](03-gloaming-adoption.md) | Published package ownership, upgrades and consumer compatibility verification |
+| [03-version-handling.md](03-version-handling.md) | Shared product/build identity, release input checks and independent persisted compatibility versions |
 | [03-invitations-implementation.md](03-invitations-implementation.md) | Recipient proof, invitation lifecycle, transactional email delivery, acceptance/replay and local identity policy |
 | [03-business-roles.md](03-business-roles.md) | Organization-defined roles, additive grants, membership, history and UI |
 | [03-inference-evals-implementation.md](03-inference-evals-implementation.md) | Native MAF agents/review graphs, OpenAI/Foundry parameters, recovery and deterministic/judge eval reports |

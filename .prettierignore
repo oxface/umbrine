@@ -21,8 +21,8 @@ docs/
 README.md
 src/Umbrine.Server/wwwroot/
 
-# Preserve upstream delivery metadata bytes alongside immutable archives.
-vendor/gloaming/
+# Preserve native checkpoint producer bytes in retained compatibility fixtures.
+tests/Umbrine.InferenceTests/Fixtures/Checkpoints/
 
 # Native TanStack generated route trees.
 **/routeTree.gen.ts

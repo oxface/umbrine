@@ -1,46 +1,11 @@
 using Umbrine.Growth.Contracts;
 using Umbrine.Growth.ObjectiveAssistance;
+using static Umbrine.InferenceTests.Growth.ObjectiveAssistanceExamples;
 
 namespace Umbrine.InferenceTests.Growth;
 
 public sealed class ObjectiveAssistanceTests
 {
-    private static ObjectiveAssistanceInput Input =>
-        new(
-            ObjectiveAssistanceKind.Completion,
-            "Check my work",
-            0,
-            1,
-            1,
-            1,
-            new(
-                Guid.NewGuid(),
-                null,
-                new("Title", "Practical exercise", "Reproducible output", null, []),
-                "Read theory only",
-                [new("note", new(2026, 11, 1), "No practical exercise", [])]
-            ),
-            null,
-            null,
-            [],
-            [new("practical", "Hands-on exercise", null)],
-            []
-        );
-    private static ObjectiveAssistanceProposal Proposal =>
-        new(
-            null,
-            "Read theory. Practical exercise remains incomplete.",
-            [
-                new(
-                    "practical",
-                    CoverageOutcome.Gap,
-                    "No practical work is supplied.",
-                    ["claim"],
-                    ["Can you demonstrate the exercise?"]
-                ),
-            ]
-        );
-
     [Fact]
     public void ObjectiveAssistance_SourceFingerprint_ExcludesPrivateInstructionAndIncludesSelectedEvidence()
     {

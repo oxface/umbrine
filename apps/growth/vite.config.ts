@@ -1,3 +1,4 @@
+import { umbrineBuildInfo } from '../../eng/build-info.ts';
 import { portalStartup } from '@umbrine/app-shell/portal-startup';
 import { defineConfig } from 'vite';
 import { tanstackRouter } from '@tanstack/router-plugin/vite';
@@ -23,6 +24,7 @@ export default defineConfig(() => {
     : undefined;
   return {
     plugins: [
+      umbrineBuildInfo(),
       portalStartup,
       tanstackRouter({ target: 'react', autoCodeSplitting: true }),
       react(),

@@ -10,13 +10,12 @@
     "browser:e2e:seed": "npm --prefix orchestration/local run aspire -- resource browser-review start --apphost ../e2e/Umbrine.E2E.AppHost.csproj --non-interactive",
     "browser:e2e:stop": "npm --prefix orchestration/local run aspire -- stop --apphost ../e2e/Umbrine.E2E.AppHost.csproj --non-interactive",
     "browser:open": "node eng/dev-https.mjs node eng/browser-review/open.mjs",
-    "prepare:gloaming": "node eng/prepare-gloaming.mjs",
     "build:web": "nx run-many --target=build --projects=apps/*,packages/* --parallel=1 --outputStyle=static",
     "check:web": "nx run-many --target=check --projects=apps/*,packages/* --parallel=1 --outputStyle=static",
     "build": "pnpm build:dotnet && pnpm generate:api && pnpm build:web",
     "build:dotnet": "nx run repository:build-dotnet --outputStyle=static --",
     "test": "node eng/run-suites.mjs backend",
-    "test:workflow-compatibility": "dotnet test --project tests/Umbrine.InferenceTests/Umbrine.InferenceTests.csproj --filter-class Umbrine.InferenceTests.Hiring.CheckpointCompatibilityTests",
+    "test:workflow-compatibility": "dotnet test --project tests/Umbrine.InferenceTests/Umbrine.InferenceTests.csproj --filter-class Umbrine.InferenceTests.CheckpointCompatibilityTests",
     "test:unit": "node eng/run-suites.mjs unit",
     "test:architecture": "dotnet test --project tests/Umbrine.ArchitectureTests/Umbrine.ArchitectureTests.csproj",
     "test:integration": "node eng/run-suites.mjs integration",
@@ -72,7 +71,10 @@
     "test:performance:smoke": "pnpm test:performance --environment Performance__Profile=smoke",
     "test:performance:baseline": "pnpm test:performance --environment Performance__Profile=baseline",
     "test:performance:steady": "pnpm test:performance --environment Performance__Profile=steady",
-    "test:performance:unit": "node --test eng/performance/*.test.mjs"
+    "test:performance:unit": "node --test eng/performance/*.test.mjs",
+    "version:check": "node eng/build-info.ts",
+    "release:check": "node eng/build-info.ts --release",
+    "test:version": "node --test --test-isolation=none eng/ci/version.test.mjs"
   },
   "type": "module",
   "nx": {

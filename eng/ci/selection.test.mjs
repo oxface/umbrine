@@ -195,7 +195,7 @@ void test('automatic backend, configuration and unknown changes select Debug smo
     'apps/hiring/vite.config.ts',
     'Directory.Packages.props',
     'pnpm-lock.yaml',
-    'vendor/gloaming/new-delivery/manifest.json',
+    'NuGet.Config',
     'eng/ci/selection.mjs',
     'apps/future-employee/src/new.tsx',
     'new-root/runtime.md',

@@ -21,7 +21,7 @@ projects expose permission-aware application operations without HTTP/persistence
 Hosts explicitly compose selected modules, endpoint adapters, setup and infrastructure. Cross-module
 operations use contracts; architecture tests protect the dependency rules.
 
-Gloaming supplies reusable mechanisms through the retained immutable packages and locked versions
+Gloaming supplies reusable mechanisms through published NuGet packages and locked versions
 described in the [foundation guide](implementation/03-foundation-implementation.md#package-distribution-and-ci).
 Umbrine owns admission, authorization, business invariants and consumer integration proof.
 

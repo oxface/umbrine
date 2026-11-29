@@ -3,15 +3,18 @@ using Gloaming.Agents.Workflows;
 using Microsoft.Agents.AI.Workflows;
 using Microsoft.Agents.AI.Workflows.Checkpointing;
 using Microsoft.Extensions.AI;
+using Umbrine.Growth.ObjectiveAssistance;
 using Umbrine.Hiring.Contracts.Authoring;
 using Umbrine.Hiring.Contracts.Criteria;
 using Umbrine.Hiring.Contracts.InterviewContent;
 using Umbrine.Hiring.Criteria.Authoring;
 using Umbrine.Hiring.InterviewContent.Authoring;
+using Umbrine.Inference.Authoring;
 using Umbrine.InferenceEvals;
+using Umbrine.InferenceTests.Growth;
 using Umbrine.InferenceTests.Hiring.Criteria;
 
-namespace Umbrine.InferenceTests.Hiring;
+namespace Umbrine.InferenceTests;
 
 public sealed class CheckpointCompatibilityTests
 {
@@ -30,7 +33,10 @@ public sealed class CheckpointCompatibilityTests
     )
     {
         using var client = FixtureChatClient.From(CriterionExamples.Draft);
-        var events = await ResumeAsync<CriterionReviewRequest, CriterionDraftInput>(
+        var events = await ResumeAsync<
+            CriterionReviewRequest,
+            AuthoringReviewResponse<CriterionDraftInput>
+        >(
             "criterion-v9.json",
             CriterionAuthoringWorkflow.CheckpointVersion,
             CriterionAuthoringWorkflow.Build(client, "offline-fixture"),
@@ -70,7 +76,7 @@ public sealed class CheckpointCompatibilityTests
         using var client = FixtureChatClient.From(BatchProposal);
         var events = await ResumeAsync<
             InterviewContentBatchReviewRequest,
-            InterviewContentBatchInput
+            AuthoringReviewResponse<InterviewContentBatchInput>
         >(
             "interview-content-batch-v3.json",
             InterviewContentBatchWorkflow.CheckpointVersion,
@@ -133,15 +139,79 @@ public sealed class CheckpointCompatibilityTests
             InterviewContentBatchWorkflow.Build(batch, "offline-fixture"),
             BatchInput
         );
+        using var growth = FixtureChatClient.From(ObjectiveAssistanceExamples.Proposal);
+        await CaptureAsync(
+            "growth-objective-assistance-v1.json",
+            output,
+            ObjectiveAssistanceWorkflow.Version,
+            BuildGrowthWorkflow(growth),
+            ObjectiveAssistanceExamples.Input
+        );
     }
 
-    private static async Task<IReadOnlyList<WorkflowEvent>> ResumeAsync<TRequest, TInput>(
+    [Theory]
+    [InlineData("apply")]
+    [InlineData("refine")]
+    [InlineData("discard")]
+    public async Task Unit_GrowthRetainedCheckpoint_PreservesReviewAndHistory(string decision)
+    {
+        using var client = FixtureChatClient.From(ObjectiveAssistanceExamples.Proposal);
+        var action = decision switch
+        {
+            "apply" => ObjectiveAssistanceDecision.Apply,
+            "refine" => ObjectiveAssistanceDecision.Refine,
+            "discard" => ObjectiveAssistanceDecision.Discard,
+            _ => throw new ArgumentException("Unknown fixture decision.", nameof(decision)),
+        };
+        var events = await ResumeAsync<ObjectiveAssistanceReview, ObjectiveAssistanceResponse>(
+            "growth-objective-assistance-v1.json",
+            ObjectiveAssistanceWorkflow.Version,
+            BuildGrowthWorkflow(client),
+            new(
+                action,
+                action == ObjectiveAssistanceDecision.Refine
+                    ? ObjectiveAssistanceExamples.Input with
+                    {
+                        Instruction = "Keep the practical gap.",
+                    }
+                    : null
+            )
+        );
+        if (action == ObjectiveAssistanceDecision.Refine)
+        {
+            Assert.Single(events.OfType<RequestInfoEvent>());
+            var messages = Assert.Single(client.Requests);
+            Assert.Contains(messages, message => message.Role == ChatRole.Assistant);
+            Assert.Contains(
+                messages,
+                message =>
+                    message.Text.Contains("Keep the practical gap.", StringComparison.Ordinal)
+            );
+        }
+        else
+        {
+            var outcome = Assert.IsType<ObjectiveAssistanceOutcome>(
+                Assert.Single(events.OfType<WorkflowOutputEvent>()).Data
+            );
+            Assert.Equal(action == ObjectiveAssistanceDecision.Apply, outcome.Applied);
+            Assert.Empty(client.Requests);
+        }
+    }
+
+    private static Workflow BuildGrowthWorkflow(IChatClient client) =>
+        ObjectiveAssistanceWorkflow.Build(
+            client,
+            "offline-fixture",
+            AgentHistoryPolicy.CreateInMemoryProvider()
+        );
+
+    private static async Task<IReadOnlyList<WorkflowEvent>> ResumeAsync<TRequest, TResponse>(
         string filename,
         string checkpointVersion,
         Workflow graph,
-        AuthoringReviewResponse<TInput> decision
+        TResponse decision
     )
-        where TInput : class
+        where TResponse : class
     {
         var fixture = JsonSerializer.Deserialize<RetainedCheckpoint>(
             await File.ReadAllTextAsync(
@@ -156,10 +226,7 @@ public sealed class CheckpointCompatibilityTests
         {
             using var store = new FileSystemJsonCheckpointStore(new DirectoryInfo(directory));
             var head = await store.CreateCheckpointAsync(fixture.SessionId, fixture.State);
-            return await NativeWorkflowExecution.ResumeAsync<
-                TRequest,
-                AuthoringReviewResponse<TInput>
-            >(
+            return await NativeWorkflowExecution.ResumeAsync<TRequest, TResponse>(
                 graph,
                 head,
                 NativeWorkflowExecution.Checkpoints(store),

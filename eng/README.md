@@ -6,7 +6,7 @@
 Root pnpm commands remain the entry points for common work; agent-specific evaluation settings
 are Nx configurations on `repository:evals-{offline,smoke,regression,calibrate}`.
 
-- `gloaming.json`, `prepare-gloaming.mjs`: version/manifest pin and SHA256 verification of the immutable Gloaming delivery retained in `vendor/gloaming/`. No source build or archive rewriting.
+- `build-info.ts`: reads the product version from `Version.props`, stamps portal HTML/build manifests and checks release inputs. `pnpm version:check` prints identity; `pnpm test:version` compares it with native .NET metadata. `pnpm release:check` requires a committed candidate or stable product version; see [version handling](../docs/architecture/implementation/03-version-handling.md).
 - `check-staged.mjs`: checks staged blobs and staged workspace dependencies in scratch storage without modifying the review snapshot.
 - `generate-api.mjs`: frontend API types from native .NET OpenAPI; `--check` detects drift without writing.
 - `run-suites.mjs`: shared Nx entry point for .NET tests, affected browser batches, direct evals, and the combined performance run. Aspire manages disposable PostgreSQL through the integration test fixture.
@@ -17,5 +17,5 @@ are Nx configurations on `repository:evals-{offline,smoke,regression,calibrate}`
 - `Umbrine.HostedEvalTests` owns the hosted evaluation lifecycle and profile tests. The native evaluator remains in `Umbrine.InferenceEvals`.
 - `browser-review/`: E2E browser login, disposable business fixtures, environment/session checks and a Playwright CLI opener. Aspire owns lifecycle; requested local reviews use manual sign-in in a separate browser. See the [browser workflow](../docs/architecture/implementation/03-browser-review-workflow.md).
 
-Local setup and CI use the same retained package archives and dependency locks. A sibling Gloaming checkout is not required.
+Local setup and CI restore published NuGet packages using committed dependency locks.
 See the [implementation guide](../docs/architecture/implementation/03-foundation-implementation.md) for commands.

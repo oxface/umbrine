@@ -178,7 +178,6 @@ engine. Trust the local .NET/Aspire development certificate as required by your 
 From the repository root:
 
 ```bash
-node eng/prepare-gloaming.mjs
 dotnet restore Umbrine.slnx --locked-mode --disable-parallel
 pnpm install --frozen-lockfile
 npm ci --prefix orchestration/local
@@ -307,30 +306,21 @@ hooks.
 The pre-commit check exports staged blobs to temporary storage, reuses installed external
 dependencies and redirects workspace package links to staged sources before running checks there.
 It neither formats/re-stages files nor validates unfinished working-tree edits in place of the
-reviewed snapshot. `eng/` contains enduring repository engineering/test/codegen helpers alongside
-the immutable Gloaming archive verifier; see its [inventory](../../../eng/README.md).
+reviewed snapshot. `eng/` contains repository engineering/test/codegen helpers; see its
+[inventory](../../../eng/README.md).
 
 ## Package distribution and CI
 
-`eng/gloaming.json` pins package version `1.0.0-local.1793799717115.g3b793e78`, its retained
-manifest hash and package-time source fingerprint. This 4 November delivery uses source baseline
-`0a48dc9b2bafb16e229cf6912f40681ebd682ab9` plus the retained `source.patch`; the patch was
-subsequently committed as `f7a998ae352542b8cddb858e7a167178e0e4acd2` and reverse-checks against
-that source. The manifest identifies the 1,261-file package-time fingerprint
-`d6803acd91d75d868ccd292b5e93c53ef5d5d877c06e1935c0036794ea8c38e6`.
-All 29 exact archives, upstream proof results and audit are retained under `vendor/gloaming/`,
-so clean runners require no sibling checkout or Gloaming repository token. Earlier deliveries
-are retained too. Do not rebuild, normalize or replace archives under an existing version.
-The old source-packing bridge was removed. [Relational value adoption](../../hiring/03-relational-business-state.md)
-records current consumer mappings and their verification.
+Umbrine consumes Gloaming **0.1.0** from nuget.org. `Directory.Packages.props` pins selected
+package roots exactly; each project's `packages.lock.json` retains the resolved graph and content
+hashes. `NuGet.Config` selects nuget.org for all dependencies. Normal setup requires no separate
+Gloaming checkout, archive bootstrap or repository credentials.
 
-`pnpm prepare:gloaming` verifies the manifest and every package's SHA256 before restore.
-`NuGet.Config` maps `Gloaming.*` directly to that retained feed and third-party dependencies to
-nuget.org. Selected roots use the same exact version, with committed dependency locks. CI uses
-the same archive verifier and locked restore, then performs frozen frontend installs, formatting,
-lint, commit-message validation, builds/code generation and isolated integration/browser tests.
-Remote CI execution has not been verified locally. A future hosted feed can replace this retained
-bundle without repacking the immutable archives; public nuget.org publication is unnecessary.
+Local setup and CI use native `dotnet restore --locked-mode --disable-parallel`, followed by
+frozen frontend installs, formatting, lint, builds/code generation and isolated tests. Package
+updates refresh solution-wide locks and include consumer acceptance; the
+[Gloaming integration guide](03-gloaming-adoption.md) owns those obligations.
+[Version handling](03-version-handling.md) owns Umbrine product/build identity.
 
 ## Verification
 

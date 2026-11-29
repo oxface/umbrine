@@ -60,7 +60,7 @@ Fresh databases apply both steps. Databases recording the first step apply only 
 Both steps preserve business values and ordering; runtime code supports only the final model.
 No history IDs are rewritten and no volumes are reset.
 
-Gloaming `1.0.0-local.1793799717115.g3b793e78` now accepts native inline complex values through
+Gloaming supports native inline complex values through
 the existing tenant ownership API. `InterviewContentRevisionRow.Text` and personal exclusion
 snapshots persist the immutable `InterviewContentText` value directly; the duplicated scalar
 properties/projections are removed. Opening's optional `OpeningTypeSelection` also persists
