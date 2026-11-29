@@ -46,19 +46,10 @@ when providers/deployments change; provider choice does not change MAF graph own
 
 ## Migration and library boundary
 
-The migration sequence retains both recorded steps:
-
-- `20261104065314_RelationalHiringState` converts the original business documents to relational
-  state, leaving content text in `Text_*` columns and personal exclusions in their JSON document.
-  Its source/target model were reconstructed from the persistent database's recorded intermediate
-  schema after the original source was replaced during refactoring; they are not recovered originals.
-- `20261104070848_RelationalHiringState` completes that schema: it renames content-text columns,
-  consolidates the duplicate content name, and moves exclusion snapshots into columns/child rows
-  before dropping their replaced JSONB column. It does not add Opening columns a second time.
-
-Fresh databases apply both steps. Databases recording the first step apply only the completion.
-Both steps preserve business values and ordering; runtime code supports only the final model.
-No history IDs are rewritten and no volumes are reset.
+Hiring's `Init` migration creates the current relational model directly. Historical prototype
+JSON-to-relational conversions are excluded from the pre-v1 baseline. Setup uses an empty
+database and does not reset persistent developer databases or rewrite their migration history;
+see the shared [migration lifecycle](../architecture/03-coding-conventions.md#migration-lifecycle).
 
 Gloaming supports native inline complex values through
 the existing tenant ownership API. `InterviewContentRevisionRow.Text` and personal exclusion
@@ -69,10 +60,8 @@ Opening ID and use ordinary EF queries for entity materialization; they do not d
 `FromSql` complex-member aliases matching the configured store column names.
 
 Personnel reuses its immutable `PersonProfile` for draft and optional recorded state in the
-existing four profile columns. Both contexts retain the original tenant guard registration and
-save paths. Scaffolding these native-value changes produced empty schema operations; only the
-generated snapshots and the pending Hiring migration's target model needed updating. Historical
-Personnel migration targets are unchanged.
+existing four profile columns. Both contexts retain tenant guard registration and save paths. Native inline complex mappings
+preserve explicit relational column names without persistence-only copies.
 
 The [foundation guide](../architecture/implementation/03-foundation-implementation.md) owns package
 pins. Direct text, selected-type and Personnel profile values use native inline complex mappings. Existing criterion/header scalars, qualification/requirement details, labels,

@@ -157,9 +157,9 @@ and avoiding permanently cached loops when an old address becomes current again.
 mutations still enforce native antiforgery checks. Unauthorized addresses reveal no redirect.
 The frontend replaces an alias browser route with the canonical slug returned by the admitted API.
 
-The retained module-owned migration sequence creates the slug column and address table. There
-is no GUID-link compatibility path. Preserve existing migration IDs and developer data during
-routine setup; inspect persistent migration history before changing the migration sequence. [The ADR](../adr/0008-public-slugs-and-stable-identities.md)
+The module-owned `Init` migration creates the slug column and address table. There
+is no GUID-link compatibility path. The [migration lifecycle](../03-coding-conventions.md#migration-lifecycle)
+defines fresh baseline setup and preservation of existing developer databases. [The ADR](../adr/0008-public-slugs-and-stable-identities.md)
 records the durable identity/address trade-off; [platform rules](../../platform/02-organizations-and-access.md#organization-addresses)
 own the user-visible behavior.
 

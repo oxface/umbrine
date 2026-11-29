@@ -87,8 +87,9 @@ account, then sign in again.
 5. Restore a bounded allowance and verify the earlier reservation was retained.
 6. Repeat organization lookup and policy/history inspection at mobile width.
 
-Routine startup runs migrations and preserves existing developer data. There are no automatic
-staff grants to customer identities, no legacy-state bridge and no database reset.
+Routine startup runs pending migrations and never resets developer data. The pre-v1 `Init`
+baseline requires a new empty database; see the [migration lifecycle](../architecture/03-coding-conventions.md#migration-lifecycle).
+There are no automatic staff grants to customer identities or legacy-state bridges.
 
 ## Verification and remaining scope
 

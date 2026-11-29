@@ -1,13 +1,7 @@
 using System.Net.Http.Json;
-using System.Text.Json;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Infrastructure;
-using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.DependencyInjection;
-using Npgsql;
 using Umbrine.Access.Contracts;
 using Umbrine.Personnel.Contracts;
-using Umbrine.Personnel.Persistence;
 
 namespace Umbrine.IntegrationTests;
 
@@ -246,90 +240,6 @@ public sealed class ChecklistReviewFixesTests(FoundationFixture fixture)
                 cancellationToken
             )
         );
-    }
-
-    [Fact]
-    public async Task ChecklistPresetMigration_PopulatedPreset_PreservesActivitiesOrderAndTenantKeys()
-    {
-        var cancellationToken = TestContext.Current.CancellationToken;
-        var database = "umbrine_checklist_migration_" + Guid.NewGuid().ToString("N");
-        await using var admin = new NpgsqlConnection(fixture.SetupConnectionString);
-        await admin.OpenAsync(cancellationToken);
-        await using (var create = new NpgsqlCommand($"CREATE DATABASE \"{database}\"", admin))
-            await create.ExecuteNonQueryAsync(cancellationToken);
-        try
-        {
-            var organization = Guid.NewGuid();
-            var otherOrganization = Guid.NewGuid();
-            var preset = Guid.NewGuid();
-            await using var scope = fixture.Services(Guid.NewGuid(), organization);
-            var db = scope.GetRequiredService<PersonnelDbContext>();
-            db.Database.SetConnectionString(
-                new NpgsqlConnectionStringBuilder(fixture.SetupConnectionString)
-                {
-                    Database = database,
-                }.ConnectionString
-            );
-            await db.GetService<IMigrator>()
-                .MigrateAsync("20261125084645_TechnologyExperience", cancellationToken);
-            var activities = JsonSerializer.Serialize(
-                new[]
-                {
-                    new ChecklistPresetActivity("Second", 2, ChecklistActivityKind.External),
-                    new ChecklistPresetActivity("First", -1, ChecklistActivityKind.DirectManager),
-                }
-            );
-            await db.Database.ExecuteSqlInterpolatedAsync(
-                $"""
-                INSERT INTO personnel.onboarding_presets ("OrganizationId", "Id", "Version", "Name", "Activities", "Purpose")
-                VALUES ({organization}, {preset}, 4, 'First tenant', {activities}::jsonb, 1),
-                       ({otherOrganization}, {preset}, 7, 'Second tenant', {activities}::jsonb, 1);
-                """,
-                cancellationToken
-            );
-            await db.Database.MigrateAsync(cancellationToken);
-            var rows = await db
-                .Database.SqlQueryRaw<string>(
-                    """
-                    SELECT "Title" AS "Value" FROM personnel.checklist_preset_activities ORDER BY "OrganizationId", "Position"
-                    """
-                )
-                .ToArrayAsync(cancellationToken);
-            Assert.Equal<string>(["Second", "First", "Second", "First"], rows);
-            var kinds = await db
-                .Database.SqlQueryRaw<int>(
-                    """
-                    SELECT "Kind" AS "Value" FROM personnel.checklist_preset_activities ORDER BY "OrganizationId", "Position"
-                    """
-                )
-                .ToArrayAsync(cancellationToken);
-            Assert.Equal<int>([1, 2, 1, 2], kinds);
-            var offsets = await db
-                .Database.SqlQueryRaw<int>(
-                    """
-                    SELECT "WorkingDayOffset" AS "Value" FROM personnel.checklist_preset_activities ORDER BY "OrganizationId", "Position"
-                    """
-                )
-                .ToArrayAsync(cancellationToken);
-            Assert.Equal<int>([2, -1, 2, -1], offsets);
-            var count = await db
-                .Database.SqlQuery<Guid>(
-                    $"""
-                    SELECT "OrganizationId" AS "Value" FROM personnel.checklist_preset_activities WHERE "PresetId" = {preset}
-                    """
-                )
-                .ToArrayAsync(cancellationToken);
-            Assert.Equal(2, count.Count(id => id == organization));
-            Assert.Equal(2, count.Count(id => id == otherOrganization));
-        }
-        finally
-        {
-            await using var drop = new NpgsqlCommand(
-                $"DROP DATABASE \"{database}\" WITH (FORCE)",
-                admin
-            );
-            await drop.ExecuteNonQueryAsync(cancellationToken);
-        }
     }
 
     private async Task<Seed> PrepareAsync(CancellationToken cancellationToken)

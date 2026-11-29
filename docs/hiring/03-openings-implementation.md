@@ -159,8 +159,7 @@ cache, modified output schema or response-rewriting middleware.
 
 Known proposals and observations map directly as typed complex JSON values with encapsulated
 collections; there is no persistence mirror or converting proxy. Scales remain typed JSONB
-documents. The metadata-only `DirectAuthoringValues` migration preserves existing JSON columns
-and data. Opaque checkpoints,
+documents. Hiring's `Init` migration creates these native mappings directly. Opaque checkpoints,
 working history and versioned visible transcript storage remain Gloaming-owned. Current graph
 versions exclude older incompatible private conversations without a compatibility bridge.
 
