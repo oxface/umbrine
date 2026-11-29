@@ -118,7 +118,7 @@ approval remain explicit. Approval clears the current meeting plan for the next 
 
 ## Assessment stages
 
-Configure assessment contributions as ordered stages, corresponding to the founder's assessment "lines". The default is employee self-assessment, then independent parallel assessor contributions, consolidation and final business approval. Self-assessment and additional assessment stages remain configurable. Assessors within the same stage work in parallel.
+Configure assessment contributions as ordered stages. The default is employee self-assessment, then independent parallel assessor contributions, consolidation and final business approval. Self-assessment and additional assessment stages remain configurable. Assessors within the same stage work in parallel.
 
 Authorized assessors in later stages can read and reference the submitted results of completed earlier stages, including employee self-assessment when it comes first. Assessors within the same stage prepare their contributions independently under the [shared contribution rules](../platform/02-shared-conventions.md#independent-assessment-contributions). Their current-stage results remain hidden from one another until that stage's contribution collection closes; submitting one's own contribution does not release peers' results early.
 

@@ -4,20 +4,20 @@
     "net10.0": {
       "Gloaming.Tenancy.AspNetCore": {
         "type": "Direct",
-        "requested": "[0.1.0, 0.1.0]",
-        "resolved": "0.1.0",
-        "contentHash": "GvuLGX30u5MeeHixNgKeHud/HB95KEj53RAhGmUazHo6YuhlRd1shV9FqMeji5fSSkte6Td4A5tAeZT1LFJbCA==",
+        "requested": "[0.1.1, 0.1.1]",
+        "resolved": "0.1.1",
+        "contentHash": "ZZAo+Pvnkv1GIhAtnC3uTULi3eyKIaLRzizx8qDdlvabvgBWFTg84wXv5buDb2hJSI8D/JVqm5cP7T9RPrjH4g==",
         "dependencies": {
-          "Gloaming.Tenancy": "0.1.0"
+          "Gloaming.Tenancy": "0.1.1"
         }
       },
       "Npgsql.OpenTelemetry": {
         "type": "Direct",
-        "requested": "[10.0.3, 10.0.3]",
-        "resolved": "10.0.3",
-        "contentHash": "ShsdG/FHxJ2VuWM6tebJL/mCWkcxymmvtENN59c85EsJdT4TStWwwtgZoBu/9UvC0qi1jpFZ6bOfl9ijiWD+vA==",
+        "requested": "[10.0.4, 10.0.4]",
+        "resolved": "10.0.4",
+        "contentHash": "FQBFufPAD1fUcXgp8aIZY/C5S1lCjxUZ7ZumIl+pxMoIXRhDzVYPYgY0l1xI8N0VH5iC1Kg3XmZapmH5EAMLIg==",
         "dependencies": {
-          "Npgsql": "10.0.3",
+          "Npgsql": "10.0.4",
           "OpenTelemetry.API": "1.15.3"
         }
       },
@@ -68,8 +68,8 @@
       },
       "Npgsql": {
         "type": "Transitive",
-        "resolved": "10.0.3",
-        "contentHash": "7nb5YzXuvWWJxB0J8DiyL3we+X4FOctZrt0fIBnucOIaIevFEEwGQVZKtiu9olXdlNAK1eNgqSral6r/jlhI4w=="
+        "resolved": "10.0.4",
+        "contentHash": "m2VCpcU9MKD8lLxTn+YaNIRWd+Gz3y/9wIaM+2ifDF24xZ2Kvvjx4CDB2BIgobr1Gj6a/gsdmfz1sQ+kmd7liw=="
       },
       "OpenTelemetry": {
         "type": "Transitive",
@@ -102,9 +102,9 @@
       },
       "Gloaming.Tenancy": {
         "type": "CentralTransitive",
-        "requested": "[0.1.0, 0.1.0]",
-        "resolved": "0.1.0",
-        "contentHash": "pzAyubOypb5ycj/8y7KuBVGv3zi0ILy3LTr5LvQs4XLVwaHYlZ1oB6BBWVmlBIb8qRQGn266iIOrvyc9lyJMCA=="
+        "requested": "[0.1.1, 0.1.1]",
+        "resolved": "0.1.1",
+        "contentHash": "uk5qtcMI7Y+4pK9UUBGe5/3y2DWbSZLVibp6T4WvXhAcqTViBg0+69k5a9duRV3V5B1x7dbnNSVKw340nv311Q=="
       }
     }
   }

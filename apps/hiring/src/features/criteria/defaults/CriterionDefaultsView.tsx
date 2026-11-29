@@ -1,7 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
 import { useAccount } from '@umbrine/auth';
 import { useTranslation } from '@umbrine/i18n';
-import { ArrowUpIcon, ArrowDownIcon, PlusIcon, Trash2Icon, SaveIcon } from 'lucide-react';
+import {
+  ArrowUpIcon,
+  ArrowDownIcon,
+  PlusIcon,
+  Trash2Icon,
+  SaveIcon,
+  RefreshCwIcon,
+} from 'lucide-react';
 import { Button } from '@umbrine/ui/components/button';
 import { TextField } from '@umbrine/ui/components/text-field';
 import { Card, CardContent } from '@umbrine/ui/components/card';
@@ -29,7 +36,7 @@ export function CriterionDefaultsView({ organizationSlug }: { organizationSlug: 
       <QueryContent state={query} loading={t(($) => $['defaults.loading'])}>
         {(value) => (
           <DefaultsEditor
-            key={`${organizationSlug}:${value.version}`}
+            key={organizationSlug}
             initial={value}
             organizationSlug={organizationSlug}
             editable={permissions.canMaintain}
@@ -50,19 +57,21 @@ function DefaultsEditor({
   editable: boolean;
 }) {
   const { t } = useTranslation('hiring');
-  const { levels, setLevels, dirty, save, move } = useCriterionDefaultsEditor(
-    organizationSlug,
-    initial,
-  );
+  const { t: common } = useTranslation('growth');
+  const { levels, setLevels, dirty, save, move, pending, error, reloadSaved } =
+    useCriterionDefaultsEditor(organizationSlug, initial);
   return (
     <Card>
       <CardContent className="grid gap-6">
-        <ErrorMessage error={save.error} />
+        <ErrorMessage error={error} />
+        {error && (
+          <Button variant="outline" disabled={pending} onClick={() => void reloadSaved()}>
+            <RefreshCwIcon aria-hidden="true" />
+            {common(($) => $.reload)}
+          </Button>
+        )}
         {!editable && <p>{t(($) => $['defaults.readOnly'])}</p>}
-        <fieldset
-          disabled={!editable || save.isPending}
-          className="m-0 grid min-w-0 gap-5 border-0 p-0"
-        >
+        <fieldset disabled={!editable || pending} className="m-0 grid min-w-0 gap-5 border-0 p-0">
           {levels.map((level, index) => (
             <div
               key={level.key}
@@ -131,7 +140,7 @@ function DefaultsEditor({
             </Button>
             <Button
               disabled={!dirty || levels.some((level) => !level.label.trim())}
-              onClick={() => save.mutate()}
+              onClick={() => save.mutate(levels)}
             >
               <SaveIcon aria-hidden="true" />
               {t(($) => $['defaults.save'])}

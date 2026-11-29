@@ -164,9 +164,8 @@ Openings, without repeating the record already open.
 
 ## Explicit background-note context
 
-The founder clarified that the newly introduced shared notes need a distinct meaning. Their
-[behavior](02-assessment.md#candidates-across-openings) now calls them Candidate background notes,
-and explicitly removes the earlier copy-to-screening design. Notes may be selected during case
+Shared notes are [Candidate background notes](02-assessment.md#candidates-across-openings),
+distinct from screening notes. They may be selected during case
 creation or from Candidate context. Authorized viewers can read shared background without including
 it in AI context; inclusion saves only the selected copy into that case's `CandidateContext`.
 

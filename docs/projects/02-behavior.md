@@ -8,7 +8,7 @@ A customer account represents the organization's customer, distinct from an Umbr
 
 ### Commercial and organizational context
 
-The founder describes customer work as usually organized through projects belonging to customer accounts, with accounts belonging to departments within the larger company structure. Projects are the basis of business-to-business cooperation and serve as cost bearers. This records business context; finance and accounting retain their [deferred scope](../product.md#expansion-opportunities).
+Customer work is organized through projects belonging to customer accounts. Accounts can belong to departments within the organization. Finance and accounting retain their [deferred scope](../product.md#expansion-opportunities).
 
 Each customer account has one owning department, while ownership can remain at organization level where departments are not used. This identifies responsibility for the customer relationship. Its projects can involve people from several departments. [Organization Structure](../organization/02-behavior.md#organization-structure) owns department definitions; Projects owns the account and its ownership relationship.
 
@@ -41,7 +41,7 @@ individual assignment under the same rules as individual entry.
 
 Project assignments have their own identities and calendar dates. A person's assignments are not unique per project: they may return to a project, hold overlapping responsibilities, or work on several projects at once. Responsibility changes and participation history must remain available to Growth and Hiring. The agreed [staffing/allocation direction](02-staffing-and-allocation.md) remains future scope; capacity and allocation do not establish depth of practical experience.
 
-The founder's example is an architect participating in several projects at a 0.1 allocation on each, with responsibilities depending on the particular work. Preserve this as a use case for future allocation design; recording the example does not select allocation fractions or capacity planning for the initial scope.
+Future allocation design must support fractional participation across several projects with different responsibilities. Allocation fractions and capacity planning remain outside the initial scope.
 
 Growth's [review input assembly](../growth/02-reviews.md#review-input-assembly) uses permitted project history as context for recorded practical experience. Projects supplies factual work context; Growth retains the assessment of what that experience demonstrates.
 
@@ -163,7 +163,9 @@ The [authorization research](../architecture/03-structure-and-stack.md) must res
 
 Extended project processes, including project-excellence, security and working-practice checklists, remain later capabilities. When considering a particular process, research how common it is, which variations matter and whether it merits product-defined behavior, focused configuration or a separate customizable mechanism. Do not select a generic process engine before those concrete cases justify it. This is a future assessment policy, not an instruction to research or implement every candidate now.
 
-[Project-excellence research](02-project-excellence.md) records primary-source examples checked on 18 October 2026. The agreed initial [Project Excellence direction](02-project-excellence.md) is advisory review and improvement. Its owning document retains the remaining business questions; mandatory milestone/launch approval requires a separate scope decision. The external examples do not measure prevalence or define Umbrine's process.
+The agreed [Project Excellence direction](02-project-excellence.md) is advisory review and improvement.
+Its owning document retains the remaining business questions; mandatory milestone/launch approval
+requires a separate scope decision. External reference examples do not define Umbrine's process.
 
 ## Business acceptance cases
 

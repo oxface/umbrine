@@ -357,6 +357,8 @@ export default {
   'inference.input-too-large':
     'The AI working context is too large. Start a new conversation or reduce the source material.',
   'inference.reservation-invalid': 'The AI request could not be admitted. Please try again.',
+  'inference.concurrent-request-limit':
+    'AI assistance is busy. Try again when another request finishes. This request did not reserve credits.',
   'hiring.opening.code-invalid':
     'Use an Opening code of at most 100 characters without line breaks.',
   'hiring.opening.code-in-use':

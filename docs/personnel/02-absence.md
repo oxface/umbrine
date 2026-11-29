@@ -48,7 +48,7 @@ and the covering colleague under the same access rules as the request.
 
 Each approver receives an individual inbox action, preserving the single-assignee rule. Approvers and the covering colleague can respond in parallel, without a required response order. Exact eligibility rules and the effect of changes after responses have been received require focused design.
 
-Responsibility coverage is distinct from approval. The founder's current process selects one person to cover responsibilities during the absence. Retain one covering colleague initially; separate coverage per project or responsibility is a possible later refinement, not an initial requirement. The covering colleague must explicitly accept and receives a separate inbox action. Planned leave requires both all selected approvals and accepted coverage. Final terminology remains open. This designation should not silently grant technical access or approval authority.
+Responsibility coverage is distinct from approval. Select one covering colleague initially; separate coverage per project or responsibility is a possible later refinement. The covering colleague must explicitly accept and receives a separate inbox action. Planned leave requires both all selected approvals and accepted coverage. This designation grants no technical access or approval authority.
 
 An approver's rejection ends the current submission and requires a reason. An approval can include
 an optional note. Both accept up to 1,000 characters, and authorized participants can see the
@@ -59,7 +59,7 @@ resubmission. A covering colleague declining leaves coverage unresolved, allowin
 
 The requester can directly cancel future pending or confirmed leave. HR can mark exceptions that require an authorized coordinator to confirm cancellation. Notify affected approvers and the covering colleague, retain the history and remove cancelled leave from planned availability. Exact exception-marking and confirmation permissions require focused design. There is no automatic accounting-status check or accounting prerequisite for cancellation.
 
-Rescheduling confirmed leave is outside the initial scope, including the founder's previous practice of keeping an externally processed vacation schedule while shifting the actual non-working days. Initial availability follows the scheduled absence records; maintaining parallel operational/accounting date sets or separate actual-attendance tracking is not selected. Payroll/accounting processing and jurisdiction-specific leave calculations remain outside scope. Cancellation in Umbrine does not itself reverse external records. Cancellation or correction of leave already underway requires later focused design.
+Rescheduling confirmed leave is outside the initial scope. Availability follows the scheduled absence records; parallel operational/accounting date sets and separate actual-attendance tracking are not selected. Payroll/accounting processing and jurisdiction-specific leave calculations remain outside scope. Cancellation in Umbrine does not itself reverse external records. Cancellation or correction of leave already underway requires later focused design.
 
 ## Planned leave notifications
 

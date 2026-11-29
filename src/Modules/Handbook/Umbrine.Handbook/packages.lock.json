@@ -4,36 +4,36 @@
     "net10.0": {
       "Gloaming.ActorIdentity": {
         "type": "Direct",
-        "requested": "[0.1.0, 0.1.0]",
-        "resolved": "0.1.0",
-        "contentHash": "OzXOSrnjImtrQXGGVBYKrfsfudZfaK7Ew26kmM2DRbcQyvZhhd8M7qbU4ks4Tbqm/Y4MzKSjR16FbUePH7WECQ=="
+        "requested": "[0.1.1, 0.1.1]",
+        "resolved": "0.1.1",
+        "contentHash": "9+l3hWWHHZ2IvJZZExh7gH6kutMFTYEIB2irdf4CCeQhaVN1HPDLFVDiARzwGeHpR4igaOd6w0OUB2WU8vB8og=="
       },
       "Gloaming.Auditing.EntityFrameworkCore": {
         "type": "Direct",
-        "requested": "[0.1.0, 0.1.0]",
-        "resolved": "0.1.0",
-        "contentHash": "MG8zsuZcCBzyp6/E9+fy1iuSKCY0G+GFUPJyl+A9VniJwnWwGkIUulNtiKsUhFwWNsqMhMEXnVCpNV7WWg9tdg==",
+        "requested": "[0.1.1, 0.1.1]",
+        "resolved": "0.1.1",
+        "contentHash": "jKm6WMQJRwUWUtmmvaYDiuqys6m2zmU6ApmOwTSUcXMbrHlDRsOp/VGcXhTQYD0PslxT2ZA/DD71L7nxHe0eEQ==",
         "dependencies": {
-          "Gloaming.ActorIdentity": "0.1.0",
-          "Gloaming.EntityFrameworkCore": "0.1.0",
+          "Gloaming.ActorIdentity": "0.1.1",
+          "Gloaming.EntityFrameworkCore": "0.1.1",
           "Microsoft.EntityFrameworkCore.Relational": "10.0.15"
         }
       },
       "Gloaming.Persistence.EntityFrameworkCore": {
         "type": "Direct",
-        "requested": "[0.1.0, 0.1.0]",
-        "resolved": "0.1.0",
-        "contentHash": "VxGNwusGWuKFYQFY/65nT6oPsrOXfobfACgPAQuYfKHV7uERaVsGvM4m8lwJrgX0LnZ9pIkZRG0++qdwt14wQQ==",
+        "requested": "[0.1.1, 0.1.1]",
+        "resolved": "0.1.1",
+        "contentHash": "RTXZKxPdwYYsqmCtmIMnmSLri5NpgHyA5Ygz/Umm3kdlk95rbVKu0DX8AdLmy2lk7i7khJkMKr6L3jeCdc/sbg==",
         "dependencies": {
-          "Gloaming.EntityFrameworkCore": "0.1.0",
+          "Gloaming.EntityFrameworkCore": "0.1.1",
           "Microsoft.EntityFrameworkCore.Relational": "10.0.15"
         }
       },
       "Gloaming.Tenancy": {
         "type": "Direct",
-        "requested": "[0.1.0, 0.1.0]",
-        "resolved": "0.1.0",
-        "contentHash": "pzAyubOypb5ycj/8y7KuBVGv3zi0ILy3LTr5LvQs4XLVwaHYlZ1oB6BBWVmlBIb8qRQGn266iIOrvyc9lyJMCA=="
+        "requested": "[0.1.1, 0.1.1]",
+        "resolved": "0.1.1",
+        "contentHash": "uk5qtcMI7Y+4pK9UUBGe5/3y2DWbSZLVibp6T4WvXhAcqTViBg0+69k5a9duRV3V5B1x7dbnNSVKw340nv311Q=="
       },
       "Microsoft.EntityFrameworkCore.Design": {
         "type": "Direct",
@@ -69,19 +69,19 @@
       },
       "Npgsql.EntityFrameworkCore.PostgreSQL": {
         "type": "Direct",
-        "requested": "[10.0.3, 10.0.3]",
-        "resolved": "10.0.3",
-        "contentHash": "IPGrrZnRkuW7OlHDhUESZz4G5DLkW7Nej/O3Cx+0iTsgyU5XJxBgpsvTHLloo3WWuAKKbDHXBvWPVkX1deRh1Q==",
+        "requested": "[10.0.4, 10.0.4]",
+        "resolved": "10.0.4",
+        "contentHash": "KRFbmHOn260bgSSQTKZsKtvEFW1k1AaZUtb/IPmW31M47qMkzAOglP7FHQgMeqpZeMJ2rjRwczfEUP5lyWUAdA==",
         "dependencies": {
-          "Microsoft.EntityFrameworkCore": "[10.0.4, 11.0.0)",
-          "Microsoft.EntityFrameworkCore.Relational": "[10.0.4, 11.0.0)",
-          "Npgsql": "10.0.3"
+          "Microsoft.EntityFrameworkCore": "[10.0.15, 11.0.0)",
+          "Microsoft.EntityFrameworkCore.Relational": "[10.0.15, 11.0.0)",
+          "Npgsql": "10.0.4"
         }
       },
       "Gloaming.EntityFrameworkCore": {
         "type": "Transitive",
-        "resolved": "0.1.0",
-        "contentHash": "Iszpl/iXc5aDOQEoM4NBvCu5qWhrrAN7sc1+TWZOZLfpqxvttjwGqs9z9flkWDZYwKA4r0u4h7RMOFQzwANc9g==",
+        "resolved": "0.1.1",
+        "contentHash": "8fgK0uMn6poQ1zkHidTJ1t2Mv2aw5deOmaYCuUIw2OD7H52ALBO8QqFkgQQHiAC+cHaa3zcdr/SDZpWUvnAsWw==",
         "dependencies": {
           "Microsoft.EntityFrameworkCore": "10.0.15",
           "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.15"
@@ -384,8 +384,8 @@
       },
       "Npgsql": {
         "type": "Transitive",
-        "resolved": "10.0.3",
-        "contentHash": "7nb5YzXuvWWJxB0J8DiyL3we+X4FOctZrt0fIBnucOIaIevFEEwGQVZKtiu9olXdlNAK1eNgqSral6r/jlhI4w==",
+        "resolved": "10.0.4",
+        "contentHash": "m2VCpcU9MKD8lLxTn+YaNIRWd+Gz3y/9wIaM+2ifDF24xZ2Kvvjx4CDB2BIgobr1Gj6a/gsdmfz1sQ+kmd7liw==",
         "dependencies": {
           "Microsoft.Extensions.Logging.Abstractions": "10.0.0"
         }
@@ -484,12 +484,12 @@
       "umbrine.inference": {
         "type": "Project",
         "dependencies": {
-          "Gloaming.Auditing.EntityFrameworkCore": "[0.1.0, 0.1.0]",
+          "Gloaming.Auditing.EntityFrameworkCore": "[0.1.1, 0.1.1]",
           "Microsoft.Agents.AI": "[1.28.0, 1.28.0]",
           "Microsoft.Agents.AI.OpenAI": "[1.28.0, 1.28.0]",
           "Microsoft.Agents.AI.Workflows": "[1.28.0, 1.28.0]",
           "Microsoft.EntityFrameworkCore.Relational": "[10.0.15, 10.0.15]",
-          "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.3, 10.0.3]",
+          "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, 10.0.4]",
           "OpenAI": "[2.14.0, 2.14.0]",
           "Umbrine.Contracts": "[0.1.0-dev, )"
         }
@@ -555,7 +555,7 @@
       },
       "Microsoft.Extensions.AI.Evaluation": {
         "type": "CentralTransitive",
-        "requested": "[10.11.0, 10.11.0]",
+        "requested": "[10.11.1, 10.11.1]",
         "resolved": "10.11.0",
         "contentHash": "bCGBQzk+8HtfwKx8prJUloncDonqNWBIijhoieArgSg0WzJAgGNoDhG1f698mvEdNd7DFoZEoSjZz7PKxB8Evg==",
         "dependencies": {

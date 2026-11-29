@@ -435,6 +435,7 @@ FodyWeavers.xsd
 !/.agents/skills/
 /.agents/skills/*
 !/.agents/skills/umbrine-browser/
+!/.agents/skills/modular-monolith-patterns/
 **/.vscode/
 **/dist/
 playwright-report/

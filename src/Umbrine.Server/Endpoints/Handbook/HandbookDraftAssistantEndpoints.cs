@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Umbrine.Handbook.Contracts;
+using Umbrine.Server.Inference;
 
 namespace Umbrine.Server.Endpoints.Handbook;
 
@@ -30,6 +31,7 @@ internal static class HandbookDraftAssistantEndpoints
                     CancellationToken cancellationToken
                 ) => assistant.SendAsync(pageSlug, request, cancellationToken)
             )
+            .RequireRateLimiting(InferenceRegistration.ConcurrencyPolicy)
             .WithName("SendHandbookDraftInstruction")
             .WithMetadata(new RequestSizeLimitAttribute(2 * 1024 * 1024))
             .ProducesProblem(403)

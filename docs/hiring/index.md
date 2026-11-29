@@ -36,7 +36,7 @@ stay distinct from Growth and Personnel.
 
 ## Ownership and dependencies
 
-Dependencies: [Personnel](../personnel/index.md), [Projects](../projects/index.md), [AI rules](../platform/02-ai-assistance.md), [authorization](../architecture/03-identity-and-isolation.md) and [reuse evidence](../architecture/03-structure-and-stack.md). [Focused v1 design](02-v1-scope.md#deferred-recruitment-management-direction) stays in the scope document; business and integration questions stay in their owning documents.
+Dependencies: [Personnel](../personnel/index.md), [Projects](../projects/index.md), [AI rules](../platform/02-ai-assistance.md), [authorization](../architecture/03-identity-and-isolation.md) and [reuse evidence](../architecture/03-structure-and-stack.md). [Focused v1 design](02-v1-scope.md#internal-workflow-and-deferred-direction) stays in the scope document; business and integration questions stay in their owning documents.
 
 ## Decisions
 

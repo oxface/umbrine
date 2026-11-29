@@ -7,7 +7,7 @@ owns API/source evidence and recovery pitfalls. The [criterion authoring impleme
 ## Ownership and client configuration
 
 Pinned packages: `Microsoft.Agents.AI`, `.OpenAI` and `.Workflows` **1.28.0**;
-`Microsoft.Extensions.AI.Evaluation`, `.Quality` and `.Reporting` **10.11.0**;
+`Microsoft.Extensions.AI.Evaluation`, `.Quality` and `.Reporting` **10.11.1**;
 OpenAI transport **2.14.0**. NuGet locks retain the resolved dependency graph. The linked API
 research retains its explicitly identified historical 1.26.0 source baseline.
 
@@ -59,6 +59,31 @@ Only conflicting pending-draft reconciliation keeps an unchanged editing handoff
 shortened Expert description, its complete source, an already complete match and individual
 criterion repair. Call budgets remain explicit; the configurable admission ceiling is now 200
 calls to accommodate the 104-call two-model comparison and 117-call Opening type regression.
+
+## Request concurrency
+
+Customer HTTP generation, refinement, batch drafting and text formatting share the native
+`inference-concurrency` policy. `Inference:MaxConcurrentRequests` defaults to **8** per Server
+process and must be positive. With customer connection pooling enabled, it must not exceed half
+the configured maximum pool size. This reserves headroom for allowance accounting and ordinary
+module operations; it does not establish a production capacity guarantee.
+
+Admission runs after authentication/authorization and before tenant admission and endpoint
+execution. Native policy evaluation can already establish the actor, including its short account
+lookup, before admission. Excess requests receive HTTP **429** with code
+`inference.concurrent-request-limit`; there is no queue and rejected requests reserve no credits.
+The permit covers one HTTP operation, including its native agent/tool turns, and is released on
+completion, failure or cancellation. Saved proposals awaiting a later human decision consume no
+permit. Reads, normal business writes and proposal Apply/Discard remain outside this policy.
+
+The limiter must precede module transactions: conversations retain their database transaction
+through provider execution to commit native history, checkpoints and the selected head together.
+Limiting only the provider client would allow waiting requests to exhaust the customer connection
+pool first. Each replica owns its concurrency policy; installation/organization allowance remains
+the shared database spending authority. Tune replica count, pool size and permits from workload
+measurements. Native [ASP.NET Core concurrency limiting](https://learn.microsoft.com/en-us/aspnet/core/performance/rate-limit?view=aspnetcore-10.0#concurrency-limiter)
+and [Npgsql pool parameters](https://www.npgsql.org/doc/connection-string-parameters.html) own the
+underlying facilities.
 
 ## Working-context retention
 

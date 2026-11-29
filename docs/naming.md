@@ -1,6 +1,4 @@
-# Project naming decision
-
-On **14 October 2026**, the owner locked this pairing:
+# Project names
 
 | Name | Purpose |
 | --- | --- |
@@ -9,6 +7,7 @@ On **14 October 2026**, the owner locked this pairing:
 
 Suggested pronunciation for Umbrine is **UM-brin**. Its sound evokes *umbral*; the [dictionary word](https://www.merriam-webster.com/dictionary/umbrine) literally refers to a fish. Gloaming is pronounced **GLOH-ming** and is an [established word for twilight](https://www.collinsdictionary.com/dictionary/english/gloaming).
 
-The names reflect the preference for familiar words or recognizable roots. The owner dislikes **-able** and **-ify** endings and generally avoids obvious two-noun compounds and arbitrary syllables.
-
-Gloaming continues the existing Rootbolt library work. On 26 October 2026 the owner confirmed that the former modulith-foundry repository is now Gloaming; its sibling checkout still uses the path `../modulith-foundry`. The [readiness review](architecture/03-structure-and-stack.md) records the current repository/package evidence. Historical references retain the names used when their evidence was collected.
+Gloaming continues the former Rootbolt library work and modulith-foundry guidance. Its sibling
+checkout still uses the path `../modulith-foundry`; the repository is `oxface/gloaming`.
+The [package integration guide](architecture/implementation/03-gloaming-adoption.md) owns current
+adoption. Historical references may retain former names.

@@ -8,7 +8,7 @@ import {
 import { useRouter } from '@tanstack/react-router';
 import { PortalAccountMenu } from './PortalAccountMenu';
 import { useTranslation } from '@umbrine/i18n';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { ApplicationMenuItem } from './useCustomerApplications';
 import { AppShell } from './AppShell';
 import { usePortalContentLayout } from './content-layout';
@@ -47,7 +47,17 @@ export function CustomerShell({
   const contentLayout = usePortalContentLayout();
 
   const session = useSession();
-  const account = !session.error && session.data;
+  const refused =
+    session.error instanceof ApiError &&
+    session.error.status >= 400 &&
+    session.error.status < 500 &&
+    session.error.status !== 408 &&
+    session.error.status !== 429;
+  const [rejected, setRejected] = useState(false);
+  if (refused && !rejected) setRejected(true);
+  else if (session.isSuccess && rejected) setRejected(false);
+  // A transient retry cannot revive a session that was explicitly refused.
+  const account = !refused && !rejected && session.data;
 
   return (
     <AppShell
@@ -112,7 +122,8 @@ export function CustomerShell({
           />
           {t(($) => $['customerShell.openingYourWorkspace'])}
         </div>
-      ) : session.error ? (
+      ) : null}
+      {session.error && (
         <section className="welcome">
           <h1>{application}</h1>
           {session.error instanceof ApiError && session.error.status === 401 ? (
@@ -141,9 +152,8 @@ export function CustomerShell({
             </>
           )}
         </section>
-      ) : (
-        <AccountProvider session={session.data!}>{children}</AccountProvider>
       )}
+      {account && <AccountProvider session={account}>{children}</AccountProvider>}
     </AppShell>
   );
 }

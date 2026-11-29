@@ -26,18 +26,17 @@ Published assessments are immediately visible to admitted interview participants
 working drafts stay private. This standalone flow does not wait for an internal collection/approver
 workflow and does not update an external recruiting system automatically.
 
-## Deferred recruitment-management direction
+## Internal workflow and deferred direction
 
-The following remain documented product direction, outside the completed interviewer slice:
+The [first Hiring workflow slice](02-recruiting-workflow-proposal.md) implements the following
+outside the standalone interviewer flow, with its own open acceptance checks:
 
 - Configurable per-Opening candidate pipelines and an internal approver's progression decisions.
 - Required-feedback collection, reassignment, clarification and post-decision correction review.
 - Explicit reuse of permitted prior assessment material across Openings, preserving provenance.
 - Successful-hire creation/linking in Personnel and the associated reviewed field handoff.
-- Dedicated reusable-content import/transfer tooling. Pasted notes
-  already support reviewed authoring; historical interviews/assessments are not an implemented import.
 
-These areas were outside the standalone interviewer increment. The
-[first Hiring workflow slice](02-recruiting-workflow-proposal.md) defines the subset selected
-for the internal pilot through confirmed hire and probation. Candidate-facing UI, external ATS
-synchronization, automatic calendar booking and audio transcription are not delivered capabilities.
+Dedicated reusable-content import/transfer tooling remains deferred. Pasted notes support reviewed
+authoring; historical interviews/assessments are not an implemented import. Candidate-facing UI,
+external ATS synchronization, automatic calendar booking and audio transcription are not delivered
+capabilities.

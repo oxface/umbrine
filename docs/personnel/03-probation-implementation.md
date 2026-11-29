@@ -72,6 +72,6 @@ The probation integration scenarios cover preset history, profile scope, retry a
 account-link and HR-assignment changes, independent grants, tenant and person isolation,
 private feedback, approval and skill standing, and the extension and cancellation paths. The
 isolated browser journey exercises Personnel and Growth together with disposable data and the
-deterministic assistant. The [founder and mentee walkthrough](02-probation.md#evidence-and-open-questions)
+deterministic assistant. The [employee and mentor walkthrough](02-probation.md#evidence-and-open-questions)
 remains open for organizational policy and live-provider acceptance. Employee inbox, reminders,
 and the Hiring handoff retain their own delivery scope.

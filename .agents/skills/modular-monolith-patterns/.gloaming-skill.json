@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "name": "@oxface/modular-monolith-patterns",
+  "version": "0.1.1",
+  "source": {
+    "revision": "b5d9b70171b579565eec21a94f76a774a90347d7",
+    "clean": true
+  },
+  "files": {
+    "CHANGELOG.md": "11f187c37a118d54646d99fdb5a4ae0212b1ad91d0c55d46d68a60d2feb6e0c0",
+    "README.md": "688a582fb6f693d47cdad2794ed314eb055ac1ee6a08cdd3a0d10163c2c477c7",
+    "SKILL.md": "3dc823d09c59c8afc56c9f4ab2317190eb10eb77854148061f59ed2405c57d33",
+    "bootstrap.md": "a4bc7c84a6733a2dcedb327bd9e1211f43e1fcd12c7ae6033e671b67a9260f32",
+    "dotnet-react-vite.md": "f531528182d94cae29a303226dc885c66879e03850e69dfa66c77de424ddccdb",
+    "entity-work.md": "5f958ee599332ec2ef2d6c106af62aba5aff5fba328e03d18e01176a9114dcf6",
+    "first-module.md": "f22a19b1cb209585e0259858413056d551beb230e3d9e3b5d4c7397affe48081",
+    "gloaming.md": "621ab875185e521a4dc1ec58279e2f7a17c85d34975548764643693aaf6491e7",
+    "kafka.md": "8591713c8afe71a9ca85d88d73b0ad493d1b194e62e7246eb10281ba40286200",
+    "messaging.md": "71727591216b5a15f29e1f9ad7222dc81605388c3c7cb6ef6e5ac4cff37c017b",
+    "modules.md": "58ba732c27bb02a33d32982ff68e6651859c1458f0dac91b5955e202c6ccf5f7",
+    "postgres-wakeups.md": "f6948aba83f3550901d556cd96c53629b9b8959130dd0a1d5d5cab69226c41a5",
+    "structure.md": "e300cfb574d0fce8fbf598033a76f42e79d294103dfc3487308cd3d84d2669d2",
+    "verification.md": "d8b6d6853583e635d3ad012f41a5360731591247db1f4872f38cef71264f0269"
+  }
+}

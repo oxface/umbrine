@@ -1,4 +1,5 @@
 using Umbrine.Hiring.Contracts.Criteria;
+using Umbrine.Server.Inference;
 
 namespace Umbrine.Server.Endpoints.Hiring;
 
@@ -38,6 +39,8 @@ internal static class CriterionConversationEndpoints
                     CancellationToken cancellationToken
                 ) => service.GenerateProposalAsync(criterionSlug, request, cancellationToken)
             )
+            .RequireRateLimiting(InferenceRegistration.ConcurrencyPolicy)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests)
             .WithName("GenerateCriterionProposal");
         writes
             .MapPost(
@@ -57,6 +60,8 @@ internal static class CriterionConversationEndpoints
                         cancellationToken
                     )
             )
+            .RequireRateLimiting(InferenceRegistration.ConcurrencyPolicy)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests)
             .WithName("RefineCriterionProposal");
         writes
             .MapPost(

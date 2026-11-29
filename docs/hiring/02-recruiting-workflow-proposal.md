@@ -1,6 +1,6 @@
 # First Hiring workflow slice
 
-This specification defines the next Hiring increment. The
+This specification defines the implemented first internal Hiring workflow. The
 [standalone interviewer loop](02-v1-scope.md#delivered-interviewer-loop) is already available.
 Acceptance requires an internal journey from one application through confirmed hire and into
 Personnel probation.

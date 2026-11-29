@@ -2,7 +2,8 @@
 
 Personnel supplies basic profiles, explicit account links, responsible-HR assignments and
 organization-scoped permissions. [People behavior](02-people-and-relationships.md) owns broader
-company relationships; onboarding/offboarding and probation remain future workflows.
+company relationships. [Onboarding/offboarding](02-onboarding-and-offboarding.md) and
+[probation](03-probation-implementation.md) have separate implemented workflows and acceptance.
 
 ## Observable workflow
 

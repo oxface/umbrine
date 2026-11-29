@@ -4,7 +4,7 @@ Growth owns its framework, development evidence, roadmaps and assessments. Perso
 recognized-level presentation and company-relationship decisions. The [global Help portal](../platform/02-product-help.md)
 explains the available user workflows; these documents own specifications and technical mechanisms.
 [Coverage](../coverage.md) distinguishes implementation evidence from real-life acceptance, which is
-deferred until a suitable case is available, such as the founder's own roadmap.
+deferred until a suitable case is available, such as a representative employee roadmap.
 
 ## Reading order
 

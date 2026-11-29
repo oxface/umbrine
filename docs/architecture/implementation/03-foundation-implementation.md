@@ -1,7 +1,7 @@
-# First foundation implementation
+# Foundation implementation
 
-Implementation record, started 26 October 2026. This is a bounded runnable foundation slice,
-not completion of the [v1 foundation acceptance map](../../platform/02-foundation-acceptance.md)
+This guide describes the current runnable foundation and host composition. Implementation does
+not establish completion of the [v1 foundation acceptance map](../../platform/02-foundation-acceptance.md)
 or the [release scope](../../release-scope.md).
 
 ## Delivered boundary
@@ -14,37 +14,50 @@ Suspension blocks subsequent access to that organization while preserving the gl
 and other active memberships. Local self-suspension is currently possible; last-administrator
 and recovery policy remains an [open product question](../../platform/02-organizations-and-access.md#open-questions).
 
-The first backend module is **Access**. It owns the pre-admission global account/external
-identity registry, organization registry, memberships and invitations. The Organization application presents
-these operations; future organization structure/configuration need not share this backend
-module. No Personnel record is synthesized during sign-in or invitation acceptance. The [invitation increment](03-invitations-implementation.md) records its bounded lifecycle, recipient proof and delivery limits.
+**Access** owns the pre-admission global account/external identity registry, organizations,
+memberships, invitations, business grants/roles, organization structure and availability controls.
+The Organization application presents customer administration; the separate Operator application
+presents workforce operations. No Personnel record is synthesized during sign-in or invitation
+acceptance. The [invitation increment](03-invitations-implementation.md) records its bounded
+lifecycle, recipient proof and delivery limits.
 
 | Project | Responsibility |
 | --- | --- |
 | `src/Modules/Access/Umbrine.Access.Contracts` | Public operation contracts and results, with no HTTP/persistence dependency |
 | `src/Modules/Personnel/Umbrine.Personnel`, `.Contracts` | Tenant-owned people/drafts/history and explicit module contracts |
-| `apps/hiring` | Separate Hiring criterion library/editor with manual/assisted authoring |
+| `apps/hiring` | Hiring definitions, candidate/interview work and internal hiring workflows |
 | `packages/assistant` | Shared assistant conversation, instruction and proposal-review presentation |
-| `src/Modules/Hiring/Umbrine.Hiring`, `.Contracts` | Organization-owned criterion/revision library, private native MAF authoring conversations and audit |
+| `src/Modules/Hiring/Umbrine.Hiring`, `.Contracts` | Hiring definitions, candidates, interviews, workflow progression, private native MAF authoring and audit |
+| `src/Modules/Growth/Umbrine.Growth`, `.Contracts` | Framework, development, mentoring, experience and performance reviews |
+| `src/Modules/Projects/Umbrine.Projects`, `.Contracts` | Customer/project context, teams, participation and expert engagement |
+| `src/Modules/TimeReporting/Umbrine.TimeReporting`, `.Contracts` | Reported work, review, overtime, month closure and corrections |
+| `src/Modules/Handbook/Umbrine.Handbook`, `.Contracts` | Handbook drafts, publication and organization readership |
+| `src/Umbrine.Inference` | Shared inference clients, persisted usage and organization allowance controls |
 | `src/Umbrine.Contracts` | Shared pagination request/result contracts |
 | `apps/personnel` | Separate Personnel portal with draft autosave and profile application |
 | `packages/auth` | Shared customer session loading and account context; query/cache instances belong to each portal |
-| `packages/api-client` | Shared generated OpenAPI types and transport for both customer portals |
+| `packages/api-client` | Shared generated customer and Operator OpenAPI types and transport |
 | `src/Modules/Access/Umbrine.Access` | Admission, account mapping, organization operations, owned `access` schema and migrations |
 | `src/Umbrine.Server` | Customer HTTP/BFF composition, native cookie/OIDC, actor/tenant establishment, CSRF, native OpenAPI and health |
-| `src/Umbrine.Worker` | Outbox dispatch and SMTP delivery under a separate restricted credential |
+| `src/Umbrine.Worker` | Invitation outbox dispatch and SMTP delivery under a separate restricted credential |
+| `src/Umbrine.Operator` | Separate workforce HTTP host, staff authentication and restricted operational projections |
 | `src/Umbrine.Hosting` | Shared native Data Protection and SMTP host adapters |
 | `src/Umbrine.Migrator` | Finite schema migration and explicit local/runtime-role provisioning; no HTTP service |
 | `src/Umbrine.ServiceDefaults` | Shared telemetry and health composition |
 | `orchestration/local`, `orchestration/e2e`, `orchestration/shared` | SDK-style development and browser-test AppHost projects in the solution, npm-local Aspire CLI, shared orchestration class library |
 | `apps/organization` | React Organization views, business query/mutation hooks and route composition |
+| `apps/growth`, `apps/projects`, `apps/employee` | Dedicated customer workspaces sharing the customer host/session |
+| `apps/operator` | Separate workforce portal and staff session |
+| `apps/help` | Global product Help catalogue and reader |
 | `packages/ui` | Shared shadcn Base UI controls and Tailwind theme/source scanning, consumed through pnpm source exports |
 | `packages/app-shell` | Private pnpm shell package: generic presentation slots plus shared customer welcome/session composition; application routes and business state remain local |
 
 Source is compiled as package consumers of Gloaming, without sibling source project references.
 Invitation delivery now uses a separate Worker and the Access transactional outbox. Kafka enters
-when broker/event-stream integration is needed; direct SMTP delivery does not require it. The separate Operator host remains future
-work under the accepted [host boundary](../adr/0005-separate-operator-host.md).
+when broker/event-stream integration is needed; direct SMTP delivery does not require it.
+The separate Operator host implements the accepted [host boundary](../adr/0005-separate-operator-host.md).
+The customer Server also hosts optional workflow-notification email scanning, with live recipient
+and source checks, durable delivery receipts and organization email preferences.
 
 ## Identity, admission and accountable writes
 
@@ -69,12 +82,14 @@ Gloaming's HTTP actor establishment precedes tenant admission. Selected-organiza
 require active membership, and Access independently checks current actor, selected organization,
 active membership and technical administrator authority on its protected operations. Organization
 selection queries the current user's active memberships before returning names or IDs. Technical
-administration and authority to manage future business grants are separate stored facts; neither
-is a grant to private Personnel/Hiring/Growth data. Explicit organization-wide Personnel view/manage grants are now implemented, with separate grant authority. Delegation/removal of grant authority and finer resource scopes remain later work; see [Personnel](../../personnel/03-people-implementation.md).
+administration and business-grant authority are separate stored facts; neither grants access to
+private Personnel/Hiring/Growth data. Effective business permissions combine explicit direct grants
+and assigned active organization-defined roles. Delegation/removal of grant authority and finer
+resource scopes remain later work; see [Personnel](../../personnel/03-people-implementation.md).
 
 Access is a global registry needed before an organization is admitted. Its context deliberately
 uses explicit organization/user predicates rather than a tenant filter or PostgreSQL RLS. This
-does not change the intended ownership/isolation approach for future tenant business modules.
+does not change the tenant filters, save guards and owned persistence used by business modules.
 
 Organization creation commits the organization, creator membership and two audit entries in
 one PostgreSQL transaction. Name/address changes and suspension persist attributable accepted-change history in
@@ -82,20 +97,21 @@ the same transaction. Membership history includes active/admin/grant-authority s
 membership versions reject stale changes; rejected writes do not append accepted-change audit.
 History reads currently show the latest 100 organization entries; pagination is future work.
 
-The finite Migrator coordinates explicit module-owned setup through `AccessDatabaseSetup` and
-`PersonnelDatabaseSetup`. Its infrastructure helper creates/updates the customer and worker
-logins when `Runtime:CustomerPassword` and `Runtime:AccessWorkerPassword` are supplied;
-modules apply their own migrations and schema/table grants. Without those options,
-credentials/grants must be provisioned externally. Shared Azurite setup remains host infrastructure.
+The finite Migrator explicitly composes Access, Personnel, Hiring, Handbook, Growth, Projects,
+Time Reporting and inference persistence setup. Modules own their migrations and schema/table
+grants. The host creates/updates the customer, invitation-worker and Operator logins when
+`Runtime:CustomerPassword`, `Runtime:AccessWorkerPassword` and `Runtime:OperatorPassword` are
+supplied; omitted credentials/grants require external provisioning. Operator provisioning selects
+restricted Access, inference and Handbook operations. Shared Azurite setup remains host infrastructure.
 
 The Server receives one complete `ConnectionStrings:Customer` value for `umbrine_customer`.
-Both modules retain their own contexts, schema ownership and migrations; there is one native
+Selected modules retain their own contexts, schema ownership and migrations; there is one native
 `Aspire.Npgsql` connectivity/readiness registration. Orchestration composes complete password-bearing
 connection expressions, so neither Server nor Worker reconstructs credentials. Native Aspire
 secret handling still applies. Module registration owns EF and migration-history configuration.
 
-The Migrator receives the setup credential. The customer runtime can use the selected Access
-and Personnel business tables, with append/read history grants. It cannot alter schemas,
+The Migrator receives the setup credential. The customer runtime can use the selected modules'
+business tables, with append/read history grants. It cannot alter schemas,
 update/delete history, dispatch queued work or rewrite/delete address claims. The Worker keeps
 its separate `umbrine_access_worker` credential, with outbox select/update and invitation read
 access and no Personnel access. The [delivery implementation](03-invitations-implementation.md#transactional-email-delivery)
@@ -105,15 +121,16 @@ Using a credential per module within one trusted Server did not provide a proces
 boundary and duplicated secrets, connection reconstruction and health checks. One restricted
 credential per host keeps the meaningful setup/runtime/worker separation. Module isolation
 still relies on explicit contracts, owned persistence, tenant filters/save guards and permission
-checks; the customer login deliberately spans both selected schemas. Existing local databases
+checks; the customer login deliberately spans the selected module schemas. Existing local databases
 may retain previously provisioned module logins; this composition no longer supplies them to
 Server or uses them for runtime operations.
 
 Data Protection uses the `customer-keys/key-ring.xml` blob in persistent Azurite locally.
 The customer application's replicas must share one keyring and application discriminator.
 Production uses `DataProtection:BlobUri` with managed identity, in storage isolated from local,
-test and other environments. The future Operator host must use its own keyring and application
-name. Only test hosts and native build-time OpenAPI use ephemeral keys. Production key wrapping,
+test and other environments. Operator uses its own `operator-keys/key-ring.xml` blob and
+`Umbrine.Operator` application name, separate from the `Umbrine.Customer` keyring discriminator.
+Only test hosts and native build-time OpenAPI use ephemeral keys. Production key wrapping,
 storage permissions and provisioning remain deployment work.
 
 ## Organization address resolution
@@ -140,10 +157,9 @@ and avoiding permanently cached loops when an old address becomes current again.
 mutations still enforce native antiforgery checks. Unauthorized addresses reveal no redirect.
 The frontend replaces an alias browser route with the canonical slug returned by the admitted API.
 
-The module-owned migration creates the slug column and address table without old-data backfill.
-This pre-release change assumes an empty organization registry when upgrading from the earlier
-schema; disposable pre-slug organization data must be removed or reset before applying it. There
-is no GUID-link compatibility path. [The ADR](../adr/0008-public-slugs-and-stable-identities.md)
+The retained module-owned migration sequence creates the slug column and address table. There
+is no GUID-link compatibility path. Preserve existing migration IDs and developer data during
+routine setup; inspect persistent migration history before changing the migration sequence. [The ADR](../adr/0008-public-slugs-and-stable-identities.md)
 records the durable identity/address trade-off; [platform rules](../../platform/02-organizations-and-access.md#organization-addresses)
 own the user-visible behavior.
 
@@ -171,7 +187,7 @@ databases, a mediator or a generic repository layer.
 ## Development
 
 Prerequisites: .NET SDK from `global.json`, Node 24.21.0, pnpm 12.4.1, npm and Python 3,
-and a working Docker-compatible container engine. Aspire CLI 13.6.4 is pinned locally in
+and a working Docker-compatible container engine. Aspire CLI 13.6.5 is pinned locally in
 `orchestration/local/package.json`; no global CLI is required. Configure Aspire to use your
 engine. Trust the local .NET/Aspire development certificate as required by your operating system.
 
@@ -196,9 +212,9 @@ uncached Release solution build; `pnpm build:web` discovers frontend builds sepa
 Aspire test host. Hosted browser and evaluation entry points retain Aspire lifecycle ownership; see the
 [testing guide](../03-testing-and-performance.md#continuous-integration).
 
-On a shared VM, `dotnet watch` can exhaust the user's inotify watcher limit. For that reported
-startup error, start the local host with `DOTNET_USE_POLLING_FILE_WATCHER=true pnpm dev`.
-This selects polling for that process without changing system limits or developer volumes.
+On a shared VM, `dotnet watch` can exhaust the user's inotify watcher limit. The local start
+script enables `DOTNET_USE_POLLING_FILE_WATCHER=1` for its process without changing system
+limits or developer volumes.
 
 Open `https://localhost:17443`. Register a local user through Keycloak with a profile and password; no verification email is required. Existing persisted realms need the [local settings update](../../../orchestration/README.md#local-email-and-existing-realms). Application invitation mail goes to Mailpit (HTTP port 17025). There are no preset
 passwords or auto-created business organizations. Native registration creates only a global
@@ -217,11 +233,13 @@ The root `aspire.config.json` selects local development, and `.vscode/launch.jso
 that default plus an explicit E2E host. Project launch profiles remain in each AppHost.
 NuGet dependency locks are still required for these SDK projects and the shared library,
 under the same repository-wide locked-restore policy as other .NET projects.
-AppHosts explicitly reference the Server and Migrator projects and use SDK-generated typed
-project metadata; the shared library is marked as a non-resource project reference.
+AppHosts explicitly reference the Server, Migrator, Worker and Operator projects and use
+SDK-generated typed project metadata; the shared library is marked as a non-resource project reference.
 `UmbrineTopology` composes separate infrastructure, backend/portal and identity setup.
-The frontend resource is `organization-portal`, including CLI/Playwright readiness targets;
-additional portals get their own named wiring, endpoints and identity callback configuration.
+Customer portal resources are `organization-portal`, `personnel-portal`, `hiring-portal`,
+`growth-portal`, `employee-portal` and `projects-portal`; `operator-portal` and `help-portal` have
+separate named wiring. Each authenticated portal has its own endpoints and identity callback
+configuration; the local wait script targets `organization-portal`.
 Local/E2E database, port and persistence choices live in `AppHostProfile`.
 
 The local AppHost uses persistent PostgreSQL, Keycloak and Azurite volumes and generated secret
@@ -231,8 +249,8 @@ UserSecrets IDs remain stable too. Organization portal HTTPS is 17443, backend H
 is 17444 and local identity is 17081. Stable public issuer/callback addresses preserve account
 mappings and imported client configuration across restarts. Realm imports do not reconcile an
 already persisted realm; client/realm changes need an explicit local identity migration or
-intentional reset. Future Azure publishing and isolated E2E AppHosts belong alongside `local/`;
-the isolated E2E host is implemented, while Azure publishing remains future work. Local pgAdmin
+intentional reset. Isolated E2E, evaluation and performance AppHosts live alongside `local/`;
+Azure publishing remains future work. Local pgAdmin
 is available through its Aspire dashboard resource endpoint. See [orchestration](../../../orchestration/README.md)
 for shared wiring, separate E2E ports/storage/identity and lifecycle ownership.
 
@@ -240,8 +258,10 @@ for shared wiring, separate E2E ports/storage/identity and lifecycle ownership.
 
 The [Foundry/eval bootstrap](03-inference-evals-implementation.md) adds an explicitly started
 eval AppHost, native Aspire parameters, a MAF criterion agent/review graph, checkpoint recovery
-proof and deterministic/judge evaluation with Microsoft's native reports.
-The customer inference workflow and live quality verification remain pending.
+proof and deterministic/judge evaluation with Microsoft's native reports. Customer workflows
+use private native MAF assistance with explicit human adoption and persisted allowance admission.
+Bounded live evaluations provide evidence for selected workflows; usefulness across all assistants,
+real-world acceptance and production provider readiness remain separate verification work.
 
 Native .NET OpenAPI runs during backend build and writes ignored `.artifacts/openapi/umbrine.json`.
 Its mock-server generation is identified by the native `GetDocument.Insider` entry assembly,
@@ -252,11 +272,12 @@ Named API operations declare their route parameters and success/problem response
 login/logout redirects are excluded from the JSON client contract.
 
 `pnpm generate:api` uses `openapi-typescript` to produce the reviewed
-`packages/api-client/src/generated/api.d.ts`. The `openapi-fetch` client consumes those types;
+`packages/api-client/src/generated/api.d.ts` and `operator.d.ts`. The `openapi-fetch` clients
+consume those types;
 DTOs are not copied into handwritten TypeScript. TanStack Query keeps account-scoped caching
 and mutation ownership. `pnpm generate:api:check` checks drift without rewriting files.
 
-React Compiler is enabled for the Vite application with the stable `babel-plugin-react-compiler`
+React Compiler is enabled for the Vite applications with the stable `babel-plugin-react-compiler`
 and the Vite 6+ React plugin's `reactCompilerPreset` through `@rolldown/plugin-babel`, targeting
 React 19. Both development and production transforms include linked workspace source;
 `react/compiler-runtime` comes from React itself. This follows the
@@ -279,7 +300,7 @@ alongside CSharpier. `else`/`catch`/`finally` remain attached. The root [agent g
 requires logical grouping where tools cannot infer intent. Run .NET restore before formatting checks.
 The installed React declarations deprecate `FormEvent`; submit handlers use
 `SubmitEvent<HTMLFormElement>`. EF mappings use individual `IEntityTypeConfiguration` classes.
-Host endpoints and module-specific `IExceptionHandler` adapters live under `Endpoints/{Module}`. Access and Personnel handlers decline unowned exceptions; the generic HTTP fallback runs last, sanitizes unexpected errors and retains native failure diagnostics. Business assemblies remain HTTP-free. Native [ordered handler registration](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/error-handling?view=aspnetcore-10.0#iexceptionhandler) supplies the chain.
+Host endpoints and module-specific `IExceptionHandler` adapters live under `Endpoints/{Module}`. Module handlers decline unowned exceptions; the generic HTTP fallback runs last, sanitizes unexpected errors and retains native failure diagnostics. Business assemblies remain HTTP-free. Native [ordered handler registration](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/error-handling?view=aspnetcore-10.0#iexceptionhandler) supplies the chain.
 
 Host endpoints live under `Endpoints/{Module}`. Access's small `AccessEndpoints` entry point
 composes account/authentication, organization, membership and invitation endpoint classes; related endpoints
@@ -311,7 +332,7 @@ reviewed snapshot. `eng/` contains repository engineering/test/codegen helpers; 
 
 ## Package distribution and CI
 
-Umbrine consumes Gloaming **0.1.0** from nuget.org. `Directory.Packages.props` pins selected
+Umbrine consumes Gloaming **0.1.1** from nuget.org. `Directory.Packages.props` pins selected
 package roots exactly; each project's `packages.lock.json` retains the resolved graph and content
 hashes. `NuGet.Config` selects nuget.org for all dependencies. Normal setup requires no separate
 Gloaming checkout, archive bootstrap or repository credentials.
@@ -319,7 +340,8 @@ Gloaming checkout, archive bootstrap or repository credentials.
 Local setup and CI use native `dotnet restore --locked-mode --disable-parallel`, followed by
 frozen frontend installs, formatting, lint, builds/code generation and isolated tests. Package
 updates refresh solution-wide locks and include consumer acceptance; the
-[Gloaming integration guide](03-gloaming-adoption.md) owns those obligations.
+[Gloaming integration guide](03-gloaming-adoption.md) owns those obligations and installation
+of the published repository-local agent guidance.
 [Version handling](03-version-handling.md) owns Umbrine product/build identity.
 
 ## Verification

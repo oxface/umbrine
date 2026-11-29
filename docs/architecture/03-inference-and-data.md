@@ -20,8 +20,9 @@ funding must preserve the separate authorization, provider selection and usage a
 Customer settings expose a narrow, explicitly admitted organization read/opt-out interface.
 The customer host never registers the workforce funding-administration interface. The separate
 `inference.organization_settings` table stores the enabled flag and optimistic version. Customer
-runtime grants permit reading/inserting the preference and updating its flag/version; workforce
-runtime grants do not permit changing it. Accepted changes and their actor, organization and
+runtime grants permit reading/inserting the preference and updating its flag/version, and appending
+audit entries without reading the shared workforce history. Workforce runtime grants do not permit
+changing the preference. Accepted changes and their actor, organization and
 reason commit with their audit entry.
 
 Preference edits, staff funding edits and provider-call reservations share the accounting
@@ -30,6 +31,14 @@ execution; an already admitted call is not cancelled. Read views clamp remaining
 credits/calls at zero. Provider configuration, customer preference and persisted installation and
 organization allowances jointly determine availability. Final reservation remains authoritative
 when usage changes after a read.
+
+Spending controls are separate from active-request admission. Native ASP.NET Core concurrency
+limiting rejects excess provider-generating requests before tenant admission and module
+transactions, using one shared customer-host policy and no request queue. HTTP 429 returns the
+localized busy response without reserving credits. Manual reads/writes and proposal Apply/Discard
+do not consume an inference permit. Pending human review holds no permit after its request ends.
+The [inference guide](implementation/03-inference-evals-implementation.md#request-concurrency)
+owns configuration and pool headroom.
 
 Capture the selected source revisions and effective guidance for each inference operation. [AI behavior](../platform/02-ai-assistance.md) defines model/prompt control, organization policy, presentation preferences and optional context selection; implementation must preserve those distinctions.
 

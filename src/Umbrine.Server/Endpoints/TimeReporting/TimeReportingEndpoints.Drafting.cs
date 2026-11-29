@@ -1,3 +1,4 @@
+using Umbrine.Server.Inference;
 using Umbrine.TimeReporting.Contracts;
 
 namespace Umbrine.Server.Endpoints.TimeReporting;
@@ -30,6 +31,7 @@ internal static partial class TimeReportingEndpoints
                     CancellationToken cancellationToken
                 ) => assistant.SendAsync(month, request, cancellationToken)
             )
+            .RequireRateLimiting(InferenceRegistration.ConcurrencyPolicy)
             .WithName("SendTimeEntryDraftInstruction")
             .ProducesProblem(StatusCodes.Status429TooManyRequests)
             .ProducesProblem(StatusCodes.Status503ServiceUnavailable)

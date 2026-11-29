@@ -150,7 +150,12 @@ public sealed class OrganizationInferenceAllowanceTests(FoundationFixture fixtur
         Assert.Equal(9000, enabled.ReservedTokenCredits);
 
         // Both accepted preference changes record customer attribution; rejected/stale edits do not.
-        var history = await db
+        await using var auditDb = new InferenceUsageDbContext(
+            new DbContextOptionsBuilder<InferenceUsageDbContext>()
+                .UseNpgsql(fixture.SetupConnectionString)
+                .Options
+        );
+        var history = await auditDb
             .Database.SqlQuery<SettingAudit>(
                 $"SELECT actor_key AS \"ActorKey\", tenant_key AS \"TenantKey\", details->>'Reason' AS \"Reason\" FROM inference.history WHERE action = 'organization.inference-setting-changed' AND tenant_key = {organization.Id.ToString("D")}"
             )
@@ -166,6 +171,23 @@ public sealed class OrganizationInferenceAllowanceTests(FoundationFixture fixtur
         );
         Assert.Contains(history, item => item.Reason == "Customer opted out");
         Assert.Contains(history, item => item.Reason == "Customer enabled assistance");
+    }
+
+    [Theory]
+    [InlineData("SELECT * FROM inference.history LIMIT 0")]
+    [InlineData("UPDATE inference.history SET action = 'hidden' WHERE false")]
+    [InlineData("DELETE FROM inference.history WHERE false")]
+    public async Task CustomerAllowance_CustomerLogin_CannotReadOrRewriteWorkforceHistory(
+        string sql
+    )
+    {
+        await using var connection = new NpgsqlConnection(fixture.ConnectionString);
+        await connection.OpenAsync(Token);
+        await using var command = new NpgsqlCommand(sql, connection);
+        var error = await Assert.ThrowsAsync<PostgresException>(() =>
+            command.ExecuteNonQueryAsync(Token)
+        );
+        Assert.Equal(PostgresErrorCodes.InsufficientPrivilege, error.SqlState);
     }
 
     [Fact]

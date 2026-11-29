@@ -2,17 +2,18 @@
 
 The framework, roadmap/mentoring/objective loop, assisted planning, native PPR and practical
 experience/XP are implemented, including independent historical starting-level confirmation.
-Supporting release workflows remain below. Acceptance is deferred until a suitable real-life case is available,
-such as the founder's own roadmap. Automated regression and bounded evaluations do not establish
+Supporting interfaces and remaining release questions are recorded below. Acceptance is deferred
+until a suitable real-life case is available,
+such as a representative employee roadmap. Automated regression and bounded evaluations do not establish
 business acceptance. This page owns first-use scope and the DEV acceptance examples.
 
 ## Agreed immediate-use goals
 
-Within Growth, the founder wants complete workflows they can use directly. Company-side Hiring now precedes Growth in the overall [v1 priority sequence](../release-scope.md#v1-priorities-and-scope-definition); the goals below remain required:
+Growth requires complete, directly usable workflows. Company-side Hiring now precedes Growth in the overall [v1 priority sequence](../release-scope.md#v1-priorities-and-scope-definition); the goals below remain required:
 
 - The [employee–mentor objective/completion loop](#employee-and-mentor-development-journey).
 - An end-to-end [performance review](02-reviews.md), including its approved result and application of explicit full-level confirmations in Personnel.
-- [Probation](../personnel/02-probation.md), which the founder can simulate with a mentee currently in probation. Its supporting assessment uses the ordinary Growth review workflow; Personnel records the separate probation outcome.
+- [Probation](../personnel/02-probation.md), including a representative employee and mentor walkthrough. Its supporting assessment uses the ordinary Growth review workflow; Personnel records the separate probation outcome.
 
 These priorities are also [required first-release journeys](../release-scope.md#agreed-core-workflows). The broader release baseline includes administration and [AI assistance](../platform/02-ai-assistance.md#product-role). Design these journeys for expected routine AI use through the [required Growth AI workflows](../release-scope.md#required-ai-workflows). Additional AI use cases require separate scope decisions. The smaller objective loop establishes business actions within these goals.
 
@@ -27,8 +28,9 @@ the exact boundaries and verification evidence.
 [Practical experience and XP](03-practical-experience-implementation.md) now records reusable
 active-use periods/evidence, applies organization conversion policies, avoids same-skill overlap
 credit and confirms selected experience through final PPR approval. Numeric thresholds remain
-separate from human rubric-point judgments. Project integration and technology profiles retain
-their own deferred scope.
+separate from human rubric-point judgments. Personnel technology-experience entries support
+Projects expert discovery. Broader technology profiles, CV authoring and integration of project/time
+records into Growth retain their separate scope.
 [Historical starting ratings](02-development.md#starting-from-previous-assessments) can receive
 independent confirmation in a separate workflow. [Joint cancellation](02-development.md#objective-cancellation)
 lets employees and assigned assessors close an agreed objective together.
@@ -37,35 +39,39 @@ lets employees and assigned assessors close an agreed objective together.
 preparation. [Review recurrence](02-reviews.md#regular-review-recurrence) adds the Growth schedule
 and due preparation reminders in the Employee Inbox. [Advisory assessor capabilities](02-development.md#classification-and-assessment-capabilities)
 support review preparation. The [Employee Inbox](02-development.md#inbox-handoffs) also includes
-authorized Growth actions such as objective cancellation. Broader notification delivery remains
-part of the wider first-use release.
+authorized Growth actions such as objective cancellation. In-app and managed-email notifications
+cover current review preparation/contributions/decisions and objective handoffs. Durable read and
+delivery receipts, live eligibility checks and organization email preferences support delivery; the
+[shared notification rules](../platform/02-personal-work.md#notifications-and-reminders) own its
+current coverage and remaining policy.
 [Personnel probation](../personnel/03-probation-implementation.md) supports presets, employee
 participation, extensions, cancellation and a separate outcome informed by an ordinary Growth
-review. Founder and mentee acceptance is pending.
+review. Probation business acceptance is pending.
 [Job profile drafting](03-assistance-implementation.md#job-profile-drafts) and
 [skill tag suggestions](03-assistance-implementation.md#skill-tag-suggestions) support framework
 maintainers alongside manual authoring. Framework spreadsheet imports remain outside v1.
 
-The delivered development-to-review loop is available for real-life use without waiting for
-those remaining workflows. Its acceptance remains deferred until that use occurs. Desktop/mobile regression covers recorded-work preparation, bulk XP
+The delivered development-to-review loop is available for real-life use. Its acceptance remains
+deferred until that use occurs. Desktop/mobile regression covers recorded-work preparation, bulk XP
 proposals, optional self/consolidation coverage checks, final approval and subsequent review reuse.
 Bounded live coverage evaluations and judge calibration provide model-quality evidence for those
 checks. Practical-experience acceptance, usefulness across all assistant workflows and an end-to-end
 real-company scenario remain open; automated checks do not replace that acceptance or complete the
 broader v1 scope.
 
-## Supporting interfaces still required
+## Supporting interfaces and remaining scope
 
-- Employee personal work must continue to aggregate current responsibilities and route people to
-  permitted domain actions. Growth owns the authority to complete its actions.
-- Notifications/reminders require durable in-app/email delivery, current-recipient checks,
-  deduplication and stopping obsolete reminders. Invitation email and UI error messages do not
-  provide this service; event/outbox contracts, preferences and timing still need design.
+- Employee personal work aggregates current responsibilities and routes people to permitted domain
+  actions. Growth owns the authority to complete its actions.
+- In-app notifications and optional email scanning use current domain projections, durable receipts,
+  delivery leases and recipient checks. Completed, reassigned or revoked work stops appearing as
+  actionable work. More granular workflow preferences, escalation and additional timing rules remain
+  focused design; production delivery needs environment verification.
 - Evidence currently uses supplied text and unfetched HTTP/HTTPS references. File formats, limits,
   storage interfaces and source-specific retrieval require separate design.
 - Reopening accepted work and deliberate reuse against
-  changed requirements remain design work. Technology profiles and project/time integration retain
-  their separate scope.
+  changed requirements remain design work. Broader technology profiles and project/time integration
+  retain their separate scope.
 
 [Personal work](../platform/02-personal-work.md), [AI rules](../platform/02-ai-assistance.md) and
 [identity evidence limits](../architecture/03-identity-and-isolation.md#evidence-and-open-questions)
@@ -87,7 +93,8 @@ The agreed journeys require the following depth. This synthesis brings together 
 | AI assistance | Roadmap/objective drafting, completion-claim review, assessment contributions, consolidation and HR review preparation including probation, using the shared manual/AI authoring workflow. | [Required workflows](../release-scope.md#required-ai-workflows), [shared authoring](../platform/02-ai-assistance.md#one-authoring-workflow) |
 | Employee Portal | Assigned actions, objective/review progress, permitted results and employee probation participation. | [Employee behavior](../employee/02-behavior.md), [Growth handoffs](02-development.md#inbox-handoffs), [review visibility](02-reviews.md#employee-visibility-and-progress) |
 
-Technology profiles and CV workflows retain their [non-core deferred status](02-development.md#technology-knowledge-and-experience). Growth framework file/spreadsheet imports are not required for v1; manual entry and copy-paste follow the [wording-preservation rules](02-development.md#framework-publication). Historical-review and in-flight-workflow imports retain the [existing import boundary](../platform/02-data-and-content.md#import-and-onboarding); manually recording a sourced starting baseline does not reconstruct those workflows. Further AI use cases require a separate scope decision.
+Personnel's technology-experience entries support expert discovery; broader technology profiles
+and CV workflows retain their [non-core deferred status](02-development.md#technology-knowledge-and-experience). Growth framework file/spreadsheet imports are not required for v1; manual entry and copy-paste follow the [wording-preservation rules](02-development.md#framework-publication). Historical-review and in-flight-workflow imports retain the [existing import boundary](../platform/02-data-and-content.md#import-and-onboarding); manually recording a sourced starting baseline does not reconstruct those workflows. Further AI use cases require a separate scope decision.
 
 ## Supporting setup
 
@@ -115,8 +122,8 @@ The simplest proposed simulation uses two application users:
 
 | Participant | Proposed responsibilities |
 | --- | --- |
-| Founder | Mentor/objective approver; organization setup and framework maintenance; assigned HR; review consolidator and final business approver; probation decision. Each responsibility needs its applicable assignment and permission. |
-| Mentee | Prepare development work and evidence, submit completion claims and self-assessment, contribute to probation and read permitted progress/results. |
+| Mentor / coordinator | Mentor/objective approver; organization setup and framework maintenance; assigned HR; review consolidator and final business approver; probation decision. Each responsibility needs its applicable assignment and permission. |
+| Employee | Prepare development work and evidence, submit completion claims and self-assessment, contribute to probation and read permitted progress/results. |
 
 Combined responsibilities do not create automatic authority. Configure the current assignments and
 business permissions explicitly and retain attribution for each action. An independent approver
@@ -137,7 +144,7 @@ and [native PPR](03-performance-reviews-implementation.md). Remaining behavior c
 
 The owning [development](02-development.md#open-questions), [review](02-reviews.md#open-questions) and
 [probation](../personnel/02-probation.md#evidence-and-open-questions) documents retain unresolved policy,
-broader notification delivery, source ingestion and probation/review coordination. The two-user simulation remains a proposed way to exercise the selected behavior; its combined responsibilities are not a mandatory organization model.
+more granular notification policy, source ingestion and probation/review coordination. The two-user simulation remains a proposed way to exercise the selected behavior; its combined responsibilities are not a mandatory organization model.
 
 ## Business acceptance examples
 

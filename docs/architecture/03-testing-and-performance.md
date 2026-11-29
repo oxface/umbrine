@@ -336,19 +336,45 @@ retain their own groups. Major upgrades remain individual proposals with the lon
 Review Aspire SDK/integration/CLI compatibility together and apply the
 [Gloaming upgrade checks](implementation/03-gloaming-adoption.md) to its package updates. This policy controls automated proposals, not developer install commands.
 
-Dependabot can miss lock files for projects that consume a changed package through a
-`ProjectReference`. When a NuGet proposal fails locked restore with `NU1004`, refresh the
-entire solution and verify the result before building. Review and include the changed lock
-files with the version bump. See [Dependabot issue #13950](https://github.com/dependabot/dependabot-core/issues/13950).
-
-```bash
-dotnet restore Umbrine.slnx --force-evaluate --disable-parallel -p:RestoreLockedMode=false
-dotnet restore Umbrine.slnx --locked-mode --disable-parallel
-```
-
 Release Please and automatic application version bumps remain deferred. Before enabling them,
 choose the shared application version/release convention and bot authentication that allows
 release PRs to trigger normal required CI checks.
+
+### NuGet lock maintenance
+
+Dependabot can miss downstream `ProjectReference` lock files; see
+[issue #13950](https://github.com/dependabot/dependabot-core/issues/13950). The
+`Repair Dependabot NuGet locks` workflow refreshes the complete solution on same-repository
+Dependabot NuGet proposals when locked restore reports `NU1004`. It verifies locked restore
+again before publishing. Network failures, unavailable packages and unsatisfiable version
+constraints remain errors; the workflow does not choose replacement package versions.
+
+Restore runs in a separate job with read-only contents permission, no secrets, persisted
+credentials or shared cache. The write job executes only trusted base-branch code. It accepts
+JSON changes to known tracked `packages.lock.json` paths, checks the PR author/repository and
+original head, and updates only its Dependabot branch without force. Concurrent PR updates
+leave the newer head intact. A failed CI dispatch can be retried without another repair commit.
+
+The writer dispatches CI's `ci` mode on the repaired branch, preserving the ordinary automatic
+frontend/Debug smoke policy and strict locked restore. Explicit Release/browser modes retain
+their separate opt-in policy. This avoids depending on approval-gated CI events from
+`GITHUB_TOKEN` pushes. The automation becomes active after its trusted workflow and helper
+are merged into `main`; it requires no additional bot credentials. Repository Actions policy
+must permit the workflow's scoped contents/actions write permissions.
+
+For local dependency updates, use the same native restore implementation:
+
+```bash
+pnpm deps:nuget:refresh
+pnpm deps:nuget:check
+```
+
+Review the complete solution's lock changes with the package pins. Refresh leaves the index
+unchanged. CI and ordinary builds continue to enforce locked dependencies; refresh is an
+explicit maintenance operation. The Evaluation, Quality and Reporting package pins share
+`AIEvaluationVersion` so a family update cannot leave the base package pinned to an older
+release. Regression coverage includes a real offline NuGet/CPM fixture with a stale downstream
+consumer lock, repeatable refresh, publication races and rejection of unrelated artifact paths.
 
 ## Backend performance baseline
 

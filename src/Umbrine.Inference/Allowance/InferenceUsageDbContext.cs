@@ -101,7 +101,9 @@ public static class InferenceDatabaseSetup
             GRANT USAGE ON SCHEMA inference TO umbrine_customer;
             GRANT SELECT, INSERT, UPDATE ON inference.usage TO umbrine_customer;
             GRANT SELECT ON inference.limits TO umbrine_customer;
-            GRANT SELECT, INSERT ON inference.runs, inference.history, inference.organization_settings TO umbrine_customer;
+            GRANT SELECT, INSERT ON inference.runs, inference.organization_settings TO umbrine_customer;
+            REVOKE SELECT ON inference.history FROM umbrine_customer;
+            GRANT INSERT ON inference.history TO umbrine_customer;
             GRANT UPDATE ("IsEnabled", "Version") ON inference.organization_settings TO umbrine_customer;
             GRANT UPDATE ("FinishedAt", "Status", "ReportedTokens") ON inference.runs TO umbrine_customer;
             """,
