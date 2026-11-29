@@ -1,6 +1,6 @@
 # Opening responsibilities and preparation review
 
-Implemented 3 November 2026 after the [interviewer registry/pool](03-interviewer-pools-implementation.md).
+Opening responsibilities complement the [interviewer registry/pool](03-interviewer-pools-implementation.md).
 The [business rules](02-assessment.md#opening-preparation-review) own the advisory lifecycle and
 responsibility boundaries. Founder manual acceptance is pending.
 

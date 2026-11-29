@@ -1,6 +1,6 @@
 # Organization-defined business roles
 
-Delivered 28 October 2026. The [platform behavior](../../platform/02-organizations-and-access.md#organization-defined-business-roles)
+The [platform behavior](../../platform/02-organizations-and-access.md#organization-defined-business-roles)
 owns role meaning and effective-permission rules; [Personnel](../../personnel/03-people-implementation.md#responsible-hr-assignments)
 owns employee-specific HR responsibility.
 

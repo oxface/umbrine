@@ -1,6 +1,6 @@
 # Browser verification and local review
 
-Implemented 29 October 2026. Prepared disposable E2E accounts are the default for agent browser
+Prepared disposable E2E accounts are the default for agent browser
 verification. Local review is requested separately: the founder signs in directly in the shared
 browser. The [browser skill](../../../.agents/skills/umbrine-browser/SKILL.md) owns agent operating
 instructions; this guide owns setup and implementation details.

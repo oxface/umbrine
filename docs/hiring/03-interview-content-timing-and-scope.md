@@ -18,10 +18,8 @@ criterion proficiency or deterministic suitability rules. Missing context means 
 Profile-wide technology/specialism notes remain available; criterion-specific context appears
 beside the qualification in the registry, Opening pool and audit snapshots. Search includes it.
 
-The short-lived organization technology catalogue, its HTTP endpoints/picker and ID-based
-matching policy have been removed. The already-applied migration is retained; a subsequent
-migration removes the unused catalogue and batch key column and adds nullable batch context.
-There is no alias administration, inferred framework equivalence or Growth/Projects integration.
+Technology context is descriptive text, without an organization technology catalogue, ID-based
+matching, alias administration, inferred framework equivalence or Growth/Projects integration.
 Future modules may contribute experience/proficiency evidence without conflating those claims
 with Hiring assessment qualification.
 
@@ -29,9 +27,9 @@ with Hiring assessment qualification.
 
 Content text, qualifications and personal exclusions now use [relational storage](03-relational-business-state.md).
 Duration and technology context remain nullable columns. Versioned conversation and batch proposals
-retain typed JSON documents. The earlier required `technologyKeys` collection/materialization issue
-is historical; no legacy shape reader or backfill is added. Current database regressions verify null
-optional metadata, round trips and unchanged qualification fingerprints.
+retain typed JSON documents. Database regressions verify null optional metadata, round trips
+and unchanged qualification fingerprints. The current model follows the
+[pre-v1 migration lifecycle](../architecture/03-coding-conventions.md#migration-lifecycle).
 
 Descriptive context changes do not change the asserted rubric qualification. Saving context or
 unrelated notes therefore retains an unchanged historical fingerprint and does not accidentally
@@ -54,10 +52,7 @@ transcript persistence; no additional orchestration is introduced.
 
 ## Scope-sensitive timing
 
-The reported repeated twelve-minute estimates were not a server/UI default. The shared agent
-prompt asked for realistic time without explaining how question scope affects it; existing
-evals checked extreme implausibility and estimate preservation, but not brief versus deep items.
-Both single-item and batch drafting now infer each estimate from reading, the ordinary answer or
+Both single-item and batch drafting infer each estimate from reading, the ordinary answer or
 discussion, and likely follow-ups. Exercises include implementation/testing work. Optional probe
 banks, all rubric levels and the entire section budget must not inflate an individual estimate.
 Rough prompt anchors range from 1–3 minutes for a brief distinction/example to 10–20 for substantial

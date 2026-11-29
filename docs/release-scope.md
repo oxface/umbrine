@@ -101,11 +101,11 @@ The assistance below is required for the first deployed release, under the share
 
 ## Completion review and scope changes
 
-A bounded business-path review completed on 18 October 2026 covered every journey included at that time and the eight selected AI workflows. It checked documented starts, responsible actors, successful outcomes and ordinary exception/return/cancellation paths, using shared drafting/refinement and manual fallback where applicable. Fresh-context checks found no material contradiction or missing core business outcome in that baseline.
-
 The [Hiring scope](hiring/02-v1-scope.md) now records the completed interviewer slice and deferred recruitment-management work. The [foundation](#foundation-for-the-first-useful-workflows) and [Growth scope](growth/02-first-use-scope.md#v1-feature-boundary) retain their own business requirements.
 
-A fresh-context review of the remaining required administration and additional workflows found no further core feature-selection decision after the explicit deferral of exceptional reporting-month reopening. The existing tables and owning rules retain their inclusion and boundaries. The v1 selection pass is complete; focused business design, exhaustive exception criteria and implementation validation remain outstanding.
+The selected administration and additional workflows remain required under the tables and owning
+rules above. Exceptional reporting-month reopening is explicitly deferred. Focused business
+design, exhaustive exception criteria and implementation validation remain outstanding.
 
 ### Business acceptance map
 
@@ -130,7 +130,7 @@ The linked cases specify expected business outcomes for human, agent and automat
 
 The [Organization administration walkthrough](organization/02-behavior.md#business-completion-walkthrough) connects the shared administration journeys. [Growth's shared example context](growth/02-first-use-scope.md#business-acceptance-examples) connects development, review and probation.
 
-This review establishes documented business-path coverage. Focused rules and exception policies, detailed permissions, concrete AI source selection, exhaustive acceptance checks and implementation validation remain open in their owning documents through the [coverage map](coverage.md).
+These cases describe expected business-path outcomes. Focused rules and exception policies, detailed permissions, concrete AI source selection, exhaustive acceptance checks and implementation validation remain open in their owning documents through the [coverage map](coverage.md).
 
 The selected workflows above remain required. Hiring plan/brief outputs and their [v1 context boundary](hiring/02-v1-scope.md#delivered-interviewer-loop) are selected; detailed source handling and further content choices remain under definition. Further AI use cases require their own scope decisions; discussing a product direction does not itself add a release requirement.
 

@@ -157,7 +157,9 @@ An employee's ordinary project list shows only projects they are assigned to. Ti
 
 Project responsibilities may imply permissions within their scope. Someone can lead Project A and be a developer on Project B, with applicable grants combined for each resource. The authoritative representation of role membership and permission derivation is part of the pending authorization research.
 
-The [authorization research](../architecture/03-structure-and-stack.md) must resolve authoritative relationship storage and permission derivation; the application's folder does not settle those module interfaces.
+The [authorization strategy](../architecture/03-identity-and-isolation.md#resource-authorization-and-queries)
+owns shared admission and permitted-query rules. Authoritative project relationship storage and
+permission derivation remain focused design; the application's folder does not settle those module interfaces.
 
 ## Later project processes
 

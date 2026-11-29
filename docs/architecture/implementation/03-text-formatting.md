@@ -1,7 +1,7 @@
 # Shared text formatting and Markdown
 
-Implementation increment, 5 November 2026, under the
-[formatting behavior](../../platform/02-ai-assistance.md#formatting-existing-text).
+The [formatting behavior](../../platform/02-ai-assistance.md#formatting-existing-text) owns
+the source-preservation and human-review rules for this shared field action.
 
 ## Agent and ownership
 

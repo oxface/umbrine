@@ -408,20 +408,22 @@ case-specific specialist caps bound live evaluation cost; production criterion d
 subject to its organization allowance and the 100-item scope limit. Every transport call, including
 specialist calls, uses Gloaming's shared physical-call counter. The
 [Hiring implementation](../../hiring/03-authoring-composition.md#native-execution-and-recovery)
-records earlier native reports and verification limits; the [shared composition](../../hiring/03-authoring-composition.md#evaluation-and-verification)
-records the current executor refactor. Offline fixtures exercise the production graph with distinct
+owns native execution/recovery constraints; the [shared composition](../../hiring/03-authoring-composition.md#evaluation-and-verification)
+owns the evaluation contracts. Offline fixtures exercise the production graph with distinct
 planner and specialist responses; calibration evaluates retained outputs.
 
 Interview content exposes `repository:evals-*:interview-content` and `repository:evals-*:interview-content-batches`
 for the same four profiles. Single-item regression runs seven cases with a fourteen-call cap;
 batch regression runs eight with a sixteen-call cap. Generation uses
 the configured production Terra model and a separate Sol judge. The [library implementation](../../hiring/03-interview-content-library-implementation.md#bulk-drafting-and-native-composition)
-records semantic duplicate/exclusion controls. The [timing/scope increment](../../hiring/03-interview-content-timing-and-scope.md#scope-sensitive-timing) adds metadata guards, focused `interview-content-timing` and `interview-content-batches-timing` configurations, current native report locations and the latest bounded run.
+records semantic duplicate/exclusion controls. The [timing/scope implementation](../../hiring/03-interview-content-timing-and-scope.md#scope-sensitive-timing)
+owns metadata guards and focused `interview-content-timing` and `interview-content-batches-timing`
+configurations. Individual run results stay in the evaluation artifacts described above.
 
 `repository:evals-{offline,smoke,regression,calibrate}:blueprints` selects `hiring-opening-blueprint`.
 The four-case regression cap is eight provider calls; four fixed judge controls use four calls.
 The [blueprint implementation](../../hiring/03-opening-interview-blueprint-implementation.md#native-authoring-and-review)
-records native report evidence, protected-section/budget checks and the synthetic-data boundary.
+owns protected-section/budget checks and the synthetic-data boundary.
 
 `repository:evals-{offline,smoke,regression,calibrate}:candidate-briefs` selects `hiring-candidate-brief`.
 Four synthetic regression cases use the production Terra generator and a Sol task judge, with an

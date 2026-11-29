@@ -332,9 +332,9 @@ Use UTC instants for audit timestamps, submissions and approvals. Keep date-only
 
 The organization working calendar defines working week and manually maintained holidays. Personal availability derives from that calendar and module-owned absence data. Exact types/library choice, scheduling, zone changes and daylight-saving edge cases await focused design; narrower regional/personal/process/project overrides are deferred.
 
-**Web findings, reviewed 15 October 2026:** Microsoft distinguishes instants represented by DateTimeOffset from DateOnly business dates, which remain the same date rather than shifting with a time-zone conversion. A numeric UTC offset also does not identify a named zone or capture its daylight-saving rules. These support the proposed distinction without selecting an additional date/time library. [Microsoft: choosing date/time types](https://learn.microsoft.com/en-us/dotnet/standard/datetime/choosing-between-datetime)
+Microsoft distinguishes instants represented by DateTimeOffset from DateOnly business dates, which remain the same date rather than shifting with a time-zone conversion. A numeric UTC offset also does not identify a named zone or capture its daylight-saving rules. These support the proposed distinction without selecting an additional date/time library. [Microsoft: choosing date/time types](https://learn.microsoft.com/en-us/dotnet/standard/datetime/choosing-between-datetime)
 
-**Web findings on calendar integration, reviewed 15 October 2026:** Microsoft Graph exposes Outlook calendar operations over cloud mailbox data in Exchange Online, including event operations and free/busy scenarios. Microsoft identity-platform permissions and consent separately authorize resource access through delegated or app-only scenarios. Umbrine inference from these contracts: signing in through customer federation does not by itself grant customer calendar access; an Outlook integration needs its own permission/admission design. This is reference context, not an integration implementation commitment. [Microsoft: Outlook calendar API](https://learn.microsoft.com/en-us/graph/outlook-calendar-concept-overview), [Microsoft: permissions and consent](https://learn.microsoft.com/en-us/entra/identity-platform/permissions-consent-overview)
+Microsoft Graph exposes Outlook calendar operations over cloud mailbox data in Exchange Online, including event operations and free/busy scenarios. Microsoft identity-platform permissions and consent separately authorize resource access through delegated or app-only scenarios. Umbrine inference from these contracts: signing in through customer federation does not by itself grant customer calendar access; an Outlook integration needs its own permission/admission design. This is reference context, not an integration implementation commitment. [Microsoft: Outlook calendar API](https://learn.microsoft.com/en-us/graph/outlook-calendar-concept-overview), [Microsoft: permissions and consent](https://learn.microsoft.com/en-us/entra/identity-platform/permissions-consent-overview)
 
 ## Drafts and concurrency
 
@@ -347,7 +347,7 @@ publication action.
 
 Debounce timing, pending-save handling at navigation/submission, retries and initial draft creation remain implementation details. Persistence/revision behavior should be designed per application rather than assuming every autosave publishes a definition revision. Preserve input on concurrent-edit conflicts; live collaborative editing is deferred. Shared UI should support keyboard navigation, clear labels, visible focus and understandable validation.
 
-The external findings above were recorded on 15 October 2026 and were not freshly verified during cleanup. [Employee Handbook rendering](../employee/03-handbook-rendering.md) owns its content-specific implementation constraints.
+[Employee Handbook rendering](../employee/03-handbook-rendering.md) owns its content-specific implementation constraints.
 
 ## Shared people picker
 

@@ -6,7 +6,7 @@ Azure Container Apps is the initial deployment target, with Aspire's AppHost/pub
 
 Short planned maintenance interruptions are acceptable initially. Global customer use prevents assuming a universal overnight window. Blue-green deployment is a candidate to reduce interruptions; module/capability maintenance can still be scoped where dependencies allow, even though code deployment is shared. Migration compatibility and competing worker versions require their own operational design. No zero-downtime guarantee is selected.
 
-**Web findings, reviewed 15 October 2026:** ACA supports blue-green deployment through revisions, traffic weights and labels. Microsoft's multitenant data guidance recommends backward-compatible application/schema evolution and sequencing destructive changes across releases. Traffic switching alone does not establish safe shared-database or background-worker behavior. [Microsoft: ACA blue-green deployment](https://learn.microsoft.com/en-us/azure/container-apps/blue-green-deployment), [Microsoft: multitenant storage/data](https://learn.microsoft.com/en-us/azure/architecture/guide/multitenant/approaches/storage-data)
+ACA supports blue-green deployment through revisions, traffic weights and labels. Microsoft's multitenant data guidance recommends backward-compatible application/schema evolution and sequencing destructive changes across releases. Traffic switching alone does not establish safe shared-database or background-worker behavior. [Microsoft: ACA blue-green deployment](https://learn.microsoft.com/en-us/azure/container-apps/blue-green-deployment), [Microsoft: multitenant storage/data](https://learn.microsoft.com/en-us/azure/architecture/guide/multitenant/approaches/storage-data)
 
 [Platform service expectations](../platform/02-shared-conventions.md#service-expectations) require recoverable business data/attachments and manual work during inference/email interruptions. Detailed recovery targets, maintenance scheduling and production procedures remain open. Deployment is not an Operator capability.
 
@@ -38,7 +38,7 @@ An attempt whose SMTP acceptance precedes a lost database acknowledgement may be
 the same message ID. Messages omit review findings and link to the portal that owns the work.
 
 Personnel stores read and delivery receipts for planned leave, probation and checklist assignments in its own schema.
-The shared receipt table preserves existing leave read and email state during upgrade. Pending requests are derived
+The shared receipt table retains each notification's read and email state. Pending requests are derived
 from current eligible assignments. Every coverage replacement advances the coverage assignment,
 while approval notices stay tied to the request. Decision notices use the recorded outcome
 version, so enabling the slice does not email historical outcomes. Cancellation clears the
@@ -65,7 +65,7 @@ if an attempt needs retrying. Check for deferred-source warnings if messages nev
 Logs omit recipient addresses and business contents. Local verification can also use the Mailpit
 inbox, where the message link can be exercised with the intended recipient's account.
 
-**Web findings, reviewed 15 October 2026:**
+The sender-domain constraints follow the provider contracts:
 
 - Azure Communication Services documents customer-domain verification and DNS-based SPF/DKIM sender authentication. This demonstrates an option for authorized customer-domain sending through a provider, without requiring the customer's own SMTP server. It is reference evidence, not a provider selection. [Microsoft: custom verified email domains](https://learn.microsoft.com/en-us/azure/communication-services/quickstarts/email/add-custom-verified-domains)
 - Exchange Online's inside/outside-organization classification considers authentication and sender identity/domain conditions. Merely choosing a From address in the customer's domain does not establish internal-message status. [Microsoft: mail flow conditions and exceptions](https://learn.microsoft.com/en-us/exchange/security-and-compliance/mail-flow-rules/conditions-and-exceptions)
@@ -76,7 +76,7 @@ These findings explain the choice of a clear Umbrine sender; they do not establi
 
 Retained data initially stays read-only in existing storage; [wind-down behavior](../platform/02-organizations-and-access.md#capability-wind-down-and-retention) controls customer access. Physical offloading, cold storage, archive packages and paid recovery are deferred. Ordinary CSV exports do not establish a restorable archive, and logical record archival is a separate domain operation.
 
-**Web finding, reviewed 15 October 2026:** Azure Blob Archive is an offline tier requiring rehydration before ordinary access, with recovery latency on the order of hours. This supports the proposed delayed-recovery model but does not select an Umbrine storage or restore design. [Microsoft: Blob access tiers](https://learn.microsoft.com/en-us/azure/storage/blobs/access-tiers-overview/)
+Azure Blob Archive is an offline tier requiring rehydration before ordinary access, with recovery latency on the order of hours. This supports the proposed delayed-recovery model but does not select an Umbrine storage or restore design. [Microsoft: Blob access tiers](https://learn.microsoft.com/en-us/azure/storage/blobs/access-tiers-overview/)
 
 ## Production verification boundary
 
