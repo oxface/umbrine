@@ -163,6 +163,112 @@ public sealed class OpeningBlueprintTests(FoundationFixture fixture)
         );
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Unit_ManualBlueprintEditDuringGeneration_CompletesBeforeInferenceAndPreventsStaleAdoption(
+        bool blueprint
+    )
+    {
+        var data = await PrepareAsync();
+        await using var scope = fixture.Services(data.Owner, data.Organization);
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        fixture.InferenceClients.BeforeResponse = async token =>
+        {
+            entered.TrySetResult();
+            await release.Task.WaitAsync(token);
+        };
+        async Task<(Guid Id, long Version, bool IsStale)> GenerateAsync()
+        {
+            if (blueprint)
+            {
+                var result = await scope
+                    .GetRequiredService<IOpeningBlueprintConversations>()
+                    .GenerateProposalAsync(data.Opening.Slug, new(0, "Draft the plan."), Token);
+                return (result.Id, result.Version, result.IsStale);
+            }
+
+            var opening = await scope
+                .GetRequiredService<IOpeningConversations>()
+                .GenerateProposalAsync(
+                    data.Opening.Slug,
+                    new(data.Opening.Version, data.Opening.SourceVersion, "Clarify the Opening."),
+                    Token
+                );
+            return (opening.Id, opening.Version, opening.IsStale);
+        }
+
+        var generating = GenerateAsync();
+        try
+        {
+            await entered.Task.WaitAsync(TimeSpan.FromSeconds(10), Token);
+            await using var human = fixture.Services(data.Owner, data.Organization);
+            var service = human.GetRequiredService<IOpeningBlueprintService>();
+            var draft = await service.GetAsync(data.Opening.Slug, Token);
+            using var editing = CancellationTokenSource.CreateLinkedTokenSource(Token);
+            editing.CancelAfter(TimeSpan.FromSeconds(10));
+            var saved = await service.SaveAsync(
+                data.Opening.Slug,
+                new(new("Human plan", "", null, []), "Human context", 0, draft.SourceVersion),
+                editing.Token
+            );
+            var changedOpening = data.Opening;
+            if (!blueprint)
+                changedOpening = await human
+                    .GetRequiredService<IOpeningsService>()
+                    .SaveDraftAsync(
+                        data.Opening.Slug,
+                        new(
+                            data.Opening.Draft with
+                            {
+                                Description = "Human Opening edit",
+                            },
+                            data.Opening.Version,
+                            data.Opening.SourceVersion
+                        ),
+                        editing.Token
+                    );
+            Assert.False(generating.IsCompleted);
+            release.TrySetResult();
+            var proposal = await generating;
+            Assert.True(proposal.IsStale);
+            await using var adoption = fixture.Services(data.Owner, data.Organization);
+            if (blueprint)
+                await Assert.ThrowsAsync<HiringConflictException>(() =>
+                    adoption
+                        .GetRequiredService<IOpeningBlueprintConversations>()
+                        .ApplyProposalAsync(
+                            data.Opening.Slug,
+                            proposal.Id,
+                            new(saved.Version, proposal.Version),
+                            Token
+                        )
+                );
+            else
+                await Assert.ThrowsAsync<HiringConflictException>(() =>
+                    adoption
+                        .GetRequiredService<IOpeningConversations>()
+                        .ApplyProposalAsync(
+                            data.Opening.Slug,
+                            proposal.Id,
+                            new(changedOpening.Version, proposal.Version),
+                            Token
+                        )
+                );
+            Assert.Equal(
+                "Human plan",
+                (await service.GetAsync(data.Opening.Slug, Token)).Content.Name
+            );
+        }
+        finally
+        {
+            release.TrySetResult();
+            fixture.InferenceClients.BeforeResponse = null;
+            await generating;
+        }
+    }
+
     [Fact]
     public async Task BlueprintConversation_ChangedOpeningOrManualDraft_RefusesStaleAdoption()
     {

@@ -1,4 +1,6 @@
 using System.Text.Json;
+using Gloaming.Agents.EntityFrameworkCore;
+using Gloaming.Agents.Workflows.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
@@ -302,10 +304,29 @@ public sealed class InterviewReportCompletionTests(FoundationFixture fixture)
         );
     }
 
-    [Fact]
-    public async Task InterviewReportCompletion_InferenceFinishesAfterCompletion_DoesNotPersistProposal()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Unit_InferenceFinishesAfterReportCompletion_RetainsFailedTurnWithoutNewProposalOrNativeState(
+        bool refinement
+    )
     {
         var (data, slug, draft) = await PrepareAsync();
+        await using var inference = fixture.Services(data.Data.Owner, data.Data.Organization);
+        var conversations = inference.GetRequiredService<IInterviewReportConversations>();
+        var original = refinement
+            ? await conversations.GenerateProposalAsync(slug, new(draft.Version, ""), Token)
+            : null;
+        var db = inference.GetRequiredService<HiringDbContext>();
+        var snapshots = await db.Set<AgentHistorySnapshot>().CountAsync(Token);
+        var checkpoints = await db.Set<AgentCheckpoint>().CountAsync(Token);
+        var priorHead = original is null
+            ? null
+            : await db
+                .Database.SqlQuery<string>(
+                    $"""SELECT json_build_array("CheckpointId", "NativeSessionId", "RequestId")::text AS "Value" FROM hiring.interview_report_conversations WHERE "OrganizationId" = {data.Data.Organization} AND "Id" = {original.Id} AND "OwnerId" = {data.Data.Owner}"""
+                )
+                .SingleAsync(Token);
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         fixture.InferenceClients.BeforeResponse = async token =>
@@ -315,22 +336,61 @@ public sealed class InterviewReportCompletionTests(FoundationFixture fixture)
         };
         try
         {
-            await using var inference = fixture.Services(data.Data.Owner, data.Data.Organization);
-            var generation = inference
-                .GetRequiredService<IInterviewReportConversations>()
-                .GenerateProposalAsync(slug, new(draft.Version, ""), Token);
+            const string instruction = "Help draft my report before completion.";
+            var generation = original is null
+                ? conversations.GenerateProposalAsync(slug, new(draft.Version, instruction), Token)
+                : conversations.RefineProposalAsync(
+                    slug,
+                    original.Id,
+                    new(draft.Version, original.Version, instruction),
+                    Token
+                );
             await entered.Task.WaitAsync(TimeSpan.FromSeconds(20), Token);
             await using var completing = fixture.Services(data.Data.Owner, data.Data.Organization);
             var completed = await completing
                 .GetRequiredService<IInterviewReportCompletions>()
                 .CompleteAsync(slug, new(draft.Version, draft.SourceVersion), Token);
             release.TrySetResult();
-            await Assert.ThrowsAsync<HiringValidationException>(() => generation);
-            Assert.Null(
-                await completing
-                    .GetRequiredService<IInterviewReportConversations>()
-                    .GetLatestConversationAsync(slug, Token)
+            var error = await Assert.ThrowsAsync<HiringValidationException>(() => generation);
+            Assert.Equal("hiring.report.completed", error.Code);
+            var retained = await completing
+                .GetRequiredService<IInterviewReportConversations>()
+                .GetLatestConversationAsync(slug, Token);
+            Assert.NotNull(retained);
+            Assert.Single(
+                retained.Messages,
+                message => message.Role == "user" && message.Text == instruction
             );
+            Assert.Equal("failed", retained.Messages[^1].Text);
+            Assert.Equal(original is null ? "failed" : "review", retained.Status);
+            Assert.Equal(
+                JsonSerializer.Serialize(original?.Proposal),
+                JsonSerializer.Serialize(retained.Proposal)
+            );
+            Assert.Equal(
+                original is null ? 0 : 1,
+                retained.Messages.Count(message => message.Proposal is not null)
+            );
+            var persisted = completing.GetRequiredService<HiringDbContext>();
+            Assert.Equal(snapshots, await persisted.Set<AgentHistorySnapshot>().CountAsync(Token));
+            Assert.Equal(checkpoints, await persisted.Set<AgentCheckpoint>().CountAsync(Token));
+            var retainedHead = await persisted
+                .Database.SqlQuery<string>(
+                    $"""SELECT json_build_array("CheckpointId", "NativeSessionId", "RequestId")::text AS "Value" FROM hiring.interview_report_conversations WHERE "OrganizationId" = {data.Data.Organization} AND "Id" = {retained.Id} AND "OwnerId" = {data.Data.Owner}"""
+                )
+                .SingleAsync(Token);
+            if (priorHead is null)
+            {
+                using var head = JsonDocument.Parse(retainedHead);
+                Assert.All(
+                    head.RootElement.EnumerateArray(),
+                    value => Assert.Equal(JsonValueKind.Null, value.ValueKind)
+                );
+            }
+            else
+                Assert.Equal(priorHead, retainedHead);
+            if (original is not null)
+                Assert.Equal(original.Id, retained.Id);
             Assert.Equal(
                 JsonSerializer.Serialize(draft.Content),
                 JsonSerializer.Serialize(completed.Content)
