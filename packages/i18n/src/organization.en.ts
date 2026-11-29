@@ -247,6 +247,7 @@ export default {
   'roles.editorDescription':
     'Choose explicit permissions for this organization. Changes apply to all assigned members on their next protected operation.',
   'roles.name': 'Role name',
+  'roles.nameRequired': 'Enter a role name.',
   'roles.active': 'Role is active',
   'roles.permissions': 'Business permissions',
   'roles.searchPermissions': 'Search permissions…',

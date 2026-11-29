@@ -1,5 +1,6 @@
 import { SaveIcon } from 'lucide-react';
 import { useState } from 'react';
+import { useForm, useSelector } from '@tanstack/react-form';
 import { useMutation } from '@tanstack/react-query';
 import {
   useUnsavedChanges,
@@ -9,6 +10,7 @@ import { useLocale, useTranslation } from '@umbrine/i18n';
 import { permissionLabel } from '@umbrine/api-client';
 import { Button } from '@umbrine/ui/components/button';
 import { Input } from '@umbrine/ui/components/input';
+import { FormTextField } from '@umbrine/ui/components/form-text-field';
 import { Checkbox } from '@umbrine/ui/components/checkbox';
 import {
   Sheet,
@@ -21,6 +23,14 @@ import {
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
 import { api, type Role, type GrantAdministration } from '../api';
 import { BusinessPermissionGroups } from './BusinessPermissionGroups';
+
+function formValues(role: Role | null) {
+  return {
+    name: role?.name ?? '',
+    permissions: [...(role?.permissions ?? [])].sort(),
+    isActive: role?.isActive ?? true,
+  };
+}
 
 export function BusinessRoleEditor({
   organizationSlug,
@@ -37,26 +47,36 @@ export function BusinessRoleEditor({
 }) {
   const { t } = useTranslation('organization');
   const locale = useLocale();
-  const [name, setName] = useState(role?.name ?? '');
-  const [permissions, setPermissions] = useState(role?.permissions ?? []);
-  const [isActive, setIsActive] = useState(role?.isActive ?? true);
   const [search, setSearch] = useState('');
-  const dirty =
-    name !== (role?.name ?? '') ||
-    isActive !== (role?.isActive ?? true) ||
-    [...permissions].sort().join('\n') !== [...(role?.permissions ?? [])].sort().join('\n');
+  const form = useForm({
+    defaultValues: formValues(role),
+    onSubmit: async ({ value }) => {
+      try {
+        await save.mutateAsync(value);
+      } catch {
+        // Preserve the role's fields and permission selection beside the refusal.
+      }
+    },
+  });
+  const dirty = useSelector(form.store, (state) => !state.isDefaultValue);
+  const name = useSelector(form.store, (state) => state.values.name);
   const save = useMutation({
     meta: { errorDisplay: 'inline' },
-    mutationFn: () =>
+    mutationFn: (value: ReturnType<typeof formValues>) =>
       role
         ? api.updateRole(organizationSlug, role.slug, {
-            name,
-            permissions,
-            isActive,
+            ...value,
+            name: value.name.trim(),
             expectedVersion: role.version,
           })
-        : api.createRole(organizationSlug, { name, permissions }),
-    onSuccess: onSaved,
+        : api.createRole(organizationSlug, {
+            name: value.name.trim(),
+            permissions: value.permissions,
+          }),
+    onSuccess: async (result) => {
+      form.reset(formValues(result));
+      await onSaved(result);
+    },
   });
   useUnsavedChanges(dirty || save.isPending);
   const { confirm } = useUnsavedChangesController();
@@ -81,29 +101,40 @@ export function BusinessRoleEditor({
             className="flex min-h-0 flex-1 flex-col"
             onSubmit={(event) => {
               event.preventDefault();
-              save.mutate();
+              if (!save.isPending && dirty) void form.handleSubmit();
             }}
           >
             <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-4 pb-4">
-              <div className="space-y-2">
-                <label htmlFor="role-name">{t(($) => $['roles.name'])}</label>
-                <Input
-                  id="role-name"
-                  maxLength={100}
-                  value={name}
-                  disabled={save.isPending}
-                  onChange={(e) => setName(e.currentTarget.value)}
-                />
-              </div>
-              {role && (
-                <label className="flex items-center gap-2.5">
-                  <Checkbox
-                    checked={isActive}
+              <form.Field
+                name="name"
+                validators={{
+                  onSubmit: ({ value }) =>
+                    value.trim() ? undefined : t(($) => $['roles.nameRequired']),
+                }}
+              >
+                {(field) => (
+                  <FormTextField
+                    field={field}
+                    label={t(($) => $['roles.name'])}
+                    maxLength={100}
                     disabled={save.isPending}
-                    onCheckedChange={setIsActive}
                   />
-                  {t(($) => $['roles.active'])}
-                </label>
+                )}
+              </form.Field>
+              {role && (
+                <form.Field name="isActive">
+                  {(field) => (
+                    <label className="flex items-center gap-2.5">
+                      <Checkbox
+                        checked={field.state.value}
+                        disabled={save.isPending}
+                        onCheckedChange={field.handleChange}
+                        onBlur={field.handleBlur}
+                      />
+                      {t(($) => $['roles.active'])}
+                    </label>
+                  )}
+                </form.Field>
               )}
               <div className="space-y-3">
                 <label htmlFor="role-permissions-search">{t(($) => $['roles.permissions'])}</label>
@@ -113,30 +144,36 @@ export function BusinessRoleEditor({
                   value={search}
                   onChange={(e) => setSearch(e.currentTarget.value)}
                 />
-                <BusinessPermissionGroups
-                  permissions={definitions}
-                  search={search}
-                  disabled={save.isPending}
-                >
-                  {(item) => (
-                    <label key={item.key} className="flex items-start gap-2.5">
-                      <Checkbox
-                        className="mt-0.5"
-                        checked={permissions.includes(item.key)}
-                        onCheckedChange={(checked) =>
-                          setPermissions((current) =>
-                            checked
-                              ? [...current, item.key]
-                              : current.filter((x) => x !== item.key),
-                          )
-                        }
-                      />
-                      <span className="min-w-0 wrap-break-word">
-                        {permissionLabel(item.key, locale)}
-                      </span>
-                    </label>
+                <form.Field name="permissions">
+                  {(field) => (
+                    <BusinessPermissionGroups
+                      permissions={definitions}
+                      search={search}
+                      disabled={save.isPending}
+                    >
+                      {(item) => (
+                        <label key={item.key} className="flex items-start gap-2.5">
+                          <Checkbox
+                            className="mt-0.5"
+                            checked={field.state.value.includes(item.key)}
+                            disabled={save.isPending}
+                            onCheckedChange={(checked) =>
+                              field.handleChange((current) =>
+                                checked
+                                  ? [...current, item.key].sort()
+                                  : current.filter((key) => key !== item.key),
+                              )
+                            }
+                            onBlur={field.handleBlur}
+                          />
+                          <span className="min-w-0 wrap-break-word">
+                            {permissionLabel(item.key, locale)}
+                          </span>
+                        </label>
+                      )}
+                    </BusinessPermissionGroups>
                   )}
-                </BusinessPermissionGroups>
+                </form.Field>
               </div>
               <ErrorMessage error={save.error} />
             </div>
