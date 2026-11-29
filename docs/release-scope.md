@@ -1,9 +1,10 @@
 # Functional release scope
 
 The owning slices define behavior; [delivery status](coverage.md) distinguishes implementation,
-acceptance and future scope. Hiring is complete for the current external-ATS interviewer loop and
-open for real-world acceptance. Its broader recruitment-management direction is deferred. This
-does not declare the rest of Umbrine or production deployment complete.
+acceptance and future scope. Hiring implements the standalone interviewer loop and the
+[first internal workflow slice](hiring/02-recruiting-workflow-proposal.md) through reviewed
+Personnel handoff. Both remain open for real-world acceptance. Broader recruitment management
+and production deployment retain their separate scope and verification requirements.
 
 Operator organization availability and persisted inference policy are production prerequisites.
 The workforce portal supplies separate staff identity and audited allowance administration; cloud
@@ -18,17 +19,19 @@ directory, deployment/recovery and remaining operator workflows need their own v
 
 ## V1 priorities and scope definition
 
-On 20 October 2026, the founder prioritized workflows they already use or can exercise with their own data. This supersedes Hiring's earlier first-release deferral and Growth's earlier position as the first overall design focus.
+Prioritize essential organization and people setup, followed by Hiring and Growth. The table
+records release direction; the [delivery map](coverage.md) owns current implementation status.
 
 | Priority | Area | Required direction | Remaining focused design |
 | --- | --- | --- | --- |
 | 1 | Platform, Organization and basic Personnel | Provide the [supporting foundation](#foundation-for-the-first-useful-workflows), including self-registration and organization creation. | Detailed admission/account-linking, permissions and workflow setup. |
-| 2 | Company-side Hiring | [Delivered interviewer loop](hiring/02-v1-scope.md) through publication and manual external handoff. | Real-world acceptance; internal pipelines, approver workflow, Personnel handoff and dedicated imports are deferred. |
+| 2 | Company-side Hiring | [Interviewer loop](hiring/02-v1-scope.md) through publication and manual external handoff, plus the [first workflow slice](hiring/02-recruiting-workflow-proposal.md) through reviewed Personnel handoff. | Real-world acceptance; broader recruitment management and dedicated historical imports remain deferred. |
 | 3 | Growth and Employee Portal | Provide the agreed [development/review/probation scope and supporting setup](growth/02-first-use-scope.md#v1-feature-boundary), with AI assistance from the outset. | Detailed configuration, eligibility/permissions, source/change handling and acceptance criteria. |
 
 Each initial foundation is scoped to the support needed by the next workflow. The agreed administration, Time Reporting, Handbook, import and Operator coverage below is also required for the first deployed release. Detailed behavior and sequencing remain focused design.
 
-The founder intends to use Growth personally and with mentees, including Performance review and probation. Keep delivery scoped around those useful loops rather than treating historical target dates as a current timetable.
+Keep Growth delivery scoped around useful development, performance-review and probation journeys.
+Historical target dates do not establish a current timetable.
 
 The linked scope pages distinguish required v1 behavior, retained deferrals and remaining focused design. Product behavior remains in the owning slice.
 
@@ -50,7 +53,7 @@ These are required first-release journeys. The linked scope and behavior documen
 
 | Journey | Complete business outcome |
 | --- | --- |
-| [Company-side Hiring](hiring/02-v1-scope.md) | Prepare Opening/checklist and candidate context, use AI for interview preparation, capture notes/evidence and draft individual assessments/recommendations. Support shared interview sessions with private preparation and explicit publication of each interviewer’s report, copyable into an external recruitment system. Internal candidate pipelines/approver decisions and Personnel handoff remain deferred. |
+| [Company-side Hiring](hiring/02-v1-scope.md) | Prepare Opening/checklist and candidate context, use AI for interview preparation, capture notes/evidence and draft individual assessments/recommendations. Support shared interview sessions with private preparation and explicit publication of each interviewer’s report, copyable into an external recruitment system. The [first internal workflow](hiring/02-recruiting-workflow-proposal.md) adds stage progression, approver decisions and reviewed Personnel handoff; business acceptance remains open. |
 | [Employee–mentor development](growth/02-first-use-scope.md#employee-and-mentor-development-journey) | Agree objective work and evidence, submit and revise completion claims, and retain the approver's acceptance or return and assessed findings. |
 | [Performance review](growth/02-reviews.md) | Run HR preparation/initiation, assessment stages, consolidation and business approval/closure, releasing feedback and applying explicit skill-level confirmations in Personnel. |
 | [Probation](personnel/02-probation.md) | Track the probation case and supporting Growth work, then record an authorized Personnel outcome, extension or cancellation. |

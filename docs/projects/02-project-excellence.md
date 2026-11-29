@@ -92,11 +92,14 @@ For example, the project team can read a permitted deployment-improvement action
 | Handle change | Authorized cancellation, amendment or withdrawal records its reason and history without rewriting closed findings or claiming uncompleted work was completed. |
 | Review again | Reuse permitted material as a starting point, explicitly update/reconfirm current answers and link existing open actions without duplicating them. |
 
-The foundational business walkthrough and a fresh-context consistency check were completed on 18 October 2026. Readership and source permissions apply throughout. Detailed acceptance criteria and implementation validation remain outstanding.
+Readership and source permissions apply throughout. Detailed acceptance criteria and implementation
+validation remain outstanding.
 
 ## Evidence and boundaries
 
-[Dated primary-source research](02-project-excellence.md) records examples and variations. It informs the discussion without selecting Umbrine's participants, cadence, scoring or review definitions. The [later-project-process policy](02-behavior.md#later-project-processes) remains the basis for considering focused configuration and any later customizable mechanism.
+The external references below supply examples, without selecting Umbrine's participants, cadence,
+scoring or review definitions. The [later-project-process policy](02-behavior.md#later-project-processes)
+governs focused configuration and any later customizable mechanism.
 
 ## Open questions
 

@@ -29,8 +29,7 @@ Users can leave an unfinished drafting conversation and resume it on a later vis
 ## Saved authoring context
 
 The first authoring flow accepts pasted notes into an editable **Context** field alongside the
-business draft. The founder preferred this direction on 29 October 2026 over making checklist
-file upload the starting journey. Users can write and edit that context manually or ask AI to
+business draft. Users can write and edit that context manually or ask AI to
 organize it for review and application. Preserve the original notes through edit history when
 adopting a cleaned-up version; formatting must not silently discard qualifications or invent
 requirements. A second always-visible copy of the same notes is not required.

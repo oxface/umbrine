@@ -8,7 +8,7 @@ Staffing covers both project needs recorded before anyone is selected and planne
 
 For example, Project X needs a senior developer for January–March. A manager records that need before selecting anyone, then later allocates people to cover it. Planning should show both the project demand and the people's commitments.
 
-The founder's architect working across several projects at a `0.1` allocation remains a [use case](02-behavior.md#team-and-individual-participation).
+Support [fractional participation across several projects](02-behavior.md#team-and-individual-participation), with responsibilities specific to each assignment.
 
 ### Describing a staffing need
 

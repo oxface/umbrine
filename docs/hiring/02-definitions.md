@@ -51,8 +51,8 @@ a published definition has stable dependencies. Linking an Opening to a draft ty
 remains allowed under the rule below; it is separate from publishing reusable definitions.
 
 An Opening links to a selected Opening type **revision**, rather than following an unqualified
-type or retaining only an untraceable copy. The founder confirmed on 28 October 2026 that the
-selected revision may still be a draft under editing. Publication is not a prerequisite for that
+type or retaining only an untraceable copy. The selected revision may still be a draft under
+editing. Publication is not a prerequisite for that
 connection. Keep Opening-specific targets, priorities and deliberate checklist amendments explicit.
 
 An Opening may explicitly select a different revision for an inherited criterion without changing
@@ -217,11 +217,9 @@ library aggregates do not yet expose this removal lifecycle.
 
 Source checklists may use different rubrics for overlapping assessment subjects or combine subjects that another checklist separates. Opening titles and equal numeric ratings do not establish equivalent per-criterion targets. Preserve the source meaning and require explicit review when matching criteria or rubric levels.
 
-Both attached PDFs were inspected again on 28 October 2026. Fullstack's Code Quality repeats the
-same None/Basic description; its Development & SDLC Tools combines two .NET subjects and includes
-a source-specific averaging instruction. Reconciliation should surface these differences for
-review. Source instructions are not automatically Umbrine assessment rules. The originals remain
-user attachments, not repository fixtures; the eval cases use adapted, synthetic examples.
+Reconciliation must surface duplicate level descriptions, combined subjects and source-specific
+averaging instructions for review. Source instructions are not automatically Umbrine assessment
+rules. Evaluation cases use synthetic examples rather than private source documents.
 
 ## Imports and assisted authoring
 
@@ -236,8 +234,8 @@ Distinguish structured data import from AI-assisted definition authoring. Interp
 Start with creating a criterion or selecting an existing one, pasting notes into saved
 [authoring context](../platform/02-ai-assistance.md#saved-authoring-context), and iteratively
 reconciling the rubric with that intent. Maintainers can edit the context and rubric manually
-through the same flow. This preference, confirmed on 29 October 2026, supersedes the preceding
-file-first recommendation. Company-specific PDF layouts must not prescribe the product journey.
+through the same flow. Optional file sources follow the same authoring journey; their layout
+does not prescribe product behavior.
 
 An Opening type can also have its own saved context for later definition and plan authoring.
 Optional file sources may be added when retaining originals or avoiding manual text extraction

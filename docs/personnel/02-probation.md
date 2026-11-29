@@ -23,7 +23,7 @@ permissions and one-active-case rule.
 Open **Probation** from the Personnel navigation. Employees see cases for their current linked
 person record. Assigned HR see the cases for which they hold a probation permission. The
 [implementation guide](03-probation-implementation.md) describes the permission and review handoff
-details. The founder and mentee walkthrough remains open for business acceptance.
+details. The employee and mentor walkthrough remains open for business acceptance.
 
 ## Reusable setup
 
@@ -97,13 +97,11 @@ This business acceptance example uses [Alex, Morgan and Casey](../growth/02-firs
 
 ## Evidence and open questions
 
-Research checked 16 October 2026 supports dated probation reviews and reuse of configurable performance-review templates. It does not establish exhaustive all-skills assessment at every seniority as a universal practice.
-
-The walkthrough still needs the founder's actual preset, published job profile and check-in plan,
+The walkthrough needs an organization preset, published job profile and check-in plan,
 current employee account link, mentor and HR assignments, and the corresponding Growth and Personnel
 permissions. Use real permitted rollback evidence, review the suggestions produced with the
 organization's provider, and confirm that the shared dates, outcome and extension or cancellation
-reasons are appropriate for the mentee. Use disposable parallel cases for destructive walkthrough
+reasons are appropriate for the employee. Use disposable parallel cases for destructive walkthrough
 branches. Probation is a [required first-release journey](../release-scope.md#agreed-core-workflows).
 The Hiring handoff has its own
 [acceptance cases](../hiring/02-recruiting-workflow-proposal.md#acceptance-for-this-slice).

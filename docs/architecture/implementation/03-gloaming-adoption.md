@@ -36,3 +36,20 @@ module migration only when the model actually changes.
 Native graph IDs, persisted executor/message types, selected history heads and business Apply
 stay consumer-owned. The [version guide](03-version-handling.md) inventories current contracts;
 the [inference guide](03-inference-evals-implementation.md) owns recovery and execution behavior.
+
+## Future reuse candidates
+
+Keep a candidate in Umbrine until a second consumer demonstrates useful depth behind its
+interface. A new adapter introduced only to justify extraction is not evidence of reuse.
+
+| Candidate | Existing use and proposed ownership |
+| --- | --- |
+| Bounded CSV ingestion | `Umbrine.Contracts/BaselineCsv.cs` supports Personnel, structure and Projects imports. Parsing, row limits and malformed-input handling may be reusable; source-key meaning, preview versions, business validation and apply transactions remain module-owned. Compare native parsing facilities first. |
+| Reviewed native agent graphs | `Umbrine.Inference/Authoring/ReviewedAgentWorkflow.cs` supports Hiring and Growth. Generic native graph composition may fit Gloaming's workflow helpers after independent consumer and retained-checkpoint proof. Preserve executor/port identities; proposals, source authorization and business Apply remain Umbrine-owned. |
+| Inference reservation accounting | `InferenceAllowance.cs` and `AllowanceChatClient.cs` conservatively reserve each provider call. Atomic reservation and uncertain-outcome accounting may provide leverage across products. Organization admission, Operator grants, customer opt-out, pricing and presentation remain Umbrine policy. Require concurrent-reservation, cancellation and failure proofs. |
+
+Actor/tenant context, EF ownership guards, auditing and native history/checkpoint persistence
+already come from Gloaming. Shared React controls, forms and the customer shell belong to the
+frontend workspace; broader reuse needs a separate frontend package interface and consumer.
+HTTP concurrency admission uses native ASP.NET Core facilities in the host; it needs no additional
+Gloaming mechanism.

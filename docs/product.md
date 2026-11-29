@@ -1,6 +1,6 @@
 # Umbrine product
 
-Umbrine is a planned company-operations SaaS for software product companies and IT services/outsourcing companies, adaptable to other organizations. Its initial product direction covers company-side hiring, employee development, mentoring and performance reviews, supported by people and project context. The repository includes the platform foundations and a working interviewer-focused Hiring slice, which is open for real-world acceptance. The [delivery map](coverage.md) distinguishes implemented behavior from broader planned capabilities.
+Umbrine is a company-operations SaaS for software product companies and IT services/outsourcing companies, adaptable to other organizations. Its initial product direction covers company-side hiring, employee development, mentoring and performance reviews, supported by people and project context. The [delivery map](coverage.md) distinguishes implemented workflows, open business acceptance and future capabilities.
 
 ## Purpose and priorities
 
@@ -14,9 +14,9 @@ A minimal people and projects capability should come early. It should record peo
 
 Grading systems and approval rules remain configurable by each organization.
 
-Within Growth and Employee Portal, the [employee–mentor objective/completion loop](growth/02-first-use-scope.md#employee-and-mentor-development-journey) remains the initial concrete journey. The [agreed Growth immediate-use goals](growth/02-first-use-scope.md) also include an end-to-end performance review and a probation simulation with the founder's current mentee. Those three journeys remain [required for the first release](release-scope.md#agreed-core-workflows); the first-use document records their feature boundary, required supporting setup and proposed simulation. The employee–mentor loop includes required [AI support for reviewing completion claims](growth/02-development.md#ai-assistance).
+Within Growth and Employee Portal, the [employee–mentor objective/completion loop](growth/02-first-use-scope.md#employee-and-mentor-development-journey), end-to-end performance review and probation remain [required for the first release](release-scope.md#agreed-core-workflows). The [Growth first-use scope](growth/02-first-use-scope.md) records their feature boundary, supporting setup and acceptance examples. The employee–mentor loop includes required [AI support for reviewing completion claims](growth/02-development.md#ai-assistance).
 
-The initial pilot is the founder testing the application with help from agents. External customer trials are expected later, likely when much or all of v1 is implemented. Those trials use the agreed demo-organization flow, with inference allowance explicitly granted by the founder through Operator. An early recruited-customer pilot is not a prerequisite for the first implementation slices. Self-registration and self-service creation of regular organizations are required under the [first-release foundation scope](release-scope.md#foundation-for-the-first-useful-workflows).
+External customer trials use the demo-organization flow, with inference allowance explicitly granted through Operator. An external pilot is not a prerequisite for implementation. Self-registration and self-service creation of regular organizations are required under the [first-release foundation scope](release-scope.md#foundation-for-the-first-useful-workflows).
 
 ## Adoption
 

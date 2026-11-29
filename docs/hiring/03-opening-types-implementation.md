@@ -143,7 +143,7 @@ pnpm exec nx run repository:evals-calibrate:opening-types
 The nine regression cases cover .NET checklist overlap, Fullstack/AI notes with a missing criterion,
 published reconciliation, unchanged pending-draft reuse, identity preservation after Apply and
 preservation of detailed supplied rubric descriptions.
-They also cover extension of the founder's shortened example when published or pending, and
+They also cover extension of shortened source descriptions when published or pending, and
 ordinary reuse when the complete source is already represented.
 Deterministic checks enforce domain bounds and exact catalogue/version/scale safety. The semantic
 judge checks coverage, appropriate reuse/reconciliation, meaningful rubric progression, retention

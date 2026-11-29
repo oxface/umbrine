@@ -170,4 +170,4 @@ expected-negative calibration controls. Objective offline checks use `pnpm exec 
 Live runs are explicit and call-budgeted. Bounded PPR coverage evaluations and judge calibration supply
 evidence for those checks; deterministic fixtures do not establish model quality, and usefulness across
 all assistant workflows remains unestablished. Business acceptance is deferred until a real-life case
-is available, such as the founder's own roadmap.
+is available, such as a representative employee roadmap.
