@@ -7,7 +7,7 @@ owns API/source evidence and recovery pitfalls. The [criterion authoring impleme
 ## Ownership and client configuration
 
 Pinned packages: `Microsoft.Agents.AI`, `.OpenAI` and `.Workflows` **1.28.0**;
-`Microsoft.Extensions.AI.Evaluation`, `.Quality` and `.Reporting` **10.11.0**;
+`Microsoft.Extensions.AI.Evaluation`, `.Quality` and `.Reporting` **10.11.1**;
 OpenAI transport **2.14.0**. NuGet locks retain the resolved dependency graph. The linked API
 research retains its explicitly identified historical 1.26.0 source baseline.
 

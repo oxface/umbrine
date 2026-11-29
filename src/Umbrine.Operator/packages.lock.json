@@ -261,8 +261,8 @@
       },
       "Npgsql": {
         "type": "Transitive",
-        "resolved": "10.0.3",
-        "contentHash": "7nb5YzXuvWWJxB0J8DiyL3we+X4FOctZrt0fIBnucOIaIevFEEwGQVZKtiu9olXdlNAK1eNgqSral6r/jlhI4w=="
+        "resolved": "10.0.4",
+        "contentHash": "m2VCpcU9MKD8lLxTn+YaNIRWd+Gz3y/9wIaM+2ifDF24xZ2Kvvjx4CDB2BIgobr1Gj6a/gsdmfz1sQ+kmd7liw=="
       },
       "Npgsql.DependencyInjection": {
         "type": "Transitive",
@@ -346,7 +346,7 @@
           "Gloaming.Messaging.EntityFrameworkCore.Postgres": "[0.1.1, 0.1.1]",
           "Gloaming.Tenancy": "[0.1.1, 0.1.1]",
           "Microsoft.EntityFrameworkCore.Relational": "[10.0.15, 10.0.15]",
-          "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.3, 10.0.3]",
+          "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, 10.0.4]",
           "Umbrine.Access.Contracts": "[0.1.0-dev, )"
         }
       },
@@ -378,7 +378,7 @@
           "Microsoft.Agents.AI.OpenAI": "[1.28.0, 1.28.0]",
           "Microsoft.Agents.AI.Workflows": "[1.28.0, 1.28.0]",
           "Microsoft.EntityFrameworkCore.Relational": "[10.0.15, 10.0.15]",
-          "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.3, 10.0.3]",
+          "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, 10.0.4]",
           "OpenAI": "[2.14.0, 2.14.0]",
           "Umbrine.Contracts": "[0.1.0-dev, )"
         }
@@ -387,7 +387,7 @@
         "type": "Project",
         "dependencies": {
           "Gloaming.Tenancy.AspNetCore": "[0.1.1, 0.1.1]",
-          "Npgsql.OpenTelemetry": "[10.0.3, 10.0.3]",
+          "Npgsql.OpenTelemetry": "[10.0.4, 10.0.4]",
           "OpenTelemetry.Exporter.OpenTelemetryProtocol": "[1.21.0, 1.21.0]",
           "OpenTelemetry.Extensions.Hosting": "[1.21.0, 1.21.0]",
           "OpenTelemetry.Instrumentation.AspNetCore": "[1.21.0, 1.21.0]",
@@ -536,7 +536,7 @@
       },
       "Microsoft.Extensions.AI.Evaluation": {
         "type": "CentralTransitive",
-        "requested": "[10.11.0, 10.11.0]",
+        "requested": "[10.11.1, 10.11.1]",
         "resolved": "10.11.0",
         "contentHash": "bCGBQzk+8HtfwKx8prJUloncDonqNWBIijhoieArgSg0WzJAgGNoDhG1f698mvEdNd7DFoZEoSjZz7PKxB8Evg==",
         "dependencies": {
@@ -545,22 +545,22 @@
       },
       "Npgsql.EntityFrameworkCore.PostgreSQL": {
         "type": "CentralTransitive",
-        "requested": "[10.0.3, 10.0.3]",
-        "resolved": "10.0.3",
-        "contentHash": "IPGrrZnRkuW7OlHDhUESZz4G5DLkW7Nej/O3Cx+0iTsgyU5XJxBgpsvTHLloo3WWuAKKbDHXBvWPVkX1deRh1Q==",
+        "requested": "[10.0.4, 10.0.4]",
+        "resolved": "10.0.4",
+        "contentHash": "KRFbmHOn260bgSSQTKZsKtvEFW1k1AaZUtb/IPmW31M47qMkzAOglP7FHQgMeqpZeMJ2rjRwczfEUP5lyWUAdA==",
         "dependencies": {
-          "Microsoft.EntityFrameworkCore": "[10.0.4, 11.0.0)",
-          "Microsoft.EntityFrameworkCore.Relational": "[10.0.4, 11.0.0)",
-          "Npgsql": "10.0.3"
+          "Microsoft.EntityFrameworkCore": "[10.0.15, 11.0.0)",
+          "Microsoft.EntityFrameworkCore.Relational": "[10.0.15, 11.0.0)",
+          "Npgsql": "10.0.4"
         }
       },
       "Npgsql.OpenTelemetry": {
         "type": "CentralTransitive",
-        "requested": "[10.0.3, 10.0.3]",
-        "resolved": "10.0.3",
-        "contentHash": "ShsdG/FHxJ2VuWM6tebJL/mCWkcxymmvtENN59c85EsJdT4TStWwwtgZoBu/9UvC0qi1jpFZ6bOfl9ijiWD+vA==",
+        "requested": "[10.0.4, 10.0.4]",
+        "resolved": "10.0.4",
+        "contentHash": "FQBFufPAD1fUcXgp8aIZY/C5S1lCjxUZ7ZumIl+pxMoIXRhDzVYPYgY0l1xI8N0VH5iC1Kg3XmZapmH5EAMLIg==",
         "dependencies": {
-          "Npgsql": "10.0.3",
+          "Npgsql": "10.0.4",
           "OpenTelemetry.API": "1.15.3"
         }
       },
