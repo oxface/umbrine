@@ -1,6 +1,6 @@
 import { PlanningAssistant } from '../planning-assistance/PlanningAssistant';
 import { ContextHelp } from '@umbrine/app-shell/help';
-import { EditorStatus } from '@/shared/EditorStatus';
+import { EditorStatus } from '@umbrine/growth-objective-work';
 import { Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from '@umbrine/i18n';

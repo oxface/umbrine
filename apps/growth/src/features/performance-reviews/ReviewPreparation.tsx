@@ -9,7 +9,7 @@ import { FieldSelect } from '@umbrine/ui/components/field-select';
 import { Checkbox } from '@umbrine/ui/components/checkbox';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
 import { useUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
-import { EditorStatus } from '@/shared/EditorStatus';
+import { EditorStatus } from '@umbrine/growth-objective-work';
 import { performanceApi, type Review } from './api';
 import { reviewKey, reviewMutationKey, reviewRefused } from './query-keys';
 import { ReviewAssistant } from './ReviewAssistant';

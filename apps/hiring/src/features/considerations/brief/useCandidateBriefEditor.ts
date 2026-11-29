@@ -1,6 +1,6 @@
 import { useAccount } from '@umbrine/auth';
 import { useQueryClient } from '@tanstack/react-query';
-import { useHiringRecordEditor } from '../../shared/useHiringRecordEditor';
+import { useRecordEditor as useHiringRecordEditor } from '@umbrine/ui/hooks/use-record-editor';
 import { briefApi, type CandidateBrief } from './api';
 export function useCandidateBriefEditor(
   organizationSlug: string,

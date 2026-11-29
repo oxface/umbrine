@@ -5,7 +5,7 @@ import { ObjectiveWorkspace } from './ObjectiveWorkspace';
 import { useTranslation } from '@umbrine/i18n';
 import { FormTextField } from '@umbrine/ui/components/form-text-field';
 import { TextField } from '@umbrine/ui/components/text-field';
-import { EditorStatus } from '@/shared/EditorStatus';
+import { EditorStatus } from '@umbrine/growth-objective-work';
 import type { Baseline, Objective } from './api';
 import { useObjectiveEditor } from './useObjectiveEditor';
 import { ObjectiveActions } from './ObjectiveActions';

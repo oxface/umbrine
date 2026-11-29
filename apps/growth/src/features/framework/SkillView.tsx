@@ -3,7 +3,7 @@ import { ContextHelp } from '@umbrine/app-shell/help';
 import { ArchiveIcon, RotateCcwIcon, Trash2Icon } from 'lucide-react';
 import { ActionsMenu } from '@umbrine/ui/components/actions-menu';
 import { DropdownMenuItem } from '@umbrine/ui/components/dropdown-menu';
-import { EditorStatus } from '@/shared/EditorStatus';
+import { EditorStatus } from '@umbrine/growth-objective-work';
 import { useState } from 'react';
 import { Link, Navigate } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';

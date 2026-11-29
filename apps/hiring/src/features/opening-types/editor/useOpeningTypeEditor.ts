@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useAccount } from '@umbrine/auth';
-import { useHiringRevisionEditor } from '../../shared/useHiringRevisionEditor';
+import { useRevisionEditor as useHiringRevisionEditor } from '@umbrine/ui/hooks/use-revision-editor';
 import { openingTypesApi, type OpeningType, type OpeningTypeDraft } from '../api';
 
 export function useOpeningTypeEditor(

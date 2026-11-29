@@ -20,7 +20,7 @@ import {
   AlertDialogAction,
   AlertDialogCancel,
 } from '@umbrine/ui/components/alert-dialog';
-import { EditorStatus } from '@/shared/EditorStatus';
+import { EditorStatus } from '@umbrine/growth-objective-work';
 import { useRoadmapAccess } from '../roadmap/useRoadmapAccess';
 import { EvidenceFields } from '../evidence/EvidenceFields';
 import { ExperienceSkills } from './ExperienceSkills';

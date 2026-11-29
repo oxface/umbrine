@@ -12,7 +12,7 @@ import { useHiringPermissions } from '@/shared/access/useHiringPermissions';
 import { HiringSaveControls } from '../shared/HiringSaveControls';
 import { HiringArchiveButton } from '../shared/HiringArchiveButton';
 import { HiringCandidateHistory } from '../shared/HiringCandidateHistory';
-import { useHiringRecordEditor } from '../shared/useHiringRecordEditor';
+import { useRecordEditor as useHiringRecordEditor } from '@umbrine/ui/hooks/use-record-editor';
 import { ConsiderationsList } from '../considerations/ConsiderationsList';
 import { StartConsideration } from './StartConsideration';
 import { CandidateIdentityMatches } from './CandidateIdentityMatches';

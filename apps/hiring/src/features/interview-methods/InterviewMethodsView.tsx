@@ -6,7 +6,7 @@ import { QueryContent } from '@umbrine/ui/components/query-content';
 import { FormTextField } from '@umbrine/ui/components/form-text-field';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
 import { HiringSaveControls } from '../shared/HiringSaveControls';
-import { useHiringRecordEditor } from '../shared/useHiringRecordEditor';
+import { useRecordEditor as useHiringRecordEditor } from '@umbrine/ui/hooks/use-record-editor';
 import { methodsApi, type MethodProfile, type MethodScope } from './api';
 
 const profiles = [
