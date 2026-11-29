@@ -1,3 +1,6 @@
+using System.Text.Json;
+using Gloaming.ActorIdentity;
+using Gloaming.Auditing.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Umbrine.Access.Contracts;
@@ -14,6 +17,7 @@ internal sealed class ReportingSettingsOperations(
     IOrganizationAccess organizations,
     IPersonnelDirectory personnel,
     IProjectTimeReportingDirectory projects,
+    IActorContextAccessor actors,
     TimeProvider clock
 ) : ITimeReportingSettings
 {
@@ -78,6 +82,7 @@ internal sealed class ReportingSettingsOperations(
     )
     {
         await RequireMaintainerAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var settings = await db.Settings.SingleOrDefaultAsync(cancellationToken);
         var policy = ReportingPolicy.From(request);
 
@@ -89,11 +94,30 @@ internal sealed class ReportingSettingsOperations(
 
         await ValidateDirectoryReferencesAsync(policy, cancellationToken);
         var calendar = await organizations.GetWorkingCalendarAsync(cancellationToken);
+        var before = settings.ToSettings();
         settings.Replace(policy, request.Deadlines, request.ExpectedVersion, TodayIn(calendar));
+        var after = settings.ToSettings();
+        var now = clock.GetUtcNow();
+        new EfAudit<TimeReportingDbContext>(db).Stage(
+            new AuditEntry(
+                Guid.CreateVersion7(now),
+                now,
+                actors.Current,
+                "time-reporting",
+                "time-reporting.settings.changed",
+                "reporting-settings",
+                db.OrganizationId.ToString("D"),
+                "accepted",
+                1,
+                JsonSerializer.SerializeToElement(new { Before = before, After = after }),
+                tenantKey: db.OrganizationId.ToString("D")
+            )
+        );
 
         try
         {
             await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
         }
         catch (DbUpdateConcurrencyException)
         {
@@ -111,7 +135,7 @@ internal sealed class ReportingSettingsOperations(
             throw new TimeReportingSettingsConflictException();
         }
 
-        return settings.ToSettings();
+        return after;
     }
 
     private DateOnly TodayIn(WorkingCalendar calendar) =>

@@ -33,6 +33,7 @@ public static class TimeReportingDatabaseSetup
             GRANT SELECT, INSERT ON time_reporting.leave_entries TO umbrine_customer;
             GRANT UPDATE ("Status", "Version") ON time_reporting.leave_entries TO umbrine_customer;
             GRANT SELECT, INSERT ON time_reporting.settings TO umbrine_customer;
+            GRANT SELECT, INSERT ON time_reporting.history TO umbrine_customer;
             GRANT UPDATE ("Policy", "Version", "WeeklyDeadlineDay", "WeeklyDeadlineTime",
                 "MonthEndDeadlineOffset", "MonthEndDeadlineTime", "DeadlineRevisions") ON time_reporting.settings TO umbrine_customer;
             GRANT SELECT, INSERT ON time_reporting.overtime_requests TO umbrine_customer;

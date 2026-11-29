@@ -8,6 +8,17 @@
         "resolved": "0.1.1",
         "contentHash": "9+l3hWWHHZ2IvJZZExh7gH6kutMFTYEIB2irdf4CCeQhaVN1HPDLFVDiARzwGeHpR4igaOd6w0OUB2WU8vB8og=="
       },
+      "Gloaming.Auditing.EntityFrameworkCore": {
+        "type": "Direct",
+        "requested": "[0.1.1, 0.1.1]",
+        "resolved": "0.1.1",
+        "contentHash": "jKm6WMQJRwUWUtmmvaYDiuqys6m2zmU6ApmOwTSUcXMbrHlDRsOp/VGcXhTQYD0PslxT2ZA/DD71L7nxHe0eEQ==",
+        "dependencies": {
+          "Gloaming.ActorIdentity": "0.1.1",
+          "Gloaming.EntityFrameworkCore": "0.1.1",
+          "Microsoft.EntityFrameworkCore.Relational": "10.0.15"
+        }
+      },
       "Gloaming.Persistence.EntityFrameworkCore": {
         "type": "Direct",
         "requested": "[0.1.1, 0.1.1]",
@@ -496,17 +507,6 @@
         "type": "Project",
         "dependencies": {
           "Umbrine.Contracts": "[0.1.0-dev, )"
-        }
-      },
-      "Gloaming.Auditing.EntityFrameworkCore": {
-        "type": "CentralTransitive",
-        "requested": "[0.1.1, 0.1.1]",
-        "resolved": "0.1.1",
-        "contentHash": "jKm6WMQJRwUWUtmmvaYDiuqys6m2zmU6ApmOwTSUcXMbrHlDRsOp/VGcXhTQYD0PslxT2ZA/DD71L7nxHe0eEQ==",
-        "dependencies": {
-          "Gloaming.ActorIdentity": "0.1.1",
-          "Gloaming.EntityFrameworkCore": "0.1.1",
-          "Microsoft.EntityFrameworkCore.Relational": "10.0.15"
         }
       },
       "Microsoft.Agents.AI": {

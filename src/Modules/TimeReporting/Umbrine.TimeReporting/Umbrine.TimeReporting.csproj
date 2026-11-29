@@ -2,6 +2,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Umbrine.TimeReportingTests" />
     <PackageReference Include="Gloaming.ActorIdentity" />
+    <PackageReference Include="Gloaming.Auditing.EntityFrameworkCore" />
     <PackageReference Include="Gloaming.Tenancy" />
     <PackageReference Include="Gloaming.Persistence.EntityFrameworkCore" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
