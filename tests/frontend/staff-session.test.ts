@@ -11,10 +11,12 @@ import ts from 'typescript';
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
-  const promise = new Promise<T>((done) => {
+  let reject!: (error: Error) => void;
+  const promise = new Promise<T>((done, fail) => {
     resolve = done;
+    reject = fail;
   });
-  return { promise, resolve };
+  return { promise, resolve, reject };
 }
 
 function moduleAt(path: string, adapters: Record<string, unknown>) {
@@ -166,4 +168,141 @@ void test('staff identity switches isolate cached reads and reset drafts even wi
   await flush(() => secondResponse.resolve({ marker: 'private-second' }));
   assert.equal(current.marker, 'private-second');
   assert.equal(current.draft, '');
+});
+
+void test('installation allowance and an organization named installation retain separate policy and history snapshots', async (t) => {
+  const window = new Window({ url: 'https://operator.example.test' });
+  const originals = new Map<string, PropertyDescriptor | undefined>();
+  for (const [key, value] of Object.entries({
+    window,
+    document: window.document,
+    navigator: window.navigator,
+    IS_REACT_ACT_ENVIRONMENT: true,
+  })) {
+    originals.set(key, Object.getOwnPropertyDescriptor(globalThis, key));
+    Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
+  }
+  query.notifyManager.setScheduler(queueMicrotask);
+  const client = new query.QueryClient({
+    defaultOptions: { queries: { retry: false, gcTime: Infinity } },
+  });
+  type Snapshot = { marker: string };
+  type PendingRead = ReturnType<typeof deferred<Snapshot>>;
+  const reads = new Map<string, PendingRead>();
+  const transport = {
+    GET: (path: string) => {
+      const response = deferred<Snapshot>();
+      reads.set(path, response);
+      return response.promise;
+    },
+  };
+  const session = { id: 'staff-one', canManageAllowances: true, csrfToken: 'token' };
+  client.setQueryData(['staff-session'], session);
+  const sessionModule = moduleAt('../../packages/auth/src/staff-session.ts', {
+    '@umbrine/api-client/operator': { operatorClient: transport },
+    '@umbrine/api-client': {},
+  });
+  type ReadState = {
+    data?: Snapshot;
+    error: Error | null;
+    refetch: () => Promise<unknown>;
+  };
+  const useAllowance = moduleAt('../../apps/operator/src/features/allowances/useAllowance.ts', {
+    '@umbrine/api-client/operator': { operatorClient: transport },
+    '@umbrine/auth/staff': sessionModule,
+  }).useAllowance as (
+    slug: string | undefined,
+    page: { pageIndex: number; pageSize: number },
+    history: boolean,
+  ) => { query: ReadState; history: ReadState };
+  let current!: ReturnType<typeof useAllowance>;
+  function Screen({ slug }: { slug?: string }) {
+    const allowance = useAllowance(slug, { pageIndex: 0, pageSize: 10 }, true);
+    useLayoutEffect(() => {
+      current = allowance;
+    }, [
+      allowance,
+      allowance.query.data,
+      allowance.query.error,
+      allowance.history.data,
+      allowance.history.error,
+    ]);
+    return null;
+  }
+  const container = window.document.createElement('div');
+  window.document.body.append(container);
+  const root = createRoot(container as unknown as HTMLElement);
+  const flush = (operation: () => unknown) =>
+    act(async () => {
+      await operation();
+    });
+  const render = (slug?: string) =>
+    flush(() =>
+      root.render(
+        createElement(query.QueryClientProvider, { client }, createElement(Screen, { slug })),
+      ),
+    );
+  t.after(async () => {
+    await flush(() => root.unmount());
+    client.clear();
+    query.notifyManager.setScheduler((callback) => setTimeout(callback, 0));
+    await window.happyDOM.close();
+    for (const [key, descriptor] of originals) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+      else Reflect.deleteProperty(globalThis, key);
+    }
+  });
+  const installation = '/api/operations/installation';
+  const organization = '/api/operations/organizations/{slug}/allowance';
+  await render();
+  await flush(() => {
+    reads.get(installation)!.resolve({ marker: 'installation-policy' });
+    reads.get(`${installation}/history`)!.resolve({ marker: 'installation-history' });
+  });
+  assert.equal(current.query.data?.marker, 'installation-policy');
+  assert.equal(current.history.data?.marker, 'installation-history');
+
+  await render('installation');
+  assert.equal(
+    current.query.data?.marker,
+    undefined,
+    'organization must not show installation policy',
+  );
+  assert.equal(
+    current.history.data?.marker,
+    undefined,
+    'organization must not show installation history',
+  );
+  await flush(() => {
+    reads.get(organization)!.resolve({ marker: 'organization-policy' });
+    reads.get(`${organization}/history`)!.resolve({ marker: 'organization-history' });
+  });
+  assert.equal(current.query.data?.marker, 'organization-policy');
+  assert.equal(current.history.data?.marker, 'organization-history');
+
+  await render();
+  assert.equal(current.query.data?.marker, 'installation-policy');
+  assert.equal(current.history.data?.marker, 'installation-history');
+  await flush(async () => {
+    const refreshed = [current.query.refetch(), current.history.refetch()];
+    reads.get(installation)!.reject(new Error('installation unavailable'));
+    reads.get(`${installation}/history`)!.reject(new Error('installation history unavailable'));
+    await Promise.all(refreshed);
+  });
+  assert.ok(current.query.error);
+  assert.ok(current.history.error);
+  assert.equal(current.query.data?.marker, 'installation-policy');
+  assert.equal(current.history.data?.marker, 'installation-history');
+
+  await render('installation');
+  await flush(async () => {
+    const refreshed = [current.query.refetch(), current.history.refetch()];
+    reads.get(organization)!.reject(new Error('organization unavailable'));
+    reads.get(`${organization}/history`)!.reject(new Error('organization history unavailable'));
+    await Promise.all(refreshed);
+  });
+  assert.ok(current.query.error);
+  assert.ok(current.history.error);
+  assert.equal(current.query.data?.marker, 'organization-policy');
+  assert.equal(current.history.data?.marker, 'organization-history');
 });

@@ -17,7 +17,11 @@ export function useAllowance(
       client.GET('/api/operations/organizations/{slug}', { params: { path: { slug: slug! } } }),
     meta: { errorDisplay: 'inline' },
   });
-  const key = ['allowance', session.data?.id, slug ?? 'installation'];
+  const key = [
+    'allowance',
+    session.data?.id,
+    ...(slug === undefined ? ['installation'] : ['organization', slug]),
+  ];
   const query = useQuery({
     queryKey: key,
     refetchOnWindowFocus: false,
@@ -51,7 +55,9 @@ export function useAllowance(
         : client.PUT('/api/operations/installation', {
             body,
           }),
-    onSuccess: async () => {
+    onSuccess: async (updated) => {
+      await queryClient.cancelQueries({ queryKey: key, exact: true });
+      queryClient.setQueryData(key, updated);
       await queryClient.invalidateQueries({ queryKey: key });
     },
     meta: { errorDisplay: 'inline' },

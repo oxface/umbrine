@@ -25,6 +25,12 @@ outcome, reserved tokens, and provider-reported token counts when available. Fai
 status and timing. The allowance Overview continues to show monthly reserved usage. Requests
 refused by the allowance policy never start a provider call.
 
+**Awaiting outcome** means no completion was recorded for an admitted call. The provider may
+still be working, or the process may have stopped or failed to save the completion. This status
+does not establish whether the provider completed or failed. Reserved usage remains consumed;
+there is no automatic retry or refund. The persisted `Running` value supplies this presentation
+without inferring a terminal outcome from elapsed time.
+
 ## Production prerequisite: organization and inference administration
 
 Before any production release, the separate Umbrine staff application must manage organization
