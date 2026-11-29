@@ -28,6 +28,9 @@ updates:
           - System.Security.Cryptography.*
         exclude-patterns: [Microsoft.Extensions.AI, Microsoft.Extensions.AI.*]
         update-types: [minor, patch]
+      gloaming:
+        patterns: [Gloaming.*]
+        update-types: [minor, patch]
       aspire:
         patterns: [Aspire.*, CommunityToolkit.Aspire.*]
         update-types: [minor, patch]

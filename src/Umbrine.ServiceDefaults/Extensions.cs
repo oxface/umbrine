@@ -1,3 +1,4 @@
+using System.Reflection;
 using Gloaming.Tenancy.AspNetCore;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
@@ -7,6 +8,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using OpenTelemetry;
 using OpenTelemetry.Metrics;
+using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
 
 namespace Umbrine.ServiceDefaults;
@@ -23,6 +25,16 @@ public static class Extensions
         });
         builder
             .Services.AddOpenTelemetry()
+            .ConfigureResource(resource =>
+                resource.AddAttributes([
+                    new(
+                        "service.version",
+                        typeof(Extensions)
+                            .Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!
+                            .InformationalVersion
+                    ),
+                ])
+            )
             .WithTracing(tracing =>
                 tracing
                     .AddAspNetCoreInstrumentation(options =>

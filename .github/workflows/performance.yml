@@ -33,7 +33,6 @@ jobs:
       - uses: pnpm/action-setup@v6
         with:
           cache: true
-      - run: pnpm prepare:gloaming
       - run: dotnet restore Umbrine.slnx --locked-mode --disable-parallel
       - run: pnpm install --frozen-lockfile
       - run: npm ci --prefix orchestration/local

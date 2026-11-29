@@ -1147,7 +1147,7 @@
         "type": "Project",
         "dependencies": {
           "Aspire.Hosting.AppHost": "[13.6.5, )",
-          "Umbrine.Orchestration": "[1.0.0, )"
+          "Umbrine.Orchestration": "[0.1.0-dev, )"
         }
       },
       "umbrine.orchestration": {

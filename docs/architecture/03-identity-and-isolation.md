@@ -156,13 +156,12 @@ Principals selected through a relationship, such as the team leads on a particul
 ## Evidence and open questions
 
 Identity admission/linking, cloud federation, RLS adoption and cross-host session revocation
-remain consumer obligations. The retained Gloaming package supplies selected mechanisms;
-[package adoption](implementation/03-gloaming-adoption.md) records the release transition and
-required consumer verification. [Delivery status](../coverage.md) distinguishes local implementation
+remain consumer obligations. The selected Gloaming packages supply reusable mechanisms;
+[package adoption](implementation/03-gloaming-adoption.md) owns package updates and required consumer verification. [Delivery status](../coverage.md) distinguishes local implementation
 from pending production rehearsal.
 
 ## Further references
 
 - [OpenFGA modular models](https://openfga.dev/docs/modeling/modular-models) and [search with permissions](https://openfga.dev/docs/interacting/search-with-permissions).
-- Gloaming.Tenancy, Gloaming.Tenancy.AspNetCore and Gloaming.Persistence.EntityFrameworkCore documentation in the shared-project checkout own their library contracts; recheck the selected revision before adoption.
+- Gloaming.Tenancy, Gloaming.Tenancy.AspNetCore and Gloaming.Persistence.EntityFrameworkCore package documentation owns their library contracts; review the selected version when upgrading.
 - [ASP.NET Data Protection Blob storage](https://learn.microsoft.com/en-us/aspnet/core/security/data-protection/implementation/key-storage-providers#azure-storage), [Microsoft.Identity.Web certificates](https://learn.microsoft.com/en-us/entra/msidweb/authentication/certificates) and [managed-identity trust](https://learn.microsoft.com/en-us/entra/workload-id/workload-identity-federation-config-app-trust-managed-identity).

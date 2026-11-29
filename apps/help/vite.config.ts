@@ -1,3 +1,4 @@
+import { umbrineBuildInfo } from '../../eng/build-info.ts';
 import { themeInitializationScript } from '@umbrine/ui/lib/theme';
 import { defineConfig } from 'vite';
 import { tanstackRouter } from '@tanstack/router-plugin/vite';
@@ -8,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 export default defineConfig({
   plugins: [
+    umbrineBuildInfo(),
     {
       name: 'umbrine-appearance',
       transformIndexHtml: () => [
