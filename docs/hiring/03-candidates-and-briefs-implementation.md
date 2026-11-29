@@ -24,8 +24,8 @@ Personnel handoff is implied by these administrative lifecycle operations.
 Static records use ordinary columns and owned brief-finding rows, with tenant-scoped keys and
 foreign keys. Ordered findings retain explicit positions and copied source-key arrays. Public
 contract collections are read-only snapshots. Request/response projection belongs at the application
-boundary; aggregates own mutation invariants. New schema uses a new forward migration and retains
-the previously applied relational migration sequence.
+boundary; aggregates own mutation invariants. Hiring's `Init` migration creates this model under
+the shared [migration lifecycle](../architecture/03-coding-conventions.md#migration-lifecycle).
 
 ## Access and audit
 

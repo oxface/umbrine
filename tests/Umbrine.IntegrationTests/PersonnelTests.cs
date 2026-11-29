@@ -165,8 +165,8 @@ public sealed class PersonnelTests(FoundationFixture fixture)
         await connection.OpenAsync(Token);
         await using var insert = new NpgsqlCommand(
             """
-            INSERT INTO personnel.people ("OrganizationId", "Id", "Slug", "DraftName", "Version")
-            VALUES (@tenant, @id, @slug, 'Other tenant', 1)
+            INSERT INTO personnel.people ("OrganizationId", "Id", "Slug", "DraftName", "Version", "ResponsibleHrUserIds")
+            VALUES (@tenant, @id, @slug, 'Other tenant', 1, ARRAY[]::uuid[])
             """,
             connection
         );

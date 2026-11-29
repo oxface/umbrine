@@ -78,8 +78,8 @@ Dated job-profile assignments use relational child rows owned by the person's te
 Each row retains its assignment ID, insertion position, exact published profile reference and name,
 job context and inclusive effective dates. Reads project public contracts from these rows; the
 business directory filters effective dates in SQL. Assigning or ending a role shares the person's
-optimistic version and atomic typed audit. The forward migration preserves existing assignment
-values and order before removing the editable JSON column; retained history documents are unchanged.
+optimistic version and atomic typed audit. Personnel's `Init` migration creates this relational
+model directly; retained history remains a versioned document.
 
 ## Responsible-HR assignments
 

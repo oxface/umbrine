@@ -149,13 +149,13 @@ namespace Umbrine.Access.Persistence.Migrations.Operations
                         .HasMaxLength(63)
                         .HasColumnType("character varying(63)");
 
+                    b.Property<long?>("PublishedVersion")
+                        .HasColumnType("bigint");
+
                     b.Property<string>("Reason")
                         .IsRequired()
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
-
-                    b.Property<long?>("PublishedVersion")
-                        .HasColumnType("bigint");
 
                     b.Property<DateTimeOffset>("RequestedAt")
                         .HasColumnType("timestamp with time zone");

@@ -78,11 +78,18 @@ for version increments, breaking changes and baseline maintenance.
 
 ## Migration lifecycle
 
-Once a migration has run against a persistent database, retain its ID and operations. Add a new
-forward migration for subsequent model changes. Before removing or regenerating a supposedly
-unapplied migration, inspect the actual persistent migration history and schema; disposable test
-success does not establish local migration state. Keep regression coverage for a populated
-upgrade path as well as fresh database creation when changing the migration sequence.
+The pre-v1 baseline has one `Init` migration per owning DbContext, including Access's separately
+owned availability and operations contexts. It creates the current model directly; historical
+prototype conversions and their upgrade tests are not part of the release baseline.
+
+Use a new empty database for this baseline. Do not apply it over the former migration sequence,
+rewrite a developer database's migration history, or reset persistent volumes automatically.
+Existing developer databases remain intact until their owner explicitly chooses replacement.
+Verify fresh setup, runtime grants, model consistency and the owning business behavior.
+
+After this baseline, retain applied migration IDs and operations and add forward migrations for
+model changes. Verify populated upgrades when introducing those migrations. Native migration
+generation does not apply changes to a database.
 
 ## Documentation and tests
 
