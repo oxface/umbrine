@@ -41,8 +41,12 @@ or a native checkpoint ID does not grant access.
 
 All three writers require the caller's existing EF transaction. They flush through its DbContext
 without independently committing it. The consumer must serialize writes to a conversation;
-Hiring retains its NOWAIT row lock and optimistic versions. Successful history snapshots,
-checkpoints, the selected head, visible entries and business adoption commit under that boundary.
+Hiring retains its NOWAIT row lock and optimistic versions. Initial generation commits an
+authorized preparing conversation and its initial instruction in a short transaction before
+calling the provider. This releases the parent record's foreign-key lock so ordinary business
+edits can continue. The next transaction locks the private conversation and commits successful
+history snapshots, checkpoints, the selected head and proposal entries together. Business adoption
+uses its own authorized transaction and rejects changed source versions.
 The native session advanced in memory must be abandoned after rollback; reconstruct it from the
 last committed checkpoint before retrying. There is no exactly-once provider/tool guarantee.
 
@@ -106,10 +110,13 @@ show input preparation, drafting requested and awaiting review. These are user-f
 not a live executor trace or percentage estimate. Executor IDs/event kinds are available at debug
 log level without message bodies. Errors remain localized on the frontend.
 
-Provider/allowance failures roll back provisional context and checkpoints, then record the visible
-failed instruction in a separate authorized transaction. Failed initial conversations have no
-pending proposal. Failed refinements keep the previous proposal/head and require an explicit
-retry; the response cache refreshes to its new conversation version. Cancellation or process loss
-can still leave spent provider tokens without a retained failed turn. Durable Task hosting,
+Provider or allowance failures, and report completion detected before proposal persistence, roll
+back provisional context and checkpoints. A separate authorized transaction records the failed
+turn. The initial instruction is retained once; failed refinements append their instruction.
+Failure retention rechecks current source authorization; a revoked share never authorizes another
+private write. Failed initial conversations have no pending proposal. Failed refinements keep
+the previous proposal/head and require an explicit retry; the response cache refreshes to its
+new conversation version. Cancellation or process loss can still leave spent provider tokens
+and a preparing conversation without a retained failed turn. Durable Task hosting,
 background retry/reconciliation and older-conversation browsing remain outside this increment.
 The active conversation is bounded to 100 stored user turns; the UI exposes its historical proposals.

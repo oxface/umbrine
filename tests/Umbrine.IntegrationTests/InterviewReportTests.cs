@@ -1,4 +1,7 @@
 using System.Text.Json;
+using Gloaming.Agents.EntityFrameworkCore;
+using Gloaming.Agents.Workflows.EntityFrameworkCore;
+using Gloaming.Conversations.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Umbrine.Hiring.Contracts.Criteria;
@@ -368,9 +371,14 @@ public sealed class InterviewReportTests(FoundationFixture fixture)
     }
 
     [Fact]
-    public async Task InterviewReportConversation_SharingRevokedDuringInference_RollsBackPrivateWorkflowWrites()
+    public async Task Unit_SharingRevokedDuringInference_RetainsOnlyAuthorizedPreparation()
     {
         var (data, slug) = await PrepareAsync();
+        await using var scope = fixture.Services(data.Data.Owner, data.Data.Organization);
+        var db = scope.GetRequiredService<HiringDbContext>();
+        var snapshots = await db.Set<AgentHistorySnapshot>().CountAsync(Token);
+        var checkpoints = await db.Set<AgentCheckpoint>().CountAsync(Token);
+        const string instruction = "Draft my private report.";
         fixture.InferenceClients.BeforeResponse = async _ =>
         {
             await using var owner = fixture.Services(data.Data.Owner, data.Data.Organization);
@@ -387,7 +395,7 @@ public sealed class InterviewReportTests(FoundationFixture fixture)
             await Assert.ThrowsAsync<InterviewSessionNotFoundException>(() =>
                 participant
                     .GetRequiredService<IInterviewReportConversations>()
-                    .GenerateProposalAsync(slug, new(0, ""), Token)
+                    .GenerateProposalAsync(slug, new(0, instruction), Token)
             );
         }
         finally
@@ -395,14 +403,43 @@ public sealed class InterviewReportTests(FoundationFixture fixture)
             fixture.InferenceClients.BeforeResponse = null;
         }
 
-        await using var scope = fixture.Services(data.Data.Owner, data.Data.Organization);
-        var count = await scope
-            .GetRequiredService<HiringDbContext>()
-            .Database.SqlQuery<int>(
-                $"SELECT COUNT(*)::integer AS \"Value\" FROM hiring.interview_report_conversations WHERE \"OrganizationId\" = {data.Data.Organization} AND \"OwnerId\" = {data.Interviewer}"
+        var retained = await db
+            .Database.SqlQuery<string>(
+                $"""SELECT json_build_object('id', "Id", 'status', "Status", 'proposal', "ProposalJson", 'checkpoint', "CheckpointId", 'session', "NativeSessionId", 'request', "RequestId")::text AS "Value" FROM hiring.interview_report_conversations WHERE "OrganizationId" = {data.Data.Organization} AND "OwnerId" = {data.Interviewer}"""
             )
             .SingleAsync(Token);
-        Assert.Equal(0, count);
+        using var state = JsonDocument.Parse(retained);
+        var retainedId = state.RootElement.GetProperty("id").GetGuid();
+        Assert.Equal("preparing", state.RootElement.GetProperty("status").GetString());
+        foreach (var field in new[] { "proposal", "checkpoint", "session", "request" })
+            Assert.Equal(JsonValueKind.Null, state.RootElement.GetProperty(field).ValueKind);
+        Assert.Equal(snapshots, await db.Set<AgentHistorySnapshot>().CountAsync(Token));
+        Assert.Equal(checkpoints, await db.Set<AgentCheckpoint>().CountAsync(Token));
+        var messages = await new EfConversationTranscript<HiringDbContext>(
+            db,
+            data.Data.Organization.ToString("D"),
+            retainedId.ToString("D")
+        ).ReadAsync(cancellationToken: Token);
+        Assert.Equal(2, messages.Count);
+        Assert.Equal("instruction", messages[0].Type);
+        using var submitted = JsonDocument.Parse(messages[0].Payload);
+        Assert.Equal(instruction, submitted.RootElement.GetProperty("text").GetString());
+        Assert.Equal(JsonValueKind.Null, submitted.RootElement.GetProperty("proposal").ValueKind);
+        Assert.Equal("activity", messages[1].Type);
+        using var preparing = JsonDocument.Parse(messages[1].Payload);
+        Assert.Equal("preparing", preparing.RootElement.GetProperty("text").GetString());
+        Assert.Equal(JsonValueKind.Null, preparing.RootElement.GetProperty("proposal").ValueKind);
+        await using var revoked = fixture.Services(data.Interviewer, data.Data.Organization);
+        await Assert.ThrowsAsync<InterviewSessionNotFoundException>(() =>
+            revoked
+                .GetRequiredService<IInterviewReportConversations>()
+                .GetLatestConversationAsync(slug, Token)
+        );
+        Assert.Null(
+            await scope
+                .GetRequiredService<IInterviewReportConversations>()
+                .GetLatestConversationAsync(slug, Token)
+        );
     }
 
     [Fact]

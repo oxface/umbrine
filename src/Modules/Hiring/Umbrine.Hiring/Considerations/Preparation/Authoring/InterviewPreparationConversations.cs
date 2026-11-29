@@ -100,7 +100,6 @@ internal sealed class InterviewPreparationConversations(
         );
         // Validate packed input before reserving quota or recording a conversation.
         ValidateInput(input);
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var row = new InterviewPreparationConversationRow
         {
             OrganizationId = db.RequiredOrganization,
@@ -108,6 +107,7 @@ internal sealed class InterviewPreparationConversations(
             ConsiderationId = target.ConsiderationId,
             ActivityKey = activityKey,
             OwnerId = authorization.CurrentUserId,
+            Status = "preparing",
             InputVersion = version,
             ParticipantIds = request.ParticipantIds.ToArray(),
             InputSourceVersion = target.SourceVersion,
@@ -115,15 +115,31 @@ internal sealed class InterviewPreparationConversations(
             Model = InterviewPreparationDraftAgent.DefaultModel,
             UpdatedAt = clock.GetUtcNow(),
         };
-        db.InterviewPreparationConversations.Add(row);
-        await db.SaveChangesAsync(cancellationToken);
-        await AppendTranscriptEntryAsync(
-            row,
-            "instruction",
-            request.Instruction,
-            cancellationToken
+        // Release the parent FK's KEY SHARE lock before waiting on the provider.
+        await using (var preparation = await db.Database.BeginTransactionAsync(cancellationToken))
+        {
+            db.InterviewPreparationConversations.Add(row);
+            await db.SaveChangesAsync(cancellationToken);
+            await AppendTranscriptEntryAsync(
+                row,
+                "instruction",
+                request.Instruction,
+                cancellationToken
+            );
+            await AppendTranscriptEntryAsync(row, "activity", "preparing", cancellationToken);
+            await preparation.CommitAsync(cancellationToken);
+        }
+
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        row = await GetOwnedConversationForUpdateAsync(
+            target.ConsiderationId,
+            activityKey,
+            row.Id,
+            row.Version,
+            cancellationToken,
+            "preparing"
         );
-        await AppendTranscriptEntryAsync(row, "activity", "preparing", cancellationToken);
+        await authoring.GetTargetAsync(considerationSlug, cancellationToken, activityKey);
         await AppendTranscriptEntryAsync(row, "activity", "drafting", cancellationToken);
         await RunProposalAsync(
             row,
@@ -137,6 +153,7 @@ internal sealed class InterviewPreparationConversations(
                 ),
             cancellationToken
         );
+        row.Status = "review";
         await AppendProposalForReviewAsync(row, cancellationToken);
         await authoring.GetTargetAsync(considerationSlug, cancellationToken, activityKey);
         await db.SaveChangesAsync(cancellationToken);
@@ -362,7 +379,8 @@ internal sealed class InterviewPreparationConversations(
         int activityKey,
         Guid conversationId,
         long expectedConversationVersion,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        string expectedStatus = "review"
     )
     {
         var owner = authorization.CurrentUserId;
@@ -386,7 +404,7 @@ internal sealed class InterviewPreparationConversations(
             throw new HiringConflictException();
         }
 
-        if (row.Version != expectedConversationVersion || row.Status != "review")
+        if (row.Version != expectedConversationVersion || row.Status != expectedStatus)
             throw new HiringConflictException();
         return row;
     }
@@ -517,23 +535,17 @@ internal sealed class InterviewPreparationConversations(
             InterviewPreparationConversationRow retained;
             if (previousCheckpointId is null)
             {
-                retained = new InterviewPreparationConversationRow
-                {
-                    OrganizationId = row.OrganizationId,
-                    Id = row.Id,
-                    ConsiderationId = row.ConsiderationId,
-                    ActivityKey = row.ActivityKey,
-                    OwnerId = row.OwnerId,
-                    InputVersion = row.InputVersion,
-                    ParticipantIds = row.ParticipantIds.ToArray(),
-                    InputSourceVersion = row.InputSourceVersion,
-                    WorkflowVersion = row.WorkflowVersion,
-                    Model = row.Model,
-                    Deployment = row.Deployment,
-                    Status = "failed",
-                    UpdatedAt = clock.GetUtcNow(),
-                };
-                db.InterviewPreparationConversations.Add(retained);
+                retained = await GetOwnedConversationForUpdateAsync(
+                    row.ConsiderationId,
+                    row.ActivityKey,
+                    row.Id,
+                    row.Version,
+                    cancellationToken,
+                    "preparing"
+                );
+                retained.Deployment = row.Deployment;
+                retained.Status = "failed";
+                retained.UpdatedAt = clock.GetUtcNow();
             }
             else
             {
@@ -548,12 +560,13 @@ internal sealed class InterviewPreparationConversations(
                 retained.UpdatedAt = clock.GetUtcNow();
             }
 
-            await AppendTranscriptEntryAsync(
-                retained,
-                "instruction",
-                instruction,
-                cancellationToken
-            );
+            if (previousCheckpointId is not null)
+                await AppendTranscriptEntryAsync(
+                    retained,
+                    "instruction",
+                    instruction,
+                    cancellationToken
+                );
             await AppendTranscriptEntryAsync(retained, "activity", "failed", cancellationToken);
             await db.SaveChangesAsync(cancellationToken);
             await failure.CommitAsync(cancellationToken);

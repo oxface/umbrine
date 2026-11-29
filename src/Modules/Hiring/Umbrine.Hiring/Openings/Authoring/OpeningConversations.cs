@@ -86,13 +86,13 @@ internal sealed class OpeningConversations(
         );
         // Validate size/scale before reserving quota or recording a conversation.
         ValidateInput(input);
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var row = new OpeningConversationRow
         {
             OrganizationId = db.RequiredOrganization,
             Id = Guid.CreateVersion7(clock.GetUtcNow()),
             OpeningId = opening.Id,
             OwnerId = authorization.CurrentUserId,
+            Status = "preparing",
             InputVersion = opening.Version,
             SourceVersion = target.Detail.SourceVersion,
             WorkflowVersion = OpeningAuthoringWorkflow.CheckpointVersion,
@@ -100,15 +100,30 @@ internal sealed class OpeningConversations(
             RatingScale = input.RatingScale!.ToList(),
             UpdatedAt = clock.GetUtcNow(),
         };
-        db.OpeningConversations.Add(row);
-        await SaveChangesAsync(cancellationToken);
-        await AppendTranscriptEntryAsync(
-            row,
-            "instruction",
-            request.Instruction,
-            cancellationToken
+        // Release the parent FK's KEY SHARE lock before waiting on the provider.
+        await using (var preparation = await db.Database.BeginTransactionAsync(cancellationToken))
+        {
+            db.OpeningConversations.Add(row);
+            await SaveChangesAsync(cancellationToken);
+            await AppendTranscriptEntryAsync(
+                row,
+                "instruction",
+                request.Instruction,
+                cancellationToken
+            );
+            await AppendTranscriptEntryAsync(row, "activity", "preparing", cancellationToken);
+            await preparation.CommitAsync(cancellationToken);
+        }
+
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        row = await GetOwnedConversationForUpdateAsync(
+            opening.Id,
+            row.Id,
+            row.Version,
+            cancellationToken,
+            "preparing"
         );
-        await AppendTranscriptEntryAsync(row, "activity", "preparing", cancellationToken);
+        await EnsureCanUseAssistanceAsync(cancellationToken);
         await AppendTranscriptEntryAsync(row, "activity", "drafting", cancellationToken);
         await RunProposalAsync(
             row,
@@ -116,6 +131,7 @@ internal sealed class OpeningConversations(
             () => workflow.StartAsync(row, input, cancellationToken),
             cancellationToken
         );
+        row.Status = "review";
         await AppendProposalForReviewAsync(row, input.Source, cancellationToken);
         await EnsureCanUseAssistanceAsync(cancellationToken);
         await SaveChangesAsync(cancellationToken);
@@ -280,7 +296,8 @@ internal sealed class OpeningConversations(
         Guid openingId,
         Guid conversationId,
         long expectedConversationVersion,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        string? expectedStatus = null
     )
     {
         var owner = authorization.CurrentUserId;
@@ -304,7 +321,14 @@ internal sealed class OpeningConversations(
             throw new HiringConflictException();
         }
 
-        if (row.Version != expectedConversationVersion || row.Status is not ("review" or "applied"))
+        if (
+            row.Version != expectedConversationVersion
+            || (
+                expectedStatus is { } status
+                    ? row.Status != status
+                    : row.Status is not ("review" or "applied")
+            )
+        )
             throw new HiringConflictException();
         return row;
     }
@@ -420,21 +444,16 @@ internal sealed class OpeningConversations(
             OpeningConversationRow retained;
             if (previousCheckpointId is null)
             {
-                retained = new OpeningConversationRow
-                {
-                    OrganizationId = row.OrganizationId,
-                    Id = row.Id,
-                    OpeningId = row.OpeningId,
-                    OwnerId = row.OwnerId,
-                    InputVersion = row.InputVersion,
-                    SourceVersion = row.SourceVersion,
-                    WorkflowVersion = row.WorkflowVersion,
-                    Model = row.Model,
-                    Deployment = row.Deployment,
-                    Status = "failed",
-                    UpdatedAt = clock.GetUtcNow(),
-                };
-                db.OpeningConversations.Add(retained);
+                retained = await GetOwnedConversationForUpdateAsync(
+                    row.OpeningId,
+                    row.Id,
+                    row.Version,
+                    cancellationToken,
+                    "preparing"
+                );
+                retained.Deployment = row.Deployment;
+                retained.Status = "failed";
+                retained.UpdatedAt = clock.GetUtcNow();
             }
             else
             {
@@ -448,12 +467,13 @@ internal sealed class OpeningConversations(
                 retained.UpdatedAt = clock.GetUtcNow();
             }
 
-            await AppendTranscriptEntryAsync(
-                retained,
-                "instruction",
-                instruction,
-                cancellationToken
-            );
+            if (previousCheckpointId is not null)
+                await AppendTranscriptEntryAsync(
+                    retained,
+                    "instruction",
+                    instruction,
+                    cancellationToken
+                );
             await AppendTranscriptEntryAsync(retained, "activity", "failed", cancellationToken);
             await SaveChangesAsync(cancellationToken);
             await failure.CommitAsync(cancellationToken);

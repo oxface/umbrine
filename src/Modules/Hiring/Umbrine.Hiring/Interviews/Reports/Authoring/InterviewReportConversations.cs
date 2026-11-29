@@ -79,38 +79,57 @@ internal sealed class InterviewReportConversations(
         var input = CreateDraftInput(target, request.Instruction);
         // Validate packed input before reserving quota or recording a conversation.
         ValidateInput(input);
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var row = new InterviewReportConversationRow
         {
             OrganizationId = db.RequiredOrganization,
             Id = Guid.CreateVersion7(clock.GetUtcNow()),
             SessionId = target.SessionId,
             OwnerId = authorization.CurrentUserId,
+            Status = "preparing",
             InputVersion = version,
             InputSourceVersion = target.SourceVersion,
             WorkflowVersion = InterviewReportWorkflow.CheckpointVersion,
             Model = InterviewReportDraftAgent.DefaultModel,
             UpdatedAt = clock.GetUtcNow(),
         };
-        db.InterviewReportConversations.Add(row);
-        await db.SaveChangesAsync(cancellationToken);
-        await AppendTranscriptEntryAsync(
-            row,
-            "instruction",
-            request.Instruction,
-            cancellationToken
+        // Release the parent FK's KEY SHARE lock before waiting on the provider.
+        await using (var preparation = await db.Database.BeginTransactionAsync(cancellationToken))
+        {
+            db.InterviewReportConversations.Add(row);
+            await db.SaveChangesAsync(cancellationToken);
+            await AppendTranscriptEntryAsync(
+                row,
+                "instruction",
+                request.Instruction,
+                cancellationToken
+            );
+            await AppendTranscriptEntryAsync(row, "activity", "preparing", cancellationToken);
+            await preparation.CommitAsync(cancellationToken);
+        }
+
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        row = await GetOwnedConversationForUpdateAsync(
+            target.SessionId,
+            row.Id,
+            row.Version,
+            cancellationToken,
+            "preparing"
         );
-        await AppendTranscriptEntryAsync(row, "activity", "preparing", cancellationToken);
-        await AppendTranscriptEntryAsync(row, "activity", "drafting", cancellationToken);
         await RunProposalAsync(
             row,
             request.Instruction,
-            () => workflow.StartAsync(row, input, cancellationToken),
+            async () =>
+            {
+                (await authoring.GetTargetAsync(interviewSlug, cancellationToken)).EnsureDraft();
+                await AppendTranscriptEntryAsync(row, "activity", "drafting", cancellationToken);
+                await workflow.StartAsync(row, input, cancellationToken);
+                row.Status = "review";
+                await AppendProposalForReviewAsync(row, cancellationToken);
+                (await authoring.GetTargetAsync(interviewSlug, cancellationToken)).EnsureDraft();
+                await db.SaveChangesAsync(cancellationToken);
+            },
             cancellationToken
         );
-        await AppendProposalForReviewAsync(row, cancellationToken);
-        (await authoring.GetTargetAsync(interviewSlug, cancellationToken)).EnsureDraft();
-        await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return await GetConversationDetailAsync(
             row,
@@ -162,19 +181,21 @@ internal sealed class InterviewReportConversations(
         await RunProposalAsync(
             row,
             request.Instruction,
-            () =>
-                workflow.RunDecisionAsync(
+            async () =>
+            {
+                await workflow.RunDecisionAsync(
                     row,
                     new(AuthoringReviewDecision.Refine, input),
                     cancellationToken
-                ),
+                );
+                await AppendProposalForReviewAsync(row, cancellationToken);
+                row.Version++;
+                row.UpdatedAt = clock.GetUtcNow();
+                (await authoring.GetTargetAsync(interviewSlug, cancellationToken)).EnsureDraft();
+                await db.SaveChangesAsync(cancellationToken);
+            },
             cancellationToken
         );
-        await AppendProposalForReviewAsync(row, cancellationToken);
-        row.Version++;
-        row.UpdatedAt = clock.GetUtcNow();
-        (await authoring.GetTargetAsync(interviewSlug, cancellationToken)).EnsureDraft();
-        await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return await GetConversationDetailAsync(
             row,
@@ -288,7 +309,8 @@ internal sealed class InterviewReportConversations(
         Guid sessionId,
         Guid conversationId,
         long expectedConversationVersion,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        string expectedStatus = "review"
     )
     {
         var owner = authorization.CurrentUserId;
@@ -312,7 +334,7 @@ internal sealed class InterviewReportConversations(
             throw new HiringConflictException();
         }
 
-        if (row.Version != expectedConversationVersion || row.Status != "review")
+        if (row.Version != expectedConversationVersion || row.Status != expectedStatus)
             throw new HiringConflictException();
         return row;
     }
@@ -383,15 +405,20 @@ internal sealed class InterviewReportConversations(
     )
     {
         var previousCheckpointId = row.CheckpointId;
+        var previousVersion = row.Version;
         try
         {
             await run();
         }
         catch (Exception error)
-            when (error is AuthoringUnavailableException or InferenceAllowanceException)
+            when (error
+                    is AuthoringUnavailableException
+                        or InferenceAllowanceException
+                        or HiringValidationException { Code: "hiring.report.completed" }
+            )
         {
-            // Failed inference cannot commit a new context/checkpoint/proposal. Keep its visible
-            // failure separately, after rollback, without advancing the previously selected head.
+            // Provider failure or report completion cannot commit a new context/checkpoint/proposal.
+            // Retain the failed turn after rollback, preserving its original error and selected head.
             var transaction = db.Database.CurrentTransaction!;
             await transaction.RollbackAsync(cancellationToken);
             await transaction.DisposeAsync();
@@ -401,40 +428,36 @@ internal sealed class InterviewReportConversations(
             InterviewReportConversationRow retained;
             if (previousCheckpointId is null)
             {
-                retained = new InterviewReportConversationRow
-                {
-                    OrganizationId = row.OrganizationId,
-                    Id = row.Id,
-                    SessionId = row.SessionId,
-                    OwnerId = row.OwnerId,
-                    InputVersion = row.InputVersion,
-                    InputSourceVersion = row.InputSourceVersion,
-                    WorkflowVersion = row.WorkflowVersion,
-                    Model = row.Model,
-                    Deployment = row.Deployment,
-                    Status = "failed",
-                    UpdatedAt = clock.GetUtcNow(),
-                };
-                db.InterviewReportConversations.Add(retained);
+                retained = await GetOwnedConversationForUpdateAsync(
+                    row.SessionId,
+                    row.Id,
+                    previousVersion,
+                    cancellationToken,
+                    "preparing"
+                );
+                retained.Deployment = row.Deployment;
+                retained.Status = "failed";
+                retained.UpdatedAt = clock.GetUtcNow();
             }
             else
             {
                 retained = await GetOwnedConversationForUpdateAsync(
                     row.SessionId,
                     row.Id,
-                    row.Version,
+                    previousVersion,
                     cancellationToken
                 );
                 retained.Version++;
                 retained.UpdatedAt = clock.GetUtcNow();
             }
 
-            await AppendTranscriptEntryAsync(
-                retained,
-                "instruction",
-                instruction,
-                cancellationToken
-            );
+            if (previousCheckpointId is not null)
+                await AppendTranscriptEntryAsync(
+                    retained,
+                    "instruction",
+                    instruction,
+                    cancellationToken
+                );
             await AppendTranscriptEntryAsync(retained, "activity", "failed", cancellationToken);
             await db.SaveChangesAsync(cancellationToken);
             await failure.CommitAsync(cancellationToken);

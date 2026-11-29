@@ -199,6 +199,7 @@ public sealed class CriterionConversationTests(FoundationFixture fixture)
             .GetLatestConversationAsync(criterion.Slug, Token);
         Assert.NotNull(current);
         Assert.Contains(current.Messages, x => x.Text == "Failed request");
+        Assert.Single(current.Messages, x => x.Role == "user" && x.Text == "Failed request");
         Assert.Equal("failed", current.Messages[^1].Text);
         Assert.DoesNotContain(
             current.Messages,
@@ -208,7 +209,10 @@ public sealed class CriterionConversationTests(FoundationFixture fixture)
         Assert.Equal(snapshots, await persisted.Set<AgentHistorySnapshot>().CountAsync(Token));
         Assert.Equal(checkpoints, await persisted.Set<AgentCheckpoint>().CountAsync(Token));
         if (original is null)
+        {
+            Assert.Equal("failed", current.Status);
             Assert.Null(current.Proposal);
+        }
         else
         {
             Assert.Equal(original.Proposal!.Name, current.Proposal!.Name);
