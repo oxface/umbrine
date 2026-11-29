@@ -1,0 +1,69 @@
+# Select Gloaming capabilities
+
+These patterns work with native .NET composition. Add a Gloaming capability only where its
+documented guarantee removes a technical obligation in the consuming application.
+The package README is authoritative for the version in use.
+
+## Package integration
+
+Select published Gloaming packages from NuGet.org and pin the roots the application needs.
+Keep dependency locks and check the selected package's target framework, native dependencies
+and public contract. Keep application project references inside the application; consume
+technical libraries as packages.
+
+For changes to Gloaming itself, use native SDK candidate packing and the
+[package-only proofs](https://github.com/oxface/gloaming/blob/b5d9b70171b579565eec21a94f76a774a90347d7/eng/release/README.md).
+The first public release starts at 0.1.0; use an actually published version in an application.
+
+### Distribution boundary
+
+[Release operations](https://github.com/oxface/gloaming/blob/b5d9b70171b579565eec21a94f76a774a90347d7/docs/releases.md) describes
+hosted NuGet/npm delivery. Applications own their package pins, locks, migrations and upgrade
+acceptance. A temporary candidate folder is useful for testing unpublished changes; it is not
+required application infrastructure. Rebuilding source need not reproduce an existing archive's
+bytes. Never replace an already published version with changed source.
+
+### Read contracts for the adopted version
+
+Start with the README included in the chosen package. Its nuspec repository commit identifies
+the corresponding source revision. The source links in these patterns point to main for
+navigation; inspect the selected revision when applying an older package's contract. A built
+skill pins those links to its own source revision. Later changes on main do not change the
+package or the consuming application's selected version.
+
+For one protected EF/PostgreSQL operation, the [first-module walkthrough](first-module.md)
+identifies the selected packages and executable examples.
+
+| Requirement | Contract and selection |
+| --- | --- |
+| Actor/initiator attribution | [ActorIdentity](https://github.com/oxface/gloaming/blob/b5d9b70171b579565eec21a94f76a774a90347d7/src/Gloaming.ActorIdentity/README.md), with optional native HTTP establishment |
+| Selected tenant/tenantless context | [Tenancy](https://github.com/oxface/gloaming/blob/b5d9b70171b579565eec21a94f76a774a90347d7/src/Gloaming.Tenancy/README.md), independent of actor identity |
+| Ownership/protected saves and optional RLS | [Persistence](https://github.com/oxface/gloaming/blob/b5d9b70171b579565eec21a94f76a774a90347d7/src/Gloaming.Persistence/README.md) |
+| Ordered native save preparation/validation | [EntityFrameworkCore](https://github.com/oxface/gloaming/blob/b5d9b70171b579565eec21a94f76a774a90347d7/src/Gloaming.EntityFrameworkCore/README.md) |
+| Event-sourced aggregate writes/replay | [EventSourcing](https://github.com/oxface/gloaming/blob/b5d9b70171b579565eec21a94f76a774a90347d7/src/Gloaming.EventSourcing/README.md) |
+| Stable JSON event names/upcasting/history | [Events](https://github.com/oxface/gloaming/blob/b5d9b70171b579565eec21a94f76a774a90347d7/src/Gloaming.Events/README.md) |
+| Local fact capture/reactions | [EventReactions](https://github.com/oxface/gloaming/blob/b5d9b70171b579565eec21a94f76a774a90347d7/src/Gloaming.EventReactions/README.md) |
+| Explicit accepted-change audit | [Auditing](https://github.com/oxface/gloaming/blob/b5d9b70171b579565eec21a94f76a774a90347d7/src/Gloaming.Auditing/README.md) |
+| Logical action/result retention | [CommandReceipts](https://github.com/oxface/gloaming/blob/b5d9b70171b579565eec21a94f76a774a90347d7/src/Gloaming.CommandReceipts/README.md) |
+| Durable inbox/outbox and selected continuations | [Messaging](https://github.com/oxface/gloaming/blob/b5d9b70171b579565eec21a94f76a774a90347d7/src/Gloaming.Messaging/README.md) |
+
+## Integration obligations
+
+Bind registrations and model/save configuration to the same typed context. For every selected
+capability, account for native sync and async saving, required transaction isolation,
+failure disposal and its supported mapping constraints. Use the save coordinator where its
+ordered phases help; it does not create a generic transaction middleware or silently commit.
+
+Establish required immutable actor/tenant context before resolving protected scoped persistence.
+HTTP and worker ingress have different admission paths. RLS also requires native policies,
+restricted credentials and transaction-local setup for reads as well as writes.
+
+Keep explicit mappings, connection/credential roles, migrations and deployment ordering in the
+application. Library scope or tenant metadata does not authorize access. Select transport-specific
+packages only for the routes that need them.
+
+## Reference application
+
+[Wholesale](https://github.com/oxface/gloaming/blob/b5d9b70171b579565eec21a94f76a774a90347d7/samples/Wholesale/README.md) shows native
+composition across Access, Sales and Inventory. Use its wiring and proof boundaries as examples;
+application users, grants, stock rules, SQL roles and exact module graph are its own policy.

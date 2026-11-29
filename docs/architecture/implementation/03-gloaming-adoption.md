@@ -1,6 +1,6 @@
 # Gloaming package integration
 
-Umbrine consumes the published **Gloaming 0.1.0** packages from nuget.org. The selected roots
+Umbrine consumes the published **Gloaming 0.1.1** packages from nuget.org. The selected roots
 are pinned in `Directory.Packages.props`; project NuGet locks own the resolved versions and
 package content hashes. The [foundation guide](03-foundation-implementation.md#package-distribution-and-ci)
 owns setup and CI restore commands.
@@ -14,11 +14,32 @@ permissions, funding, prompts, agent configuration, native graph composition and
 and Growth. Its executor/message identities are part of Umbrine's saved workflow contracts.
 
 Use each selected package's README and source metadata when assessing its guarantees.
-Gloaming's [compatibility policy](https://github.com/oxface/gloaming/blob/gloaming-v0.1.0/docs/compatibility.md)
-and [change notes](https://github.com/oxface/gloaming/blob/gloaming-v0.1.0/eng/release/changes.md)
-describe the 0.1.0 baseline. Pre-1.0 minor updates can require consumer changes; CLR assembly
+Gloaming's [compatibility policy](https://github.com/oxface/gloaming/blob/gloaming-v0.1.1/docs/compatibility.md)
+and [change notes](https://github.com/oxface/gloaming/blob/gloaming-v0.1.1/eng/release/changes.md)
+describe the selected release. Pre-1.0 minor updates can require consumer changes; CLR assembly
 identity is independent of package/product SemVer. No package version alone proves native
 checkpoint or business-payload compatibility.
+
+## Agent guidance
+
+The published `@oxface/modular-monolith-patterns@0.1.1` installer manages
+`.agents/skills/modular-monolith-patterns/`. Its `.gloaming-skill.json` records the version,
+source revision and document hashes. This is repository-local agent guidance, with no runtime
+npm dependency or change to project manifests. Umbrine's instructions and decisions take
+precedence over the distributed defaults.
+
+For an absent installation, run from the repository root:
+
+```bash
+npm exec --yes --package=@oxface/modular-monolith-patterns@0.1.1 -- modular-monolith-patterns install --dry-run
+npm exec --yes --package=@oxface/modular-monolith-patterns@0.1.1 -- modular-monolith-patterns install
+```
+
+For a managed installation, select the intended published version and add `--update` to both
+commands. Review the dry run before applying. The installer preserves edited or additional
+files by reporting a conflict; resolve those edits explicitly rather than overwriting them.
+Keep local guidance in Umbrine's own instructions and documentation, and preserve the managed
+bundle bytes so future updates can verify ownership. Reload agent skill discovery when needed.
 
 ## Package updates
 

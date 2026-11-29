@@ -332,7 +332,7 @@ reviewed snapshot. `eng/` contains repository engineering/test/codegen helpers; 
 
 ## Package distribution and CI
 
-Umbrine consumes Gloaming **0.1.0** from nuget.org. `Directory.Packages.props` pins selected
+Umbrine consumes Gloaming **0.1.1** from nuget.org. `Directory.Packages.props` pins selected
 package roots exactly; each project's `packages.lock.json` retains the resolved graph and content
 hashes. `NuGet.Config` selects nuget.org for all dependencies. Normal setup requires no separate
 Gloaming checkout, archive bootstrap or repository credentials.
@@ -340,7 +340,8 @@ Gloaming checkout, archive bootstrap or repository credentials.
 Local setup and CI use native `dotnet restore --locked-mode --disable-parallel`, followed by
 frozen frontend installs, formatting, lint, builds/code generation and isolated tests. Package
 updates refresh solution-wide locks and include consumer acceptance; the
-[Gloaming integration guide](03-gloaming-adoption.md) owns those obligations.
+[Gloaming integration guide](03-gloaming-adoption.md) owns those obligations and installation
+of the published repository-local agent guidance.
 [Version handling](03-version-handling.md) owns Umbrine product/build identity.
 
 ## Verification
