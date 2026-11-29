@@ -466,6 +466,10 @@ export default {
   'personnel.probation.plan-invalid': 'Check the expectations, dates, assessment scope and stages.',
   'personnel.probation.preset-invalid': 'Enter a preset name and a duration from 1 to 730 days.',
   'personnel.probation.date-invalid': 'Enter a valid probation date.',
+  'personnel.probation.employment-required':
+    'This employee has recorded employment. Use the start date from their open employment period.',
+  'personnel.probation.employment-invalid':
+    'The employment period changed or is closed. Check the employee’s Employment tab or reopen the current confirmed-hire handoff.',
   'personnel.probation.evidence-invalid': 'Enter a valid HTTP or HTTPS evidence link.',
   'personnel.probation.profile-empty': 'The published profile has no skill requirements.',
   'personnel.probation.employee-link-required':
@@ -627,6 +631,8 @@ export default {
   'time-reporting.entry.selection-invalid': 'Select one or more available time entries.',
   'time-reporting.entry.work-date-invalid': 'Choose a work date in this reporting month.',
   'time-reporting.entry.return-reason-invalid': 'Enter a return reason of up to 2,000 characters.',
+  'time-reporting.entry.clarification-unavailable': 'Add a clarification after work is returned.',
+  'time-reporting.entry.clarification-invalid': 'Enter a clarification of up to 2,000 characters.',
   'time-reporting.entry.future-work-provisional':
     'Mark future work as provisional before submitting it.',
   'time-reporting.entry.hours-invalid':

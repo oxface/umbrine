@@ -10,7 +10,7 @@ Set deadlines in working days relative to joining. For example, `-1` is the prev
 
 ## Prepare and start the checklist
 
-1. After recording confirmed employment in Hiring, choose **Prepare onboarding**. You can also open the applied Personnel profile and select **Onboarding**.
+1. Someone with **Manage people** applies the [confirmed-hire handoff](/hiring/progression#help-personnel) in **Personnel → Confirmed hires**. Choose **Prepare onboarding** after recording employment. You can also open the applied Personnel profile and select **Onboarding**.
 2. If the hire needs a coordinator, someone with **Assign responsible HR** can set one on the **Responsible HR** tab. Assigned HR with **Manage assigned onboarding** chooses a preset and then **Create onboarding draft**.
 3. Choose **Edit checklist**. Tailor the activities and due dates, and choose one organization member for each activity. Save the changes.
 4. Choose **Start onboarding** when the checklist is ready. Assignees receive their pending activities in **Employee → Inbox**. They can open an exact activity from **Employee → Notifications** or from the assignment email.
@@ -20,3 +20,5 @@ Set deadlines in working days relative to joining. For example, `-1` is the prev
 In Inbox, the named assignee opens an external task and chooses **Confirm external work complete**. For a manager task, use **Open Personnel Managers**. Umbrine checks for an assignment effective on the hire's joining date. If that result is removed before closure, the activity returns to Inbox until a qualifying assignment is recorded.
 
 Assigned HR can see the completion history on the **Onboarding** tab and choose **Close onboarding** when every activity is complete. To stop an unfinished case, choose **Cancel onboarding** and enter a reason. Pending tasks leave Inbox and the checklist retains completed work and its history.
+
+When the employment has a probation stage, see [Prepare and complete employee probation](/personnel/probation) for the case and its supporting Growth review.

@@ -12,11 +12,13 @@ import { checklistApi, type ChecklistAddress, type ChecklistCase } from './api';
 export function ChecklistDraftAssistant({
   address,
   item,
+  open,
   titles,
   onApply,
 }: {
   address: ChecklistAddress;
   item: ChecklistCase;
+  open: boolean;
   titles: string[];
   onApply: (titles: string[]) => void;
 }) {
@@ -28,6 +30,7 @@ export function ChecklistDraftAssistant({
   const query = useQuery({
     queryKey: key,
     queryFn: api.readAssistant,
+    enabled: open,
     retry: false,
     meta: { errorDisplay: 'inline' },
   });
@@ -76,7 +79,18 @@ export function ChecklistDraftAssistant({
       <p className="m-0 text-sm text-muted-foreground">{t(($) => $['checklistAssistant.help'])}</p>
       {query.isPending && <p role="status">{t(($) => $['checklistAssistant.loading'])}</p>}
       {query.data && !query.data.isConfigured && (
-        <p className="m-0 text-sm">{t(($) => $['checklistAssistant.unavailable'])}</p>
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="m-0 text-sm">{t(($) => $['checklistAssistant.unavailable'])}</p>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={query.isFetching}
+            onClick={() => void query.refetch()}
+          >
+            {t(($) => $['checklistAssistant.refreshAvailability'])}
+          </Button>
+        </div>
       )}
       {latest && (
         <div className="grid gap-2 rounded-md border border-border bg-background p-3">

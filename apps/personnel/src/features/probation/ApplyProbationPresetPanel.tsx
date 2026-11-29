@@ -1,6 +1,9 @@
 import { useForm, useSelector } from '@tanstack/react-form';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { ClipboardCheckIcon } from 'lucide-react';
+import { useState } from 'react';
+import { ApiError } from '@umbrine/api-client';
+import { ContextHelp } from '@umbrine/app-shell/help';
 import { useTranslation } from '@umbrine/i18n';
 import { Button } from '@umbrine/ui/components/button';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
@@ -12,7 +15,7 @@ import { ProbationPlanSnapshot } from './ProbationCaseHistory';
 import { probationApi, type CaseDetail } from './api';
 import { useProbationMembers, useProbationQueries } from './useProbationQueries';
 
-export type ProbationEmployment = { personSlug: string; periodId: string; startOn: string };
+export type ProbationEmployment = { personSlug: string; periodId: string };
 
 export function ApplyProbationPresetPanel({
   organizationSlug,
@@ -26,6 +29,8 @@ export function ApplyProbationPresetPanel({
   onClose: () => void;
 }) {
   const { t } = useTranslation('personnel');
+  const [releasedHandoff, setReleasedHandoff] = useState(false);
+  const linkedPeriodId = releasedHandoff ? undefined : handoff?.periodId;
   const { root, presets: presetsKey } = useProbationQueries(organizationSlug);
   const subjects = useQuery({
     queryKey: [...root, 'subjects'],
@@ -47,30 +52,62 @@ export function ApplyProbationPresetPanel({
     defaultValues: {
       personSlug: handoff?.personSlug ?? '',
       presetId: '',
-      startOn: handoff?.startOn ?? '',
+      startOn: '',
       mentorUserId: '',
     },
     onSubmit: async ({ value }) => {
       const preset = presets.data?.find(({ id }) => id === value.presetId);
-      if (!preset) return;
+      const subject = subjects.data?.find(({ slug }) => slug === value.personSlug);
+      const period = subject?.openEmploymentPeriod;
+      const startOn = period?.startOn ?? value.startOn;
+      if (
+        !preset ||
+        !subject ||
+        !startOn ||
+        subjects.isError ||
+        (linkedPeriodId && period?.id !== linkedPeriodId) ||
+        (subject.hasRecordedEmployment && !period)
+      )
+        return;
+
       try {
         const data = await create.mutateAsync({
           ...value,
+          startOn,
           expectedPresetVersion: preset.version,
-          employmentPeriodId: handoff?.periodId ?? null,
+          employmentPeriodId: period?.id ?? null,
           mentorUserId: value.mentorUserId || null,
         });
         form.reset();
         onCreated(data);
-      } catch {
-        if (create.error && 'status' in create.error && create.error.status === 409)
-          void presets.refetch();
+      } catch (error) {
+        if (error instanceof ApiError) {
+          if (error.status === 409) void presets.refetch();
+          if (
+            error.code === 'personnel.probation.employment-required' ||
+            error.code === 'personnel.probation.employment-invalid'
+          )
+            void subjects.refetch();
+        }
       }
     },
   });
   const values = useSelector(form.store, (state) => state.values);
   const dirty = useSelector(form.store, (state) => state.isDirty);
   const preset = presets.data?.find(({ id }) => id === values.presetId);
+  const subject = subjects.data?.find(({ slug }) => slug === values.personSlug);
+  const period = subject?.openEmploymentPeriod;
+  const linkedPeriodMismatch = Boolean(linkedPeriodId && period?.id !== linkedPeriodId);
+  const linkedEmploymentUnavailable = linkedPeriodMismatch && subjects.isSuccess;
+  const needsOpenEmployment = Boolean(subject?.hasRecordedEmployment && !period);
+  const startOn = period?.startOn ?? values.startOn;
+  const startDescription = linkedEmploymentUnavailable
+    ? t(($) => $['probation.linkedEmploymentUnavailable'])
+    : needsOpenEmployment
+      ? t(($) => $['probation.openEmploymentRequired'])
+      : period && !linkedPeriodMismatch
+        ? t(($) => $['probation.employmentStartHelp'])
+        : undefined;
   useUnsavedChanges(dirty || create.isPending);
   const choose = { value: '', label: t(($) => $['probation.choose']) };
 
@@ -83,6 +120,11 @@ export function ApplyProbationPresetPanel({
           void form.handleSubmit();
         }}
       >
+        <ContextHelp
+          article="personnel/probation"
+          section="start"
+          label={t(($) => $['probation.newCase'])}
+        />
         <fieldset disabled={create.isPending} className="space-y-4">
           <FieldSelect
             label={t(($) => $['probation.employee'])}
@@ -94,8 +136,11 @@ export function ApplyProbationPresetPanel({
             loading={subjects.isFetching}
             error={subjects.error}
             onRetry={() => void subjects.refetch()}
-            disabled={!!handoff}
-            onChange={(slug) => form.setFieldValue('personSlug', slug)}
+            disabled={Boolean(linkedPeriodId)}
+            onChange={(slug) => {
+              create.reset();
+              form.setFieldValue('personSlug', slug);
+            }}
           />
           <FieldSelect
             label={t(($) => $['probation.preset'])}
@@ -130,8 +175,9 @@ export function ApplyProbationPresetPanel({
           <TextField
             label={t(($) => $['probation.start'])}
             type="date"
-            value={values.startOn}
-            disabled={!!handoff}
+            value={linkedPeriodMismatch || needsOpenEmployment ? '' : startOn}
+            disabled={Boolean(linkedPeriodId || period) || needsOpenEmployment}
+            description={startDescription}
             onChange={(date) => form.setFieldValue('startOn', date)}
           />
           <FieldSelect
@@ -148,9 +194,29 @@ export function ApplyProbationPresetPanel({
           />
         </fieldset>
         <ErrorMessage error={create.error} />
+        {linkedEmploymentUnavailable && (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              create.reset();
+              setReleasedHandoff(true);
+            }}
+          >
+            {t(($) => $['probation.returnToEmployeeSelection'])}
+          </Button>
+        )}
         <Button
           type="submit"
-          disabled={create.isPending || !values.personSlug || !preset || !values.startOn}
+          disabled={
+            create.isPending ||
+            subjects.isError ||
+            !subject ||
+            !preset ||
+            !startOn ||
+            linkedPeriodMismatch ||
+            needsOpenEmployment
+          }
         >
           <ClipboardCheckIcon aria-hidden="true" />
           {t(($) => $['probation.usePreset'])}

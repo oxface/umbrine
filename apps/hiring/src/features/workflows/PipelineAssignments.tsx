@@ -111,6 +111,13 @@ export function PipelineAssignments({
             }
           />
         ))}
+        {people
+          .filter((member) => !member.canApprove && values.approverIds.includes(member.id))
+          .map((member) => (
+            <p key={member.id} role="status" className="m-0 text-sm text-muted-foreground">
+              {t(($) => $['workflow.approverAccessWarning'], { name: member.name })}
+            </p>
+          ))}
         {stage.interviews.map((activity, position) => {
           const assignment = values.assessments[position];
           const key = activityKeyFor(stagePosition, position);

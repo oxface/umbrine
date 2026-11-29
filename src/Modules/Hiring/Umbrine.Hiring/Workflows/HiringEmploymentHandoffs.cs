@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Umbrine.Access.Contracts;
+using Umbrine.Contracts;
 using Umbrine.Hiring.Considerations;
 using Umbrine.Hiring.Contracts.Considerations;
 using Umbrine.Hiring.Contracts.Criteria;
@@ -16,17 +17,63 @@ internal sealed class HiringEmploymentHandoffs(
     WorkflowCorrections corrections
 ) : IHiringEmploymentHandoffs
 {
+    public async Task<PagedResult<HireEmploymentIntakeItem>> ListAsync(
+        PageRequest page,
+        CancellationToken cancellationToken
+    )
+    {
+        await EnsureCanManagePeopleAsync(cancellationToken);
+        var offset = page.Offset;
+        var current = Sources().Where(source => !source.IsWithdrawn);
+        var count = await current.CountAsync(cancellationToken);
+        var sources = await current
+            .OrderByDescending(source => source.StartOn)
+            .ThenBy(source => source.Id)
+            .Skip(offset)
+            .Take(page.PageSize)
+            .ToArrayAsync(cancellationToken);
+        var recorded = (
+            await employment.FindRecordedSourceIdsAsync(
+                sources.Select(source => source.Id).ToArray(),
+                cancellationToken
+            )
+        ).ToHashSet();
+
+        return new(
+            sources
+                .Select(source => new HireEmploymentIntakeItem(
+                    source.ConsiderationSlug,
+                    source.Name,
+                    source.OpeningName,
+                    source.StartOn,
+                    recorded.Contains(source.Id)
+                ))
+                .ToArray(),
+            page.PageIndex,
+            page.PageSize,
+            count
+        );
+    }
+
     public async Task<HireEmploymentHandoff?> GetAsync(
         string considerationSlug,
         CancellationToken cancellationToken
     )
     {
+        await EnsureCanManagePeopleAsync(cancellationToken);
         var source = await FindAsync(considerationSlug, cancellationToken);
         if (source is null)
             return null;
 
         var existing = await employment.FindAsync(source.Id, cancellationToken);
-        return source.IsWithdrawn && existing is null ? null : source.ToContract(existing);
+        if (source.IsWithdrawn && existing is null)
+            return null;
+
+        return source.ToContract(existing) with
+        {
+            SourceCorrectionPending =
+                existing is null && await HasPendingCorrectionAsync(source.Id, cancellationToken),
+        };
     }
 
     public async Task<HireEmploymentHandoff> ApplyAsync(
@@ -35,8 +82,7 @@ internal sealed class HiringEmploymentHandoffs(
         CancellationToken cancellationToken
     )
     {
-        if (!await permissions.IsAllowedAsync(PersonnelPermissions.Manage, cancellationToken))
-            throw new AccessDeniedException();
+        await EnsureCanManagePeopleAsync(cancellationToken);
 
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         await ConsiderationQueries.LockContextAsync(db, considerationSlug, cancellationToken);
@@ -47,15 +93,8 @@ internal sealed class HiringEmploymentHandoffs(
             throw new HiringConflictException();
 
         var existing = await employment.FindAsync(source.Id, cancellationToken);
-        if (existing is null)
-        {
-            var pipeline = await db.Set<HiringPipelineCase>()
-                .AsNoTracking()
-                .AsSplitQuery()
-                .SingleAsync(row => row.ConsiderationId == source.Id, cancellationToken);
-            if (await corrections.FindAsync(pipeline, cancellationToken) is not null)
-                throw new HiringConflictException();
-        }
+        if (existing is null && await HasPendingCorrectionAsync(source.Id, cancellationToken))
+            throw new HiringConflictException();
 
         var period = await employment.RecordAsync(
             new(source.Id, new(source.Name, source.Email), source.StartOn),
@@ -66,47 +105,62 @@ internal sealed class HiringEmploymentHandoffs(
         return source.ToContract(period);
     }
 
-    private async Task<ConfirmedSource?> FindAsync(string slug, CancellationToken cancellationToken)
+    private async Task EnsureCanManagePeopleAsync(CancellationToken cancellationToken)
     {
         if (!await permissions.IsAllowedAsync(PersonnelPermissions.Manage, cancellationToken))
             throw new AccessDeniedException();
-
-        return await (
-            from consideration in db.Considerations.AsNoTracking().IgnoreAutoIncludes()
-            join row in db.Set<HiringPipelineCase>().AsNoTracking().IgnoreAutoIncludes()
-                on consideration.Id equals row.ConsiderationId
-            join opening in db.Openings.AsNoTracking().IgnoreAutoIncludes()
-                on consideration.OpeningId equals opening.Id
-            where
-                consideration.Slug == slug
-                && !consideration.IsArchived
-                && (
-                    row.State == HiringPipelineState.Hired
-                    || row.State == HiringPipelineState.Withdrawn
-                )
-                && row.StartDate != null
-            select new ConfirmedSource(
-                row.ConsiderationId,
-                row.Version,
-                row.HiredName,
-                row.HiredEmail,
-                opening.Slug,
-                row.StartDate!.Value,
-                row.State == HiringPipelineState.Withdrawn
-            )
-        ).SingleOrDefaultAsync(cancellationToken);
     }
 
-    private sealed record ConfirmedSource(
-        Guid Id,
-        long Version,
-        string Name,
-        string? Email,
-        string OpeningSlug,
-        DateOnly StartOn,
-        bool IsWithdrawn
-    )
+    private Task<ConfirmedSource?> FindAsync(string slug, CancellationToken cancellationToken) =>
+        Sources()
+            .SingleOrDefaultAsync(source => source.ConsiderationSlug == slug, cancellationToken);
+
+    private async Task<bool> HasPendingCorrectionAsync(Guid id, CancellationToken cancellationToken)
     {
+        var pipeline = await db.Set<HiringPipelineCase>()
+            .AsNoTracking()
+            .AsSplitQuery()
+            .SingleAsync(row => row.ConsiderationId == id, cancellationToken);
+        return await corrections.FindAsync(pipeline, cancellationToken) is not null;
+    }
+
+    private IQueryable<ConfirmedSource> Sources() =>
+        from consideration in db.Considerations.AsNoTracking().IgnoreAutoIncludes()
+        join row in db.Set<HiringPipelineCase>().AsNoTracking().IgnoreAutoIncludes()
+            on consideration.Id equals row.ConsiderationId
+        join opening in db.Openings.AsNoTracking().IgnoreAutoIncludes()
+            on consideration.OpeningId equals opening.Id
+        where
+            !consideration.IsArchived
+            && (
+                row.State == HiringPipelineState.Hired || row.State == HiringPipelineState.Withdrawn
+            )
+            && row.StartDate != null
+        select new ConfirmedSource
+        {
+            Id = row.ConsiderationId,
+            Version = row.Version,
+            Name = row.HiredName,
+            Email = row.HiredEmail,
+            OpeningSlug = opening.Slug,
+            OpeningName = opening.Name,
+            ConsiderationSlug = consideration.Slug,
+            StartOn = row.StartDate!.Value,
+            IsWithdrawn = row.State == HiringPipelineState.Withdrawn,
+        };
+
+    private sealed class ConfirmedSource
+    {
+        public Guid Id { get; init; }
+        public long Version { get; init; }
+        public required string Name { get; init; }
+        public string? Email { get; init; }
+        public required string OpeningSlug { get; init; }
+        public required string OpeningName { get; init; }
+        public required string ConsiderationSlug { get; init; }
+        public DateOnly StartOn { get; init; }
+        public bool IsWithdrawn { get; init; }
+
         internal HireEmploymentHandoff ToContract(EmploymentPeriod? period) =>
             new(
                 Version,
@@ -117,6 +171,9 @@ internal sealed class HiringEmploymentHandoffs(
                 period?.Id,
                 period?.PersonSlug,
                 IsWithdrawn
-            );
+            )
+            {
+                OpeningName = OpeningName,
+            };
     }
 }

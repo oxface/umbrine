@@ -77,6 +77,7 @@ internal sealed partial class TimeReportingOperations
                     .History.Where(action =>
                         action.Action != WorkEntryAction.ProvisionalConfirmed
                         && action.Action != WorkEntryAction.DraftSaved
+                        && action.Action != WorkEntryAction.ClarificationSaved
                     )
                     .OrderByDescending(action => action.Position)
                     .FirstOrDefault(),

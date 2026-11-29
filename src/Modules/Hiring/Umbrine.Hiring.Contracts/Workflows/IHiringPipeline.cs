@@ -40,7 +40,7 @@ public enum HiringOfferState
     Withdrawn = 4,
 }
 
-public sealed record HiringWorkflowMember(Guid Id, string Name);
+public sealed record HiringWorkflowMember(Guid Id, string Name, bool CanApprove = false);
 
 public sealed record AssignHiringStage(
     long ExpectedVersion,
@@ -120,7 +120,11 @@ public sealed record HiringPipelineDetail(
     IReadOnlyList<HiringStageHandoff> StageHandoffs,
     IReadOnlyList<HiringPipelineEvent> History,
     IReadOnlyList<HiringPipelineAction> AvailableActions
-);
+)
+{
+    public IReadOnlyList<Guid> ApproversMissingAccess { get; init; } = [];
+    public bool EmploymentRecorded { get; init; }
+}
 
 /// <summary>Coordinates one candidate's staged work against the Opening's adopted workflow.</summary>
 /// <remarks>Case admission, current permissions and assignments are checked at each read and transition.</remarks>

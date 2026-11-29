@@ -14,14 +14,11 @@ export const Route = createFileRoute('/_authenticated/organizations/$organizatio
 
 function RouteComponent() {
   const { organizationSlug } = Route.useParams();
-  const { person, period, start } = Route.useSearch();
-  const handoff =
-    person && period && start
-      ? { personSlug: person, periodId: period, startOn: start }
-      : undefined;
+  const { person, period } = Route.useSearch();
+  const handoff = person && period ? { personSlug: person, periodId: period } : undefined;
   return (
     <ProbationList
-      key={`${organizationSlug}:${period ?? ''}`}
+      key={`${organizationSlug}:${person ?? ''}:${period ?? ''}`}
       organizationSlug={organizationSlug}
       handoff={handoff}
     />

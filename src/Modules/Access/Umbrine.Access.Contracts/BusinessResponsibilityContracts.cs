@@ -14,4 +14,10 @@ public interface IBusinessResponsibilityReadiness
         string permission,
         CancellationToken cancellationToken
     );
+
+    /// <summary>Lists active members with at least one effective permission from every prerequisite group.</summary>
+    Task<IReadOnlyList<Guid>> ListReadyForPrerequisitesAsync(
+        IReadOnlyList<IReadOnlyList<string>> prerequisites,
+        CancellationToken cancellationToken
+    );
 }

@@ -150,6 +150,48 @@ public sealed class PersonReportingMonthTests
     }
 
     [Fact]
+    public void Unit_ClarifyingReturnedProvisionalWork_RetainsConfirmationAndSubmitsTheClarification()
+    {
+        var month = NewMonth();
+        var details = NewWork(isProvisional: true);
+        var entryId = RecordDraft(month, details);
+        month.SubmitEntries([entryId], WorkDate, Reporter);
+        month.ConfirmUnchangedProvisionalWork([entryId], WorkDate, Reporter);
+        month.ReturnEntry(entryId, "What was verified?", Reviewer);
+
+        month.ReviseDraft(entryId, details, Reporter, " Verified the rollback checks. ");
+        month.SubmitEntries([entryId], WorkDate, Reporter);
+
+        var submitted = Find(month, entryId);
+        Assert.Equal(details, submitted.Details);
+        Assert.Equal(Reporter, submitted.ProvisionalConfirmation);
+        Assert.Equal("What was verified?", submitted.History[^3].ReturnReason);
+        Assert.Equal(WorkEntryAction.Submitted, submitted.History[^1].Action);
+        Assert.Equal("Verified the rollback checks.", submitted.History[^1].Clarification);
+    }
+
+    [Fact]
+    public void Unit_SavingAClarificationBeforeReattribution_OnlySharesItWithItsProject()
+    {
+        var month = NewMonth();
+        var details = NewWork();
+        var entryId = RecordDraft(month, details);
+        month.SubmitEntries([entryId], WorkDate, Reporter);
+        month.ReturnEntry(entryId, "Explain this work.", Reviewer);
+        month.ReviseDraft(entryId, details, Reporter, "Verified the rollback checks.");
+
+        month.ReviseDraft(entryId, NewWork(), Reporter);
+        month.SubmitEntries([entryId], WorkDate, Reporter);
+
+        var submitted = Find(month, entryId);
+        Assert.Contains(
+            submitted.History,
+            item => item.Clarification == "Verified the rollback checks." && item.Details == details
+        );
+        Assert.Null(submitted.History[^1].Clarification);
+    }
+
+    [Fact]
     public void Unit_MonthClosure_RequiresCoverageReviewsAndOvertimeDecisionsIndependently()
     {
         var month = NewMonth();

@@ -1,4 +1,14 @@
+using Umbrine.Contracts;
+
 namespace Umbrine.Hiring.Contracts.Workflows;
+
+public sealed record HireEmploymentIntakeItem(
+    string ConsiderationSlug,
+    string CandidateName,
+    string OpeningName,
+    DateOnly StartOn,
+    bool EmploymentRecorded
+);
 
 public sealed record HireEmploymentHandoff(
     long Version,
@@ -9,7 +19,11 @@ public sealed record HireEmploymentHandoff(
     Guid? EmploymentPeriodId,
     string? PersonSlug,
     bool SourceWithdrawn = false
-);
+)
+{
+    public string OpeningName { get; init; } = "";
+    public bool SourceCorrectionPending { get; init; }
+}
 
 public sealed record ApplyHireEmploymentHandoff(long ExpectedVersion, string? ExistingPersonSlug);
 
@@ -17,6 +31,12 @@ public sealed record ApplyHireEmploymentHandoff(long ExpectedVersion, string? Ex
 /// <remarks>Application commands resolve the source from Hiring and use Personnel's idempotent employment operation.</remarks>
 public interface IHiringEmploymentHandoffs
 {
+    /// <summary>Lists confirmed hire transfers in the admitted organization for Personnel intake.</summary>
+    Task<PagedResult<HireEmploymentIntakeItem>> ListAsync(
+        PageRequest page,
+        CancellationToken cancellationToken
+    );
+
     Task<HireEmploymentHandoff?> GetAsync(
         string considerationSlug,
         CancellationToken cancellationToken

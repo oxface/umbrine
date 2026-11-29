@@ -317,6 +317,9 @@ export default {
     'Mark expected hours as provisional. Confirm or correct them after the work takes place.',
   saveDraft: 'Save draft',
   saveCorrection: 'Save correction',
+  clarification: 'Clarification for reviewer',
+  clarificationHelp:
+    'Optional. Add context even if the hours are correct. The selected project’s reviewer can read it after you submit.',
   loadingWorkOptions: 'Loading projects for this work date…',
   noProjects: 'There are no assigned projects with reporting articles for this work date.',
   dateRequired: 'Choose a work date.',
@@ -363,6 +366,7 @@ export default {
   historyApproved: 'Approved',
   historyReturned: 'Returned for correction',
   historyConfirmed: 'Provisional hours confirmed',
+  historyClarificationSaved: 'Clarification saved',
   historyFields: '{{project}} · {{article}} · {{hours}} h',
   historyWorkDate: 'Work date {{date}}',
   saved: 'Time entry saved.',

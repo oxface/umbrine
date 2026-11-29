@@ -52,6 +52,7 @@ export default {
   saveDraft: 'Save draft',
   draftSaved: 'Draft saved.',
   publishPage: 'Publish page',
+  publicationMissingFields: 'The saved draft needs these fields before it can be published.',
   pagePublished: 'Page published.',
   reload: 'Discard edits and reload',
   staleEdit: 'The page changed while you were editing. Reload the latest draft to try again.',

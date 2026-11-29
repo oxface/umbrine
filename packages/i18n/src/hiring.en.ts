@@ -48,9 +48,12 @@ export default {
   'workflow.unassigned': 'Unassigned',
   'workflow.signed': 'Signed off',
   'workflow.pendingSignoff': 'Awaiting sign-off',
+  'workflow.approverMissingAccess': 'Needs Hiring case access',
+  'workflow.approverAccessWarning':
+    '{{name}} needs Hiring case access. Ask a permissions administrator to check access to Hiring candidates, Openings and considerations, and the hiring decision grant.',
+  'workflow.approverAccessHelp':
+    'Ask a permissions administrator to check access to Hiring candidates, Openings and considerations, and the hiring decision grant. The current assessment and assignment can be kept.',
   'workflow.clarificationRequested': 'Clarification requested',
-  'workflow.peerPublication':
-    'Other assessors can see published reports after all required assessments for this stage are in.',
   'workflow.returnToStage': 'Return to candidate workflow',
   'workflow.handoffPreview':
     'These notes appear in the interview workspace for the assessors you share the session with.',
@@ -98,6 +101,14 @@ export default {
   'workflow.startDate': 'Agreed employment start',
   'workflow.externalReference': 'External offer reference',
   'workflow.handoff': 'Personnel handoff',
+  'workflow.handoffAwaitingPersonnel':
+    'Awaiting Personnel. Someone with Manage people can open Personnel → Confirmed hires to review and record the employment.',
+  'workflow.handoffRecorded':
+    'Employment recorded in Personnel. Assigned HR can now prepare onboarding or probation.',
+  'workflow.handoffCorrectionPending':
+    'Hiring needs to review a correction before Personnel can record employment.',
+  'workflow.handoffRestoreRequired':
+    'Hiring needs to restore this consideration before Personnel can record employment.',
   'workflow.openPerson': 'Open Personnel record',
   'workflow.openOnboarding': 'Prepare onboarding',
   'workflow.openProbation': 'Prepare probation',
@@ -144,9 +155,13 @@ export default {
   'report.complete': 'Publish assessment',
   'report.completeHelp':
     'Publishing shares your saved recommendation, summary and findings with this interview’s participants immediately. Review the content before publishing; preparation notes and assistant history stay private.',
+  'report.completeStageHelp':
+    'Publishing records your saved recommendation, summary and findings for this stage. Other assessors can read it after all required assessments for the stage are published. Preparation notes and assistant history stay private.',
   'report.completeResult': 'Published assessment',
   'report.completionHelp':
     'This published assessment is visible to this interview’s participants. You can copy it into your recruitment system; publishing does not change the candidate’s status.',
+  'report.completionStageHelp':
+    'This report counts toward the stage’s required assessments. Other assessors can read it after all required assessments for the stage are published. Progression is a separate decision.',
   'report.publishedAssessments': 'Published assessments',
   'report.author': 'Interviewer',
   'report.revisionColumn': 'Revision',
@@ -155,6 +170,10 @@ export default {
   'report.completedAt': 'Published',
   'report.completedVersions': 'My published versions',
   'report.noCompletions': 'No published assessments yet.',
+  'report.waitingPeerPublications':
+    'Waiting for the required stage assessments. Your published versions are available here while peer reports are held.',
+  'report.ownPublicationsOnly':
+    'Only your published versions are available here. Peer reports are shared with eligible stage participants.',
   'report.openCompletion': 'Open published assessment',
   'report.copySummary': 'Copy summary',
   'report.copyAssessment': 'Copy assessment',
@@ -164,6 +183,9 @@ export default {
     'These source notes, impression notes and interview-method instructions are excluded from the copy actions. Review the report itself before sharing it externally.',
   'report.draftRevisionHelp':
     'You are editing a private revision. Earlier published versions remain visible to the interview’s participants.',
+
+  'report.draftStageRevisionHelp':
+    'You are editing a private revision. Earlier publications remain subject to the stage’s visibility rules.',
 
   'interviews.topicTimeAlmostUp': 'Time is almost up',
   'interviews.topicTimeUp': 'Time budget reached',

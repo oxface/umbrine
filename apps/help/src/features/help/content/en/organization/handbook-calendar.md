@@ -22,10 +22,13 @@ Holiday names carry over. Choose observed days again for the new year and save t
    a draft requires **Manage Handbook drafts**.
 2. Set the page address, title, section and position. The page address stays with the page.
    Lower positions appear first. Ties sort by title, then by page address.
-3. Enter Markdown or use **Import .md** for a Markdown file. Create or save the draft and
-   review it before publication.
-4. With **Publish Handbook pages**, choose **Publish page**. A saved draft or unpublished
-   revision leaves the previously published version in place.
+3. Enter Markdown or use **Import .md** for a Markdown file. You can save an incomplete
+   draft and finish it later. Publication requires a title, a section and Markdown content in
+   the saved draft. The editor lists any of those fields that are missing.
+4. With **Publish Handbook pages**, review the saved version and choose **Publish page**.
+   If a field is missing and you only have publication permission, tell the draft author
+   which field needs attention. Reopen the page after they save the correction. The previously
+   published version stays visible until you publish again.
 
 ## Draft from policy notes {#ai-drafting}
 

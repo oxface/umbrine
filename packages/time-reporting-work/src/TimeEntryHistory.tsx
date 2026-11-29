@@ -9,6 +9,7 @@ type HistoryLabel =
   | 'historyReturned'
   | 'historyConfirmed'
   | 'historyProjectApproval'
+  | 'historyClarificationSaved'
   | 'reallocationApplied';
 
 const historyLabels: Partial<Record<number, HistoryLabel>> = {
@@ -18,6 +19,7 @@ const historyLabels: Partial<Record<number, HistoryLabel>> = {
   4: 'historyReturned',
   5: 'historyConfirmed',
   6: 'historyProjectApproval',
+  7: 'historyClarificationSaved',
 };
 
 export function TimeEntryHistory({ entry }: { entry: TimeEntry }) {
@@ -64,6 +66,14 @@ export function TimeEntryHistory({ entry }: { entry: TimeEntry }) {
             )}
             {item.returnReason && (
               <p className="m-0 text-sm wrap-break-word whitespace-pre-wrap">{item.returnReason}</p>
+            )}
+            {item.clarification && (
+              <div className="space-y-0.5">
+                <p className="m-0 text-xs text-muted-foreground">{t(($) => $.clarification)}</p>
+                <p className="m-0 text-sm wrap-break-word whitespace-pre-wrap">
+                  {item.clarification}
+                </p>
+              </div>
             )}
           </li>
         ))}

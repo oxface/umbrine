@@ -11,7 +11,9 @@ to review. The summary follows these filters.
 
 Open an entry to inspect it and choose **Approve** or **Return for correction**. Returning
 work requires a reason. It leaves the pending queue until the employee corrects and resubmits
-it. For bulk approval, check individual rows or use **Select submitted entries in view**.
+it. Read the employee's clarification and the original return reason in **Entry details → Entry
+history**. The employee can explain work while keeping the reported values. For bulk approval,
+check individual rows or use **Select submitted entries in view**.
 Check the count and hours, then choose **Approve selected**. Refresh and review the selection
 again if one of its entries has changed. The batch saves together.
 

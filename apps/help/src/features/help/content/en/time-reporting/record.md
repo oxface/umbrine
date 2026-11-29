@@ -13,6 +13,9 @@ date, a project assigned to you on that date, its reporting article, and the hou
 Select individual rows or use **Select submittable entries in view**. Check the count and
 hours, then choose **Submit selected**. Submission sends those rows to the designated project
 reviewers. Open a returned row to read the reason, save a correction, and submit it again.
+When the work values are correct, enter a **Clarification for reviewer** and choose **Save
+correction** with the original values. You can also explain a change in the same form.
+The designated reviewer sees your clarification when you submit again.
 Use the entry history to see earlier decisions. A missing or unavailable project reviewer
 can block submission.
 

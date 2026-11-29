@@ -75,7 +75,7 @@ immediately, including to submissions already waiting for review. When a person 
 across several projects, each project handles its own attributed time. The same person can review
 several projects. Automatically accepted absence entries do not require another project review.
 
-The reviewer can approve the submitted time or return it to the reporter with a reason for correction and resubmission. The reporter corrects returned work and explicitly submits it for review again. The [shared business audit rules](../platform/02-shared-conventions.md#business-audit) apply throughout.
+The reviewer can approve the submitted time or return it to the reporter with a reason for correction and resubmission. The reporter can change the entry's values, save a clarification with the original values intact, or do both. The reporter explicitly submits the entry for review again. The submission shares the latest clarification saved for the returned entry's selected project with that project's designated reviewers. Entry history retains the employee's clarification and prior review decisions. The [shared business audit rules](../platform/02-shared-conventions.md#business-audit) apply throughout.
 
 Project reviewers can work from a single queue across their designated projects, filter for entries awaiting approval, and approve selected submissions together. Every selected revision must still be awaiting approval and within the reviewer's scope. If any revision fails that check, the batch leaves all entries unchanged. Each approval is recorded on its entry.
 

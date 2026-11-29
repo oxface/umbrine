@@ -16,7 +16,7 @@ internal sealed class InterviewPublishedReports(
     WorkflowReportVisibility workflowVisibility
 ) : IInterviewPublishedReports
 {
-    public async Task<PagedResult<InterviewPublishedReportSummary>> ListAsync(
+    public async Task<InterviewPublishedReportPage> ListAsync(
         string interviewSlug,
         PageRequest page,
         CancellationToken cancellationToken
@@ -24,11 +24,12 @@ internal sealed class InterviewPublishedReports(
     {
         _ = page.Offset;
         var session = await access.GetAsync(interviewSlug, cancellationToken);
-        var canReadPeers = await workflowVisibility.CanReadPeerReportsAsync(
+        var availability = await workflowVisibility.ReadPeerAvailabilityAsync(
             session,
             access.CurrentUserId,
             cancellationToken
         );
+        var canReadPeers = availability == InterviewPeerReportAvailability.Available;
         var query =
             from completion in db.InterviewReportCompletions.AsNoTracking()
             join report in db.InterviewReports.AsNoTracking()
@@ -70,7 +71,8 @@ internal sealed class InterviewPublishedReports(
                 .ToArray(),
             page.PageIndex,
             page.PageSize,
-            count
+            count,
+            availability
         );
     }
 
@@ -97,11 +99,11 @@ internal sealed class InterviewPublishedReports(
             ?? throw new InterviewReportCompletionNotFoundException();
         if (
             authorId != access.CurrentUserId
-            && !await workflowVisibility.CanReadPeerReportsAsync(
+            && await workflowVisibility.ReadPeerAvailabilityAsync(
                 session,
                 access.CurrentUserId,
                 cancellationToken
-            )
+            ) != InterviewPeerReportAvailability.Available
         )
             throw new InterviewReportCompletionNotFoundException();
 

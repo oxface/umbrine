@@ -1,5 +1,5 @@
 import { Link, useLocation } from '@tanstack/react-router';
-import { ClipboardCheckIcon, ListChecksIcon, UsersIcon } from 'lucide-react';
+import { ClipboardCheckIcon, UserRoundCheckIcon, ListChecksIcon, UsersIcon } from 'lucide-react';
 import { isPortalNavigationPath, PortalNavigationMenu } from '@umbrine/app-shell/portal-menu';
 import { useTranslation } from '@umbrine/i18n';
 import { usePersonnelPermissions } from '../features/people/usePersonnelPermissions';
@@ -10,6 +10,12 @@ const destinations = [
     to: '/organizations/$organizationSlug/people',
     label: 'peopleView.people',
     icon: UsersIcon,
+  },
+  {
+    id: 'confirmed-hires',
+    to: '/organizations/$organizationSlug/confirmed-hires',
+    label: 'confirmedHires.title',
+    icon: UserRoundCheckIcon,
   },
   {
     id: 'probation',
@@ -34,13 +40,14 @@ const destinations = [
 export function PersonnelNavigation({ organizationSlug }: { organizationSlug: string }) {
   const { t } = useTranslation('personnel');
   const { pathname } = useLocation();
-  const { canMaintainOnboardingPresets, canMaintainOffboardingPresets } =
+  const { canManage, canMaintainOnboardingPresets, canMaintainOffboardingPresets } =
     usePersonnelPermissions(organizationSlug);
   return (
     <PortalNavigationMenu
       title={t(($) => $['peopleView.personnel'])}
       items={destinations
         .filter((item) => {
+          if (item.id === 'confirmed-hires') return canManage;
           if (item.id === 'onboarding-presets') return canMaintainOnboardingPresets;
           if (item.id === 'offboarding-presets') return canMaintainOffboardingPresets;
           return true;

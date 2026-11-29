@@ -1364,6 +1364,38 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/organizations/{organizationSlug}/personnel/confirmed-hires/{considerationSlug}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['GetPersonnelConfirmedHire'];
+    put?: never;
+    post: operations['RecordPersonnelConfirmedHire'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/personnel/confirmed-hires': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['ListPersonnelConfirmedHires'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/organizations/{organizationSlug}/personnel/probation/presets': {
     parameters: {
       query?: never;
@@ -10675,6 +10707,16 @@ export interface components {
       personSlug: null | string;
       /** @default false */
       sourceWithdrawn: boolean;
+      openingName?: string;
+      sourceCorrectionPending?: boolean;
+    };
+    HireEmploymentIntakeItem: {
+      considerationSlug: string;
+      candidateName: string;
+      openingName: string;
+      /** Format: date */
+      startOn: string;
+      employmentRecorded: boolean;
     };
     HiringAssessmentAssignment: {
       /** Format: int32 */
@@ -10746,6 +10788,8 @@ export interface components {
       stageHandoffs: components['schemas']['HiringStageHandoff'][];
       history: components['schemas']['HiringPipelineEvent'][];
       availableActions: components['schemas']['HiringPipelineAction'][];
+      approversMissingAccess?: string[];
+      employmentRecorded?: boolean;
     };
     HiringPipelineEvent: {
       /** Format: int32 */
@@ -10791,6 +10835,8 @@ export interface components {
       /** Format: uuid */
       id: string;
       name: string;
+      /** @default false */
+      canApprove: boolean;
     };
     HiringWorkflowStage: {
       name: string;
@@ -11274,6 +11320,8 @@ export interface components {
       isShared: boolean;
       canShare: boolean;
     };
+    /** @enum {unknown} */
+    InterviewPeerReportAvailability: 'Available' | 'AwaitingRequiredAssessments' | 'OwnReportsOnly';
     InterviewPreparationAssistanceStatus: {
       isAvailable: boolean;
     };
@@ -11354,6 +11402,16 @@ export interface components {
       content: components['schemas']['InterviewReportContent'];
       overallRating: components['schemas']['InterviewOverallRating'];
       criteria: components['schemas']['InterviewCriterion'][];
+    };
+    InterviewPublishedReportPage: {
+      items: components['schemas']['InterviewPublishedReportSummary'][];
+      /** Format: int32 */
+      pageIndex: number | string;
+      /** Format: int32 */
+      pageSize: number | string;
+      /** Format: int32 */
+      totalCount: number | string;
+      peerAvailability: components['schemas']['InterviewPeerReportAvailability'];
     };
     InterviewPublishedReportSummary: {
       /** Format: uuid */
@@ -12511,6 +12569,15 @@ export interface components {
       /** Format: int32 */
       totalCount: number | string;
     };
+    PagedResultOfHireEmploymentIntakeItem: {
+      items: components['schemas']['HireEmploymentIntakeItem'][];
+      /** Format: int32 */
+      pageIndex: number | string;
+      /** Format: int32 */
+      pageSize: number | string;
+      /** Format: int32 */
+      totalCount: number | string;
+    };
     PagedResultOfHistoricalAssessmentHistoryEntry: {
       items: components['schemas']['HistoricalAssessmentHistoryEntry'][];
       /** Format: int32 */
@@ -12612,15 +12679,6 @@ export interface components {
     };
     PagedResultOfInterviewerRegistrationCandidate: {
       items: components['schemas']['InterviewerRegistrationCandidate'][];
-      /** Format: int32 */
-      pageIndex: number | string;
-      /** Format: int32 */
-      pageSize: number | string;
-      /** Format: int32 */
-      totalCount: number | string;
-    };
-    PagedResultOfInterviewPublishedReportSummary: {
-      items: components['schemas']['InterviewPublishedReportSummary'][];
       /** Format: int32 */
       pageIndex: number | string;
       /** Format: int32 */
@@ -13455,6 +13513,12 @@ export interface components {
       /** Format: date */
       on: string;
     };
+    ProbationEmploymentPeriod: {
+      /** Format: uuid */
+      id: string;
+      /** Format: date */
+      startOn: string;
+    };
     ProbationHistoryEntry: {
       /** Format: uuid */
       id: string;
@@ -13560,6 +13624,8 @@ export interface components {
     ProbationSubject: {
       slug: string;
       name: string;
+      hasRecordedEmployment: boolean;
+      openEmploymentPeriod: null | components['schemas']['ProbationEmploymentPeriod'];
     };
     ProbationVersion: {
       /** Format: int64 */
@@ -14632,6 +14698,7 @@ export interface components {
       isProvisional: boolean;
       /** Format: int64 */
       expectedVersion: number | string;
+      clarification?: null | string;
     };
     ReviseWorkReallocation: {
       /** Format: uuid */
@@ -15466,6 +15533,7 @@ export interface components {
       actedAt: string;
       returnReason: null | string;
       correctionReason?: null | string;
+      clarification?: null | string;
     };
     TimeEntryReallocation: {
       /** Format: uuid */
@@ -23468,6 +23536,162 @@ export interface operations {
       };
     };
   };
+  GetPersonnelConfirmedHire: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        considerationSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HireEmploymentHandoff'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  RecordPersonnelConfirmedHire: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        considerationSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ApplyHireEmploymentHandoff'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HireEmploymentHandoff'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ListPersonnelConfirmedHires: {
+    parameters: {
+      query?: {
+        PageIndex?: number | string;
+        PageSize?: number | string;
+      };
+      header?: never;
+      path: {
+        organizationSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PagedResultOfHireEmploymentIntakeItem'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
   ListProbationPresets: {
     parameters: {
       query?: never;
@@ -31305,7 +31529,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['PagedResultOfInterviewPublishedReportSummary'];
+          'application/json': components['schemas']['InterviewPublishedReportPage'];
         };
       };
       /** @description Unauthorized */

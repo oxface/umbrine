@@ -151,7 +151,16 @@ public sealed record ProbationCaseDetail(
     ProbationHrDetails? Hr
 );
 
-public sealed record ProbationSubject(string Slug, string Name);
+/// <summary>An applied person for whom assigned HR can prepare probation.</summary>
+public sealed record ProbationSubject(
+    string Slug,
+    string Name,
+    bool HasRecordedEmployment,
+    ProbationEmploymentPeriod? OpenEmploymentPeriod
+);
+
+/// <summary>The open employment period and the start date it supplies to probation.</summary>
+public sealed record ProbationEmploymentPeriod(Guid Id, DateOnly StartOn);
 
 public sealed record ProbationMember(Guid UserId, string Name);
 
@@ -172,7 +181,7 @@ public interface IProbations
     /// <summary>Lists presets for organization preset maintainers or case preparers.</summary>
     Task<IReadOnlyList<ProbationPreset>> ListPresetsAsync(CancellationToken cancellationToken);
 
-    /// <summary>Lists applied people for whom the caller can prepare a case.</summary>
+    /// <summary>Lists applied people for whom the caller can prepare a case, with their open employment periods.</summary>
     Task<IReadOnlyList<ProbationSubject>> ListSubjectsAsync(CancellationToken cancellationToken);
 
     /// <summary>Lists active organization accounts for preparers to select review responsibilities.</summary>

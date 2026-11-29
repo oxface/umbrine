@@ -21,6 +21,12 @@ export const pipelineKey = (account: string, organization: string, consideration
   organization,
   consideration,
 ];
+export const hireHandoffKey = (account: string, organization: string, consideration: string) => [
+  'hire-handoff',
+  account,
+  organization,
+  consideration,
+];
 
 export const workflowsApi = {
   templates: (organizationSlug: string) =>

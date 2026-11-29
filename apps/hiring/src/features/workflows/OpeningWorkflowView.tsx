@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ContextHelp } from '@umbrine/app-shell/help';
 import { useAccount } from '@umbrine/auth';
 import { useTranslation } from '@umbrine/i18n';
 import {
@@ -132,7 +133,14 @@ export function OpeningWorkflowView({
           )}
         </div>
       )}
-      <p className="m-0 text-sm text-muted-foreground">{t(($) => $['workflow.templateHelp'])}</p>
+      <div className="flex items-start gap-2">
+        <p className="m-0 text-sm text-muted-foreground">{t(($) => $['workflow.templateHelp'])}</p>
+        <ContextHelp
+          article="hiring/progression"
+          section="template"
+          label={t(($) => $['workflow.template'])}
+        />
+      </div>
       <ErrorMessage error={adopt.error} />
       <AlertDialog
         open={!!confirmChange}

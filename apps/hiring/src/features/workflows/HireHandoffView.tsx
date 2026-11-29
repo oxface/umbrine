@@ -9,7 +9,7 @@ import { ErrorMessage } from '@umbrine/ui/components/error-message';
 import { FieldSelect } from '@umbrine/ui/components/field-select';
 import { QueryContent } from '@umbrine/ui/components/query-content';
 import { useHiringPermissions } from '../../shared/access/useHiringPermissions';
-import { workflowsApi, type HireHandoff } from './api';
+import { hireHandoffKey, workflowsApi, type HireHandoff } from './api';
 
 export function HireHandoffView({
   organizationSlug,
@@ -22,7 +22,7 @@ export function HireHandoffView({
   const account = useAccount();
   const permissions = useHiringPermissions(organizationSlug);
   const queryClient = useQueryClient();
-  const key = ['hire-handoff', account.user.id, organizationSlug, considerationSlug];
+  const key = hireHandoffKey(account.user.id, organizationSlug, considerationSlug);
   const canManage = !permissions.error && permissions.data?.includes('personnel.people.manage');
   const query = useQuery({
     queryKey: key,
@@ -67,7 +67,7 @@ function HandoffRecord({
       client.GET('/api/organizations/{organizationSlug}/personnel/people', {
         params: { path: { organizationSlug } },
       }),
-    enabled: !record.personSlug,
+    enabled: !record.personSlug && !record.sourceCorrectionPending,
     meta: { errorDisplay: 'inline' },
   });
   const apply = useMutation({
@@ -129,6 +129,10 @@ function HandoffRecord({
               </a>
             )}
           </div>
+        ) : record.sourceCorrectionPending ? (
+          <p role="status" className="m-0 text-sm">
+            {t(($) => $['workflow.handoffCorrectionPending'])}
+          </p>
         ) : (
           <>
             <FieldSelect
@@ -145,6 +149,7 @@ function HandoffRecord({
                   })),
               ]}
               loading={people.isPending}
+              disabled={apply.isPending}
             />
             <ErrorMessage error={apply.error ?? people.error} />
             <Button

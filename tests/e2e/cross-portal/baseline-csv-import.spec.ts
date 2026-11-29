@@ -106,7 +106,11 @@ test('a baseline import previews row errors, applies records and corrects matche
     units.getByRole('row', { name: /Engineering/ }).getByText('Delivery (Business unit)'),
   ).toBeVisible();
   await page.getByRole('tab', { name: 'Structure tree', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Delivery', exact: true })).toBeVisible();
+  await expect(
+    page
+      .getByRole('tabpanel', { name: 'Structure tree', exact: true })
+      .getByRole('button', { name: 'Delivery', exact: true }),
+  ).toBeVisible();
   await page.screenshot({
     path: testInfo.outputPath('structure-import-tree.png'),
     animations: 'disabled',

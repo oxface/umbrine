@@ -27,6 +27,8 @@ Growth framework setup uses [manual entry and copy-paste](../growth/02-developme
 
 Dedicated [Hiring content transfer](../hiring/02-v1-scope.md#internal-workflow-and-deferred-direction), including reusable material from another system if needed, is deferred beyond the completed interviewer slice. Pasted notes support current reviewed authoring. Import tooling, exact mappings/formats and historical candidate/assessment migration remain separate scope.
 
+Use the [baseline import runbook](03-baseline-import-runbook.md) to stage multiple files and resume customer migrations.
+
 Prioritize definitions and current baseline records/relationships. An active assignment can retain its real start date without recreating every event in the previous system. Historical performance reviews and full workflow-history reconstruction are deferred; add a concrete historical import when a customer needs it rather than providing a universal history importer in anticipation. Retained legacy reports/attachments and imported historical outcomes are possible later alternatives to replaying native approval workflows. Imported provenance must remain distinguishable from actions actually performed in Umbrine.
 
 Migration of active performance reviews and other in-flight workflows is not part of the initial generic import commitment. Plan the transition with each customer: finishing existing work in the previous system, consciously starting a new process in Umbrine, or undertaking a specific supported migration are alternatives. Customer-specific onboarding work can remain outside the self-service product, without inventing past approvals or bypassing the owning module's invariants. Do not require people to replay completed business decisions merely to populate Umbrine.

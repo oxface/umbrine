@@ -13,6 +13,7 @@ using Umbrine.Hiring.Contracts.Workflows;
 using Umbrine.Hiring.Interviews;
 using Umbrine.Hiring.Interviews.Reports;
 using Umbrine.Hiring.Persistence;
+using Umbrine.Personnel.Contracts;
 
 namespace Umbrine.Hiring.Workflows;
 
@@ -21,6 +22,8 @@ internal sealed class HiringPipeline(
     CandidateAuthorization authorization,
     IScreeningDecisions screening,
     IOrganizationMemberDirectory members,
+    IBusinessResponsibilityReadiness readiness,
+    IConfirmedHireEmployment employment,
     CandidateAudit audit,
     WorkflowCorrections corrections,
     TimeProvider clock
@@ -31,8 +34,13 @@ internal sealed class HiringPipeline(
     )
     {
         await authorization.EnsureCanMaintainConsiderationsAsync(cancellationToken);
+        var ready = await ReadApproverReadinessAsync(cancellationToken);
         return (await members.ListActiveAsync(cancellationToken))
-            .Select(member => new HiringWorkflowMember(member.UserId, member.DisplayName))
+            .Select(member => new HiringWorkflowMember(
+                member.UserId,
+                member.DisplayName,
+                ready.Contains(member.UserId)
+            ))
             .ToArray();
     }
 
@@ -576,6 +584,17 @@ internal sealed class HiringPipeline(
                     .Select(member => new HiringWorkflowMember(member.UserId, member.DisplayName))
                     .ToArray();
 
+        var missingApprovers = Array.Empty<Guid>();
+        if (isCoordinator && row.State is HiringPipelineState.Active or HiringPipelineState.Held)
+        {
+            var awaitingApproval = row.ApproverIds.Except(approvals).ToArray();
+            if (awaitingApproval.Length > 0)
+            {
+                var eligible = await ReadApproverReadinessAsync(cancellationToken);
+                missingApprovers = awaitingApproval.Where(id => !eligible.Contains(id)).ToArray();
+            }
+        }
+
         return new(
             consideration.Slug,
             row.Version,
@@ -618,8 +637,30 @@ internal sealed class HiringPipeline(
                 .Select(x => x.ToContract())
                 .ToArray(),
             actions
-        );
+        )
+        {
+            ApproversMissingAccess = missingApprovers,
+            EmploymentRecorded =
+                isCoordinator
+                && row.State == HiringPipelineState.Hired
+                && (
+                    await employment.FindRecordedSourceIdsAsync(
+                        [consideration.Id],
+                        cancellationToken
+                    )
+                ).Contains(consideration.Id),
+        };
     }
+
+    private async Task<HashSet<Guid>> ReadApproverReadinessAsync(
+        CancellationToken cancellationToken
+    ) =>
+        (
+            await readiness.ListReadyForPrerequisitesAsync(
+                CandidateAuthorization.DecisionPrerequisites,
+                cancellationToken
+            )
+        ).ToHashSet();
 
     private async Task<ILookup<Guid, HiringPipelineFinding>> ReadPublishedFindingsAsync(
         Guid[] admittedPublicationIds,

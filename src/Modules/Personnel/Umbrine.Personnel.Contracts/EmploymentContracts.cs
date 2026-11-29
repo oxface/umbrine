@@ -19,6 +19,14 @@ public interface IConfirmedHireEmployment
 {
     Task<EmploymentPeriod?> FindAsync(Guid sourceId, CancellationToken cancellationToken);
 
+    /// <summary>Reports which already authorized source identifiers have been recorded.</summary>
+    /// <remarks>The source module authorizes each identifier before calling. Personnel rechecks tenant admission
+    /// and returns only correlation identifiers, never person or employment details.</remarks>
+    Task<IReadOnlyList<Guid>> FindRecordedSourceIdsAsync(
+        IReadOnlyList<Guid> sourceIds,
+        CancellationToken cancellationToken
+    );
+
     Task<EmploymentPeriod> RecordAsync(
         ConfirmedHireSource source,
         string? existingPersonSlug,

@@ -72,6 +72,33 @@ internal sealed class BusinessPermissions(
             : [];
     }
 
+    public async Task<IReadOnlyList<Guid>> ListReadyForPrerequisitesAsync(
+        IReadOnlyList<IReadOnlyList<string>> prerequisites,
+        CancellationToken cancellationToken
+    )
+    {
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        var caller = await authorization.RequireMemberAsync(db, cancellationToken);
+        var now = clock.GetUtcNow();
+        IQueryable<Guid>? ready = null;
+        foreach (var alternatives in prerequisites)
+        {
+            var eligible = alternatives
+                .Where(catalog.ContainsKey)
+                .Select(permission => EligibleMembers(db, caller.OrganizationId, permission, now))
+                .Aggregate(
+                    (IQueryable<Guid>?)null,
+                    (query, option) => query is null ? option : query.Union(option)
+                );
+            if (eligible is null)
+                return [];
+
+            ready = ready is null ? eligible : ready.Intersect(eligible);
+        }
+
+        return ready is null ? [] : await ready.ToArrayAsync(cancellationToken);
+    }
+
     internal static IQueryable<Guid> EligibleMembers(
         AccessDbContext db,
         Guid organizationId,

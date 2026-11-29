@@ -6,5 +6,6 @@ internal sealed record WorkEntryHistory(
     WorkEntryAction Action,
     WorkEntryDetails Details,
     ReportingActor Actor,
-    string? ReturnReason = null
+    string? ReturnReason = null,
+    string? Clarification = null
 );

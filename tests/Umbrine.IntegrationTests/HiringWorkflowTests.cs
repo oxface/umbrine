@@ -37,6 +37,7 @@ public sealed class HiringWorkflowTests(FoundationFixture fixture)
         var sessions = scope.GetRequiredService<IInterviewSessions>();
         var reports = scope.GetRequiredService<IInterviewReports>();
         var publications = scope.GetRequiredService<IInterviewReportCompletions>();
+        var publishedReports = scope.GetRequiredService<IInterviewPublishedReports>();
         var handoffs = scope.GetRequiredService<IHiringEmploymentHandoffs>();
         var standalone = await scope
             .GetRequiredService<IOpeningBlueprintService>()
@@ -259,6 +260,12 @@ public sealed class HiringWorkflowTests(FoundationFixture fixture)
         Assert.False(current.ReportsReady);
         Assert.DoesNotContain(HiringPipelineAction.Approve, current.AvailableActions);
         Assert.NotNull(current.Reports.Single());
+        Assert.Equal(
+            InterviewPeerReportAvailability.AwaitingRequiredAssessments,
+            (
+                await publishedReports.ListAsync(assignments[0].SessionSlug, new(), Token)
+            ).PeerAvailability
+        );
         var pm = await reports.GetAsync(assignments[1].SessionSlug, Token);
         await publications.CompleteAsync(
             assignments[1].SessionSlug,
@@ -267,6 +274,12 @@ public sealed class HiringWorkflowTests(FoundationFixture fixture)
         );
         current = (await pipeline.GetAsync(data.CaseSlug, Token))!;
         Assert.True(current.ReportsReady);
+        Assert.Equal(
+            InterviewPeerReportAvailability.Available,
+            (
+                await publishedReports.ListAsync(assignments[0].SessionSlug, new(), Token)
+            ).PeerAvailability
+        );
         Assert.DoesNotContain(HiringPipelineAction.Advance, current.AvailableActions);
         current = await RecordAsync(HiringPipelineAction.Approve, current);
         var previouslyApproved = current;

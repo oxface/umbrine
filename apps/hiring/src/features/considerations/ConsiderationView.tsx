@@ -379,6 +379,7 @@ function ConsiderationRecord({
                 considerationSlug={initial.slug}
                 openingSlug={initial.opening.slug}
                 screeningBlocked={editor.dirty || editor.pending || briefPending}
+                isArchived={editor.record.isArchived}
               />
             ),
           },

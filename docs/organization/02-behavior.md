@@ -130,7 +130,8 @@ is private to that editor and page, under the [shared AI rules](../platform/02-a
 **Use in draft** puts the proposed Markdown into the editable field. If the page version or
 editor Markdown has changed, generate a new proposal against the current draft. Edit and save
 with the ordinary Handbook controls. A publisher reviews the saved page and uses **Publish page**
-to make that revision visible in Employee Portal.
+to make that revision visible in Employee Portal. The editor lists any missing title, section or
+Markdown content needed for publication so a publisher can direct the draft author to the field.
 
 Use drafts and explicit publication. Someone with publication permission can publish directly, without a separate approval workflow initially. Saving or autosaving a draft does not change the published Handbook. The [shared draft rules](../platform/02-shared-conventions.md#drafts-and-validation) govern incomplete content and transition-time validation.
 

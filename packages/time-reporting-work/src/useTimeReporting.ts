@@ -10,7 +10,7 @@ import { useAccount, useSession } from '@umbrine/auth';
 import {
   timeReportingApi,
   entryVersion,
-  type DraftDetails,
+  type DraftRevision,
   type AdjustmentDetails,
   type CreateReallocation,
   type EntryVersion,
@@ -137,7 +137,7 @@ function useReportingMutation<Variables, Result>(
 }
 
 export function useSaveTimeEntry(organizationSlug: string, month: string, entry?: TimeEntry) {
-  return useReportingMutation(organizationSlug, (details: DraftDetails) =>
+  return useReportingMutation(organizationSlug, (details: DraftRevision) =>
     entry
       ? timeReportingApi.reviseDraft(organizationSlug, month, entryVersion(entry), details)
       : timeReportingApi.createDraft(organizationSlug, month, details),
