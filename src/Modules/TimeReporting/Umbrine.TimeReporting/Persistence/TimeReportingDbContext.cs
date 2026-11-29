@@ -1,3 +1,4 @@
+using Gloaming.Auditing.EntityFrameworkCore;
 using Gloaming.Persistence.EntityFrameworkCore;
 using Gloaming.Tenancy;
 using Microsoft.EntityFrameworkCore;
@@ -11,7 +12,8 @@ public sealed class TimeReportingDbContext(
 ) : DbContext(options)
 {
     internal const string Schema = "time_reporting";
-    internal Guid OrganizationId => Guid.Parse(tenants.Current.RequireTenant().Value);
+    private string OrganizationKey => tenants.Current.RequireTenant().Value;
+    internal Guid OrganizationId => Guid.Parse(OrganizationKey);
 
     internal DbSet<TimeEntryDraftThread> DraftAssistants => Set<TimeEntryDraftThread>();
     internal DbSet<TimeEntryRecord> Entries => Set<TimeEntryRecord>();
@@ -94,11 +96,16 @@ public sealed class TimeReportingDbContext(
                 () => OrganizationId,
                 "OrganizationScope"
             );
+
+        var history = modelBuilder.ConfigureAudit(Schema, "history");
+        history.Property(row => row.Details).HasColumnType("jsonb");
+        history.HasQueryFilter(row => row.TenantKey == OrganizationKey);
     }
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
         this.ValidateTenantChanges(() => OrganizationId);
+        this.ValidateAuditChanges();
         return base.SaveChanges(acceptAllChangesOnSuccess);
     }
 
@@ -108,6 +115,7 @@ public sealed class TimeReportingDbContext(
     )
     {
         this.ValidateTenantChanges(() => OrganizationId);
+        this.ValidateAuditChanges();
         return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
     }
 }

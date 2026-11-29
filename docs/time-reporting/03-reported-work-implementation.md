@@ -143,6 +143,14 @@ Under **Organization → Time reporting**, members with **Manage time reporting 
 the [weekly and month-end cutoffs](02-behavior.md#reporting-deadlines). The Time Reporting module
 stores both rules in the versioned organization reporting settings.
 
+Every accepted settings change appends the complete previous and resulting settings snapshots,
+including targets, absence mappings and deadlines, to the module's tenant-filtered audit history.
+The history records the actor and timestamp, retains separate changes made on the same day, and
+commits in the same transaction as the settings version. Stale or failed writes retain neither
+the attempted settings nor their audit entry. The customer runtime can read and append history;
+it cannot update or delete retained entries. History disclosure remains subject to the settings
+operation's permission.
+
 The employee and coordinator coverage views show the cutoff for their selected period.
 Incomplete coverage is **Due** before the deadline and **Overdue** once it arrives. Complete
 coverage is **Completed late** when the currently qualifying hours did not cover expected hours by

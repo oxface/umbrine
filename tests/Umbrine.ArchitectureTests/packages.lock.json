@@ -853,6 +853,7 @@
         "type": "Project",
         "dependencies": {
           "Gloaming.ActorIdentity": "[0.1.1, 0.1.1]",
+          "Gloaming.Auditing.EntityFrameworkCore": "[0.1.1, 0.1.1]",
           "Gloaming.Persistence.EntityFrameworkCore": "[0.1.1, 0.1.1]",
           "Gloaming.Tenancy": "[0.1.1, 0.1.1]",
           "Microsoft.EntityFrameworkCore.Relational": "[10.0.15, 10.0.15]",
