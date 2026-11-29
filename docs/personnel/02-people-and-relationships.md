@@ -50,7 +50,10 @@ edit or remove their own entries from the Employee portal. Each entry describes 
 its technologies, optional deployment context and provider, and the date it was last used.
 Coordinators with [expert discovery access](../projects/02-behavior.md#subject-matter-expert-engagement)
 can see matching entries as self-reported experience. Removing an entry withdraws it from
-discovery. Growth continues to own the outcomes of formal skill assessment and experience approval.
+discovery. Creation, edits and removal retain the complete entry snapshot with its actor, time
+and version in Personnel's transactional audit. These snapshots remain separate from the
+general person timeline and public expert discovery. Growth continues to own the outcomes of
+formal skill assessment and experience approval.
 Broader [professional-profile and CV uses](../growth/02-development.md#technology-knowledge-and-experience)
 retain their deferred scope.
 

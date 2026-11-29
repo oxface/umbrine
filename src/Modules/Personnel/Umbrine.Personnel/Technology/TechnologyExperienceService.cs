@@ -146,8 +146,15 @@ internal sealed class TechnologyExperienceService(
                 "technology-experience",
                 entry.Id.ToString("D"),
                 "accepted",
-                1,
-                JsonSerializer.SerializeToElement(new { entry.PersonId, entry.Version }),
+                TechnologyExperienceChangedV2.SchemaVersion,
+                JsonSerializer.SerializeToElement(
+                    new TechnologyExperienceChangedV2(
+                        entry.PersonId,
+                        entry.Version,
+                        entry.Detail(),
+                        entry.IsRemoved
+                    )
+                ),
                 tenantKey: entry.OrganizationId.ToString("D")
             )
         );
@@ -160,5 +167,15 @@ internal sealed class TechnologyExperienceService(
         {
             throw new PersonnelConflictException();
         }
+    }
+
+    private sealed record TechnologyExperienceChangedV2(
+        Guid PersonId,
+        long Version,
+        TechnologyExperience Experience,
+        bool IsRemoved
+    )
+    {
+        internal const int SchemaVersion = 2;
     }
 }
