@@ -49,7 +49,7 @@ export function AllowanceView({
             label: t(($) => $.overview),
             content: (
               <QueryContent state={state.query} loading={t(($) => $.loading)}>
-                {(data) => <AllowanceEditor key={data.policy.version} data={data} state={state} />}
+                {(data) => <AllowanceEditor data={data} state={state} />}
               </QueryContent>
             ),
           },

@@ -24,7 +24,7 @@ export default {
     'Entitlement {{entitlementBefore}} → {{entitlementAfter}} · Rollout {{rolloutBefore}} → {{rolloutAfter}}',
   inferenceRuns: 'Inference runs',
   inferenceRunsDescription:
-    'Provider calls admitted in the last 30 days, with outcomes and token counts.',
+    'Provider calls admitted in the last 30 days, with outcomes and token counts. Awaiting outcome means completion is unconfirmed.',
   refreshRuns: 'Refresh runs',
   noRuns: 'No inference runs in the last 30 days.',
   runStarted: 'Started',
@@ -33,7 +33,7 @@ export default {
   reservedForRun: 'Reserved tokens',
   reportedForRun: 'Provider tokens',
   runStatuses: {
-    Running: 'Running',
+    Running: 'Awaiting outcome',
     Completed: 'Completed',
     Failed: 'Failed',
     Cancelled: 'Cancelled',

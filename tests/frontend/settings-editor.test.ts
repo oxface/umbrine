@@ -71,6 +71,7 @@ function screen(t: TestContext) {
     '@tanstack/react-query': query,
     '@umbrine/auth': { useAccount: () => ({ user: { id: 'editor' } }) },
     '@umbrine/i18n': {
+      formatNumber: String,
       useTranslation: () => ({
         t: (select: (keys: object) => string) => select(new Proxy({}, { get: (_, key) => key })),
       }),
@@ -93,6 +94,22 @@ function screen(t: TestContext) {
         createElement('button', props, children),
     },
     '@umbrine/ui/components/text-field': { TextField: field },
+    '@umbrine/ui/components/form-text-field': {
+      FormTextField: ({
+        field: formField,
+        ...props
+      }: {
+        field: { name: string; state: { value: string }; handleChange: (value: string) => void };
+        label: string;
+        disabled?: boolean;
+      }) =>
+        field({
+          ...props,
+          name: formField.name,
+          value: formField.state.value,
+          onChange: formField.handleChange,
+        }),
+    },
     '@umbrine/ui/components/input': {
       Input: (props: Parameters<typeof field>[0] & { onChange: (event: object) => void }) =>
         field({
@@ -463,4 +480,149 @@ void test('saving an organization name preserves an unsaved address and its conf
   assert.equal(view.fieldDisabled('name'), false);
   assert.equal(view.value('name'), 'Other server name');
   assert.equal(view.dirty, false);
+});
+
+void test('allowance edits retain their original version through refresh and failed reload, then reset after an accepted save', async (t) => {
+  const view = screen(t);
+  let remote = {
+    scope: 'organization:aster',
+    policy: { monthlyCalls: 20, monthlyTokens: 200000, version: 1 },
+    usage: { month: '2026-11', calls: 0, reservedTokens: 0 },
+  };
+  let readGate: ReturnType<typeof deferred> | undefined;
+  let readFailure: Error | undefined;
+  let submittedVersion = 0;
+  const transport = {
+    GET: async (path: string) => {
+      if (!path.endsWith('/allowance')) return { name: 'Aster' };
+      const snapshot = remote;
+      await readGate?.promise;
+      if (readFailure) throw readFailure;
+      return snapshot;
+    },
+    PUT: async (
+      _path: string,
+      { body }: { body: { monthlyCalls: number; monthlyTokens: number; expectedVersion: number } },
+    ) => {
+      submittedVersion = body.expectedVersion;
+      if (body.expectedVersion !== remote.policy.version) throw new ApiError('Allowance changed');
+      remote = {
+        ...remote,
+        policy: {
+          monthlyCalls: body.monthlyCalls,
+          monthlyTokens: body.monthlyTokens,
+          version: remote.policy.version + 1,
+        },
+      };
+      return remote;
+    },
+  };
+  const staff = {
+    useStaffSession: () => ({ data: { id: 'staff-one', canManageAllowances: true } }),
+  };
+  const hook = view.moduleAt('../../apps/operator/src/features/allowances/useAllowance.ts', {
+    '@umbrine/api-client/operator': { operatorClient: transport },
+    '@umbrine/auth/staff': staff,
+  });
+  const children = ({ children }: { children?: ReactNode }) => children;
+  const empty = () => null;
+  const editor = view.moduleAt('../../apps/operator/src/features/allowances/AllowanceEditor.tsx', {
+    '@umbrine/api-client': { ApiError },
+    '@umbrine/ui/components/badge': { Badge: children },
+    '@umbrine/ui/components/progress': { Progress: empty },
+    '@umbrine/ui/components/record-panel': {
+      RecordPanel: ({ children, footer }: { children: ReactNode; footer: ReactNode }) =>
+        createElement('section', null, children, footer),
+    },
+    '@umbrine/ui/components/alert-dialog': {
+      AlertDialog: ({ open, children }: { open: boolean; children: ReactNode }) =>
+        open ? children : null,
+      AlertDialogContent: children,
+      AlertDialogHeader: children,
+      AlertDialogTitle: children,
+      AlertDialogDescription: children,
+      AlertDialogFooter: children,
+      AlertDialogAction: empty,
+      AlertDialogCancel: empty,
+    },
+  });
+  const { AllowanceView } = view.moduleAt(
+    '../../apps/operator/src/features/allowances/AllowanceView.tsx',
+    {
+      './useAllowance': hook,
+      './AllowanceEditor': editor,
+      '@umbrine/auth/staff': staff,
+      '@tanstack/react-router': { Link: children },
+      '@umbrine/ui/components/badge': { Badge: children },
+      '@umbrine/ui/components/record-tabs': {
+        RecordTabs: ({ items }: { items: { content: ReactNode }[] }) => items[0]!.content,
+      },
+      '@umbrine/ui/components/audit-history': { AuditHistory: empty },
+      '@umbrine/ui/components/collection-pagination': { CollectionPagination: empty },
+      '../operations/ExpertPublishingView': { ExpertPublishingView: empty },
+      '../operations/InferenceRunsView': { InferenceRunsView: empty },
+      '../operations/OperatorSupportView': { OperatorSupportView: empty },
+      '../organizations/OrganizationAvailabilityView': { OrganizationAvailabilityView: empty },
+    },
+  );
+  const key = ['allowance', 'staff-one', 'organization', 'aster'];
+  await view.render(AllowanceView as View, { slug: 'aster' });
+  await view.click('editLimits');
+  await view.edit('calls', '25');
+  await view.edit('reason', 'Unsaved trial');
+  remote = { ...remote, policy: { ...remote.policy, monthlyCalls: 30, version: 2 } };
+  await view.refresh(key);
+  assert.equal(view.value('calls'), '25', 'a background policy refresh must preserve dirty fields');
+  await view.submit();
+  assert.equal(submittedVersion, 1, 'editing must retain the version originally reviewed');
+  assert.equal(view.error, 'Allowance changed');
+  view.confirm(false);
+  await view.click('reload');
+  assert.equal(view.value('calls'), '25');
+
+  view.confirm(true);
+  readGate = deferred();
+  readFailure = new Error('Policy unavailable');
+  await view.click('reload');
+  assert.equal(view.fieldDisabled('calls'), true);
+  await view.edit('calls', 'Typing during reload');
+  assert.equal(view.value('calls'), '25');
+  await view.complete(() => readGate!.resolve());
+  assert.equal(view.error, 'Policy unavailable');
+  assert.equal(view.dirty, true);
+  assert.equal(view.value('calls'), '25');
+  assert.equal(
+    view.buttonDisabled('save'),
+    true,
+    'failed reload must retain the stale-version refusal',
+  );
+
+  readGate = undefined;
+  readFailure = undefined;
+  await view.click('reload');
+  assert.equal(view.value('calls'), '30');
+  assert.equal(view.value('reason'), '');
+  assert.equal(view.dirty, false);
+  await view.edit('calls', '40');
+  await view.edit('reason', 'Approved trial');
+  readFailure = new Error('Refresh unavailable');
+  await view.submit();
+  assert.equal(submittedVersion, 2);
+  assert.equal(
+    view.dirty,
+    false,
+    'an accepted save clears the reason and advances the form baseline',
+  );
+  assert.equal(
+    view.buttonDisabled('save'),
+    undefined,
+    'an accepted save closes the bounded editor',
+  );
+  await view.click('editLimits');
+  assert.equal(
+    view.value('calls'),
+    '40',
+    'the accepted policy survives a failed follow-up refresh',
+  );
+  assert.equal(view.value('reason'), '');
 });
