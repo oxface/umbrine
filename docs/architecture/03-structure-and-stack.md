@@ -50,10 +50,9 @@ Implemented modules and hosts follow the foundation guide; interfaces for future
 
 ## Extraction and resource pressure
 
-Retain the modular monolith. Existing verification OOM incidents concern the shared VM and/or
-whole E2E scope, including frontend tooling, browser and containers; they do not establish a
-Hiring API memory leak or independent scaling requirement. One measured full preparation journey
-peaked at 5.29 GiB for the entire test scope, not one backend process.
+Retain the modular monolith. Attribute shared-VM and whole-E2E resource pressure separately from
+backend application load. Whole-scope memory includes frontend tooling, browsers and containers;
+it does not establish a backend memory leak or independent scaling requirement.
 
 Before extraction, measure API RSS/managed heap, allocations, CPU, database waits and workload
 concurrency separately in Release mode. Use bounded worker/inference concurrency and narrower

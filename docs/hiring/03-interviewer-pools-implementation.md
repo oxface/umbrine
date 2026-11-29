@@ -1,8 +1,9 @@
 # Interviewer registry and Opening pools
 
-Implemented 1 November 2026 after [Opening preparation](03-openings-implementation.md).
+This registry supplies interviewer qualifications and selection for [Opening preparation](03-openings-implementation.md).
 The [business rules](02-assessment.md#interviewer-expertise-and-coverage) own registry membership,
-qualifications and coverage. Individual candidate interviews and scheduling remain later slices.
+qualifications and coverage. [Candidate preparation](03-interview-preparation-implementation.md)
+owns interview-specific selection; automatic scheduling remains future scope.
 
 ## Organization registry
 
@@ -88,8 +89,6 @@ registrations, foreign/unavailable identities, invalid levels, stale versions an
 registrations are refused. New qualification assertions must match the current rubric fingerprint.
 Opening history retains its pool snapshots; profile history is separately paged and attributed.
 
-The `PersonnelInterviewerRegistry` migration replaces the initial membership-based prototype.
-It refuses to reinterpret existing application-account IDs as Personnel IDs. A guard stops the
-migration if the prototype tables contain records; there is no backfill or legacy-state bridge.
-Read-only inspection confirmed both existing local prototype tables were empty before adoption.
-No organization, Personnel, criterion or Opening data is reset.
+Registry identities refer to Personnel records, independently of application-account linking.
+The current Hiring model is created directly by the module's initial migration, under the
+[pre-v1 database lifecycle](../architecture/03-coding-conventions.md#migration-lifecycle).

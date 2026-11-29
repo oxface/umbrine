@@ -144,11 +144,10 @@ input bytes plus bounded instruction/schema overhead and maximum output tokens. 
 conservative capacity reservations, not actual token billing, and are not refunded after uncertain
 failure. Initial/refinement input is checked against the shared 128K estimated-token budget,
 including the draft, Background notes and instructions, without a per-message character cutoff.
-The later shared
+The shared
 [working-history policy](../architecture/implementation/03-inference-evals-implementation.md#working-context-retention)
 retains up to 24 complete turns / 128K estimated tokens, with a separate lifetime cap of 100 user
-turns and complete visible transcript reads. It supersedes the original serialized-history and
-forty-message presentation limits; a separate 2 MiB encoded-message transport cap remains.
+turns and complete visible transcript reads. A separate 2 MiB encoded-message transport cap remains.
 Actual-usage settlement,
 monetary pricing, organization-managed provider keys remain later work.
 SDK retries stay disabled; an exhausted or missing allowance refuses the call. Policy is read

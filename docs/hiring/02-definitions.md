@@ -77,8 +77,10 @@ content and can stale dependent inference. Creating a different revision should 
 rather than silently move every existing Opening to it. Automatic following of newly created
 revisions is not selected; this interaction remains proposed for review.
 
-The [Opening type implementation](03-opening-types-implementation.md) records delivered manual and
-assisted authoring, revision linking and publication. The [Opening preparation increment](03-openings-implementation.md) now supports those selected revisions and tailored requirements; candidate/pipeline flows remain subsequent work.
+The [Opening type implementation](03-opening-types-implementation.md) records manual and
+assisted authoring, revision linking and publication. The [Opening implementation](03-openings-implementation.md)
+owns selected revisions and tailored requirements; the [Hiring workflow](02-recruiting-workflow-proposal.md)
+owns candidate progression.
 
 ### Opening preparation
 
@@ -97,12 +99,12 @@ human review. These settings never rewrite the reusable definitions.
 The assistant tailors selected criteria and can propose assessment scope from the Opening's
 description and management notes. Saved Background notes remain human-controlled context.
 A source change makes an older proposal stale and requires refinement or regeneration.
-Publication, candidate readiness and pipeline/team lifecycle remain later increments.
+Opening publication and broader candidate-readiness rules remain focused design. The
+[Hiring workflow](02-recruiting-workflow-proposal.md) owns its current team and progression lifecycle.
 
 ### Description-driven Opening scope
 
-Added after manual review on 1 November 2026 identified the missing step between drafting a
-useful description and selecting assessment coverage. The assistant searches authorized Opening
+The assistant searches authorized Opening
 type and criterion revisions and proposes a suitable existing type with reasons. It uses the
 current working revision by default, including a draft; explicit revision selection remains possible.
 With no suitable type, the Opening can remain unlinked. Creating or rewriting a reusable type is
@@ -154,8 +156,9 @@ Authors may write .NET / ASP.NET Core, Kubernetes (k8s), or technology-neutral d
 assistant uses this context alongside the rubric and notes, preserving unrelated manual content
 during narrow edits. There is no controlled technology catalogue, alias administration or exact-tag
 suitability rule. Explicit technology assessment requirements can still be separate criteria.
-The [timing and scope implementation](03-interview-content-timing-and-scope.md) records delivered
-fields and verification; blueprint/preparation assembly remains later work.
+The [timing and scope implementation](03-interview-content-timing-and-scope.md) records these
+fields and verification; [preparation feasibility](02-assessment.md#preparation-feasibility)
+owns how they inform blueprint and candidate preparation.
 
 A question can probe several levels through answer depth. Each Criterion link can carry optional
 structured guidance per rubric level: observable answer evidence and follow-up probes. General
@@ -184,7 +187,7 @@ owns the delivered editor, source guards and verification.
 
 ### Library usability follow-up
 
-The 3 November increment implements criterion-first browsing: select a criterion to see its
+Criterion-first browsing lets the author select a criterion to see its
 linked questions/exercises, with a secondary flat library search. Content remains independently
 owned and can link several criteria. The [library implementation](03-interview-content-library-implementation.md)
 records delivery and verification.
@@ -306,7 +309,10 @@ draft/published status, with links to individual criteria. The existing dependen
 rule still applies: an Opening type cannot publish until every linked revision is published.
 Manual acceptance of this combined flow follows implementation of the assistant.
 
-The [first criterion implementation](03-criterion-authoring-implementation.md) now saves record Context and supports manual/AI-assisted rubric authoring. [Opening type assistance](#opening-type-assistance) is the next selected authoring increment. File ingestion remains optional; pasted notes/checklist text can feed the same flow.
+The [criterion implementation](03-criterion-authoring-implementation.md) saves record Context and
+supports manual/AI-assisted rubric authoring. [Opening type assistance](#opening-type-assistance)
+composes criterion drafting with type preparation. File ingestion remains optional; pasted
+notes/checklist text can feed the same flow.
 
 ## Open questions
 

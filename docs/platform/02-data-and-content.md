@@ -127,7 +127,7 @@ The export direction is a consistent action on business lists and relevant recor
 
 Add an early export-capabilities research slice covering common UI behavior, module ownership of exported fields/relationships, access-controlled rows and fields, list filter/page semantics, source identifiers, compatibility with supported import templates and readable Markdown outputs. Select the smallest useful convention through concrete examples; no universal export engine is chosen.
 
-Export research is planned, not completed. It remains separate from the completed broad discussion pass and does not make broad export implementation a launch prerequisite.
+Export research is planned, not completed. It does not make broad export implementation a launch prerequisite.
 
 ## Historical definitions and removal
 

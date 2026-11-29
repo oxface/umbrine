@@ -95,4 +95,4 @@ in the static help bundle. Keep customer-facing and workforce-only guide discove
   remains clearly labeled rather than being presented as available.
 
 [Frontend help composition](../architecture/03-ui-and-calendar.md#markdown-workflow-help)
-records the renderer recommendation, engine comparison and source references.
+owns the current renderer, catalogue, heading links and source references.

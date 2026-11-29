@@ -20,9 +20,10 @@ the candidate case’s attributable history.
 
 Selecting someone is preparation data, not an invitation or a permission grant. Existing
 creator/view-all case isolation remains in force. Preparation remains a preparer-owned workspace. The separate
-[interview-session increment](03-interview-session-implementation.md) adds explicit session sharing
-and private notes without granting candidate-case access. Independent submitted contributions remain
-subsequent work. Shared candidate sources and private assistant
+[interview-session implementation](03-interview-session-implementation.md) owns explicit session sharing
+and private notes without granting candidate-case access. Independent submitted contributions
+follow the [assessment publication rules](03-interview-assessment-drafts-implementation.md).
+Shared candidate sources and private assistant
 transcripts are not republished by this operation.
 
 ## Selection and feasibility
@@ -94,7 +95,7 @@ prevents preparation writes while preserving reads/history.
 
 ## Native assisted preparation
 
-The next increment adds **Draft with AI → Refine → Apply** through the shared assistant workspace,
+**Draft with AI → Refine → Apply** uses the shared assistant workspace,
 including desktop full-width views and the mobile editor/assistant switch. Initial instructions
 are optional. Choose attending interviewers once to restrict the next proposal, or leave the
 selection empty to suggest people from the active Opening pool. Section assignments remain

@@ -1,6 +1,6 @@
 # Organization invitation implementation
 
-Delivered foundation increment, 27 October 2026. [Platform admission rules](../../platform/02-organizations-and-access.md#invitation-acceptance-exceptions) own the business boundary. This slice queues invitation emails transactionally, delivers them through a separate SMTP worker, retains a copyable link, and checks recipient identity on acceptance. Local delivery uses Mailpit; production email-provider configuration and the identity-provider rehearsal remain future work.
+[Platform admission rules](../../platform/02-organizations-and-access.md#invitation-acceptance-exceptions) own the business boundary. Access queues invitation emails transactionally, delivers them through a separate SMTP worker, retains a copyable link, and checks recipient identity on acceptance. Local delivery uses Mailpit; production email-provider configuration and the identity-provider rehearsal remain future work.
 
 ## Recipient verification and binding
 
@@ -71,4 +71,9 @@ Local/E2E Keycloak registration collects the profile and password without email 
 
 The PostgreSQL/HTTP tests cover recipient mismatch and ambiguous/unverified claims, ordinary-member defaults, stable account binding, concurrent acceptance, replay after suspension, existing privileges, expiry/revocation/version rules, scoped administration and transactional rollback. Delivery checks exercise encrypted queue storage, no HTTP SMTP call, worker dispatch/retry, suppression of stale mail and separate database permissions. Identity checks cover the selected local policy and its startup restriction. Playwright reads the actual invitation email from Mailpit and exercises separate administrator, intended-recipient and wrong-account sessions against the isolated E2E AppHost.
 
-The [foundation verification record](03-foundation-implementation.md#verification) owns current check counts. Production email/identity-provider configuration, delivery retention/operations UI, configurable invitation lifetimes, membership reactivation, Personnel linking, fine-grained grants and customer federation remain future work.
+The [foundation verification guide](03-foundation-implementation.md#verification) owns shared
+verification requirements; retain individual run results in ignored artifacts. Production
+email/identity-provider configuration, delivery retention/operations UI, configurable invitation
+lifetimes, membership reactivation and customer federation remain future work. Personnel linking
+and business grants follow their current [Personnel](../../personnel/03-people-implementation.md)
+and [role administration](03-business-roles.md) implementations.

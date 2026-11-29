@@ -109,7 +109,7 @@ selection to a human. Accepting .NET or Java/Spring Boot or Python differs from 
 three. A separate .NET criterion is useful when it adds distinct assessment meaning rather than
 copying the general backend rubric.
 
-The [implementation](03-interview-content-timing-and-scope.md) owns nullable JSON persistence
+The [implementation](03-interview-content-timing-and-scope.md) owns nullable metadata persistence
 and verification. Editing context, notes or willingness does not reconfirm a stale rubric;
 changing the actual criterion/revision/maximum-level assertion requires current source validation.
 
@@ -152,9 +152,14 @@ not implicitly draft new shared library content; authors can explicitly use the 
 flow to fill a gap. Both blueprint and prepared material remain adaptable guides rather than a
 mandatory question checklist, script or timer. Assessment contributions remain independent.
 
-The [4 November blueprint increment](03-opening-interview-blueprint-implementation.md) implements
+The [blueprint implementation](03-opening-interview-blueprint-implementation.md) owns
 manual/native AI planning, section budgets, handoffs and advisory allocation/coverage warnings.
-The [5 November preparation increment](03-interview-preparation-implementation.md) adds candidate-specific participant/material selection, saved-source checks and native private Draft/Refine/Apply assistance. The [6 November interview-session increment](03-interview-session-implementation.md) adds explicit sharing of a retained plan and reviewed context, plus independent private notes/history. Submitted assessment reports and approver progression remain subsequent work.
+The [preparation implementation](03-interview-preparation-implementation.md) owns candidate-specific
+participant/material selection, saved-source checks and native private Draft/Refine/Apply
+assistance. The [interview-session implementation](03-interview-session-implementation.md) owns
+explicit sharing of a retained plan and reviewed context, plus independent private notes/history.
+[Assessment reports](03-interview-assessment-drafts-implementation.md) and the
+[Hiring workflow](02-recruiting-workflow-proposal.md) own publication and approver progression.
 
 ### Preparation feasibility
 

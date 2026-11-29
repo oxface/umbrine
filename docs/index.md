@@ -48,8 +48,8 @@ be described as delivered functionality.
 | Architecture | [Goals and boundaries](architecture/01-overview.md) | [Architecture index](architecture/index.md) |
 
 Hiring is complete for the interviewer-focused slice and open for real-world acceptance. The
-[first workflow slice](hiring/02-recruiting-workflow-proposal.md) specifies the next increment
-through confirmed hire and probation. Growth's [first-use scope](growth/02-first-use-scope.md) retains
+[first workflow slice](hiring/02-recruiting-workflow-proposal.md) defines progression
+through confirmed hire and probation, with pilot acceptance still open. Growth's [first-use scope](growth/02-first-use-scope.md) retains
 the employee–mentor, Performance review and probation goals. Learning/courses and candidate-facing
 work remain [product expansion](product.md#expansion-opportunities), without placeholder modules.
 
