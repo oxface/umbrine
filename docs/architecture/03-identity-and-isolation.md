@@ -30,6 +30,12 @@ remounts when it changes. A session refresh removes previous staff data and canc
 query responses so another account cannot inherit cached snapshots or local edit state. Display
 names and rotating CSRF tokens do not identify a staff account.
 
+The shared portal query cache discards snapshots after a definitive refused read. Failed retries,
+route remounts and delayed write acknowledgements cannot restore them; only a successful read
+releases that query identity's refusal. Refusals survive query removal for the lifetime of the
+portal client so an earlier mutation cannot recreate inaccessible content. Ordinary network,
+server, timeout and rate-limit failures preserve mounted drafts when no read has been refused.
+
 ## Browser sessions and credentials
 
 Use native backend OIDC and cookie authentication. Local Keycloak registration has no email verification ceremony. Local/E2E hosts explicitly select Development-only trust of the configured issuer's single email claim for invitation proof; production rejects that option and still requires verified proof. Entra claim mapping and the managed/federated registration rehearsal remain deferred. See [invitation policy](implementation/03-invitations-implementation.md#local-identity-policy). Organization permissions remain application policy; native claim mapping can expose workforce Operator app roles.

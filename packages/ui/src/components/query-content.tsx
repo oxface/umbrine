@@ -1,5 +1,5 @@
 import { RefreshCwIcon } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from '@umbrine/i18n';
 import { Button } from './button';
 import { ErrorMessage } from './error-message';
@@ -25,6 +25,12 @@ export function QueryContent<T>({
   // Retain mounted drafts through network/server failures, but hide snapshots after a refused read.
   const refused =
     typeof status === 'number' && status >= 400 && status < 500 && status !== 408 && status !== 429;
+  const [rejected, setRejected] = useState(false);
+  if (refused && !rejected) setRejected(true);
+  else if (!state.error && state.data !== undefined && rejected) setRejected(false);
+  // Retried failures retain Query's old data. Only a successful read may revive a refused snapshot.
+  // A new query without data stays hidden until it succeeds; cached successful queries can render.
+  const visible = !refused && !rejected;
   return (
     <>
       {state.error && (
@@ -36,7 +42,7 @@ export function QueryContent<T>({
           </Button>
         </div>
       )}
-      {!refused && state.data !== undefined ? children(state.data) : null}
+      {visible && state.data !== undefined ? children(state.data) : null}
       {!state.error && (state.isPending || state.data === undefined) && (
         <div role="status" className="space-y-4 py-4">
           <span className="flex items-center gap-2 text-sm text-muted-foreground">
