@@ -7,7 +7,7 @@ import { Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from '@umbrine/i18n';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
-import { EditorStatus } from '@/shared/EditorStatus';
+import { EditorStatus } from '@umbrine/growth-objective-work';
 import { useRoadmapAccess } from '../roadmap/useRoadmapAccess';
 import { assessmentApi, type Assessment } from './api';
 import { AssessmentContent } from './AssessmentContent';

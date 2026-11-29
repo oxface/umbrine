@@ -4,7 +4,7 @@ import { FormattableMarkdownField } from '@umbrine/assistant';
 import { Card, CardHeader, CardContent } from '@umbrine/ui/components/card';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
 import { HiringSaveControls } from '../shared/HiringSaveControls';
-import { useHiringRecordEditor } from '../shared/useHiringRecordEditor';
+import { useRecordEditor as useHiringRecordEditor } from '@umbrine/ui/hooks/use-record-editor';
 import { useCandidateTextFormatting } from '../shared/useHiringTextFormatting';
 import { candidatesApi, type CandidateDetail } from './api';
 

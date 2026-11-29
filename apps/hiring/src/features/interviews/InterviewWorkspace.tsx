@@ -30,7 +30,7 @@ import {
   SheetDescription,
 } from '@umbrine/ui/components/sheet';
 import { HiringSaveControls } from '../shared/HiringSaveControls';
-import { useHiringRecordEditor } from '../shared/useHiringRecordEditor';
+import { useRecordEditor as useHiringRecordEditor } from '@umbrine/ui/hooks/use-record-editor';
 import { interviewsApi, type InterviewNotes, type InterviewSession } from './api';
 import { useInterviewClock } from './useInterviewClock';
 import { useInterviewTime } from './useInterviewTime';

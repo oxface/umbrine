@@ -2,7 +2,7 @@ import { Trash2Icon, PlusIcon } from 'lucide-react';
 import { useTranslation } from '@umbrine/i18n';
 import { Button } from '@umbrine/ui/components/button';
 import { TextField } from '@umbrine/ui/components/text-field';
-import { SavedValue } from '../roadmap/SavedValue';
+import { SavedValue } from '@umbrine/growth-objective-work';
 import type { ObjectiveContent } from '../roadmap/api';
 type Evidence = ObjectiveContent['progress'][number]['evidence'];
 

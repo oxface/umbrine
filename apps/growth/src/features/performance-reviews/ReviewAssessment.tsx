@@ -14,7 +14,7 @@ import { Checkbox } from '@umbrine/ui/components/checkbox';
 import { PriorResult, priorResult, reusedFinding } from './ReviewReuse';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
 import { useUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
-import { EditorStatus } from '@/shared/EditorStatus';
+import { EditorStatus } from '@umbrine/growth-objective-work';
 import { performanceApi, type Review, type Content, type Scope, type Finding } from './api';
 import { reviewKey, reviewMutationKey, reviewRefused } from './query-keys';
 import { useReviewMutation } from './useReviewMutation';

@@ -26,7 +26,7 @@ import { useHiringPermissions } from '@/shared/access/useHiringPermissions';
 import { HiringSaveControls } from '../shared/HiringSaveControls';
 import { HiringArchiveButton } from '../shared/HiringArchiveButton';
 import { HiringCandidateHistory } from '../shared/HiringCandidateHistory';
-import { useHiringRecordEditor } from '../shared/useHiringRecordEditor';
+import { useRecordEditor as useHiringRecordEditor } from '@umbrine/ui/hooks/use-record-editor';
 import { useConsiderationTextFormatting } from '../shared/useHiringTextFormatting';
 import { CandidateBackgroundSource } from './CandidateBackgroundSource';
 import { CandidatePipelineView } from '../workflows/CandidatePipelineView';

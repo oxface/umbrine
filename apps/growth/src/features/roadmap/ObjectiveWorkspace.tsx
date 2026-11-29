@@ -11,7 +11,7 @@ import { SkillMapping } from './SkillMapping';
 import { Button } from '@umbrine/ui/components/button';
 import { Trash2Icon } from 'lucide-react';
 import type { Baseline, ObjectiveContent } from './api';
-import { SavedValue } from './SavedValue';
+import { SavedValue } from '@umbrine/growth-objective-work';
 import { ObjectiveFeedback } from '../objective-reviews/ObjectiveFeedback';
 import { ObjectiveAssessment } from '../objective-reviews/ObjectiveAssessment';
 

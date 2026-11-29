@@ -7,7 +7,7 @@ import { Card, CardContent } from '@umbrine/ui/components/card';
 import { TextField } from '@umbrine/ui/components/text-field';
 import { FormTextField } from '@umbrine/ui/components/form-text-field';
 import { type RecordSectionControl } from '@umbrine/ui/components/record-tabs';
-import { EditorStatus } from '@/shared/EditorStatus';
+import { EditorStatus } from '@umbrine/growth-objective-work';
 import { MyParticipants } from '../mentoring/MyParticipants';
 import { RoadmapWorkspace } from './RoadmapWorkspace';
 import { CloseRoadmap } from './CloseRoadmap';

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useAccount } from '@umbrine/auth';
-import { useHiringRecordEditor } from '../../shared/useHiringRecordEditor';
+import { useRecordEditor as useHiringRecordEditor } from '@umbrine/ui/hooks/use-record-editor';
 import { reportApi, type InterviewReport } from './api';
 
 export function useInterviewReportEditor(organizationSlug: string, initial: InterviewReport) {

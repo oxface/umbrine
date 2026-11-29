@@ -12,7 +12,7 @@ import { Badge } from '@umbrine/ui/components/badge';
 import { CollectionResults } from '@umbrine/ui/components/collection-results';
 import { collectionTableFeatures } from '@umbrine/ui/lib/collection-table';
 import { useUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
-import { SavedValue } from './SavedValue';
+import { SavedValue } from '@umbrine/growth-objective-work';
 import type { Baseline, Requirement } from './api';
 import { SkillMapping, SkillReference } from './SkillMapping';
 export function Baselines({

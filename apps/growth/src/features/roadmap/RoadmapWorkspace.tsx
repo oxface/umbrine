@@ -7,7 +7,7 @@ import { TargetProfile } from './TargetProfile';
 import { RoadmapObjectives } from './RoadmapObjectives';
 import { Baselines } from './Baselines';
 import { RoadmapHistory } from './RoadmapHistory';
-import { SavedValue } from './SavedValue';
+import { SavedValue } from '@umbrine/growth-objective-work';
 import { RoadmapAssessorList } from '../mentoring/AssessorList';
 
 type PlanEditing = {
