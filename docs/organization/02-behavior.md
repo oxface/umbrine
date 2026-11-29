@@ -134,6 +134,12 @@ to make that revision visible in Employee Portal.
 
 Use drafts and explicit publication. Someone with publication permission can publish directly, without a separate approval workflow initially. Saving or autosaving a draft does not change the published Handbook. The [shared draft rules](../platform/02-shared-conventions.md#drafts-and-validation) govern incomplete content and transition-time validation.
 
+Accepted creation, draft saves and publications retain the complete previous and resulting page
+states with their attributable history, including draft and published Markdown, page metadata and
+publication version/time. Saving or republishing a page must preserve the content that applied
+before the change. These retained states can contain unpublished drafts; Employee Portal's
+organization-wide published-page reads do not expose them.
+
 ## Business completion walkthrough
 
 This working review checklist applies the agreed admission, administration, structure and Handbook rules. Different people can hold the relevant permissions; application presentation does not transfer ownership or authority.

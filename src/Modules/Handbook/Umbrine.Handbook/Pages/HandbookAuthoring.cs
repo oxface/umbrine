@@ -71,7 +71,7 @@ internal sealed class HandbookAuthoring(
 
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         db.Pages.Add(page);
-        await SaveAsync(page, "handbook.page-created", cancellationToken);
+        await SaveAsync(page, null, "handbook.page-created", cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
         return ToDraft(page);
@@ -92,9 +92,10 @@ internal sealed class HandbookAuthoring(
         );
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var page = await GetTrackedPageAsync(slug, cancellationToken);
+        var before = CaptureSnapshot(page);
         if (page.SaveDraft(content, request.ExpectedVersion))
         {
-            await SaveAsync(page, "handbook.page-draft-saved", cancellationToken);
+            await SaveAsync(page, before, "handbook.page-draft-saved", cancellationToken);
             await transaction.CommitAsync(cancellationToken);
         }
 
@@ -110,9 +111,10 @@ internal sealed class HandbookAuthoring(
         await EnsureAllowedAsync(HandbookPermissions.Publish, cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var page = await GetTrackedPageAsync(slug, cancellationToken);
+        var before = CaptureSnapshot(page);
         if (page.Publish(expectedVersion, clock.GetUtcNow()))
         {
-            await SaveAsync(page, "handbook.page-published", cancellationToken);
+            await SaveAsync(page, before, "handbook.page-published", cancellationToken);
             await transaction.CommitAsync(cancellationToken);
         }
 
@@ -156,8 +158,24 @@ internal sealed class HandbookAuthoring(
             page.PublishedVersion
         );
 
+    private static JsonElement CaptureSnapshot(HandbookPage page) =>
+        JsonSerializer.SerializeToElement(
+            new
+            {
+                page.OrganizationId,
+                page.Id,
+                page.Slug,
+                page.Version,
+                page.PublishedVersion,
+                page.PublishedAt,
+                page.Draft,
+                page.Published,
+            }
+        );
+
     private async Task SaveAsync(
         HandbookPage page,
+        JsonElement? before,
         string action,
         CancellationToken cancellationToken
     )
@@ -173,17 +191,9 @@ internal sealed class HandbookAuthoring(
                 "page",
                 page.Id.ToString("D"),
                 "accepted",
-                1,
+                2,
                 JsonSerializer.SerializeToElement(
-                    new
-                    {
-                        page.Slug,
-                        page.Version,
-                        page.PublishedVersion,
-                        page.Draft.Title,
-                        page.Draft.Section,
-                        page.Draft.Position,
-                    }
+                    new { Before = before, After = CaptureSnapshot(page) }
                 ),
                 tenantKey: page.OrganizationId.ToString("D")
             )

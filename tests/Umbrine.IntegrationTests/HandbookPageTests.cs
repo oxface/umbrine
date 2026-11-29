@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Gloaming.Auditing.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -134,10 +135,90 @@ public sealed class HandbookPageTests(FoundationFixture fixture)
         var history = await freshPublication
             .GetRequiredService<HandbookDbContext>()
             .Set<AuditRecord>()
-            .Where(entry => entry.Action == "handbook.page-published")
-            .OrderBy(entry => entry.OccurredAt)
+            .AsNoTracking()
             .ToArrayAsync(Token);
-        Assert.Equal(2, history.Length);
+        Assert.Equal(5, history.Length);
+        Assert.All(
+            history,
+            entry =>
+            {
+                Assert.Equal(organization.Id.ToString("D"), entry.TenantKey);
+                Assert.Equal("page", entry.SubjectType);
+                Assert.Equal(2, entry.SchemaVersion);
+            }
+        );
+        var createdHistory = history.Single(entry => entry.Action == "handbook.page-created");
+        Assert.Equal(JsonValueKind.Null, createdHistory.Details.GetProperty("Before").ValueKind);
+        var createdState = ReadSnapshot(createdHistory, "After");
+        Assert.NotNull(createdHistory.SubjectKey);
+        Assert.Equal(Guid.Parse(createdHistory.SubjectKey), createdState.Id);
+        Assert.Equal(organization.Id, createdState.OrganizationId);
+        Assert.Equal(initial.Slug, createdState.Slug);
+        Assert.Equal(initial.Version, createdState.Version);
+        Assert.Equal(new HandbookAuditContent("", "", 10, ""), createdState.Draft);
+        Assert.Null(createdState.Published);
+        Assert.Null(createdState.PublishedVersion);
+        Assert.Null(createdState.PublishedAt);
+
+        var savedHistory = ChangeAt(saved.Version);
+        var savedState = ReadSnapshot(savedHistory, "After");
+        Assert.Equal(createdState, ReadSnapshot(savedHistory, "Before"));
+        Assert.Equal(
+            createdState with
+            {
+                Version = saved.Version,
+                Draft = new("Leave", "Policies", 20, source),
+            },
+            savedState
+        );
+        var firstHistory = ChangeAt(first.Version);
+        var firstState = ReadSnapshot(firstHistory, "After");
+        Assert.Equal(savedState, ReadSnapshot(firstHistory, "Before"));
+        Assert.NotNull(firstState.PublishedAt);
+        Assert.Equal(
+            savedState with
+            {
+                Version = first.Version,
+                PublishedVersion = first.PublishedVersion,
+                PublishedAt = firstState.PublishedAt,
+                Published = savedState.Draft,
+            },
+            firstState
+        );
+        var editedHistory = ChangeAt(newDraft.Version);
+        var editedState = ReadSnapshot(editedHistory, "After");
+        AssertPersistedSnapshot(firstState, ReadSnapshot(editedHistory, "Before"));
+        AssertPersistedSnapshot(
+            firstState with
+            {
+                Version = newDraft.Version,
+                Draft = new("Leave in 2027", "Benefits", 30, "# Upcoming rules"),
+            },
+            editedState
+        );
+        var updatedHistory = ChangeAt(updated.Version);
+        var updatedState = ReadSnapshot(updatedHistory, "After");
+        AssertPersistedSnapshot(editedState, ReadSnapshot(updatedHistory, "Before"));
+        Assert.NotNull(updatedState.PublishedAt);
+        Assert.Equal(
+            editedState with
+            {
+                Version = updated.Version,
+                PublishedVersion = updated.PublishedVersion,
+                PublishedAt = updatedState.PublishedAt,
+                Published = editedState.Draft,
+            },
+            updatedState
+        );
+        Assert.Equal(editor.ToString("D"), savedHistory.ActorKey);
+        Assert.Equal(editor.ToString("D"), editedHistory.ActorKey);
+        Assert.Equal(publisher.ToString("D"), firstHistory.ActorKey);
+        Assert.Equal(publisher.ToString("D"), updatedHistory.ActorKey);
+        Assert.Equal("handbook.page-published", firstHistory.Action);
+        Assert.Equal("handbook.page-published", updatedHistory.Action);
+
+        AuditRecord ChangeAt(long version) =>
+            history.Single(entry => ReadSnapshot(entry, "After").Version == version);
     }
 
     [Fact]
@@ -156,6 +237,13 @@ public sealed class HandbookPageTests(FoundationFixture fixture)
         await author.PublishAsync(created.Slug, created.Version, Token);
 
         await using var foreign = fixture.Services(otherOwner, otherOrganization.Id);
+        Assert.Empty(
+            await foreign
+                .GetRequiredService<HandbookDbContext>()
+                .Set<AuditRecord>()
+                .AsNoTracking()
+                .ToArrayAsync(Token)
+        );
         var foreignReader = foreign.GetRequiredService<IHandbookReader>();
         await Assert.ThrowsAsync<HandbookPageNotFoundException>(() =>
             foreignReader.GetAsync(created.Slug, Token)
@@ -396,4 +484,35 @@ public sealed class HandbookPageTests(FoundationFixture fixture)
     }
 
     private sealed record TestHandbookSession(string CsrfToken);
+
+    private static HandbookAuditSnapshot ReadSnapshot(AuditRecord entry, string property) =>
+        entry.Details.GetProperty(property).Deserialize<HandbookAuditSnapshot>()!;
+
+    private static void AssertPersistedSnapshot(
+        HandbookAuditSnapshot expected,
+        HandbookAuditSnapshot actual
+    )
+    {
+        // PostgreSQL timestamps retain microseconds; JSON can retain the original 100-ns tick.
+        Assert.Equal(expected.PublishedAt?.UtcTicks / 10, actual.PublishedAt?.UtcTicks / 10);
+        Assert.Equal(expected with { PublishedAt = actual.PublishedAt }, actual);
+    }
+
+    private sealed record HandbookAuditSnapshot(
+        Guid OrganizationId,
+        Guid Id,
+        string Slug,
+        long Version,
+        long? PublishedVersion,
+        DateTimeOffset? PublishedAt,
+        HandbookAuditContent Draft,
+        HandbookAuditContent? Published
+    );
+
+    private sealed record HandbookAuditContent(
+        string Title,
+        string Section,
+        int Position,
+        string Markdown
+    );
 }
