@@ -18,6 +18,14 @@ internal static class StaffAuthentication
 
     internal static void Configure(WebApplicationBuilder builder, bool generatingOpenApi)
     {
+        var sessionLifetime =
+            builder.Configuration.GetValue<TimeSpan?>("Authentication:SessionLifetime")
+            ?? TimeSpan.FromHours(8);
+        if (sessionLifetime <= TimeSpan.Zero)
+            throw new InvalidOperationException(
+                "Authentication:SessionLifetime must be a positive duration."
+            );
+
         var authority =
             builder.Configuration["Oidc:Authority"]
             ?? (
@@ -33,7 +41,7 @@ internal static class StaffAuthentication
                 options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
                 options.Cookie.HttpOnly = true;
                 options.Cookie.SameSite = SameSiteMode.Lax;
-                options.ExpireTimeSpan = TimeSpan.FromMinutes(30);
+                options.ExpireTimeSpan = sessionLifetime;
                 options.SlidingExpiration = false;
                 options.Events.OnValidatePrincipal = context =>
                 {

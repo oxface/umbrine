@@ -14,9 +14,13 @@ namespace Umbrine.IntegrationTests;
 public sealed class OperatorAuthenticationTests(FoundationFixture fixture)
 {
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task WorkforceCookie_ContinuedActivity_ExpiresThirtyMinutesAfterSignIn(
+    [InlineData(null, 8, false)]
+    [InlineData(null, 8, true)]
+    [InlineData("12:00:00", 12, false)]
+    [InlineData("12:00:00", 12, true)]
+    public async Task WorkforceCookie_ConfiguredLifetime_ExpiresDespiteActivity(
+        string? configuredLifetime,
+        int lifetimeHours,
         bool extendedTicketLifetime
     )
     {
@@ -24,6 +28,10 @@ public sealed class OperatorAuthenticationTests(FoundationFixture fixture)
         var clock = new StaffSessionClock(DateTimeOffset.UtcNow);
         await using var application = new OperatorApplication(fixture.OperatorConnectionString);
         await using var cookies = application.WithWebHostBuilder(builder =>
+        {
+            if (configuredLifetime is not null)
+                builder.UseSetting("Authentication:SessionLifetime", configuredLifetime);
+
             builder.ConfigureServices(services =>
             {
                 services.Configure<AuthenticationOptions>(options =>
@@ -38,8 +46,8 @@ public sealed class OperatorAuthenticationTests(FoundationFixture fixture)
                     clock,
                     extendedTicketLifetime
                 ));
-            })
-        );
+            });
+        });
         using var client = cookies.CreateClient(
             new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") }
         );
@@ -62,9 +70,9 @@ public sealed class OperatorAuthenticationTests(FoundationFixture fixture)
         }
 
         await AssertAdmittedAsync();
-        clock.Advance(TimeSpan.FromMinutes(16));
+        clock.Advance(TimeSpan.FromMinutes(31));
         await AssertAdmittedAsync();
-        clock.Advance(TimeSpan.FromMinutes(13));
+        clock.Advance(TimeSpan.FromHours(lifetimeHours) - TimeSpan.FromMinutes(32));
         await AssertAdmittedAsync();
         clock.Advance(TimeSpan.FromMinutes(2));
         using var expired = await client.GetAsync(
@@ -72,6 +80,23 @@ public sealed class OperatorAuthenticationTests(FoundationFixture fixture)
             cancellationToken
         );
         Assert.Equal(HttpStatusCode.Unauthorized, expired.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("00:00:00")]
+    [InlineData("-01:00:00")]
+    [InlineData("not-a-duration")]
+    public async Task WorkforceCookie_InvalidConfiguredLifetime_RejectsStartup(string lifetime)
+    {
+        await using var application = new OperatorApplication(fixture.OperatorConnectionString);
+        await using var invalid = application.WithWebHostBuilder(builder =>
+            builder.UseSetting("Authentication:SessionLifetime", lifetime)
+        );
+        var error = Assert.Throws<InvalidOperationException>(() =>
+        {
+            using var client = invalid.CreateClient();
+        });
+        Assert.Contains("Authentication:SessionLifetime", error.Message);
     }
 
     private sealed class StaffSessionClock(DateTimeOffset now) : TimeProvider

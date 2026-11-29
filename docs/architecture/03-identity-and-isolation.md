@@ -22,14 +22,22 @@ in production. The Operator portal is outside the customer application catalogue
 policies, issuer/audience validation, cookies and runtime credentials enforce the boundary;
 customer organization administration does not confer staff authority.
 
-Workforce cookies expire 30 minutes after sign-in, with sliding renewal disabled. Every request
-checks the ticket's original issue time, including cookies issued before this lifetime policy.
-Tickets without an issue time require a fresh sign-in. Staff role
-claims remain those admitted at that sign-in, so directory account or role revocation can take
-up to the remaining 30-minute session lifetime to affect an existing cookie. A fresh OIDC
-sign-in must establish current workforce authority after expiry. Immediate directory revocation
-and centrally revocable staff sessions remain separate production identity work. This deliberately
-bounds the native [14-day sliding cookie defaults](https://github.com/dotnet/aspnetcore/blob/v10.0.15/src/Security/Authentication/Cookies/src/CookieAuthenticationOptions.cs).
+Workforce cookies have an eight-hour absolute lifetime by default, with sliding renewal disabled.
+Configure the Operator host's `Authentication:SessionLifetime` with a positive .NET TimeSpan
+value, for example `12:00:00` for twelve hours, or set the environment variable
+`Authentication__SessionLifetime=12:00:00`. Invalid or nonpositive durations fail startup.
+Activity does not renew the session; increase this setting to fit the intended operating shift.
+
+Every request checks the ticket's issue time against the configured lifetime, including cookies
+with a longer stored expiry. Tickets without an issue time require a fresh sign-in. Staff roles
+remain those admitted at sign-in, so directory account or role revocation can take up to the
+remaining configured session lifetime to affect an existing cookie. A fresh OIDC sign-in must
+establish current workforce authority after expiry. Immediate directory revocation and centrally
+revocable staff sessions remain separate production identity work.
+
+The application cookie lifetime is independent of the identity provider's token lifetime; native
+[`UseTokenLifetime`](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.authentication.openidconnect.openidconnectoptions.usetokenlifetime?view=aspnetcore-10.0)
+remains disabled. Session duration is deployment policy.
 
 The [Operator support rules](../operator/02-behavior.md#customer-support) define customer approval authority and scoped, expiring, revocable sessions that default to read-only. The accepted "view as this user" mode constrains the view by both the selected customer user's permissions and the approved support scope; keep the operator's authenticated identity and audit attribution distinct from the effective user and customer authorizer. Do not assume Gloaming.ActorIdentity's optional initiator is a general impersonation subject or authority grant. Effective-user mechanics, permission implementation and any support write access remain under design.
 
