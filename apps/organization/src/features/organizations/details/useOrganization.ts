@@ -16,16 +16,6 @@ export function useOrganization(organizationSlug: string) {
     queryFn: () => api.organization(organizationSlug),
   });
 
-  const canonicalSlug = organization.data?.slug;
-  useEffect(() => {
-    if (canonicalSlug && canonicalSlug !== organizationSlug)
-      void navigate({
-        to: '/organizations/$organizationSlug',
-        params: { organizationSlug: canonicalSlug },
-        replace: true,
-      });
-  }, [canonicalSlug, organizationSlug, navigate]);
-
   const members = useQuery({
     meta: { errorDisplay: 'inline' },
     queryKey: ['members', account.user.id, organizationSlug],
@@ -56,21 +46,15 @@ export function useOrganization(organizationSlug: string) {
 
   const rename = useMutation({
     meta: { errorDisplay: 'inline' },
-    mutationFn: (name: string) =>
-      api.renameOrganization(organizationSlug, {
-        name,
-        expectedVersion: organization.data!.version,
-      }),
+    mutationFn: (body: Parameters<typeof api.renameOrganization>[1]) =>
+      api.renameOrganization(organizationSlug, body),
     onSuccess: refresh,
   });
 
   const changeSlug = useMutation({
     meta: { errorDisplay: 'inline' },
-    mutationFn: (slug: string) =>
-      api.changeOrganizationSlug(organizationSlug, {
-        slug,
-        expectedVersion: organization.data!.version,
-      }),
+    mutationFn: (body: Parameters<typeof api.changeOrganizationSlug>[1]) =>
+      api.changeOrganizationSlug(organizationSlug, body),
     onSuccess: async (updated) => {
       client.setQueryData(['organization', account.user.id, updated.slug], updated);
       client.setQueryData(['organization', account.user.id, organizationSlug], updated);
@@ -78,6 +62,16 @@ export function useOrganization(organizationSlug: string) {
       // The same canonical-navigation effect handles changed slugs, aliases and legacy links.
     },
   });
+
+  const canonicalSlug = organization.data?.slug;
+  useEffect(() => {
+    if (!changeSlug.isPending && canonicalSlug && canonicalSlug !== organizationSlug)
+      void navigate({
+        to: '/organizations/$organizationSlug',
+        params: { organizationSlug: canonicalSlug },
+        replace: true,
+      });
+  }, [canonicalSlug, organizationSlug, navigate, changeSlug.isPending]);
 
   const suspend = useMutation({
     meta: { errorDisplay: 'inline' },

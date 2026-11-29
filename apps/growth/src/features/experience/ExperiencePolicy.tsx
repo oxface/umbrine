@@ -1,12 +1,16 @@
+import { useLayoutEffect, useState } from 'react';
 import { useForm, useSelector } from '@tanstack/react-form';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckIcon } from 'lucide-react';
+import { replaceEqualDeep, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { CheckIcon, RefreshCwIcon } from 'lucide-react';
 import { useTranslation } from '@umbrine/i18n';
 import { Button } from '@umbrine/ui/components/button';
 import { TextField } from '@umbrine/ui/components/text-field';
 import { QueryContent } from '@umbrine/ui/components/query-content';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
-import { useUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
+import {
+  useUnsavedChanges,
+  useUnsavedChangesController,
+} from '@umbrine/ui/components/unsaved-changes';
 import { experienceApi, experienceKey } from './api';
 
 export function ExperiencePolicy({
@@ -28,7 +32,7 @@ export function ExperiencePolicy({
     <QueryContent state={query} loading={t(($) => $.loading)}>
       {(policy) => (
         <PolicyForm
-          key={policy?.revision ?? 0}
+          key={`${userId}:${organizationSlug}`}
           organizationSlug={organizationSlug}
           userId={userId}
           editable={editable}
@@ -42,7 +46,7 @@ function PolicyForm({
   organizationSlug,
   userId,
   editable,
-  policy,
+  policy: incomingPolicy,
 }: {
   organizationSlug: string;
   userId: string;
@@ -51,11 +55,16 @@ function PolicyForm({
 }) {
   const { t } = useTranslation('experience');
   const client = useQueryClient();
+  const { t: common } = useTranslation('growth');
+  const { confirm } = useUnsavedChangesController();
+  const [policy, setPolicy] = useState(incomingPolicy);
+  const fields = (value: typeof policy) => ({
+    months: String(value?.activeMonthsPerXp ?? 6),
+    description: value?.description ?? '',
+  });
+  const [replacement, setReplacement] = useState(() => fields(policy));
   const form = useForm({
-    defaultValues: {
-      months: String(policy?.activeMonthsPerXp ?? 6),
-      description: policy?.description ?? '',
-    },
+    defaultValues: replacement,
     onSubmit: async ({ value }) => {
       try {
         await save.mutateAsync(value);
@@ -65,6 +74,11 @@ function PolicyForm({
     },
   });
   const values = useSelector(form.store, (state) => state.values);
+  const saved = fields(policy);
+  const dirty = replaceEqualDeep(saved, values) !== saved;
+  useLayoutEffect(() => {
+    form.reset(replacement);
+  }, [form, replacement]);
   const save = useMutation({
     mutationFn: (value: typeof values) =>
       experienceApi.applyPolicy(organizationSlug, {
@@ -72,17 +86,38 @@ function PolicyForm({
         activeMonthsPerXp: Number(value.months),
         description: value.description,
       }),
-    onSuccess: async () => {
+    onSuccess: async (result, snapshot) => {
+      setPolicy(result);
+      if (replaceEqualDeep(snapshot, form.state.values) === snapshot)
+        setReplacement(fields(result));
+      client.setQueryData([...experienceKey(userId, organizationSlug), 'policy'], result);
       await client.invalidateQueries({ queryKey: experienceKey(userId, organizationSlug) });
     },
     meta: { errorDisplay: 'inline' },
   });
-  useUnsavedChanges(
-    editable &&
-      (save.isPending ||
-        values.months !== String(policy?.activeMonthsPerXp ?? 6) ||
-        values.description !== (policy?.description ?? '')),
-  );
+  const reload = useMutation({
+    mutationFn: () => experienceApi.policy(organizationSlug),
+    onSuccess: (result) => {
+      setPolicy(result);
+      setReplacement(fields(result));
+      client.setQueryData([...experienceKey(userId, organizationSlug), 'policy'], result);
+      save.reset();
+    },
+    meta: { errorDisplay: 'inline' },
+  });
+  const pending = save.isPending || reload.isPending;
+  const error = save.error ?? reload.error;
+  if (
+    incomingPolicy !== policy &&
+    BigInt(incomingPolicy?.revision ?? 0) >= BigInt(policy?.revision ?? 0) &&
+    !dirty &&
+    !pending &&
+    !error
+  ) {
+    setPolicy(incomingPolicy);
+    setReplacement(fields(incomingPolicy));
+  }
+  useUnsavedChanges(editable && (pending || dirty));
   return (
     <form
       onSubmit={(event) => {
@@ -100,7 +135,7 @@ function PolicyForm({
           })}
         </p>
       )}
-      <fieldset disabled={!editable || save.isPending} className="space-y-4">
+      <fieldset disabled={!editable || pending} className="space-y-4">
         <TextField
           type="number"
           min="0.0001"
@@ -116,12 +151,25 @@ function PolicyForm({
           onChange={(value) => form.setFieldValue('description', value)}
         />
       </fieldset>
-      <ErrorMessage error={save.error} />
+      <ErrorMessage error={error} />
+      {error && (
+        <Button
+          type="button"
+          variant="outline"
+          disabled={pending}
+          onClick={async () => {
+            if (await confirm()) reload.mutate();
+          }}
+        >
+          <RefreshCwIcon aria-hidden="true" />
+          {common(($) => $.reload)}
+        </Button>
+      )}
       {editable && (
         <Button
           type="submit"
           disabled={
-            save.isPending ||
+            pending ||
             !Number.isFinite(Number(values.months)) ||
             Number(values.months) <= 0 ||
             !values.description.trim()

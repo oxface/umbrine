@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { LogInIcon, RefreshCwIcon } from 'lucide-react';
 import { workforceNavigation } from './navigation';
 import { Link, Outlet, useRouter, useRouterState } from '@tanstack/react-router';
@@ -17,6 +18,17 @@ export function WorkforceShell() {
   const session = useStaffSession();
   const path = useRouterState({ select: (state) => state.location.pathname });
   const unauthorized = session.error instanceof ApiError && session.error.status === 401;
+  const refused =
+    session.error instanceof ApiError &&
+    session.error.status >= 400 &&
+    session.error.status < 500 &&
+    session.error.status !== 408 &&
+    session.error.status !== 429;
+  const [rejected, setRejected] = useState(false);
+  if (refused && !rejected) setRejected(true);
+  else if (session.isSuccess && rejected) setRejected(false);
+  // A transient retry cannot revive a session that was explicitly refused.
+  const account = !refused && !rejected && session.data;
   return (
     <AppShell
       brand={
@@ -25,19 +37,14 @@ export function WorkforceShell() {
         </Link>
       }
       portalNavigation={
-        session.data && (
+        account && (
           <PortalNavigationMenu title={t(($) => $.portal)} items={workforceNavigation(path, t)} />
         )
       }
-      account={
-        session.data && (
-          <PortalAccountMenu name={session.data.name} csrfToken={session.data.csrfToken} />
-        )
-      }
+      account={account && <PortalAccountMenu name={account.name} csrfToken={account.csrfToken} />}
     >
-      {session.isPending ? (
-        <p role="status">{t(($) => $.loading)}</p>
-      ) : unauthorized ? (
+      {session.isPending ? <p role="status">{t(($) => $.loading)}</p> : null}
+      {unauthorized ? (
         <div className="space-y-5">
           <h1>{t(($) => $.portal)}</h1>
           <Button nativeButton={false} render={<a href="/auth/login" />}>
@@ -47,7 +54,7 @@ export function WorkforceShell() {
         </div>
       ) : session.error ? (
         <div className="space-y-4">
-          <p>{t(($) => $.forbidden)}</p>
+          {!account && <p>{t(($) => $.forbidden)}</p>}
           <ErrorMessage error={session.error} />
           <Button
             disabled={session.isFetching}
@@ -60,9 +67,8 @@ export function WorkforceShell() {
             {common(($) => $['customerShell.tryAgain'])}
           </Button>
         </div>
-      ) : (
-        <Outlet key={session.data!.id} />
-      )}
+      ) : null}
+      {account && <Outlet key={account.id} />}
     </AppShell>
   );
 }

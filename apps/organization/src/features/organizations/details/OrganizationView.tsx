@@ -56,7 +56,7 @@ export function OrganizationView({
     {
       value: 'general',
       label: t(($) => $['organizationView.general']),
-      content: <OrganizationGeneral organizationSlug={organizationSlug} state={state} />,
+      content: <OrganizationGeneral state={state} />,
     },
     {
       value: 'structure',
