@@ -11,21 +11,6 @@ namespace Umbrine.InferenceTests;
 public sealed class ChecklistDraftAgentTests
 {
     [Fact]
-    public void TechnologyExperience_ReturnedTechnologyArray_DoesNotMutateAggregate()
-    {
-        var today = new DateOnly(2026, 11, 26);
-        var entry = Umbrine.Personnel.Technology.TechnologyExperienceEntry.Create(
-            Guid.NewGuid(),
-            Guid.NewGuid(),
-            new(["Kubernetes"], null, null, "Operate a cluster", today, null),
-            today
-        );
-        var detail = entry.Detail();
-        detail.Technologies[0] = "Unvalidated replacement";
-        Assert.Equal("Kubernetes", Assert.Single(entry.Detail().Technologies));
-    }
-
-    [Fact]
     public async Task ChecklistDraftAgent_Refinement_RestoresPriorNativeConversation()
     {
         var cancellationToken = TestContext.Current.CancellationToken;

@@ -275,7 +275,6 @@ public sealed class HandbookPageTests(FoundationFixture fixture)
         await grants.ChangeAsync(owner, new(HandbookPermissions.ManageDrafts, true, 0), Token);
         await grants.ChangeAsync(colleague, new(HandbookPermissions.ManageDrafts, true, 0), Token);
         await grants.ChangeAsync(publisher, new(HandbookPermissions.Publish, true, 0), Token);
-        await fixture.SetInferenceLimit(organization.Id.ToString("D"), 1000, 100000000);
 
         var authoring = administration.GetRequiredService<IHandbookAuthoring>();
         var draft = await authoring.CreateAsync(
@@ -289,6 +288,9 @@ public sealed class HandbookPageTests(FoundationFixture fixture)
             0
         );
         var assistant = administration.GetRequiredService<IHandbookDraftAssistant>();
+        Assert.False((await assistant.GetAsync(draft.Slug, Token)).IsConfigured);
+        await fixture.SetInferenceLimit(organization.Id.ToString("D"), 1000, 100000000);
+        Assert.True((await assistant.GetAsync(draft.Slug, Token)).IsConfigured);
         var first = Assert.IsType<HandbookDraftConversation>(
             (await assistant.SendAsync(draft.Slug, request, Token)).Conversation
         );
@@ -316,6 +318,11 @@ public sealed class HandbookPageTests(FoundationFixture fixture)
             (await resumed.GetAsync(draft.Slug, Token)).Conversation
         );
         Assert.Equal(request.Instruction, Assert.Single(stored.Instructions));
+        await fixture.SetInferenceLimit(organization.Id.ToString("D"), 0, 0);
+        var disabled = await resumed.GetAsync(draft.Slug, Token);
+        Assert.False(disabled.IsConfigured);
+        Assert.Equal(stored.Version, disabled.Conversation!.Version);
+        await fixture.SetInferenceLimit(organization.Id.ToString("D"), 1000, 100000000);
         await Assert.ThrowsAsync<HandbookConflictException>(() =>
             resumed.SendAsync(draft.Slug, request, Token)
         );

@@ -158,17 +158,10 @@ outbound ephemeral range. Public E2E proxy ports remain dynamically allocated. N
 keeps container-internal and automatically allocated executable ports separate from public URLs.
 Explicit environment/CLI overrides should retain this disjoint allocation.
 
-The running Full Party local host was preserved; its next normal restart activates its new
-range. Container-internal ports may repeat in separate networks, and dynamic OS-assigned proxy
+Container-internal ports may repeat in separate networks, and dynamic OS-assigned proxy
 ports still use availability checks. Per-AppHost allocation is not an OS-wide lease. Run one
-manual fixed-port instance of each AppHost; parallel native E2E runs obtain free ports.
-
-Verification: all 46 configured fixed listeners are distinct across both repositories and all
-six automatic/reserved ranges are disjoint. Umbrine local/evals started alongside the existing
-Full Party local host with observed process ports in their assigned ranges; all three portal
-login challenges succeeded. The complete isolated browser suite, native offline evals, solution
-build, formatting and lint passed. Temporary Umbrine hosts were stopped afterward; Full Party
-remained healthy and its staged review snapshot was preserved.
+manual fixed-port instance of each AppHost; parallel native E2E runs obtain free ports. Keep
+fixed listener ranges and automatic/reserved ranges disjoint when changing either application.
 
 If `dotnet watch` reports that the inotify-instance limit was reached on a shared VM, use
 `DOTNET_USE_POLLING_FILE_WATCHER=1 pnpm dev` for that launch. This changes only its watcher;

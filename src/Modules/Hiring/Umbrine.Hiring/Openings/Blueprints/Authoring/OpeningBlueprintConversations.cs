@@ -7,6 +7,7 @@ using Umbrine.Hiring.Contracts.Openings;
 using Umbrine.Hiring.Contracts.Openings.Blueprints;
 using Umbrine.Hiring.Openings;
 using Umbrine.Hiring.Persistence;
+using Umbrine.Inference;
 using Umbrine.Inference.Allowance;
 
 namespace Umbrine.Hiring.Openings.Blueprints.Authoring;
@@ -15,7 +16,7 @@ internal sealed class OpeningBlueprintConversations(
     HiringDbContext db,
     IOpeningBlueprintAuthoring authoring,
     OpeningBlueprintAuthorization authorization,
-    IHiringChatClientFactory clients,
+    IInferenceChatClients clients,
     IInferenceAllowance allowance,
     TimeProvider clock,
     OpeningSources sources,

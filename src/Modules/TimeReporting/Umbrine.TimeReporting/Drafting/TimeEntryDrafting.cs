@@ -31,12 +31,16 @@ internal sealed partial class TimeEntryDrafting(
         var person = await reporting.GetLinkedPersonAsync(cancellationToken);
         var thread = await FindThreadAsync(person.Id, period, cancellationToken);
         if (thread is null)
-            return new(clients.IsAvailable, null);
+            return new(
+                clients.IsAvailable
+                    && await allowance.IsConfiguredAsync(db.OrganizationId, cancellationToken),
+                null
+            );
 
         var context = await ReadContextAsync(person.Id, period, cancellationToken);
         var today = await reporting.GetTodayAsync(cancellationToken);
 
-        return Workspace(thread, context, today);
+        return await WorkspaceAsync(thread, context, today, cancellationToken);
     }
 
     public async Task<TimeEntryDraftWorkspace> SendAsync(
@@ -136,7 +140,7 @@ internal sealed partial class TimeEntryDrafting(
         );
         await SaveAsync(cancellationToken);
 
-        return Workspace(thread, context, today);
+        return await WorkspaceAsync(thread, context, today, cancellationToken);
     }
 
     public async Task<TimeEntryDraftWorkspace> ApplyAsync(
@@ -182,7 +186,7 @@ internal sealed partial class TimeEntryDrafting(
         await SaveAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
-        return Workspace(thread, context, today);
+        return await WorkspaceAsync(thread, context, today, cancellationToken);
     }
 
     public async Task<TimeEntryDraftWorkspace> DiscardAsync(
@@ -202,7 +206,7 @@ internal sealed partial class TimeEntryDrafting(
         thread.Complete();
         await SaveAsync(cancellationToken);
 
-        return Workspace(thread, context, today);
+        return await WorkspaceAsync(thread, context, today, cancellationToken);
     }
 
     private Task<TimeEntryDraftThread?> FindThreadAsync(
@@ -241,11 +245,17 @@ internal sealed partial class TimeEntryDrafting(
         );
     }
 
-    private TimeEntryDraftWorkspace Workspace(
+    private async Task<TimeEntryDraftWorkspace> WorkspaceAsync(
         TimeEntryDraftThread thread,
         TimeEntryDraftContext context,
-        DateOnly today
-    ) => new(clients.IsAvailable, thread.ToConversation(context, today));
+        DateOnly today,
+        CancellationToken cancellationToken
+    ) =>
+        new(
+            clients.IsAvailable
+                && await allowance.IsConfiguredAsync(db.OrganizationId, cancellationToken),
+            thread.ToConversation(context, today)
+        );
 
     private async Task SaveAsync(CancellationToken cancellationToken)
     {

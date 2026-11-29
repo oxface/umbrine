@@ -46,7 +46,7 @@ internal sealed class OperatorApplication(string connection)
                         Request.Headers["Test-Issuer"].FirstOrDefault() ?? "https://workforce.test"
                     ),
                     new Claim("sub", subject),
-                    new Claim("name", subject),
+                    new Claim("name", Request.Headers["Test-Name"].FirstOrDefault() ?? subject),
                 ],
                 Scheme.Name,
                 "name",

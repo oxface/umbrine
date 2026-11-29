@@ -30,7 +30,10 @@ internal sealed partial class ChecklistDraftAssistant(
     )
     {
         var item = await RequireDraftAsync(personSlug, purpose, periodId, cancellationToken);
-        return Workspace(await FindAsync(item.Id, OwnerId, cancellationToken));
+        return await WorkspaceAsync(
+            await FindAsync(item.Id, OwnerId, cancellationToken),
+            cancellationToken
+        );
     }
 
     public async Task<ChecklistDraftAssistantWorkspace> SendAsync(
@@ -144,7 +147,7 @@ internal sealed partial class ChecklistDraftAssistant(
             throw new PersonnelConflictException();
         }
 
-        return Workspace(conversation);
+        return await WorkspaceAsync(conversation, cancellationToken);
     }
 
     private Guid OwnerId => Guid.Parse(actors.Current.RequireIdentifiedActor().Id!.Value);
@@ -172,9 +175,15 @@ internal sealed partial class ChecklistDraftAssistant(
         db.Set<ChecklistDraftConversationRow>()
             .SingleOrDefaultAsync(row => row.CaseId == caseId && row.OwnerId == ownerId, token);
 
-    private ChecklistDraftAssistantWorkspace Workspace(
-        ChecklistDraftConversationRow? conversation
-    ) => new(clients.IsAvailable, conversation?.Describe());
+    private async Task<ChecklistDraftAssistantWorkspace> WorkspaceAsync(
+        ChecklistDraftConversationRow? conversation,
+        CancellationToken cancellationToken
+    ) =>
+        new(
+            clients.IsAvailable
+                && await allowance.IsConfiguredAsync(db.RequiredOrganization, cancellationToken),
+            conversation?.Describe()
+        );
 
     [LoggerMessage(
         Level = LogLevel.Warning,

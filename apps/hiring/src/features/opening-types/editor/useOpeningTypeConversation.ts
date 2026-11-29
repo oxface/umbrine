@@ -61,8 +61,9 @@ export function useOpeningTypeConversation(
         conversationVersion: conversation.version,
       });
     },
-    onSuccess: async (result) => {
-      await editor.replaceFromSavedRecord(result);
+    onMutate: () => editor.form.state.values,
+    onSuccess: async (result, _variables, snapshot) => {
+      await editor.replaceFromSavedRecord(result, snapshot!);
       await Promise.all([
         client.invalidateQueries({ queryKey: ['criteria', account.user.id, organizationSlug] }),
         client.invalidateQueries({ queryKey: ['criterion', account.user.id, organizationSlug] }),

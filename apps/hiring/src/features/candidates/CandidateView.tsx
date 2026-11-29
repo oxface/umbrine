@@ -96,7 +96,7 @@ function CandidateRecord({
         isArchived: !editor.record.isArchived,
         expectedVersion: editor.record.version,
       }),
-    onSuccess: editor.replaceFromSavedRecord,
+    onSuccess: (result) => editor.replaceFromSavedRecord(result),
   });
   return (
     <div className="grid min-w-0 gap-6">

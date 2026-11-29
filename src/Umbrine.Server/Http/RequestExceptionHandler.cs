@@ -4,6 +4,7 @@ using Gloaming.Tenancy.AspNetCore;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Diagnostics;
 using Umbrine.Contracts;
+using Umbrine.Inference.Allowance;
 
 namespace Umbrine.Server.Http;
 
@@ -21,6 +22,11 @@ internal sealed class RequestExceptionHandler : IExceptionHandler
             HttpTenantResolutionException or TenantRequiredException => (403, "access.denied"),
             HttpActorResolutionException => (403, "identity.unresolved"),
             InvalidPageException => (422, "collection.page.invalid"),
+            OrganizationInferenceSettingConflictException => (409, "inference.settings.conflict"),
+            OrganizationInferenceSettingValidationException => (
+                422,
+                "inference.settings.reason-required"
+            ),
             BadHttpRequestException => (400, "request.invalid"),
             AntiforgeryValidationException => (400, "request.csrf"),
             _ => (500, "operation.failed"),

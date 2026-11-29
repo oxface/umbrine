@@ -29,7 +29,8 @@ internal sealed partial class HandbookDraftAssistant(
     {
         var page = await RequireEditablePageAsync(slug, cancellationToken);
         return new(
-            clients.IsAvailable,
+            clients.IsAvailable
+                && await allowance.IsConfiguredAsync(db.RequiredOrganization, cancellationToken),
             (await FindAsync(page.Id, OwnerId, cancellationToken))?.Describe()
         );
     }
@@ -141,7 +142,11 @@ internal sealed partial class HandbookDraftAssistant(
             throw new HandbookConflictException();
         }
 
-        return new(clients.IsAvailable, conversation.Describe());
+        return new(
+            clients.IsAvailable
+                && await allowance.IsConfiguredAsync(db.RequiredOrganization, cancellationToken),
+            conversation.Describe()
+        );
     }
 
     private Guid OwnerId => Guid.Parse(actors.Current.RequireIdentifiedActor().Id!.Value);

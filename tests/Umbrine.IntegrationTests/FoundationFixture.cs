@@ -26,9 +26,8 @@ using Umbrine.Access.Persistence;
 using Umbrine.Growth;
 using Umbrine.Handbook;
 using Umbrine.Hiring;
-using Umbrine.Hiring.Authoring;
-using Umbrine.Hiring.Criteria.Authoring;
 using Umbrine.Hosting;
+using Umbrine.Inference;
 using Umbrine.Inference.Allowance;
 using Umbrine.Personnel;
 using Umbrine.Projects;
@@ -42,7 +41,7 @@ public sealed class FoundationFixture : IAsyncLifetime
     private IDistributedApplicationTestingBuilder? postgresBuilder;
     private DistributedApplication? postgresApp;
     private readonly IDataProtectionProvider protection = new EphemeralDataProtectionProvider();
-    public CriterionTestClients InferenceClients { get; } = new();
+    public InferenceTestClients InferenceClients { get; } = new();
     public RecordingInvitationEmailSender Emails { get; } = new();
     public string OperatorConnectionString { get; private set; } = null!;
     public string WorkerConnectionString { get; private set; } = null!;
@@ -253,8 +252,7 @@ public sealed class FoundationFixture : IAsyncLifetime
             )
         );
         services.AddScoped<IInferenceAllowance, InferenceAllowance>();
-        services.AddSingleton<IHiringChatClientFactory>(InferenceClients);
-        services.AddSingleton<Umbrine.Inference.IInferenceChatClients>(InferenceClients);
+        services.AddSingleton<IInferenceChatClients>(InferenceClients);
         AddProtection(services);
         services.AddSingleton<IInvitationRecipient>(new TestRecipient(verifiedEmail));
         if (clock is not null)

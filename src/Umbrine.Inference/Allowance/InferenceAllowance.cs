@@ -24,6 +24,13 @@ public sealed partial class InferenceAllowance(
 {
     public async Task<bool> IsConfiguredAsync(Guid organization, CancellationToken token)
     {
+        if (
+            await db
+                .OrganizationSettings.AsNoTracking()
+                .AnyAsync(row => row.OrganizationId == organization && !row.IsEnabled, token)
+        )
+            return false;
+
         var organizationScope = organization.ToString("D");
         return await db
                 .Limits.AsNoTracking()
@@ -105,6 +112,13 @@ public sealed partial class InferenceAllowance(
             // Serialize installation and organization usage reservations. Read current policy
             // for each reservation; policy edits do not cancel already admitted work.
             await db.Database.ExecuteSqlRawAsync("SELECT pg_advisory_xact_lock(882417905)", token);
+            if (
+                await db
+                    .OrganizationSettings.AsNoTracking()
+                    .AnyAsync(row => row.OrganizationId == organization && !row.IsEnabled, token)
+            )
+                throw new InferenceAllowanceException("inference.organization-disabled");
+
             var organizationScope = organization.ToString("D");
             var ceilings = await db
                 .Limits.AsNoTracking()

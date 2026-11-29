@@ -4,7 +4,7 @@ Umbrine is a planned company-operations SaaS for software product companies and 
 
 ## Purpose and priorities
 
-The current priority is essential platform/organization and basic people support, followed by company-side Hiring and then Growth, under the [v1 priority and scope pass](release-scope.md#v1-priorities-and-scope-definition). The founder already uses Folio's hiring support and wants to exercise roadmap and performance-review workflows with their own data and mentees. A person should be able to understand their development needs, plan activities, record practical experience and evidence, and receive an approved assessment through a repeatable review process.
+The current priority is essential platform/organization and basic people support, followed by company-side Hiring and then Growth, under the [v1 priority and scope pass](release-scope.md#v1-priorities-and-scope-definition). A person should be able to understand their development needs, plan activities, record practical experience and evidence, and receive an approved assessment through a repeatable review process.
 
 [AI assistance](platform/02-ai-assistance.md#product-role) is a core product differentiator and a first-release requirement, including the first usable Hiring and Growth workflows. Design assumes most users will use AI, at least for drafting, as part of their regular work. Drafting includes [structured business records and related items](platform/02-ai-assistance.md#structured-drafting) as well as text. [Release scope](release-scope.md#required-ai-workflows) records the required workflows and remaining feature-depth choices; additional use cases require separate scope decisions.
 
@@ -12,7 +12,7 @@ A minimal people and projects capability should come early. It should record peo
 
 [Auditability and full business history](platform/02-shared-conventions.md#business-audit) are cross-cutting product priorities for all business objects and processes.
 
-The founder is a software engineer who also serves as team lead and architect on some assignments and works with managers. Their own development roadmap, mentoring and experience across those responsibilities provide regular product feedback. These experiences and the employer's current processes supply examples; grading systems and approval rules should remain configurable.
+Grading systems and approval rules remain configurable by each organization.
 
 Within Growth and Employee Portal, the [employee–mentor objective/completion loop](growth/02-first-use-scope.md#employee-and-mentor-development-journey) remains the initial concrete journey. The [agreed Growth immediate-use goals](growth/02-first-use-scope.md) also include an end-to-end performance review and a probation simulation with the founder's current mentee. Those three journeys remain [required for the first release](release-scope.md#agreed-core-workflows); the first-use document records their feature boundary, required supporting setup and proposed simulation. The employee–mentor loop includes required [AI support for reviewing completion claims](growth/02-development.md#ai-assistance).
 
@@ -34,7 +34,7 @@ Customers can adopt selected capabilities alongside existing systems without mig
 | [Personnel](personnel/01-overview.md) | People management, employment relationships and restricted HR information |
 | [Projects](projects/01-overview.md) | Project/customer context and dated participation |
 | [Growth](growth/01-overview.md) | Development, mentoring and approved reviews |
-| [Hiring](hiring/01-overview.md) | Company-side interview coordination and assessment, informed by Folio |
+| [Hiring](hiring/01-overview.md) | Company-side interview coordination and assessment |
 | [Time Reporting](time-reporting/01-overview.md) | Project/article reporting of work and absence, project review, overtime authorization and monthly finalization |
 | [Operator](operator/01-overview.md) | Internal Umbrine administration and authorized customer support |
 
@@ -60,6 +60,6 @@ A general workflow builder, general report builder, cross-application search, br
 
 Deployment will wait until the [agreed release baseline](release-scope.md) is complete, covering practical administration and useful business flows including mentoring, performance review and probation. Observable completion checks remain under review. The [selected immediate-use priorities](growth/02-first-use-scope.md) guide focused design without making implementation order a product commitment or establishing a smaller deployed release.
 
-Umbrine will consume Gloaming's reusable .NET libraries and modular monolith application guidance. The [architecture slice](architecture/index.md) owns technical direction; [naming](naming.md) records the former Rootbolt/modulith-foundry names. Folio's retained implementation is reference material for [Hiring integration](hiring/02-v1-scope.md).
+Umbrine will consume Gloaming's reusable .NET libraries and modular monolith application guidance. The [architecture slice](architecture/index.md) owns technical direction; [naming](naming.md) records the former Rootbolt/modulith-foundry names.
 
 The [delivery map](coverage.md) distinguishes implemented foundations, Hiring acceptance and future product scope. Hiring feature work is complete for the current interviewer loop; real-world acceptance remains open before expanding it.

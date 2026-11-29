@@ -67,6 +67,11 @@ public sealed partial class TimeReportingTests
         );
         Assert.Equal(HttpStatusCode.ServiceUnavailable, unavailable.StatusCode);
 
+        Assert.False(
+            (
+                await ReadAsync<TimeEntryDraftWorkspace>(await employee.GetAsync(path, Token))
+            ).IsConfigured
+        );
         using var unfunded = await employee.PostAsJsonAsync(
             $"{path}/turns",
             new DraftTimeEntries("I tested on Atlas for two hours today.", null, false),
@@ -101,7 +106,15 @@ public sealed partial class TimeReportingTests
                 Token
             )
         );
+        Assert.True(workspace.IsConfigured);
         var conversation = Assert.IsType<TimeEntryDraftConversation>(workspace.Conversation);
+        await fixture.SetInferenceLimit(organization.Id.ToString("D"), 0, 0);
+        var disabled = await ReadAsync<TimeEntryDraftWorkspace>(
+            await employee.GetAsync(path, Token)
+        );
+        Assert.False(disabled.IsConfigured);
+        Assert.Equal(conversation.Version, disabled.Conversation!.Version);
+        await fixture.SetInferenceLimit(organization.Id.ToString("D"), 1000, 100000000);
         var proposal = Assert.IsType<TimeEntryDraftPreview>(conversation.Proposal);
         Assert.Equal(2m, Assert.Single(proposal.Entries).Hours);
 

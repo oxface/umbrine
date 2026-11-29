@@ -84,6 +84,7 @@ internal static class OrganizationEndpoints
         OrganizationWorkingCalendarEndpoints.Map(organization);
         OrganizationStructureEndpoints.Map(organization);
         OrganizationOperationsEndpoints.Map(organization);
+        OrganizationInferenceAllowanceEndpoints.Map(organization);
 
         return organization;
     }

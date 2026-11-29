@@ -19,6 +19,6 @@ The [local vocabulary](01-domain.md) defines the reporting terms. [Business beha
 
 [Projects](../projects/index.md) retains project/customer context, teams and individual assignments. [Personnel](../personnel/02-absence.md) retains authoritative leave and sickness records. Time Reporting owns its reporting entries and their lifecycle.
 
-Time Reporting covers work beyond Umbrine-generated inbox actions. Project task tracking and operational reporting views within other applications keep their own purposes. The [founder's company examples](02-behavior.md#founder-company-examples) provide context rather than fixed organization policy.
+Time Reporting covers work beyond Umbrine-generated inbox actions. Project task tracking and operational reporting views within other applications keep their own purposes.
 
-The [product](../product.md#expansion-opportunities) retains the deferred finance/payroll/accounting and external business-data synchronization boundaries. Implementation design has not started for this slice.
+The [product](../product.md#expansion-opportunities) retains the deferred finance/payroll/accounting and external business-data synchronization boundaries. The [implementation guide](03-reported-work-implementation.md) describes the delivered workflow.

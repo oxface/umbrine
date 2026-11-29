@@ -6,6 +6,7 @@ using Umbrine.Hiring.Contracts.Criteria;
 using Umbrine.Hiring.Contracts.Interviews;
 using Umbrine.Hiring.Contracts.Interviews.Reports;
 using Umbrine.Hiring.Persistence;
+using Umbrine.Inference;
 using Umbrine.Inference.Allowance;
 
 namespace Umbrine.Hiring.Interviews.Reports.Authoring;
@@ -14,7 +15,7 @@ internal sealed class InterviewReportConversations(
     HiringDbContext db,
     IInterviewReportAuthoring authoring,
     InterviewSessionAccess authorization,
-    IHiringChatClientFactory clients,
+    IInferenceChatClients clients,
     IInferenceAllowance allowance,
     TimeProvider clock,
     InterviewReportWorkflowRunner workflow

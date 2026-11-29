@@ -62,8 +62,9 @@ export function useCandidateBriefConversation(
         conversationVersion: conversation.version,
       });
     },
-    onSuccess: async (result) => {
-      await editor.replaceFromSavedRecord(result);
+    onMutate: () => editor.form.state.values,
+    onSuccess: async (result, _variables, snapshot) => {
+      await editor.replaceFromSavedRecord(result, snapshot!);
       await client.invalidateQueries({ queryKey: conversationQueryKey });
     },
   });

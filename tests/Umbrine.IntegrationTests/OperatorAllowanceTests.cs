@@ -18,7 +18,8 @@ public sealed class OperatorAllowanceTests(FoundationFixture fixture)
     private static HttpClient Client(
         OperatorApplication app,
         string? roles = "umbrine.operations,umbrine.allowances.manage",
-        string issuer = "https://workforce.test"
+        string issuer = "https://workforce.test",
+        string subject = "staff-reviewer"
     )
     {
         var client = app.CreateClient(
@@ -30,7 +31,7 @@ public sealed class OperatorAllowanceTests(FoundationFixture fixture)
         );
         if (roles is not null)
         {
-            client.DefaultRequestHeaders.Add("Test-Subject", "staff-reviewer");
+            client.DefaultRequestHeaders.Add("Test-Subject", subject);
             client.DefaultRequestHeaders.Add("Test-Issuer", issuer);
             client.DefaultRequestHeaders.Add("Test-Roles", roles);
         }
@@ -44,7 +45,28 @@ public sealed class OperatorAllowanceTests(FoundationFixture fixture)
         client.DefaultRequestHeaders.Add("X-CSRF-TOKEN", session!.CsrfToken);
     }
 
-    private sealed record StaffSession(string Name, bool CanManageAllowances, string CsrfToken);
+    private sealed record StaffSession(
+        string Id,
+        string Name,
+        bool CanManageAllowances,
+        string CsrfToken
+    );
+
+    [Fact]
+    public async Task StaffSession_SameNameDifferentSubject_ReturnsDistinctStableIdentifiers()
+    {
+        await using var app = new OperatorApplication(fixture.OperatorConnectionString);
+        using var first = Client(app, subject: "staff-one");
+        using var second = Client(app, subject: "staff-two");
+        first.DefaultRequestHeaders.Add("Test-Name", "Same staff name");
+        second.DefaultRequestHeaders.Add("Test-Name", "Same staff name");
+        var initial = (await first.GetFromJsonAsync<StaffSession>("/api/session", Token))!;
+        var refreshed = (await first.GetFromJsonAsync<StaffSession>("/api/session", Token))!;
+        var other = (await second.GetFromJsonAsync<StaffSession>("/api/session", Token))!;
+        Assert.Equal(initial.Name, other.Name);
+        Assert.Equal(initial.Id, refreshed.Id);
+        Assert.NotEqual(initial.Id, other.Id);
+    }
 
     [Fact]
     public async Task OperatorAuthorization_CustomerIssuerAndMissingStaffRole_AreRefused()

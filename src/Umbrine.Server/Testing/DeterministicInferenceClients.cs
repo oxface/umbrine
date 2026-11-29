@@ -1,14 +1,14 @@
 using System.Runtime.CompilerServices;
 using System.Text.Json;
 using Microsoft.Extensions.AI;
-using Umbrine.Hiring.Authoring;
 using Umbrine.Hiring.Contracts.Criteria;
 using Umbrine.Hiring.Criteria.Authoring;
+using Umbrine.Inference;
 
 namespace Umbrine.Server.Testing;
 
 // Only selected explicitly in Development by the disposable E2E AppHost. No credentials.
-internal sealed class DeterministicHiringClient : IHiringChatClientFactory
+internal sealed class DeterministicInferenceClients : IInferenceChatClients
 {
     public bool IsAvailable => true;
 

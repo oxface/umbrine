@@ -201,16 +201,6 @@ Confirming unchanged work records the later actual confirmation without requirin
 
 Changes to already approved time follow the agreed [Return for correction flow](#corrections-to-approved-time) while the period is open. After closure, use the [later-period adjustment path](#closed-periods-and-later-adjustments) for routine corrections.
 
-## Founder company examples
-
-The founder's company automatically records vacation against dedicated reporting categories and records sickness through reported time. This motivates avoiding duplicate entry when Umbrine already holds an absence record.
-
-The company expects the whole week's time report before Friday lunchtime and month-end reporting roughly three days before the month ends. These illustrate the configurable deadlines; the specific values remain employer examples rather than Umbrine-wide requirements.
-
-At the founder's company, final month-end approval locks reported hours for subsequent invoicing and accounting. Later changes are usually handled in the following month; exceptional changes require management and finance cooperation. As a workaround, the founder may report an interview held on the 31st on the 1st of the following month.
-
-These describe existing company practice; management/finance participation and recording work against a later date are not universal Umbrine requirements. The agreed [closed-period correction rule](#closed-periods-and-later-adjustments) keeps routine changes in a later open period with a reference to the original work. [Finance and accounting remain outside the initial scope](../product.md#expansion-opportunities).
-
 ## Absence-derived reporting
 
 Submitting a planned leave request creates a stored, read-only Time Reporting entry with pending
@@ -239,10 +229,6 @@ For closed months, preserve the closed reports and automatically create proposed
 
 Detailed source-change handling, reconciliation timing and mapping administration still require decisions. External synchronization and accounting mappings retain their deferred status.
 
-The [dated absence reference context](../personnel/02-absence.md#external-reference-context) includes an example of time-off-derived timesheet entries. It remains supporting evidence rather than an Umbrine requirement or a freshly verified product comparison.
-
-The [17 October 2026 research note](02-behavior.md) compares internal-project mapping with separate absence codes and distinguishes reporting classification from financial posting and cost allocation. These version-bounded examples supply evidence, not additional Umbrine requirements.
-
 ## Business acceptance cases
 
 [V1 business acceptance cases](02-v1-acceptance.md) exercise attribution, manual/AI authoring, incremental review, completeness/overtime, deadlines, provisional confirmation, monthly closure, later adjustments/reallocations and Personnel-derived absence. They specify observable expected outcomes rather than executed tests; the rules above remain authoritative.
@@ -262,12 +248,3 @@ The [17 October 2026 research note](02-behavior.md) compares internal-project ma
 - [AI-assisted drafting](#ai-assisted-time-entry-drafting): detailed context selection and handling of ambiguous or incomplete notes.
 
 The [shared draft, history and access conventions](../platform/02-shared-conventions.md) apply throughout.
-
-## External references
-
-Reference examples inform the model; they do not add requirements or universal employment rules.
-
-- [Time off entries](https://www.odoo.com/documentation/19.0/applications/services/timesheets/time_off.html)
-- [Use time sheets](https://learn.microsoft.com/en-us/dynamics365/business-central/projects-how-use-time-sheets#create-time-sheets)
-- [Overhead Projects](https://help.deltek.com/product/Vantagepoint/7.2/cf_overhead_projects.html)
-- [Time and Labor with Project Costing](https://docs.oracle.com/en/cloud/saas/project-management/26c/oapjc/how-time-and-labor-works-with-project-costing.html)

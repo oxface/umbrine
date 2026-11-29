@@ -21,5 +21,20 @@ export function configureStaffSession(queryClient: QueryClient) {
     async () => (await queryClient.query(staffSessionQueryOptions())).csrfToken,
   );
   operatorClient.use(middleware);
-  return () => operatorClient.eject(middleware);
+  let identity = queryClient.getQueryData(staffSessionQueryOptions().queryKey)?.id;
+  const unsubscribe = queryClient.getQueryCache().subscribe((event) => {
+    if (event.type !== 'updated' || event.query.queryKey[0] !== 'staff-session') return;
+    const next = queryClient.getQueryData(staffSessionQueryOptions().queryKey)?.id;
+    if (!next || next === identity) return;
+    identity = next;
+    // Business keys include the identity at index 1. Removing an old query also cancels
+    // its deferred response, so it cannot restore a prior operator's cached snapshot.
+    queryClient.removeQueries({
+      predicate: (query) => query.queryKey[0] !== 'staff-session' && query.queryKey[1] !== next,
+    });
+  });
+  return () => {
+    unsubscribe();
+    operatorClient.eject(middleware);
+  };
 }

@@ -165,6 +165,16 @@ public sealed class PersonnelOffboardingTests(FoundationFixture fixture)
 
         if (!cancel)
         {
+            Assert.False(
+                (
+                    await drafting.GetAsync(
+                        person.Slug,
+                        ChecklistPurpose.Offboarding,
+                        period.Id,
+                        token
+                    )
+                ).IsConfigured
+            );
             await fixture.SetInferenceLimit(organization.Id.ToString("D"), 1000, 100000000);
             var first = await drafting.SendAsync(
                 person.Slug,
@@ -173,6 +183,7 @@ public sealed class PersonnelOffboardingTests(FoundationFixture fixture)
                 new("Suggest a handover activity", draft.Version, 0, false),
                 token
             );
+            Assert.True(first.IsConfigured);
             Assert.Equal(
                 "Prepare handover summary",
                 Assert.Single(Assert.Single(first.Conversation!.Turns).Suggestions)
@@ -188,6 +199,16 @@ public sealed class PersonnelOffboardingTests(FoundationFixture fixture)
                 )
             ).Conversation!;
             Assert.Equal(first.Conversation.Version, resumed.Version);
+            await fixture.SetInferenceLimit(organization.Id.ToString("D"), 0, 0);
+            var disabled = await reopenedDrafting.GetAsync(
+                person.Slug,
+                ChecklistPurpose.Offboarding,
+                period.Id,
+                token
+            );
+            Assert.False(disabled.IsConfigured);
+            Assert.Equal(resumed.Version, disabled.Conversation!.Version);
+            await fixture.SetInferenceLimit(organization.Id.ToString("D"), 1000, 100000000);
             var refined = await reopenedDrafting.SendAsync(
                 person.Slug,
                 ChecklistPurpose.Offboarding,

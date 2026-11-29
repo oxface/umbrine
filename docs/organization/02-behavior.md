@@ -8,6 +8,23 @@ Planned capability deactivation follows the [wind-down lifecycle](../platform/02
 
 Business definitions remain in their relevant applications: Growth defines the [development framework](../growth/02-development.md#framework-and-roadmaps), and Hiring authors its [assessment definitions](../hiring/02-definitions.md) and [pipeline presets](../hiring/02-assessment.md#pipeline-and-decisions). Organization-level scope or ownership of data does not by itself place its editor in the Organization application. Exact company settings and the placement of individual feature-specific settings require focused design. The application boundary does not imply a general settings or workflow engine.
 
+## AI assistance settings
+
+Active organization members can open **AI assistance** in Organization settings to see the current
+UTC month's assigned and remaining calls and token credits, reserved usage, and whether assistance
+is available. The view exposes only that organization's allocation and usage. Installation-wide
+limits and other organizations' data stay private.
+
+Technical organization administrators can enable or disable assistance with a recorded reason.
+This preference is independent of the Operator-funded allowance: disabling retains the grant and
+usage history, and enabling never supplies credits. A stale settings edit requires refreshing
+before resubmission. Disabling blocks subsequent provider-call reservations; work already admitted
+can finish. Manual authoring remains available.
+
+Credits are a conservative token-reservation allowance, not currency or an exact model invoice.
+Operator assigns the monthly grant. A request-for-more-allowance workflow remains optional future
+scope under the [funding controls](../platform/02-organizations-and-access.md#independent-capability-controls).
+
 ## Working calendar
 
 Open **Working calendar** in the Organization workspace to see the shared time zone, working

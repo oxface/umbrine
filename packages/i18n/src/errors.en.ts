@@ -1,4 +1,10 @@
 export default {
+  'inference.settings.conflict':
+    'AI assistance settings changed. Reload the current settings before trying again.',
+  'inference.settings.reason-required': 'Enter a reason for changing AI assistance availability.',
+  'inference.organization-disabled':
+    'AI assistance is disabled for this organization. An administrator can enable it in organization settings.',
+
   'import.project-dataset-invalid': 'Choose a supported Projects CSV template.',
   'import.project-account-missing': 'Use the source key of an imported customer account.',
   'import.project-account-changed':

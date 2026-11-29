@@ -14,12 +14,13 @@ using Umbrine.Inference.Allowance;
 namespace Umbrine.Hiring.InterviewContent.BatchAuthoring;
 
 using Umbrine.Hiring.InterviewContent.Authoring;
+using Umbrine.Inference;
 
 /// <summary>Starts or resumes the native authoring graph using its selected durable checkpoint.</summary>
 /// <remarks>The caller owns authorization, conversation locking and an open transaction. Discard this scoped execution state after rollback.</remarks>
 internal sealed partial class InterviewContentBatchWorkflowRunner(
     HiringDbContext db,
-    IHiringChatClientFactory clients,
+    IInferenceChatClients clients,
     IInferenceAllowance allowance,
     ILogger<InterviewContentBatchWorkflowRunner> logger
 )

@@ -10,10 +10,10 @@ export function useOrganizationAvailability(
   page: { pageIndex: number; pageSize: number },
   enabled: boolean,
 ) {
-  const key = ['operations-organization-availability', slug];
+  const session = useStaffSession();
+  const key = ['operations-organization-availability', session.data?.id, slug];
   const path = { slug };
   const queryClient = useQueryClient();
-  const session = useStaffSession();
   const availability = useQuery({
     queryKey: key,
     enabled,
@@ -39,8 +39,10 @@ export function useOrganizationAvailability(
       queryClient.setQueryData(key, updated);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: [...key, 'history'] }),
-        queryClient.invalidateQueries({ queryKey: ['operations-organizations'] }),
-        queryClient.invalidateQueries({ queryKey: ['operations-organization', slug] }),
+        queryClient.invalidateQueries({ queryKey: ['operations-organizations', session.data?.id] }),
+        queryClient.invalidateQueries({
+          queryKey: ['operations-organization', session.data?.id, slug],
+        }),
       ]);
     },
     meta: { errorDisplay: 'inline' },

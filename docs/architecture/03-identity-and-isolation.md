@@ -10,7 +10,7 @@ Validated OIDC identity uses the trusted issuer and stable subject identity; it 
 
 The preferred identity candidate is a shared Umbrine Entra External ID tenant supporting managed accounts and federation to customer Entra directories. Federation setup, sign-in routing, account linking and provider-specific behavior require a cloud rehearsal. One external directory does not imply one Umbrine organization per identity.
 
-The [membership product rule](../platform/02-organizations-and-access.md#organizations-and-admission) withdraws protected organization access while preserving global sign-in and other memberships. The earlier Foundry inspection found active-membership checks on each admission and same-cookie revocation tests. Already admitted operations retain their context; queued work and reactivation policy require consumer decisions. The membership-suspension addendum has been [handed to the research team](03-structure-and-stack.md).
+The [membership product rule](../platform/02-organizations-and-access.md#organizations-and-admission) withdraws protected organization access while preserving global sign-in and other memberships. Access checks active membership during organization admission and permission evaluation. Already admitted operations retain their context; queued work and reactivation policy require consumer decisions.
 
 ## Operator and support
 
@@ -24,6 +24,12 @@ customer organization administration does not confer staff authority.
 
 The [Operator support rules](../operator/02-behavior.md#customer-support) define customer approval authority and scoped, expiring, revocable sessions that default to read-only. The accepted "view as this user" mode constrains the view by both the selected customer user's permissions and the approved support scope; keep the operator's authenticated identity and audit attribution distinct from the effective user and customer authorizer. Do not assume Gloaming.ActorIdentity's optional initiator is a general impersonation subject or authority grant. Effective-user mechanics, permission implementation and any support write access remain under design.
 
+Operator session responses include an opaque stable identity derived from the validated issuer
+and subject. Operator business query keys include that identity, and the workforce route content
+remounts when it changes. A session refresh removes previous staff data and cancels its pending
+query responses so another account cannot inherit cached snapshots or local edit state. Display
+names and rotating CSRF tokens do not identify a staff account.
+
 ## Browser sessions and credentials
 
 Use native backend OIDC and cookie authentication. Local Keycloak registration has no email verification ceremony. Local/E2E hosts explicitly select Development-only trust of the configured issuer's single email claim for invitation proof; production rejects that option and still requires verified proof. Entra claim mapping and the managed/federated registration rehearsal remain deferred. See [invitation policy](implementation/03-invitations-implementation.md#local-identity-policy). Organization permissions remain application policy; native claim mapping can expose workforce Operator app roles.
@@ -36,7 +42,7 @@ Data Protection key storage and OIDC client credentials are different concerns. 
 
 ### Customer portal session reuse and SSO
 
-Both customer portals use the same backend OIDC client and shared customer keyring, with a
+Customer portals use the same backend OIDC client and shared customer keyring, with a
 Secure, HttpOnly, host-only `__Host-umbrine` cookie. Cookies do not isolate ports: Organization
 and Personnel on `localhost` share that cookie. This is intentional local session reuse, but
 cross-port navigation alone cannot prove provider SSO.
@@ -62,7 +68,7 @@ Public organization slugs resolve to immutable internal organization IDs only af
 
 Other addressable business objects should follow the same separation between public address and stable identity, within namespaces and permissions owned by their modules. Their concrete slug and alias policies remain work for those slices; this does not introduce a global cross-module slug registry. See [the decision](adr/0008-public-slugs-and-stable-identities.md).
 
-The current Gloaming HTTP composition establishes tenancy after native authorization middleware. Tenant-aware resource checks belong after admission inside module operations; earlier native authorization handlers cannot assume established tenancy. The actor adapter's earlier actor establishment is a separate contract. The [26 October review](03-structure-and-stack.md) records the current ordering and example enforcement.
+The current Gloaming HTTP composition establishes tenancy after native authorization middleware. Tenant-aware resource checks belong after admission inside module operations; earlier native authorization handlers cannot assume established tenancy. The actor adapter's earlier actor establishment is a separate contract.
 
 Gloaming now supplies optional PostgreSQL RLS integration through `Gloaming.Persistence.EntityFrameworkCore.Postgres`, with explicit policies, restricted credentials and caller-owned transactions for reads and writes. This makes the mechanism available for adoption; it does not select RLS for every Umbrine table or certify Umbrine's policies, credentials, external poolers or worker lanes. Those remain application composition and proof work under the [current review](03-structure-and-stack.md).
 
@@ -85,8 +91,9 @@ context. Authorization remains an application responsibility after that admissio
    a permission never grants it. Technical administration, grant authority and private business
    access remain separate. Current grants cover an entire selected organization.
 3. The owning module checks the relevant permission and its resource/relationship predicates,
-   including on direct service calls. Current Personnel predicates cover organization-wide view
-   and manage plus separate account-link/HR-assignment operations. Personnel records responsible-HR relationships; employee-specific process predicates and employee/mentor permissions remain future work.
+   including on direct service calls. Personnel separates organization-wide record permissions, account linking and HR assignment
+   from employee-specific process authority. Its assigned-HR and linked-employee predicates
+   remain module-owned; Growth owns mentoring and review-stage participation.
 4. The same resource predicates must constrain lists, counts, exports and AI-source selection
    before materialization. UI visibility and permission lists are not enforcement. Business
    state and commercial entitlement checks remain separate from authorization.
@@ -103,9 +110,15 @@ but adopting it also requires a source-of-truth, tuple update/revocation and per
 strategy. Reconsider it against concrete cross-module relationships and query volume, rather
 than building a general engine or mirroring business data speculatively.
 
-The delivered [Access/resource-authorization research](03-structure-and-stack.md) compares OpenFGA with native module-owned relational predicates and recommends beginning with the latter. This recommendation is evidence, not an accepted Umbrine engine selection. Organization-defined roles are now selected and [implemented with additive direct grants](implementation/03-business-roles.md); fixed role templates, role nesting and external group synchronization are deferred. The [initial business permission grant policy](../platform/02-organizations-and-access.md#initial-business-permission-grants) remains separate from technical administration. Finer relationship scopes and delegation/recovery policy still require design without continuous business-data mirroring as the default approach.
+Organization-defined roles are [implemented with additive direct grants](implementation/03-business-roles.md).
+Fixed role templates, role nesting and external group synchronization remain deferred. The
+[initial business permission grant policy](../platform/02-organizations-and-access.md#initial-business-permission-grants)
+is separate from technical administration. Finer relationship scopes and delegation/recovery
+policy require explicit design without continuous business-data mirroring as the default.
 
-Individual permission checks do not solve filtering. The current Sales example applies permission predicates before detail/count/page selection; Umbrine must implement equivalent enforcement for its own lists, sorting, pagination, counts, exports and AI-source selection. The engine decision depends on usable query behavior as well as grant/revocation correctness.
+Lists, sorting, pagination, counts, exports and AI-source selection apply the owning module's
+resource predicates before materialization. Individual permission checks alone do not establish
+query isolation.
 
 ### Relationship-aware candidate queries
 
@@ -123,7 +136,9 @@ record scopes must constrain relationship queries as well as candidate/detail re
 Stable, module-owned relationship kinds carry meaning, while display labels remain translated
 or organization-authored. Future project-manager routing should use a semantic project
 responsibility identifier, not an authorization-role name, job title or display-text comparison.
-Projects and leave approval are not implemented by the current HR candidate queries.
+Projects supplies its own project-responsibility candidates; Personnel applies leave-approval
+eligibility under its [absence rules](../personnel/02-absence.md). HR assignment candidates
+do not authorize either operation.
 
 ## Authorization language
 
@@ -140,9 +155,13 @@ Principals selected through a relationship, such as the team leads on a particul
 
 ## Evidence and open questions
 
-The [26 October Gloaming review](03-structure-and-stack.md) supersedes the earlier absence of research results and RLS mechanisms, with an explicit source/package revision and verification limits. Identity admission/linking, cloud federation, Umbrine permission/query behavior, RLS adoption, revocation/concurrency and authoritative relationship storage remain application design and proof work. See [research status](03-structure-and-stack.md) for the distinction between delivered library research and consumer obligations.
+Identity admission/linking, cloud federation, RLS adoption and cross-host session revocation
+remain consumer obligations. The retained Gloaming package supplies selected mechanisms;
+[package adoption](implementation/03-gloaming-adoption.md) records the release transition and
+required consumer verification. [Delivery status](../coverage.md) distinguishes local implementation
+from pending production rehearsal.
 
-## References retained from the earlier review
+## Further references
 
 - [OpenFGA modular models](https://openfga.dev/docs/modeling/modular-models) and [search with permissions](https://openfga.dev/docs/interacting/search-with-permissions).
 - Gloaming.Tenancy, Gloaming.Tenancy.AspNetCore and Gloaming.Persistence.EntityFrameworkCore documentation in the shared-project checkout own their library contracts; recheck the selected revision before adoption.

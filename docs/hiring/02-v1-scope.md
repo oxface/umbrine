@@ -34,7 +34,7 @@ The following remain documented product direction, outside the completed intervi
 - Required-feedback collection, reassignment, clarification and post-decision correction review.
 - Explicit reuse of permitted prior assessment material across Openings, preserving provenance.
 - Successful-hire creation/linking in Personnel and the associated reviewed field handoff.
-- Dedicated reusable-content import/transfer tooling, including Folio if still needed. Pasted notes
+- Dedicated reusable-content import/transfer tooling. Pasted notes
   already support reviewed authoring; historical interviews/assessments are not an implemented import.
 
 These areas were outside the standalone interviewer increment. The

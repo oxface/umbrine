@@ -13,6 +13,7 @@ using Umbrine.Hiring.Criteria.Authoring;
 using Umbrine.Hiring.Criteria.Authoring.Tools;
 using Umbrine.Hiring.Openings.Authoring.Tools;
 using Umbrine.Hiring.Persistence;
+using Umbrine.Inference;
 using Umbrine.Inference.Allowance;
 
 namespace Umbrine.Hiring.Openings.Authoring;
@@ -21,7 +22,7 @@ namespace Umbrine.Hiring.Openings.Authoring;
 /// <remarks>The caller owns authorization, conversation locking and an open transaction. Discard this scoped execution state after rollback.</remarks>
 internal sealed partial class OpeningWorkflowRunner(
     HiringDbContext db,
-    IHiringChatClientFactory clients,
+    IInferenceChatClients clients,
     IInferenceAllowance allowance,
     ICriteriaService criteria,
     IOpeningTypesService types,

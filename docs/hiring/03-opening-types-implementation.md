@@ -101,7 +101,7 @@ exact revisions. Read results omit criterion Background notes/private chat. Tool
 sequential because they share the scoped EF context. The agent has at most 12 native model-call
 iterations per proposal, low reasoning and 32,768 output tokens on Terra by default; installation
 and organization allowance apply to each physical provider call. The shared transport factory is
-`IHiringChatClientFactory`; the agent owns its own options and typed response contract.
+`IInferenceChatClients`; the agent owns its own options and typed response contract.
 
 Generation/refinement create no criterion business records. The native graph buffers input,
 executes the planner and shared Criterion graph steps, assembles its typed proposal and yields a human review request.

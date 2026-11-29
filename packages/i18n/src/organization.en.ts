@@ -1,4 +1,28 @@
 export default {
+  'inference.title': 'AI assistance',
+  'inference.loading': 'Loading AI assistance settings…',
+  'inference.description':
+    'View your organization’s monthly allowance. An administrator can enable or disable AI assistance. Umbrine assigns the allowance.',
+  'inference.available': 'Available',
+  'inference.unavailable': 'Unavailable',
+  'inference.month': 'Allowance month: {{month}} (UTC)',
+  'inference.monthlyCalls': 'Monthly calls',
+  'inference.remainingCalls': 'Remaining calls',
+  'inference.monthlyCredits': 'Monthly token credits',
+  'inference.remainingCredits': 'Remaining token credits',
+  'inference.usedCalls': 'Calls used',
+  'inference.reservedCredits': 'Token credits reserved',
+  'inference.creditDescription':
+    'Token credits are reserved when an AI request starts. Failed or cancelled requests can still use credits. Credits do not represent currency. Each assisted workflow also requires its own permissions.',
+  'inference.enabled': 'AI assistance is enabled for this organization.',
+  'inference.disabled': 'AI assistance is disabled for this organization.',
+  'inference.enable': 'Enable AI assistance for this organization',
+  'inference.reason': 'Reason for this change',
+  'inference.reasonRequired': 'Enter a reason for changing AI assistance availability.',
+  'inference.save': 'Save AI assistance setting',
+  'inference.saved': 'AI assistance setting saved.',
+  'inference.refresh': 'Reload current settings and allowance',
+
   'structure.importCsv': 'Import structure from CSV',
   'structure.importDescription':
     'Use BusinessUnit, Department, or Location as the kind. List new parents before their children.',

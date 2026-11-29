@@ -6,7 +6,7 @@ owns persisted allowance administration.
 
 ## Funded inference
 
-Commercial entitlement or capability activation does not automatically fund inference. Explicit organization allowance and installation controls should prevent queued/concurrent work from spending beyond approved limits. The Operator application should expose operational state and controlled inspection. Folio's funding implementation is a reference, not an inherited SaaS billing contract.
+Commercial entitlement or capability activation does not automatically fund inference. Explicit organization allowance and installation controls should prevent queued/concurrent work from spending beyond approved limits. The Operator application should expose operational state and controlled inspection.
 
 The [organization allowance policy](../platform/02-organizations-and-access.md#independent-capability-controls)
 includes monthly token and spending limits administered through Operator. The first customer
@@ -16,6 +16,20 @@ future work; the [first workforce administration slice](../operator/03-first-adm
 now replaces privileged SQL grants with audited staff administration. The eval harness's separate finite call budget is a developer
 safeguard. Future subscription or customer-key
 funding must preserve the separate authorization, provider selection and usage attribution.
+
+Customer settings expose a narrow, explicitly admitted organization read/opt-out interface.
+The customer host never registers the workforce funding-administration interface. The separate
+`inference.organization_settings` table stores the enabled flag and optimistic version. Customer
+runtime grants permit reading/inserting the preference and updating its flag/version; workforce
+runtime grants do not permit changing it. Accepted changes and their actor, organization and
+reason commit with their audit entry.
+
+Preference edits, staff funding edits and provider-call reservations share the accounting
+transaction lock. A disabled preference rejects the next reservation before usage or provider
+execution; an already admitted call is not cancelled. Read views clamp remaining monthly
+credits/calls at zero. Provider configuration, customer preference and persisted installation and
+organization allowances jointly determine availability. Final reservation remains authoritative
+when usage changes after a read.
 
 Capture the selected source revisions and effective guidance for each inference operation. [AI behavior](../platform/02-ai-assistance.md) defines model/prompt control, organization policy, presentation preferences and optional context selection; implementation must preserve those distinctions.
 
@@ -39,9 +53,14 @@ Business removal eligibility and exact-revision adoption are defined in [history
 
 ## Business audit
 
-The [shared business-audit requirements](../platform/02-shared-conventions.md#business-audit) apply to all business objects and processes. Reuse Gloaming.Auditing as the starting foundation for business audit. The earlier shared-project source/documentation review reported same-transaction EF staging, executing-actor and optional initiator attribution, tenant/source/action/target/outcome/reason fields, versioned JSON details, tracked-write immutability guards, PostgreSQL mapping and a subject-timeline index. Module-owned semantic wrappers, as demonstrated by the Sales sample, fit Umbrine better than treating database diffs as the business history. This was an inspection, not a fresh execution of the library's tests; recheck the adopted revision during implementation.
+The [shared business-audit requirements](../platform/02-shared-conventions.md#business-audit)
+apply to business objects and processes. Gloaming.Auditing supplies explicit accepted-change
+envelopes and native EF staging. Modules choose the business action, subject and permitted
+details, and commit the accepted change and audit together. Actor attribution is independent
+of tenant admission and resource authority. Recheck the selected package's transaction,
+immutability and mapping obligations during [package adoption](implementation/03-gloaming-adoption.md).
 
-Record the following as implementation-time feedback and consumer design work. These are not confirmed library defects, another pre-development research gate, or a request to implement additional abstractions now. Resolve concrete gaps with the Gloaming team as Umbrine starts consuming the library:
+The following responsibilities remain with Umbrine:
 
 - Map the cross-cutting history requirement to concrete module events, including creation, edits, approvals, assignment changes, revision switches, archival, deletion and access administration. Define draft/autosave granularity deliberately. Staging is explicit; existing guards cannot detect an omitted audit. Verify important business effects and their audit entries together.
 - Design permission-aware record timelines and organization-wide queries, including paging, search and export when needed. Audit detail visibility may be narrower than visibility of the target record. The library does not provide a complete cross-module read experience.
@@ -51,6 +70,6 @@ Record the following as implementation-time feedback and consumer design work. T
 
 No additional audit-writing framework is selected. The reusable transactional contract belongs to Gloaming; business meaning, disclosure and retention policy belong to Umbrine unless implementation demonstrates a useful shared mechanism.
 
-## References retained from the earlier review
+## Persistence references
 
-[PostgreSQL foreign-key actions](https://www.postgresql.org/docs/current/ddl-constraints.html#DDL-CONSTRAINTS-FK) and [EF cascade behavior](https://learn.microsoft.com/en-us/ef/core/saving/cascade-delete) distinguish database constraints from tracked-entity changes. External sources and library behavior were not freshly revalidated during cleanup.
+[PostgreSQL foreign-key actions](https://www.postgresql.org/docs/current/ddl-constraints.html#DDL-CONSTRAINTS-FK) and [EF cascade behavior](https://learn.microsoft.com/en-us/ef/core/saving/cascade-delete) distinguish database constraints from tracked-entity changes.

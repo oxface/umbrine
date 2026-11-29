@@ -90,16 +90,6 @@ delivery channel. Email is enabled by default.
 Send from an Umbrine-owned domain, identify the relevant organization, and use the existing managed
 relay. The owning workflow controls timing, grouping and relevance. [Delivery operations](../architecture/03-operations.md#notification-delivery)
 
-## External reference context
-
-The following findings were recorded on 15 October 2026 from official product documentation. They are supporting examples, not additional Umbrine requirements or a workflow-engine selection; they have not been freshly verified during cleanup.
-
-- **Human work can be a waiting point in a process.** Camunda describes a user task as software-assisted human work: the process waits for the task to complete before continuing. Tasks can direct a person to an application rather than requiring a centrally hosted form. [Camunda: user tasks](https://docs.camunda.io/docs/components/modeler/bpmn/user-tasks/)
-- **Assignment and completion are distinct.** Camunda separates the person assigned to a task from its work state; an assigned task may remain open. Its documentation also requires applications to define validation and access control appropriate to their use case. [Camunda 8.9: user task lifecycle](https://docs.camunda.io/docs/8.9/apis-tools/frontend-development/task-applications/user-task-lifecycle/)
-- **Multiple participants do not imply one universal approval rule.** Power Automate documents different policies, including collecting every approver's response, accepting the first response, and requesting approvals sequentially. The policy determines when the approval request completes. [Microsoft: get started with approvals](https://learn.microsoft.com/en-us/power-automate/get-started-approvals)
-
-The approval-policy examples remain future reference. Current leave behavior is specified in [Personnel absence](../personnel/02-absence.md), and Hiring configuration in [Hiring assessment](../hiring/02-assessment.md).
-
 ## Open questions
 
 Concrete inbox lifecycle/presentation, issue-refresh mechanisms, module-specific eligibility and any configurable assignment policy await design. More granular per-workflow preferences and escalation rules remain open. Shared queues, group claiming, ad hoc tasks, escalation processes and reminder-rule builders are deferred.

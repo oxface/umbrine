@@ -1,5 +1,5 @@
 import { useForm, useSelector } from '@tanstack/react-form';
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   replaceEqualDeep,
   useMutation,
@@ -28,6 +28,11 @@ export function useRecordEditor<R extends { version: string | number | bigint },
 }) {
   const client = useQueryClient();
   const [record, setRecord] = useState(initial);
+  const latestRecord = useRef(initial);
+  useLayoutEffect(() => {
+    if (BigInt(record.version) > BigInt(latestRecord.current.version))
+      latestRecord.current = record;
+  }, [record]);
   const [saved, setSaved] = useState(() => valuesOf(initial));
   const [replacement, setReplacement] = useState(saved);
   const form = useForm({ defaultValues: replacement });
@@ -38,8 +43,14 @@ export function useRecordEditor<R extends { version: string | number | bigint },
   }, [form, replacement]);
   // Transport property order is not an edit. Arrays, including evidence order, remain significant.
   const dirty = replaceEqualDeep(saved, values) !== saved;
-  const acknowledge = async (result: R) => {
+  const acknowledge = async (result: R, expectedValues?: V) => {
+    if (BigInt(result.version) < BigInt(latestRecord.current.version)) return;
     await client.cancelQueries({ queryKey });
+    // A later response may have been accepted while cancellation was settling.
+    if (BigInt(result.version) < BigInt(latestRecord.current.version)) return;
+    latestRecord.current = result;
+    if (expectedValues && replaceEqualDeep(expectedValues, form.state.values) === expectedValues)
+      setReplacement(valuesOf(result));
     client.setQueryData(queryKey, result);
     setRecord(result);
     setSaved(valuesOf(result));
@@ -49,22 +60,20 @@ export function useRecordEditor<R extends { version: string | number | bigint },
   const save = useMutation({
     meta: { errorDisplay: 'inline' },
     mutationFn: (snapshot: V) => saveRecord(snapshot, record),
-    onSuccess: (result: R, snapshot: V) => {
-      // Accept canonical server values only when the submitted fields have no newer edits.
-      if (replaceEqualDeep(snapshot, form.state.values) === snapshot)
-        setReplacement(valuesOf(result));
-      return acknowledge(result);
-    },
+    // Accept canonical server values only when the submitted fields have no newer edits.
+    onSuccess: (result: R, snapshot: V) => acknowledge(result, snapshot),
   });
-  const replaceFromSavedRecord = async (result: R) => {
-    setReplacement(valuesOf(result));
-    await acknowledge(result);
+  // Assistants start from saved fields; callers that intentionally discard a dirty draft
+  // pass the values captured when that operation began.
+  const replaceFromSavedRecord = async (result: R, snapshot: V = saved) => {
+    await acknowledge(result, snapshot);
     save.reset();
   };
   const reload = useMutation({
     meta: { errorDisplay: 'inline' },
     mutationFn: loadRecord,
-    onSuccess: replaceFromSavedRecord,
+    onMutate: () => form.state.values,
+    onSuccess: (result: R, _variables, snapshot) => replaceFromSavedRecord(result, snapshot!),
   });
   const { mutate, isPending: saving, error } = save;
   useEffect(() => {
@@ -99,7 +108,7 @@ export function useRecordEditor<R extends { version: string | number | bigint },
       save.reset();
       mutate(values);
     },
-    acknowledgeSavedRecord: acknowledge,
+    acknowledgeSavedRecord: (result: R) => acknowledge(result),
     replaceFromSavedRecord,
   };
 }
