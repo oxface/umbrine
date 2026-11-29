@@ -42,13 +42,36 @@ internal sealed record WorkEntry
     public ReportingActor? ProvisionalConfirmation { get; private init; }
     public IReadOnlyList<WorkEntryHistory> History { get; private init; }
 
-    internal WorkEntry Revise(WorkEntryDetails revised, ReportingActor author)
+    internal WorkEntry Revise(
+        WorkEntryDetails revised,
+        ReportingActor author,
+        string? clarification = null
+    )
     {
         EnsureSubmittable();
-        if (Details == revised)
-            return this;
+        var note = clarification?.Trim();
+        if (string.IsNullOrEmpty(note))
+            return Details == revised ? this : RecordRevision(revised, author);
 
-        return RecordRevision(revised, author);
+        if (Status != WorkEntryStatus.Returned)
+            throw new TimeReportingValidationException(
+                "time-reporting.entry.clarification-unavailable"
+            );
+
+        if (note.Length > 2000)
+            throw new TimeReportingValidationException(
+                "time-reporting.entry.clarification-invalid"
+            );
+
+        var entry =
+            Details == revised
+                ? this
+                : this with
+                {
+                    Details = revised,
+                    ProvisionalConfirmation = null,
+                };
+        return entry.Record(WorkEntryAction.ClarificationSaved, author, clarification: note);
     }
 
     internal WorkEntry RecordRevision(WorkEntryDetails revised, ReportingActor author)
@@ -83,8 +106,16 @@ internal sealed record WorkEntry
                 "time-reporting.entry.future-work-provisional"
             );
 
+        var clarification = History
+            .Reverse()
+            .TakeWhile(item => item.Action != WorkEntryAction.Returned)
+            .FirstOrDefault(item =>
+                item.Action == WorkEntryAction.ClarificationSaved
+                && item.Details.Attribution.ProjectId == Details.Attribution.ProjectId
+            )
+            ?.Clarification;
         var entry = this with { Status = WorkEntryStatus.Submitted };
-        return entry.Record(WorkEntryAction.Submitted, reporter);
+        return entry.Record(WorkEntryAction.Submitted, reporter, clarification: clarification);
     }
 
     internal WorkEntry Approve(ReportingActor reviewer)
@@ -134,12 +165,17 @@ internal sealed record WorkEntry
             throw new InvalidOperationException("Only draft or returned work can be changed.");
     }
 
-    private WorkEntry Record(WorkEntryAction action, ReportingActor actor, string? reason = null) =>
+    private WorkEntry Record(
+        WorkEntryAction action,
+        ReportingActor actor,
+        string? reason = null,
+        string? clarification = null
+    ) =>
         this with
         {
             History = Array.AsReadOnly<WorkEntryHistory>([
                 .. History,
-                new(action, Details, actor, reason),
+                new(action, Details, actor, reason, clarification),
             ]),
         };
 }

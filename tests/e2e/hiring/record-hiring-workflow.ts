@@ -1,5 +1,5 @@
 import type { components } from '../../../packages/api-client/src/generated/api';
-import { hiringOrigin, personnelOrigin } from '../environment';
+import { employeeOrigin, hiringOrigin, personnelOrigin } from '../environment';
 import {
   expect,
   test,
@@ -81,6 +81,7 @@ export async function recordHiringToEmployment({
   personSlug,
   candidateName = 'Review Alex Mentor',
   joiningOn = '2026-09-01',
+  verifyScopedRecovery = false,
   onOnboardingHandoff,
   assessorId,
   approverId,
@@ -93,6 +94,7 @@ export async function recordHiringToEmployment({
   personSlug?: string;
   candidateName?: string;
   joiningOn?: string;
+  verifyScopedRecovery?: boolean;
   onOnboardingHandoff?: (page: Page, link: Locator) => Promise<void>;
   assessorId: string;
   approverId: string;
@@ -124,6 +126,15 @@ export async function recordHiringToEmployment({
       await recruiter.request.put(`${api}/business-grants/${approverId}`, {
         headers: grants,
         data: { permission, isGranted: true, expectedVersion: 0 },
+      }),
+    );
+  }
+
+  async function setApproverCandidateAccess(isGranted: boolean, expectedVersion: number) {
+    await data(
+      await recruiter.request.put(`${api}/business-grants/${approverId}`, {
+        headers: grants,
+        data: { permission: 'hiring.candidates.view', isGranted, expectedVersion },
       }),
     );
   }
@@ -185,6 +196,7 @@ export async function recordHiringToEmployment({
   );
   const candidateApi = `${hiring}/considerations/${applicant.slug}`;
   const candidateUrl = `${hiringOrigin}${root}/considerations/${applicant.slug}?tab=pipeline`;
+  const intake = personnelOrigin + '/api' + root + '/personnel/confirmed-hires';
   const recordings = new Map<Page, string>();
   const openView = async (context: BrowserContext, name: string) => {
     const page = await context.newPage();
@@ -202,6 +214,7 @@ export async function recordHiringToEmployment({
     }
   };
   const recruiterPage = await openView(recruiter, '01-recruiter');
+  let restoreRecruiterPermissions: (() => Promise<void>) | undefined;
   try {
     await recruiterPage.goto(`${hiringOrigin}${root}/openings/${opening.slug}`);
     await expect(recruiterPage.getByRole('tab', { name: 'Workflow', exact: true })).toHaveAttribute(
@@ -328,12 +341,20 @@ export async function recordHiringToEmployment({
       const approvalRole = ['Screening approver', 'Assessment approver', 'Hiring approver'][
         stagePosition
       ];
+      const recoverApprover = verifyScopedRecovery && label === 'Technical and PM';
+      if (recoverApprover) await setApproverCandidateAccess(false, 1);
       async function saveAssignments() {
         await click(
           recruiterPage.getByRole('button', { name: 'Assign stage participants', exact: true }),
         );
         await click(assignment.getByRole('combobox', { name: approvalRole, exact: true }));
         await click(recruiterPage.getByRole('option', { name: 'Browser Outsider', exact: true }));
+        if (recoverApprover)
+          await expect(
+            assignment.getByText('Browser Outsider needs Hiring case access.', {
+              exact: false,
+            }),
+          ).toBeVisible();
         if (label === 'Technical and PM') {
           await click(
             assignment.getByRole('combobox', { name: 'Recruiter sign-off', exact: true }),
@@ -362,6 +383,10 @@ export async function recordHiringToEmployment({
       }
       expect(saved.ok(), await saved.text()).toBe(true);
       await expect(assignment).toBeHidden();
+      if (recoverApprover)
+        await expect(
+          recruiterPage.getByText('Needs Hiring case access', { exact: true }),
+        ).toBeVisible();
       const reportUrl = `${hiringOrigin}${root}/interviews/${sessionSlug}/report`;
       const interviewerPage = await openView(assessor, `02-${stagePosition + 1}-assessor`);
       await interviewerPage.goto(reportUrl.replace(/\/report$/, ''));
@@ -374,6 +399,13 @@ export async function recordHiringToEmployment({
         ).toBeVisible();
       }
       await interviewerPage.goto(reportUrl);
+      if (recoverApprover)
+        await expect(
+          interviewerPage.getByText(
+            'Other assessors can read it after all required assessments for the stage are published.',
+            { exact: false },
+          ),
+        ).toBeVisible();
       await click(
         interviewerPage.getByRole('combobox', { name: 'My overall recommendation', exact: true }),
       );
@@ -412,9 +444,20 @@ export async function recordHiringToEmployment({
           await approver.request.get(sessionApi + '/report/published'),
         );
         expect(peerList.items).toHaveLength(0);
-        await expect(
-          pmPage.getByRole('link', { name: 'Return to candidate workflow', exact: true }),
-        ).toBeVisible();
+        if (recoverApprover) {
+          await click(pmPage.getByRole('tab', { name: 'Published assessments', exact: true }));
+          await expect(
+            pmPage.getByText('Waiting for the required stage assessments.', { exact: false }),
+          ).toBeVisible();
+          await click(pmPage.getByRole('tab', { name: 'Draft', exact: true }));
+          await expect(
+            pmPage.getByRole('link', { name: 'Return to candidate workflow', exact: true }),
+          ).toBeHidden();
+        } else {
+          await expect(
+            pmPage.getByRole('link', { name: 'Return to candidate workflow', exact: true }),
+          ).toBeVisible();
+        }
         await click(
           pmPage.getByRole('combobox', { name: 'My overall recommendation', exact: true }),
         );
@@ -444,7 +487,28 @@ export async function recordHiringToEmployment({
         await closeView(pmPage);
       }
 
-      await approverPage.goto(candidateUrl);
+      if (recoverApprover) {
+        await expect(
+          recruiterPage.getByText('Needs Hiring case access', { exact: true }),
+        ).toBeVisible();
+        await approverPage.goto(employeeOrigin + root + '/notifications');
+        const notificationList = approverPage.getByRole('region', {
+          name: 'Notification list',
+          exact: true,
+        });
+        await expect(notificationList).toBeVisible();
+        const notice = notificationList
+          .getByRole('listitem')
+          .filter({ hasText: 'Hiring decision requested' })
+          .getByRole('link', { name: 'Open Hiring details', exact: true });
+        await expect(notice).toHaveCount(0);
+        await setApproverCandidateAccess(true, 2);
+        await approverPage.reload();
+        await expect(notice).toHaveAttribute('href', candidateUrl);
+        await notice.click();
+      } else {
+        await approverPage.goto(candidateUrl);
+      }
       await expect(approverPage.getByText(summary)).toBeVisible();
       await action(approverPage, 'Approve progression');
       await closeView(approverPage);
@@ -479,15 +543,105 @@ export async function recordHiringToEmployment({
         .fill('OFFER-42'),
     );
     await action(recruiterPage, 'Record offer accepted');
+    if (verifyScopedRecovery) {
+      const administration = await data<Schema['BusinessGrantAdministration']>(
+        await recruiter.request.get(api + '/business-grants'),
+      );
+      const role = administration.roles.find((role) => role.name === 'Review maintainers')!;
+      const rolePath = api + '/business-roles/' + role.slug;
+      const setRolePermissions = async (
+        permissions: string[],
+        expectedVersion: Schema['BusinessRole']['version'],
+      ) =>
+        data<Schema['BusinessRole']>(
+          await recruiter.request.put(rolePath, {
+            headers: grants,
+            data: { name: role.name, permissions, isActive: role.isActive, expectedVersion },
+          }),
+        );
+      const scoped = await setRolePermissions(
+        role.permissions.filter((permission) => permission !== 'personnel.people.manage'),
+        role.version,
+      );
+      restoreRecruiterPermissions = async () => {
+        await setRolePermissions(role.permissions, scoped.version);
+      };
+
+      expect((await recruiter.request.get(intake)).status()).toBe(403);
+      expect((await personnel.request.get(candidateApi)).status()).toBe(403);
+      await recruiterPage.reload();
+    }
+
     await action(recruiterPage, 'Confirm hire', (dialog) =>
       dialog.getByLabel('Agreed employment start', { exact: true }).fill(joiningOn),
     );
-    await closeView(recruiterPage);
+    if (verifyScopedRecovery) {
+      await expect(recruiterPage.getByText(/^Awaiting Personnel\./)).toBeVisible();
+      const confirmed = await data<Schema['ConsiderationDetail']>(
+        await recruiter.request.get(candidateApi),
+      );
+      const archived = await data<Schema['ConsiderationDetail']>(
+        await recruiter.request.put(candidateApi + '/archive', {
+          headers: grants,
+          data: { isArchived: true, expectedVersion: confirmed.version },
+        }),
+      );
+      await recruiterPage.reload();
+      await expect(
+        recruiterPage.getByText(/^Hiring needs to restore this consideration/),
+      ).toBeVisible();
+      const unavailable = await data<Schema['PagedResultOfHireEmploymentIntakeItem']>(
+        await personnel.request.get(intake),
+      );
+      expect(unavailable.items).toHaveLength(0);
+
+      await data<Schema['ConsiderationDetail']>(
+        await recruiter.request.put(candidateApi + '/archive', {
+          headers: grants,
+          data: { isArchived: false, expectedVersion: archived.version },
+        }),
+      );
+      await recruiterPage.reload();
+      await expect(recruiterPage.getByText(/^Awaiting Personnel\./)).toBeVisible();
+    } else {
+      await expect(
+        recruiterPage.getByRole('button', { name: 'Record employment', exact: true }),
+      ).toBeVisible();
+      await closeView(recruiterPage);
+    }
     const personnelPage = await openView(personnel, '05-personnel-handoff');
-    await personnelPage.goto(candidateUrl);
-    await expect(personnelPage.getByText('Personnel handoff', { exact: true })).toBeVisible();
+    if (verifyScopedRecovery) {
+      const intakeList = (url: URL) => url.origin + url.pathname === intake;
+      await personnelPage.route(intakeList, async (route) => {
+        const response = await route.fetch();
+        const batch = (await response.json()) as Schema['PagedResultOfHireEmploymentIntakeItem'];
+        await route.fulfill({
+          response,
+          json: {
+            ...batch,
+            totalCount: Number(batch.pageIndex) === 0 ? Number(batch.pageSize) + 1 : 1,
+          },
+        });
+      });
+      await personnelPage.goto(personnelOrigin + root + '/people');
+      await click(personnelPage.getByRole('button', { name: 'Open navigation', exact: true }));
+      await click(personnelPage.getByRole('link', { name: 'Confirmed hires', exact: true }));
+      await click(personnelPage.getByRole('button', { name: 'Next', exact: true }));
+      await expect(
+        personnelPage.getByText('There are no confirmed hires on this page.'),
+      ).toBeVisible();
+      await personnelPage.unroute(intakeList);
+      await click(personnelPage.getByRole('button', { name: 'Back to first page', exact: true }));
+      await click(personnelPage.getByRole('link', { name: candidateName, exact: true }));
+    } else {
+      await personnelPage.goto(candidateUrl);
+    }
+    const handoff = verifyScopedRecovery
+      ? personnelPage.getByRole('dialog', { name: 'Personnel handoff', exact: true })
+      : personnelPage;
+    await expect(handoff.getByText('Personnel handoff', { exact: true })).toBeVisible();
     await expect(
-      personnelPage.getByText(new RegExp(`Agreed employment start.*${joiningOn}`)),
+      handoff.getByText(new RegExp(`Agreed employment start.*${joiningOn}`)),
     ).toBeVisible();
     if (personnel !== recruiter) {
       await expect(
@@ -500,21 +654,26 @@ export async function recordHiringToEmployment({
       await click(personnelPage.getByRole('combobox', { name: 'Personnel record', exact: true }));
       await click(personnelPage.getByRole('option', { name: candidateName, exact: true }));
     }
-    await click(personnelPage.getByRole('button', { name: 'Record employment', exact: true }));
-    const link = personnelPage.getByRole('link', { name: 'Prepare probation', exact: true });
+    await click(handoff.getByRole('button', { name: 'Record employment', exact: true }));
+    const link = handoff.getByRole('link', { name: 'Prepare probation', exact: true });
     await expect(link).toBeVisible();
     const probation = new URL((await link.getAttribute('href'))!, personnelOrigin);
     if (personSlug) expect(probation.searchParams.get('person')).toBe(personSlug);
     if (onOnboardingHandoff) {
-      const onboarding = personnelPage.getByRole('link', {
+      const onboarding = handoff.getByRole('link', {
         name: 'Prepare onboarding',
         exact: true,
       });
       await expect(onboarding).toBeVisible();
       await onOnboardingHandoff(personnelPage, onboarding);
     }
+    if (verifyScopedRecovery) {
+      await recruiterPage.reload();
+      await expect(recruiterPage.getByText(/^Employment recorded in Personnel\./)).toBeVisible();
+    }
     return probation.toString();
   } finally {
+    await restoreRecruiterPermissions?.();
     await Promise.all(Array.from(recordings.keys(), closeView));
   }
 }

@@ -50,7 +50,12 @@ internal sealed class PersonReportingMonth
             throw new InvalidOperationException("An entry with that identity already exists.");
     }
 
-    public void ReviseDraft(Guid entryId, WorkEntryDetails details, ReportingActor reporter)
+    public void ReviseDraft(
+        Guid entryId,
+        WorkEntryDetails details,
+        ReportingActor reporter,
+        string? clarification = null
+    )
     {
         EnsureOpen();
         EnsureEntryBelongsToMonth(details);
@@ -68,7 +73,7 @@ internal sealed class PersonReportingMonth
         )
             throw new InvalidOperationException("An adjustment must retain its original work.");
 
-        _entries[entryId] = entry.Revise(details, reporter);
+        _entries[entryId] = entry.Revise(details, reporter, clarification);
     }
 
     /// <summary>Discards an unused draft. The caller must authorize the reporter for this person.</summary>

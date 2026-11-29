@@ -96,6 +96,17 @@ test('Handbook editors refine and edit an AI proposal before a publisher release
     const close = assistant.getByRole('button', { name: 'Close', exact: true });
     await close.click();
     await expect(markdown).toHaveValue(editorNote);
+    await page.getByRole('button', { name: 'Save draft', exact: true }).click();
+    await expectSaved(page);
+    const publicationHint = 'The saved draft needs these fields before it can be published.';
+    await expect(page.getByText(publicationHint, { exact: true })).toBeVisible();
+    await publisher.goto(editorUrl);
+    const publish = publisher.getByRole('button', { name: 'Publish page', exact: true });
+    await expectScreen(publisher, editorUrl, publish);
+    await expect(publisher.getByLabel('Section', { exact: true })).toBeDisabled();
+    await expect(publish).toBeDisabled();
+    await expect(publish).toHaveAccessibleDescription(`${publicationHint} Section`);
+
     // Persist the exact source snapshot, then generate a fresh proposal against the saved version.
     await page.getByLabel('Section', { exact: true }).fill('Workplace policies');
     await page.getByRole('button', { name: 'Save draft', exact: true }).click();
@@ -154,9 +165,9 @@ test('Handbook editors refine and edit an AI proposal before a publisher release
     await reader.getByRole('link', { name: 'Handbook', exact: true }).click();
     await expect(reader.getByText('No Handbook pages have been published.')).toBeVisible();
 
-    await publisher.goto(editorUrl);
-    const publish = publisher.getByRole('button', { name: 'Publish page', exact: true });
+    await publisher.reload();
     await expectScreen(publisher, editorUrl, publish);
+    await expect(publish).toBeEnabled();
     await expect(publisher.getByText(manualLine, { exact: true })).toBeVisible();
     await expect(publisher.getByRole('button', { name: 'Draft with AI', exact: true })).toHaveCount(
       0,

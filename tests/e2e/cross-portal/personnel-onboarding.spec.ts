@@ -22,6 +22,7 @@ import {
 import { openAssignedActivity, openChecklistNotices } from '../checklist-notices';
 import { readMail } from '../mail';
 import { recordHiringToEmployment } from '../hiring/record-hiring-workflow';
+import { register } from '../identity';
 import { expectNoHorizontalOverflow } from '../layout';
 import { chooseOption, expectSaved, expectScreen } from '../readiness';
 import { fundOrganization } from '../workforce';
@@ -81,6 +82,35 @@ test('Confirmed hire becomes a Personnel checklist with assigned Inbox work and 
     const session = await read<Schema['SessionResponse']>(
       await hr.request.get(hiringOrigin + '/api/session'),
     );
+    const personnelOnly = await newAppContext(browser);
+    contexts.push(personnelOnly);
+    const personnelRegistration = await personnelOnly.newPage();
+    const username = `hire-intake-hr-${Date.now()}`;
+    const email = `${username}@example.test`;
+    const invite = await read<Schema['CreatedInvitation']>(
+      await hr.request.post(api + '/invitations', {
+        headers: { 'X-CSRF-TOKEN': session.csrfToken },
+        data: { email },
+      }),
+    );
+    await personnelRegistration.goto(organizationOrigin + '/invitations/' + invite.token);
+    await register(personnelRegistration, username, email, { first: 'Intake', last: 'Partner' });
+    await personnelRegistration
+      .getByRole('button', { name: 'Accept invitation', exact: true })
+      .click();
+    await expect(
+      personnelRegistration.getByRole('link', { name: 'Open organization', exact: true }),
+    ).toBeVisible();
+    const personnelSession = await read<Schema['SessionResponse']>(
+      await personnelRegistration.request.get(organizationOrigin + '/api/session'),
+    );
+    await expect(
+      await hr.request.put(api + '/business-grants/' + personnelSession.user.id, {
+        headers: { 'X-CSRF-TOKEN': session.csrfToken },
+        data: { permission: 'personnel.people.manage', isGranted: true, expectedVersion: 0 },
+      }),
+    ).toBeOK();
+    await personnelRegistration.close();
     const date = new Date();
     date.setUTCDate(date.getUTCDate() + 7);
     while (date.getUTCDay() !== 1) date.setUTCDate(date.getUTCDate() + 1);
@@ -92,14 +122,15 @@ test('Confirmed hire becomes a Personnel checklist with assigned Inbox work and 
       recruiter: hr,
       assessor,
       approver,
-      personnel: hr,
+      personnel: personnelOnly,
+      verifyScopedRecovery: true,
       organizationSlug: slug,
       candidateName: employee,
       joiningOn,
       assessorId: ready.sessions.reader.userId,
       approverId: ready.sessions.outsider.userId,
       onOnboardingHandoff: async (page, link) => {
-        onboardingPath = (await link.getAttribute('href'))!;
+        onboardingPath = new URL((await link.getAttribute('href'))!, personnelOrigin).toString();
         await page.screenshot({
           path: testInfo.outputPath('onboarding-hiring-handoff.png'),
           animations: 'disabled',

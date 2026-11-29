@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Umbrine.Hiring.Contracts.Interviews.Reports;
 using Umbrine.Hiring.Interviews;
 using Umbrine.Hiring.Persistence;
 
@@ -6,14 +7,14 @@ namespace Umbrine.Hiring.Workflows;
 
 internal sealed class WorkflowReportVisibility(HiringDbContext db)
 {
-    internal async Task<bool> CanReadPeerReportsAsync(
+    internal async Task<InterviewPeerReportAvailability> ReadPeerAvailabilityAsync(
         InterviewSession session,
         Guid actorId,
         CancellationToken cancellationToken
     )
     {
         if (session.ActivityKey == 0)
-            return true;
+            return InterviewPeerReportAvailability.Available;
 
         var stagePosition = WorkflowInterviewActivity.StageOf(session.ActivityKey);
         var pipeline = await db.Set<HiringPipelineCase>()
@@ -24,7 +25,7 @@ internal sealed class WorkflowReportVisibility(HiringDbContext db)
                 cancellationToken
             );
         if (pipeline is null)
-            return false;
+            return InterviewPeerReportAvailability.OwnReportsOnly;
 
         var assignments = pipeline
             .Assessments.Where(row => row.StagePosition == stagePosition)
@@ -34,9 +35,9 @@ internal sealed class WorkflowReportVisibility(HiringDbContext db)
             current is null
             || (actorId != pipeline.CoordinatorId && !current.AssessorIds.Contains(actorId))
         )
-            return false;
+            return InterviewPeerReportAvailability.OwnReportsOnly;
         if (stagePosition < pipeline.StagePosition)
-            return true;
+            return InterviewPeerReportAvailability.Available;
 
         var template = await db.Set<HiringWorkflowRevision>()
             .AsNoTracking()
@@ -49,7 +50,7 @@ internal sealed class WorkflowReportVisibility(HiringDbContext db)
             assignments.Length
             != template.Stages.Single(stage => stage.Position == stagePosition).Interviews.Count
         )
-            return false;
+            return InterviewPeerReportAvailability.AwaitingRequiredAssessments;
 
         var sessionIds = assignments.Select(row => row.SessionId).ToArray();
         var reports = await (
@@ -67,6 +68,8 @@ internal sealed class WorkflowReportVisibility(HiringDbContext db)
                     report.SessionId == assignment.SessionId && report.OwnerId == author
                 )
             )
-        );
+        )
+            ? InterviewPeerReportAvailability.Available
+            : InterviewPeerReportAvailability.AwaitingRequiredAssessments;
     }
 }

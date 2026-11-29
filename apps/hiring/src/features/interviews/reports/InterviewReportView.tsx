@@ -70,6 +70,7 @@ function ReportRecord({
   const { t } = useTranslation('hiring');
   const editor = useInterviewReportEditor(organizationSlug, initial);
   const lifecycle = useInterviewReportLifecycle(organizationSlug, editor);
+  const staged = Number(initial.interview.activityKey) > 0;
   const completed = editor.record.state === 'Completed';
   const canComplete =
     editor.editable &&
@@ -186,12 +187,7 @@ function ReportRecord({
         <p className="m-0 max-w-3xl text-sm text-muted-foreground">
           {t(($) => $['report.privateHelp'])}
         </p>
-        {Number(initial.interview.activityKey) > 0 && (
-          <p className="m-0 max-w-3xl text-sm text-muted-foreground">
-            {t(($) => $['workflow.peerPublication'])}
-          </p>
-        )}
-        {Number(initial.interview.activityKey) > 0 && initial.interview.considerationSlug && (
+        {staged && initial.interview.considerationSlug && (
           <Link
             className="text-sm underline"
             to="/organizations/$organizationSlug/considerations/$considerationSlug"
@@ -224,11 +220,13 @@ function ReportRecord({
           )}
         </div>
         {!completed && (
-          <p className="m-0 text-sm text-muted-foreground">{t(($) => $['report.completeHelp'])}</p>
+          <p className="m-0 text-sm text-muted-foreground">
+            {t(($) => $[staged ? 'report.completeStageHelp' : 'report.completeHelp'])}
+          </p>
         )}
         {!completed && editor.record.latestCompletion && (
           <p className="m-0 text-sm text-muted-foreground">
-            {t(($) => $['report.draftRevisionHelp'])}
+            {t(($) => $[staged ? 'report.draftStageRevisionHelp' : 'report.draftRevisionHelp'])}
           </p>
         )}
         <ErrorMessage error={lifecycle.error} />
@@ -258,6 +256,7 @@ function ReportRecord({
                   organizationSlug={organizationSlug}
                   interviewSlug={initial.interviewSlug}
                   completionId={editor.record.latestCompletion.id}
+                  staged={staged}
                 />
               ) : (
                 <AssistantWorkspace
@@ -276,6 +275,7 @@ function ReportRecord({
               <InterviewPublishedReports
                 organizationSlug={organizationSlug}
                 interviewSlug={initial.interviewSlug}
+                staged={staged}
               />
             ),
           },
@@ -287,6 +287,7 @@ function ReportRecord({
                 <InterviewReportCompletions
                   organizationSlug={organizationSlug}
                   interviewSlug={initial.interviewSlug}
+                  staged={staged}
                 />
                 <InterviewReportHistory
                   organizationSlug={organizationSlug}

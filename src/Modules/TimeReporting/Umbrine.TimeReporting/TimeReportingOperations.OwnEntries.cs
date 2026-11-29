@@ -90,7 +90,9 @@ internal sealed partial class TimeReportingOperations
             cancellationToken
         );
         var report = RestorePeriod(person.Id, period, row);
-        ApplyTransition(() => report.ReviseDraft(entryId, details, CurrentActor()));
+        ApplyTransition(() =>
+            report.ReviseDraft(entryId, details, CurrentActor(), request.Clarification)
+        );
 
         row.Apply(report.Entries.Single());
         await SaveAsync(cancellationToken);

@@ -15,6 +15,7 @@ Shared product behavior, admission/availability and cross-application convention
 | [02-ai-assistance.md](02-ai-assistance.md) | Core AI direction, manual/AI-assisted authoring, saved context, refinement/resumption, private dialogue, human authority and inference privacy/funding |
 | [02-shared-conventions.md](02-shared-conventions.md) | Interaction, contextual people selection, independent assessments, language, calendars, views, service and audit expectations |
 | [02-product-help.md](02-product-help.md) | Dedicated global Markdown Help slice, shared catalogue/reader, contextual controls, article ownership and acceptance |
+| [03-baseline-import-runbook.md](03-baseline-import-runbook.md) | Prepare bounded CSV batches for a customer migration and resume from its progress ledger |
 
 ## Ownership and dependencies
 

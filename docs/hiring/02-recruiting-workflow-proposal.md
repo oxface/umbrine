@@ -137,7 +137,9 @@ under their existing access rules. Standalone interview sharing retains its exis
 
 An assigned coordinator explicitly advances the candidate when required activities are complete.
 If the stage has an approval gate, configure one or more distinct approver responsibilities and require each
-assigned person to approve the current evidence first. Approvers can read the published
+assigned person to approve the current evidence first. The coordinator sees an access warning at
+assignment and while a selected approver is waiting without the required Hiring grants. Resolving
+the grants preserves the assignment and submitted evidence. Approvers can read the published
 recommendations and criterion findings after collection closes. Allow **Request clarification**, **Hold**, **Decline** and **Withdrawn** with attributable
 history. Reassignment preserves the original history and still requires the replacement's report
 or approval. Apply the existing [feedback revision and material correction rules](02-assessment.md#feedback-edits-and-decision-history).
@@ -172,7 +174,10 @@ surface changes for authorized Personnel review and preserve the recorded histor
   matching or creation, Opening reference and confirmed start date to the authorized recipient.
   Keep CVs, interview evidence, briefs, assessment reports and assistant content in Hiring. Any
   future sharing of assessment conclusions follows a separate reviewed field-selection decision.
-- **Personnel owns the person and the employment period.** An authorized recipient reviews the
+- **Personnel owns the person and the employment period.** The Hiring coordinator can see when
+  the transfer awaits Personnel and when employment has been recorded. People managers discover
+  confirmed transfers in Personnel's Confirmed hires view without access to the Hiring case. The
+  intake exposes the reviewed identity, contact, Opening reference and start date. An authorized recipient reviews the
   source and explicitly creates or links the same-organization person and records the employment
   period. A rehire selects the existing person and records a new period, retaining the earlier
   period. A conflicting existing period requires resolution before creating another. Repeating or

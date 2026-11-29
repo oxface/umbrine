@@ -32,3 +32,6 @@ snapshots; changed inputs need deliberate review rather than being silently adop
 
 Next, [conduct the interview](/hiring/interview) and
 [prepare and publish your assessment](/hiring/assessment).
+
+For a company-side application with named approvers and an offer, see
+[Hiring stage progression and confirmed hire](/hiring/progression).

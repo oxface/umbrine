@@ -9,6 +9,7 @@ import {
   PencilIcon,
   XIcon,
 } from 'lucide-react';
+import { ContextHelp } from '@umbrine/app-shell/help';
 import { useTranslation } from '@umbrine/i18n';
 import { Badge } from '@umbrine/ui/components/badge';
 import { Button, buttonVariants } from '@umbrine/ui/components/button';
@@ -82,11 +83,14 @@ function CaseContent({
     <div className="space-y-7">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-2">
-          <h1 className="m-0">
-            {item.isOwnCase
-              ? t(($) => $['probation.myProbation'])
-              : t(($) => $['probation.caseTitle'], { name: item.personName })}
-          </h1>
+          <div className="flex items-start gap-2">
+            <h1 className="m-0">
+              {item.isOwnCase
+                ? t(($) => $['probation.myProbation'])
+                : t(($) => $['probation.caseTitle'], { name: item.personName })}
+            </h1>
+            <ContextHelp article="personnel/probation" label={t(($) => $['probation.title'])} />
+          </div>
           <Badge variant="secondary">{t(($) => $[`probation.${status}`])}</Badge>
         </div>
         <div className="flex flex-wrap gap-2">

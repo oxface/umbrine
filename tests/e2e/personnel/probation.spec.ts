@@ -191,6 +191,7 @@ test('Probation uses a Growth assessment and keeps the Personnel decision separa
     );
 
     let handoffUrl: string | undefined;
+    let casePreparationContext = hr;
     if (throughHiring) {
       const viewport = { width: 1440, height: 1000 };
       const recruiter = await newAppContext(browser, {
@@ -247,7 +248,11 @@ test('Probation uses a Growth assessment and keeps the Personnel decision separa
           { headers: { 'X-CSRF-TOKEN': hrSession.csrfToken } },
         ),
       );
-      for (const permission of ['personnel.people.manage', 'personnel.people.view'])
+      for (const permission of [
+        'personnel.people.manage',
+        'personnel.people.view',
+        'personnel.probation.prepare',
+      ])
         await body(
           await hr.request.put(api + '/business-grants/' + hrSession.user.id, {
             headers: auth,
@@ -268,6 +273,15 @@ test('Probation uses a Growth assessment and keeps the Personnel decision separa
         assessorId: mentorId,
         approverId: ready.sessions.outsider.userId,
       });
+      const personPath = `${api}/personnel/people/${person.slug}`;
+      const recorded = await body<Schema['PersonDetail']>(await hr.request.get(personPath));
+      await body(
+        await hr.request.put(`${personPath}/responsible-hr`, {
+          headers: auth,
+          data: { userId: hrSession.user.id, isAssigned: true, expectedVersion: recorded.version },
+        }),
+      );
+      casePreparationContext = hrPartner;
     }
 
     const hrPage = await hr.newPage();
@@ -297,21 +311,50 @@ test('Probation uses a Growth assessment and keeps the Personnel decision separa
     await choose(hrPanel, 'Published job profile', 'Probation engineer · v1', 'Probation engineer');
     await hrPanel.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(hrPanel).toBeHidden();
+    const preparationPage =
+      casePreparationContext === hr ? hrPage : await casePreparationContext.newPage();
+    const preparationPanel = preparationPage.getByRole('dialog');
     if (handoffUrl) {
-      await hrPage.goto(handoffUrl);
-      await expect(hrPanel).toBeVisible();
+      const unavailableHandoff = new URL(handoffUrl);
+      unavailableHandoff.searchParams.set('period', '00000000-0000-0000-0000-000000000000');
+      await preparationPage.goto(unavailableHandoff.toString());
+      await expect(preparationPanel.getByLabel('Start date', { exact: true })).toHaveValue('');
+      await expect(preparationPanel.getByRole('button', { name: 'Apply preset' })).toBeDisabled();
+      await preparationPanel.getByRole('button', { name: 'Return to employee selection' }).click();
+      await expect(preparationPanel.getByRole('combobox', { name: 'Employee' })).toBeEnabled();
+
+      const staleHandoff = new URL(handoffUrl);
+      staleHandoff.searchParams.set('start', '2026-08-31');
+      await preparationPage.goto(staleHandoff.toString());
+      await expect(preparationPanel).toBeVisible();
+      await expect(preparationPanel.getByLabel('Start date', { exact: true })).toHaveValue(
+        '2026-09-01',
+      );
+      await expect(preparationPanel.getByLabel('Start date', { exact: true })).toBeDisabled();
       await holdForRecording();
-    } else {
-      await hrPage.getByRole('link', { name: 'All probation cases', exact: true }).click();
-      await hrPage.getByRole('button', { name: 'Start probation', exact: true }).click();
-      await choose(hrPanel, 'Employee', employeeName);
     }
-    await choose(hrPanel, 'Preset', 'Engineering probation');
-    await choose(hrPanel, 'Mentor', 'Browser Reader');
-    if (!handoffUrl) await hrPanel.getByLabel('Start date', { exact: true }).fill('2026-09-01');
-    await hrPanel.getByRole('button', { name: 'Apply preset', exact: true }).click();
-    await expect(hrPage.getByText('2026-11-30', { exact: true }).first()).toBeVisible();
-    const caseUrl = hrPage.url();
+    await preparationPage.goto(personnelOrigin + root + '/probation');
+    await preparationPage.getByRole('button', { name: 'Start probation', exact: true }).click();
+    await choose(preparationPanel, 'Employee', employeeName);
+    await choose(preparationPanel, 'Preset', 'Engineering probation');
+    await choose(preparationPanel, 'Mentor', 'Browser Reader');
+    const startDate = preparationPanel.getByLabel('Start date', { exact: true });
+    if (handoffUrl) {
+      await expect(startDate).toHaveValue('2026-09-01');
+      await expect(startDate).toBeDisabled();
+      await expect(startDate).toHaveAccessibleDescription(
+        'Uses the first day of the employee’s open employment period.',
+      );
+    } else {
+      await startDate.fill('2026-09-01');
+    }
+    await preparationPanel.getByRole('button', { name: 'Apply preset', exact: true }).click();
+    await expect(preparationPage.getByText('2026-11-30', { exact: true }).first()).toBeVisible();
+    const caseUrl = preparationPage.url();
+    if (preparationPage !== hrPage) {
+      await preparationPage.close();
+      await hrPage.goto(caseUrl);
+    }
     const id = new URL(caseUrl).pathname.split('/').at(-1)!;
     const caseApi = `${probationApi}/cases/${id}`;
     const reminder = await expectProbationNotice(hrNotices, 'Probation follow-up due', caseUrl);

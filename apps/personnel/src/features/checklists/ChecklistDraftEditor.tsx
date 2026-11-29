@@ -124,6 +124,7 @@ export function ChecklistDraftEditor({
           <ChecklistDraftAssistant
             address={address}
             item={initial}
+            open={assistantOpen}
             titles={activities.map((row) => row.title)}
             onApply={(titles) => {
               form.setFieldValue('activities', (rows) => [

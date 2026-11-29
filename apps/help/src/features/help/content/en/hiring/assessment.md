@@ -20,12 +20,16 @@ summary alone does not establish candidate proficiency.
 
 ## Publish deliberately {#publication}
 
-Choose the explicit publication action when ready. Published assessments become visible to admitted
-interview participants, with retained revisions. Applying an assistant proposal or saving a draft
-does not publish it.
+Choose **Publish assessment** when ready. Applying an assistant proposal or saving a draft leaves
+the assessment private. Published versions retain their own revisions.
 
-This interviewer workflow publishes directly to participants. It does not wait for an internal
-recruitment approval pipeline.
+- In a standalone interview, admitted participants can read a published assessment immediately.
+- In a workflow stage, everyone supplies their own report. An eligible stage participant can read
+  peer reports after all required assessments for the stage are published. Your own publication
+  appears in **Published assessments** while you wait. The stage approver reviews the results and
+  the coordinator advances the candidate in separate steps.
+
+See [Hiring stage progression](/hiring/progression#help-stages) for the approver’s workflow.
 
 ## Hand off the result {#handoff}
 

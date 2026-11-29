@@ -52,7 +52,8 @@ public sealed record TimeEntryHistory(
     Guid ActorUserId,
     DateTimeOffset ActedAt,
     string? ReturnReason,
-    string? CorrectionReason = null
+    string? CorrectionReason = null,
+    string? Clarification = null
 );
 
 public sealed record CreateTimeEntry(
@@ -69,7 +70,8 @@ public sealed record ReviseTimeEntry(
     Guid ArticleId,
     decimal Hours,
     bool IsProvisional,
-    long ExpectedVersion
+    long ExpectedVersion,
+    string? Clarification = null
 );
 
 public sealed record TimeEntryVersion(Guid EntryId, long ExpectedVersion);
@@ -100,6 +102,7 @@ public interface ITimeReporting
     );
 
     /// <summary>Revises the caller's draft or returned entry at the expected version.</summary>
+    /// <remarks>A clarification can be saved for returned work and is shared with the project's reviewer on submission.</remarks>
     Task<TimeEntry> ReviseDraftAsync(
         DateOnly month,
         Guid entryId,

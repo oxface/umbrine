@@ -11,6 +11,26 @@ internal sealed class CandidateAuthorization(
     IActorContextAccessor actors
 )
 {
+    private static readonly string[] CandidateView =
+    [
+        CandidatePermissions.View,
+        CandidatePermissions.Maintain,
+    ];
+    private static readonly string[] OpeningView =
+    [
+        OpeningPermissions.View,
+        OpeningPermissions.Maintain,
+        OpeningPermissions.Review,
+    ];
+    private static readonly string[] ConsiderationView =
+    [
+        ConsiderationPermissions.View,
+        ConsiderationPermissions.Maintain,
+    ];
+
+    internal static IReadOnlyList<IReadOnlyList<string>> DecisionPrerequisites { get; } =
+    [CandidateView, OpeningView, ConsiderationView, [ConsiderationPermissions.Decide]];
+
     internal Guid CurrentUserId =>
         actors.Current.RequireIdentifiedActor() is { Kind: ActorKind.Human } actor
         && Guid.TryParse(actor.Id!.Value, out var id)
@@ -54,16 +74,9 @@ internal sealed class CandidateAuthorization(
     )
     {
         var effective = await permissions.ListMineAsync(cancellationToken);
-        var canViewSources =
-            CanViewCandidates(effective)
-            && (
-                effective.Contains(OpeningPermissions.View)
-                || effective.Contains(OpeningPermissions.Maintain)
-                || effective.Contains(OpeningPermissions.Review)
-            );
+        var canViewSources = CanViewCandidates(effective) && OpeningView.Any(effective.Contains);
         var canMaintain = canViewSources && effective.Contains(ConsiderationPermissions.Maintain);
-        var canView =
-            canViewSources && (canMaintain || effective.Contains(ConsiderationPermissions.View));
+        var canView = canViewSources && ConsiderationView.Any(effective.Contains);
         return new(
             canView,
             canMaintain,
@@ -76,8 +89,7 @@ internal sealed class CandidateAuthorization(
         permissions.IsAllowedAsync(ConsiderationPermissions.ViewAll, cancellationToken);
 
     private static bool CanViewCandidates(IReadOnlyList<string> effective) =>
-        effective.Contains(CandidatePermissions.Maintain)
-        || effective.Contains(CandidatePermissions.View);
+        CandidateView.Any(effective.Contains);
 }
 
 internal sealed record ConsiderationAccess(

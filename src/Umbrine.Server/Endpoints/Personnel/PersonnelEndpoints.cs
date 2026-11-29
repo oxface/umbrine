@@ -29,6 +29,7 @@ internal static class PersonnelEndpoints
         PersonReportingLineEndpoints.Map(organization, people, writes);
         PersonReadEndpoints.Map(people);
         PersonWriteEndpoints.Map(writes);
+        HireIntakeEndpoints.Map(organization);
         BaselineImportEndpoints.MapPeople(writes);
         BaselineImportEndpoints.MapAffiliations(writes);
         BaselineImportEndpoints.MapManagers(writes);

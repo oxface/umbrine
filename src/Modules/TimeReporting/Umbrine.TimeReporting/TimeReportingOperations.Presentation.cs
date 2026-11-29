@@ -12,6 +12,7 @@ internal sealed partial class TimeReportingOperations
             entry,
             entry.History.Where(item =>
                 item.Action != WorkEntryAction.DraftSaved
+                && item.Action != WorkEntryAction.ClarificationSaved
                 && item.Details.Attribution.ProjectId == entry.Details.Attribution.ProjectId
             )
         );
@@ -56,6 +57,7 @@ internal sealed partial class TimeReportingOperations
             history.ActorUserId,
             history.ActedAt,
             history.ReturnReason,
-            history.Details.CorrectionReason
+            history.Details.CorrectionReason,
+            history.Clarification
         );
 }

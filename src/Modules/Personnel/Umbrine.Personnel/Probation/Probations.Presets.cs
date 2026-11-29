@@ -26,12 +26,23 @@ internal sealed partial class Probations
     {
         var actor = await GetActorAsync(cancellationToken);
         actor.Require(ProbationPermissions.Prepare);
-        return await RecordedPeople
-            .Where(x => x.LinkedUserId != actor.Id && x.ResponsibleHrUserIds.Contains(actor.Id))
-            .OrderBy(x => x.RecordedProfile!.DisplayName)
-            .ThenBy(x => x.Id)
-            .Select(x => new ProbationSubject(x.Slug, x.RecordedProfile!.DisplayName))
-            .ToArrayAsync(cancellationToken);
+        var subjects = RecordedPeople.Where(x =>
+            x.LinkedUserId != actor.Id && x.ResponsibleHrUserIds.Contains(actor.Id)
+        );
+        var employment = db.Set<EmploymentPeriodRow>().AsNoTracking();
+        var openPeriods = employment.Where(x => x.EndOn == null);
+        return await (
+            from subject in subjects
+            join period in openPeriods on subject.Id equals period.PersonId into periods
+            from period in periods.DefaultIfEmpty()
+            orderby subject.RecordedProfile!.DisplayName, subject.Id
+            select new ProbationSubject(
+                subject.Slug,
+                subject.RecordedProfile!.DisplayName,
+                period != null || employment.Any(x => x.PersonId == subject.Id),
+                period == null ? null : new ProbationEmploymentPeriod(period.Id, period.StartOn)
+            )
+        ).ToArrayAsync(cancellationToken);
     }
 
     public async Task<IReadOnlyList<ProbationMember>> ListMembersAsync(

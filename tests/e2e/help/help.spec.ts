@@ -43,7 +43,20 @@ test('global Help is public, searchable and reachable from every portal @smoke',
       await guide.close();
       await portal.close();
     }
-    await page.getByLabel('Search guides', { exact: true }).fill('planning window');
+    const search = page.getByLabel('Search guides', { exact: true });
+    await search.fill('probation');
+    await page.getByRole('link', { name: /^Prepare and complete employee probation/ }).click();
+    await expectScreen(
+      page,
+      helpOrigin + '/personnel/probation',
+      page.getByRole('heading', { name: 'Prepare and complete employee probation', exact: true }),
+    );
+    await page.getByRole('link', { name: 'Prepare the Growth review', exact: true }).click();
+    await expectAddress(page, helpOrigin + '/personnel/probation#help-growth-review');
+    await expect(page.locator('#help-growth-review')).toBeInViewport();
+    await page.getByRole('link', { name: 'All guides', exact: true }).click();
+
+    await search.fill('planning window');
     await page.getByRole('link', { name: /^Your development roadmap/ }).click();
     await page.getByRole('link', { name: 'Choose a planning window', exact: true }).click();
     await expectAddress(page, helpOrigin + '/growth/planning#help-dates');
@@ -116,4 +129,28 @@ test('reporting guides are grouped and link to the related Leave workflow', asyn
   );
   await page.setViewportSize({ width: 390, height: 844 });
   await expectNoHorizontalOverflow(page);
+});
+
+test('Hiring progression searches lead to the bounded Personnel handoff', async ({ page }) => {
+  await page.goto(helpOrigin);
+  const search = page.getByLabel('Search guides', { exact: true });
+  const hiring = page.getByRole('link', { name: /^Hiring stage progression and confirmed hire/ });
+  for (const term of ['stage progression', 'offer', 'confirmed hire']) {
+    await search.fill(term);
+    await expect(hiring).toBeVisible();
+  }
+
+  await hiring.click();
+  await expectScreen(
+    page,
+    helpOrigin + '/hiring/progression',
+    page.getByRole('heading', { name: 'Hiring stage progression and confirmed hire', exact: true }),
+  );
+  await page.getByRole('link', { name: 'Apply the confirmed-hire handoff', exact: true }).click();
+  await expectAddress(page, helpOrigin + '/hiring/progression#help-personnel');
+  await expect(page.locator('#help-personnel')).toBeInViewport();
+  await page.getByRole('link', { name: 'Onboard a confirmed hire', exact: true }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Onboard a confirmed hire', exact: true }),
+  ).toBeVisible();
 });

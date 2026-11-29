@@ -15,10 +15,12 @@ export function InterviewReportResult({
   organizationSlug,
   interviewSlug,
   completionId,
+  staged,
 }: {
   organizationSlug: string;
   interviewSlug: string;
   completionId: string;
+  staged: boolean;
 }) {
   const account = useAccount();
   const { t } = useTranslation('hiring');
@@ -39,6 +41,7 @@ export function InterviewReportResult({
         <CompletedReport
           key={report.id}
           report={{ ...report, authorName: account.user.displayName }}
+          staged={staged}
         >
           <PrivatePreparation report={report} />
         </CompletedReport>
@@ -48,9 +51,11 @@ export function InterviewReportResult({
 }
 export function CompletedReport({
   report,
+  staged,
   children,
 }: {
   report: Completion;
+  staged: boolean;
   children?: ReactNode;
 }) {
   const { t } = useTranslation('hiring');
@@ -72,7 +77,9 @@ export function CompletedReport({
         <InterviewReportCopyActions report={report} />
       </CardHeader>
       <CardContent className="grid gap-6">
-        <p className="m-0 text-sm text-muted-foreground">{t(($) => $['report.completionHelp'])}</p>
+        <p className="m-0 text-sm text-muted-foreground">
+          {t(($) => $[staged ? 'report.completionStageHelp' : 'report.completionHelp'])}
+        </p>
         <p className="m-0 font-medium">
           {t(($) => $['report.recommendation'])}:{' '}
           {rating ? t(($) => $[`report.rating.${rating}`]) : t(($) => $['report.noOpinion'])}

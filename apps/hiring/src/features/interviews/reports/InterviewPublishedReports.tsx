@@ -20,9 +20,11 @@ import { reportApi, type InterviewPublishedReportSummary } from './api';
 export function InterviewPublishedReports({
   organizationSlug,
   interviewSlug,
+  staged,
 }: {
   organizationSlug: string;
   interviewSlug: string;
+  staged: boolean;
 }) {
   const { t } = useTranslation('hiring');
   const locale = useLocale();
@@ -86,6 +88,18 @@ export function InterviewPublishedReports({
       <QueryContent state={query} loading={t(($) => $['report.loading'])}>
         {(result) => (
           <>
+            {result.peerAvailability !== 'Available' && (
+              <p role="status" className="m-0 text-sm text-muted-foreground">
+                {t(
+                  ($) =>
+                    $[
+                      result.peerAvailability === 'AwaitingRequiredAssessments'
+                        ? 'report.waitingPeerPublications'
+                        : 'report.ownPublicationsOnly'
+                    ],
+                )}
+              </p>
+            )}
             {result.items.length ? (
               <CollectionResults
                 table={table}
@@ -96,9 +110,9 @@ export function InterviewPublishedReports({
                 }
                 onOpenRecord={(row) => setSelected(row.id)}
               />
-            ) : (
+            ) : result.peerAvailability === 'Available' ? (
               <p className="text-sm text-muted-foreground">{t(($) => $['report.noCompletions'])}</p>
-            )}
+            ) : null}
             <CollectionPagination
               {...page}
               total={Number(result.totalCount)}
@@ -112,12 +126,14 @@ export function InterviewPublishedReports({
         <SheetContent side="fullscreen" className="overflow-y-auto">
           <SheetHeader>
             <SheetTitle>{t(($) => $['report.completeResult'])}</SheetTitle>
-            <SheetDescription>{t(($) => $['report.completionHelp'])}</SheetDescription>
+            <SheetDescription>
+              {t(($) => $[staged ? 'report.completionStageHelp' : 'report.completionHelp'])}
+            </SheetDescription>
           </SheetHeader>
           {selected && (
             <div className="p-4">
               <QueryContent state={selectedQuery} loading={t(($) => $['report.loading'])}>
-                {(report) => <CompletedReport report={report} />}
+                {(report) => <CompletedReport report={report} staged={staged} />}
               </QueryContent>
             </div>
           )}

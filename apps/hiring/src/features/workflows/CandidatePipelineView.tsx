@@ -6,6 +6,7 @@ import { useTranslation } from '@umbrine/i18n';
 import { Badge } from '@umbrine/ui/components/badge';
 import { Button } from '@umbrine/ui/components/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@umbrine/ui/components/card';
+import { ContextHelp } from '@umbrine/app-shell/help';
 import { ErrorMessage } from '@umbrine/ui/components/error-message';
 import { Markdown } from '@umbrine/ui/components/markdown';
 import { QueryContent } from '@umbrine/ui/components/query-content';
@@ -21,6 +22,7 @@ import { ScreeningDecisionPanel } from '../considerations/screening/ScreeningDec
 import { StageHandoffNotes } from './StageHandoffNotes';
 import {
   activityKeyFor,
+  hireHandoffKey,
   openingWorkflowKey,
   pipelineKey,
   workflowsApi,
@@ -33,11 +35,13 @@ export function CandidatePipelineView({
   considerationSlug,
   openingSlug,
   screeningBlocked = false,
+  isArchived = false,
 }: {
   organizationSlug: string;
   considerationSlug: string;
   openingSlug?: string;
   screeningBlocked?: boolean;
+  isArchived?: boolean;
 }) {
   const { t } = useTranslation('hiring');
   const account = useAccount();
@@ -59,6 +63,11 @@ export function CandidatePipelineView({
     meta: { errorDisplay: 'inline' },
   });
   const acceptPipeline = (value: Pipeline) => {
+    if (value.state === 'Hired' || pipeline.data?.state === 'Hired') {
+      void client.invalidateQueries({
+        queryKey: hireHandoffKey(account.user.id, organizationSlug, considerationSlug),
+      });
+    }
     client.setQueryData(key, value);
     void client.invalidateQueries({
       queryKey: ['considerations', account.user.id, organizationSlug],
@@ -89,11 +98,13 @@ export function CandidatePipelineView({
                 pipeline={data}
                 onSaved={acceptPipeline}
                 screeningBlocked={screeningBlocked}
+                isArchived={isArchived}
                 canMaintain={
                   permissions.canMaintainConsiderations &&
                   permissions.canViewContent &&
                   permissions.canViewInterviewers
                 }
+                canManagePeople={permissions.data?.includes('personnel.people.manage') ?? false}
               />
             ) : (
               <div className="grid gap-3">
@@ -117,7 +128,12 @@ export function CandidatePipelineView({
           }
         </QueryContent>
       )}
-      <HireHandoffView organizationSlug={organizationSlug} considerationSlug={considerationSlug} />
+      {!isArchived && (
+        <HireHandoffView
+          organizationSlug={organizationSlug}
+          considerationSlug={considerationSlug}
+        />
+      )}
     </section>
   );
 }
@@ -126,14 +142,18 @@ function PipelineRecord({
   organizationSlug,
   pipeline,
   canMaintain,
+  canManagePeople,
   onSaved,
   screeningBlocked,
+  isArchived,
 }: {
   organizationSlug: string;
   pipeline: Pipeline;
   canMaintain: boolean;
+  canManagePeople: boolean;
   onSaved: (value: Pipeline) => void;
   screeningBlocked: boolean;
+  isArchived: boolean;
 }) {
   const { t } = useTranslation('hiring');
   const account = useAccount();
@@ -142,10 +162,19 @@ function PipelineRecord({
   const [activity, setActivity] = useState<number>();
   const stagePosition = Number(pipeline.stagePosition);
   const stage = pipeline.template.stages[stagePosition];
+  const helpSection =
+    pipeline.state === 'Hired'
+      ? 'personnel'
+      : stage.kind === 'ApplicationReview'
+        ? 'screening'
+        : stage.kind === 'Offer'
+          ? 'offer'
+          : 'stages';
   const canArrange =
     canMaintain && pipeline.state === 'Active' && pipeline.coordinatorId === account.user.id;
   const activityKey = activity === undefined ? 0 : activityKeyFor(stagePosition, activity);
   const offer = pipeline.offer;
+  const missingApprovers = pipeline.approversMissingAccess ?? [];
   const primaryActions: PipelineAction[] = [
     'Advance',
     'Approve',
@@ -160,10 +189,39 @@ function PipelineRecord({
     <div className="grid gap-5">
       <div className="flex flex-wrap items-center gap-3">
         <h2 className="m-0 text-lg font-semibold">{pipeline.template.name}</h2>
+        <ContextHelp
+          article="hiring/progression"
+          section={helpSection}
+          label={t(($) => $['workflow.title'])}
+        />
         <Badge variant="outline">{t(($) => $[`workflow.state.${pipeline.state}`])}</Badge>
         {offer && <Badge variant="secondary">{t(($) => $[`workflow.offer.${offer}`])}</Badge>}
       </div>
       <WorkflowStages stages={pipeline.template.stages} current={stagePosition} />
+      {pipeline.state === 'Hired' &&
+        pipeline.coordinatorId === account.user.id &&
+        (!canManagePeople || isArchived) && (
+          <section
+            aria-label={t(($) => $['workflow.handoff'])}
+            className="grid gap-2 rounded-md border p-3"
+          >
+            <h3 className="m-0 text-sm font-semibold">{t(($) => $['workflow.handoff'])}</h3>
+            <p className="m-0 text-sm">
+              {t(
+                ($) =>
+                  $[
+                    pipeline.employmentRecorded
+                      ? 'workflow.handoffRecorded'
+                      : isArchived
+                        ? 'workflow.handoffRestoreRequired'
+                        : pipeline.correctionPending
+                          ? 'workflow.handoffCorrectionPending'
+                          : 'workflow.handoffAwaitingPersonnel'
+                  ],
+              )}
+            </p>
+          </section>
+        )}
       <StageHandoffNotes handoffs={pipeline.stageHandoffs} />
       {pipeline.correctionPending && (
         <p role="status" className="m-0 rounded-md border bg-muted p-3 text-sm">
@@ -229,11 +287,13 @@ function PipelineRecord({
                                 ? 'workflow.unassigned'
                                 : pipeline.currentApprovals.includes(userId)
                                   ? 'workflow.signed'
-                                  : pipeline.clarificationPending
-                                    ? 'workflow.clarificationRequested'
-                                    : pipeline.reportsReady
-                                      ? 'workflow.pendingSignoff'
-                                      : 'workflow.waitingFeedback'
+                                  : missingApprovers.includes(userId)
+                                    ? 'workflow.approverMissingAccess'
+                                    : pipeline.clarificationPending
+                                      ? 'workflow.clarificationRequested'
+                                      : pipeline.reportsReady
+                                        ? 'workflow.pendingSignoff'
+                                        : 'workflow.waitingFeedback'
                             ],
                         )}
                       </Badge>
@@ -241,6 +301,11 @@ function PipelineRecord({
                   );
                 })}
               </ul>
+            )}
+            {missingApprovers.length > 0 && (
+              <p role="status" className="m-0 text-sm text-muted-foreground">
+                {t(($) => $['workflow.approverAccessHelp'])}
+              </p>
             )}
             {stage.interviews.map((item, index) => {
               const session = pipeline.assessments.find(

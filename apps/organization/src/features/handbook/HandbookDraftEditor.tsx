@@ -1,6 +1,6 @@
 import { useForm, useSelector } from '@tanstack/react-form';
 import { RefreshCwIcon, SaveIcon, SendIcon, SparklesIcon } from 'lucide-react';
-import { useLayoutEffect, useState } from 'react';
+import { useId, useLayoutEffect, useState } from 'react';
 import { ApiError } from '@umbrine/api-client';
 import { useTranslation } from '@umbrine/i18n';
 import { Button } from '@umbrine/ui/components/button';
@@ -44,6 +44,7 @@ export function HandbookDraftEditor({
   editor: ReturnType<typeof useHandbookDraft>;
 }) {
   const { t } = useTranslation('handbook');
+  const publicationHintId = useId();
   const [importing, setImporting] = useState(false);
   const [assistantOpen, setAssistantOpen] = useState(false);
   const pending = save.isPending || publish.isPending || reload.isPending;
@@ -71,9 +72,11 @@ export function HandbookDraftEditor({
   const dirty = useSelector(form.store, (state) => !state.isDefaultValue);
   const editorMarkdown = useSelector(form.store, (state) => state.values.markdown);
   const editorVersion = useSelector(form.store, (state) => state.values.version);
-  const canPublishSaved =
-    publicationState(page) !== 'published' &&
-    !!(page.title.trim() && page.section.trim() && page.markdown.trim());
+  const hasUnpublishedDraft = publicationState(page) !== 'published';
+  const missingPublicationFields = (['title', 'section', 'markdown'] as const).filter(
+    (field) => !page[field].trim(),
+  );
+  const showPublicationHint = hasUnpublishedDraft && missingPublicationFields.length > 0;
   useUnsavedChanges((canManageDrafts && dirty) || blocked);
 
   useLayoutEffect(() => {
@@ -174,6 +177,16 @@ export function HandbookDraftEditor({
             <ErrorMessage error={publish.error ?? save.error} />
           )}
           <ErrorMessage error={reload.error} />
+          {showPublicationHint && (
+            <div id={publicationHintId} role="status" className="text-sm text-muted-foreground">
+              <p className="m-0">{t(($) => $.publicationMissingFields)}</p>
+              <ul className="mb-0 mt-1 list-disc ps-5">
+                {missingPublicationFields.map((field) => (
+                  <li key={field}>{t(($) => $[field])}</li>
+                ))}
+              </ul>
+            </div>
+          )}
           <div className="flex flex-wrap items-center gap-3 border-t border-border pt-4">
             {canManageDrafts && (
               <Button type="submit" disabled={blocked || !dirty || conflict} variant="outline">
@@ -184,7 +197,10 @@ export function HandbookDraftEditor({
             {canPublish && (
               <Button
                 type="button"
-                disabled={blocked || dirty || conflict || !canPublishSaved}
+                aria-describedby={showPublicationHint ? publicationHintId : undefined}
+                disabled={
+                  blocked || dirty || conflict || !hasUnpublishedDraft || showPublicationHint
+                }
                 onClick={() =>
                   publish.mutate(
                     { expectedVersion: form.state.values.version },

@@ -3,6 +3,7 @@ import { Link, useNavigate } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTable, type ColumnDef } from '@tanstack/react-table';
 import { PlusIcon, Settings2Icon } from 'lucide-react';
+import { ContextHelp } from '@umbrine/app-shell/help';
 import { useTranslation } from '@umbrine/i18n';
 import { Button, buttonVariants } from '@umbrine/ui/components/button';
 import { CollectionResults } from '@umbrine/ui/components/collection-results';
@@ -69,7 +70,10 @@ export function ProbationList({
   return (
     <div className="space-y-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="m-0">{t(($) => $['probation.title'])}</h1>
+        <div className="flex items-start gap-2">
+          <h1 className="m-0">{t(($) => $['probation.title'])}</h1>
+          <ContextHelp article="personnel/probation" label={t(($) => $['probation.title'])} />
+        </div>
         <div className="flex flex-wrap gap-2">
           {canMaintain && (
             <Link

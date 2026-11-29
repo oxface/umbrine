@@ -20,9 +20,11 @@ import { reportApi, type InterviewReportCompletionSummary } from './api';
 export function InterviewReportCompletions({
   organizationSlug,
   interviewSlug,
+  staged,
 }: {
   organizationSlug: string;
   interviewSlug: string;
+  staged: boolean;
 }) {
   const { t } = useTranslation('hiring');
   const locale = useLocale();
@@ -96,7 +98,9 @@ export function InterviewReportCompletions({
         <SheetContent side="fullscreen" className="overflow-y-auto">
           <SheetHeader>
             <SheetTitle>{t(($) => $['report.completeResult'])}</SheetTitle>
-            <SheetDescription>{t(($) => $['report.completionHelp'])}</SheetDescription>
+            <SheetDescription>
+              {t(($) => $[staged ? 'report.completionStageHelp' : 'report.completionHelp'])}
+            </SheetDescription>
           </SheetHeader>
           {selected && (
             <div className="p-4">
@@ -104,6 +108,7 @@ export function InterviewReportCompletions({
                 organizationSlug={organizationSlug}
                 interviewSlug={interviewSlug}
                 completionId={selected}
+                staged={staged}
               />
             </div>
           )}

@@ -14,6 +14,22 @@ internal sealed partial class People : IConfirmedHireEmployment
         CancellationToken cancellationToken
     ) => (await FindEmploymentAsync(sourceId, cancellationToken))?.Period;
 
+    public async Task<IReadOnlyList<Guid>> FindRecordedSourceIdsAsync(
+        IReadOnlyList<Guid> sourceIds,
+        CancellationToken cancellationToken
+    )
+    {
+        _ = await permissions.ListMineAsync(cancellationToken);
+        if (sourceIds.Count == 0)
+            return [];
+
+        return await db.Set<EmploymentPeriodRow>()
+            .AsNoTracking()
+            .Where(period => sourceIds.Contains(period.SourceId))
+            .Select(period => period.SourceId)
+            .ToArrayAsync(cancellationToken);
+    }
+
     private sealed record RecordedHire(EmploymentPeriod Period, DateOnly OriginalStartOn);
 
     private async Task<RecordedHire?> FindEmploymentAsync(

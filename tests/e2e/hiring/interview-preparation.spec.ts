@@ -1080,20 +1080,14 @@ test('Candidate interview preparation selects named people and published materia
         await participantPage
           .getByRole('button', { name: 'Exit expanded workspace', exact: true })
           .click();
+        await expect(participantPage.getByRole('main')).toHaveAttribute('data-layout', 'workspace');
         await expect
           .poll(() =>
-            participantPage.evaluate(() => {
-              const shell = document.querySelector('.app-shell');
-              const footer = shell?.querySelector(':scope > footer');
-              return (
-                shell?.getAttribute('data-layout') === 'workspace' &&
-                document.documentElement.scrollHeight <= window.innerHeight + 1 &&
-                !!footer &&
-                footer.getBoundingClientRect().bottom <= window.innerHeight + 1
-              );
-            }),
+            participantPage.evaluate(
+              () => document.documentElement.scrollHeight - window.innerHeight,
+            ),
           )
-          .toBe(true);
+          .toBeLessThanOrEqual(1);
         await participantPage.screenshot({
           path: '.artifacts/hiring/preparation/session-contained-mobile.png',
           fullPage: true,

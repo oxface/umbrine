@@ -12,9 +12,12 @@ The agreed direction scopes probation to a new employment period. A rehire can b
 same Personnel record through a new dated relationship. Routine development, reassessment during
 an ongoing employment period and formal performance improvement retain their own workflows.
 The [confirmed-hire handoff](../hiring/02-recruiting-workflow-proposal.md#confirmed-hire-employment-and-probation)
-supplies a dated employment period to probation setup. Assigned HR applies a preset to the
-person's open period using its recorded start date. Reapplying from the same period opens its
-existing probation case. The existing [standalone setup](03-probation-implementation.md#setup-and-authority)
+supplies a dated employment period to probation setup. In **Personnel → Probation → Start
+probation**, choosing an employee with open employment supplies that period and its recorded start
+date. Assigned HR applies the preset from there or from the confirmed-hire link. A person with only
+closed employment periods needs a new recorded period before setup. Reapplying from the same
+period opens its existing probation case. The existing
+[standalone setup](03-probation-implementation.md#setup-and-authority)
 also supports people whose employment history is outside Umbrine, subject to the same HR assignment,
 permissions and one-active-case rule.
 

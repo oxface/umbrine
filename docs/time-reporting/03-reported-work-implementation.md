@@ -39,6 +39,11 @@ reporting month to their month for editing, submission, and provisional confirma
   captured on each written revision. Tenant filters and a tenant-scoped history foreign key apply
   to both tables. The runtime can append history and can discard an unused draft with its history.
   A returned entry keeps its history and still requires review.
+- The employee can save a clarification on returned ordinary work without changing its values or
+  invalidating an existing provisional confirmation. A separate history event records each saved
+  note with the reporter and selected project. Explicit resubmission copies the latest note saved
+  for that project since the return to the submitted revision. Reviewer history excludes private
+  draft events and remains filtered to entries attributed to the reviewer's projects.
 - Entry versions protect writes, and a selected batch saves its entry changes and history together.
   Confirmation retains the original estimate and current approval, and records the actual
   confirmation separately.

@@ -109,6 +109,7 @@ export function InterviewSessionTools({
               <InterviewPublishedReports
                 organizationSlug={organizationSlug}
                 interviewSlug={session.slug}
+                staged={Number(session.activityKey) > 0}
               />
             )}
             {panel === 'plan' && <InterviewSessionPlan session={session} />}

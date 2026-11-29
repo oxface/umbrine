@@ -65,7 +65,7 @@ export const timeReportingApi = {
     organizationSlug: string,
     month: string,
     { entryId, expectedVersion }: EntryVersion,
-    body: DraftDetails,
+    body: DraftRevision,
   ) =>
     client.PUT(
       '/api/organizations/{organizationSlug}/time-reporting/months/{month}/entries/{entryId}',
@@ -174,6 +174,7 @@ export type AdjustmentDetails = Omit<
   'expectedVersion'
 >;
 export type DraftDetails = components['schemas']['CreateTimeEntry'];
+export type DraftRevision = Omit<components['schemas']['ReviseTimeEntry'], 'expectedVersion'>;
 export type EntryVersion = components['schemas']['TimeEntryVersion'];
 export type AdvanceOvertimeForm = components['schemas']['RequestAdvanceOvertime'];
 export type ActualOvertimeForm = components['schemas']['RequestActualOvertime'];

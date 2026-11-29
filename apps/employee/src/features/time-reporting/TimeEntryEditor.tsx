@@ -37,6 +37,7 @@ export function TimeEntryEditor({
 }) {
   const { t } = useTranslation('timeReporting');
   const save = useSaveTimeEntry(organizationSlug, period.month, entry);
+  const isReturned = entry?.status === entryStatuses.returned;
   const lastWorkDate = lastWorkDateInMonth(period.month);
   const form = useForm({
     defaultValues: {
@@ -45,10 +46,15 @@ export function TimeEntryEditor({
       articleId: entry?.articleId ?? '',
       hours: entry ? String(entry.hours) : '',
       isProvisional: entry?.isProvisional ?? false,
+      clarification: '',
     },
-    onSubmit: async ({ value }) => {
+    onSubmit: async ({ value: { clarification, ...work } }) => {
       try {
-        await save.mutateAsync({ ...value, hours: Number(value.hours) });
+        await save.mutateAsync({
+          ...work,
+          hours: Number(work.hours),
+          clarification: clarification.trim() || undefined,
+        });
         form.reset();
         onSaved();
       } catch {
@@ -188,10 +194,24 @@ export function TimeEntryEditor({
             </label>
           )}
         </form.Field>
+        {isReturned && (
+          <form.Field name="clarification">
+            {(field) => (
+              <FormTextField
+                field={field}
+                label={t(($) => $.clarification)}
+                description={t(($) => $.clarificationHelp)}
+                rows={3}
+                maxLength={2000}
+                disabled={save.isPending}
+              />
+            )}
+          </form.Field>
+        )}
         <ErrorMessage error={save.error} />
         <div className="flex flex-wrap items-center gap-3">
           <Button type="submit" disabled={!submitAllowed}>
-            {t(($) => $[entry?.status === entryStatuses.returned ? 'saveCorrection' : 'saveDraft'])}
+            {t(($) => $[isReturned ? 'saveCorrection' : 'saveDraft'])}
           </Button>
           {entry?.status === entryStatuses.draft && (
             <DiscardTimeEntry
