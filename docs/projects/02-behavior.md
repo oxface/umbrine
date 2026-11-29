@@ -87,6 +87,11 @@ matches a discoverable employee entry, the coordinator can choose the suggested 
 the search again. Results show the matching activity,
 last-used date and whether evidence is self-reported or from an approved Growth review.
 
+For example, a bare-metal Kubernetes request can name Hetzner as a preferred provider. A record
+covering Kubernetes on bare metal at another provider can be a stronger match than separate
+records of managed Kubernetes and unrelated Hetzner hosting. A provider preference does not
+turn partial evidence into coverage of the requested technology and deployment context.
+
 The coordinator sends a title, requested dates and description to the selected experts. They can
 include expected hours per invitee, either as a total for the request or for each week. Both the
 coordinator and invitees can see the estimate alongside the dates. The estimate describes the ask.

@@ -18,12 +18,6 @@ existing probation case. The existing [standalone setup](03-probation-implementa
 also supports people whose employment history is outside Umbrine, subject to the same HR assignment,
 permissions and one-active-case rule.
 
-## Founder company example
-
-The founder's company uses a three-month probation period for new employees at every seniority, including entry level. The employee and mentor fill a full skill assessment at its conclusion, covering all skills in the applicable framework rather than only selected gaps. An initial internal checklist, evidence of existing proficiency and mentored work on gaps support the assessment.
-
-Unsuccessful probation normally leads to ending the company relationship in that company. Personnel records the explicit relationship decision. The duration, all-level applicability, full-assessment scope and outcome policy describe this company; they are not universal Umbrine constants.
-
 ## Delivered workflow
 
 Open **Probation** from the Personnel navigation. Employees see cases for their current linked
@@ -113,13 +107,3 @@ reasons are appropriate for the mentee. Use disposable parallel cases for destru
 branches. Probation is a [required first-release journey](../release-scope.md#agreed-core-workflows).
 The Hiring handoff has its own
 [acceptance cases](../hiring/02-recruiting-workflow-proposal.md#acceptance-for-this-slice).
-
-## External references
-
-Reference examples inform the model; they do not add requirements or universal employment rules.
-
-- [UCL Probation and Induction Policy, §§1–2, 9, 16, 20–25, 29–35](https://www.ucl.ac.uk/human-resources/hr-policies-procedures-and-advice/z-policies/ucl-probation-and-induction-policy)
-- [UKRI Probation Policy, §§1–5, 7–9](https://www.ukri.org/wp-content/uploads/2020/10/UKRI-081020-ProbationPolicyV2.0.pdf)
-- [SAP KBA 2076115](https://userapps.support.sap.com/sap/support/knowledge/en/2076115)
-- [Review Automations in Workflows](https://help.leapsome.com/hc/en-us/articles/35223169732509-Review-Automations-in-Workflows)
-- [How to use Review templates](https://help.leapsome.com/hc/en-us/articles/360024273253-How-to-use-Review-templates)

@@ -1,6 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Umbrine.Hiring.Authoring;
-using Umbrine.Hiring.Criteria.Authoring;
 using Umbrine.Inference;
 using Umbrine.Inference.Allowance;
 using Umbrine.Server.Testing;
@@ -24,20 +22,19 @@ internal static class InferenceRegistration
             )
         );
         builder.Services.AddScoped<IInferenceAllowance, InferenceAllowance>();
-        builder.Services.AddSingleton<IInferenceChatClients>(provider =>
-            provider.GetRequiredService<IHiringChatClientFactory>()
-        );
+        builder.Services.AddOrganizationInferenceAllowance();
+        builder.Services.AddScoped<CustomerInferenceAllowance>();
         if (builder.Configuration.GetValue<bool>("Inference:DeterministicTestClient"))
         {
             if (!builder.Environment.IsDevelopment())
                 throw new InvalidOperationException(
                     "The deterministic inference client is restricted to Development test hosts."
                 );
-            builder.Services.AddSingleton<IHiringChatClientFactory, DeterministicHiringClient>();
+            builder.Services.AddSingleton<IInferenceChatClients, DeterministicInferenceClients>();
         }
         else
         {
-            builder.Services.AddSingleton<IHiringChatClientFactory, HiringChatClientFactory>();
+            builder.Services.AddSingleton<IInferenceChatClients, CustomerInferenceChatClients>();
         }
     }
 }

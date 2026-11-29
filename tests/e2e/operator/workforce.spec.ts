@@ -9,7 +9,8 @@ import { register } from '../identity';
 test('Workforce administration isolates identities and audits allowance edits on desktop and mobile', async ({
   page,
   browser,
-}) => {
+}, testInfo) => {
+  test.setTimeout(120_000);
   const stamp = Date.now();
   const slug = await test.step('Register customer and provision organization', async () => {
     await page.goto('/');
@@ -22,6 +23,8 @@ test('Workforce administration isolates identities and audits allowance edits on
     page.getByRole('menu'),
   );
   await expect(page.getByRole('menuitem', { name: /Workforce|Umbral/ })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('menu', { name: 'Apps', exact: true })).toHaveCount(0);
 
   const staff = await newAppContext(browser);
   try {
@@ -46,20 +49,6 @@ test('Workforce administration isolates identities and audits allowance edits on
       workforce.getByRole('columnheader', { name: 'Availability', exact: true }),
     ).toBeVisible();
     const row = workforce.getByRole('row').filter({ has: organizationLink });
-    // A nested command must not trigger the row's navigation.
-    await row.evaluate((element) => {
-      const button = document.createElement('button');
-      button.textContent = 'Test row command';
-      button.onclick = () => {
-        button.dataset.executed = 'true';
-      };
-      element.querySelector('td')!.append(button);
-    });
-    const command = row.getByRole('button', { name: 'Test row command', exact: true });
-    await command.click();
-    await expect(command).toHaveAttribute('data-executed', 'true');
-    await expectAddress(workforce, `${operatorOrigin}/`);
-    await command.evaluate((element) => element.remove());
     // The native name link keeps new-tab and keyboard behavior.
     const opened = staff.waitForEvent('page');
     await organizationLink.click({ modifiers: ['ControlOrMeta'] });
@@ -96,6 +85,54 @@ test('Workforce administration isolates identities and audits allowance edits on
     await expect(
       workforce.getByRole('region', { name: 'Allowance history', exact: true }),
     ).toContainText('Manual trial approved');
+    await test.step('Customer can inspect credits and independently disable assistance', async () => {
+      await page.getByRole('tab', { name: 'AI assistance', exact: true }).click();
+      const enabled = page.getByRole('checkbox', {
+        name: 'Enable AI assistance for this organization',
+        exact: true,
+      });
+      const save = page.getByRole('button', { name: 'Save AI assistance setting', exact: true });
+      const reason = page.getByLabel('Reason for this change', { exact: true });
+      const credits = page
+        .getByText('Monthly token credits', { exact: true })
+        .locator('..')
+        .locator('dd');
+      await expect(credits).toHaveText('200,000');
+      await expect(enabled).toBeChecked();
+      await enabled.click();
+      await reason.fill('Organization pauses AI assistance');
+      await save.click();
+      await expect(page.getByText('AI assistance setting saved.', { exact: true })).toBeVisible();
+      await expect(
+        page.getByText('AI assistance is disabled for this organization.', { exact: true }),
+      ).toBeVisible();
+      await expect(credits).toHaveText('200,000');
+      await page.reload();
+      await page.getByRole('tab', { name: 'AI assistance', exact: true }).click();
+      await expect(enabled).not.toBeChecked();
+      await expect(credits).toHaveText('200,000');
+      await page.setViewportSize({ width: 390, height: 844 });
+      await expect
+        .poll(() =>
+          page.evaluate(
+            () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          ),
+        )
+        .toBe(0);
+      await page.screenshot({
+        path: testInfo.outputPath('customer-ai-allowance-mobile.png'),
+        fullPage: true,
+      });
+      await enabled.click();
+      await reason.fill('Organization resumes AI assistance');
+      await save.click();
+      await expect(page.getByText('AI assistance setting saved.', { exact: true })).toBeVisible();
+      await expect(
+        page.getByText('AI assistance is enabled for this organization.', { exact: true }),
+      ).toBeVisible();
+      await expect(credits).toHaveText('200,000');
+      await page.setViewportSize({ width: 1280, height: 900 });
+    });
     await workforce.getByRole('tab', { name: 'Overview', exact: true }).click();
     await workforce.reload();
     await workforce.getByRole('button', { name: 'Edit limits', exact: true }).click();

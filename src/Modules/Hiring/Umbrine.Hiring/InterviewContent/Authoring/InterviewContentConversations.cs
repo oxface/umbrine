@@ -6,6 +6,7 @@ using Umbrine.Hiring.Contracts.Criteria;
 using Umbrine.Hiring.Contracts.InterviewContent;
 using Umbrine.Hiring.Contracts.InterviewMethods;
 using Umbrine.Hiring.Persistence;
+using Umbrine.Inference;
 using Umbrine.Inference.Allowance;
 
 namespace Umbrine.Hiring.InterviewContent.Authoring;
@@ -14,7 +15,7 @@ internal sealed class InterviewContentConversations(
     HiringDbContext db,
     IInterviewContentAuthoring authoring,
     InterviewContentAuthorization authorization,
-    IHiringChatClientFactory clients,
+    IInferenceChatClients clients,
     IInferenceAllowance allowance,
     TimeProvider clock,
     InterviewContentSources sources,

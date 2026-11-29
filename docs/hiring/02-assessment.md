@@ -361,7 +361,7 @@ Neither suggested matches nor identical emails merge records or grant access to 
 
 Prior interviews and assessments can be used as attributed historical inputs for human candidate shortlisting/prioritization and assessment alongside CVs and screening notes. Keep the source Opening, assessment date and original requirements/rubric context visible wherever that history is used, under the source permissions. The new Opening records its own judgment of fit and progression decision against its requirements; a previous hiring recommendation does not automatically determine the new outcome. This use case does not select an automatic candidate-ranking or matching engine. Detailed history discovery, selection and adoption behavior remain for focused design.
 
-Candidate-facing applications and a cross-company marketplace are separate possible expansions. Folio's Case-per-Opening design remains reference context rather than a mandatory implementation shape.
+Candidate-facing applications and a cross-company marketplace are separate possible expansions.
 
 [The candidate ownership decision](adr/0002-shared-candidates-scoped-considerations.md) records the shared-profile/Opening-specific-history boundary. [Platform action rules](../platform/02-personal-work.md) allow separate individually assigned actions for several interview participants.
 

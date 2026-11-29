@@ -91,6 +91,10 @@ billing model. The installation ceiling is a shared system safety cap, not an or
 [Technical controls](../architecture/03-inference-and-data.md#funded-inference) own admission and
 concurrent spending enforcement.
 
+Customers can [inspect remaining inference credits and independently disable assistance](../organization/02-behavior.md#ai-assistance-settings).
+Only technical organization administrators change that preference. It does not grant funding,
+reset usage, change resource permissions or modify installation limits.
+
 Capability availability applies wherever the behavior appears. Planned administrative deactivation follows the [deadline-based wind-down](#capability-wind-down-and-retention), including Growth behavior exposed through Employee and other entry points. Related inbox actions, reminders and backend operations respect that lifecycle. Backend enforcement combines applicable availability controls with user permissions. Disabling a capability is not itself a data-deletion instruction or a revocation of the owning module's shared records from other permitted uses.
 
 Common business data has one authoritative owner and may be projected or presented elsewhere. Do not build separate lightweight people records inside each application or duplicate each workflow into variants depending on optional Personnel access. Shared foundational capabilities should be consistently available to applications that require them, with explicit dependencies where necessary.

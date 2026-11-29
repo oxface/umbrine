@@ -176,6 +176,23 @@ namespace Umbrine.Inference.Persistence.Migrations
 
                     b.ToTable("usage", "inference");
                 });
+
+            modelBuilder.Entity("Umbrine.Inference.Allowance.OrganizationInferenceSetting", b =>
+                {
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("IsEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.HasKey("OrganizationId");
+
+                    b.ToTable("organization_settings", "inference");
+                });
 #pragma warning restore 612, 618
         }
     }

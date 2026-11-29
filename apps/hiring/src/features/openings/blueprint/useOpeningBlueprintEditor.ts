@@ -1,5 +1,5 @@
 import { useForm, useSelector } from '@tanstack/react-form';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { replaceEqualDeep, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAccount } from '@umbrine/auth';
 import { useUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
@@ -12,17 +12,30 @@ export function useOpeningBlueprintEditor(
   const account = useAccount();
   const client = useQueryClient();
   const [record, setRecord] = useState(initial);
-  const form = useForm({ defaultValues: { content: initial.content, context: initial.context } });
+  const latestRecord = useRef(initial);
+  useLayoutEffect(() => {
+    if (BigInt(record.version) > BigInt(latestRecord.current.version))
+      latestRecord.current = record;
+  }, [record]);
+  const [saved, setSaved] = useState({ content: initial.content, context: initial.context });
+  const [replacement, setReplacement] = useState(saved);
+  const form = useForm({ defaultValues: replacement });
   const values = useSelector(form.store, (state) => state.values);
-  const [saved, setSaved] = useState(values);
-  const [replacement, setReplacement] = useState(values);
-  useEffect(() => {
+  useLayoutEffect(() => {
     form.reset(replacement);
   }, [form, replacement]);
   const dirty = replaceEqualDeep(saved, values) !== saved;
   const key = ['opening-blueprint', account.user.id, organizationSlug, initial.openingSlug];
-  const acknowledge = async (result: Blueprint) => {
+  const acknowledge = async (
+    result: Blueprint,
+    snapshot?: { content: BlueprintContent; context: string },
+  ) => {
+    if (BigInt(result.version) < BigInt(latestRecord.current.version)) return;
     await client.cancelQueries({ queryKey: key });
+    if (BigInt(result.version) < BigInt(latestRecord.current.version)) return;
+    latestRecord.current = result;
+    if (snapshot && replaceEqualDeep(snapshot, form.state.values) === snapshot)
+      setReplacement({ content: result.content, context: result.context });
     client.setQueryData(key, result);
     setRecord(result);
     setSaved({ content: result.content, context: result.context });
@@ -43,17 +56,21 @@ export function useOpeningBlueprintEditor(
         expectedVersion: record.version,
         expectedSourceVersion: record.sourceVersion,
       }),
-    onSuccess: acknowledge,
+    onSuccess: (result, snapshot) => acknowledge(result, snapshot),
   });
-  const replaceFromSavedRecord = async (result: Blueprint) => {
-    await acknowledge(result);
-    setReplacement({ content: result.content, context: result.context });
+  const replaceFromSavedRecord = async (
+    result: Blueprint,
+    snapshot: { content: BlueprintContent; context: string },
+  ) => {
+    // Reload and Apply may finish after another edit; acknowledge without discarding that edit.
+    await acknowledge(result, snapshot);
     save.reset();
   };
   const reload = useMutation({
     meta: { errorDisplay: 'inline' },
     mutationFn: () => blueprintApi.get(organizationSlug, initial.openingSlug),
-    onSuccess: replaceFromSavedRecord,
+    onMutate: () => form.state.values,
+    onSuccess: (result, _variables, snapshot) => replaceFromSavedRecord(result, snapshot!),
   });
   const { mutate, isPending: saving, error } = save;
   useEffect(() => {

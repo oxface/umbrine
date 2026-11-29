@@ -7,6 +7,7 @@ using Umbrine.Hiring.Contracts.InterviewContent;
 using Umbrine.Hiring.Contracts.InterviewMethods;
 using Umbrine.Hiring.InterviewContent.Authoring;
 using Umbrine.Hiring.Persistence;
+using Umbrine.Inference;
 using Umbrine.Inference.Allowance;
 
 namespace Umbrine.Hiring.InterviewContent.BatchAuthoring;
@@ -21,7 +22,7 @@ internal sealed class InterviewContentBatches(
     IInterviewMethods methods,
     IInterviewContentAuthoring authoring,
     InterviewContentBatchWorkflowRunner workflow,
-    IHiringChatClientFactory clients,
+    IInferenceChatClients clients,
     TimeProvider clock
 ) : IInterviewContentBatches
 {

@@ -9,6 +9,7 @@ using Umbrine.Hiring.Contracts.Authoring;
 using Umbrine.Hiring.Contracts.Considerations.Briefs;
 using Umbrine.Hiring.Contracts.Criteria;
 using Umbrine.Hiring.Persistence;
+using Umbrine.Inference;
 using Umbrine.Inference.Allowance;
 
 namespace Umbrine.Hiring.Considerations.Briefs.Authoring;
@@ -17,7 +18,7 @@ namespace Umbrine.Hiring.Considerations.Briefs.Authoring;
 /// <remarks>The caller owns authorization, conversation locking and an open transaction. Discard this scoped execution state after rollback.</remarks>
 internal sealed partial class CandidateBriefWorkflowRunner(
     HiringDbContext db,
-    IHiringChatClientFactory clients,
+    IInferenceChatClients clients,
     IInferenceAllowance allowance,
     ILogger<CandidateBriefWorkflowRunner> logger
 )

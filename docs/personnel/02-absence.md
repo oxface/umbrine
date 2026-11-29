@@ -86,16 +86,7 @@ allowances are future scope, including monthly or calendar-year limits and perio
 employment or a policy change.
 
 Absence records and time reporting have different purposes. Personnel remains the authoritative source of absence records. [Time Reporting automatically generates corresponding entries](../time-reporting/02-behavior.md#absence-derived-reporting) from submitted leave and reported sickness, preserving absence category and paid/unpaid status.
-Leave reporting stays pending until Personnel confirms it. Its owning discussion retains the reporting mappings, lifecycle questions and founder's company examples. External synchronization and accounting mappings remain deferred. Recording an absence does not require payroll, finance or a completed Time Reporting workflow.
-
-## External reference context
-
-The following findings were recorded on 15 October 2026; they were not freshly verified during cleanup. They distinguish approval, responsibility coverage, absence and time reporting without selecting another product's policies.
-
-- Personio uses **substitute** for a colleague covering a person's time off. Its documented substitution setting does not transfer permissions or approval workflows. [Personio: create time off policies](https://support.personio.de/hc/en-us/articles/34330701068701-Create-time-off-policies-new-experience)
-- Odoo documents generating categorized timesheet entries from validated time off; categories without a validation requirement can also generate entries. This is an integration between time off and time reporting. [Odoo 19: time off entries](https://www.odoo.com/documentation/19.0/applications/services/timesheets/time_off.html)
-
-Additional cancellation/processing references were checked on 16 October 2026. [SAP Employee Time](https://help.sap.com/docs/successfactors-employee-central/implementing-time-management-in-sap-successfactors/employee-time) supports pending cancellation approval and edit/cancellation restrictions when a time account is closed. [Odoo 18 payroll](https://www.odoo.com/documentation/18.0/applications/hr/payroll.html#time-off) documents deferred time-off processing after payslip validation. These show that operational changes can need separate processing; they do not establish the prevalence or legal validity of retaining different vacation dates in external records, or select those products' mechanisms for Umbrine.
+Leave reporting stays pending until Personnel confirms it. Time Reporting owns the reporting mappings and lifecycle rules. External synchronization and accounting mappings remain deferred. Recording an absence does not require payroll, finance or a completed Time Reporting workflow.
 
 ## Business acceptance cases
 

@@ -215,7 +215,7 @@ library aggregates do not yet expose this removal lifecycle.
 
 ## Source checklist examples
 
-Two founder-supplied checklist PDFs were inspected on 15 October 2026: an Intern .NET Developer checklist (8 pages) and a Senior Full Stack Engineer with AI checklist (12 pages). Both include full five-level scales, including an overall candidate-seniority scale, so their opening titles do not establish per-criterion target levels. They share several assessment subjects with differently worded rubrics, and the full-stack example combines development tools and SDLC that the .NET example separates. Equal bar numbers also represent different meanings across language proficiency, technical rubrics and overall seniority. These are examples to inform later design, not normative Umbrine rules.
+Source checklists may use different rubrics for overlapping assessment subjects or combine subjects that another checklist separates. Opening titles and equal numeric ratings do not establish equivalent per-criterion targets. Preserve the source meaning and require explicit review when matching criteria or rubric levels.
 
 Both attached PDFs were inspected again on 28 October 2026. Fullstack's Code Quality repeats the
 same None/Basic description; its Development & SDLC Tools combines two .NET subjects and includes
@@ -227,7 +227,7 @@ user attachments, not repository fixtures; the eval cases use adapted, synthetic
 
 Criteria and rubric authoring follow the [one authoring workflow](../platform/02-ai-assistance.md#one-authoring-workflow). Maintainers can enter the content completely manually, ask AI to draft from an existing checklist, or combine edits with further prompts and notes. They review and explicitly apply proposals, then use the ordinary [library publication](#library-publication) action. Manual and AI-assisted content share the same business rules and publication authority.
 
-Distinguish structured data import from AI-assisted definition authoring. Interpreting a source checklist and matching it against Opening requirements produces human-reviewed proposals for assessment criteria, rubrics, targets and priorities; source documents do not determine those decisions automatically. Preserve source-backed statements separately from model suggestions and leave uncertain targets unresolved. Folio's existing reusable, versioned definitions and Skill-centered question library are reference behavior; Umbrine naming and exact shape remain its own design decisions.
+Distinguish structured data import from AI-assisted definition authoring. Interpreting a source checklist and matching it against Opening requirements produces human-reviewed proposals for assessment criteria, rubrics, targets and priorities; source documents do not determine those decisions automatically. Preserve source-backed statements separately from model suggestions and leave uncertain targets unresolved.
 
 [Structured imports](../platform/02-data-and-content.md#import-and-onboarding) use Umbrine-defined CSV templates. Reading a PDF/DOCX as inference context is a different operation, with source-backed statements and proposed interpretation kept distinct.
 

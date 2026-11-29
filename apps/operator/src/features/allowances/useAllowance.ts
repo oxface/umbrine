@@ -11,13 +11,13 @@ export function useAllowance(
   const queryClient = useQueryClient();
   const session = useStaffSession();
   const organization = useQuery({
-    queryKey: ['operations-organization', slug],
+    queryKey: ['operations-organization', session.data?.id, slug],
     enabled: slug !== undefined,
     queryFn: () =>
       client.GET('/api/operations/organizations/{slug}', { params: { path: { slug: slug! } } }),
     meta: { errorDisplay: 'inline' },
   });
-  const key = ['allowance', slug ?? 'installation'];
+  const key = ['allowance', session.data?.id, slug ?? 'installation'];
   const query = useQuery({
     queryKey: key,
     refetchOnWindowFocus: false,

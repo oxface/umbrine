@@ -7,6 +7,7 @@ using Umbrine.Hiring.Contracts.OpeningTypes;
 using Umbrine.Hiring.Criteria;
 using Umbrine.Hiring.Criteria.Authoring;
 using Umbrine.Hiring.Persistence;
+using Umbrine.Inference;
 using Umbrine.Inference.Allowance;
 
 namespace Umbrine.Hiring.OpeningTypes.Authoring;
@@ -18,7 +19,7 @@ internal sealed class OpeningTypeConversations(
     ICriterionDefaults defaults,
     OpeningTypeProposalApplication application,
     CriterionAuthorization authorization,
-    IHiringChatClientFactory clients,
+    IInferenceChatClients clients,
     IInferenceAllowance allowance,
     TimeProvider clock,
     OpeningTypeWorkflowRunner workflow

@@ -4,6 +4,7 @@ using Umbrine.Hiring.Authoring;
 using Umbrine.Hiring.Contracts.Authoring;
 using Umbrine.Hiring.Contracts.Criteria;
 using Umbrine.Hiring.Persistence;
+using Umbrine.Inference;
 using Umbrine.Inference.Allowance;
 
 namespace Umbrine.Hiring.Criteria.Authoring;
@@ -12,7 +13,7 @@ internal sealed class CriterionConversations(
     HiringDbContext db,
     ICriterionAuthoring authoring,
     CriterionAuthorization authorization,
-    IHiringChatClientFactory clients,
+    IInferenceChatClients clients,
     IInferenceAllowance allowance,
     TimeProvider clock,
     CriterionWorkflowRunner workflow

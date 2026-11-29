@@ -435,6 +435,7 @@ export interface components {
       reason: string;
     };
     StaffSession: {
+      id: string;
       name: string;
       canManageAllowances: boolean;
       canManageOrganizationAvailability: boolean;

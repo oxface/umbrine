@@ -1,4 +1,7 @@
 using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -45,6 +48,7 @@ internal static class OperationsEndpoints
                 "/api/session",
                 (HttpContext context, IAntiforgery antiforgery) =>
                     new StaffSession(
+                        Identity(context.User),
                         context.User.FindFirstValue("name") ?? context.User.FindFirstValue("sub")!,
                         context.User.HasClaim("roles", "umbrine.allowances.manage"),
                         context.User.HasClaim("roles", StaffAuthentication.AvailabilityRole),
@@ -195,7 +199,20 @@ internal static class OperationsEndpoints
             user.FindFirstValue("name") ?? user.FindFirstValue("sub")!
         );
 
+    // Display names and CSRF tokens can change independently of the authenticated identity.
+    private static string Identity(ClaimsPrincipal user) =>
+        Convert.ToHexString(
+            SHA256.HashData(
+                Encoding.UTF8.GetBytes(
+                    JsonSerializer.Serialize(
+                        new[] { user.FindFirstValue("iss"), user.FindFirstValue("sub") }
+                    )
+                )
+            )
+        );
+
     internal sealed record StaffSession(
+        string Id,
         string Name,
         bool CanManageAllowances,
         bool CanManageOrganizationAvailability,

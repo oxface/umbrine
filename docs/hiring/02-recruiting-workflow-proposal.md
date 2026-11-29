@@ -30,17 +30,16 @@ Use the acceptance cases below to establish runtime and real-world evidence for 
 | Set up the Opening | Select an Opening type and a published workflow template independently. Review the resolved interview plans, assign responsible people and confirm the plan for internal use. | Opening coordinator with Opening authority |
 | Application review | Add or link a candidate to the Opening and retain the source application reference when available. Review the CV and permitted application answers in the Opening's recruiter queue. Use the existing Candidate brief for evidence of alignment and questions to verify. Record **Invite to screening**, **Hold** or **Decline**. | Assigned recruiter |
 | Recruiter screening | Prepare and run a short call. Verify job-related prerequisites, interest and availability, and publish an individual assessment with evidence and open questions. | Assigned recruiter and configured progression approvers |
-| Technical and PM assessment | Run one joint interview or separate meetings. Developer and PM each assess their assigned criteria and publish independent reports. In the company template both reports feed the same progression decision. | Assigned Developer, PM and progression approvers |
-| Management interview | Gather evidence for the remaining agreed role criteria and decide whether to advance to Offer. Include this stage in the company template and allow a template variant to omit it. | Assigned management interviewer and progression approvers |
+| Technical and PM assessment | Run one joint interview or separate meetings. Developer and PM each assess their assigned criteria and publish independent reports. In the example template both reports feed the same progression decision. | Assigned Developer, PM and progression approvers |
+| Management interview | Gather evidence for the remaining agreed role criteria and decide whether to advance to Offer. Include this stage in the example template and allow a template variant to omit it. | Assigned management interviewer and progression approvers |
 | Offer | Record the offer as sent and then accepted, declined or withdrawn. Include dates, actor and an external reference where available. Offer terms, approval of terms and communication can stay in the team's existing system. | Assigned recruiter with offer-recording authority |
 | Confirmed hire | Verify the accepted offer and agreed employment start date. Explicitly confirm the hire and make the reviewed handoff available to Personnel. | Assigned hire confirmer with Hiring authority |
 | Employment and probation | Review the handoff, create or explicitly link a Personnel record, record the new dated employment period, and launch Personnel's existing probation setup for that period. | Authorized Personnel staff for the handoff, then assigned HR with probation permission |
 
-The company template includes approval after screening, Technical/PM and management. Application
+The example template includes approval after screening, Technical/PM and management. Application
 review is recruiter-owned without a separate approval gate. The first version supports a bounded
 set of manually added or linked applications, external scheduling and offer administration, and
-manual recording of external milestones. SmartRecruiters can supply real pilot data under the
-team's agreed operating split.
+manual recording of external milestones.
 
 ## Opening requirements and reuse of interview blueprints
 
@@ -53,7 +52,7 @@ those inputs into the plan that candidate preparation uses.
 
 An authorized Hiring maintainer can draft and publish a workflow template revision with an
 ordered stage list, one or more activities where needed, assessor roles, and required approval
-roles where applicable. Use the company template as the initial example and allow maintainers to
+roles where applicable. Use the example template as the initial example and allow maintainers to
 save variations with the same controls. Resolve roles to named people when setting up the Opening
 or assigning work for a consideration.
 
@@ -112,7 +111,7 @@ assignments. Each required assessor still supplies their own report.
 | Separate meetings | Two interview activities in one stage, each with its own blueprint and preparation. | One decision after both reports |
 | Separate rounds | Technical and PM each have their own stage. | Advance from Technical before inviting the candidate to PM. Each stage can have its own approvers |
 
-Use the shared meeting with two sections as the first company configuration. A template variant
+Use the shared meeting with two sections as the first example configuration. A template variant
 can demonstrate separate rounds. The shared-section and separate-meetings options use the same
 activity and assignment model.
 
@@ -201,7 +200,7 @@ Opening, then complete the handoff once there is a real confirmed hire.
 | --- | --- |
 | HIRE-01: Configure an Opening | Two Opening types reuse one workflow template. Resolve a changed rubric revision, excluded criterion and added criterion visibly. Seed an interview activity from a saved blueprint. Verify a new template revision leaves an in-flight case and its preparations intact. |
 | HIRE-02: Review an application | Link or add a candidate. Show a source-backed brief when assistance is used and complete review manually when it is unavailable. Record progression with actor, time and reviewed evidence. A decline applies only to that Opening. |
-| HIRE-03: Reuse the interview loop | Run the company example with Developer and PM in one meeting. Exercise a shared section, separate sections, independent meetings in one stage, and separate rounds with a decision in between. Verify each activity keeps its own saved preparation and each assessor's report stays independent. |
+| HIRE-03: Reuse the interview loop | Run the example workflow with Developer and PM in one meeting. Exercise a shared section, separate sections, independent meetings in one stage, and separate rounds with a decision in between. Verify each activity keeps its own saved preparation and each assessor's report stays independent. |
 | HIRE-04: Enforce progression and visibility | Try to advance with missing feedback, an absent approver, a pending correction or stale evidence. Exercise clarification and reassignment. Verify peer and approver disclosure, cross-tenant and cross-consideration denial, and revocation of an assignee's permission. |
 | HIRE-05: Confirm a hire | Advance to Offer and separately record sending and acceptance. An offer awaiting a reply or a declined/withdrawn offer cannot become a confirmed hire. Verify explicit confirmation and same-result retry under concurrent or stale requests. |
 | HIRE-06: Apply the Personnel handoff | Verify a first hire and rehire with minimal reviewed fields, same-organization checks and explicit create/link. Verify an unauthorized recipient is refused, and a retry following partial completion produces one person link and one employment period. |
@@ -212,34 +211,3 @@ what management assesses, how offers and candidate communications are tracked ex
 verify a start date, and which identity/contact fields Personnel needs. Candidate-facing forms,
 automated imports/scheduling, offer-term approval inside Umbrine, and branching workflow automation
 are later scope. [Existing probation acceptance](../personnel/02-probation.md#business-completion-walkthrough)
-
-## Research basis
-
-- Greenhouse organizes a job's interview plan into stages and allows multiple interviews within a
-  stage. Each interview kit can focus on selected attributes from the job scorecard. This supports
-  deriving interview coverage from the Opening's requirements. [Greenhouse interview plan](https://support.greenhouse.io/hc/en-us/articles/115002194903-Interview-plan-overview) ·
-  [Greenhouse interview kit](https://support.greenhouse.io/hc/en-us/articles/115002226746-Interview-kit-overview)
-- Ashby assigns shared or custom interview plans to jobs. Its interview scheduling supports
-  multiple interview events and several interviewer slots on a panel. This supports giving
-  meetings and panel assignments a place within the progression stage. [Ashby interview plans](https://docs.ashbyhq.com/interview-plans) ·
-  [Ashby interview activities](https://docs.ashbyhq.com/setting-up-schedule-interview-activities)
-- SmartRecruiters uses broad recruitment stages with configurable steps. Organizations can define a
-  default process and variants for different jobs, and mark individual steps required to prevent
-  candidates from skipping them. Examples include application review, recruiter screening and
-  multiple interview rounds. [SAP SmartRecruiters hiring process configuration](https://learning.sap.com/courses/smartrecruiters-for-sap-successfactors-project-team-orientation/configuring-stages-steps-and-hiring-processes-in-smartrecruiters_adac414f-ef88-4049-b4ec-5a9024d4b026)
-- SmartRecruiters scopes hiring team permissions to a job and can assign different scorecards to
-  specific hiring steps. Its default Interviewer can review and rate candidates, while its default
-  Recruiter can advance them. Stage-specific participant assignments and decisions on published
-  reports are proposed Umbrine rules. [SAP hiring team roles](https://learning.sap.com/courses/smartrecruiters-for-sap-successfactors-academy/creating-hiring-team-roles_a5c66b1f-de91-4045-b417-03744ad14e41), [SAP interview scorecards](https://learning.sap.com/courses/smartrecruiters-for-sap-successfactors-administration/creating-interview-scorecards_a5a55074-ccef-4af4-b367-f4f7ed6dd88a)
-- The U.S. Office of Personnel Management recommends asking candidates the same job-related core
-  questions in the same order and using common scoring standards. Its panel guidance recommends
-  recording evidence and rating independently before comparing evaluations. This supports a
-  structured recruiter interview and independent technical feedback before a panel debrief.
-  [OPM structured interviews](https://www.opm.gov/policy-data-oversight/assessment-and-selection/structured-interviews/), [OPM practical guide, Appendix D](https://www.opm.gov/policy-data-oversight/assessment-and-selection/structured-interviews/guide.pdf#page=27)
-- SmartRecruiters can require an approval chain for offer terms and blocks sending until required
-  approvals are complete. Edits to configured fields can reopen the approval chain. This supports
-  giving the interview progression decision and the approval to send an offer separate records.
-  [SAP offer approval chains](https://learning.sap.com/courses/smartrecruiters-for-sap-successfactors-project-team-orientation/configuring-offer-approval-chains_abf91046-0148-40ee-bc25-85489eaaf723)
-- In SAP's integrated workflow, marking a candidate hired in SmartRecruiters can create a pending
-  hire that a People administrator validates and completes. This provides a precedent for placing
-  the Personnel handoff after a confirmed hire. [SAP SmartRecruiters hire sync](https://learning.sap.com/courses/smartrecruiters-for-sap-successfactors-academy/integrating-smartrecruiters-with-the-sap-successfactors-ecosystem_f7f971a4-4d53-bf7c-29245db8dc5c)

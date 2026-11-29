@@ -13,7 +13,7 @@ const inline = { errorDisplay: 'inline' } as const;
 export function useExpertPublishing(slug: string, visible: boolean, page: Page) {
   const session = useStaffSession();
   const cache = useQueryClient();
-  const key = ['operator-expert-publishing', slug];
+  const key = ['operator-expert-publishing', session.data?.id, slug];
   const params = { path: { slug } };
   const policy = useQuery({
     queryKey: key,
@@ -43,8 +43,9 @@ export function useExpertPublishing(slug: string, visible: boolean, page: Page) 
 }
 
 export function useInferenceRuns(slug: string, page: Page) {
+  const session = useStaffSession();
   return useQuery({
-    queryKey: ['operator-inference-runs', slug, page],
+    queryKey: ['operator-inference-runs', session.data?.id, slug, page],
     queryFn: () =>
       client.GET('/api/operations/organizations/{slug}/inference-runs', {
         params: { path: { slug }, query: page },
@@ -54,8 +55,9 @@ export function useInferenceRuns(slug: string, page: Page) {
 }
 
 export function useOperatorSupport(slug: string, visible: boolean, page: Page) {
+  const session = useStaffSession();
   const cache = useQueryClient();
-  const key = ['operator-support', slug];
+  const key = ['operator-support', session.data?.id, slug];
   const params = { path: { slug } };
   const sessions = useQuery({
     queryKey: [...key, page],

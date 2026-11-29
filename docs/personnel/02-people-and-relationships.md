@@ -70,7 +70,7 @@ Personnel records dated assignments to published [Growth job profiles](../growth
 
 A newly published profile does not silently change a person's assigned expectations. End the earlier assignment and record the intended revision with its effective period. PPR captures the chosen current/target profiles separately; a positive PPR does not automatically change a company job assignment. Broader job catalogues, organizational positions/headcount and separate job-change workflows remain future scope.
 
-The distinctions follow common HR/skills usage without imposing a universal title hierarchy: [SAP positions and jobs](https://learning.sap.com/courses/organizational-management-in-sap-hcm-for-s-4hana/outlining-organizational-management-concepts_a710634d-f0e4-4154-8acb-67cc3fcd2a16), [SFIA job profiles](https://sfia-online.org/en/tools-and-resources/using-sfia/practical-guidance/building-sfia-based-skills-profiles). Architect can be a job title; Team Lead can be a company job or a scoped working responsibility.
+These distinctions do not impose a universal title hierarchy. [SFIA job profiles](https://sfia-online.org/en/tools-and-resources/using-sfia/practical-guidance/building-sfia-based-skills-profiles) provide terminology guidance. Architect can be a job title; Team Lead can be a company job or a scoped working responsibility.
 
 ## Baseline working hours
 
@@ -157,7 +157,7 @@ changes within an organization so concurrent updates to separate profiles cannot
 
 ## Probation
 
-See [probation behavior](02-probation.md) for Personnel ownership, the founder's full-assessment example and reusable setup using ordinary Growth reviews.
+See [probation behavior](02-probation.md) for Personnel ownership, reusable organization-configured setup using ordinary Growth reviews.
 
 ## Performance improvement plans
 

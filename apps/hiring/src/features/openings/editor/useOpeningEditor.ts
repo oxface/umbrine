@@ -1,6 +1,6 @@
 import { useForm, useSelector } from '@tanstack/react-form';
-import { useEffect, useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { replaceEqualDeep, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAccount } from '@umbrine/auth';
 import { useUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
 import { openingWorkflowKey } from '../../workflows/api';
@@ -16,18 +16,28 @@ export function useOpeningEditor(
   const account = useAccount();
   const client = useQueryClient();
   const [record, setRecord] = useState(initial);
-  const form = useForm({ defaultValues: { content: initial.draft } });
+  const latestRecord = useRef(initial);
+  useLayoutEffect(() => {
+    if (BigInt(record.version) > BigInt(latestRecord.current.version))
+      latestRecord.current = record;
+  }, [record]);
+  const [saved, setSaved] = useState(initial.draft);
+  const [replacement, setReplacement] = useState({ content: initial.draft });
+  const form = useForm({ defaultValues: replacement });
   const content = useSelector(form.store, (state) => state.values.content);
   const setContent = (value: OpeningDraft) => form.setFieldValue('content', value);
-  const [saved, setSaved] = useState(content);
-  const [replacement, setReplacement] = useState({ content });
-  useEffect(() => {
+  useLayoutEffect(() => {
     form.reset(replacement);
   }, [form, replacement]);
-  const dirty = JSON.stringify(content) !== JSON.stringify(saved);
+  const dirty = replaceEqualDeep(saved, content) !== saved;
   const key = ['opening', account.user.id, organizationSlug, openingSlug];
-  const recordSavedRevision = async (result: Opening) => {
+  const recordSavedRevision = async (result: Opening, snapshot?: OpeningDraft) => {
+    if (BigInt(result.version) < BigInt(latestRecord.current.version)) return;
     await client.cancelQueries({ queryKey: key });
+    if (BigInt(result.version) < BigInt(latestRecord.current.version)) return;
+    latestRecord.current = result;
+    if (snapshot && replaceEqualDeep(snapshot, form.state.values.content) === snapshot)
+      setReplacement({ content: result.draft });
     client.setQueryData(key, result);
     const next = result.draft;
     setRecord(result);
@@ -54,9 +64,9 @@ export function useOpeningEditor(
       }),
     ]);
   };
-  const replaceFromSavedRecord = async (result: Opening) => {
-    await recordSavedRevision(result);
-    setContent(result.draft);
+  const replaceFromSavedRecord = async (result: Opening, snapshot: OpeningDraft) => {
+    // Reload and Apply may finish after another edit; acknowledge without discarding that edit.
+    await recordSavedRevision(result, snapshot);
   };
   const save = useMutation({
     meta: { errorDisplay: 'inline' },
@@ -65,13 +75,14 @@ export function useOpeningEditor(
       expectedVersion: Opening['version'];
       expectedSourceVersion: string;
     }) => openingsApi.saveDraft(organizationSlug, openingSlug, request),
-    onSuccess: (result) => recordSavedRevision(result),
+    onSuccess: (result, request) => recordSavedRevision(result, request.content),
   });
   const reload = useMutation({
     meta: { errorDisplay: 'inline' },
     mutationFn: () => openingsApi.get(organizationSlug, openingSlug),
-    onSuccess: async (result) => {
-      await replaceFromSavedRecord(result);
+    onMutate: () => form.state.values.content,
+    onSuccess: async (result, _variables, snapshot) => {
+      await replaceFromSavedRecord(result, snapshot!);
       save.reset();
     },
   });

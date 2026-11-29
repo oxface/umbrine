@@ -14,7 +14,7 @@ progress, and assigned HR uses the usual **Start review** action when the formal
 
 Reviews more frequent than the configured regular interval are exceptions for HR to consider. Reasons include the [focused-review scenarios](#review-scope-and-occasions) and unusually positive or negative events. A request or recurrence indication supplies context for HR's decision rather than starting a review automatically.
 
-Before initiation, HR coordinates the review's scope, participants, availability and expected timing, including any configured self-assessment stage. Assessors need enough time to contribute; the founder's company usually discusses availability and uses an assessment deadline of about two weeks. The two-week window is a company example; review timing is agreed during preparation. Exact preparation checks and how availability/timing are recorded require focused design.
+Before initiation, HR coordinates the review's scope, participants, availability and expected timing, including any configured self-assessment stage. Assessors need enough time to contribute; review timing is agreed during preparation. Exact preparation checks and how availability/timing are recorded require focused design.
 
 Normally, end the employee's previous performance review through approved closure or [cancellation](#review-cancellation) before starting the next one in the same organization. This applies to full, partial and early reviews. It governs separate review processes; assessors within one review still contribute in parallel according to its configured stages. Detailed handling of exceptions and preparation for a subsequent review remains focused design.
 

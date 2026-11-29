@@ -21,6 +21,7 @@ import { ReportingSettingsPanel } from '../time-reporting/ReportingSettingsPanel
 import { useOrganization } from './useOrganization';
 import { CustomerCapabilityPanel } from '../operations/CustomerCapabilityPanel';
 import { CustomerSupportPanel } from '../operations/CustomerSupportPanel';
+import { InferenceAllowancePanel } from '../operations/InferenceAllowancePanel';
 
 export function OrganizationView({
   organizationSlug,
@@ -83,6 +84,16 @@ export function OrganizationView({
       ),
     },
   ];
+  items.push({
+    value: 'inference',
+    label: t(($) => $['inference.title']),
+    content: (
+      <InferenceAllowancePanel
+        organizationSlug={organizationSlug}
+        visible={selectedTab === 'inference'}
+      />
+    ),
+  });
   if (permissions.includes('time-reporting.coverage.view'))
     items.push({
       value: 'reporting-coverage',

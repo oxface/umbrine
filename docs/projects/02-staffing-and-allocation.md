@@ -104,6 +104,19 @@ The people resolving commitments need the relevant staffing authority. Project-e
 
 [Time Reporting targets](../time-reporting/02-behavior.md#weekly-expectation-and-overtime) describe reporting expectations independently of project allocation. Reported hours and planning commitments are distinct. Allocation and elapsed participation do not establish demonstrated skill or experience; [Growth](../growth/02-development.md#practical-experience) owns that assessment.
 
+## Expert discovery with capacity
+
+When staffing capacity becomes available, [expert discovery](02-behavior.md#subject-matter-expert-engagement)
+should compare the request's expected effort with each required slot or planning period. Show full
+coverage, partial coverage, shortfalls and unknown capacity separately. Rank fully covered people
+higher among comparable expertise matches, with a full-coverage filter when continuity is required.
+Total free hours across a date range do not establish coverage of every required week.
+
+Where commitments conflict, an authorized planner explicitly chooses whom to approach, changes
+dates or replans. Initiative priority can guide the choice; existing commitments remain until an
+authorized planner changes them. These capacity-ranking controls are future scope. Current expert
+requests retain their permitted assignment and unavailability context.
+
 ## Business completion walkthrough
 
 This working checklist applies the agreed future staffing rules. It establishes the core business path while leaving the focused questions below open.

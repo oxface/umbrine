@@ -1,116 +1,89 @@
+using System.Reflection;
 using Umbrine.Access;
-using Umbrine.Access.Contracts;
-using Umbrine.Access.Persistence;
 using Umbrine.Growth;
-using Umbrine.Growth.Contracts;
-using Umbrine.Growth.Persistence;
 using Umbrine.Handbook;
-using Umbrine.Handbook.Contracts;
-using Umbrine.Handbook.Persistence;
-using Umbrine.Hiring.Contracts.Criteria;
 using Umbrine.Hiring.Criteria.Authoring;
 using Umbrine.Personnel;
-using Umbrine.Personnel.Contracts;
-using Umbrine.Personnel.Persistence;
+using Umbrine.Projects;
+using Umbrine.TimeReporting;
 
 namespace Umbrine.ArchitectureTests;
 
 public sealed class ModuleBoundaryTests
 {
+    private static readonly Assembly[] Implementations =
+    [
+        typeof(AccessRegistration).Assembly,
+        typeof(PersonnelRegistration).Assembly,
+        typeof(GrowthRegistration).Assembly,
+        typeof(HandbookRegistration).Assembly,
+        typeof(CriterionDraftAgent).Assembly,
+        typeof(ProjectsRegistration).Assembly,
+        typeof(TimeReportingRegistration).Assembly,
+    ];
+
+    private static readonly Assembly[] Contracts =
+    [
+        .. Implementations.Select(assembly =>
+            Assembly.Load(assembly.GetName().Name + ".Contracts")
+        ),
+    ];
+
     [Fact]
-    public void ContractsDoNotDependOnPersistenceOrHttpOrImplementation()
+    public void Contracts_ModuleDependencies_ExcludePersistenceHttpAndImplementations()
     {
-        foreach (
-            var assembly in new[]
-            {
-                typeof(IOrganizationAccess).Assembly,
-                typeof(IPeople).Assembly,
-                typeof(ISkills).Assembly,
-                typeof(IHandbookReader).Assembly,
-                typeof(CriterionDraft).Assembly,
-            }
-        )
+        var implementations = Implementations.Select(x => x.GetName().Name).ToHashSet();
+        foreach (var assembly in Contracts)
         {
-            var references = assembly.GetReferencedAssemblies().Select(x => x.Name!);
             Assert.DoesNotContain(
-                references,
-                x =>
-                    x.StartsWith("Microsoft.EntityFrameworkCore", StringComparison.Ordinal)
-                    || x.StartsWith("Microsoft.AspNetCore", StringComparison.Ordinal)
-                    || x.StartsWith("Npgsql", StringComparison.Ordinal)
-                    || x == typeof(AccessRegistration).Assembly.GetName().Name
-                    || x == typeof(PersonnelRegistration).Assembly.GetName().Name
-                    || x == typeof(GrowthRegistration).Assembly.GetName().Name
-                    || x == typeof(HandbookRegistration).Assembly.GetName().Name
-                    || x == typeof(CriterionDraftAgent).Assembly.GetName().Name
+                assembly.GetReferencedAssemblies(),
+                reference =>
+                    reference.Name!.StartsWith(
+                        "Microsoft.EntityFrameworkCore",
+                        StringComparison.Ordinal
+                    )
+                    || reference.Name.StartsWith("Microsoft.AspNetCore", StringComparison.Ordinal)
+                    || reference.Name.StartsWith("Npgsql", StringComparison.Ordinal)
+                    || implementations.Contains(reference.Name)
             );
         }
     }
 
     [Fact]
-    public void BusinessImplementationDoesNotDependOnHttpOrHost()
+    public void Implementation_ModuleDependencies_ExcludeHttpHostsAndPeerImplementations()
     {
-        foreach (
-            var assembly in new[]
-            {
-                typeof(AccessRegistration).Assembly,
-                typeof(PersonnelRegistration).Assembly,
-                typeof(GrowthRegistration).Assembly,
-                typeof(HandbookRegistration).Assembly,
-                typeof(CriterionDraftAgent).Assembly,
-            }
-        )
+        var implementations = Implementations.Select(x => x.GetName().Name).ToHashSet();
+        foreach (var assembly in Implementations)
+        {
             Assert.DoesNotContain(
                 assembly.GetReferencedAssemblies(),
-                x =>
-                    x.Name!.StartsWith("Microsoft.AspNetCore", StringComparison.Ordinal)
-                    || x.Name == typeof(Program).Assembly.GetName().Name
+                reference =>
+                    reference.Name!.StartsWith("Microsoft.AspNetCore", StringComparison.Ordinal)
+                    || reference.Name.StartsWith("Aspire.", StringComparison.Ordinal)
+                    || reference.Name == typeof(Program).Assembly.GetName().Name
+                    || implementations.Contains(reference.Name)
             );
-        Assert.DoesNotContain(
-            typeof(PersonnelRegistration).Assembly.GetReferencedAssemblies(),
-            x => x.Name == typeof(AccessRegistration).Assembly.GetName().Name
-        );
-        Assert.DoesNotContain(
-            typeof(HandbookRegistration).Assembly.GetReferencedAssemblies(),
-            x => x.Name == typeof(AccessRegistration).Assembly.GetName().Name
-        );
-        Assert.DoesNotContain(
-            typeof(AccessRegistration).Assembly.GetReferencedAssemblies(),
-            x => x.Name == typeof(PersonnelRegistration).Assembly.GetName().Name
-        );
-        Assert.DoesNotContain(
-            typeof(CriterionDraftAgent).Assembly.GetReferencedAssemblies(),
-            x =>
-                x.Name == typeof(AccessRegistration).Assembly.GetName().Name
-                || x.Name == typeof(PersonnelRegistration).Assembly.GetName().Name
-        );
+        }
     }
 
     [Fact]
-    public void PersistenceRowsAndOperationImplementationsArePrivateToTheModule()
+    public void Implementation_ExportedTypes_KeepRowsAndContractImplementationsPrivate()
     {
-        var types = typeof(AccessDbContext)
-            .Assembly.GetExportedTypes()
-            .Concat(typeof(PersonnelDbContext).Assembly.GetExportedTypes())
-            .Concat(typeof(GrowthDbContext).Assembly.GetExportedTypes())
-            .Concat(typeof(HandbookDbContext).Assembly.GetExportedTypes())
-            .Concat(typeof(CriterionDraftAgent).Assembly.GetExportedTypes())
+        var operations = Contracts
+            .SelectMany(x => x.GetExportedTypes())
+            .Where(x => x.IsInterface)
             .ToArray();
-        Assert.DoesNotContain(types, x => x.Name.EndsWith("Row", StringComparison.Ordinal));
-        Assert.DoesNotContain(types, x => typeof(IOrganizationAccess).IsAssignableFrom(x));
-        Assert.DoesNotContain(types, x => typeof(IAccountDirectory).IsAssignableFrom(x));
-        Assert.DoesNotContain(types, x => typeof(IOrganizationMemberDirectory).IsAssignableFrom(x));
-        Assert.DoesNotContain(types, x => typeof(IPeople).IsAssignableFrom(x));
-        Assert.DoesNotContain(types, x => typeof(ISkills).IsAssignableFrom(x));
-        Assert.DoesNotContain(types, x => typeof(ITargetProfiles).IsAssignableFrom(x));
-        Assert.DoesNotContain(types, x => typeof(IHandbookReader).IsAssignableFrom(x));
-        Assert.DoesNotContain(types, x => typeof(IHandbookAuthoring).IsAssignableFrom(x));
-        Assert.DoesNotContain(
-            typeof(GrowthRegistration).Assembly.GetReferencedAssemblies(),
-            x =>
-                x.Name == typeof(AccessRegistration).Assembly.GetName().Name
-                || x.Name == typeof(PersonnelRegistration).Assembly.GetName().Name
-                || x.Name == typeof(CriterionDraftAgent).Assembly.GetName().Name
-        );
+        foreach (var assembly in Implementations)
+        {
+            var types = assembly.GetExportedTypes();
+            Assert.DoesNotContain(
+                types,
+                type => type.Name.EndsWith("Row", StringComparison.Ordinal)
+            );
+            Assert.DoesNotContain(
+                types,
+                type => operations.Any(operation => operation.IsAssignableFrom(type))
+            );
+        }
     }
 }

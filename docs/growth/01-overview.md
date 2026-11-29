@@ -22,7 +22,7 @@ AI assistance with roadmap/objective drafting, HR review preparation, assessment
 
 ## Boundaries
 
-Organization-specific grading and approval policies remain configurable; the founder's company supplies examples. Hiring assessment definitions and decisions remain separate. A Growth result does not automatically change employment status, and compensation/finance are outside initial scope.
+Organization-specific grading and approval policies remain configurable. Hiring assessment definitions and decisions remain separate. A Growth result does not automatically change employment status, and compensation/finance are outside initial scope.
 
 [Personnel-owned performance improvement plans](../personnel/02-performance-improvement.md#performance-improvement-plans) can link Growth objectives, evidence and assessments while retaining their own case and outcome.
 

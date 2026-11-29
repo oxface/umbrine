@@ -7,6 +7,7 @@ using Umbrine.Hiring.Contracts.Considerations.Briefs;
 using Umbrine.Hiring.Contracts.Criteria;
 using Umbrine.Hiring.Openings;
 using Umbrine.Hiring.Persistence;
+using Umbrine.Inference;
 using Umbrine.Inference.Allowance;
 
 namespace Umbrine.Hiring.Considerations.Briefs.Authoring;
@@ -15,7 +16,7 @@ internal sealed class CandidateBriefConversations(
     HiringDbContext db,
     ICandidateBriefAuthoring authoring,
     CandidateBriefAuthorization authorization,
-    IHiringChatClientFactory clients,
+    IInferenceChatClients clients,
     IInferenceAllowance allowance,
     TimeProvider clock,
     OpeningSources sources,

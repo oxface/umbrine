@@ -11,4 +11,4 @@ Use Azure Container Apps as the initial deployment target and the Aspire AppHost
 
 Current design: [hosting and development](../03-operations.md).
 
-Folio trial evidence does not prove Umbrine deployment readiness. Identity, migration compatibility, shared keys and competing workers require their own validation.
+Local trial evidence does not prove production deployment readiness. Identity, migration compatibility, shared keys and competing workers require their own validation.

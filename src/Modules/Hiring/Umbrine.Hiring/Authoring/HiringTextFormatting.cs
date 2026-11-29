@@ -10,6 +10,7 @@ using Umbrine.Hiring.Contracts.Criteria;
 using Umbrine.Hiring.Contracts.Openings;
 using Umbrine.Hiring.Openings;
 using Umbrine.Hiring.Persistence;
+using Umbrine.Inference;
 using Umbrine.Inference.Allowance;
 using Umbrine.Inference.TextFormatting;
 
@@ -19,7 +20,7 @@ internal sealed partial class HiringTextFormatting(
     HiringDbContext db,
     CandidateAuthorization candidates,
     OpeningAuthorization openings,
-    IHiringChatClientFactory clients,
+    IInferenceChatClients clients,
     IInferenceAllowance allowance,
     ILogger<HiringTextFormatting> logger
 ) : IHiringTextFormatting

@@ -1,14 +1,14 @@
 using System.Runtime.CompilerServices;
 using System.Text.Json;
 using Microsoft.Extensions.AI;
-using Umbrine.Hiring.Authoring;
 using Umbrine.Hiring.Contracts.Criteria;
 using Umbrine.Hiring.Criteria.Authoring;
+using Umbrine.Inference;
 using Umbrine.Server.Testing;
 
 namespace Umbrine.IntegrationTests;
 
-public sealed class CriterionTestClients : IHiringChatClientFactory
+public sealed class InferenceTestClients : IInferenceChatClients
 {
     private int calls;
     public System.Collections.Concurrent.ConcurrentQueue<string?> Models { get; } = new();
@@ -29,7 +29,7 @@ public sealed class CriterionTestClients : IHiringChatClientFactory
 
     public IChatClient Create(string model) => new Client(this);
 
-    private sealed class Client(CriterionTestClients owner) : IChatClient
+    private sealed class Client(InferenceTestClients owner) : IChatClient
     {
         public async Task<ChatResponse> GetResponseAsync(
             IEnumerable<ChatMessage> messages,

@@ -61,7 +61,7 @@ export function WorkforceShell() {
           </Button>
         </div>
       ) : (
-        <Outlet />
+        <Outlet key={session.data!.id} />
       )}
     </AppShell>
   );

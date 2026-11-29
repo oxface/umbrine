@@ -90,7 +90,7 @@ and their permitted visibility.
 
 ## Possible assistant
 
-The founder's company also provides a documentation/business-data chatbot. An analogous assistant is a possible later enhancement, not an Employee application prerequisite. It must use authorized sources and business capabilities under the existing inference controls. Retrieval, MCP integration and any actionable behavior require separate design; a broad assistant is not selected merely because the application combines several views.
+A documentation/business-data assistant is a possible later enhancement, not an Employee application prerequisite. It must use authorized sources and business capabilities under the existing inference controls. Retrieval, MCP integration and any actionable behavior require separate design; a broad assistant is not selected merely because the application combines several views.
 
 ## Open questions
 
