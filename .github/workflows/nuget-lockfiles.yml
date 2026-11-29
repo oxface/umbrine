@@ -1,0 +1,76 @@
+name: Repair Dependabot NuGet locks
+on:
+  pull_request_target:
+    branches: [main]
+    types: [opened, reopened, synchronize]
+permissions:
+  contents: read
+concurrency:
+  group: nuget-lockfiles-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  prepare:
+    if: >-
+      github.actor == 'dependabot[bot]' &&
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      startsWith(github.event.pull_request.head.ref, 'dependabot/nuget/')
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      changed: ${{ steps.prepare.outputs.changed }}
+    steps:
+      # PR restore can execute MSBuild code: no secrets, write token or shared cache.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24.21.0
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Refresh stale solution locks and verify locked restore
+        id: prepare
+        env:
+          NUGET_PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: node eng/nuget-lockfiles.mjs prepare .artifacts/nuget-lockfiles/candidate.json
+      - uses: actions/upload-artifact@v7
+        if: steps.prepare.outputs.changed == 'true'
+        with:
+          name: nuget-lockfiles
+          path: .artifacts/nuget-lockfiles/candidate.json
+          retention-days: 1
+          if-no-files-found: error
+
+  publish:
+    needs: prepare
+    if: needs.prepare.outputs.changed == 'true'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: read
+      actions: write
+    steps:
+      # This job executes only trusted base-branch code, never the PR's scripts.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24.21.0
+      - uses: actions/download-artifact@v8
+        with:
+          name: nuget-lockfiles
+          path: .artifacts/nuget-lockfiles/
+      - name: Publish validated locks and request automatic CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUGET_PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          NUGET_PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: node eng/nuget-lockfiles.mjs publish .artifacts/nuget-lockfiles/candidate.json

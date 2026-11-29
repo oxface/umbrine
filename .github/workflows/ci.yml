@@ -6,9 +6,9 @@ on:
   workflow_dispatch:
     inputs:
       e2e_suite:
-        description: Manual verification mode
+        description: Verification scope (ci uses automatic checks)
         type: choice
-        options: [release, smoke, affected, full]
+        options: [release, smoke, affected, full, ci]
         default: release
 permissions:
   contents: read
@@ -128,7 +128,7 @@ jobs:
     needs: [changes, build]
     if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'skipped') }}
     runs-on: ubuntu-26.04
-    timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && 40 || 12 }}
+    timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && inputs.e2e_suite != 'ci' && 40 || 12 }}
     env:
       UMBRINE_TEST_RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}-checks
     steps:
@@ -158,10 +158,10 @@ jobs:
       - run: pnpm version:check
       - run: pnpm test:version
       - name: Check conventional commits
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' || inputs.e2e_suite == 'ci'
         env:
-          CI_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          CI_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          CI_BASE_SHA: ${{ github.event.pull_request.base.sha || 'origin/main' }}
+          CI_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: pnpm exec commitlint --from "$CI_BASE_SHA" --to "$CI_HEAD_SHA" --verbose
       - run: npm ci --prefix orchestration/local
         if: needs.changes.outputs.backend == 'true'

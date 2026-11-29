@@ -265,6 +265,20 @@ void test('Release-only, full, and hosted smoke plans require manual dispatch', 
   }
 });
 
+void test('lock-repair CI dispatch preserves automatic checks without Release or hosted journeys', () => {
+  for (const paths of [
+    ['Directory.Packages.props'],
+    ['src/Umbrine.Server/packages.lock.json'],
+    ['pnpm-lock.yaml'],
+  ]) {
+    assert.deepEqual(select(paths, { event: 'workflow_dispatch', suite: 'ci' }), select(paths));
+  }
+  assert.deepEqual(
+    select([], { event: 'workflow_dispatch', suite: 'ci', fallback: 'Missing history' }),
+    select([], { fallback: 'Missing history' }),
+  );
+});
+
 void test('evaluation presets retain explicit provider-call budgets', () => {
   const targets = repository.graph.nodes.repository.data.targets;
   assert(

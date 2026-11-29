@@ -1,6 +1,7 @@
 <Project>
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <AIEvaluationVersion>[10.11.1]</AIEvaluationVersion>
   </PropertyGroup>
   <ItemGroup>
     <PackageVersion Include="Gloaming.Agents.EntityFrameworkCore" Version="[0.1.1]" />
@@ -12,9 +13,15 @@
     <PackageVersion Include="Microsoft.Agents.AI" Version="[1.28.0]" />
     <PackageVersion Include="Microsoft.Agents.AI.OpenAI" Version="[1.28.0]" />
     <PackageVersion Include="Microsoft.Agents.AI.Workflows" Version="[1.28.0]" />
-    <PackageVersion Include="Microsoft.Extensions.AI.Evaluation" Version="[10.11.1]" />
-    <PackageVersion Include="Microsoft.Extensions.AI.Evaluation.Quality" Version="[10.11.1]" />
-    <PackageVersion Include="Microsoft.Extensions.AI.Evaluation.Reporting" Version="[10.11.1]" />
+    <PackageVersion Include="Microsoft.Extensions.AI.Evaluation" Version="$(AIEvaluationVersion)" />
+    <PackageVersion
+      Include="Microsoft.Extensions.AI.Evaluation.Quality"
+      Version="$(AIEvaluationVersion)"
+    />
+    <PackageVersion
+      Include="Microsoft.Extensions.AI.Evaluation.Reporting"
+      Version="$(AIEvaluationVersion)"
+    />
     <!-- Aspire CLI parses this as a semantic version; dependency locks pin the resolved version. -->
     <PackageVersion Include="Aspire.Hosting.AppHost" Version="13.6.5" />
     <PackageVersion Include="Aspire.Hosting.Testing" Version="[13.6.5]" />

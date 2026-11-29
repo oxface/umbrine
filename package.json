@@ -54,6 +54,8 @@
     "ci:web": "node eng/ci/web.mjs",
     "ci:verify": "node eng/ci/verify.mjs",
     "test:ci": "node --test --test-isolation=none eng/ci/*.test.mjs eng/aspire-cleanup.test.mjs",
+    "deps:nuget:refresh": "node eng/nuget-lockfiles.mjs refresh",
+    "deps:nuget:check": "node eng/nuget-lockfiles.mjs check",
     "format:web:check": "prettier --check .",
     "format:dotnet:check": "dotnet csharpier check . && dotnet format style Umbrine.slnx --diagnostics IDE2003 IDE1006 --verify-no-changes --no-restore",
     "test:e2e:install": "playwright install --with-deps chromium",

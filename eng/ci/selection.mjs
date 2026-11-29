@@ -155,13 +155,13 @@ export function selectChecks(
   { paths, event = 'pull_request', suite = 'affected', fallback, shardsPerGroup = 1 },
   repository,
 ) {
-  assert(['affected', 'full', 'smoke', 'release'].includes(suite), 'Unknown CI suite');
+  assert(['affected', 'full', 'smoke', 'release', 'ci'].includes(suite), 'Unknown CI suite');
   assert(
     Number.isInteger(shardsPerGroup) && shardsPerGroup >= 1 && shardsPerGroup <= 16,
     'Shards per group must be an integer from 1 to 16',
   );
   const { root, groups, projects, smokeCases } = repository;
-  const manual = event === 'workflow_dispatch';
+  const manual = event === 'workflow_dispatch' && suite !== 'ci';
   const smokeOnly = manual && suite === 'smoke';
   const releaseOnly = manual && suite === 'release';
   const reasons = [];
