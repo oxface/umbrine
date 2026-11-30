@@ -34,6 +34,23 @@ Public person addresses use a stable generated slug, with a readable name stem w
 Create, changed draft saves and profile applications retain attributable, typed/versioned snapshots in `personnel.history`, atomically with the profile. Repeated unchanged actions add no accepted-change event. History reads show the latest 100 entries; broader history paging and server-side people-list paging remain future work. The People UI
 now paginates the complete returned list in the browser; it does not bound the API query or payload. Organization administration sees grant history, not Personnel profile payloads.
 
+## Verified employment corrections
+
+[Correction behavior](02-onboarding-and-offboarding.md#correcting-verified-employment) owns eligibility
+and recovery. `IPersonEmployment` exposes distinct proposal, confirmation and withdrawal operations.
+Personnel owns the employment periods, correction rows and typed append-only history in its
+`personnel` schema. The migration keeps existing periods intact. The first approved correction
+retains the initial verified values on the period for import and single-record replay. A partial
+unique index permits one pending proposal per period. The customer database role can record
+proposals and update their resolution columns. It has insert-only access for history writes.
+
+The Personnel application transaction commits the correction, period changes and history together.
+Confirmation locks the person alongside departure and probation writes, shares the lock used by
+checklist creation and anchor changes, and rechecks both the reviewed snapshot and downstream case
+eligibility. The retained proposal ID and exact inputs handle replay. History records stable actor IDs
+through the existing audit facility. Evidence and reasons are redacted on reads for Personnel viewers
+outside the correction authority. Hiring and Growth retain their own records and transaction owners.
+
 ## Explicit Personnel/account linking
 
 The [business association rules](02-people-and-relationships.md#explicit-account-association)

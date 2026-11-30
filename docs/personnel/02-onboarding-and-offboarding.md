@@ -72,6 +72,40 @@ The employment preview marks a recorded period **Unchanged** when the person, fi
 
 The Personnel profile's **Employment** tab lists the recorded periods, starting with the latest. An assigned HR member with **Manage assigned offboarding** records the inclusive last day of employment and selects the departure reason after receiving the resignation or confirming the applicable employer decision. HR can add a private note. Personnel history shows the date and attribution to authorized Personnel viewers. Only assigned HR with **Manage assigned offboarding** can see the reason or note in the employment record and its history. A later confirmed hire can record a new period on the same Personnel record after this date. Organization access continues to follow its own authorization and lifecycle.
 
+### Correcting verified employment
+
+On **Personnel → People → Employment**, an active, assigned HR member with **Manage people** can
+propose a new first day or verification source for a verified existing employment period. Include
+a reference to the authoritative Personnel record, such as an agreement or HR-system record
+identifier, and explain the discrepancy. A different active member with **Approve employment
+corrections** and people access reviews the evidence and explicitly confirms the change. The person
+whose employment is being corrected cannot act on their own record.
+
+Personnel retains who recorded the original date and source, who proposed the correction, and who
+applied it. Personnel viewers can see the dates, sources and attribution in History. Evidence and
+reason are restricted to assigned HR with **Manage people** and members with the approval
+permission and people access. A proposal leaves the recorded period as it was until confirmation.
+The proposer or an authorized approver can withdraw a pending proposal and retain its history.
+
+| Situation | Correction behavior |
+| --- | --- |
+| Open period with no related lifecycle record | The corrected start must be on or before the organization's current date and later than any preceding period's inclusive end. |
+| Recorded departure, checklist or probation history | The verification source can be corrected. A start-date correction requires a separate resolution with the case owner. |
+| Checklist, probation or supporting review in progress, cancelled, or with a published outcome | The existing dates, decisions and deadlines are preserved. A pending start-date correction cannot be confirmed while that record exists. |
+| Confirmed-hire period | Hiring retains its confirmation and handoff provenance. Review the discrepancy with the Hiring and Onboarding owners. |
+| Employment facts changed while awaiting confirmation | Confirmation returns a conflict. Withdraw the stale proposal, refresh Employment and propose again if the new facts allow it. |
+
+For a blocked timing correction, keep the disputed import row out of Apply and have assigned HR and
+the case owner review the authoritative record before making the affected decision. If the case owner
+cannot reconcile it using the owning workflow, keep the existing dates and decisions in place and
+resolve the discrepancy through the organization's personnel records process. Cancelling a checklist
+or probation case preserves its history and does not make a date correction eligible.
+
+Exact retries of a submitted proposal or its confirmation retain a single audit entry for each
+accepted action. Replaying the initially accepted employment CSV after a correction is **Unchanged**
+and displays the current period. If a genuinely new period happens to match the original import
+facts of a corrected period, verify its dates and use **Record existing employment** on the profile.
+
 ### Manual departure checklist
 
 From **Employment**, assigned HR opens offboarding for a recorded end date and drafts a checklist from an organization preset. Preset maintainers can tag an offboarding preset with a departure reason. Matching presets appear first as suggestions, and HR can choose any available preset. The draft supports named assignees and date overrides. Explicit start publishes the outstanding activities to each assignee's Employee Inbox. Assignees confirm their work there. HR can close the checklist when every activity is complete or cancel unfinished work with a recorded reason. Each employment period retains its own case and audit history across later hires. Personnel tracks the manual confirmations while the owning feature handles the underlying access or responsibility change.

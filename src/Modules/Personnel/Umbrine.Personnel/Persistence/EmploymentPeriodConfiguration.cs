@@ -17,6 +17,7 @@ internal sealed class EmploymentPeriodConfiguration : IEntityTypeConfiguration<E
         );
         builder.Property(x => x.StartOn).IsConcurrencyToken();
         builder.Property(x => x.EndOn).IsConcurrencyToken();
+        builder.Property(x => x.ExistingSource).IsConcurrencyToken();
         builder.HasKey(x => new { x.OrganizationId, x.Id });
         builder
             .HasIndex(x => new { x.OrganizationId, x.SourceId })

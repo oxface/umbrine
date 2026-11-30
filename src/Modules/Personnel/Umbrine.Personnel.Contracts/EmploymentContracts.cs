@@ -64,7 +64,9 @@ public sealed record PersonEmploymentPeriod(
 public sealed record PersonEmploymentWorkspace(
     IReadOnlyList<PersonEmploymentPeriod> Periods,
     bool CanRecordEnd,
-    bool CanRecordExisting
+    bool CanRecordExisting,
+    bool CanProposeCorrection,
+    IReadOnlyList<EmploymentCorrectionReview> PendingCorrections
 );
 
 [JsonConverter(typeof(JsonStringEnumConverter<ExistingEmploymentSource>))]
@@ -86,6 +88,54 @@ public sealed record ExistingEmploymentRecordedV1(
     DateOnly StartOn,
     ExistingEmploymentSource Source
 ) : PersonHistoryDetails;
+
+public static class EmploymentCorrectionPermissions
+{
+    public const string Approve = "personnel.employment.approve-corrections";
+}
+
+public sealed record VerifiedEmploymentFacts(DateOnly StartOn, ExistingEmploymentSource Source);
+
+public sealed record ProposeEmploymentCorrection(
+    Guid CorrectionId,
+    VerifiedEmploymentFacts Expected,
+    DateOnly? ExpectedEndOn,
+    VerifiedEmploymentFacts Proposed,
+    string EvidenceReference,
+    string Reason
+);
+
+public sealed record EmploymentCorrectionReview(
+    Guid CorrectionId,
+    Guid PeriodId,
+    VerifiedEmploymentFacts Before,
+    VerifiedEmploymentFacts Proposed,
+    string EvidenceReference,
+    string Reason,
+    Guid ProposedBy,
+    string? ProposedByName,
+    bool CanConfirm,
+    bool CanWithdraw
+);
+
+public sealed record EmploymentCorrectionProposedV1(
+    Guid PeriodId,
+    Guid CorrectionId,
+    VerifiedEmploymentFacts Before,
+    VerifiedEmploymentFacts Proposed,
+    string? EvidenceReference,
+    string? Reason
+) : PersonHistoryDetails;
+
+public sealed record EmploymentCorrectionAppliedV1(
+    Guid PeriodId,
+    Guid CorrectionId,
+    VerifiedEmploymentFacts Before,
+    VerifiedEmploymentFacts Applied
+) : PersonHistoryDetails;
+
+public sealed record EmploymentCorrectionWithdrawnV1(Guid PeriodId, Guid CorrectionId)
+    : PersonHistoryDetails;
 
 public sealed record RecordEmploymentEnd(
     DateOnly EndOn,
@@ -122,6 +172,31 @@ public interface IPersonEmployment
     Task<PersonEmploymentWorkspace> RecordExistingAsync(
         string personSlug,
         RecordExistingEmployment request,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Records assigned HR's evidenced proposal against the displayed verified facts.</summary>
+    /// <remarks>An exact replay by the proposer keeps the retained decision and audit history.</remarks>
+    Task<PersonEmploymentWorkspace> ProposeCorrectionAsync(
+        string personSlug,
+        Guid periodId,
+        ProposeEmploymentCorrection request,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Applies a current proposal after explicit confirmation by a separate authorized human.</summary>
+    Task<PersonEmploymentWorkspace> ConfirmCorrectionAsync(
+        string personSlug,
+        Guid periodId,
+        Guid correctionId,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Closes an unapplied proposal while retaining its original facts and attribution.</summary>
+    Task<PersonEmploymentWorkspace> WithdrawCorrectionAsync(
+        string personSlug,
+        Guid periodId,
+        Guid correctionId,
         CancellationToken cancellationToken
     );
 

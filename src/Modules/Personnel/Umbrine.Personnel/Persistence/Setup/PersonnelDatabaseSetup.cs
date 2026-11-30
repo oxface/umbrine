@@ -21,7 +21,9 @@ public static class PersonnelDatabaseSetup
             """
             GRANT USAGE ON SCHEMA personnel TO umbrine_customer;
             GRANT SELECT, INSERT ON personnel.employment_periods TO umbrine_customer;
-            GRANT UPDATE ("StartOn", "ConfirmedStartOn", "EndOn", "DepartureReason") ON personnel.employment_periods TO umbrine_customer;
+            GRANT UPDATE ("StartOn", "ConfirmedStartOn", "EndOn", "DepartureReason", "ExistingSource", "OriginalVerifiedStartOn", "OriginalVerifiedSource") ON personnel.employment_periods TO umbrine_customer;
+            GRANT SELECT, INSERT ON personnel.employment_corrections TO umbrine_customer;
+            GRANT UPDATE ("Resolution", "ResolvedBy") ON personnel.employment_corrections TO umbrine_customer;
             GRANT SELECT, INSERT, UPDATE ON personnel.people, personnel.role_assignments TO umbrine_customer;
             GRANT SELECT, INSERT, UPDATE ON personnel.probation_presets, personnel.probation_cases TO umbrine_customer;
             GRANT SELECT, INSERT, UPDATE, DELETE ON

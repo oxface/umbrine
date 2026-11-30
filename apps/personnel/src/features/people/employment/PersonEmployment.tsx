@@ -6,11 +6,18 @@ import { Button } from '@umbrine/ui/components/button';
 import { Card, CardContent, CardHeader } from '@umbrine/ui/components/card';
 import { QueryContent } from '@umbrine/ui/components/query-content';
 import { SaveStatus } from '@umbrine/ui/components/save-status';
-import { employmentApi, type EmploymentPeriod, type PersonEmploymentWorkspace } from './api';
+import {
+  employmentApi,
+  type EmploymentPeriod,
+  type ExistingEmploymentSource,
+  type PersonEmploymentWorkspace,
+} from './api';
 import { ChecklistPanel } from '../../checklists/ChecklistPanel';
 import { usePersonnelPermissions } from '../usePersonnelPermissions';
 import { RecordEmploymentEndPanel } from './RecordEmploymentEndPanel';
 import { RecordExistingEmploymentPanel } from './RecordExistingEmploymentPanel';
+import { EmploymentCorrectionReviewPanel } from './EmploymentCorrectionReviewPanel';
+import { ProposeEmploymentCorrectionPanel } from './ProposeEmploymentCorrectionPanel';
 
 export function PersonEmployment({
   organizationSlug,
@@ -37,6 +44,11 @@ export function PersonEmployment({
   const [ending, setEnding] = useState<EmploymentPeriod>();
   const [recordingExisting, setRecordingExisting] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [correcting, setCorrecting] = useState<
+    EmploymentPeriod & { existingSource: ExistingEmploymentSource }
+  >();
+  const [reviewing, setReviewing] = useState<string>();
+  const review = query.data?.pendingCorrections.find((item) => item.correctionId === reviewing);
   const dates = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' });
   const format = (value: string) => dates.format(new Date(`${value}T00:00:00Z`));
 
@@ -45,6 +57,8 @@ export function PersonEmployment({
     client.setQueryData(queryKey, workspace);
     setEnding(undefined);
     setRecordingExisting(false);
+    setCorrecting(undefined);
+    setReviewing(undefined);
     setSaved(true);
     await client.invalidateQueries({ queryKey: ['person-history', ...scope] });
   }
@@ -71,7 +85,7 @@ export function PersonEmployment({
         </CardHeader>
         <CardContent>
           <QueryContent state={query} loading={t(($) => $['employment.loading'])}>
-            {({ periods, canRecordEnd }) =>
+            {({ periods, canRecordEnd, canProposeCorrection, pendingCorrections }) =>
               periods.length === 0 ? (
                 <p className="m-0 text-sm">{t(($) => $['employment.empty'])}</p>
               ) : (
@@ -79,6 +93,9 @@ export function PersonEmployment({
                   {periods.map((period) => {
                     const reason = period.departureReason;
                     const source = period.existingSource;
+                    const correction = pendingCorrections.find(
+                      (item) => item.periodId === period.id,
+                    );
                     return (
                       <li
                         key={period.id}
@@ -120,26 +137,52 @@ export function PersonEmployment({
                             </div>
                           )}
                         </dl>
-                        {canRecordEnd && period.endOn && (
-                          <Button
-                            variant="outline"
-                            aria-pressed={selectedPeriod === period.id}
-                            onClick={() => selectPeriod(period.id)}
-                          >
-                            {t(($) => $['offboarding.open'])}
-                          </Button>
-                        )}
-                        {canRecordEnd && !period.endOn && (
-                          <Button
-                            variant="outline"
-                            onClick={() => {
-                              setSaved(false);
-                              setEnding(period);
-                            }}
-                          >
-                            {t(($) => $['employment.recordEnd'])}
-                          </Button>
-                        )}
+                        <div className="flex flex-wrap gap-2">
+                          {correction ? (
+                            <Button
+                              variant="outline"
+                              onClick={() => {
+                                setSaved(false);
+                                setReviewing(correction.correctionId);
+                              }}
+                            >
+                              {t(($) => $['employment.correction.review'])}
+                            </Button>
+                          ) : (
+                            source &&
+                            canProposeCorrection && (
+                              <Button
+                                variant="outline"
+                                onClick={() => {
+                                  setSaved(false);
+                                  setCorrecting({ ...period, existingSource: source });
+                                }}
+                              >
+                                {t(($) => $['employment.correction.propose'])}
+                              </Button>
+                            )
+                          )}
+                          {canRecordEnd && period.endOn && (
+                            <Button
+                              variant="outline"
+                              aria-pressed={selectedPeriod === period.id}
+                              onClick={() => selectPeriod(period.id)}
+                            >
+                              {t(($) => $['offboarding.open'])}
+                            </Button>
+                          )}
+                          {canRecordEnd && !period.endOn && (
+                            <Button
+                              variant="outline"
+                              onClick={() => {
+                                setSaved(false);
+                                setEnding(period);
+                              }}
+                            >
+                              {t(($) => $['employment.recordEnd'])}
+                            </Button>
+                          )}
+                        </div>
                       </li>
                     );
                   })}
@@ -152,6 +195,23 @@ export function PersonEmployment({
               period={ending}
               path={path}
               onClose={() => setEnding(undefined)}
+              onSaved={onSaved}
+            />
+          )}
+          {correcting && (
+            <ProposeEmploymentCorrectionPanel
+              path={path}
+              period={correcting}
+              onClose={() => setCorrecting(undefined)}
+              onSaved={onSaved}
+            />
+          )}
+          {review && (
+            <EmploymentCorrectionReviewPanel
+              key={review.correctionId}
+              path={path}
+              correction={review}
+              onClose={() => setReviewing(undefined)}
               onSaved={onSaved}
             />
           )}

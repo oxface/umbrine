@@ -281,13 +281,6 @@ internal sealed partial class Probations(
             throw new AccessDeniedException();
     }
 
-    // Lock the person before authorizing writes so reassignment and account relinking serialize with case changes.
-    private Task<int> LockPersonAsync(Guid personId, CancellationToken cancellationToken) =>
-        db.Database.ExecuteSqlInterpolatedAsync(
-            $"SELECT 1 FROM personnel.people WHERE \"OrganizationId\" = {db.RequiredOrganization} AND \"Id\" = {personId} FOR UPDATE",
-            cancellationToken
-        );
-
     private async Task<(ProbationCaseRow Row, Subject Subject, Actor Actor)> LockCaseAsync(
         Guid id,
         CancellationToken cancellationToken
@@ -305,7 +298,7 @@ internal sealed partial class Probations(
             await db.ProbationCases.SingleOrDefaultAsync(x => x.Id == id, cancellationToken)
             ?? throw new ProbationNotFoundException();
 
-        await LockPersonAsync(row.PersonId, cancellationToken);
+        await db.LockPersonAsync(row.PersonId, cancellationToken);
         var subject = await GetSubjectAsync(row.PersonId, cancellationToken);
         var actor = await GetActorAsync(cancellationToken);
         EnsureCanReadCase(actor, subject);

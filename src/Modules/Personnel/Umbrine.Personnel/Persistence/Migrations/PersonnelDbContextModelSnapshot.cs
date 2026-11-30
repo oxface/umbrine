@@ -527,6 +527,73 @@ namespace Umbrine.Personnel.Persistence.Migrations
                         .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
                 });
 
+            modelBuilder.Entity("Umbrine.Personnel.Persistence.EmploymentCorrectionRow", b =>
+                {
+                    b.Property<Guid>("OrganizationId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("EvidenceReference")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<Guid>("PeriodId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PersonId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly?>("PreviousEndOn")
+                        .HasColumnType("date");
+
+                    b.Property<int>("PreviousSource")
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly>("PreviousStartOn")
+                        .HasColumnType("date");
+
+                    b.Property<DateTimeOffset>("ProposedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("ProposedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("ProposedSource")
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly>("ProposedStartOn")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<int?>("Resolution")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("ResolvedBy")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("OrganizationId", "Id");
+
+                    b.HasIndex("OrganizationId", "PersonId", "PeriodId")
+                        .IsUnique()
+                        .HasFilter("\"Resolution\" IS NULL");
+
+                    b.ToTable("employment_corrections", "personnel");
+
+                    b
+                        .HasAnnotation("Gloaming:TenantContextMember", "Umbrine.Personnel.Persistence.PersonnelDbContext, Umbrine.Personnel, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null|Property|RequiredOrganization")
+                        .HasAnnotation("Gloaming:TenantOwnershipFilter", "OrganizationScope")
+                        .HasAnnotation("Gloaming:TenantOwnershipProperty", "OrganizationId");
+                });
+
             modelBuilder.Entity("Umbrine.Personnel.Persistence.EmploymentPeriodRow", b =>
                 {
                     b.Property<Guid>("OrganizationId")
@@ -547,7 +614,14 @@ namespace Umbrine.Personnel.Persistence.Migrations
                         .HasColumnType("date");
 
                     b.Property<int?>("ExistingSource")
+                        .IsConcurrencyToken()
                         .HasColumnType("integer");
+
+                    b.Property<int?>("OriginalVerifiedSource")
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly?>("OriginalVerifiedStartOn")
+                        .HasColumnType("date");
 
                     b.Property<Guid>("PersonId")
                         .HasColumnType("uuid");
@@ -1201,6 +1275,16 @@ namespace Umbrine.Personnel.Persistence.Migrations
                     b.HasOne("Umbrine.Personnel.Checklists.ChecklistCaseRecord", null)
                         .WithMany()
                         .HasForeignKey("OrganizationId", "CaseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Umbrine.Personnel.Persistence.EmploymentCorrectionRow", b =>
+                {
+                    b.HasOne("Umbrine.Personnel.Persistence.EmploymentPeriodRow", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId", "PersonId", "PeriodId")
+                        .HasPrincipalKey("OrganizationId", "PersonId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
