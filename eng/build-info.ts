@@ -6,27 +6,22 @@ import { fileURLToPath } from 'node:url';
 const repository = fileURLToPath(new URL('../', import.meta.url));
 
 export function readProductVersion(xml: string): string {
-  const prefix = xml.match(/<VersionPrefix>([^<]*)<\/VersionPrefix>/g);
-  const suffix = xml.match(/<VersionSuffix(?:\s*\/>|>[^<]*<\/VersionSuffix>)/g);
-  if (prefix?.length !== 1 || suffix?.length !== 1)
-    throw new Error('Version.props must contain one VersionPrefix and one VersionSuffix.');
+  const versions = [...xml.matchAll(/<Version>([^<]*)<\/Version>/g)];
+  if (versions.length !== 1) throw new Error('Version.props must contain one Version.');
 
-  const number = prefix[0].replace(/<\/?VersionPrefix>/g, '');
-  const prerelease = /^<VersionSuffix\s*\/>$/.test(suffix[0])
-    ? ''
-    : suffix[0].replace(/<\/?VersionSuffix>/g, '');
-  const identifiers = prerelease.split('.');
+  const version = versions[0][1];
+  const [, number, prerelease] =
+    version.match(
+      /^((?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*))(?:-([\da-zA-Z-]+(?:\.[\da-zA-Z-]+)*))?$/,
+    ) ?? [];
   if (
-    !/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(number) ||
+    !number ||
     number.split('.').some((part) => Number(part) > 65534) ||
-    (prerelease !== '' &&
-      identifiers.some(
-        (part) => !/^[\da-zA-Z-]+$/.test(part) || (/^\d+$/.test(part) && /^0\d/.test(part)),
-      ))
+    prerelease?.split('.').some((identifier) => /^0\d+$/.test(identifier))
   )
     throw new Error('Use a three-part version and an optional SemVer prerelease in Version.props.');
 
-  return prerelease ? `${number}-${prerelease}` : number;
+  return version;
 }
 
 export function readBuildInfo(root = repository) {

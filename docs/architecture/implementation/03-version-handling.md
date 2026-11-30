@@ -5,15 +5,22 @@ from compatibility and concurrency. Product release inputs are independent of de
 
 ## Product and build identity
 
-`Version.props` owns the three-part `VersionPrefix` and `VersionSuffix`. The current development
-version is `0.1.0-dev`. To select a candidate, change the suffix to `rc.1`; increment it for each
-changed candidate. Stable `0.1.0` uses an empty suffix. Make the version change in source and
-build from that committed revision; do not override MSBuild properties or relabel built artifacts.
-Gloaming's package number remains independent. Private pnpm package versions are workspace
-metadata rather than the Umbrine product version.
+`Version.props` owns the shared product version in its `Version` element. The initial
+development version is `0.1.0-dev`. A numbered candidate uses an explicit version such as
+`0.1.0-rc.1` in a source commit. Build each candidate from that commit. Gloaming package
+versions and private pnpm workspace versions have independent purposes.
 
-`Directory.Build.props` imports this file for all .NET projects. File versions use the numeric
-product prefix and `AssemblyInformationalVersion` is `<product-version>+<Git revision>`.
+Release Please follows Conventional Commits on `main`. Its release PR updates the product
+version, the changelog, and the release
+manifest. The first proposal uses `0.1.0`. Merging a release PR creates the GitHub release and
+its `v<version>` tag at the release commit. Use the optional Actions secret
+`RELEASE_PLEASE_TOKEN` for normal CI triggering on the release PR. If the workflow uses the
+repository token, enable Actions pull request creation and check whether GitHub requires approval
+of the generated PR's CI run. [Release Please action](https://github.com/googleapis/release-please-action)
+
+`Directory.Build.props` imports this file for all .NET projects. `VersionPrefix` derives the
+numeric file version from `Version`. `AssemblyInformationalVersion` is
+`<product-version>+<Git revision>`.
 The CLR `AssemblyVersion` stays at its existing `1.0.0.0`: retained native checkpoints include
 that assembly-qualified identity. Changing the product version must not rename persisted types.
 This identity does not replace explicit checkpoint/payload compatibility checks.
