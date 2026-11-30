@@ -20,6 +20,17 @@ internal static class HandbookEndpoints
         var handbook = organization.MapGroup("/handbook").WithTags("Handbook").ProducesProblem(404);
         MapReaderEndpoints(handbook.MapGroup("/pages"));
         MapAuthoringEndpoints(handbook.MapGroup("/authoring/pages"));
+        handbook
+            .MapGet(
+                "/authoring/review-publishers",
+                (
+                    string organizationSlug,
+                    IHandbookAuthoring authoring,
+                    CancellationToken cancellationToken
+                ) => authoring.ListReviewPublishersAsync(cancellationToken)
+            )
+            .WithName("ListHandbookReviewPublishers")
+            .Produces(StatusCodes.Status307TemporaryRedirect);
     }
 
     private static void MapReaderEndpoints(RouteGroupBuilder pages)
@@ -82,6 +93,7 @@ internal static class HandbookEndpoints
             .ProducesProblem(409)
             .ProducesProblem(422);
         HandbookDraftAssistantEndpoints.Map(pages, writes);
+        MapReviewEndpoints(writes.MapGroup("/{pageSlug}/review"));
         writes
             .MapPost(
                 "",
@@ -119,6 +131,36 @@ internal static class HandbookEndpoints
                 ) => authoring.PublishAsync(pageSlug, request.ExpectedVersion, cancellationToken)
             )
             .WithName("PublishHandbookPage")
+            .Produces(StatusCodes.Status307TemporaryRedirect);
+    }
+
+    private static void MapReviewEndpoints(RouteGroupBuilder review)
+    {
+        review
+            .MapPost(
+                "",
+                (
+                    string organizationSlug,
+                    string pageSlug,
+                    RequestHandbookDraftReview request,
+                    IHandbookAuthoring authoring,
+                    CancellationToken cancellationToken
+                ) => authoring.RequestReviewAsync(pageSlug, request, cancellationToken)
+            )
+            .WithName("RequestHandbookDraftReview")
+            .Produces(StatusCodes.Status307TemporaryRedirect);
+        review
+            .MapPost(
+                "/return",
+                (
+                    string organizationSlug,
+                    string pageSlug,
+                    ReturnHandbookDraftReview request,
+                    IHandbookAuthoring authoring,
+                    CancellationToken cancellationToken
+                ) => authoring.ReturnReviewAsync(pageSlug, request, cancellationToken)
+            )
+            .WithName("ReturnHandbookDraftReview")
             .Produces(StatusCodes.Status307TemporaryRedirect);
     }
 }

@@ -17,6 +17,8 @@ internal sealed partial class HandbookPage
     public long Version { get; private set; } = 1;
     public DateTimeOffset? PublishedAt { get; private set; }
     public long? PublishedVersion { get; private set; }
+    public HandbookPageReview? Review { get; private set; }
+    public long ReviewVersion { get; private set; }
 
     internal static HandbookPage Create(
         Guid organizationId,
@@ -37,7 +39,12 @@ internal sealed partial class HandbookPage
         };
     }
 
-    internal bool SaveDraft(HandbookPageContent content, long expectedVersion)
+    internal bool SaveDraft(
+        HandbookPageContent content,
+        long expectedVersion,
+        Guid editor,
+        DateTimeOffset now
+    )
     {
         RequireVersion(expectedVersion);
         if (Draft == content)
@@ -45,10 +52,78 @@ internal sealed partial class HandbookPage
 
         Draft = content;
         Version++;
+        if (Review is { State: HandbookDraftReviewState.AwaitingReview } request)
+            ReplaceReview(
+                request with
+                {
+                    State = HandbookDraftReviewState.Superseded,
+                    ResolvedByUserId = editor,
+                    ResolvedAt = now,
+                }
+            );
+
         return true;
     }
 
-    internal bool Publish(long expectedVersion, DateTimeOffset now)
+    internal void RequestReview(
+        RequestHandbookDraftReview request,
+        Guid requester,
+        string requesterName,
+        string reviewerName,
+        DateTimeOffset now
+    )
+    {
+        RequireVersion(request.ExpectedVersion);
+        if (Review?.Id != request.ExpectedReviewId || Review?.State != request.ExpectedReviewState)
+            throw new HandbookConflictException();
+        if (PublishedVersion == Version)
+            throw new HandbookValidationException("handbook.review.unpublished-draft-required");
+
+        ReplaceReview(
+            new(
+                Guid.CreateVersion7(now),
+                Version,
+                requester,
+                requesterName,
+                request.ReviewerUserId,
+                reviewerName,
+                now,
+                HandbookDraftReviewState.AwaitingReview
+            )
+        );
+    }
+
+    internal void ReturnReview(ReturnHandbookDraftReview request, Guid reviewer, DateTimeOffset now)
+    {
+        RequireVersion(request.ExpectedVersion);
+        if (
+            Review is not { State: HandbookDraftReviewState.AwaitingReview } pending
+            || pending.Id != request.ReviewId
+        )
+            throw new HandbookConflictException();
+
+        var reason = request.Reason?.Trim();
+        if (string.IsNullOrEmpty(reason) || reason.Length > 2000)
+            throw new HandbookValidationException("handbook.review.reason-invalid");
+
+        ReplaceReview(
+            pending with
+            {
+                State = HandbookDraftReviewState.Returned,
+                ResolvedAt = now,
+                ResolvedByUserId = reviewer,
+                ResolvedByName = pending.ReviewerName,
+                Reason = reason,
+            }
+        );
+    }
+
+    internal bool Publish(
+        long expectedVersion,
+        Guid publisher,
+        string? publisherName,
+        DateTimeOffset now
+    )
     {
         RequireVersion(expectedVersion);
         Draft.RequirePublicationContent();
@@ -59,7 +134,25 @@ internal sealed partial class HandbookPage
         PublishedAt = now;
         Version++;
         PublishedVersion = Version;
+        if (Review is { State: HandbookDraftReviewState.AwaitingReview } request)
+            ReplaceReview(
+                request with
+                {
+                    State = HandbookDraftReviewState.Published,
+                    ResolvedAt = now,
+                    ResolvedByUserId = publisher,
+                    ResolvedByName = publisherName,
+                    PublishedVersion = PublishedVersion,
+                }
+            );
+
         return true;
+    }
+
+    private void ReplaceReview(HandbookPageReview review)
+    {
+        Review = review;
+        ReviewVersion++;
     }
 
     private void RequireVersion(long expectedVersion)

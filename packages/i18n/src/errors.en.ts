@@ -74,6 +74,11 @@ export default {
   'handbook.page.position-invalid': 'Enter a valid page position.',
   'handbook.page.markdown-invalid': 'Markdown can contain up to 250,000 characters.',
   'handbook.page.incomplete': 'Save a title, section, and Markdown content before publishing.',
+  'handbook.review.publisher-unavailable':
+    'Choose another active member who can publish Handbook pages.',
+  'handbook.review.unpublished-draft-required':
+    'Save an unpublished change before requesting review.',
+  'handbook.review.reason-invalid': 'Enter a reason for return of up to 2,000 characters.',
 
   'growth.experience.invalid':
     'Check the experience dates, active-use estimates and evidence. Active use cannot exceed the stated period or include future work.',

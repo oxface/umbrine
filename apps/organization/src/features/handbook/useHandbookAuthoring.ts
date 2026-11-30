@@ -1,10 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ApiError } from '@umbrine/api-client';
 import { useAccount } from '@umbrine/auth';
 import {
   handbookApi,
   type CreateHandbookPage,
   type HandbookPageDraft,
   type PublishHandbookPage,
+  type RequestHandbookDraftReview,
+  type ReturnHandbookDraftReview,
   type SaveHandbookPageDraft,
 } from './api';
 
@@ -19,6 +22,17 @@ export function useHandbookCatalogue(organizationSlug: string) {
   return useQuery({
     queryKey: handbookAuthoringQueryKey(user.id, organizationSlug),
     queryFn: () => handbookApi.catalogue(organizationSlug),
+    retry: false,
+    meta: inlineErrors,
+  });
+}
+
+export function useHandbookReviewPublishers(organizationSlug: string, enabled: boolean) {
+  const { user } = useAccount();
+  return useQuery({
+    queryKey: ['handbook-review-publishers', user.id, organizationSlug],
+    queryFn: () => handbookApi.reviewPublishers(organizationSlug),
+    enabled,
     retry: false,
     meta: inlineErrors,
   });
@@ -51,6 +65,11 @@ export function useHandbookDraft(organizationSlug: string, pageSlug: string) {
     await client.invalidateQueries({ queryKey: catalogue, exact: true });
   }
 
+  async function refreshStaleReview(error: Error) {
+    if (error instanceof ApiError && error.status === 409)
+      await client.invalidateQueries({ queryKey: catalogue });
+  }
+
   const save = useMutation({
     mutationFn: (body: SaveHandbookPageDraft) => handbookApi.save(organizationSlug, pageSlug, body),
     onSuccess: accept,
@@ -63,6 +82,20 @@ export function useHandbookDraft(organizationSlug: string, pageSlug: string) {
     meta: inlineErrors,
   });
   const reload = useMutation({ mutationFn: load, onSuccess: accept, meta: inlineErrors });
+  const requestReview = useMutation({
+    mutationFn: (body: RequestHandbookDraftReview) =>
+      handbookApi.requestReview(organizationSlug, pageSlug, body),
+    onSuccess: accept,
+    onError: refreshStaleReview,
+    meta: inlineErrors,
+  });
+  const returnReview = useMutation({
+    mutationFn: (body: ReturnHandbookDraftReview) =>
+      handbookApi.returnReview(organizationSlug, pageSlug, body),
+    onSuccess: accept,
+    onError: refreshStaleReview,
+    meta: inlineErrors,
+  });
 
-  return { draft, save, publish, reload };
+  return { draft, save, publish, reload, requestReview, returnReview };
 }

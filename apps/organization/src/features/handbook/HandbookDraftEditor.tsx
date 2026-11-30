@@ -11,6 +11,7 @@ import { FormTextField } from '@umbrine/ui/components/form-text-field';
 import { SaveStatus } from '@umbrine/ui/components/save-status';
 import { useUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
 import { HandbookDraftAssistant } from './HandbookDraftAssistant';
+import { HandbookReviewControls } from './HandbookReviewControls';
 import { MarkdownFileInput, maxMarkdownLength } from './MarkdownFileInput';
 import type { HandbookPageDraft } from './api';
 import { publicationState } from './presentation';
@@ -35,7 +36,7 @@ export function HandbookDraftEditor({
   page,
   canManageDrafts,
   canPublish,
-  editor: { save, publish, reload },
+  editor: { save, publish, reload, requestReview, returnReview },
 }: {
   organizationSlug: string;
   page: HandbookPageDraft;
@@ -47,7 +48,12 @@ export function HandbookDraftEditor({
   const publicationHintId = useId();
   const [importing, setImporting] = useState(false);
   const [assistantOpen, setAssistantOpen] = useState(false);
-  const pending = save.isPending || publish.isPending || reload.isPending;
+  const pending =
+    save.isPending ||
+    publish.isPending ||
+    reload.isPending ||
+    requestReview.isPending ||
+    returnReview.isPending;
   const blocked = pending || importing;
   const conflict = isConflict(save.error) || isConflict(publish.error);
   const form = useForm({
@@ -228,6 +234,8 @@ export function HandbookDraftEditor({
                       form.reset(formValues(result));
                       save.reset();
                       publish.reset();
+                      requestReview.reset();
+                      returnReview.reset();
                     },
                   })
                 }
@@ -244,6 +252,15 @@ export function HandbookDraftEditor({
             )}
           </div>
         </form>
+        <HandbookReviewControls
+          organizationSlug={organizationSlug}
+          page={page}
+          canManageDrafts={canManageDrafts}
+          canPublish={canPublish}
+          disabled={blocked || dirty || conflict}
+          requestReview={requestReview}
+          returnReview={returnReview}
+        />
         {canManageDrafts && (
           <HandbookDraftAssistant
             organizationSlug={organizationSlug}

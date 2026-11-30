@@ -133,7 +133,20 @@ with the ordinary Handbook controls. A publisher reviews the saved page and uses
 to make that revision visible in Employee Portal. The editor lists any missing title, section or
 Markdown content needed for publication so a publisher can direct the draft author to the field.
 
-Use drafts and explicit publication. Someone with publication permission can publish directly, without a separate approval workflow initially. Saving or autosaving a draft does not change the published Handbook. The [shared draft rules](../platform/02-shared-conventions.md#drafts-and-validation) govern incomplete content and transition-time validation.
+Use drafts and explicit publication. Someone with publication permission can publish directly. Saving or autosaving a draft does not change the published Handbook. The [shared draft rules](../platform/02-shared-conventions.md#drafts-and-validation) govern incomplete content and transition-time validation.
+
+### Optional Handbook draft review
+
+A draft manager can request review of a saved, unpublished revision from one other active
+member with **Publish Handbook pages**. That publisher finds the request under **Awaiting my
+review** and can return it with a reason. A draft manager can change the reviewer, including
+when the assigned publisher becomes unavailable.
+
+A changed draft supersedes any open review. To review the changed revision, the draft manager
+explicitly requests review again. A returned reason stays visible while corrections are made.
+Any authorized publisher can publish directly. Publishing the saved revision closes an open
+request and records the actual publisher, saved revision and published version in Handbook history.
+The Handbook module saves page state, review state and attributable history in one transaction.
 
 Accepted creation, draft saves and publications retain the complete previous and resulting page
 states with their attributable history, including draft and published Markdown, page metadata and

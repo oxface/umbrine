@@ -9,9 +9,11 @@ using Umbrine.Handbook.Persistence;
 
 namespace Umbrine.Handbook.Pages;
 
-internal sealed class HandbookAuthoring(
+internal sealed partial class HandbookAuthoring(
     HandbookDbContext db,
     IBusinessPermissions permissions,
+    IBusinessResponsibilityReadiness readiness,
+    IOrganizationMemberDirectory members,
     IActorContextAccessor actors,
     TimeProvider clock
 ) : IHandbookAuthoring
@@ -31,7 +33,11 @@ internal sealed class HandbookAuthoring(
                 page.Draft.Section,
                 page.Draft.Position,
                 page.Version,
-                page.PublishedVersion
+                page.PublishedVersion,
+                page.Review == null ? null : page.Review.State,
+                page.Review != null && page.Review.State == HandbookDraftReviewState.AwaitingReview
+                    ? page.Review.ReviewerUserId
+                    : null
             ))
             .ToArrayAsync(cancellationToken);
 
@@ -93,7 +99,7 @@ internal sealed class HandbookAuthoring(
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var page = await GetTrackedPageAsync(slug, cancellationToken);
         var before = CaptureSnapshot(page);
-        if (page.SaveDraft(content, request.ExpectedVersion))
+        if (page.SaveDraft(content, request.ExpectedVersion, CurrentUserId, clock.GetUtcNow()))
         {
             await SaveAsync(page, before, "handbook.page-draft-saved", cancellationToken);
             await transaction.CommitAsync(cancellationToken);
@@ -112,7 +118,10 @@ internal sealed class HandbookAuthoring(
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var page = await GetTrackedPageAsync(slug, cancellationToken);
         var before = CaptureSnapshot(page);
-        if (page.Publish(expectedVersion, clock.GetUtcNow()))
+        var publisherName = page.Review is { State: HandbookDraftReviewState.AwaitingReview }
+            ? (await ReadCurrentMemberAsync(cancellationToken)).DisplayName
+            : null;
+        if (page.Publish(expectedVersion, CurrentUserId, publisherName, clock.GetUtcNow()))
         {
             await SaveAsync(page, before, "handbook.page-published", cancellationToken);
             await transaction.CommitAsync(cancellationToken);
@@ -120,6 +129,15 @@ internal sealed class HandbookAuthoring(
 
         return ToDraft(page);
     }
+
+    private Guid CurrentUserId => Guid.Parse(actors.Current.RequireIdentifiedActor().Id!.Value);
+
+    private async Task<OrganizationMember> ReadCurrentMemberAsync(
+        CancellationToken cancellationToken
+    ) =>
+        await members.FindAsync(CurrentUserId, cancellationToken) is { IsActive: true } member
+            ? member
+            : throw new AccessDeniedException();
 
     private async Task<(bool CanManageDrafts, bool CanPublish)> GetAuthoringCapabilitiesAsync(
         CancellationToken cancellationToken
@@ -155,8 +173,28 @@ internal sealed class HandbookAuthoring(
             page.Draft.Position,
             page.Draft.Markdown,
             page.Version,
-            page.PublishedVersion
+            page.PublishedVersion,
+            ToDraftReview(page.Review)
         );
+
+    private static HandbookDraftReview? ToDraftReview(HandbookPageReview? review) =>
+        review is null
+            ? null
+            : new(
+                review.Id,
+                review.DraftVersion,
+                review.RequestedByUserId,
+                review.RequestedByName,
+                review.ReviewerUserId,
+                review.ReviewerName,
+                review.RequestedAt,
+                review.State,
+                review.ResolvedAt,
+                review.ResolvedByUserId,
+                review.ResolvedByName,
+                review.Reason,
+                review.PublishedVersion
+            );
 
     private static JsonElement CaptureSnapshot(HandbookPage page) =>
         JsonSerializer.SerializeToElement(
@@ -170,6 +208,7 @@ internal sealed class HandbookAuthoring(
                 page.PublishedAt,
                 page.Draft,
                 page.Published,
+                page.Review,
             }
         );
 

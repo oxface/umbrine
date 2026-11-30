@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Umbrine.Handbook.Contracts;
 
 public static class HandbookPermissions
@@ -23,7 +25,9 @@ public sealed record HandbookDraftSummary(
     string Section,
     int Position,
     long Version,
-    long? PublishedVersion
+    long? PublishedVersion,
+    HandbookDraftReviewState? ReviewState = null,
+    Guid? PendingReviewerUserId = null
 );
 
 public sealed record HandbookAuthoringCatalogue(
@@ -39,7 +43,8 @@ public sealed record HandbookPageDraft(
     int Position,
     string Markdown,
     long Version,
-    long? PublishedVersion
+    long? PublishedVersion,
+    HandbookDraftReview? Review = null
 );
 
 public sealed record CreateHandbookPage(
@@ -59,6 +64,46 @@ public sealed record SaveHandbookPageDraft(
 );
 
 public sealed record PublishHandbookPage(long ExpectedVersion);
+
+[JsonConverter(typeof(JsonStringEnumConverter<HandbookDraftReviewState>))]
+public enum HandbookDraftReviewState
+{
+    AwaitingReview = 1,
+    Returned = 2,
+    Superseded = 3,
+    Published = 4,
+}
+
+public sealed record HandbookReviewPublisher(
+    Guid UserId,
+    string DisplayName,
+    IReadOnlyList<string> RoleNames
+);
+
+public sealed record HandbookDraftReview(
+    Guid Id,
+    long DraftVersion,
+    Guid RequestedByUserId,
+    string RequestedByName,
+    Guid ReviewerUserId,
+    string ReviewerName,
+    DateTimeOffset RequestedAt,
+    HandbookDraftReviewState State,
+    DateTimeOffset? ResolvedAt = null,
+    Guid? ResolvedByUserId = null,
+    string? ResolvedByName = null,
+    string? Reason = null,
+    long? PublishedVersion = null
+);
+
+public sealed record RequestHandbookDraftReview(
+    Guid ReviewerUserId,
+    long ExpectedVersion,
+    Guid? ExpectedReviewId = null,
+    HandbookDraftReviewState? ExpectedReviewState = null
+);
+
+public sealed record ReturnHandbookDraftReview(Guid ReviewId, long ExpectedVersion, string Reason);
 
 /// <summary>Supplies current published pages to active members of the selected organization.</summary>
 public interface IHandbookReader
@@ -95,7 +140,29 @@ public interface IHandbookAuthoring
         CancellationToken cancellationToken
     );
 
+    /// <summary>Lists other active members with effective publication authority. Requires draft management.</summary>
+    Task<IReadOnlyList<HandbookReviewPublisher>> ListReviewPublishersAsync(
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Requests review of the current saved revision for an eligible publisher. Requires draft management.</summary>
+    /// <remarks>Supply the current review identity and state to acknowledge replacement. Stale revisions or requests are rejected.</remarks>
+    Task<HandbookPageDraft> RequestReviewAsync(
+        string slug,
+        RequestHandbookDraftReview request,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Returns the specified current request with a reason. Requires the named publisher and current publication authority.</summary>
+    /// <remarks>Stale revisions and replaced or closed requests are rejected.</remarks>
+    Task<HandbookPageDraft> ReturnReviewAsync(
+        string slug,
+        ReturnHandbookDraftReview request,
+        CancellationToken cancellationToken
+    );
+
     /// <summary>Publishes the complete draft at its expected version. Requires publication authority.</summary>
+    /// <remarks>Any authorized publisher may publish. Publication also closes an open review for that revision.</remarks>
     Task<HandbookPageDraft> PublishAsync(
         string slug,
         long expectedVersion,

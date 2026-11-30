@@ -26,9 +26,20 @@ Holiday names carry over. Choose observed days again for the new year and save t
    draft and finish it later. Publication requires a title, a section and Markdown content in
    the saved draft. The editor lists any of those fields that are missing.
 4. With **Publish Handbook pages**, review the saved version and choose **Publish page**.
-   If a field is missing and you only have publication permission, tell the draft author
-   which field needs attention. Reopen the page after they save the correction. The previously
-   published version stays visible until you publish again.
+   The previously published version stays visible until you publish again.
+
+## Request review of a saved draft {#review}
+
+With **Manage Handbook drafts**, save the draft and choose **Request review**. Select a publisher
+and send the request. Use **Change reviewer** if someone else should review it.
+
+With **Publish Handbook pages**, choose **Awaiting my review** in **Handbook authoring**. Open
+the page, then publish it or choose **Return for changes** and enter a reason. The reason appears
+on the page for the draft manager. After editing and saving a correction, request review again for
+the new revision.
+
+Any authorized publisher can use **Publish page** even while a review is open. Publication
+closes the request and shows who published the saved revision.
 
 ## Draft from policy notes {#ai-drafting}
 
