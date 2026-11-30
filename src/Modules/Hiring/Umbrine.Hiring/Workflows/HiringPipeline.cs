@@ -26,6 +26,7 @@ internal sealed class HiringPipeline(
     IConfirmedHireEmployment employment,
     CandidateAudit audit,
     WorkflowCorrections corrections,
+    InterviewSessionAccess interviewAccess,
     TimeProvider clock
 ) : IHiringPipeline
 {
@@ -382,6 +383,18 @@ internal sealed class HiringPipeline(
             .AsSplitQuery()
             .Where(x => sessionIds.Contains(x.Id))
             .ToArrayAsync(cancellationToken);
+        var openableInterviews =
+            sessionIds.Length == 0
+                ? []
+                : await InterviewSessionQueries
+                    .Visible(
+                        db,
+                        actor,
+                        await interviewAccess.SharedPersonIdsAsync(cancellationToken)
+                    )
+                    .Where(session => sessionIds.Contains(session.Id))
+                    .Select(session => session.Slug)
+                    .ToArrayAsync(cancellationToken);
         var publications = await (
             from report in db.InterviewReports.AsNoTracking().IgnoreAutoIncludes()
             join published in db.InterviewReportCompletions.AsNoTracking().IgnoreAutoIncludes()
@@ -640,6 +653,7 @@ internal sealed class HiringPipeline(
         )
         {
             ApproversMissingAccess = missingApprovers,
+            OpenableInterviewSlugs = openableInterviews,
             EmploymentRecorded =
                 isCoordinator
                 && row.State == HiringPipelineState.Hired

@@ -123,6 +123,7 @@ public sealed record HiringPipelineDetail(
 )
 {
     public IReadOnlyList<Guid> ApproversMissingAccess { get; init; } = [];
+    public IReadOnlyList<string> OpenableInterviewSlugs { get; init; } = [];
     public bool EmploymentRecorded { get; init; }
 }
 

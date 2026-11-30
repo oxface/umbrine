@@ -8,6 +8,7 @@ import {
   type Locator,
   type Page,
 } from '../fixtures';
+import { expectScreen, openPopup } from '../readiness';
 
 type Schema = components['schemas'];
 
@@ -510,6 +511,45 @@ export async function recordHiringToEmployment({
         await approverPage.goto(candidateUrl);
       }
       await expect(approverPage.getByText(summary)).toBeVisible();
+      if (verifyScopedRecovery) {
+        const interviewLink = approverPage.getByRole('link', {
+          name: 'Open interview',
+          exact: true,
+        });
+        if (label === 'Technical and PM') {
+          await expect(interviewLink).toHaveAttribute('href', root + '/interviews/' + sessionSlug);
+        } else {
+          await expect(
+            approverPage.getByText('The interview workspace is shared separately.', {
+              exact: false,
+            }),
+          ).toBeVisible();
+          await expect(interviewLink).toHaveCount(0);
+        }
+        if (label === 'Recruiter screening') {
+          const appEntry = await approver.newPage();
+          const notifications = employeeOrigin + root + '/notifications';
+          await appEntry.goto(notifications);
+          const apps = appEntry.getByRole('button', {
+            name: 'Apps',
+            exact: true,
+            includeHidden: true,
+          });
+          await expectScreen(
+            appEntry,
+            notifications,
+            appEntry.getByRole('heading', { name: 'Notifications', exact: true }),
+          );
+          await openPopup(apps, appEntry.getByRole('menu'));
+          await appEntry.getByRole('menuitem', { name: 'Hiring', exact: true }).click();
+          await expectScreen(
+            appEntry,
+            hiringOrigin + root + '/candidates',
+            appEntry.getByRole('heading', { name: 'Candidates', exact: true }),
+          );
+          await appEntry.close();
+        }
+      }
       await action(approverPage, 'Approve progression');
       await closeView(approverPage);
       await recruiterPage.goto(candidateUrl);

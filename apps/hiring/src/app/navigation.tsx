@@ -88,7 +88,7 @@ export function hiringOrganizationDestination(pathname: string, currentSlug?: st
   return (
     navigationDefinitions.find(
       (definition) => currentSlug && matchesNavigation(definition, currentSlug, pathname),
-    )?.to ?? navigationDefinitions[0].to
+    )?.to ?? '/organizations/$organizationSlug'
   );
 }
 
