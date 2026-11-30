@@ -84,3 +84,6 @@ Local verification and library/package checks do not establish production readin
 actual Azure identity, callbacks, secrets/key storage, ingress, migrations and worker lifecycle
 before deployment. [Aspire ACA deployment](https://aspire.dev/deployment/azure/aca-deployment-aspire-cli/)
 is the reference for the selected delivery path.
+
+Use the [release rehearsal](03-release-rehearsal.md) to record the deployed revision, isolated and
+production-like evidence, and release decision.

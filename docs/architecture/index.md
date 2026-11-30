@@ -14,6 +14,7 @@ own their specific behavior and technical specializations.
 | [03-inference-and-data.md](03-inference-and-data.md) | Inference spending, pseudonymization, revisions, deletion and audit |
 | [03-ui-and-calendar.md](03-ui-and-calendar.md) | Shared UI/localization contracts, dates and draft/concurrency representation |
 | [03-operations.md](03-operations.md) | Hosting, deployment, local development, email and deferred offline archival |
+| [03-release-rehearsal.md](03-release-rehearsal.md) | Verify release artifacts, deployment, recovery and controlled live assistance |
 
 ## Implementation and ownership
 
