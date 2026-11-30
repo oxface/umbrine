@@ -1,6 +1,6 @@
 <Project>
   <PropertyGroup>
-    <Version>0.1.0-dev</Version>
+    <Version>0.1.0</Version>
     <VersionPrefix>$(Version.Split('-')[0])</VersionPrefix>
     <!-- Native checkpoints retain assembly-qualified type identities independently of product releases. -->
     <AssemblyVersion>1.0.0.0</AssemblyVersion>
