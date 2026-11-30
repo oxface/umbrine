@@ -27,17 +27,11 @@ internal sealed partial class People : IPersonEmployment
     {
         await EnsureCanViewPeopleAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var person = await GetRequiredPersonAsync(personSlug, cancellationToken);
+        var person = await LockEmploymentPersonAsync(personSlug, cancellationToken);
         if (!await MayManageOffboardingAsync(person, cancellationToken))
             throw new AccessDeniedException();
 
-        var period =
-            await db.Set<EmploymentPeriodRow>()
-                .SingleOrDefaultAsync(
-                    item => item.Id == periodId && item.PersonId == person.Id,
-                    cancellationToken
-                )
-            ?? throw new PersonNotFoundException();
+        var period = await GetEmploymentPeriodAsync(person, periodId, cancellationToken);
         var change = period.RecordEnd(request);
         StageHistoryEntry(person, "employment.end-recorded", change);
         await SaveChangesAsync(cancellationToken);
@@ -86,6 +80,21 @@ internal sealed partial class People : IPersonEmployment
             canRecordExisting = periods.All(period => period.EndOn < today);
         }
 
-        return new(periods, canRecordEnd, canRecordExisting);
+        if (periods.All(period => period.ExistingSource is null))
+            return new(periods, canRecordEnd, canRecordExisting, false, []);
+
+        var correctionAuthority = await GetCorrectionAuthorityAsync(person, cancellationToken);
+        var pendingCorrections = await GetPendingCorrectionsAsync(
+            person,
+            correctionAuthority,
+            cancellationToken
+        );
+        return new(
+            periods,
+            canRecordEnd,
+            canRecordExisting,
+            correctionAuthority.CanPropose,
+            pendingCorrections
+        );
     }
 }

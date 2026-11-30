@@ -22,6 +22,7 @@ public sealed class PersonnelDbContext(
     internal DbSet<TechnologyExperienceEntry> TechnologyExperience =>
         Set<TechnologyExperienceEntry>();
     internal DbSet<PersonRow> People => Set<PersonRow>();
+    internal DbSet<EmploymentCorrectionRow> EmploymentCorrections => Set<EmploymentCorrectionRow>();
     internal DbSet<AbsenceRecord> Absences => Set<AbsenceRecord>();
     internal DbSet<WorkflowNotificationReceipt> WorkflowNotificationReceipts =>
         Set<WorkflowNotificationReceipt>();
@@ -139,6 +140,14 @@ public sealed class PersonnelDbContext(
                 () => RequiredOrganization,
                 "OrganizationScope"
             );
+        modelBuilder.ApplyConfiguration(new EmploymentCorrectionConfiguration());
+        modelBuilder
+            .Entity<EmploymentCorrectionRow>()
+            .HasTenantOwnership(
+                row => row.OrganizationId,
+                () => RequiredOrganization,
+                "OrganizationScope"
+            );
         modelBuilder.ApplyConfiguration(new EmploymentPeriodConfiguration());
         modelBuilder
             .Entity<EmploymentPeriodRow>()
@@ -181,6 +190,13 @@ public sealed class PersonnelDbContext(
         history.Property(x => x.Details).HasColumnType("jsonb");
         history.HasQueryFilter(x => x.TenantKey == RequiredOrganizationKey);
     }
+
+    /// <summary>Serializes date-sensitive Personnel writes and authorization against the same person.</summary>
+    internal Task<int> LockPersonAsync(Guid personId, CancellationToken cancellationToken) =>
+        Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT 1 FROM personnel.people WHERE \"OrganizationId\" = {RequiredOrganization} AND \"Id\" = {personId} FOR UPDATE",
+            cancellationToken
+        );
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {

@@ -24,7 +24,7 @@ internal sealed partial class Probations
                 .Select(x => (Guid?)x.Id)
                 .SingleOrDefaultAsync(cancellationToken)
             ?? throw new PersonNotFoundException();
-        await LockPersonAsync(subjectId, cancellationToken);
+        await db.LockPersonAsync(subjectId, cancellationToken);
         var subject = await GetSubjectAsync(subjectId, cancellationToken);
         EnsureAssignedHr(actor, subject, ProbationPermissions.Prepare);
         var employment = db.Set<EmploymentPeriodRow>()

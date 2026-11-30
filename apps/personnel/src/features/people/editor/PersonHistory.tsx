@@ -117,6 +117,55 @@ function event(entry: Entry, t: TFunction<'personnel'>): AuditEventPresentation 
       ),
     };
   }
+  if (
+    detail.kind === 'employment.correction-proposed.v1' ||
+    detail.kind === 'employment.correction-applied.v1'
+  ) {
+    const proposed = 'proposed' in detail ? detail : null;
+    const after = 'applied' in detail ? detail.applied : detail.proposed;
+    const describe = ({ startOn, source }: typeof after) =>
+      source
+        ? t(($) => $['employment.correction.facts'], {
+            start: startOn,
+            source: t(($) => $[`employment.source.${source}`]),
+          })
+        : startOn;
+    return {
+      title: proposed
+        ? t(($) => $['employment.correction.historyProposed'])
+        : t(($) => $['employment.correction.historyApplied']),
+      details: (
+        <dl className="m-0 grid gap-2">
+          <div>
+            <dt>{t(($) => $['employment.correction.before'])}</dt>
+            <dd className="m-0">{describe(detail.before)}</dd>
+          </div>
+          <div>
+            <dt>
+              {proposed
+                ? t(($) => $['employment.correction.proposed'])
+                : t(($) => $['employment.correction.applied'])}
+            </dt>
+            <dd className="m-0">{describe(after)}</dd>
+          </div>
+          {proposed?.evidenceReference && (
+            <div>
+              <dt>{t(($) => $['employment.correction.evidence'])}</dt>
+              <dd className="m-0 break-words">{proposed.evidenceReference}</dd>
+            </div>
+          )}
+          {proposed?.reason && (
+            <div>
+              <dt>{t(($) => $['employment.correction.reason'])}</dt>
+              <dd className="m-0 whitespace-pre-wrap break-words">{proposed.reason}</dd>
+            </div>
+          )}
+        </dl>
+      ),
+    };
+  }
+  if (detail.kind === 'employment.correction-withdrawn.v1')
+    return { title: t(($) => $['employment.correction.historyWithdrawn']) };
   if (detail.kind === 'employment.date-changed.v1')
     return {
       title: t(

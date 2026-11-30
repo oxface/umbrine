@@ -27,6 +27,9 @@ public static class PersonnelRegistration
         services.AddSingleton(new BusinessPermissionDefinition(PersonnelPermissions.LinkAccounts));
         services.AddSingleton(new BusinessPermissionDefinition(PersonnelPermissions.AssignHr));
         services.AddSingleton(
+            new BusinessPermissionDefinition(EmploymentCorrectionPermissions.Approve)
+        );
+        services.AddSingleton(
             new BusinessPermissionDefinition(PersonnelPermissions.ManageAffiliations)
         );
         services.AddSingleton(

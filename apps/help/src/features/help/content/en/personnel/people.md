@@ -105,11 +105,26 @@ Different profiles can be assigned concurrently. **End assignment** retains its 
 
 Select **Onboarding** on the applied Personnel profile to [prepare and track the onboarding checklist](/personnel/onboarding).
 
-## Record an employment end {#employment}
+## Employment records {#employment}
 
 Open **Employment** on the person's Personnel profile to see recorded periods. Assigned HR with **Manage assigned offboarding** can choose **Record employment end**, enter the person's last day of employment and choose a departure reason. A private HR note is optional. **History** records who made the change and shows the reason and note to assigned HR with the offboarding permission. Organization access is managed separately.
 
 Open [the offboarding checklist](/personnel/offboarding) from an ended employment period.
+
+### Correct verified employment
+
+If the verified first day or source is wrong, assigned HR with **Manage people** can choose
+**Propose employment correction**. Enter the corrected details, a reference to the agreement or
+Personnel record you checked, and the reason for the change. A separate member with people
+access and **Approve employment corrections** opens **Review employment correction** and chooses
+**Confirm and apply correction** after checking the evidence.
+
+An existing departure, checklist or probation record freezes the employment start for this
+workflow. Ask the case owner to review the discrepancy before acting on it. Assigned HR can
+still propose a change to the verification source. When the period changes during review,
+withdraw the stale proposal and reopen Employment before submitting again. **History** retains
+the initial record, proposal and decision with attribution. Evidence and reasons are visible to
+assigned HR with **Manage people** and to permitted approvers.
 
 ## Record a unit or work location {#affiliations}
 

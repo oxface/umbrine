@@ -89,6 +89,8 @@ internal sealed partial class People : IPersonnelEmploymentImport
                 period.StartOn,
                 period.EndOn,
                 period.ExistingSource,
+                period.OriginalVerifiedStartOn,
+                period.OriginalVerifiedSource,
             })
             .ToArrayAsync(cancellationToken);
         var recorded = periods.ToLookup(period => period.PersonId);
@@ -105,9 +107,14 @@ internal sealed partial class People : IPersonnelEmploymentImport
 
                 var (startOn, source) = ReadVerifiedEmploymentFields(row.Fields[1], row.Fields[2]);
                 var timeline = recorded[person.Id];
-                var match = timeline.FirstOrDefault(period =>
-                    period.StartOn == startOn && period.ExistingSource == source
-                );
+                var match =
+                    timeline.FirstOrDefault(period =>
+                        period.StartOn == startOn && period.ExistingSource == source
+                    )
+                    ?? timeline.FirstOrDefault(period =>
+                        period.OriginalVerifiedStartOn == startOn
+                        && period.OriginalVerifiedSource == source
+                    );
                 if (match is null)
                 {
                     if (startOn > today)
@@ -126,7 +133,7 @@ internal sealed partial class People : IPersonnelEmploymentImport
                         row.SourceKey,
                         person.RecordedProfile!.DisplayName,
                         FormattableString.Invariant(
-                            $"{startOn:yyyy-MM-dd} – {match?.EndOn?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "…"}"
+                            $"{(match?.StartOn ?? startOn):yyyy-MM-dd} – {match?.EndOn?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "…"}"
                         ),
                         match is null ? BaselineImportAction.Create : BaselineImportAction.Unchanged
                     )

@@ -141,6 +141,9 @@ internal sealed partial class People(
         var canViewDepartureDetails =
             rows.Any(x => x.Action == "employment.end-recorded")
             && await MayManageOffboardingAsync(person, cancellationToken);
+        var canViewCorrectionEvidence =
+            rows.Any(x => x.Action == "employment.correction-proposed")
+            && (await GetCorrectionAuthorityAsync(person, cancellationToken)).CanReview;
         return rows.Select(x => new PersonHistoryEntry(
                 x.Id,
                 x.OccurredAt,
@@ -166,6 +169,17 @@ internal sealed partial class People(
                         x.Details.Deserialize<EmploymentRecordedV1>()!,
                     ("employment.existing-recorded", 1) =>
                         x.Details.Deserialize<ExistingEmploymentRecordedV1>()!,
+                    ("employment.correction-proposed", 1) => canViewCorrectionEvidence
+                        ? x.Details.Deserialize<EmploymentCorrectionProposedV1>()!
+                        : x.Details.Deserialize<EmploymentCorrectionProposedV1>()! with
+                        {
+                            EvidenceReference = null,
+                            Reason = null,
+                        },
+                    ("employment.correction-applied", 1) =>
+                        x.Details.Deserialize<EmploymentCorrectionAppliedV1>()!,
+                    ("employment.correction-withdrawn", 1) =>
+                        x.Details.Deserialize<EmploymentCorrectionWithdrawnV1>()!,
                     ("employment.date-changed", 1) =>
                         x.Details.Deserialize<EmploymentDateChangedV1>()!,
                     ("employment.end-recorded", 1) => canViewDepartureDetails

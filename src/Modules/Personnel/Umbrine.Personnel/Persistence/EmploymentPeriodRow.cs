@@ -35,11 +35,21 @@ internal sealed class EmploymentPeriodRow
     public Guid Id { get; init; }
     public Guid PersonId { get; init; }
     public Guid? SourceId { get; private init; }
-    public ExistingEmploymentSource? ExistingSource { get; private init; }
+    public ExistingEmploymentSource? ExistingSource { get; private set; }
+    public DateOnly? OriginalVerifiedStartOn { get; private set; }
+    public ExistingEmploymentSource? OriginalVerifiedSource { get; private set; }
     public DateOnly StartOn { get; private set; }
     public DateOnly? ConfirmedStartOn { get; private set; }
     public DateOnly? EndOn { get; private set; }
     public DepartureReason? DepartureReason { get; private set; }
+
+    internal void CorrectVerifiedFacts(VerifiedEmploymentFacts facts)
+    {
+        OriginalVerifiedStartOn ??= StartOn;
+        OriginalVerifiedSource ??= ExistingSource;
+        StartOn = facts.StartOn;
+        ExistingSource = facts.Source;
+    }
 
     internal void RescheduleJoining(DateOnly date)
     {

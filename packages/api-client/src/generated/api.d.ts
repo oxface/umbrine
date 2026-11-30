@@ -708,6 +708,54 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/organizations/{organizationSlug}/personnel/people/{personSlug}/employment/{periodId}/corrections': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['ProposeEmploymentCorrection'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/personnel/people/{personSlug}/employment/{periodId}/corrections/{correctionId}/confirm': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['ConfirmEmploymentCorrection'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/personnel/people/{personSlug}/employment/{periodId}/corrections/{correctionId}/withdraw': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['WithdrawEmploymentCorrection'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/organizations/{organizationSlug}/personnel/people/{personSlug}/employment/{periodId}/end': {
     parameters: {
       query?: never;
@@ -10294,6 +10342,21 @@ export interface components {
       notice: components['schemas']['WorkflowNotice'];
       isRead: boolean;
     };
+    EmploymentCorrectionReview: {
+      /** Format: uuid */
+      correctionId: string;
+      /** Format: uuid */
+      periodId: string;
+      before: components['schemas']['VerifiedEmploymentFacts'];
+      proposed: components['schemas']['VerifiedEmploymentFacts'];
+      evidenceReference: string;
+      reason: string;
+      /** Format: uuid */
+      proposedBy: string;
+      proposedByName: null | string;
+      canConfirm: boolean;
+      canWithdraw: boolean;
+    };
     EndPersonAffiliation: {
       /** Format: date */
       endsOn: string;
@@ -13299,6 +13362,8 @@ export interface components {
       periods: components['schemas']['PersonEmploymentPeriod'][];
       canRecordEnd: boolean;
       canRecordExisting: boolean;
+      canProposeCorrection: boolean;
+      pendingCorrections: components['schemas']['EmploymentCorrectionReview'][];
     };
     PersonHistoricalSkillBaseline: {
       sourceName: string;
@@ -13320,11 +13385,44 @@ export interface components {
       | components['schemas']['PersonHistoryDetailsPersonJobProfileAssignmentChangedV1']
       | components['schemas']['PersonHistoryDetailsEmploymentRecordedV1']
       | components['schemas']['PersonHistoryDetailsExistingEmploymentRecordedV1']
+      | components['schemas']['PersonHistoryDetailsEmploymentCorrectionProposedV1']
+      | components['schemas']['PersonHistoryDetailsEmploymentCorrectionAppliedV1']
+      | components['schemas']['PersonHistoryDetailsEmploymentCorrectionWithdrawnV1']
       | components['schemas']['PersonHistoryDetailsEmploymentEndRecordedV1']
       | components['schemas']['PersonHistoryDetailsEmploymentDateChangedV1']
       | components['schemas']['PersonHistoryDetailsPersonReportingLineChangedV1']
       | components['schemas']['PersonHistoryDetailsPersonAffiliationChangedV1']
       | components['schemas']['PersonHistoryDetailsUnknownPersonHistory'];
+    PersonHistoryDetailsEmploymentCorrectionAppliedV1: {
+      /** @enum {string} */
+      kind?: 'employment.correction-applied.v1';
+      /** Format: uuid */
+      periodId: string;
+      /** Format: uuid */
+      correctionId: string;
+      before: components['schemas']['VerifiedEmploymentFacts'];
+      applied: components['schemas']['VerifiedEmploymentFacts'];
+    };
+    PersonHistoryDetailsEmploymentCorrectionProposedV1: {
+      /** @enum {string} */
+      kind?: 'employment.correction-proposed.v1';
+      /** Format: uuid */
+      periodId: string;
+      /** Format: uuid */
+      correctionId: string;
+      before: components['schemas']['VerifiedEmploymentFacts'];
+      proposed: components['schemas']['VerifiedEmploymentFacts'];
+      evidenceReference: null | string;
+      reason: null | string;
+    };
+    PersonHistoryDetailsEmploymentCorrectionWithdrawnV1: {
+      /** @enum {string} */
+      kind?: 'employment.correction-withdrawn.v1';
+      /** Format: uuid */
+      periodId: string;
+      /** Format: uuid */
+      correctionId: string;
+    };
     PersonHistoryDetailsEmploymentDateChangedV1: {
       /** @enum {string} */
       kind?: 'employment.date-changed.v1';
@@ -13993,6 +14091,16 @@ export interface components {
       personId: null | string;
       /** Format: uuid */
       substitutePersonId?: null | string;
+    };
+    ProposeEmploymentCorrection: {
+      /** Format: uuid */
+      correctionId: string;
+      expected: components['schemas']['VerifiedEmploymentFacts'];
+      /** Format: date */
+      expectedEndOn: null | string;
+      proposed: components['schemas']['VerifiedEmploymentFacts'];
+      evidenceReference: string;
+      reason: string;
     };
     PublishedCriterionRevision: {
       /** Format: int32 */
@@ -15804,6 +15912,11 @@ export interface components {
       /** Format: int64 */
       expectedVersion: number | string;
       sharedContext: string;
+    };
+    VerifiedEmploymentFacts: {
+      /** Format: date */
+      startOn: string;
+      source: components['schemas']['ExistingEmploymentSource'];
     };
     WeeklyReportingDeadline: {
       day: components['schemas']['DayOfWeek'];
@@ -19572,6 +19685,246 @@ export interface operations {
       };
       /** @description Unprocessable Entity */
       422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ProposeEmploymentCorrection: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        personSlug: string;
+        periodId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ProposeEmploymentCorrection'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PersonEmploymentWorkspace'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ConfirmEmploymentCorrection: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        personSlug: string;
+        periodId: string;
+        correctionId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PersonEmploymentWorkspace'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  WithdrawEmploymentCorrection: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        personSlug: string;
+        periodId: string;
+        correctionId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PersonEmploymentWorkspace'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
         headers: {
           [name: string]: unknown;
         };

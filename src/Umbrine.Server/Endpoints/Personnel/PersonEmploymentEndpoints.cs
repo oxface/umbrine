@@ -7,6 +7,7 @@ internal static class PersonEmploymentEndpoints
     internal static void Map(RouteGroupBuilder people, RouteGroupBuilder writes)
     {
         const string path = "/{personSlug}/employment";
+        const string corrections = path + "/{periodId:guid}/corrections";
         people
             .MapGet(
                 path,
@@ -35,6 +36,70 @@ internal static class PersonEmploymentEndpoints
             .ProducesProblem(403)
             .ProducesProblem(409)
             .ProducesProblem(422);
+        writes
+            .MapPost(
+                corrections,
+                (
+                    string organizationSlug,
+                    string personSlug,
+                    Guid periodId,
+                    ProposeEmploymentCorrection request,
+                    IPersonEmployment service,
+                    CancellationToken cancellationToken
+                ) =>
+                    service.ProposeCorrectionAsync(personSlug, periodId, request, cancellationToken)
+            )
+            .WithName("ProposeEmploymentCorrection")
+            .ProducesProblem(400)
+            .ProducesProblem(403)
+            .ProducesProblem(404)
+            .ProducesProblem(409)
+            .ProducesProblem(422);
+        writes
+            .MapPost(
+                corrections + "/{correctionId:guid}/confirm",
+                (
+                    string organizationSlug,
+                    string personSlug,
+                    Guid periodId,
+                    Guid correctionId,
+                    IPersonEmployment service,
+                    CancellationToken cancellationToken
+                ) =>
+                    service.ConfirmCorrectionAsync(
+                        personSlug,
+                        periodId,
+                        correctionId,
+                        cancellationToken
+                    )
+            )
+            .WithName("ConfirmEmploymentCorrection")
+            .ProducesProblem(403)
+            .ProducesProblem(404)
+            .ProducesProblem(409)
+            .ProducesProblem(422);
+        writes
+            .MapPost(
+                corrections + "/{correctionId:guid}/withdraw",
+                (
+                    string organizationSlug,
+                    string personSlug,
+                    Guid periodId,
+                    Guid correctionId,
+                    IPersonEmployment service,
+                    CancellationToken cancellationToken
+                ) =>
+                    service.WithdrawCorrectionAsync(
+                        personSlug,
+                        periodId,
+                        correctionId,
+                        cancellationToken
+                    )
+            )
+            .WithName("WithdrawEmploymentCorrection")
+            .ProducesProblem(403)
+            .ProducesProblem(404)
+            .ProducesProblem(409);
         writes
             .MapPost(
                 path + "/{periodId:guid}/end",

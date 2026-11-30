@@ -8,14 +8,12 @@ import { FieldSelect } from '@umbrine/ui/components/field-select';
 import { RecordPanel } from '@umbrine/ui/components/record-panel';
 import { TextField } from '@umbrine/ui/components/text-field';
 import { useUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
-import { employmentApi, type PersonEmploymentWorkspace } from './api';
-
-type Source = NonNullable<Parameters<typeof employmentApi.recordExisting>[1]['source']>;
-const sources: readonly Source[] = [
-  'EmploymentAgreement',
-  'PreviousHrSystem',
-  'OtherPersonnelRecord',
-];
+import {
+  employmentApi,
+  existingEmploymentSources,
+  type ExistingEmploymentSource,
+  type PersonEmploymentWorkspace,
+} from './api';
 
 export function RecordExistingEmploymentPanel({
   path,
@@ -35,7 +33,7 @@ export function RecordExistingEmploymentPanel({
     meta: { errorDisplay: 'inline' },
   });
   const form = useForm({
-    defaultValues: { startOn: '', source: null as Source | null },
+    defaultValues: { startOn: '', source: null as ExistingEmploymentSource | null },
     onSubmit: async ({ value }) => {
       if (!value.source) return;
       try {
@@ -72,13 +70,16 @@ export function RecordExistingEmploymentPanel({
         />
         <FieldSelect
           label={t(($) => $['employment.existingSource'])}
-          options={sources.map((value) => ({
+          options={existingEmploymentSources.map((value) => ({
             value,
             label: t(($) => $[`employment.source.${value}`]),
           }))}
           value={source ?? ''}
           onChange={(selected) =>
-            form.setFieldValue('source', sources.find((value) => value === selected) ?? null)
+            form.setFieldValue(
+              'source',
+              existingEmploymentSources.find((value) => value === selected) ?? null,
+            )
           }
           disabled={record.isPending}
         />

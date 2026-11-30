@@ -95,6 +95,17 @@ export default {
   'personnel.employment.end-reason-required': 'Select a departure reason.',
   'personnel.employment.end-note-too-long': 'Keep the private HR note within 2,000 characters.',
   'personnel.employment.existing-source-required': 'Select the source used to verify employment.',
+  'personnel.employment.correction-details-required':
+    'Open Employment again and enter the proposed correction.',
+  'personnel.employment.correction-evidence-required':
+    'Enter an evidence reference of up to 500 characters and a reason of up to 1,000 characters.',
+  'personnel.employment.correction-unchanged': 'Change the first day or verification source.',
+  'personnel.employment.correction-verified-only':
+    'This workflow applies to verified existing employment. Review confirmed-hire details in Hiring and Onboarding.',
+  'personnel.employment.correction-departure':
+    'The period has a recorded departure. You can propose a source correction, and HR can review the date with the departure owner.',
+  'personnel.employment.correction-case-exists':
+    'A checklist or probation record uses this employment period. Ask the case owner to review the discrepancy before proceeding. You can still propose a source correction.',
   'personnel.employment.existing-start-required': 'Enter the first day of employment.',
   'personnel.employment.existing-start-in-future':
     'Enter a first day on or before today in the organization’s time zone.',

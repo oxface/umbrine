@@ -94,8 +94,8 @@ internal sealed partial class People
             return false;
         if (
             retained.PersonId != personId
-            || retained.StartOn != request.StartOn
-            || retained.ExistingSource != request.Source
+            || (retained.OriginalVerifiedStartOn ?? retained.StartOn) != request.StartOn
+            || (retained.OriginalVerifiedSource ?? retained.ExistingSource) != request.Source
         )
             throw new PersonnelConflictException();
 
