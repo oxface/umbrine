@@ -519,6 +519,12 @@ export default {
     'Enter a decision note of up to 1,000 characters.',
   'personnel.absence.rejection-description-required': 'Enter a reason for rejecting this leave.',
   'personnel.absence.decision-invalid': 'Choose a valid decision.',
+  'membership.authority-member-inactive':
+    'Choose an active member to change administrative authority.',
+  'membership.last-technical-administrator':
+    'Keep an active technical administrator without a scheduled suspension. Grant technical administration to another member first.',
+  'membership.last-business-grant-administrator':
+    'Keep an active business grant administrator without a scheduled suspension. Grant business permission grant authority to another member first.',
   'membership.readmission-reason-invalid': 'Enter a reason for readmission, up to 500 characters.',
   'invitation.superseded':
     'This invitation predates a later access decision. Open the organization from your account or contact its administrator.',

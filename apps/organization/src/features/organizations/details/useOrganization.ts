@@ -20,7 +20,9 @@ export function useOrganization(organizationSlug: string) {
     meta: { errorDisplay: 'inline' },
     queryKey: ['members', account.user.id, organizationSlug],
     queryFn: () => api.members(organizationSlug),
-    enabled: organization.data?.canAdminister === true,
+    enabled:
+      organization.data?.canAdminister === true ||
+      organization.data?.canManageBusinessGrants === true,
     refetchInterval: (query) =>
       query.state.data?.some((member) => member.isActive && member.suspensionAt) ? 15_000 : false,
   });
@@ -102,6 +104,28 @@ export function useOrganization(organizationSlug: string) {
     onError: refresh,
   });
 
+  const changeTechnicalAdministration = useMutation({
+    meta: { errorDisplay: 'inline' },
+    mutationFn: (member: Membership) =>
+      api.changeTechnicalAdministration(organizationSlug, member.userId, {
+        expectedVersion: member.version,
+        isGranted: !member.canAdminister,
+      }),
+    onSuccess: refresh,
+    onError: refresh,
+  });
+
+  const changeBusinessGrantAuthority = useMutation({
+    meta: { errorDisplay: 'inline' },
+    mutationFn: (member: Membership) =>
+      api.changeBusinessGrantAuthority(organizationSlug, member.userId, {
+        expectedVersion: member.version,
+        isGranted: !member.canManageBusinessGrants,
+      }),
+    onSuccess: refresh,
+    onError: refresh,
+  });
+
   const readmit = useMutation({
     meta: { errorDisplay: 'inline' },
     mutationFn: ({ userId, body }: { userId: string; body: ReadmitMembership }) =>
@@ -120,5 +144,7 @@ export function useOrganization(organizationSlug: string) {
     suspend,
     scheduleSuspension,
     cancelSuspension,
+    changeTechnicalAdministration,
+    changeBusinessGrantAuthority,
   };
 }

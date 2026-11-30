@@ -35,6 +35,12 @@ function event(
       ($) => $['organizationHistory.membership.suspension-cancelled.v1'],
     ),
     'membership.suspended.v1': t(($) => $['organizationHistory.membership.suspended.v1']),
+    'membership.technical-administration-changed.v1': t(
+      ($) => $['organizationHistory.membership.technical-administration-changed.v1'],
+    ),
+    'membership.business-grant-authority-changed.v1': t(
+      ($) => $['organizationHistory.membership.business-grant-authority-changed.v1'],
+    ),
     'membership.readmitted.v1': t(($) => $['organizationHistory.membership.readmitted.v1']),
   };
   const details = entry.details;
@@ -150,6 +156,22 @@ function event(
     case 'invitation.accepted.v1':
     case 'invitation.revoked.v1':
       return { title, details: details.recipientEmail };
+    case 'membership.technical-administration-changed.v1':
+    case 'membership.business-grant-authority-changed.v1':
+      return {
+        title,
+        details: t(
+          ($) =>
+            $[
+              details.isGranted
+                ? 'organizationHistory.authorityGranted'
+                : 'organizationHistory.authorityRemoved'
+            ],
+          {
+            name: memberName(details.memberUserId),
+          },
+        ),
+      };
     case 'membership.readmitted.v1':
       return {
         title,

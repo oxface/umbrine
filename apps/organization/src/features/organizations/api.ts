@@ -8,6 +8,7 @@ export type GrantAdministration = components['schemas']['BusinessGrantAdministra
 export type ScheduleSuspension = components['schemas']['ScheduleMembershipSuspension'];
 export type Membership = components['schemas']['MembershipSummary'];
 export type ReadmitMembership = components['schemas']['ReadmitMembership'];
+export type ChangeMembershipAuthority = components['schemas']['ChangeMembershipAuthority'];
 
 export type WorkingCalendar = components['schemas']['WorkingCalendar'];
 export type SaveWorkingCalendar = components['schemas']['SaveWorkingCalendar'];
@@ -125,6 +126,24 @@ export const api = {
     client.POST('/api/organizations/{organizationSlug}/members/{userId}/suspension/cancel', {
       params: { path: { organizationSlug, userId: member.userId } },
       body: { expectedVersion: member.version },
+    }),
+  changeTechnicalAdministration: (
+    organizationSlug: string,
+    userId: string,
+    body: ChangeMembershipAuthority,
+  ) =>
+    client.PUT('/api/organizations/{organizationSlug}/members/{userId}/technical-administration', {
+      params: { path: { organizationSlug, userId } },
+      body,
+    }),
+  changeBusinessGrantAuthority: (
+    organizationSlug: string,
+    userId: string,
+    body: ChangeMembershipAuthority,
+  ) =>
+    client.PUT('/api/organizations/{organizationSlug}/members/{userId}/business-grant-authority', {
+      params: { path: { organizationSlug, userId } },
+      body,
     }),
   readmitMembership: (organizationSlug: string, userId: string, body: ReadmitMembership) =>
     client.POST('/api/organizations/{organizationSlug}/members/{userId}/readmission', {

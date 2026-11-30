@@ -114,18 +114,18 @@ export function OrganizationView({
       label: reporting(($) => $.title),
       content: <ReportingSettingsPanel organizationSlug={organizationSlug} />,
     });
-  if (data.canAdminister)
+  if (data.canAdminister || data.canManageBusinessGrants)
     items.push({
       value: 'membership',
       label: t(($) => $['organizationView.membership']),
       content: (
-        <div className="grid items-start gap-6 lg:grid-cols-2">
+        <div className={data.canAdminister ? 'grid items-start gap-6 lg:grid-cols-2' : undefined}>
           <OrganizationMembers
             state={state}
             currentUserId={account.user.id}
             organizationSlug={organizationSlug}
           />
-          <InvitationsPanel organizationSlug={organizationSlug} />
+          {data.canAdminister && <InvitationsPanel organizationSlug={organizationSlug} />}
         </div>
       ),
     });

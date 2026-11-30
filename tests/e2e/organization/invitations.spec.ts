@@ -8,6 +8,7 @@ import { readMail } from '../mail';
 test('personal invitation, wrong account, suspension and separate readmission', async ({
   browser,
 }) => {
+  test.slow();
   const stamp = Date.now();
   const adminContext = await newAppContext(browser);
   const recipientContext = await newAppContext(browser);
@@ -21,6 +22,14 @@ test('personal invitation, wrong account, suspension and separate readmission', 
     await createOrganization(admin, name);
     const organizationUrl = admin.url();
     await admin.getByRole('tab', { name: 'Membership', exact: true }).click();
+    const founder = admin.locator('.member').filter({ hasText: 'admin-' + stamp });
+    await expect(founder.getByRole('button', { name: 'Suspend', exact: true })).toBeDisabled();
+    await expect(
+      founder.getByRole('button', { name: 'Schedule suspension', exact: true }),
+    ).toBeDisabled();
+    await expect(
+      founder.getByText(/Grant technical administration to another active member/),
+    ).toBeVisible();
     const email = `recipient-${stamp}@example.test`;
     await admin.getByLabel('Recipient email').fill(email);
     await admin.getByRole('button', { name: 'Send invitation', exact: true }).click();
@@ -131,6 +140,48 @@ test('personal invitation, wrong account, suspension and separate readmission', 
       .filter({ has: admin.getByText(`revoked-${stamp}@example.test`, { exact: true }) });
     await pending.getByRole('button', { name: 'Revoke invitation', exact: true }).click();
     await expect(pending.getByText('Revoked', { exact: true })).toBeVisible();
+
+    async function grantAuthority(label: string) {
+      await member.getByRole('button', { name: label, exact: true }).click();
+      const decision = admin.getByRole('alertdialog', { name: 'Change administrative authority?' });
+      await decision.getByRole('button', { name: label, exact: true }).click();
+      await expect(decision).toBeHidden();
+    }
+
+    await grantAuthority('Grant technical administration');
+    await expect(member.getByText('Administrator', { exact: true })).toBeVisible();
+    await recipient.reload();
+    await recipient.getByRole('tab', { name: 'Membership', exact: true }).click();
+    await expect(
+      recipient.getByRole('heading', { name: 'Invitations', exact: true }),
+    ).toBeVisible();
+    await expect(recipient.getByRole('tab', { name: 'Permissions', exact: true })).toHaveCount(0);
+    await expect(
+      recipient.getByRole('button', {
+        name: 'Grant business permission grant authority',
+        exact: true,
+      }),
+    ).toHaveCount(0);
+    await expect(founder.getByRole('button', { name: 'Suspend', exact: true })).toBeDisabled();
+
+    await grantAuthority('Grant business permission grant authority');
+    await expect(member.getByText('Business grant authority', { exact: true })).toBeVisible();
+    await founder.getByRole('button', { name: 'Suspend', exact: true }).click();
+    await admin
+      .getByRole('alertdialog', { name: 'Suspend membership?' })
+      .getByRole('button', { name: 'Suspend', exact: true })
+      .click();
+    await expect(
+      admin.getByRole('heading', { name: 'Your organizations', exact: true }),
+    ).toBeVisible();
+    await recipient.reload();
+    await recipient.getByRole('tab', { name: 'History', exact: true }).click();
+    await expect(
+      recipient.getByText('Technical administration changed', { exact: true }),
+    ).toBeVisible();
+    await expect(
+      recipient.getByText('Business permission grant authority changed', { exact: true }),
+    ).toBeVisible();
   } finally {
     await Promise.allSettled([
       adminContext.close(),

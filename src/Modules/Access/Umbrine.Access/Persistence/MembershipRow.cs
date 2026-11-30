@@ -81,6 +81,41 @@ internal sealed class MembershipRow
         ReadmissionId = Guid.CreateVersion7(now);
     }
 
+    internal bool ChangeTechnicalAdministration(
+        ChangeMembershipAuthority request,
+        DateTimeOffset now
+    )
+    {
+        EnsureAuthorityCanChange(request.ExpectedVersion, now);
+        if (CanAdminister == request.IsGranted)
+            return false;
+
+        CanAdminister = request.IsGranted;
+        Version++;
+        return true;
+    }
+
+    internal bool ChangeBusinessGrantAuthority(
+        ChangeMembershipAuthority request,
+        DateTimeOffset now
+    )
+    {
+        EnsureAuthorityCanChange(request.ExpectedVersion, now);
+        if (CanManageBusinessGrants == request.IsGranted)
+            return false;
+
+        CanManageBusinessGrants = request.IsGranted;
+        Version++;
+        return true;
+    }
+
+    private void EnsureAuthorityCanChange(long expectedVersion, DateTimeOffset now)
+    {
+        RequireVersion(expectedVersion);
+        if (!IsActiveAt(now))
+            throw new AccessValidationException("membership.authority-member-inactive");
+    }
+
     private void RequireVersion(long expectedVersion)
     {
         if (Version != expectedVersion)

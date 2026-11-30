@@ -46,6 +46,14 @@ internal static class AccessAudit
             MembershipCreatedV1 => ("membership.created", "membership"),
             MembershipSuspendedV1 => ("membership.suspended", "membership"),
             MembershipReadmittedV1 => ("membership.readmitted", "membership"),
+            TechnicalAdministrationChangedV1 => (
+                "membership.technical-administration-changed",
+                "membership"
+            ),
+            BusinessGrantAuthorityChangedV1 => (
+                "membership.business-grant-authority-changed",
+                "membership"
+            ),
             MembershipSuspensionScheduledV1 => ("membership.suspension-scheduled", "membership"),
             MembershipSuspensionCancelledV1 => ("membership.suspension-cancelled", "membership"),
             InvitationCreatedV1 => ("invitation.created", "invitation"),
@@ -99,6 +107,10 @@ internal static class AccessAudit
             ("membership.created", 1) => record.Details.Deserialize<MembershipCreatedV1>()!,
             ("membership.suspended", 1) => record.Details.Deserialize<MembershipSuspendedV1>()!,
             ("membership.readmitted", 1) => record.Details.Deserialize<MembershipReadmittedV1>()!,
+            ("membership.technical-administration-changed", 1) =>
+                record.Details.Deserialize<TechnicalAdministrationChangedV1>()!,
+            ("membership.business-grant-authority-changed", 1) =>
+                record.Details.Deserialize<BusinessGrantAuthorityChangedV1>()!,
             ("membership.suspension-scheduled", 1) =>
                 record.Details.Deserialize<MembershipSuspensionScheduledV1>()!,
             ("membership.suspension-cancelled", 1) =>

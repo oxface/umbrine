@@ -290,6 +290,16 @@ export default {
   'organizationGeneral.refreshDetails': 'Refresh details',
   'organizationGeneral.changesSaved': 'Changes saved',
   'organizationHistory.organizationHistory': 'Organization history',
+  'organizationMembers.grantTechnicalAdministration': 'Grant technical administration',
+  'organizationMembers.removeTechnicalAdministration': 'Remove technical administration',
+  'organizationMembers.grantBusinessGrantAuthority': 'Grant business permission grant authority',
+  'organizationMembers.removeBusinessGrantAuthority': 'Remove business permission grant authority',
+  'organizationMembers.changeAuthority': 'Change administrative authority?',
+  'organizationMembers.changeAuthorityFor': '{{action}} for {{name}}.',
+  'organizationMembers.protectedTechnicalAdministrator':
+    'Grant technical administration to another active member without a scheduled suspension before removing this authority or suspending this membership.',
+  'organizationMembers.protectedGrantAdministrator':
+    'Grant business permission grant authority to another active member without a scheduled suspension before removing this authority or suspending this membership.',
   'organizationMembers.members': 'Members',
   'organizationMembers.peopleWithAccessToThisOrganization':
     'People with access to this organization.',
@@ -382,6 +392,12 @@ export default {
     'Scheduled membership suspension cancelled',
   'organizationHistory.membershipCutoff': '{{name}} · {{date}} ({{zone}})',
   'organizationHistory.membership.suspended.v1': 'Membership suspended',
+  'organizationHistory.membership.technical-administration-changed.v1':
+    'Technical administration changed',
+  'organizationHistory.membership.business-grant-authority-changed.v1':
+    'Business permission grant authority changed',
+  'organizationHistory.authorityGranted': 'Granted to {{name}}',
+  'organizationHistory.authorityRemoved': 'Removed from {{name}}',
   'organizationHistory.membership.readmitted.v1': 'Membership readmitted',
   'organizationHistory.membershipReadmissionDetails': '{{name}} — {{reason}}',
   'organizationHistory.unknown': 'Unrecognized event: {{action}}',
