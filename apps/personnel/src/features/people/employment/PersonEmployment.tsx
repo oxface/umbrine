@@ -6,10 +6,11 @@ import { Button } from '@umbrine/ui/components/button';
 import { Card, CardContent, CardHeader } from '@umbrine/ui/components/card';
 import { QueryContent } from '@umbrine/ui/components/query-content';
 import { SaveStatus } from '@umbrine/ui/components/save-status';
-import { employmentApi, type EmploymentPeriod } from './api';
+import { employmentApi, type EmploymentPeriod, type PersonEmploymentWorkspace } from './api';
 import { ChecklistPanel } from '../../checklists/ChecklistPanel';
 import { usePersonnelPermissions } from '../usePersonnelPermissions';
 import { RecordEmploymentEndPanel } from './RecordEmploymentEndPanel';
+import { RecordExistingEmploymentPanel } from './RecordExistingEmploymentPanel';
 
 export function PersonEmployment({
   organizationSlug,
@@ -34,16 +35,39 @@ export function PersonEmployment({
   const { canMaintainOffboardingPresets } = usePersonnelPermissions(organizationSlug);
   const [selectedPeriod, selectPeriod] = useState<string>();
   const [ending, setEnding] = useState<EmploymentPeriod>();
+  const [recordingExisting, setRecordingExisting] = useState(false);
   const [saved, setSaved] = useState(false);
   const dates = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' });
   const format = (value: string) => dates.format(new Date(`${value}T00:00:00Z`));
+
+  async function onSaved(workspace: PersonEmploymentWorkspace) {
+    await client.cancelQueries({ queryKey });
+    client.setQueryData(queryKey, workspace);
+    setEnding(undefined);
+    setRecordingExisting(false);
+    setSaved(true);
+    await client.invalidateQueries({ queryKey: ['person-history', ...scope] });
+  }
 
   return (
     <div className="grid gap-4">
       <Card role="region" aria-label={t(($) => $['employment.title'])}>
         <CardHeader className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="m-0 text-base font-semibold">{t(($) => $['employment.title'])}</h2>
-          {saved && <SaveStatus state="saved" label={common(($) => $['activity.saved'])} />}
+          <div className="flex flex-wrap items-center gap-3">
+            {saved && <SaveStatus state="saved" label={common(($) => $['activity.saved'])} />}
+            {query.data?.canRecordExisting && (
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setSaved(false);
+                  setRecordingExisting(true);
+                }}
+              >
+                {t(($) => $['employment.recordExisting'])}
+              </Button>
+            )}
+          </div>
         </CardHeader>
         <CardContent>
           <QueryContent state={query} loading={t(($) => $['employment.loading'])}>
@@ -54,6 +78,7 @@ export function PersonEmployment({
                 <ul className="m-0 grid list-none gap-3 p-0">
                   {periods.map((period) => {
                     const reason = period.departureReason;
+                    const source = period.existingSource;
                     return (
                       <li
                         key={period.id}
@@ -81,6 +106,16 @@ export function PersonEmployment({
                               </dt>
                               <dd className="m-0 text-sm font-medium">
                                 {t(($) => $[`employment.departure.${reason}`])}
+                              </dd>
+                            </div>
+                          )}
+                          {source && (
+                            <div>
+                              <dt className="text-xs text-muted-foreground">
+                                {t(($) => $['employment.existingSource'])}
+                              </dt>
+                              <dd className="m-0 text-sm font-medium">
+                                {t(($) => $[`employment.source.${source}`])}
                               </dd>
                             </div>
                           )}
@@ -117,13 +152,14 @@ export function PersonEmployment({
               period={ending}
               path={path}
               onClose={() => setEnding(undefined)}
-              onSaved={async (workspace) => {
-                await client.cancelQueries({ queryKey });
-                client.setQueryData(queryKey, workspace);
-                setEnding(undefined);
-                setSaved(true);
-                await client.invalidateQueries({ queryKey: ['person-history', ...scope] });
-              }}
+              onSaved={onSaved}
+            />
+          )}
+          {recordingExisting && (
+            <RecordExistingEmploymentPanel
+              path={path}
+              onClose={() => setRecordingExisting(false)}
+              onSaved={onSaved}
             />
           )}
         </CardContent>

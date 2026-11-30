@@ -6,25 +6,36 @@ internal sealed class EmploymentPeriodRow
 {
     private EmploymentPeriodRow() { }
 
-    internal EmploymentPeriodRow(
-        Guid organizationId,
-        Guid personId,
-        Guid id,
-        Guid sourceId,
-        DateOnly startOn
-    )
+    internal EmploymentPeriodRow(Guid organizationId, Guid personId, Guid id, DateOnly startOn)
     {
         OrganizationId = organizationId;
         PersonId = personId;
         Id = id;
-        SourceId = sourceId;
         StartOn = startOn;
     }
+
+    internal static EmploymentPeriodRow FromConfirmedHire(
+        Guid organizationId,
+        Guid personId,
+        Guid id,
+        ConfirmedHireSource source
+    ) => new(organizationId, personId, id, source.StartOn) { SourceId = source.SourceId };
+
+    internal static EmploymentPeriodRow FromVerifiedRecord(
+        Guid organizationId,
+        Guid personId,
+        RecordExistingEmployment record
+    ) =>
+        new(organizationId, personId, record.RecordId, record.StartOn)
+        {
+            ExistingSource = record.Source,
+        };
 
     public Guid OrganizationId { get; init; }
     public Guid Id { get; init; }
     public Guid PersonId { get; init; }
-    public Guid SourceId { get; init; }
+    public Guid? SourceId { get; private init; }
+    public ExistingEmploymentSource? ExistingSource { get; private init; }
     public DateOnly StartOn { get; private set; }
     public DateOnly? ConfirmedStartOn { get; private set; }
     public DateOnly? EndOn { get; private set; }

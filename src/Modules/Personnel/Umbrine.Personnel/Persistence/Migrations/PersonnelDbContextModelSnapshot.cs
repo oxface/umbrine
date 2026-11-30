@@ -546,10 +546,13 @@ namespace Umbrine.Personnel.Persistence.Migrations
                         .IsConcurrencyToken()
                         .HasColumnType("date");
 
+                    b.Property<int?>("ExistingSource")
+                        .HasColumnType("integer");
+
                     b.Property<Guid>("PersonId")
                         .HasColumnType("uuid");
 
-                    b.Property<Guid>("SourceId")
+                    b.Property<Guid?>("SourceId")
                         .HasColumnType("uuid");
 
                     b.Property<DateOnly>("StartOn")
@@ -563,9 +566,13 @@ namespace Umbrine.Personnel.Persistence.Migrations
                         .HasFilter("\"EndOn\" IS NULL");
 
                     b.HasIndex("OrganizationId", "SourceId")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("\"SourceId\" IS NOT NULL");
 
-                    b.ToTable("employment_periods", "personnel");
+                    b.ToTable("employment_periods", "personnel", t =>
+                        {
+                            t.HasCheckConstraint("ck_employment_period_source", "(\"SourceId\" IS NOT NULL) <> (\"ExistingSource\" IS NOT NULL)");
+                        });
 
                     b
                         .HasAnnotation("Gloaming:TenantContextMember", "Umbrine.Personnel.Persistence.PersonnelDbContext, Umbrine.Personnel, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null|Property|RequiredOrganization")

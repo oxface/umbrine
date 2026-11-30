@@ -4,7 +4,7 @@ import { expect, test, type Locator } from '../fixtures';
 import { register } from '../identity';
 import { expectNoHorizontalOverflow } from '../layout';
 import { createOrganization } from '../organizations';
-import { expectSaved, expectScreen, openPopup } from '../readiness';
+import { chooseOption, expectSaved, expectScreen, openPopup } from '../readiness';
 
 type Schema = components['schemas'];
 const peopleHeader = 'person_source_key_v1,display_name,contact_email\r\n';
@@ -170,4 +170,55 @@ test('a baseline import previews row errors, applies records and corrects matche
   await expect(profile).toBeOK();
   const record: Schema['PersonDetail'] = await profile.json();
   expect(record.linkedAccount ?? null).toBeNull();
+
+  const personBase = `${base}/personnel/people/${original.slug}`;
+  const employmentUrl = `${peopleUrl}/${original.slug}?tab=employment`;
+  await page.goto(employmentUrl);
+  const employment = page.getByRole('region', { name: 'Employment', exact: true });
+  await expectScreen(page, employmentUrl, employment);
+  await expect(employment.getByText('No employment periods recorded.')).toBeVisible();
+  const recordExisting = employment.getByRole('button', { name: 'Record existing employment' });
+  await recordExisting.click();
+  const intake = page.getByRole('dialog', { name: 'Record existing employment' });
+  const saveEmployment = intake.getByRole('button', { name: 'Save existing employment' });
+  await intake.getByLabel('First day of employment').fill('2024-01-15');
+  await expect(saveEmployment).toBeDisabled();
+  const source = intake.getByRole('combobox', { name: 'Verification source' });
+  await source.fill('Previous HR system');
+  await chooseOption(source, page.getByRole('option', { name: 'Previous HR system' }));
+  await saveEmployment.click();
+  await expectSaved(employment);
+  await expect(intake).toBeHidden();
+  await expect(employment.getByText('Previous HR system')).toBeVisible();
+  await expect(recordExisting).toHaveCount(0);
+  await expectNoHorizontalOverflow(page);
+
+  const departure = employment.getByRole('button', { name: 'Record employment end' });
+  await expect(departure).toHaveCount(0);
+  for (const permission of ['personnel.people.assign-hr', 'personnel.offboarding.manage']) {
+    await expect(
+      await page.request.put(`${base}/business-grants/${account.user.id}`, {
+        headers,
+        data: { permission, isGranted: true, expectedVersion: 0 },
+      }),
+    ).toBeOK();
+  }
+  await expect(
+    await page.request.put(`${personBase}/responsible-hr`, {
+      headers,
+      data: { userId: account.user.id, isAssigned: true, expectedVersion: record.version },
+    }),
+  ).toBeOK();
+  await page.reload();
+  await expectScreen(page, employmentUrl, departure);
+  await departure.click();
+  const ending = page.getByRole('dialog', { name: 'Record employment end' });
+  await ending.getByLabel('Last day of employment').fill('2025-02-14');
+  const reason = ending.getByRole('combobox', { name: 'Departure reason' });
+  await reason.fill('Resignation');
+  await chooseOption(reason, page.getByRole('option', { name: 'Resignation', exact: true }));
+  await ending.getByRole('button', { name: 'Save employment end' }).click();
+  await expectSaved(employment);
+  await employment.getByRole('button', { name: 'Open offboarding' }).click();
+  await expect(page.getByRole('heading', { name: 'Offboarding', exact: true })).toBeVisible();
 });

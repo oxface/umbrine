@@ -66,6 +66,8 @@ Assigned HR with permission to manage offboarding can cancel an unfinished case 
 
 ### Recording the employment end
 
+When adopting Umbrine for existing staff, a person with **Manage people** can select **Record existing employment** on an applied profile. Record the first day of the current period and its verification source from the employment agreement, previous HR system or other Personnel record. The date must be on or before today in the organization's time zone and later than any earlier period's inclusive end. An open period blocks a second one. The operation retains the actor, date and verification source in Personnel history. This is an individual profile action and can follow a baseline profile import. Confirmed-hire intake retains its own handoff and onboarding eligibility. Access and offboarding retain their separate permissions.
+
 The Personnel profile's **Employment** tab lists the recorded periods, starting with the latest. An assigned HR member with **Manage assigned offboarding** records the inclusive last day of employment and selects the departure reason after receiving the resignation or confirming the applicable employer decision. HR can add a private note. Personnel history shows the date and attribution to authorized Personnel viewers. Only assigned HR with **Manage assigned offboarding** can see the reason or note in the employment record and its history. A later confirmed hire can record a new period on the same Personnel record after this date. Organization access continues to follow its own authorization and lifecycle.
 
 ### Manual departure checklist

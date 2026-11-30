@@ -15,8 +15,7 @@ internal sealed partial class People : IPersonEmployment
     {
         await EnsureCanViewPeopleAsync(cancellationToken);
         var person = await GetRequiredPersonAsync(personSlug, cancellationToken);
-        var canRecordEnd = await MayManageOffboardingAsync(person, cancellationToken);
-        return await GetEmploymentWorkspaceAsync(person.Id, canRecordEnd, cancellationToken);
+        return await GetEmploymentWorkspaceAsync(person, cancellationToken);
     }
 
     async Task<PersonEmploymentWorkspace> IPersonEmployment.RecordEndAsync(
@@ -43,7 +42,7 @@ internal sealed partial class People : IPersonEmployment
         StageHistoryEntry(person, "employment.end-recorded", change);
         await SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return await GetEmploymentWorkspaceAsync(person.Id, true, cancellationToken);
+        return await GetEmploymentWorkspaceAsync(person, cancellationToken);
     }
 
     private async Task<bool> MayManageOffboardingAsync(
@@ -59,23 +58,28 @@ internal sealed partial class People : IPersonEmployment
     }
 
     private async Task<PersonEmploymentWorkspace> GetEmploymentWorkspaceAsync(
-        Guid personId,
-        bool canRecordEnd,
+        PersonRow person,
         CancellationToken cancellationToken
     )
     {
+        var canRecordEnd = await MayManageOffboardingAsync(person, cancellationToken);
         var periods = await db.Set<EmploymentPeriodRow>()
             .AsNoTracking()
-            .Where(item => item.PersonId == personId)
+            .Where(item => item.PersonId == person.Id)
             .OrderByDescending(item => item.StartOn)
             .ThenByDescending(item => item.Id)
             .Select(item => new PersonEmploymentPeriod(
                 item.Id,
                 item.StartOn,
                 item.EndOn,
-                canRecordEnd ? item.DepartureReason : null
+                canRecordEnd ? item.DepartureReason : null,
+                item.ExistingSource
             ))
             .ToArrayAsync(cancellationToken);
-        return new(periods, canRecordEnd);
+        var canRecordExisting =
+            person.RecordedProfile is not null
+            && periods.All(period => period.EndOn.HasValue)
+            && await MayRecordExistingEmploymentAsync(cancellationToken);
+        return new(periods, canRecordEnd, canRecordExisting);
     }
 }

@@ -28,7 +28,7 @@ export function OnboardingPanel({
     <QueryContent state={query} loading={t(($) => $['employment.loading'])}>
       {({ periods }) => (
         <OnboardingCases
-          periods={periods}
+          periods={periods.filter((period) => !period.existingSource)}
           organizationSlug={organizationSlug}
           personSlug={personSlug}
           canMaintainPresets={canMaintainPresets}

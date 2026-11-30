@@ -284,6 +284,9 @@ internal sealed partial class ChecklistCases(
         var periods = db.Set<EmploymentPeriodRow>()
             .AsNoTracking()
             .Where(period => period.PersonId == personId);
+        if (purpose == ChecklistPurpose.Onboarding)
+            periods = periods.Where(period => period.SourceId.HasValue);
+
         if (periodId.HasValue || purpose == ChecklistPurpose.Offboarding)
             return periods.SingleOrDefaultAsync(period => period.Id == periodId, cancellationToken);
 

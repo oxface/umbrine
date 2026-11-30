@@ -8,6 +8,190 @@ namespace Umbrine.IntegrationTests;
 public sealed class PersonEmploymentEndTests(FoundationFixture fixture)
 {
     [Fact]
+    public async Task ExistingEmployment_ImportedProfile_RetainsOneVerifiedPeriodWithScopedDeparture()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var owner = await fixture.Account(Guid.NewGuid().ToString());
+        await using var global = fixture.Services(owner.Id, null);
+        var access = global.GetRequiredService<IOrganizationAccess>();
+        var organization = await access.CreateAsync("Existing employment", token);
+        await using var scope = fixture.Services(owner.Id, organization.Id);
+        var permissions = scope.GetRequiredService<IBusinessPermissions>();
+        foreach (
+            var key in new[]
+            {
+                PersonnelPermissions.Manage,
+                PersonnelPermissions.AssignHr,
+                PersonnelPermissions.LinkAccounts,
+                OnboardingPermissions.Manage,
+                OffboardingPermissions.Manage,
+                OffboardingPermissions.MaintainPresets,
+            }
+        )
+            await permissions.ChangeAsync(owner.Id, new(key, true, 0), token);
+
+        var import = scope.GetRequiredService<IPersonnelBaselineImport>();
+        const string csv = "person_source_key_v1,display_name,contact_email\nhr-1,Riley Morgan,\n";
+        var preview = await import.PreviewAsync(new(csv), token);
+        Assert.NotNull(preview.Revision);
+        await import.ApplyAsync(new(csv, preview.Revision), token);
+        var people = scope.GetRequiredService<IPeople>();
+        var person = Assert.Single(await people.ListAsync(token));
+        var slug = person.Slug;
+        var employment = scope.GetRequiredService<IPersonEmployment>();
+        var request = new RecordExistingEmployment(
+            Guid.NewGuid(),
+            new(2024, 1, 15),
+            ExistingEmploymentSource.PreviousHrSystem
+        );
+        Assert.True((await employment.GetAsync(slug, token)).CanRecordExisting);
+        var draft = await people.CreateAsync(new("Unapplied profile", null), token);
+        Assert.False((await employment.GetAsync(draft.Slug, token)).CanRecordExisting);
+        await Assert.ThrowsAsync<PersonnelValidationException>(() =>
+            employment.RecordExistingAsync(draft.Slug, request, token)
+        );
+        await Assert.ThrowsAsync<PersonnelValidationException>(() =>
+            employment.RecordExistingAsync(slug, request with { StartOn = new(2099, 1, 1) }, token)
+        );
+
+        await using var retryScope = fixture.Services(owner.Id, organization.Id);
+        var retry = retryScope.GetRequiredService<IPersonEmployment>();
+        var saved = await Task.WhenAll(
+            employment.RecordExistingAsync(slug, request, token),
+            retry.RecordExistingAsync(slug, request, token)
+        );
+        Assert.All(
+            saved,
+            workspace =>
+            {
+                Assert.False(workspace.CanRecordExisting);
+                Assert.False(workspace.CanRecordEnd);
+                Assert.Equal(
+                    new PersonEmploymentPeriod(
+                        request.RecordId,
+                        request.StartOn,
+                        null,
+                        ExistingSource: request.Source
+                    ),
+                    Assert.Single(workspace.Periods)
+                );
+            }
+        );
+        await Assert.ThrowsAsync<PersonnelConflictException>(() =>
+            employment.RecordExistingAsync(
+                slug,
+                request with
+                {
+                    Source = ExistingEmploymentSource.EmploymentAgreement,
+                },
+                token
+            )
+        );
+        await Assert.ThrowsAsync<PersonnelConflictException>(() =>
+            employment.RecordExistingAsync(slug, request with { RecordId = Guid.NewGuid() }, token)
+        );
+        var audit = Assert.Single(
+            await people.HistoryAsync(slug, token),
+            entry => entry.Action == "employment.existing-recorded"
+        );
+        Assert.Equal(owner.Id.ToString("D"), audit.ActorId);
+        Assert.Equal(
+            new ExistingEmploymentRecordedV1(request.RecordId, request.StartOn, request.Source),
+            Assert.IsType<ExistingEmploymentRecordedV1>(audit.Details)
+        );
+        var confirmed = scope.GetRequiredService<IConfirmedHireEmployment>();
+        Assert.Null(await confirmed.FindAsync(request.RecordId, token));
+        Assert.Empty(await confirmed.FindRecordedSourceIdsAsync([request.RecordId], token));
+        await Assert.ThrowsAsync<PersonnelConflictException>(() =>
+            confirmed.RecordAsync(
+                new(Guid.NewGuid(), new("Riley Morgan", null), request.StartOn),
+                slug,
+                token
+            )
+        );
+
+        var departure = new RecordEmploymentEnd(
+            new(2025, 1, 15),
+            DepartureReason.Resignation,
+            null
+        );
+        await Assert.ThrowsAsync<AccessDeniedException>(() =>
+            employment.RecordEndAsync(slug, request.RecordId, departure, token)
+        );
+        var detail = await people.GetAsync(slug, token);
+        var linked = await people.LinkAccountAsync(slug, new(owner.Id, detail.Version), token);
+        await people.ChangeResponsibleHrAsync(slug, new(owner.Id, true, linked.Version), token);
+        var onboarding = scope.GetRequiredService<IOnboarding>();
+        Assert.Null((await onboarding.GetAsync(slug, token, request.RecordId)).Employment);
+        var ended = await employment.RecordEndAsync(slug, request.RecordId, departure, token);
+        Assert.Equal(departure.EndOn, Assert.Single(ended.Periods).EndOn);
+        Assert.Equal(
+            departure.EndOn,
+            Assert.Single((await retry.RecordExistingAsync(slug, request, token)).Periods).EndOn
+        );
+        var offboarding = scope.GetRequiredService<IOffboarding>();
+        var preset = await offboarding.CreatePresetAsync(
+            new("Handover", [new("Return equipment", 0, ChecklistActivityKind.External)], 0),
+            token
+        );
+        var prepared = await offboarding.CreateDraftAsync(
+            slug,
+            new(request.RecordId, preset.Id, preset.Version),
+            token,
+            request.RecordId
+        );
+        var activity = Assert.Single(prepared.Case!.Activities);
+        var assigned = await offboarding.ReviseDraftAsync(
+            slug,
+            new(
+                prepared.Case.Version,
+                [new(activity.Id, activity.Title, activity.Kind, owner.Id, activity.DueOn)]
+            ),
+            token,
+            request.RecordId
+        );
+        await offboarding.StartAsync(slug, new(assigned.Case!.Version), token, request.RecordId);
+        var inbox = scope.GetRequiredService<IOffboardingInbox>();
+        Assert.Equal(activity.Id, Assert.Single(await inbox.ListAsync(token)).ActivityId);
+        await inbox.ConfirmExternalAsync(activity.Id, token);
+        var completed = await offboarding.GetAsync(slug, token, request.RecordId);
+        var closed = await offboarding.CloseAsync(
+            slug,
+            new(completed.Case!.Version),
+            token,
+            request.RecordId
+        );
+        Assert.Equal(ChecklistState.Closed, closed.Case!.State);
+        Assert.True(closed.MembershipAccess?.IsActive);
+        Assert.Null(closed.MembershipAccess?.SuspensionAt);
+
+        await Assert.ThrowsAsync<PersonnelConflictException>(() =>
+            employment.RecordExistingAsync(
+                slug,
+                request with
+                {
+                    RecordId = Guid.NewGuid(),
+                    StartOn = departure.EndOn,
+                },
+                token
+            )
+        );
+
+        var other = await access.CreateAsync("Other existing employment", token);
+        await using var otherScope = fixture.Services(owner.Id, other.Id);
+        var otherEmployment = otherScope.GetRequiredService<IPersonEmployment>();
+        await Assert.ThrowsAsync<AccessDeniedException>(() =>
+            otherEmployment.RecordExistingAsync(slug, request, token)
+        );
+        await otherScope
+            .GetRequiredService<IBusinessPermissions>()
+            .ChangeAsync(owner.Id, new(PersonnelPermissions.Manage, true, 0), token);
+        await Assert.ThrowsAsync<PersonNotFoundException>(() =>
+            otherEmployment.RecordExistingAsync(slug, request, token)
+        );
+    }
+
+    [Fact]
     public async Task EmploymentEnd_AssignedHrRecordsDeparture_PreservesHistoryAndAllowsLaterEmployment()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
