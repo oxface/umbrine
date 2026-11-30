@@ -40,8 +40,8 @@ void test('portal and native .NET artifacts use the same product version and sou
 });
 
 void test('release versions round-trip through the portal reader and native SDK', () => {
-  for (const suffix of ['dev', 'rc.1', '']) {
-    const xml = `<Project><PropertyGroup><VersionPrefix>0.1.0</VersionPrefix><VersionSuffix>${suffix}</VersionSuffix></PropertyGroup></Project>`;
+  for (const version of ['0.1.0-dev', '0.1.0-rc.1', '0.1.0', '0.2.3']) {
+    const xml = `<Project><PropertyGroup><Version>${version}</Version></PropertyGroup></Project>`;
     const { Properties: actual } = JSON.parse(
       execFileSync(
         'dotnet',
@@ -49,35 +49,27 @@ void test('release versions round-trip through the portal reader and native SDK'
           'msbuild',
           'src/Umbrine.Server/Umbrine.Server.csproj',
           '-getProperty:Version,VersionPrefix,AssemblyVersion,FileVersion',
-          '-property:VersionPrefix=0.1.0',
-          `-property:VersionSuffix=${suffix}`,
+          `-property:Version=${version}`,
           '-nologo',
         ],
         { cwd: repository, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
       ),
     );
     assert.equal(readProductVersion(xml), actual.Version);
-    if (!suffix)
-      assert.equal(
-        readProductVersion(xml.replace('<VersionSuffix></VersionSuffix>', '<VersionSuffix />')),
-        actual.Version,
-      );
     assert.equal(actual.AssemblyVersion, '1.0.0.0');
-    assert.equal(actual.FileVersion, '0.1.0.0');
+    assert.equal(actual.FileVersion, `${version.split('-')[0]}.0`);
   }
 });
 
 void test('invalid or ambiguous product versions fail before portal artifacts are emitted', () => {
-  const xml =
-    '<Project><PropertyGroup><VersionPrefix>0.1.0</VersionPrefix><VersionSuffix>rc.1</VersionSuffix></PropertyGroup></Project>';
+  const xml = '<Project><PropertyGroup><Version>0.1.0-rc.1</Version></PropertyGroup></Project>';
   for (const invalid of [
-    xml.replace(/<VersionPrefix>.*<\/VersionPrefix>/, '<VersionPrefix>01.1.0</VersionPrefix>'),
-    xml.replace(/<VersionSuffix>.*<\/VersionSuffix>/, '<VersionSuffix>rc.01</VersionSuffix>'),
-    xml.replace(
-      /<VersionSuffix>.*<\/VersionSuffix>/,
-      '<VersionSuffix>rc.1+replacement</VersionSuffix>',
-    ),
-    xml.replace('</PropertyGroup>', '<VersionPrefix>0.2.0</VersionPrefix></PropertyGroup>'),
+    xml.replace('0.1.0-rc.1', '01.1.0'),
+    xml.replace('0.1.0-rc.1', '65535.1.0'),
+    xml.replace('0.1.0-rc.1', '0.1.0-rc.01'),
+    xml.replace('0.1.0-rc.1', '0.1.0-rc.1+replacement'),
+    xml.replace('0.1.0-rc.1', '0.1.0-rc..1'),
+    xml.replace('</PropertyGroup>', '<Version>0.2.0</Version></PropertyGroup>'),
   ])
     assert.throws(() => readProductVersion(invalid));
 });
@@ -101,25 +93,25 @@ void test('release input checks require a committed candidate or stable product 
       'test: select release inputs',
     );
   };
-  const version = (suffix) =>
+  const version = (value) =>
     writeFileSync(
       join(root, 'Version.props'),
-      `<Project><PropertyGroup><VersionPrefix>0.1.0</VersionPrefix><VersionSuffix>${suffix}</VersionSuffix></PropertyGroup></Project>`,
+      `<Project><PropertyGroup><Version>${value}</Version></PropertyGroup></Project>`,
     );
   try {
     git('init', '--initial-branch=test/release-inputs');
-    version('dev');
+    version('0.1.0-dev');
     commit();
     assert.throws(() => checkReleaseInputs(root), /Select a stable version or numbered rc/);
 
-    version('rc.1');
+    version('0.1.0-rc.1');
     commit();
     assert.equal(checkReleaseInputs(root).version, '0.1.0-rc.1');
     writeFileSync(join(root, 'unfinished.txt'), 'not included in the source commit');
     assert.throws(() => checkReleaseInputs(root), /clean checkout/);
     rmSync(join(root, 'unfinished.txt'));
 
-    version('');
+    version('0.1.0');
     commit();
     assert.equal(checkReleaseInputs(root).version, '0.1.0');
   } finally {
