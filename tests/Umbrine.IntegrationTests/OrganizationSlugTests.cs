@@ -291,11 +291,13 @@ public sealed class OrganizationSlugTests(FoundationFixture fixture)
             Assert.Null(denied.Headers.Location);
         }
 
-        await client.PostAsJsonAsync(
+        await fixture.AdmitAdministratorSuccessorAsync(session.User.Id, created.Id, Token);
+        var suspension = await client.PostAsJsonAsync(
             $"/api/organizations/{slug}/members/{session.User.Id}/suspend",
             new { expectedVersion = 1 },
             Token
         );
+        Assert.Equal(HttpStatusCode.NoContent, suspension.StatusCode);
         foreach (var address in new[] { created.Slug, slug, created.Id.ToString("D") })
             Assert.Equal(
                 HttpStatusCode.Forbidden,

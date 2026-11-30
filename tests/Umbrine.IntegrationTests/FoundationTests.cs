@@ -243,6 +243,7 @@ public sealed class FoundationTests(FoundationFixture fixture)
                 )
             ).Content.ReadFromJsonAsync<OrganizationSummary>(Token)
         )!;
+        await fixture.AdmitAdministratorSuccessorAsync(session.User.Id, first.Id, Token);
         Assert.Equal(
             HttpStatusCode.NoContent,
             (
