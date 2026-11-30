@@ -16,7 +16,7 @@ Active technical administrators create/list/revoke invitations only in their adm
 
 `Pending`, `Expired`, `Revoked` and `Accepted` are derived from the stored invitation facts and current time. Accepted invitations retain their result after expiry. Revocation requires the current version and cannot remove accepted membership; membership administration is separate.
 
-Acceptance and revocation lock the invitation row in a PostgreSQL transaction. Acceptance commits its account binding, any new membership and attributable audit entries together. New members receive neither technical administration nor business grant authority. Existing active members retain their membership and privileges. New invitations cannot reactivate suspended memberships; replay of an accepted invitation preserves suspension. Conflicting writes and audit failures roll back the whole transition.
+Acceptance and revocation lock the invitation row in a PostgreSQL transaction. Acceptance commits its account binding, any new membership and attributable audit entries together. New members receive neither technical administration nor business grant authority. Existing active members retain their membership and privileges. New invitations cannot reactivate suspended memberships. Pending invitations that predate readmission are rejected for the retained account and for an address previously bound to it. Replay of an accepted invitation reports current membership status for the bound account. Conflicting writes and audit failures roll back the whole transition.
 
 ## Typed audit details
 
@@ -74,6 +74,6 @@ The PostgreSQL/HTTP tests cover recipient mismatch and ambiguous/unverified clai
 The [foundation verification guide](03-foundation-implementation.md#verification) owns shared
 verification requirements; retain individual run results in ignored artifacts. Production
 email/identity-provider configuration, delivery retention/operations UI, configurable invitation
-lifetimes, membership reactivation and customer federation remain future work. Personnel linking
+lifetimes and customer federation remain future work. Personnel linking
 and business grants follow their current [Personnel](../../personnel/03-people-implementation.md)
 and [role administration](03-business-roles.md) implementations.

@@ -71,14 +71,9 @@ internal sealed partial class ProjectCatalogueOperations
     {
         await EnsureCanManageCatalogueAsync(cancellationToken);
 
-        return await db
-                .Projects.Where(project => project.Id == projectId)
-                .Select(project => new ProjectTimeReportReviewer(
-                    project.TimeReportReviewerPersonId,
-                    project.TimeReportSubstituteReviewerPersonId
-                ))
-                .SingleOrDefaultAsync(cancellationToken)
-            ?? throw new ProjectNotFoundException();
+        var project = await LoadProjectAsync(projectId, cancellationToken);
+        var eligible = await ActiveLinkedPeopleByIdAsync(cancellationToken);
+        return ToReviewerSettings(project, eligible);
     }
 
     public async Task<ProjectTimeReportReviewer> ConfigureTimeReportReviewerAsync(
@@ -98,18 +93,47 @@ internal sealed partial class ProjectCatalogueOperations
             request.ExpectedSubstitutePersonId
         );
         var requestedPeople = next.ConfiguredPersonIds();
-        if (requestedPeople.Count != 0)
-        {
-            var eligible = (await ListActiveLinkedPeopleAsync(cancellationToken))
-                .Select(person => person.Id)
-                .ToHashSet();
-            if (!requestedPeople.All(eligible.Contains))
-                throw new ProjectNotFoundException();
-        }
+        Dictionary<Guid, PersonnelDirectoryEntry> eligible =
+            requestedPeople.Count == 0 ? [] : await ActiveLinkedPeopleByIdAsync(cancellationToken);
+        if (!requestedPeople.All(eligible.ContainsKey))
+            throw new ProjectNotFoundException();
 
         var prior = project.Reviewers();
-        if (!project.ConfigureTimeReportReviewers(next, expected))
-            return prior;
+        var primaryReadmissionId = CurrentReadmissionId(next.PersonId, eligible);
+        var substituteReadmissionId = CurrentReadmissionId(next.SubstitutePersonId, eligible);
+        if (
+            (
+                request.ConfirmPrimaryReadmissionId is { } primary
+                && (prior.PersonId != next.PersonId || primaryReadmissionId != primary)
+            )
+            || (
+                request.ConfirmSubstituteReadmissionId is { } substitute
+                && (
+                    prior.SubstitutePersonId != next.SubstitutePersonId
+                    || substituteReadmissionId != substitute
+                )
+            )
+        )
+            throw new ProjectReviewerConflictException();
+
+        var nextPrimaryReadmission =
+            prior.PersonId != next.PersonId || request.ConfirmPrimaryReadmissionId.HasValue
+                ? primaryReadmissionId
+                : project.TimeReportReviewerReadmissionId;
+        var nextSubstituteReadmission =
+            prior.SubstitutePersonId != next.SubstitutePersonId
+            || request.ConfirmSubstituteReadmissionId.HasValue
+                ? substituteReadmissionId
+                : project.TimeReportSubstituteReviewerReadmissionId;
+        if (
+            !project.ConfigureTimeReportReviewers(
+                next,
+                expected,
+                nextPrimaryReadmission,
+                nextSubstituteReadmission
+            )
+        )
+            return ToReviewerSettings(project, eligible);
 
         try
         {
@@ -123,6 +147,8 @@ internal sealed partial class ProjectCatalogueOperations
                     PersonId = next.PersonId,
                     PreviousSubstitutePersonId = prior.SubstitutePersonId,
                     SubstitutePersonId = next.SubstitutePersonId,
+                    project.TimeReportReviewerReadmissionId,
+                    project.TimeReportSubstituteReviewerReadmissionId,
                 },
                 cancellationToken
             );
@@ -132,8 +158,37 @@ internal sealed partial class ProjectCatalogueOperations
             throw new ProjectReviewerConflictException();
         }
 
-        return next;
+        return ToReviewerSettings(project, eligible);
     }
+
+    private async Task<Dictionary<Guid, PersonnelDirectoryEntry>> ActiveLinkedPeopleByIdAsync(
+        CancellationToken cancellationToken
+    ) => (await ListActiveLinkedPeopleAsync(cancellationToken)).ToDictionary(person => person.Id);
+
+    private static ProjectTimeReportReviewer ToReviewerSettings(
+        ProjectDefinition project,
+        Dictionary<Guid, PersonnelDirectoryEntry> eligible
+    ) =>
+        new(
+            project.TimeReportReviewerPersonId,
+            project.TimeReportSubstituteReviewerPersonId,
+            ReadmissionToApprove(
+                CurrentReadmissionId(project.TimeReportReviewerPersonId, eligible),
+                project.TimeReportReviewerReadmissionId
+            ),
+            ReadmissionToApprove(
+                CurrentReadmissionId(project.TimeReportSubstituteReviewerPersonId, eligible),
+                project.TimeReportSubstituteReviewerReadmissionId
+            )
+        );
+
+    private static Guid? ReadmissionToApprove(Guid? current, Guid? confirmed) =>
+        current != confirmed ? current : null;
+
+    private static Guid? CurrentReadmissionId(
+        Guid? personId,
+        Dictionary<Guid, PersonnelDirectoryEntry> eligible
+    ) => personId is { } id ? eligible.GetValueOrDefault(id)?.ReadmissionId : null;
 
     private async Task<PersonnelDirectoryEntry[]> ListActiveLinkedPeopleAsync(
         CancellationToken cancellationToken

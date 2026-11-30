@@ -108,12 +108,13 @@ internal sealed partial class BusinessRoles(
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var admin = await authorization.RequireGrantAdministratorAsync(db, cancellationToken);
         var role = await Find(db, admin.OrganizationId, slug, cancellationToken);
-        var target = await db
-            .Memberships.AsNoTracking()
-            .SingleOrDefaultAsync(
-                x => x.OrganizationId == admin.OrganizationId && x.UserId == userId,
-                cancellationToken
-            );
+        var target = await MembershipQueries.FindTargetWithActorLockAsync(
+            db,
+            admin,
+            userId,
+            cancellationToken
+        );
+        await authorization.RequireGrantAdministratorAsync(db, cancellationToken);
         if (target is null)
             throw new AccessDeniedException();
         if (request.IsAssigned && (!target.IsActiveAt(clock.GetUtcNow()) || !role.IsActive))

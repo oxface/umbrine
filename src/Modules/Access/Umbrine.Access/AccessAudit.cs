@@ -45,6 +45,7 @@ internal static class AccessAudit
             OrganizationSlugChangedV1 => ("organization.slug-changed", "organization"),
             MembershipCreatedV1 => ("membership.created", "membership"),
             MembershipSuspendedV1 => ("membership.suspended", "membership"),
+            MembershipReadmittedV1 => ("membership.readmitted", "membership"),
             MembershipSuspensionScheduledV1 => ("membership.suspension-scheduled", "membership"),
             MembershipSuspensionCancelledV1 => ("membership.suspension-cancelled", "membership"),
             InvitationCreatedV1 => ("invitation.created", "invitation"),
@@ -97,6 +98,7 @@ internal static class AccessAudit
                 record.Details.Deserialize<OrganizationSlugChangedV1>()!,
             ("membership.created", 1) => record.Details.Deserialize<MembershipCreatedV1>()!,
             ("membership.suspended", 1) => record.Details.Deserialize<MembershipSuspendedV1>()!,
+            ("membership.readmitted", 1) => record.Details.Deserialize<MembershipReadmittedV1>()!,
             ("membership.suspension-scheduled", 1) =>
                 record.Details.Deserialize<MembershipSuspensionScheduledV1>()!,
             ("membership.suspension-cancelled", 1) =>

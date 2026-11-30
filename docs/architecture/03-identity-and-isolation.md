@@ -10,7 +10,7 @@ Validated OIDC identity uses the trusted issuer and stable subject identity; it 
 
 The preferred identity candidate is a shared Umbrine Entra External ID tenant supporting managed accounts and federation to customer Entra directories. Federation setup, sign-in routing, account linking and provider-specific behavior require a cloud rehearsal. One external directory does not imply one Umbrine organization per identity.
 
-The [membership product rule](../platform/02-organizations-and-access.md#organizations-and-admission) withdraws protected organization access while preserving global sign-in and other memberships. Access checks active membership during organization admission and permission evaluation. Already admitted operations retain their context; queued work and reactivation policy require consumer decisions.
+The [membership product rule](../platform/02-organizations-and-access.md#organizations-and-admission) withdraws protected organization access while preserving global sign-in and other memberships. Access checks active membership during organization admission and permission evaluation. [Membership readmission](../platform/02-organizations-and-access.md#membership-readmission) is a separate Access decision over the retained membership. Queued work still requires consumer admission decisions.
 
 ## Operator and support
 

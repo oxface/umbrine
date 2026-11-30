@@ -7,10 +7,22 @@ internal sealed class MembershipRow
     public Guid OrganizationId { get; init; }
     public Guid UserId { get; init; }
     public bool IsActive { get; private set; } = true;
-    public bool CanAdminister { get; init; }
-    public bool CanManageBusinessGrants { get; init; }
+    public bool CanAdminister { get; private set; }
+    public bool CanManageBusinessGrants { get; private set; }
     public long Version { get; private set; } = 1;
     public DateTimeOffset? SuspensionAt { get; private set; }
+
+    public DateTimeOffset? ReadmittedAt { get; private set; }
+    public Guid? ReadmissionId { get; private set; }
+
+    internal static MembershipRow FoundingAdministrator(Guid organizationId, Guid userId) =>
+        new()
+        {
+            OrganizationId = organizationId,
+            UserId = userId,
+            CanAdminister = true,
+            CanManageBusinessGrants = true,
+        };
 
     internal bool IsActiveAt(DateTimeOffset now) =>
         IsActive && (SuspensionAt is null || SuspensionAt > now);
@@ -52,6 +64,21 @@ internal sealed class MembershipRow
         SuspensionAt = null;
         Version++;
         return cutoff;
+    }
+
+    internal void Readmit(long expectedVersion, DateTimeOffset now)
+    {
+        RequireVersion(expectedVersion);
+        if (IsActiveAt(now))
+            throw new AccessConflictException();
+
+        IsActive = true;
+        SuspensionAt = null;
+        ReadmittedAt = now;
+        CanAdminister = false;
+        CanManageBusinessGrants = false;
+        Version++;
+        ReadmissionId = Guid.CreateVersion7(now);
     }
 
     private void RequireVersion(long expectedVersion)

@@ -30,7 +30,7 @@ internal sealed class PersonnelDirectory(
             .SingleOrDefaultAsync(cancellationToken);
         return person is null
             ? null
-            : new(person.Id, person.Slug, person.DisplayName, userId, true);
+            : new(person.Id, person.Slug, person.DisplayName, userId, true, member.ReadmissionId);
     }
 
     public async Task<IReadOnlyList<PersonnelDirectoryEntry>> ListAsync(
@@ -38,9 +38,9 @@ internal sealed class PersonnelDirectory(
     )
     {
         // The Access directory enforces active caller admission independently of consumer permissions.
-        var active = (await members.ListActiveAsync(cancellationToken))
-            .Select(x => x.UserId)
-            .ToHashSet();
+        var active = (await members.ListActiveAsync(cancellationToken)).ToDictionary(member =>
+            member.UserId
+        );
         return (
             await db
                 .People.AsNoTracking()
@@ -55,7 +55,20 @@ internal sealed class PersonnelDirectory(
                     x.LinkedUserId,
                 })
                 .ToArrayAsync(cancellationToken)
-        ).Select(x => new PersonnelDirectoryEntry(x.Id, x.Slug, x.RecordedName!, x.LinkedUserId, x.LinkedUserId is null || active.Contains(x.LinkedUserId.Value))).ToArray();
+        )
+            .Select(x =>
+            {
+                var member = x.LinkedUserId is { } userId ? active.GetValueOrDefault(userId) : null;
+                return new PersonnelDirectoryEntry(
+                    x.Id,
+                    x.Slug,
+                    x.RecordedName!,
+                    x.LinkedUserId,
+                    x.LinkedUserId is null || member is not null,
+                    member?.ReadmissionId
+                );
+            })
+            .ToArray();
     }
 
     public async Task<IReadOnlyList<ImportedPersonnelProfile>> ResolveAsync(

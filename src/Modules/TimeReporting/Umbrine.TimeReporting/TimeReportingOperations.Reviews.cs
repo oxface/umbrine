@@ -196,7 +196,22 @@ internal sealed partial class TimeReportingOperations
         foreach (var personId in owners.Distinct().Order())
             await LockPersonReportingAsync(personId, cancellationToken);
 
-        var rows = await scope
+        // A reviewer can lose or regain admission while waiting for the reporting locks.
+        var currentReviewer = await GetLinkedPersonAsync(cancellationToken);
+        if (
+            currentReviewer.Id != reviewer.Id
+            || currentReviewer.ReadmissionId != reviewer.ReadmissionId
+        )
+            throw new TimeEntryNotFoundException();
+
+        projectsInScope = await projects.ListReviewedProjectIdsAsync(
+            reviewer.Id,
+            cancellationToken
+        );
+        var rows = await ReviewableEntries()
+            .Where(row =>
+                ids.Contains(row.Id) && projectsInScope.Contains(row.Details.Attribution.ProjectId)
+            )
             .Include(row => row.History)
             .ToDictionaryAsync(row => row.Id, cancellationToken);
         if (rows.Count != ids.Length)

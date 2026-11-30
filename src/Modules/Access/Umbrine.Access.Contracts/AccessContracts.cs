@@ -33,6 +33,8 @@ public sealed record ScheduleMembershipSuspension(
     string TimeZoneId
 );
 
+public sealed record ReadmitMembership(long ExpectedVersion, string Reason);
+
 public sealed record OrganizationHistoryEntry(
     Guid Id,
     DateTimeOffset OccurredAt,
@@ -102,6 +104,17 @@ public interface IOrganizationAccess
     Task CancelMembershipSuspensionAsync(
         Guid userId,
         long expectedVersion,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>
+    /// An active technical administrator readmits a suspended membership at its expected version.
+    /// Retained direct grants, role assignments and administrative authority are withdrawn in the
+    /// same transaction as readmission and its audit. The account and Personnel links are untouched.
+    /// </summary>
+    Task ReadmitMembershipAsync(
+        Guid userId,
+        ReadmitMembership request,
         CancellationToken cancellationToken
     );
 

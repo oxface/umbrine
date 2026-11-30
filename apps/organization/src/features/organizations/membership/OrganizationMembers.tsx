@@ -18,6 +18,8 @@ import { ErrorMessage } from '@umbrine/ui/components/error-message';
 import { Card, CardHeader, CardDescription, CardContent } from '@umbrine/ui/components/card';
 import { useWorkingCalendar } from '../calendar/working-calendar-query';
 import type { useOrganization } from '../details/useOrganization';
+import type { Membership } from '../api';
+import { ReadmitMembershipPanel } from './ReadmitMembershipPanel';
 import { ScheduleSuspensionPanel } from './ScheduleSuspensionPanel';
 
 export function OrganizationMembers({
@@ -34,10 +36,15 @@ export function OrganizationMembers({
   const locale = useLocale();
   const { calendar } = useWorkingCalendar(organizationSlug);
   const zone = calendar.data?.timeZoneId;
-  const { members, suspend, scheduleSuspension, cancelSuspension } = state;
+  const { members, suspend, scheduleSuspension, cancelSuspension, readmit } = state;
   const [scheduleFor, setScheduleFor] = useState<string>();
+  const [readmitMember, setReadmitMember] = useState<Membership>();
   const selectedMember = members.data?.find((member) => member.userId === scheduleFor);
-  const busy = suspend.isPending || scheduleSuspension.isPending || cancelSuspension.isPending;
+  const busy =
+    suspend.isPending ||
+    scheduleSuspension.isPending ||
+    cancelSuspension.isPending ||
+    readmit.isPending;
   return (
     <Card>
       <CardHeader>
@@ -108,7 +115,7 @@ export function OrganizationMembers({
                   </p>
                 )}
               </div>
-              {member.isActive && (
+              {member.isActive ? (
                 <div className="flex flex-wrap items-center gap-2">
                   {member.suspensionAt ? (
                     <CancelSuspensionButton
@@ -135,6 +142,18 @@ export function OrganizationMembers({
                     onConfirm={() => suspend.mutate(member)}
                   />
                 </div>
+              ) : (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={busy}
+                  onClick={() => {
+                    readmit.reset();
+                    setReadmitMember(member);
+                  }}
+                >
+                  {t(($) => $['organizationMembers.readmit'])}
+                </Button>
               )}
             </div>
           ))}
@@ -145,6 +164,13 @@ export function OrganizationMembers({
             timeZoneId={zone}
             save={scheduleSuspension}
             onClose={() => setScheduleFor(undefined)}
+          />
+        )}
+        {readmitMember && (
+          <ReadmitMembershipPanel
+            member={readmitMember}
+            save={readmit}
+            onClose={() => setReadmitMember(undefined)}
           />
         )}
       </CardContent>

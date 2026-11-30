@@ -36,7 +36,12 @@ public sealed record AddProjectArticle(string Name);
 
 public sealed record RenameProjectArticle(string Name, string ExpectedName);
 
-public sealed record ProjectTimeReportReviewer(Guid? PersonId, Guid? SubstitutePersonId = null)
+public sealed record ProjectTimeReportReviewer(
+    Guid? PersonId,
+    Guid? SubstitutePersonId = null,
+    Guid? PrimaryReadmissionToApprove = null,
+    Guid? SubstituteReadmissionToApprove = null
+)
 {
     /// <summary>Lists the configured primary and, when set, substitute Personnel identities.</summary>
     public IReadOnlyList<Guid> ConfiguredPersonIds() =>
@@ -51,7 +56,9 @@ public sealed record ConfigureProjectTimeReportReviewer(
     Guid? PersonId,
     Guid? ExpectedPersonId,
     Guid? SubstitutePersonId = null,
-    Guid? ExpectedSubstitutePersonId = null
+    Guid? ExpectedSubstitutePersonId = null,
+    Guid? ConfirmPrimaryReadmissionId = null,
+    Guid? ConfirmSubstituteReadmissionId = null
 );
 
 public sealed record ProjectManager(Guid? PersonId);

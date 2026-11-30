@@ -20,7 +20,12 @@ internal sealed class OrganizationMemberDirectory(
         return await (
             from member in MembershipQueries.InOrganization(db, caller.OrganizationId, now)
             orderby member.DisplayName, member.Membership.UserId
-            select new OrganizationMember(member.Membership.UserId, member.DisplayName, true)
+            select new OrganizationMember(
+                member.Membership.UserId,
+                member.DisplayName,
+                true,
+                member.Membership.ReadmissionId
+            )
         ).ToArrayAsync(cancellationToken);
     }
 
@@ -71,7 +76,8 @@ internal sealed class OrganizationMemberDirectory(
             select new OrganizationMember(
                 member.Membership.UserId,
                 member.DisplayName,
-                member.Membership.IsActiveAt(now)
+                member.Membership.IsActiveAt(now),
+                member.Membership.ReadmissionId
             )
         ).SingleOrDefaultAsync(cancellationToken);
     }

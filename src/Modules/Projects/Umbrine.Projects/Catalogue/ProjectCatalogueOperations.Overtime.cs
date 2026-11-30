@@ -11,11 +11,15 @@ internal sealed partial class ProjectCatalogueOperations
     )
     {
         await EnsureCanManageCatalogueAsync(cancellationToken);
-        return await db
-                .Projects.Where(project => project.Id == projectId)
-                .Select(project => new ProjectOvertimeApprover(project.OvertimeApproverPersonId))
-                .SingleOrDefaultAsync(cancellationToken)
-            ?? throw new ProjectNotFoundException();
+        var project = await LoadProjectAsync(projectId, cancellationToken);
+        var eligible = await ActiveLinkedPeopleByIdAsync(cancellationToken);
+        return new(
+            project.OvertimeApproverPersonId,
+            ReadmissionToApprove(
+                CurrentReadmissionId(project.OvertimeApproverPersonId, eligible),
+                project.OvertimeApproverReadmissionId
+            )
+        );
     }
 
     public async Task<ProjectOvertimeApprover> ConfigureOvertimeApproverAsync(
@@ -27,16 +31,31 @@ internal sealed partial class ProjectCatalogueOperations
         await EnsureCanManageCatalogueAsync(cancellationToken);
         var project = await LoadProjectAsync(projectId, cancellationToken);
         var prior = project.OvertimeApproverPersonId;
-        if (
-            request.PersonId is { } personId
-            && !(await ListActiveLinkedPeopleAsync(cancellationToken)).Any(person =>
+        var approver = request.PersonId is { } personId
+            ? (await ListActiveLinkedPeopleAsync(cancellationToken)).SingleOrDefault(person =>
                 person.Id == personId
+            ) ?? throw new ProjectNotFoundException()
+            : null;
+
+        var currentReadmissionId = approver?.ReadmissionId;
+        if (
+            request.ConfirmReadmissionId is { } confirmation
+            && (prior != request.PersonId || currentReadmissionId != confirmation)
+        )
+            throw new ProjectOvertimeApproverConflictException();
+
+        var nextReadmissionId =
+            prior != request.PersonId || request.ConfirmReadmissionId.HasValue
+                ? currentReadmissionId
+                : project.OvertimeApproverReadmissionId;
+        if (
+            !project.ConfigureOvertimeApprover(
+                request.PersonId,
+                request.ExpectedPersonId,
+                nextReadmissionId
             )
         )
-            throw new ProjectNotFoundException();
-
-        if (!project.ConfigureOvertimeApprover(request.PersonId, request.ExpectedPersonId))
-            return new(prior);
+            return new(prior, ReadmissionToApprove(currentReadmissionId, nextReadmissionId));
 
         try
         {
@@ -44,7 +63,12 @@ internal sealed partial class ProjectCatalogueOperations
                 "projects.overtime-approver.configured",
                 "project",
                 project.Id,
-                new { PreviousPersonId = prior, request.PersonId },
+                new
+                {
+                    PreviousPersonId = prior,
+                    request.PersonId,
+                    project.OvertimeApproverReadmissionId,
+                },
                 cancellationToken
             );
         }
@@ -53,6 +77,6 @@ internal sealed partial class ProjectCatalogueOperations
             throw new ProjectOvertimeApproverConflictException();
         }
 
-        return new(request.PersonId);
+        return new(request.PersonId, ReadmissionToApprove(currentReadmissionId, nextReadmissionId));
     }
 }

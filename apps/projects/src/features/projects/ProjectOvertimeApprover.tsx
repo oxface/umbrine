@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 import { useForm, useSelector } from '@tanstack/react-form';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAccount } from '@umbrine/auth';
+import { ApiError } from '@umbrine/api-client';
 import { useTranslation } from '@umbrine/i18n';
 import { timeReportingQueryKey } from '@umbrine/time-reporting-work';
 import { Button } from '@umbrine/ui/components/button';
@@ -10,7 +11,7 @@ import { FieldSelect } from '@umbrine/ui/components/field-select';
 import { QueryContent } from '@umbrine/ui/components/query-content';
 import { RecordPanel } from '@umbrine/ui/components/record-panel';
 import { useUnsavedChanges } from '@umbrine/ui/components/unsaved-changes';
-import { projectsApi } from './api';
+import { projectsApi, type ConfigureProjectOvertimeApprover } from './api';
 import { useProjectReviewerCandidates } from './useProjectReviewer';
 
 export function ProjectOvertimeApprover({
@@ -32,24 +33,22 @@ export function ProjectOvertimeApprover({
     meta: { errorDisplay: 'inline' },
   });
   const people = useProjectReviewerCandidates(organizationSlug);
-  const [editor, setEditor] = useState<{ expected: string | null }>();
+  const [editor, setEditor] = useState<{
+    expected: string | null;
+    readmissionToApprove?: string | null;
+  }>();
   const save = useMutation({
-    mutationFn: ({
-      personId,
-      expectedPersonId,
-    }: {
-      personId: string | null;
-      expectedPersonId: string | null;
-    }) =>
-      projectsApi.configureOvertimeApprover(organizationSlug, projectId, {
-        personId,
-        expectedPersonId,
-      }),
+    mutationFn: (request: ConfigureProjectOvertimeApprover) =>
+      projectsApi.configureOvertimeApprover(organizationSlug, projectId, request),
     onSuccess: (approver) => {
       client.setQueryData(queryKey, approver);
       return client.invalidateQueries({
         queryKey: timeReportingQueryKey(user.id, organizationSlug),
       });
+    },
+    onError: (error) => {
+      if (error instanceof ApiError && error.status === 409)
+        return client.invalidateQueries({ queryKey });
     },
     meta: { errorDisplay: 'inline' },
   });
@@ -61,6 +60,8 @@ export function ProjectOvertimeApprover({
         await save.mutateAsync({
           personId: value.personId || null,
           expectedPersonId: editor.expected,
+          confirmReadmissionId:
+            value.personId === editor.expected ? editor.readmissionToApprove : null,
         });
         form.reset();
         setEditor(undefined);
@@ -70,7 +71,9 @@ export function ProjectOvertimeApprover({
     },
   });
   const personId = useSelector(form.store, (state) => state.values.personId);
-  useUnsavedChanges(Boolean(editor && personId !== (editor.expected ?? '')) || save.isPending);
+  const selectionChanged = Boolean(editor && personId !== (editor.expected ?? ''));
+  const reapproving = Boolean(editor?.readmissionToApprove) && !selectionChanged;
+  useUnsavedChanges(selectionChanged || save.isPending);
 
   return (
     <section aria-labelledby={titleId} className="grid gap-3 border-t border-border pt-4">
@@ -81,24 +84,31 @@ export function ProjectOvertimeApprover({
         <p className="m-0 text-sm text-muted-foreground">{t(($) => $.overtimeApproverHelp)}</p>
       </div>
       <QueryContent state={settings} loading={t(($) => $.overtimeLoading)}>
-        {({ personId: current }) => (
+        {({ personId: current, readmissionToApprove }) => (
           <QueryContent state={people} loading={projects(($) => $.loadingPeople)}>
             {(candidates) => (
               <>
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <p className="m-0 font-medium">
-                    {current
-                      ? (candidates.find((person) => person.id === current)?.displayName ??
-                        projects(($) => $.unavailablePerson))
-                      : t(($) => $.noOvertimeApprover)}
-                  </p>
+                  <div>
+                    <p className="m-0 font-medium">
+                      {current
+                        ? (candidates.find((person) => person.id === current)?.displayName ??
+                          projects(($) => $.unavailablePerson))
+                        : t(($) => $.noOvertimeApprover)}
+                    </p>
+                    {readmissionToApprove && (
+                      <p className="m-0 text-sm text-muted-foreground">
+                        {projects(($) => $.designationRequiresReapproval)}
+                      </p>
+                    )}
+                  </div>
                   <Button
                     size="sm"
                     variant="outline"
                     onClick={() => {
                       form.reset({ personId: current ?? '' });
                       save.reset();
-                      setEditor({ expected: current });
+                      setEditor({ expected: current, readmissionToApprove });
                     }}
                   >
                     {t(($) => $.changeOvertimeApprover)}
@@ -142,9 +152,11 @@ export function ProjectOvertimeApprover({
                       <Button
                         type="submit"
                         className="w-fit"
-                        disabled={personId === (editor.expected ?? '') || save.isPending}
+                        disabled={(!selectionChanged && !reapproving) || save.isPending}
                       >
-                        {t(($) => $.saveOvertimeApprover)}
+                        {t(($) =>
+                          reapproving ? $.reapproveOvertimeApprover : $.saveOvertimeApprover,
+                        )}
                       </Button>
                     </form>
                   </RecordPanel>

@@ -28,7 +28,7 @@ The recipient can switch accounts or request a corrected invitation. The [first 
 
 Reusing an already accepted invitation preserves the existing membership, business permissions and Personnel association. It creates no duplicate membership, restores no removed grants and does not undo a later suspension. These outcomes follow the separate admission, grant and suspension boundaries. The presentation of a repeated acceptance remains focused design.
 
-In the current foundation slice, a newly issued invitation accepted by an existing active member preserves their existing membership and permissions. A new invitation for a suspended member cannot reactivate them. Accepted invitations cannot be revoked to remove membership; membership suspension remains a separate action. Broader reactivation policy remains focused design.
+In the current foundation slice, a newly issued invitation accepted by an existing active member preserves their existing membership and permissions. A new invitation for a suspended member cannot reactivate them. Accepted invitations cannot be revoked to remove membership. [Readmission](#membership-readmission) is a separate administrator decision.
 
 Active technical administrators can inspect invitation status and revoke an outstanding invitation. Expired and revoked invitations cannot be accepted. Replacing a lost or expired link requires revoking the outstanding invitation and creating another; acceptance/revocation history is retained. The initial lifetime and duplicate-handling details live in the [implementation record](../architecture/implementation/03-invitations-implementation.md#lifecycle-and-transactions).
 
@@ -73,11 +73,21 @@ An authorized organization administrator can suspend a person's Umbrine organiza
 
 The authorized administrator can also schedule suspension for an explicit date and time in the [organization's authoritative time zone](02-shared-conventions.md#dates-business-time-and-calendars). Suspend the membership at that cutoff independently of unfinished handover or offboarding. For example, access can end Wednesday at 18:00 although the person's company relationship ends Friday. Immediate suspension remains available.
 
-HR's offboarding coordination does not itself grant authority to schedule suspension. An authorized organization administrator can review and cancel a suspension that has been scheduled but has not taken effect. Cancelling offboarding does not itself cancel that schedule or restore suspended access; the access decision remains with the authorized administrator. To change a future cutoff, cancel it and schedule a new one. Choose an unambiguous local time when clocks change. The recorded instant stays fixed if the organization time zone is changed later. Access admission checks that instant on every new protected operation, including operations from existing sessions. The organization history records the administrator's scheduling and cancellation decisions. Reactivation after suspension remains deferred.
+HR's offboarding coordination does not itself grant authority to schedule suspension. An authorized organization administrator can review and cancel a suspension that has been scheduled but has not taken effect. Cancelling offboarding does not itself cancel that schedule or restore suspended access; the access decision remains with the authorized administrator. To change a future cutoff, cancel it and schedule a new one. Choose an unambiguous local time when clocks change. The recorded instant stays fixed if the organization time zone is changed later. Access admission checks that instant on every new protected operation, including operations from existing sessions. The organization history records the administrator's scheduling and cancellation decisions.
 
 [Relationship-end date changes during offboarding](../personnel/02-onboarding-and-offboarding.md#relationship-end-date-changes) flag a scheduled cutoff for administrator review without changing it automatically.
 
 Pending responsibilities can be manually reassigned; [personal-work rules](02-personal-work.md#responsibility-readiness) govern warnings and transition checks.
+
+### Membership readmission
+
+An active technical administrator can explicitly readmit a suspended member in **Organization → Members** once the immediate or scheduled suspension is effective. The administrator selects the retained member and records a reason. The decision retains the original membership and account, creation date, access history and Personnel association. The current cutoff is cleared, and the history records readmission separately from the earlier suspension. Cancelling a future suspension remains a distinct operation.
+
+Readmission restores basic organization admission. Any direct business grants and role assignments still recorded for the member are withdrawn with history, including assignments to inactive roles. Technical administration and business grant authority also end. A grant administrator can deliberately reapprove selected business grants or role assignments through their usual controls. Technical administration and grant authority have no recovery operation in this slice.
+
+A readmitted member signs in through their existing trusted identity and may act on their own assigned work under the owning workflow rules. Personnel records the new dated company relationship and prepares onboarding independently. Workflows that require a business grant check it alongside their current assignments. Project reporting reviewers and overtime approvers require a [fresh Projects designation](../time-reporting/02-behavior.md#submission-and-review) after readmission. Earlier responsibilities and decisions stay in their owning records for review.
+
+A pending invitation issued before the decision cannot be accepted by the returning member. An address previously proven by that membership also cannot be used to claim a pending invitation from its suspended or earlier admission on another account. An already accepted invitation remains bound to its original user and only reports current admission. Other organization memberships and sign-in stay independent.
 
 ## Independent capability controls
 
@@ -124,4 +134,4 @@ Physical offloading, cold storage, archive packages and paid recovery are deferr
 
 ## Open questions
 
-Re-enabling capabilities, changing deadlines, administrative recovery and detailed retention/permanent-deletion policy require focused design. Identity admission/linking, suspended-membership reactivation and queued-operation admission remain [shared-project/consumer design work](../architecture/03-structure-and-stack.md). These do not imply an archive/restore implementation or another research gate.
+Re-enabling capabilities, changing deadlines, administrative recovery and detailed retention/permanent-deletion policy require focused design. Broader identity admission/linking and queued-operation admission remain [shared-project/consumer design work](../architecture/03-structure-and-stack.md). These do not imply an archive/restore implementation or another research gate.

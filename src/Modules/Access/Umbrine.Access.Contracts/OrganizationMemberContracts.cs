@@ -1,6 +1,11 @@
 namespace Umbrine.Access.Contracts;
 
-public sealed record OrganizationMember(Guid UserId, string DisplayName, bool IsActive);
+public sealed record OrganizationMember(
+    Guid UserId,
+    string DisplayName,
+    bool IsActive,
+    Guid? ReadmissionId = null
+);
 
 public sealed record OrganizationMembershipAccess(
     bool IsActive,
