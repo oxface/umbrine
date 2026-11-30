@@ -1,6 +1,6 @@
 # Publish Handbook pages and maintain the working calendar
 
-Publish company guidance and keep the shared workweek and holidays accurate.
+Draft and publish staff policy in the Handbook. Set the shared workweek and holidays.
 
 ## Set the workweek and holidays {#calendar}
 
