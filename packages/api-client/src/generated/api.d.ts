@@ -100,6 +100,38 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/organizations/{organizationSlug}/members/{userId}/technical-administration': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations['ChangeTechnicalAdministration'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/organizations/{organizationSlug}/members/{userId}/business-grant-authority': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations['ChangeBusinessGrantAuthority'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/organizations/{organizationSlug}/members/{userId}/suspend': {
     parameters: {
       query?: never;
@@ -8789,6 +8821,8 @@ export interface components {
       | components['schemas']['AccessHistoryDetailsMembershipCreatedV1']
       | components['schemas']['AccessHistoryDetailsMembershipSuspendedV1']
       | components['schemas']['AccessHistoryDetailsMembershipReadmittedV1']
+      | components['schemas']['AccessHistoryDetailsTechnicalAdministrationChangedV1']
+      | components['schemas']['AccessHistoryDetailsBusinessGrantAuthorityChangedV1']
       | components['schemas']['AccessHistoryDetailsMembershipSuspensionScheduledV1']
       | components['schemas']['AccessHistoryDetailsMembershipSuspensionCancelledV1']
       | components['schemas']['AccessHistoryDetailsInvitationCreatedV1']
@@ -8802,6 +8836,15 @@ export interface components {
     AccessHistoryDetailsAccountRegisteredV1: {
       /** @enum {string} */
       kind?: 'account.registered.v1';
+      /** Format: int64 */
+      version: number | string;
+    };
+    AccessHistoryDetailsBusinessGrantAuthorityChangedV1: {
+      /** @enum {string} */
+      kind?: 'membership.business-grant-authority-changed.v1';
+      /** Format: uuid */
+      memberUserId: string;
+      isGranted: boolean;
       /** Format: int64 */
       version: number | string;
     };
@@ -8999,6 +9042,15 @@ export interface components {
       timeZoneId: string;
       workingDays: components['schemas']['DayOfWeek'][];
       holidays: components['schemas']['CalendarHoliday'][];
+      /** Format: int64 */
+      version: number | string;
+    };
+    AccessHistoryDetailsTechnicalAdministrationChangedV1: {
+      /** @enum {string} */
+      kind?: 'membership.technical-administration-changed.v1';
+      /** Format: uuid */
+      memberUserId: string;
+      isGranted: boolean;
       /** Format: int64 */
       version: number | string;
     };
@@ -9609,6 +9661,11 @@ export interface components {
       coveringUserId: string;
       /** Format: int64 */
       expectedVersion: number | string;
+    };
+    ChangeMembershipAuthority: {
+      /** Format: int64 */
+      expectedVersion: number | string;
+      isGranted: boolean;
     };
     ChangeOrganizationInferenceSetting: {
       isEnabled: boolean;
@@ -16536,6 +16593,178 @@ export interface operations {
       };
     };
   };
+  ChangeTechnicalAdministration: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        userId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ChangeMembershipAuthority'];
+      };
+    };
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Temporary Redirect */
+      307: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  ChangeBusinessGrantAuthority: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationSlug: string;
+        userId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ChangeMembershipAuthority'];
+      };
+    };
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Temporary Redirect */
+      307: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
   SuspendMembership: {
     parameters: {
       query?: never;
@@ -16595,6 +16824,15 @@ export interface operations {
       };
       /** @description Conflict */
       409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
         headers: {
           [name: string]: unknown;
         };

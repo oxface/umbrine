@@ -36,9 +36,11 @@ Active technical administrators can inspect invitation status and revoke an outs
 
 The organization creator initially receives separate, removable [business permission grant authority](01-domain.md#language). They can explicitly grant scoped business permissions to themselves or other members, including the initial Personnel, Hiring and Growth grants needed to set up the organization. This initial authority was confirmed on 22 October 2026.
 
-Other technical organization administrators receive this authority only through a separate explicit grant. Holding grant authority does not itself authorize reading or changing private business records; the corresponding business permissions must also be explicitly granted. Each business module defines its own operations and scopes. Grant authority and technical administration are managed separately, and grant changes retain their [attributable business history](02-shared-conventions.md#business-audit).
+An active technical administrator can grant or remove technical administration on another active member in **Organization → Membership**. An active business grant administrator can separately grant or remove business permission grant authority there. Each decision uses the current membership version and records the actor, affected member and change in [business history](02-shared-conventions.md#business-audit). Private business records still require their own permissions and scopes.
 
-Detailed delegation limits, deliberate removal of the last eligible holder, grant/revocation mechanics and recovery when no eligible grant administrator remains require focused design. The ordinary grant-removal criteria assume another eligible holder remains; they do not change the independent membership-suspension rules.
+### Administrative continuity
+
+Every organization needs an active technical administrator and an active business grant administrator without a scheduled suspension. These can be different members. Removing either authority, suspending a member immediately or scheduling a suspension preserves a continuing holder of each affected authority. A holder whose cutoff is already scheduled cannot cover a second cutoff, even if that holder is still active. Grant the relevant authority to an eligible successor or cancel an existing future cutoff before proceeding.
 
 ### Organization-defined business roles
 
@@ -83,7 +85,7 @@ Pending responsibilities can be manually reassigned; [personal-work rules](02-pe
 
 An active technical administrator can explicitly readmit a suspended member in **Organization → Members** once the immediate or scheduled suspension is effective. The administrator selects the retained member and records a reason. The decision retains the original membership and account, creation date, access history and Personnel association. The current cutoff is cleared, and the history records readmission separately from the earlier suspension. Cancelling a future suspension remains a distinct operation.
 
-Readmission restores basic organization admission. Any direct business grants and role assignments still recorded for the member are withdrawn with history, including assignments to inactive roles. Technical administration and business grant authority also end. A grant administrator can deliberately reapprove selected business grants or role assignments through their usual controls. Technical administration and grant authority have no recovery operation in this slice.
+Readmission restores basic organization admission. Any direct business grants and role assignments still recorded for the member are withdrawn with history, including assignments to inactive roles. Technical administration and business grant authority also end. A grant administrator can deliberately reapprove selected business grants or role assignments through their usual controls. A continuing administrator can make a fresh [delegation decision](#initial-business-permission-grants) for the corresponding authority.
 
 A readmitted member signs in through their existing trusted identity and may act on their own assigned work under the owning workflow rules. Personnel records the new dated company relationship and prepares onboarding independently. Workflows that require a business grant check it alongside their current assignments. Project reporting reviewers and overtime approvers require a [fresh Projects designation](../time-reporting/02-behavior.md#submission-and-review) after readmission. Earlier responsibilities and decisions stay in their owning records for review.
 

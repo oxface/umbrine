@@ -11,7 +11,10 @@ internal sealed partial class OrganizationAccess
     )
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        var member = await authorization.RequireAdministratorAsync(db, cancellationToken);
+        var member = await authorization.RequireMemberAsync(db, cancellationToken);
+        if (!member.CanAdminister && !member.CanManageBusinessGrants)
+            throw new AccessDeniedException();
+
         var now = clock.GetUtcNow();
         return await (
             from entry in MembershipQueries.InOrganization(db, member.OrganizationId)
@@ -40,6 +43,13 @@ internal sealed partial class OrganizationAccess
         if (!member.Suspend(expectedVersion, clock.GetUtcNow()))
             return;
 
+        await EnsureAdministrationContinuesAsync(
+            db,
+            member,
+            member.CanAdminister,
+            member.CanManageBusinessGrants,
+            cancellationToken
+        );
         StageMembershipChange(
             db,
             member,
@@ -87,6 +97,13 @@ internal sealed partial class OrganizationAccess
         }
 
         member.ScheduleSuspension(request.ExpectedVersion, cutoff, clock.GetUtcNow());
+        await EnsureAdministrationContinuesAsync(
+            db,
+            member,
+            member.CanAdminister,
+            member.CanManageBusinessGrants,
+            cancellationToken
+        );
         StageMembershipChange(
             db,
             member,
@@ -115,21 +132,76 @@ internal sealed partial class OrganizationAccess
         await transaction.CommitAsync(cancellationToken);
     }
 
-    private async Task<MembershipRow> MembershipForAdministrationAsync(
+    private Task<MembershipRow> MembershipForAdministrationAsync(
         AccessDbContext db,
         Guid userId,
         CancellationToken cancellationToken
+    ) =>
+        LockAdministrativeMembershipAsync(
+            db,
+            userId,
+            authorization.RequireAdministratorAsync,
+            cancellationToken
+        );
+
+    private static async Task<MembershipRow> LockAdministrativeMembershipAsync(
+        AccessDbContext db,
+        Guid userId,
+        Func<AccessDbContext, CancellationToken, Task<MembershipRow>> requireAuthority,
+        CancellationToken cancellationToken
     )
     {
-        var administrator = await authorization.RequireAdministratorAsync(db, cancellationToken);
+        var administrator = await requireAuthority(db, cancellationToken);
+        // Different targets can carry an organization's last authorities. Serialize the decision
+        // before locking the actor and target in the same order as business-grant writes.
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT 1 FROM access.organizations WHERE \"Id\" = {administrator.OrganizationId} FOR NO KEY UPDATE",
+            cancellationToken
+        );
         var target = await MembershipQueries.FindTargetWithActorLockAsync(
             db,
             administrator,
             userId,
             cancellationToken
         );
-        await authorization.RequireAdministratorAsync(db, cancellationToken);
+        await requireAuthority(db, cancellationToken);
         return target ?? throw new AccessDeniedException();
+    }
+
+    private static async Task EnsureAdministrationContinuesAsync(
+        AccessDbContext db,
+        MembershipRow member,
+        bool removesTechnicalAdministration,
+        bool removesBusinessGrantAuthority,
+        CancellationToken cancellationToken
+    )
+    {
+        if (!removesTechnicalAdministration && !removesBusinessGrantAuthority)
+            return;
+
+        var continuingMembers = db.Memberships.Where(candidate =>
+            candidate.OrganizationId == member.OrganizationId
+            && candidate.UserId != member.UserId
+            && candidate.IsActive
+            && candidate.SuspensionAt == null
+        );
+        if (
+            removesTechnicalAdministration
+            && !await continuingMembers.AnyAsync(
+                candidate => candidate.CanAdminister,
+                cancellationToken
+            )
+        )
+            throw new AccessValidationException("membership.last-technical-administrator");
+
+        if (
+            removesBusinessGrantAuthority
+            && !await continuingMembers.AnyAsync(
+                candidate => candidate.CanManageBusinessGrants,
+                cancellationToken
+            )
+        )
+            throw new AccessValidationException("membership.last-business-grant-administrator");
     }
 
     private void StageMembershipChange(

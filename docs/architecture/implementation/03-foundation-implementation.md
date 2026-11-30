@@ -11,8 +11,8 @@ organizations, create an organization, update its name and public slug, inspect 
 email/revoke personal invitations, accept them with trusted recipient proof, and suspend a
 membership. A global account can exist without an organization or Personnel record.
 Suspension blocks subsequent access to that organization while preserving the global account
-and other active memberships. Local self-suspension is currently possible; last-administrator
-and recovery policy remains an [open product question](../../platform/02-organizations-and-access.md#open-questions).
+and other active memberships. Immediate and scheduled suspensions preserve
+[administrative continuity](../../platform/02-organizations-and-access.md#administrative-continuity).
 
 **Access** owns the pre-admission global account/external identity registry, organizations,
 memberships, invitations, business grants/roles, organization structure and availability controls.
@@ -84,8 +84,10 @@ active membership and technical administrator authority on its protected operati
 selection queries the current user's active memberships before returning names or IDs. Technical
 administration and business-grant authority are separate stored facts; neither grants access to
 private Personnel/Hiring/Growth data. Effective business permissions combine explicit direct grants
-and assigned active organization-defined roles. Delegation/removal of grant authority and finer
-resource scopes remain later work; see [Personnel](../../personnel/03-people-implementation.md).
+and assigned active organization-defined roles. Each authority has its own write path and audit.
+Administration changes take an organization row lock before locking the actor and target membership.
+The authoritative continuity check then sees committed changes to other members, including scheduled cutoffs.
+[Membership rules](../../platform/02-organizations-and-access.md#administrative-continuity)
 
 Access is a global registry needed before an organization is admitted. Its context deliberately
 uses explicit organization/user predicates rather than a tenant filter or PostgreSQL RLS. This

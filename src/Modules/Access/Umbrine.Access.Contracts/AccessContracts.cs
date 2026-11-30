@@ -35,6 +35,8 @@ public sealed record ScheduleMembershipSuspension(
 
 public sealed record ReadmitMembership(long ExpectedVersion, string Reason);
 
+public sealed record ChangeMembershipAuthority(long ExpectedVersion, bool IsGranted);
+
 public sealed record OrganizationHistoryEntry(
     Guid Id,
     DateTimeOffset OccurredAt,
@@ -86,7 +88,24 @@ public interface IOrganizationAccess
         long expectedVersion,
         CancellationToken cancellationToken
     );
+
+    /// <summary>Lists membership administration state to either kind of workspace administrator.</summary>
     Task<IReadOnlyList<MembershipSummary>> ListMembersAsync(CancellationToken cancellationToken);
+
+    /// <summary>Lets a technical administrator change technical administration on an active membership.</summary>
+    Task ChangeTechnicalAdministrationAsync(
+        Guid userId,
+        ChangeMembershipAuthority request,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Lets a grant administrator change business grant authority on an active membership.</summary>
+    Task ChangeBusinessGrantAuthorityAsync(
+        Guid userId,
+        ChangeMembershipAuthority request,
+        CancellationToken cancellationToken
+    );
+
     Task SuspendMembershipAsync(
         Guid userId,
         long expectedVersion,
