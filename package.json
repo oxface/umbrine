@@ -102,7 +102,7 @@
     "openapi-typescript": "7.13.0",
     "oxlint": "1.94.0",
     "oxlint-tsgolint": "7.0.2008",
-    "prettier": "3.9.10",
+    "prettier": "3.10.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "shadcn": "4.23.0",
