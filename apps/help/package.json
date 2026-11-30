@@ -14,7 +14,7 @@
     "@tanstack/react-router": "1.170.46",
     "@umbrine/app-shell": "workspace:*",
     "@umbrine/ui": "workspace:*",
-    "lucide-react": "1.62.0",
+    "lucide-react": "1.78.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "@umbrine/i18n": "workspace:*"
