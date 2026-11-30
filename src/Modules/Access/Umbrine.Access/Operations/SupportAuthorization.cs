@@ -58,23 +58,31 @@ internal sealed class SupportAuthorization(
         await using var access = await contexts.CreateDbContextAsync(cancellationToken);
         var actor = await RequireApproverAsync(access, cancellationToken);
         var now = clock.GetUtcNow();
-        if (
-            request.PageSlug is not { Length: > 0 and <= 63 }
-            || !await access
+        if (request.PageSlug is not { Length: > 0 and <= 63 })
+            throw new AccessValidationException("support.scope-invalid");
+
+        var effectiveMember =
+            await access
                 .Memberships.AsNoTracking()
                 .ActiveAt(now)
-                .AnyAsync(
+                .SingleOrDefaultAsync(
                     row =>
                         row.OrganizationId == actor.OrganizationId
                         && row.UserId == request.EffectiveUserId,
                     cancellationToken
                 )
-        )
-            throw new AccessValidationException("support.scope-invalid");
+            ?? throw new AccessValidationException("support.scope-invalid");
 
         await using var db = await operations.CreateDbContextAsync(cancellationToken);
         var session = await LoadAsync(db, actor.OrganizationId, sessionId, cancellationToken);
-        session.Approve(request, publishedVersion, actor.UserId, now);
+        session.Approve(
+            request,
+            publishedVersion,
+            actor.UserId,
+            actor.ReadmissionId,
+            effectiveMember.ReadmissionId,
+            now
+        );
         return await SaveAsync(
             db,
             session,
@@ -122,10 +130,11 @@ internal sealed class SupportAuthorization(
         CancellationToken cancellationToken
     )
     {
+        var member = await authorization.RequireMemberAsync(db, cancellationToken);
         if (!await permissions.IsAllowedAsync(SupportPermissions.Approve, cancellationToken))
             throw new AccessDeniedException();
 
-        return await authorization.RequireMemberAsync(db, cancellationToken);
+        return member;
     }
 
     private static async Task<SupportSessionRecord> LoadAsync(

@@ -132,6 +132,123 @@ public sealed class OperatorV1Tests(FoundationFixture fixture)
         Assert.Equal(HttpStatusCode.NotFound, after.StatusCode);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Support_CustomerAdmissionChanges_RequiresFreshConsent(bool readmitApprover)
+    {
+        var founder = await fixture.Account($"founder-{Guid.NewGuid():N}");
+        var approverSubject = $"approver-{Guid.NewGuid():N}";
+        var approver = await fixture.Account(approverSubject);
+        var effectiveMember = await fixture.Account($"reader-{Guid.NewGuid():N}");
+        await using var registration = fixture.Services(founder.Id, null);
+        var organization = await registration
+            .GetRequiredService<IOrganizationAccess>()
+            .CreateAsync("Continuing customer consent", Token);
+        await using var owner = fixture.Services(founder.Id, organization.Id);
+        var access = owner.GetRequiredService<IOrganizationAccess>();
+
+        async Task<string> AdmitAsync(ApplicationUser account)
+        {
+            var email = $"{account.Id:N}@example.test";
+            var invitation = await owner
+                .GetRequiredService<IOrganizationInvitations>()
+                .CreateAsync(email, Token);
+            await using var admission = fixture.Services(account.Id, null, email);
+            await admission
+                .GetRequiredService<IOrganizationInvitations>()
+                .AcceptAsync(invitation.Token, Token);
+            return email;
+        }
+
+        var approverEmail = await AdmitAsync(approver);
+        await AdmitAsync(effectiveMember);
+        var grants = owner.GetRequiredService<IBusinessPermissions>();
+        var supportGrant = await grants.ChangeAsync(
+            approver.Id,
+            new(SupportPermissions.Approve, true, 0),
+            Token
+        );
+        await grants.ChangeAsync(founder.Id, new(HandbookPermissions.ManageDrafts, true, 0), Token);
+        await grants.ChangeAsync(founder.Id, new(HandbookPermissions.Publish, true, 0), Token);
+        var authoring = owner.GetRequiredService<IHandbookAuthoring>();
+        var draft = await authoring.CreateAsync(
+            new("customer-policy", "Customer policy", "Operations", 0, "Published guidance."),
+            Token
+        );
+        await authoring.PublishAsync(draft.Slug, draft.Version, Token);
+
+        await using var operatorHost = new OperatorApplication(fixture.OperatorConnectionString);
+        using var staff = Workforce(
+            operatorHost,
+            "operator-consent",
+            "umbrine.operations,umbrine.support.manage"
+        );
+        using var customer = fixture.Client(approverSubject, approverEmail);
+        await SetCsrfAsync(staff);
+        await SetCsrfAsync(customer);
+        var operatorPath = $"/api/operations/organizations/{organization.Slug}/support";
+        var customerPath = $"/api/organizations/{organization.Slug}/support";
+        async Task<string> ApproveNewRequestAsync()
+        {
+            var requested = await ReadAsync<SupportSession>(
+                await staff.PostAsJsonAsync(
+                    operatorPath,
+                    new RequestSupportSession("Confirm the published policy."),
+                    Token
+                )
+            );
+            var approved = await ReadAsync<SupportSession>(
+                await customer.PostAsJsonAsync(
+                    $"{customerPath}/{requested.Id:D}/approve",
+                    new ApproveSupportSession(
+                        effectiveMember.Id,
+                        draft.Slug,
+                        15,
+                        requested.Version
+                    ),
+                    Token
+                )
+            );
+            Assert.Equal(SupportSessionStatus.Approved, approved.Status);
+            return $"{operatorPath}/{requested.Id:D}/page";
+        }
+
+        var originalPath = await ApproveNewRequestAsync();
+        using (var before = await staff.GetAsync(originalPath, Token))
+            Assert.Equal(HttpStatusCode.OK, before.StatusCode);
+
+        var target = readmitApprover ? approver : effectiveMember;
+        async Task<MembershipSummary> MembershipAsync() =>
+            Assert.Single(
+                await access.ListMembersAsync(Token),
+                member => member.UserId == target.Id
+            );
+
+        await access.SuspendMembershipAsync(target.Id, (await MembershipAsync()).Version, Token);
+        using (var suspended = await staff.GetAsync(originalPath, Token))
+            Assert.Equal(HttpStatusCode.NotFound, suspended.StatusCode);
+
+        await access.ReadmitMembershipAsync(
+            target.Id,
+            new((await MembershipAsync()).Version, "Returning to the organization"),
+            Token
+        );
+        if (readmitApprover)
+            await grants.ChangeAsync(
+                approver.Id,
+                new(SupportPermissions.Approve, true, supportGrant.Version + 1),
+                Token
+            );
+
+        var freshPath = await ApproveNewRequestAsync();
+        using (var renewed = await staff.GetAsync(freshPath, Token))
+            Assert.Equal(HttpStatusCode.OK, renewed.StatusCode);
+
+        using var stale = await staff.GetAsync(originalPath, Token);
+        Assert.Equal(HttpStatusCode.NotFound, stale.StatusCode);
+    }
+
     [Fact]
     public async Task DemoAndPublishing_KeepFundingAndCapabilityDecisionsIndependent()
     {

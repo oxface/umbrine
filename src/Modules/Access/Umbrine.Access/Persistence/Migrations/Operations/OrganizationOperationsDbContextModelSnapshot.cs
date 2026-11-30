@@ -131,6 +131,12 @@ namespace Umbrine.Access.Persistence.Migrations.Operations
                     b.Property<Guid?>("ApprovedBy")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("ApproverReadmissionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("EffectiveReadmissionId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid?>("EffectiveUserId")
                         .HasColumnType("uuid");
 
