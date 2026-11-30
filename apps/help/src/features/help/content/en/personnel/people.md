@@ -23,15 +23,22 @@ the **Application account** tab. Imported changes appear in the person's History
 
 ## Import verified employment {#employment-import}
 
-Import the profiles first. A person with **Manage people** can then select **Import CSV →
-Import verified employment from CSV**. Use one row per Personnel source key. Enter the verified
-first day as `YYYY-MM-DD` and use `EmploymentAgreement`, `PreviousHrSystem`, or
-`OtherPersonnelRecord` for the verification source.
+Use bulk employment import to import employment start dates for existing employees. Apply the
+[people import](#help-import) first. An operator with **Manage people** can then choose **Import CSV →
+Import verified employment from CSV** and download the template. Use one row per Personnel source
+key, the verified first day as `YYYY-MM-DD`, and `EmploymentAgreement`, `PreviousHrSystem`, or
+`OtherPersonnelRecord` as the verification source.
 
-Preview the complete file. Fix all row errors and resolve conflicting periods in **Employment**
-before applying. A matching period appears as **Unchanged** and shows any recorded end date.
-After a lost Apply response, [preview the same file again](#help-resume-import). Use the person's
-**Employment** tab to verify the result and record an employment end when needed.
+Keep each batch to 250 data rows and 131,072 UTF-16 code units, including the header. For example,
+split 330 employees into files of 200 and 130 rows. Preview and apply each file separately. A
+matching period appears as **Unchanged** and shows any recorded end date. After an uncertain Apply,
+[preview the exact same file again](#help-resume-import) before proceeding.
+
+For a conflicting row, open **Employment** on the person's profile and compare the recorded date
+and verification source against your authoritative source and the CSV. If the CSV is wrong, correct
+it using the same source key and preview again. If the recorded period is disputed, hold that row
+for follow-up with responsible HR and preview the remaining rows in a new batch. Use **Record
+employment end** for a confirmed departure with its actual last day.
 
 ## Resume import batches {#resume-import}
 

@@ -1,10 +1,9 @@
-import { useId, useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { DownloadIcon } from 'lucide-react';
 import { useTranslation } from '@umbrine/i18n';
 import { Alert, AlertDescription } from './alert';
 import { Button, buttonVariants } from './button';
-import { cn } from '../lib/utils';
 import { ErrorMessage } from './error-message';
 import { Input } from './input';
 import { RecordPanel } from './record-panel';
@@ -21,6 +20,7 @@ class UnreadableCsv extends Error {}
 export function BaselineImportPanel({
   title,
   description,
+  help,
   templateName,
   template,
   previewCsv,
@@ -29,6 +29,7 @@ export function BaselineImportPanel({
 }: {
   title: string;
   description: string;
+  help?: ReactNode;
   templateName: string;
   template: string;
   previewCsv: (csv: string) => Promise<ImportPreview>;
@@ -76,14 +77,17 @@ export function BaselineImportPanel({
   return (
     <RecordPanel title={title} description={description} onClose={onClose} busy={busy}>
       <div className="grid min-w-0 gap-4">
-        <a
-          className={cn(buttonVariants({ variant: 'outline' }), 'justify-self-start')}
-          href={`data:text/csv;charset=utf-8,${encodeURIComponent(template)}`}
-          download={templateName}
-        >
-          <DownloadIcon aria-hidden="true" />
-          {t(($) => $['csvImport.download'])}
-        </a>
+        <div className="flex flex-wrap items-center gap-2">
+          <a
+            className={buttonVariants({ variant: 'outline' })}
+            href={`data:text/csv;charset=utf-8,${encodeURIComponent(template)}`}
+            download={templateName}
+          >
+            <DownloadIcon aria-hidden="true" />
+            {t(($) => $['csvImport.download'])}
+          </a>
+          {help}
+        </div>
         <div className="grid min-w-0 gap-2">
           <label htmlFor={fileId} className="text-sm font-medium">
             {t(($) => $['csvImport.file'])}
