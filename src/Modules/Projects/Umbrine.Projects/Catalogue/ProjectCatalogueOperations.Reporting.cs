@@ -92,13 +92,25 @@ internal sealed partial class ProjectCatalogueOperations
             request.ExpectedPersonId,
             request.ExpectedSubstitutePersonId
         );
-        var requestedPeople = next.ConfiguredPersonIds();
+        var prior = project.Reviewers();
         Dictionary<Guid, PersonnelDirectoryEntry> eligible =
-            requestedPeople.Count == 0 ? [] : await ActiveLinkedPeopleByIdAsync(cancellationToken);
-        if (!requestedPeople.All(eligible.ContainsKey))
+            next.ConfiguredPersonIds().Count == 0
+                ? []
+                : await ActiveLinkedPeopleByIdAsync(cancellationToken);
+        if (
+            (
+                next.PersonId is { } newPrimary
+                && newPrimary != prior.PersonId
+                && !eligible.ContainsKey(newPrimary)
+            )
+            || (
+                next.SubstitutePersonId is { } newSubstitute
+                && newSubstitute != prior.SubstitutePersonId
+                && !eligible.ContainsKey(newSubstitute)
+            )
+        )
             throw new ProjectNotFoundException();
 
-        var prior = project.Reviewers();
         var primaryReadmissionId = CurrentReadmissionId(next.PersonId, eligible);
         var substituteReadmissionId = CurrentReadmissionId(next.SubstitutePersonId, eligible);
         if (

@@ -381,6 +381,51 @@ public sealed partial class TimeReportingTests(FoundationFixture fixture)
                 )
             )
         );
+        var substituteMembership = (await organizationAccess.ListMembersAsync(Token)).Single(
+            member => member.UserId == substitute.Id
+        );
+        await organizationAccess.SuspendMembershipAsync(
+            substitute.Id,
+            substituteMembership.Version,
+            Token
+        );
+        var suspendedSubstitute = (await organizationAccess.ListMembersAsync(Token)).Single(
+            member => member.UserId == substitute.Id
+        );
+        await organizationAccess.ReadmitMembershipAsync(
+            substitute.Id,
+            new(suspendedSubstitute.Version, "Returning to the project"),
+            Token
+        );
+        Assert.Empty((await substituteClient.GetFromJsonAsync<TimeEntry[]>(reviewPath, Token))!);
+        var reviewerSettings = await catalogue.GetTimeReportReviewerAsync(atlas.Id, Token);
+        Assert.Equal(reviewerPerson.Id, reviewerSettings.PersonId);
+        Assert.NotNull(reviewerSettings.SubstituteReadmissionToApprove);
+        var reapproveSubstitute = new ConfigureProjectTimeReportReviewer(
+            reviewerPerson.Id,
+            reviewerPerson.Id,
+            substitutePerson.Id,
+            substitutePerson.Id,
+            ConfirmSubstituteReadmissionId: reviewerSettings.SubstituteReadmissionToApprove
+        );
+        await Assert.ThrowsAsync<ProjectReviewerConflictException>(() =>
+            catalogue.ConfigureTimeReportReviewerAsync(
+                atlas.Id,
+                reapproveSubstitute with
+                {
+                    ConfirmSubstituteReadmissionId = Guid.NewGuid(),
+                },
+                Token
+            )
+        );
+        await Assert.ThrowsAsync<ProjectNotFoundException>(() =>
+            catalogue.ConfigureTimeReportReviewerAsync(
+                boreal.Id,
+                new(reviewerPerson.Id, null),
+                Token
+            )
+        );
+        await catalogue.ConfigureTimeReportReviewerAsync(atlas.Id, reapproveSubstitute, Token);
         var substituteOnly = (
             await employeeClient.GetFromJsonAsync<TimeReportingMonth>(monthPath, Token)
         )!.Entries.Single(entry => entry.Id == provisionalDraft.Id);
