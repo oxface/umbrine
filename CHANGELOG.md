@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.0](https://github.com/oxface/umbrine/compare/v0.1.0...v0.2.0) (2026-11-30)
+
+
+### Features
+
+* **handbook:** add optional review handoff ([4dc8a00](https://github.com/oxface/umbrine/commit/4dc8a0040187699c3c1c9e8ae609a764525f55b6)), closes [#55](https://github.com/oxface/umbrine/issues/55)
+* **personnel:** import verified employment from CSV ([1f39b31](https://github.com/oxface/umbrine/commit/1f39b315acd2bbdb494f6f1759e1615a66a9063a)), closes [#63](https://github.com/oxface/umbrine/issues/63)
+
 ## 0.1.0 (2026-11-30)
 
 
