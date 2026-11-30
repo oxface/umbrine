@@ -72,7 +72,10 @@ public sealed class ChecklistDateChangesTests(FoundationFixture fixture)
                     new(prior, DepartureReason.Resignation, null),
                     token
                 );
-            var membership = Assert.Single(await access.ListMembersAsync(token));
+            await fixture.AdmitAdministratorSuccessorAsync(owner.Id, organization.Id, token);
+            var membership = (await access.ListMembersAsync(token)).Single(member =>
+                member.UserId == owner.Id
+            );
             cutoff = new DateTimeOffset(DateTime.UtcNow.Date.AddDays(2), TimeSpan.Zero);
             await access.ScheduleMembershipSuspensionAsync(
                 owner.Id,

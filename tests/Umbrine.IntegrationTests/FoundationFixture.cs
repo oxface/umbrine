@@ -230,6 +230,36 @@ public sealed class FoundationFixture : IAsyncLifetime
         await command.ExecuteNonQueryAsync();
     }
 
+    internal async Task AdmitAdministratorSuccessorAsync(
+        Guid ownerId,
+        Guid organizationId,
+        CancellationToken cancellationToken
+    )
+    {
+        var successor = await Account(Guid.NewGuid().ToString("D"));
+        var email = $"{successor.Id:N}@example.test";
+        await using var owner = Services(ownerId, organizationId);
+        var invitation = await owner
+            .GetRequiredService<IOrganizationInvitations>()
+            .CreateAsync(email, cancellationToken);
+        await using var invited = Services(successor.Id, null, email);
+        await invited
+            .GetRequiredService<IOrganizationInvitations>()
+            .AcceptAsync(invitation.Token, cancellationToken);
+
+        var access = owner.GetRequiredService<IOrganizationAccess>();
+        await access.ChangeTechnicalAdministrationAsync(
+            successor.Id,
+            new(1, true),
+            cancellationToken
+        );
+        await access.ChangeBusinessGrantAuthorityAsync(
+            successor.Id,
+            new(2, true),
+            cancellationToken
+        );
+    }
+
     public ServiceProvider Services(
         Guid user,
         Guid? organization,

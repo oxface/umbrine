@@ -142,7 +142,8 @@ public sealed class PersonnelOffboardingTests(FoundationFixture fixture)
             )
         );
 
-        var member = Assert.Single(await access.ListMembersAsync(token));
+        await fixture.AdmitAdministratorSuccessorAsync(owner.Id, organization.Id, token);
+        var member = (await access.ListMembersAsync(token)).Single(item => item.UserId == owner.Id);
         var cutoff = new DateTimeOffset(DateTime.UtcNow.Date.AddDays(2), TimeSpan.Zero);
         await access.ScheduleMembershipSuspensionAsync(
             owner.Id,
