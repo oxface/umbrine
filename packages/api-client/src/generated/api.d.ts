@@ -10808,6 +10808,7 @@ export interface components {
       history: components['schemas']['HiringPipelineEvent'][];
       availableActions: components['schemas']['HiringPipelineAction'][];
       approversMissingAccess?: string[];
+      openableInterviewSlugs?: string[];
       employmentRecorded?: boolean;
     };
     HiringPipelineEvent: {

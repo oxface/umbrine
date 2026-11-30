@@ -51,7 +51,7 @@ const customerApplications = [
     labelKey: 'customerApplications.hiring',
     icon: BriefcaseBusinessIcon,
     originKey: 'VITE_HIRING_ORIGIN',
-    organizationEntry: '/criteria',
+    organizationEntry: '',
   },
 ] as const;
 

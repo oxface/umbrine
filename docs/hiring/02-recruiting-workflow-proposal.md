@@ -123,6 +123,11 @@ that consideration. Show the current stage, waiting reason and responsible perso
 queue and candidate timeline. Assign roles to named people with current same-organization
 permissions. Give assignees a Hiring view of their outstanding reports or approvals.
 
+The Hiring app opens a workspace available under the selected organization's grants. A scoped
+approver with candidate access can enter through **Candidates** and reach the exact Workflow
+from the decision notification. Workflow presents the published reports available to the approver.
+The **Open interview** action follows the interview's separate owner or explicit sharing access.
+
 Reuse the [Candidate brief](02-assessment.md#candidate-brief) with the same human adoption flow.
 The initial recruiter view emphasizes Opening must-haves, source claims, uncertainty and questions
 to verify. Manual review can proceed without a brief. Save the evidence version and human actor

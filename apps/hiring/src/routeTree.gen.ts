@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
+import { Route as AuthenticatedOrganizationsOrganizationSlugIndexRouteImport } from './routes/_authenticated/organizations/$organizationSlug/index'
 import { Route as AuthenticatedOrganizationsOrganizationSlugCandidatesIndexRouteImport } from './routes/_authenticated/organizations/$organizationSlug/candidates/index'
 import { Route as AuthenticatedOrganizationsOrganizationSlugCriteriaIndexRouteImport } from './routes/_authenticated/organizations/$organizationSlug/criteria/index'
 import { Route as AuthenticatedOrganizationsOrganizationSlugInterviewContentIndexRouteImport } from './routes/_authenticated/organizations/$organizationSlug/interview-content/index'
@@ -46,6 +47,12 @@ const AuthenticatedRoute = AuthenticatedRouteImport.update({
   id: '/_authenticated',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedOrganizationsOrganizationSlugIndexRoute =
+  AuthenticatedOrganizationsOrganizationSlugIndexRouteImport.update({
+    id: '/organizations/$organizationSlug/',
+    path: '/organizations/$organizationSlug/',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedOrganizationsOrganizationSlugCandidatesIndexRoute =
   AuthenticatedOrganizationsOrganizationSlugCandidatesIndexRouteImport.update({
     id: '/organizations/$organizationSlug/candidates/',
@@ -241,6 +248,7 @@ const AuthenticatedOrganizationsOrganizationSlugOpeningTypesOpeningTypeSlugRevis
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/organizations/$organizationSlug/': typeof AuthenticatedOrganizationsOrganizationSlugIndexRoute
   '/organizations/$organizationSlug/interview-content/$itemSlug': typeof AuthenticatedOrganizationsOrganizationSlugInterviewContentItemSlugRouteWithChildren
   '/organizations/$organizationSlug/interview-content/all': typeof AuthenticatedOrganizationsOrganizationSlugInterviewContentAllRoute
   '/organizations/$organizationSlug/interview-content/exclusions': typeof AuthenticatedOrganizationsOrganizationSlugInterviewContentExclusionsRoute
@@ -269,6 +277,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/organizations/$organizationSlug': typeof AuthenticatedOrganizationsOrganizationSlugIndexRoute
   '/organizations/$organizationSlug/interview-content/all': typeof AuthenticatedOrganizationsOrganizationSlugInterviewContentAllRoute
   '/organizations/$organizationSlug/interview-content/exclusions': typeof AuthenticatedOrganizationsOrganizationSlugInterviewContentExclusionsRoute
   '/organizations/$organizationSlug/interviewers/$personSlug': typeof AuthenticatedOrganizationsOrganizationSlugInterviewersPersonSlugRoute
@@ -298,6 +307,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteWithChildren
+  '/_authenticated/organizations/$organizationSlug/': typeof AuthenticatedOrganizationsOrganizationSlugIndexRoute
   '/_authenticated/organizations/$organizationSlug/interview-content/$itemSlug': typeof AuthenticatedOrganizationsOrganizationSlugInterviewContentItemSlugRouteWithChildren
   '/_authenticated/organizations/$organizationSlug/interview-content/all': typeof AuthenticatedOrganizationsOrganizationSlugInterviewContentAllRoute
   '/_authenticated/organizations/$organizationSlug/interview-content/exclusions': typeof AuthenticatedOrganizationsOrganizationSlugInterviewContentExclusionsRoute
@@ -328,6 +338,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/organizations/$organizationSlug/'
     | '/organizations/$organizationSlug/interview-content/$itemSlug'
     | '/organizations/$organizationSlug/interview-content/all'
     | '/organizations/$organizationSlug/interview-content/exclusions'
@@ -356,6 +367,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/organizations/$organizationSlug'
     | '/organizations/$organizationSlug/interview-content/all'
     | '/organizations/$organizationSlug/interview-content/exclusions'
     | '/organizations/$organizationSlug/interviewers/$personSlug'
@@ -384,6 +396,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/_authenticated'
+    | '/_authenticated/organizations/$organizationSlug/'
     | '/_authenticated/organizations/$organizationSlug/interview-content/$itemSlug'
     | '/_authenticated/organizations/$organizationSlug/interview-content/all'
     | '/_authenticated/organizations/$organizationSlug/interview-content/exclusions'
@@ -431,6 +444,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/'
       preLoaderRoute: typeof AuthenticatedRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/organizations/$organizationSlug/': {
+      id: '/_authenticated/organizations/$organizationSlug/'
+      path: '/organizations/$organizationSlug'
+      fullPath: '/organizations/$organizationSlug/'
+      preLoaderRoute: typeof AuthenticatedOrganizationsOrganizationSlugIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/organizations/$organizationSlug/candidates/': {
       id: '/_authenticated/organizations/$organizationSlug/candidates/'
@@ -629,6 +649,7 @@ const AuthenticatedOrganizationsOrganizationSlugInterviewContentItemSlugRouteWit
   )
 
 interface AuthenticatedRouteChildren {
+  AuthenticatedOrganizationsOrganizationSlugIndexRoute: typeof AuthenticatedOrganizationsOrganizationSlugIndexRoute
   AuthenticatedOrganizationsOrganizationSlugInterviewContentItemSlugRoute: typeof AuthenticatedOrganizationsOrganizationSlugInterviewContentItemSlugRouteWithChildren
   AuthenticatedOrganizationsOrganizationSlugInterviewContentAllRoute: typeof AuthenticatedOrganizationsOrganizationSlugInterviewContentAllRoute
   AuthenticatedOrganizationsOrganizationSlugInterviewContentExclusionsRoute: typeof AuthenticatedOrganizationsOrganizationSlugInterviewContentExclusionsRoute
@@ -655,6 +676,8 @@ interface AuthenticatedRouteChildren {
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
+  AuthenticatedOrganizationsOrganizationSlugIndexRoute:
+    AuthenticatedOrganizationsOrganizationSlugIndexRoute,
   AuthenticatedOrganizationsOrganizationSlugInterviewContentItemSlugRoute:
     AuthenticatedOrganizationsOrganizationSlugInterviewContentItemSlugRouteWithChildren,
   AuthenticatedOrganizationsOrganizationSlugInterviewContentAllRoute:

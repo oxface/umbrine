@@ -311,6 +311,8 @@ function PipelineRecord({
               const session = pipeline.assessments.find(
                 (assignment) => Number(assignment.interviewPosition) === index,
               );
+              const canOpenInterview =
+                session && pipeline.openableInterviewSlugs?.includes(session.sessionSlug);
               return (
                 <div
                   key={index}
@@ -329,7 +331,7 @@ function PipelineRecord({
                       </p>
                     ) : null}
                   </div>
-                  {session && (
+                  {canOpenInterview && (
                     <Link
                       className="text-sm underline"
                       to="/organizations/$organizationSlug/interviews/$interviewSlug"
@@ -337,6 +339,11 @@ function PipelineRecord({
                     >
                       {t(($) => $['workflow.openInterview'])}
                     </Link>
+                  )}
+                  {session && !canOpenInterview && (
+                    <p className="m-0 text-sm text-muted-foreground">
+                      {t(($) => $['workflow.interviewSharingHelp'])}
+                    </p>
                   )}
                   {canArrange && !session && (
                     <Button variant="outline" size="sm" onClick={() => setActivity(index)}>
