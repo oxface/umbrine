@@ -80,6 +80,12 @@ internal sealed partial class People : IPersonEmployment
             person.RecordedProfile is not null
             && periods.All(period => period.EndOn.HasValue)
             && await MayRecordExistingEmploymentAsync(cancellationToken);
+        if (canRecordExisting && periods.Length > 0)
+        {
+            var today = await GetEmploymentBusinessDateAsync(cancellationToken);
+            canRecordExisting = periods.All(period => period.EndOn < today);
+        }
+
         return new(periods, canRecordEnd, canRecordExisting);
     }
 }
