@@ -85,7 +85,8 @@ export function PeopleView({ organizationSlug }: { organizationSlug: string }) {
       {dataset === 'people' && canManage && (
         <PeopleImportPanel organizationSlug={organizationSlug} onClose={dismissImport} />
       )}
-      {((dataset === 'affiliations' && canManageAffiliations) ||
+      {((dataset === 'employment' && canManage) ||
+        (dataset === 'affiliations' && canManageAffiliations) ||
         (dataset === 'managers' && canManageReportingLines)) && (
         <RelationshipImportPanel
           dataset={dataset}

@@ -40,17 +40,7 @@ internal sealed partial class People
                     );
 
                 await EnsureEmploymentCanStartAsync(person.Id, request.StartOn, cancellationToken);
-                var period = EmploymentPeriodRow.FromVerifiedRecord(
-                    db.RequiredOrganization,
-                    person.Id,
-                    request
-                );
-                db.Add(period);
-                StageHistoryEntry(
-                    person,
-                    "employment.existing-recorded",
-                    new ExistingEmploymentRecordedV1(period.Id, request.StartOn, request.Source)
-                );
+                StageExistingEmployment(person, request);
                 await SaveChangesAsync(cancellationToken);
                 await transaction.CommitAsync(cancellationToken);
             }
@@ -63,6 +53,16 @@ internal sealed partial class People
         }
 
         return await GetEmploymentWorkspaceAsync(person, cancellationToken);
+    }
+
+    private void StageExistingEmployment(PersonRow person, RecordExistingEmployment record)
+    {
+        db.Add(EmploymentPeriodRow.FromVerifiedRecord(db.RequiredOrganization, person.Id, record));
+        StageHistoryEntry(
+            person,
+            "employment.existing-recorded",
+            new ExistingEmploymentRecordedV1(record.RecordId, record.StartOn, record.Source)
+        );
     }
 
     private async Task<DateOnly> GetEmploymentBusinessDateAsync(CancellationToken cancellationToken)

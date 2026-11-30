@@ -119,17 +119,16 @@ internal sealed partial class People : IConfirmedHireEmployment
         CancellationToken cancellationToken
     )
     {
-        if (
-            await db.Set<EmploymentPeriodRow>()
-                .AnyAsync(
-                    period =>
-                        period.PersonId == personId
-                        && (period.EndOn == null || period.EndOn >= startOn),
-                    cancellationToken
-                )
-        )
+        var endDates = await db.Set<EmploymentPeriodRow>()
+            .Where(period => period.PersonId == personId)
+            .Select(period => period.EndOn)
+            .ToArrayAsync(cancellationToken);
+        if (!CanStartEmployment(endDates, startOn))
             throw new PersonnelConflictException();
     }
+
+    private static bool CanStartEmployment(IEnumerable<DateOnly?> endDates, DateOnly startOn) =>
+        endDates.All(endOn => endOn.HasValue && endOn.Value < startOn);
 
     private static bool IsEmploymentWriteConflict(Exception error) =>
         error.GetBaseException()

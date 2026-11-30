@@ -1,5 +1,8 @@
 export default {
   'peopleView.importMenu': 'Import CSV',
+  'peopleView.importEmployment': 'Import verified employment from CSV',
+  'peopleView.importEmploymentDescription':
+    'Use one row per imported person. Enter the verified first day (YYYY-MM-DD) and a verification source: EmploymentAgreement, PreviousHrSystem, or OtherPersonnelRecord.',
   'peopleView.importAffiliations': 'Import affiliations from CSV',
   'peopleView.importManagers': 'Import manager assignments from CSV',
   'peopleView.importAffiliationsDescription':

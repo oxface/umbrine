@@ -119,6 +119,7 @@ public static class PersonnelRegistration
         );
         services.AddScoped<IPeople>(p => p.GetRequiredService<People>());
         services.AddScoped<IPersonnelBaselineImport>(p => p.GetRequiredService<People>());
+        services.AddScoped<IPersonnelEmploymentImport>(p => p.GetRequiredService<People>());
         services.AddScoped<IPersonEmployment>(p => p.GetRequiredService<People>());
         services.AddScoped<IConfirmedHireEmployment>(p => p.GetRequiredService<People>());
         services.AddScoped<IPersonJobProfiles>(p => p.GetRequiredService<People>());

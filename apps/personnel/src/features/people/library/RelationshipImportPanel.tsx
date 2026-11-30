@@ -4,9 +4,19 @@ import { useAccount } from '@umbrine/auth';
 import { useTranslation } from '@umbrine/i18n';
 import { BaselineImportPanel } from '@umbrine/ui/components/baseline-import-panel';
 
-export type RelationshipDataset = 'affiliations' | 'managers';
+export type RelationshipDataset = 'employment' | 'affiliations' | 'managers';
 
 const datasets = {
+  employment: {
+    title: 'peopleView.importEmployment',
+    description: 'peopleView.importEmploymentDescription',
+    template: 'person_source_key_v1,starts_on,verification_source\r\n',
+    preview:
+      '/api/organizations/{organizationSlug}/personnel/people/baseline-import/employment/preview',
+    apply:
+      '/api/organizations/{organizationSlug}/personnel/people/baseline-import/employment/apply',
+    query: 'person-employment',
+  },
   affiliations: {
     title: 'peopleView.importAffiliations',
     description: 'peopleView.importAffiliationsDescription',

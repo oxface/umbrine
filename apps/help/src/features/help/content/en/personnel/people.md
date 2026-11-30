@@ -21,6 +21,18 @@ Use the same source key to change a previously imported profile. Omitted profile
 are, and existing draft edits must be reviewed before importing changes. Account links stay under
 the **Application account** tab. Imported changes appear in the person's History.
 
+## Import verified employment {#employment-import}
+
+Import the profiles first. A person with **Manage people** can then select **Import CSV →
+Import verified employment from CSV**. Use one row per Personnel source key. Enter the verified
+first day as `YYYY-MM-DD` and use `EmploymentAgreement`, `PreviousHrSystem`, or
+`OtherPersonnelRecord` for the verification source.
+
+Preview the complete file. Fix all row errors and resolve conflicting periods in **Employment**
+before applying. A matching period appears as **Unchanged** and shows any recorded end date.
+After a lost Apply response, [preview the same file again](#help-resume-import). Use the person's
+**Employment** tab to verify the result and record an employment end when needed.
+
 ## Resume import batches {#resume-import}
 
 Keep a progress ledger with the staged CSV files. Use `progress.csv` from your staged batch

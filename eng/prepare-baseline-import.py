@@ -11,6 +11,7 @@ from pathlib import Path
 TEMPLATES = {
     "structure": "structure_source_key_v1,kind,name,parent_source_key",
     "people": "person_source_key_v1,display_name,contact_email",
+    "employment": "person_source_key_v1,starts_on,verification_source",
     "affiliations": (
         "affiliation_source_key_v1,person_source_key,structure_source_key,starts_on,ends_on"
     ),

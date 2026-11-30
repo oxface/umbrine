@@ -80,6 +80,15 @@ Applying a valid preview records the whole file and its import history together.
 omitted periods and rejects stale previews. Manager changes also refresh the existing onboarding
 direct-manager activity when it depends on an affected timeline.
 
+### Verified employment template
+
+From **Personnel → People → Import CSV**, choose **Import verified employment from CSV**. Import
+the Personnel profiles first, then match one row per person by their case-sensitive profile source
+key. Download the versioned header `person_source_key_v1,starts_on,verification_source`. Use
+`YYYY-MM-DD` and one of `EmploymentAgreement`, `PreviousHrSystem`, or `OtherPersonnelRecord`.
+The [Personnel employment rules](../personnel/02-onboarding-and-offboarding.md#recording-the-employment-end)
+own the authority, date, conflict and replay rules for these records.
+
 ### Projects templates
 
 In **Projects → Customer accounts**, choose **Import customer accounts from CSV**. Under
