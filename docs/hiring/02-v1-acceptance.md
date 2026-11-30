@@ -29,6 +29,11 @@ need Umbrine accounts, and calendar/ATS work can remain in external systems.
 - Introduce the separate .NET checklist alongside fullstack/AI requirements: distinguish equivalent
   coverage, additive detail and conflicting meanings, retaining original definitions until adoption.
 
-The [current delivery scope](02-v1-scope.md) separates this acceptance boundary from deferred
-internal pipelines, required-feedback collection, approver decisions, correction reviews,
-Personnel handoff and content-transfer tooling. Those features are not implied by publication.
+The [internal workflow acceptance cases](02-recruiting-workflow-proposal.md#acceptance-for-this-slice)
+cover the implemented per-Opening pipeline, required feedback, approver decisions, correction
+reviews, and the reviewed Personnel transfer. These cases remain open for business acceptance.
+Copying a published standalone assessment supports manual external handoff. Explicitly confirming
+a hire in the internal workflow starts the Personnel handoff.
+
+Dedicated reusable-content transfer, broader recruiting automation and external ATS synchronization
+remain deferred under the [Hiring delivery scope](02-v1-scope.md#internal-workflow-and-deferred-direction).

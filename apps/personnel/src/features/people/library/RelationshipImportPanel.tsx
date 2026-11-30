@@ -1,3 +1,4 @@
+import { ContextHelp } from '@umbrine/app-shell/help';
 import { useQueryClient } from '@tanstack/react-query';
 import { client, parameters } from '@umbrine/api-client';
 import { useAccount } from '@umbrine/auth';
@@ -54,10 +55,16 @@ export function RelationshipImportPanel({
   const cache = useQueryClient();
   const params = parameters(organizationSlug);
   const { title, description, template, preview, apply, query } = datasets[dataset];
+  const panelTitle = t(($) => $[title]);
 
   return (
     <BaselineImportPanel
-      title={t(($) => $[title])}
+      title={panelTitle}
+      help={
+        dataset === 'employment' ? (
+          <ContextHelp article="personnel/people" section="employment-import" label={panelTitle} />
+        ) : undefined
+      }
       description={t(($) => $[description])}
       templateName={`umbrine-${dataset}-v1.csv`}
       template={template}

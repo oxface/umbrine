@@ -181,7 +181,13 @@ test('CSV import Help explains where to resume a partial import', async ({ page 
 
   const search = page.getByLabel('Search guides', { exact: true });
   const guide = page.getByRole('link', { name: /^People and account links/ });
-  for (const term of ['CSV import', 'resume import']) {
+  for (const term of [
+    'CSV import',
+    'resume import',
+    'people import',
+    'bulk employment import',
+    'import employment start dates',
+  ]) {
     await search.fill(term);
     await expect(guide).toBeVisible();
   }
@@ -195,6 +201,44 @@ test('CSV import Help explains where to resume a partial import', async ({ page 
   await page.getByRole('link', { name: 'Resume import batches', exact: true }).click();
   await expectAddress(page, helpOrigin + '/personnel/people#help-resume-import');
   await expect(page.getByText(/first unconfirmed batch/)).toBeVisible();
+});
+
+test('verified employment import opens the specific public recovery guide', async ({
+  page,
+  context,
+}) => {
+  await page.goto(organizationOrigin);
+  await register(page, `employment-help-${Date.now()}`);
+  const slug = await createOrganization(page, 'Employment Help Studio');
+  const workspace = `/organizations/${slug}`;
+  const session = await (await page.request.get('/api/session')).json();
+  const grant = await page.request.put(`/api${workspace}/business-grants/${session.user.id}`, {
+    headers: { 'X-CSRF-TOKEN': session.csrfToken },
+    data: { permission: 'personnel.people.manage', isGranted: true, expectedVersion: 0 },
+  });
+  await expect(grant).toBeOK();
+
+  const peopleUrl = personnelOrigin + workspace + '/people';
+  await page.goto(peopleUrl);
+  const importMenu = page.getByRole('button', { name: 'Import CSV', exact: true });
+  const menu = page.getByRole('menu');
+  const title = 'Import verified employment from CSV';
+  await expectScreen(page, peopleUrl, importMenu);
+  await openPopup(importMenu, menu);
+  await menu.getByRole('menuitem', { name: title, exact: true }).click();
+  const panel = page.getByRole('dialog', { name: title, exact: true });
+  const link = panel.getByRole('link', {
+    name: `Help with ${title} (opens in a new tab)`,
+    exact: true,
+  });
+  const [guide] = await Promise.all([context.waitForEvent('page'), link.click()]);
+  const heading = guide.getByRole('heading', { name: 'Import verified employment', exact: true });
+  await expectScreen(guide, helpOrigin + '/personnel/people#help-employment-import', heading);
+  await expect(heading).toBeInViewport();
+  const conflictRecovery = guide
+    .getByRole('paragraph')
+    .filter({ hasText: /For a conflicting row/ });
+  await expect(conflictRecovery).toContainText('hold that row for follow-up');
 });
 
 test('Handbook authoring opens the contextual publishing guide', async ({ page, context }) => {

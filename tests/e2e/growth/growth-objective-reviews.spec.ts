@@ -273,6 +273,9 @@ test('Objective agreement and completion retain partial findings through return 
       reviewerPage.getByRole('menu', { name: 'Apps', exact: true }),
     );
     await reviewerPage.getByRole('menuitem', { name: 'Employee', exact: true }).click();
+    const openInbox = reviewerPage.getByRole('link', { name: 'Open Inbox', exact: true });
+    await expectScreen(reviewerPage, employeeOrigin + root + '/home', openInbox);
+    await openInbox.click();
     const pending = reviewerPage.getByRole('region', { name: 'Pending work', exact: true });
     const assessmentTask = reviewerPage.getByRole('region', {
       name: 'Task workspace',
