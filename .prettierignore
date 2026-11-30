@@ -26,3 +26,7 @@ tests/Umbrine.InferenceTests/Fixtures/Checkpoints/
 
 # Native TanStack generated route trees.
 **/routeTree.gen.ts
+
+# Release Please generates these files.
+/.release-please-manifest.json
+/CHANGELOG.md
