@@ -1,6 +1,7 @@
 # People and account links
 
 Keep employee records independently of accounts, then connect each person to the account they use.
+Use a CSV import to set up or update existing records in batches.
 
 ## Create or update a person {#profiles}
 
@@ -19,6 +20,21 @@ All row errors must be fixed before the file can be applied.
 Use the same source key to change a previously imported profile. Omitted profiles stay as they
 are, and existing draft edits must be reviewed before importing changes. Account links stay under
 the **Application account** tab. Imported changes appear in the person's History.
+
+## Resume import batches {#resume-import}
+
+Keep a progress ledger with the staged CSV files. Use `progress.csv` from your staged batch
+pack if it includes one. Import people and
+[structure definitions](/organization/structure#help-import) before affiliations and managers.
+Import customer accounts and projects before [project assignments](/projects/setup#help-csv-import).
+Mark each file applied when the portal confirms it.
+
+If a response was lost, preview the exact same file again. When all rows are unchanged, mark
+the batch applied in the ledger and record when you verified it. If the preview proposes creates or updates, check the
+previous attempt and any edits made since then before applying. If a file has row errors, fix the
+rows with their original source keys and preview the corrected file again.
+
+Continue at the first unconfirmed batch. Apply each valid preview, then update the ledger so the next operator can resume from the same place.
 
 ## Import dated affiliations and managers {#relationship-import}
 
